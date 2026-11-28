@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.9.4
+
+### Fixed
+
+- chore(deps): bump the npm_and_yarn group across 8 directories with 3 updates
+
 ## 0.9.3
 
 ### Fixed

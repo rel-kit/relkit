@@ -1,6 +1,6 @@
 {
   "name": "@relkit/docker",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "description": "Docker local-service integration for RelKit.",
   "license": "MIT",
   "repository": {
