@@ -3,10 +3,16 @@
  * `RELKIT_TEST_POSTGRES_URL` (CI's service container) each suite gets a fresh
  * database on that server; with `RELKIT_TEST_DOCKER=1` a pinned Postgres
  * container is started for the suite; otherwise suites skip. `close()` drops
- * the database or removes the container.
+ * the database or removes the container. It talks to Postgres through
+ * `@effect/sql-pg`, the client the backend itself uses, and starts Docker with
+ * `node:child_process`, so one harness serves Bun and Node.
  */
+import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { SQL } from "bun";
+import { setTimeout as sleep } from "node:timers/promises";
+import { PgClient } from "@effect/sql-pg";
+import { Effect, ManagedRuntime, Redacted } from "effect";
+import * as SqlClient from "effect/sql/SqlClient";
 
 const IMAGE =
   "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
@@ -47,20 +53,46 @@ async function freshDatabase(
   release: () => Promise<void>,
 ): Promise<TestPostgres> {
   const name = `relkit_test_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
-  const admin = new SQL(serverUrl);
-  await admin.unsafe(`create database ${name}`);
+  const admin = connect(serverUrl);
+  await admin.query(`create database ${name}`);
   const url = new URL(serverUrl);
   url.pathname = `/${name}`;
-  const client = new SQL(url.toString());
+  const client = connect(url.toString());
   return {
     url: url.toString(),
-    query: async (text) => [...(await client.unsafe(text))],
+    query: client.query,
     close: async () => {
       await client.close();
-      await admin.unsafe(`drop database if exists ${name} with (force)`);
+      await admin.query(`drop database if exists ${name} with (force)`);
       await admin.close();
       await release();
     },
+  };
+}
+
+/**
+ * Opens a small `@effect/sql-pg` pool for unprepared statements.
+ * @param url - Connection string.
+ * @returns A query function and a close that releases the pool.
+ */
+function connect(url: string): Pick<TestPostgres, "query" | "close"> {
+  const runtime = ManagedRuntime.make(
+    PgClient.layer({
+      url: Redacted.make(url),
+      maxConnections: 2,
+      applicationName: "relkit-postgres-test",
+    }),
+  );
+  return {
+    query: (text) =>
+      runtime.runPromise(
+        Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          const rows = yield* sql.unsafe<Record<string, string | number | boolean | null>>(text);
+          return [...rows];
+        }),
+      ),
+    close: () => runtime.dispose(),
   };
 }
 
@@ -87,7 +119,7 @@ async function startContainer(): Promise<{ url: string; remove: () => Promise<vo
     );
     if (ready.includes("accepting connections"))
       return { url: `postgres://postgres:relkit@127.0.0.1:${port}/postgres`, remove };
-    await Bun.sleep(250);
+    await sleep(250);
   }
   await remove();
   throw new Error("Postgres container did not become ready");
@@ -99,13 +131,12 @@ async function startContainer(): Promise<{ url: string; remove: () => Promise<vo
  * @param tolerate - Return output instead of throwing on failure.
  * @returns Standard output.
  */
-async function docker(args: readonly string[], tolerate = false): Promise<string> {
-  const child = Bun.spawn(["docker", ...args], { stdout: "pipe", stderr: "pipe" });
-  const [code, stdout, stderr] = await Promise.all([
-    child.exited,
-    new Response(child.stdout).text(),
-    new Response(child.stderr).text(),
-  ]);
-  if (code !== 0 && !tolerate) throw new Error(`docker ${args[0]} failed: ${stderr.trim()}`);
-  return stdout.trim();
+function docker(args: readonly string[], tolerate = false): Promise<string> {
+  return new Promise((resolve, reject) => {
+    execFile("docker", [...args], (error, stdout, stderr) => {
+      if (error !== null && !tolerate)
+        reject(new Error(`docker ${args[0]} failed: ${String(stderr).trim()}`));
+      else resolve(String(stdout).trim());
+    });
+  });
 }

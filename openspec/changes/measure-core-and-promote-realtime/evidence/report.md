@@ -159,3 +159,11 @@ Eleven exports leave the public entries; `.changeset/postgres-core.md` lists the
 - `bun x turbo run build typecheck --filter='./examples/*'`: 46 of 46 tasks pass.
 - `tsc --noEmit` in `apps/docs`, which type-checks the two Postgres examples against the built package: passes.
 - `bun run generate` in `apps/docs` rewrites the generated Postgres reference: 10, 18 and 4 exports; the export-map audit goes from 2884 to 2873 declarations.
+
+## 2.2 The test harness on the package's own client
+
+`integrations/packages/postgres/tests/postgres-harness.ts` now opens its connections with `@effect/sql-pg` (the client `openPostgresDatabase` uses), starts and stops Docker with `node:child_process` and waits with `node:timers/promises`; it no longer imports from `"bun"` or calls `Bun.*`.
+
+- Before the change, `RELKIT_TEST_POSTGRES_URL=<postgres:16-alpine service> bun run test:postgres`: 25 pass, 0 fail, 63 `expect()` calls across 7 files.
+- After the change, the same command against the same server: 25 pass, 0 fail, 63 `expect()` calls across 7 files.
+- The Docker path, `RELKIT_TEST_DOCKER=1 bun test integrations/packages/postgres/tests/jobs-conformance.test.ts`: 2 pass; the container is removed afterwards.
