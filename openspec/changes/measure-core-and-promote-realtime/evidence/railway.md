@@ -1,0 +1,63 @@
+# Railway deploy to Core: evidence
+
+The Railway tasks of section 3. `report.md` holds the baseline (1.1) and the other sections.
+
+## 3.1 Schedule, path filter, nightly issue and sweep
+
+Recorded on 2026-11-30. `.github/workflows/railway-newcomer.yml` now has:
+
+- **Schedule.** `cron: "43 3 * * *"`, nightly, beside `pull_request` and `workflow_dispatch`.
+- **Both images.** The deploy job is a matrix over `runtime: [bun, node]` with `fail-fast: false`. `scripts/walkthrough/create-to-railway.ts` takes `--runtime` and passes it to `scripts/railway-newcomer.ts`, which passes it to `relkit deploy init railway --runtime`. Before, the workflow ran the Bun image only. Each leg uploads `metrics-walkthrough-railway-<runtime>-<run id>`, which the metrics workflow's `metrics-walkthrough-*` pattern still downloads.
+- **Path filter.** `pull_request.paths`: the workflow itself, `scripts/railway-newcomer.ts` and `scripts/railway-newcomer/**`, the walkthrough script and `scripts/walkthrough/support.ts`, `scripts/dev-readiness/packed-*.ts` (the packed candidate), `packages/cli/src/commands/deploy-*.ts` (the Railway target), `packages/cli/src/commands/build-*.ts` (the container build), `integrations/packages/postgres/**` and `templates/default/v1/api/**`.
+- **Issue on a nightly failure.** Each leg has a step with `if: failure() && github.event_name == 'schedule'` that opens or comments on the issue "Railway newcomer test fails: `<runtime>` image", in the creation canary's way. Its body is the walkthrough's `note`, which holds `failureReason()`: the first `error RELKIT_*` line of the test's output, else its last line. A pull request run never reaches the step.
+- **Sweep and its refusal.** A `sweep` job runs before the deploy matrix (`needs: sweep`), once per run, so the two legs do not race to delete the same project. It runs `bun scripts/railway-newcomer/sweep.ts`, which lists the projects of `RAILWAY_WORKSPACE` through `railway api` (`me.workspaces`, then `projects(workspaceId)`), fails before any deletion when one project's name does not start with `relkit-test-`, and deletes the `relkit-test-*` projects older than 24 hours with `railway delete --project <id> --yes`. It also refuses without `RAILWAY_WORKSPACE`, when the name matches no workspace or several, and when the workspace holds more than 100 projects (a partial page could hide a foreign project). A failed sweep skips both deploys; a nightly failure opens "Railway newcomer test fails: workspace sweep". The opt-in `if` is on the sweep job, so without `RELKIT_TEST_RAILWAY` both jobs are skipped as before.
+
+Verification:
+
+- `actionlint .github/workflows/railway-newcomer.yml` (1.7.12, with shellcheck): no findings.
+- `tests/deployment/railway-sweep.test.ts` against a stubbed Railway client, 4 pass: it deletes only the test projects older than a day and keeps a recent one (the other leg's); it refuses and deletes nothing when the workspace holds `billing-api`; a name that only contains the prefix (`my-relkit-test-app`) counts as another project; an empty workspace deletes nothing.
+- Each test was seen to fail with its behaviour broken: with the refusal disabled (`foreign.length > 99`), the two refusal tests failed; with the age check disabled (`now - created >= 0`), the deletion test failed. Both were restored and the file passes, with `tests/deployment/railway-newcomer.test.ts` (9 pass over the two files) and `tests/unit/walkthrough.test.ts` (4 pass).
+- The issue step's text was run locally: a result whose note holds `error RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER` gives that note; a missing result gives the fallback sentence.
+
+## 3.5 The guide against the test, step by step
+
+Compared statically on 2026-11-30: `apps/docs/content/docs/modules/deployment/railway.mdx` against `scripts/railway-newcomer/project.ts`, `flow.ts` and `railway.ts`. Flags were checked against `railway <command> --help` (CLI 5.57.2 locally; CI pins 5.71.0).
+
+| Test step (file)                                                                  | Guide before                                                     | Now                                                                                                            |
+| --------------------------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Create the `api` template from the candidate (`project.ts`)                       | "Start from an app that builds, such as `api`"                   | same                                                                                                           |
+| `relkit add jobs --provider postgres`, `relkit add events --provider postgres`    | same commands through `bun run relkit`                           | same                                                                                                           |
+| `relkit check`                                                                    | omitted                                                          | added after the two `add` commands                                                                             |
+| `relkit deploy init railway --runtime <bun\|node>`                                | same, `--runtime node` described                                 | same                                                                                                           |
+| `railway init --name relkit-test-<id> --workspace <ws> --json`                    | `railway init --name my-app`, no workspace                       | states `--workspace`, which the CLI requires outside a terminal                                                |
+| `railway add --database postgres`                                                 | same                                                             | same                                                                                                           |
+| `railway add --service web --variables 'DATABASE_URL=${{Postgres.DATABASE_URL}}'` | same                                                             | same                                                                                                           |
+| `railway up --ci --service web`, then poll `/healthz` for 200 up to 300 s         | `railway up --service web`, "waits until `/healthz` answers 200" | `railway up --ci --service web`; says it exits after the build and that traffic starts once `/healthz` answers |
+| `railway domain --service web`, `GET https://<host>/healthz` = 200                | same; body `{"status":"ready","live":true,"ready":true}`         | same; the body matches `packages/cli/src/commands/build-server-http.ts`                                        |
+| `railway redeploy --service web --yes`; a job submitted before completes after    | redeploy described, no command                                   | names the command                                                                                              |
+| `railway scale --service web <region>=2`; schedules run once per occurrence       | "with `railway scale`", no arguments                             | the full command with a region                                                                                 |
+| `railway delete --project <id> --yes`                                             | omitted                                                          | new section "Remove the project"                                                                               |
+
+Test-only steps the guide rightly leaves out: the probe service, vendoring the candidate tarballs and reinstalling from the public registry, the TCP proxy and the reads of the backend's tables, and the account token (`RAILWAY_API_TOKEN`) in place of `railway login`. Guide steps the test does not run: the generated GitHub workflow, the worker service with `RELKIT_WORKER_ROLE`, and `railway logs`.
+
+Every command the guide's deploy path gives is now the command the test runs, apart from the names (`my-app`, the region). `bun scripts/user-text.ts` passes and Prettier formatted the page.
+
+**Finding for the lead (not changed here):** the test adds `.relkit/generated/event-registry.d.ts` to the template's `tsconfig.json` because its probe defines event functions, and the `api` template lists only the route checks and the context registry. A newcomer who adds an event function after `relkit add events` meets the same gap; the guide adds no event function, so it is not a guide step.
+
+## 3.4 Plan: one run against a deliberately broken candidate
+
+Not run: it needs the credentials of 3.2. What the run must show is that a failing run reports its first `RELKIT_*` error line and deletes its project, so the break has to happen after `createProject`.
+
+What the code does today, read statically:
+
+- A failure inside `runNewcomerDeploy` deletes the project in its `finally` (`deleteProject` is the last call in the stub tests "deletes the project when the deploy fails" and "fails on a schedule occurrence…").
+- The walkthrough's `failureReason()` looks for `error RELKIT_*` in the test's own output. A failure of the image build reaches that output: `railway up --ci` exits non-zero and the driver's error carries the last 30 lines of the build log. A failure at startup does not: the server's `RELKIT_*` record is in Railway's deploy logs, which the test never reads, and the test reports only "Timed out after 300 s waiting until HTTPS /healthz answers 200".
+
+Plan:
+
+1. Add a `break` input to `workflow_dispatch` (choice `none` or `local-durable-state`, default `none`), passed to both legs as `RELKIT_TEST_RAILWAY_BREAK`.
+2. In `project.ts`, with `local-durable-state`, skip `relkit add jobs --provider postgres` and the Postgres assertion for jobs. The image then starts with the local filesystem provider and refuses with `RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`, the failure the guide documents. First confirm `relkit check` still passes locally with that break, so the project is created.
+3. In `flow.ts`, when the flow fails after `createProject`, read `railway logs --service web --lines 200` (non-streaming) through a new driver method and print it before `deleteProject`, so the first `RELKIT_*` line reaches the test's output. Add a stub test that a timed-out wait prints the logs and still deletes the project, seen to fail first. Check the server's startup record against `failureReason()`'s pattern `error RELKIT_[A-Z_]+` and widen the pattern if the record is JSON.
+4. Push to a branch other than this pull request's, run `gh workflow run railway-newcomer.yml --ref <branch> -f break=local-durable-state`, and verify: each leg fails, its walkthrough note names `RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`, its log shows `deleted after … s`, and the next run's sweep finds no project older than a day. A dispatched run opens no issue, by design. Record the run ID, then delete the branch.
+
+Steps 1 to 3 change code and are not done in this phase's first session; they need the lead's go-ahead.

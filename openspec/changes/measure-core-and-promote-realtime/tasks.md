@@ -18,11 +18,11 @@
 
 ## 3. Railway deploy to Core
 
-- [ ] 3.1 Add the nightly schedule on both images, the path filter for pull requests, the issue on a nightly failure, and the sweep of `relkit-test-*` projects older than a day with its refusal to run in a workspace that holds any other project; verify the workflow file with `actionlint`, and the sweep and its refusal with tests against a stubbed Railway client.
+- [x] 3.1 Add the nightly schedule on both images, the path filter for pull requests, the issue on a nightly failure, and the sweep of `relkit-test-*` projects older than a day with its refusal to run in a workspace that holds any other project; verify the workflow file with `actionlint`, and the sweep and its refusal with tests against a stubbed Railway client.
 - [ ] 3.2 Owner: create the Railway account token and a workspace used for nothing else, set its spend limit, and set `RELKIT_TEST_RAILWAY`, `RAILWAY_WORKSPACE` and `RAILWAY_API_TOKEN` on the repository.
 - [ ] 3.3 Run the workflow on this pull request on three different days; verify each run passes on the Bun image and the Node image, and record the run IDs, dates, times and the reported seconds in the evidence.
 - [ ] 3.4 Verify a failing run reports its first `RELKIT_*` error line and deletes its project, by running once against a deliberately broken candidate on a branch.
-- [ ] 3.5 Compare the guide with what the test does, step by step; correct any step the guide omits and verify the guide's commands are the ones the test runs.
+- [x] 3.5 Compare the guide with what the test does, step by step; correct any step the guide omits and verify the guide's commands are the ones the test runs.
 - [ ] 3.6 Move Railway deploy to Core: the table row, the guide's frontmatter and callout, and the status cell on the deployment overview; verify `bun scripts/maturity.ts` and `generate:check`.
 
 ## 4. Vercel and Cloudflare deploy tests

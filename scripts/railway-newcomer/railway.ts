@@ -39,7 +39,7 @@ export interface RailwayDriver {
  * @param args - CLI arguments.
  * @returns Standard output.
  */
-async function railway(cwd: string, args: readonly string[]): Promise<string> {
+export async function railway(cwd: string, args: readonly string[]): Promise<string> {
   const child = Bun.spawn(["railway", ...args], {
     cwd,
     stdin: "ignore",

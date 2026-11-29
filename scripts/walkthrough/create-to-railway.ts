@@ -8,7 +8,7 @@
  * flow (`tests/deployment/railway-newcomer.test.ts`) and records "no live timing", which the
  * metrics report shows as "no data".
  *
- *   bun scripts/walkthrough/create-to-railway.ts [--output <file>] [--stub]
+ *   bun scripts/walkthrough/create-to-railway.ts [--output <file>] [--stub] [--runtime bun|node]
  *     [--artifacts <packed release directory>] [--workspace <Railway workspace>]
  */
 import { resolve } from "node:path";
@@ -109,10 +109,13 @@ async function main(): Promise<void> {
   const candidate = await packedCandidate(root, option("artifacts"));
   console.log(`Candidate packed in ${candidate.packSeconds} s (not part of the walkthrough time)`);
   const workspace = option("workspace") ?? process.env.RAILWAY_WORKSPACE;
+  const runtime = option("runtime") === "node" ? "node" : "bun";
   const live = await capture(
     [
       "bun",
       "scripts/railway-newcomer.ts",
+      "--runtime",
+      runtime,
       "--artifacts",
       candidate.directory,
       ...(workspace === undefined ? [] : ["--workspace", workspace]),
@@ -135,7 +138,7 @@ async function main(): Promise<void> {
       : [],
     note: passed
       ? `Railway newcomer test (${outcome.runtime} image): creation and install ${outcome.prepared} s, then deploy until the app answers over HTTPS; packing the candidate (${candidate.packSeconds} s) is excluded.`
-      : `The Railway newcomer test failed (exit ${live.code}): ${failureReason(live.output)}`,
+      : `The Railway newcomer test failed on the ${runtime} image (exit ${live.code}): ${failureReason(live.output)}`,
   });
   console.log(JSON.stringify(result));
   process.exitCode = passed ? 0 : 1;

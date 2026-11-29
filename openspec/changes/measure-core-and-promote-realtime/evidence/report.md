@@ -218,3 +218,7 @@ Locally it also passes on Bun 1.3.10 and Node 24.22.2.
 - `tests/unit/maturity.test.ts`: the backend leaves the list of Labs features, and a new test asserts the row and the manifest are `core`. Run before the move, the new test failed; after it, the file passes (7 tests).
 
 Verification: `bun scripts/maturity.ts` passes (53 packages, 38 features); `bun run generate:check` in `apps/docs` reports the generated documentation current; the package's `typecheck`, `bun run scripts/file-size.ts` and `bun run test:postgres` (25 pass) pass.
+
+## Section 3: Railway deploy
+
+The Railway tasks (3.1, 3.5 and the plan for 3.4) are recorded in [`railway.md`](railway.md).
