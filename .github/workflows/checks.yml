@@ -399,9 +399,6 @@ jobs:
           MODULE: integrations/packages/postgres/tests/conformance/postgres-conformance.ts
         run: |
           if test "$RUNTIME" = bun; then bun "$MODULE"; else node --experimental-strip-types "$MODULE"; fi
-      # TEMPORARY (task 2.3): a failing step must not change the HTTP metric. Removed after one run.
-      - name: Fail on purpose
-        run: exit 1
 
   runtime-http:
     name: Runtime HTTP suite (${{ matrix.runtime.name }})

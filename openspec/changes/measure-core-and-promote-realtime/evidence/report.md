@@ -167,3 +167,43 @@ Eleven exports leave the public entries; `.changeset/postgres-core.md` lists the
 - Before the change, `RELKIT_TEST_POSTGRES_URL=<postgres:16-alpine service> bun run test:postgres`: 25 pass, 0 fail, 63 `expect()` calls across 7 files.
 - After the change, the same command against the same server: 25 pass, 0 fail, 63 `expect()` calls across 7 files.
 - The Docker path, `RELKIT_TEST_DOCKER=1 bun test integrations/packages/postgres/tests/jobs-conformance.test.ts`: 2 pass; the container is removed afterwards.
+
+## 2.3 The `runtime-features` job
+
+`promote-agent-adapters` had not created the job, so this change creates it in `.github/workflows/checks.yml`:
+
+- `runtime-features-changes` (pull requests only) sets `changed` when the diff touches `integrations/packages/postgres/`, the `relkit` areas the backend and realtime build on (`contracts`, `engine`, `events`, `jobs`, `provider`, `providers-local`, `realtime`, `runtime`), the realtime and local-provider tests of `relkit`, `packages/client/src/react/`, the client's realtime and compatibility tests, `packages/testing/`, the realtime runtime-RPC tests, `bun.lock` or `checks.yml`.
+- `runtime-features` is a matrix of Bun 1.3.10, Node 22 and Node 24 with the `postgres:16-alpine` service of `postgres-backend`. It runs on every push and dispatch, and on a pull request when `changed` is `true`.
+- The CI gate requires it: `success`, or `skipped` only when the detection job said `changed=false`.
+
+Verification on run 46317201301 (head `a3e67af`, pull request 219), whose `runtime-features` legs ended with a step that runs `exit 1` on purpose:
+
+| Leg        | `runtime-features` job | Its conformance step | Its deliberate step | `runtime-http` job | Recorded HTTP result (artifact `metrics-runtime-http-*`) |
+| ---------- | ---------------------- | -------------------- | ------------------- | ------------------ | -------------------------------------------------------- |
+| Bun 1.3.10 | failure (141516802598) | success              | failure             | success            | `outcome: success`, bun 1.3.10                           |
+| Node 22    | failure (141516802534) | success              | failure             | success            | `outcome: success`, node v22.23.5                        |
+| Node 24    | failure (141516802523) | success              | failure             | success            | `outcome: success`, node v24.22.3                        |
+
+A failing step in `runtime-features` leaves the result recorded for the HTTP metric unchanged. The deliberate step was removed in the next commit. `actionlint` passes on the workflow, and the workflow tests under `tests/unit` (10 files, 39 tests) pass.
+
+## 2.4 Postgres runtime conformance
+
+`integrations/packages/postgres/tests/conformance/postgres-conformance.ts` imports the built package and the harness of 2.2 and runs, on the runtime that starts it, `@relkit/testing`'s jobs suite (six cases, with the lost-response fault), its events suite (five cases, delivery driven by `deliverDue`) and the check that two instances ticking one 100 ms schedule for 1.5 s give every claimed occurrence exactly one run. CI runs it with `bun` on the Bun leg and with `node --experimental-strip-types` on the Node legs. It is not a `*.test.ts` file, so `bun run test:postgres` does not pick it up; the fault-injection suites stay there, on Bun (D2).
+
+Seen to fail with the behaviour broken, locally against `postgres:16-alpine`, each break reverted afterwards:
+
+- Schedules: with the row lock (`for update skip locked`), the occurrence key check and the occurrence's dedupe key all removed, the module fails with "an occurrence has more than one run" (three runs per occurrence). Removing only one or two of the three guards does not make it fail: each guard alone keeps one run per occurrence.
+- Jobs: with `cancel` sent to a run that does not exist, `cancel-race=fail`.
+- Events: with `publish` persisting nothing, `delivery`, `retry-after-failure` and `backend-failure` fail.
+
+In CI, run 46317201301, the step passed on all three legs with every case passing:
+
+| Leg        | Job          | Last line                                     | Leg time |
+| ---------- | ------------ | --------------------------------------------- | -------- |
+| Bun 1.3.10 | 141516802598 | `Postgres conformance passed on bun 1.3.10`   | 52 s     |
+| Node 22    | 141516802534 | `Postgres conformance passed on node 22.23.5` | 54 s     |
+| Node 24    | 141516802523 | `Postgres conformance passed on node 24.22.3` | 52 s     |
+
+Locally it also passes on Bun 1.3.10 and Node 24.22.2.
+
+**Finding for `@relkit/testing` (not changed here):** two breaks that should fail a published suite did not. With the `loseSubmitResponse` fault ignored, the jobs case `unknown-acknowledgement` still passes; with `deliverDue` delivering to no consumer, the events case `delivery` still passes. Both suites may accept a provider that does not do what the case names. Recorded for the lead.

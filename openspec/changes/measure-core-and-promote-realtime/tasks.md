@@ -12,8 +12,8 @@
 
 - [x] 2.1 List every export of `@relkit/postgres` (`.`, `./runtime`, `./drizzle`) with its verdict from D6 in the evidence; remove the internal ones from the public entries and verify the package's `typecheck`, the examples and the templates still build.
 - [x] 2.2 Make the test harness use the package's own client instead of Bun's `SQL`; verify `bun run test:postgres` passes unchanged against the service database.
-- [ ] 2.3 Create the `runtime-features` matrix job (Bun, Node 22, Node 24) with a Postgres service, limited by path and required by the CI gate, unless `promote-agent-adapters` already created it; verify a failing step in it does not change the result recorded for the HTTP metric.
-- [ ] 2.4 Add the Postgres runtime conformance module (jobs, events, one run per schedule occurrence) to that job; verify it passes on Bun, Node 22 and Node 24 in CI.
+- [x] 2.3 Create the `runtime-features` matrix job (Bun, Node 22, Node 24) with a Postgres service, limited by path and required by the CI gate, unless `promote-agent-adapters` already created it; verify a failing step in it does not change the result recorded for the HTTP metric.
+- [x] 2.4 Add the Postgres runtime conformance module (jobs, events, one run per schedule occurrence) to that job; verify it passes on Bun, Node 22 and Node 24 in CI.
 - [ ] 2.5 Move the backend to Core: the table row, the package's `relkit.maturity`, the tags, the guide's frontmatter and `tests/unit/maturity.test.ts`; verify `bun scripts/maturity.ts` and `generate:check`.
 
 ## 3. Railway deploy to Core
