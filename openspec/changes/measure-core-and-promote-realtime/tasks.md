@@ -4,8 +4,8 @@
 
 ## 1. Baseline and decisions
 
-- [ ] 1.1 Record in `evidence/report.md`, without machine paths: the run history of `railway-newcomer.yml`, the repository variables and secrets it reads, the runner each realtime and Postgres suite uses, and which workflow runs each one today.
-- [ ] 1.2 Record the duration of each leg of the `runtime-http` job on three recent runs.
+- [x] 1.1 Record in `evidence/report.md`, without machine paths: the run history of `railway-newcomer.yml`, the repository variables and secrets it reads, the runner each realtime and Postgres suite uses, and which workflow runs each one today.
+- [x] 1.2 Record the duration of each leg of the `runtime-http` job on three recent runs.
 - [x] 1.3 Get the owner's answer to the open questions of the design and record each as a decision (answered 2026-11-29; see "Decisions by the owner" in the design).
 
 ## 2. Postgres backend to Core
