@@ -61,3 +61,14 @@ Plan:
 4. Push to a branch other than this pull request's, run `gh workflow run railway-newcomer.yml --ref <branch> -f break=local-durable-state`, and verify: each leg fails, its walkthrough note names `RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`, its log shows `deleted after … s`, and the next run's sweep finds no project older than a day. A dispatched run opens no issue, by design. Record the run ID, then delete the branch.
 
 Steps 1 to 3 change code and are not done in this phase's first session; they need the lead's go-ahead.
+
+## CI on the 3.1 commit: an intermittent canary failure, not this branch
+
+Attempt 1 of run 46322958568 on `c112d1197` failed in "Creation canary / Create api from this branch on the latest Bun" (job 141535167575): the `api` template's test "createOrder invokes pricing" threw `RELKIT_UNEXPECTED_DEFECT`, and the CI Gate failed with it. It is intermittent and was there before this change:
+
+- Attempt 2 of the same run, same commit and the same Bun 1.4.5, passed the job (141542519916): 6 pass, 0 fail.
+- A local run of `bun scripts/creation-canary.ts --template api` at `c112d1197` on Bun 1.3.10 passed (6 pass).
+- `main`'s nightly canary, which creates the template with the published `create-relkit@latest` (0.9.3) on Bun 1.4.5, failed the same test with the same code on 2026-11-27 (run 46010443413, job 140544278424) and passed on 2026-11-28 (46147171571) and 2026-11-29 (46266962680).
+- The branch changes no code the template runs: against `main` it touches `@relkit/postgres` and the catalog tier in `create-relkit/package.json` only, and the `api` template uses no Postgres.
+
+**Finding for the lead (not fixed here):** `invokeFunction` from `@relkit/testing`, on a function that calls a declared dependency (`createOrder` → `priceOrder`), sometimes fails with `RELKIT_UNEXPECTED_DEFECT` on Bun 1.4.5. It hits the published 0.9.3 as well. Finding the cause needs its own investigation.
