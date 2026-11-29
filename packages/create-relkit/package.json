@@ -290,7 +290,7 @@
       {
         "id": "postgres",
         "package": "@relkit/postgres",
-        "maturity": "labs"
+        "maturity": "core"
       },
       {
         "id": "pulumi",
