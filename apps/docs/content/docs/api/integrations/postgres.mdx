@@ -160,41 +160,107 @@ declare const createEventEnvelope: (
 
 ## `index.ts`
 
-### "./events-envelope.js" (namespace export)
+### "./providers.types.js" (namespace export)
 
-Re-exports all named exports from the "./events-envelope.js" module.
+Re-exports all named exports from the "./providers.types.js" module.
 
 **Signature**
 
 ```ts
-export * from "./events-envelope.js";
+export * from "./providers.types.js";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/index.ts#L3)
 
-### "./providers.js" (namespace export)
+### PostgresEventAdapter
 
-Re-exports all named exports from the "./providers.js" module.
+Events provider adapter selected with `postgresEvent()`. @experimental
 
 **Signature**
 
 ```ts
-export * from "./providers.js";
+type PostgresEventAdapter = ProviderAdapter<typeof event, "postgres-event">;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L47)
+
+### PostgresJobAdapter
+
+Jobs provider adapter selected with `postgresJob()`. @experimental
+
+**Signature**
+
+```ts
+type PostgresJobAdapter = ProviderAdapter<typeof job, "postgres-job">;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L45)
+
+### PostgresTableOptions
+
+Where the backend's tables live; both names are validated SQL identifiers. @experimental
+
+**Signature**
+
+```ts
+export interface PostgresTableOptions {
+  /** Postgres schema holding the tables; defaults to `public`. */
+  readonly schema?: string;
+  /** Prefix for every table name; defaults to `relkit`. */
+  readonly tablePrefix?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/schema.types.ts#L4)
+
+### PostgresTables
+
+Fully qualified, quoted table names for one backend namespace. @experimental
+
+**Signature**
+
+```ts
+export interface PostgresTables {
+  /** Quoted schema name. */
+  readonly schema: string;
+  /** Job runs, leased with `FOR UPDATE SKIP LOCKED`. */
+  readonly jobRuns: string;
+  /** Persisted schedule definitions keyed by service and schedule ID. */
+  readonly schedules: string;
+  /** One row per claimed schedule occurrence, unique on (service, schedule, occurrence). */
+  readonly scheduleOccurrences: string;
+  /** Event outbox written by publishers, inside the caller's transaction when given one. */
+  readonly eventOutbox: string;
+  /** Registered event consumers that publication fans out to. */
+  readonly eventConsumers: string;
+  /** One delivery per (event instance, consumer), retried independently. */
+  readonly eventDeliveries: string;
+  /** Advisory-lock key that serializes schema creation across instances. */
+  readonly lockKey: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/schema.types.ts#L12)
+
+### postgresEvent
+
+**Signature**
+
+```ts
+declare const postgresEvent: (options?: PostgresEventOptions) => PostgresEventAdapter;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/index.ts#L1)
 
-### "./schema.js" (namespace export)
-
-Re-exports all named exports from the "./schema.js" module.
+### postgresJob
 
 **Signature**
 
 ```ts
-export * from "./schema.js";
+declare const postgresJob: (options?: PostgresJobOptions) => PostgresJobAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/index.ts#L2)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/index.ts#L1)
 
 ## `providers.ts`
 
@@ -752,7 +818,7 @@ Re-exports all named exports from the "./database.types.js" module.
 export * from "./database.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L2)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L1)
 
 ### "./events-provider.types.js" (namespace export)
 
@@ -764,7 +830,7 @@ Re-exports all named exports from the "./events-provider.types.js" module.
 export * from "./events-provider.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L7)
 
 ### "./jobs-runtime.types.js" (namespace export)
 
@@ -776,7 +842,7 @@ Re-exports all named exports from the "./jobs-runtime.types.js" module.
 export * from "./jobs-runtime.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L4)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L3)
 
 ### ClaimedOccurrence
 
@@ -795,16 +861,6 @@ export interface ClaimedOccurrence {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/schedules-tick.ts#L20)
 
-### PostgresBackendError
-
-**Signature**
-
-```ts
-declare const PostgresBackendError: typeof PostgresBackendError;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L1)
-
 ### PostgresJobWorker
 
 Pull worker plus a close operation for its heartbeats. @experimental
@@ -822,28 +878,6 @@ export interface PostgresJobWorker extends NativeTaskWorker {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-worker.ts#L25)
 
-### PostgresRunNotFoundError
-
-**Signature**
-
-```ts
-declare const PostgresRunNotFoundError: typeof PostgresRunNotFoundError;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L5)
-
-### PostgresWorkerRole
-
-Whether this process only serves requests (`api`) or also runs background work (`worker`). @experimental
-
-**Signature**
-
-```ts
-type PostgresWorkerRole = "api" | "worker";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/integration.ts#L17)
-
 ### createPostgresEventProvider
 
 **Signature**
@@ -854,7 +888,7 @@ declare const createPostgresEventProvider: (
 ) => PostgresEventProvider;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L6)
 
 ### createPostgresJobsRuntime
 
@@ -866,27 +900,7 @@ declare const createPostgresJobsRuntime: (
 ) => PostgresJobsRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L3)
-
-### occurrenceIdentity
-
-**Signature**
-
-```ts
-declare const occurrenceIdentity: (scheduleId: string, occurrenceAt: string) => string;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L7)
-
-### openPostgresDatabase
-
-**Signature**
-
-```ts
-declare const openPostgresDatabase: (options: PostgresDatabaseOptions) => PostgresDatabase;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L1)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L2)
 
 ### runtimeIntegration
 
@@ -896,17 +910,7 @@ declare const openPostgresDatabase: (options: PostgresDatabaseOptions) => Postgr
 declare const runtimeIntegration: RuntimeProviderIntegration<"postgres">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L11)
-
-### workerRole
-
-**Signature**
-
-```ts
-declare const workerRole: (value?: string | undefined) => PostgresWorkerRole;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/index.ts#L8)
 
 ## `integration.ts`
 

@@ -42,18 +42,18 @@ None of the three names the workflow reads exists, which is why every run is ski
 
 The runner is the test API the file imports (`vitest` or `bun:test`). "Workflow" is the job that runs the file today.
 
-| Suite                                                                                                            | Runner                     | Runs in                                                                                                 |
-| ---------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `packages/relkit/tests/realtime` (9 files, own `vitest.config.ts`, coverage thresholds)                          | Vitest                     | no workflow; locally `bun run test:packages` (through `verify`) or the `relkit` package's `test` script |
-| `packages/relkit/tests/providers-local/realtime.test.ts`                                                         | Vitest                     | no workflow; `test:packages` only                                                                       |
-| `packages/client/tests/realtime/session.test.ts`                                                                 | Vitest                     | no workflow; `test:packages` only                                                                       |
-| `packages/client/tests/compatibility/realtime-manager.test.ts`                                                   | `bun:test`                 | no workflow; `test:packages` only                                                                       |
-| `tests/runtime-rpc/runtime-hono/realtime-rpc.test.ts`, `realtime-abort.test.ts`, `realtime-cancel-log.test.ts`, `realtime-session-guard.test.ts` | Vitest | no workflow; locally `bun run test:runtime-rpc`, which `bun run test` includes and `verify` does not |
-| `tests/runtime-rpc/runtime-hono/realtime-abort.bun.test.ts`, `realtime-cancel-log.bun.test.ts`, `realtime-session-guard.bun.test.ts` | `bun:test` | no workflow; no root script names them either                                                        |
-| `packages/testing/tests/conformance/local-storage.test.ts` (local provider against the realtime conformance suite, in process) | Vitest | no workflow; `test:packages` only                                                                  |
-| `integrations/packages/redis/tests/runtime-conformance.test.ts` (cache, realtime and agent state, spawned on Bun and on Node) | `bun:test` | `checks.yml` → `runtime-http`, Node 22 and Node 24 legs only, with `RELKIT_TEST_DOCKER=1`          |
-| `integrations/packages/cloudflare/tests/realtime-durable-object.test.ts`                                         | `bun:test`                 | `workers-runtime.yml`, nightly (`bun test integrations/packages/cloudflare/tests`); 20 runs, all passed |
-| `packages/cli/tests/check-vercel-realtime.test.ts`, `packages/cli/tests/dev-reload/realtime-origin.test.ts`      | (CLI package suites)       | no workflow; `test:packages` only                                                                       |
+| Suite                                                                                                                                            | Runner               | Runs in                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------- |
+| `packages/relkit/tests/realtime` (9 files, own `vitest.config.ts`, coverage thresholds)                                                          | Vitest               | no workflow; locally `bun run test:packages` (through `verify`) or the `relkit` package's `test` script |
+| `packages/relkit/tests/providers-local/realtime.test.ts`                                                                                         | Vitest               | no workflow; `test:packages` only                                                                       |
+| `packages/client/tests/realtime/session.test.ts`                                                                                                 | Vitest               | no workflow; `test:packages` only                                                                       |
+| `packages/client/tests/compatibility/realtime-manager.test.ts`                                                                                   | `bun:test`           | no workflow; `test:packages` only                                                                       |
+| `tests/runtime-rpc/runtime-hono/realtime-rpc.test.ts`, `realtime-abort.test.ts`, `realtime-cancel-log.test.ts`, `realtime-session-guard.test.ts` | Vitest               | no workflow; locally `bun run test:runtime-rpc`, which `bun run test` includes and `verify` does not    |
+| `tests/runtime-rpc/runtime-hono/realtime-abort.bun.test.ts`, `realtime-cancel-log.bun.test.ts`, `realtime-session-guard.bun.test.ts`             | `bun:test`           | no workflow; no root script names them either                                                           |
+| `packages/testing/tests/conformance/local-storage.test.ts` (local provider against the realtime conformance suite, in process)                   | Vitest               | no workflow; `test:packages` only                                                                       |
+| `integrations/packages/redis/tests/runtime-conformance.test.ts` (cache, realtime and agent state, spawned on Bun and on Node)                    | `bun:test`           | `checks.yml` → `runtime-http`, Node 22 and Node 24 legs only, with `RELKIT_TEST_DOCKER=1`               |
+| `integrations/packages/cloudflare/tests/realtime-durable-object.test.ts`                                                                         | `bun:test`           | `workers-runtime.yml`, nightly (`bun test integrations/packages/cloudflare/tests`); 20 runs, all passed |
+| `packages/cli/tests/check-vercel-realtime.test.ts`, `packages/cli/tests/dev-reload/realtime-origin.test.ts`                                      | (CLI package suites) | no workflow; `test:packages` only                                                                       |
 
 The `runtime-http` log of run 46197526119 (Node 24 leg) shows the Redis module really runs: "cache, realtime and agent state pass on bun" and "… on node", both passed.
 
@@ -61,10 +61,10 @@ The `runtime-http` log of run 46197526119 (Node 24 leg) shows the Redis module r
 
 All seven files in `integrations/packages/postgres/tests` use `bun:test`, and the harness `postgres-harness.ts` imports `SQL` from `"bun"`.
 
-| Suite                                                                                               | Runner     | Runs in                                                                                   |
-| --------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
-| `jobs-conformance.test.ts`, `events-conformance.test.ts`                                            | `bun:test` | `checks.yml` → `postgres-backend` (`bun run test:postgres`), Bun 1.3.10, `postgres:16-alpine` service |
-| `jobs-crash.test.ts`, `schedules.test.ts`, `worker-modes.test.ts`, `events.test.ts`, `retry-policy.test.ts` | `bun:test` | same job                                                                                  |
+| Suite                                                                                                       | Runner     | Runs in                                                                                               |
+| ----------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
+| `jobs-conformance.test.ts`, `events-conformance.test.ts`                                                    | `bun:test` | `checks.yml` → `postgres-backend` (`bun run test:postgres`), Bun 1.3.10, `postgres:16-alpine` service |
+| `jobs-crash.test.ts`, `schedules.test.ts`, `worker-modes.test.ts`, `events.test.ts`, `retry-policy.test.ts` | `bun:test` | same job                                                                                              |
 
 No Postgres suite runs on Node. The `postgres-backend` job took 58 s on run 46197526119 and is required by the CI gate.
 
@@ -80,24 +80,82 @@ No Postgres suite runs on Node. The `postgres-backend` job took 58 s on run 4619
 
 Three recent successful runs of `checks.yml`, 2026-11-28. Durations are in seconds, from the job's and each step's `startedAt` and `completedAt` in `gh run view <id> --json jobs`.
 
-| Run                      | Event          | Bun 1.3.10 | Node 22 | Node 24 |
-| ------------------------ | -------------- | ---------- | ------- | ------- |
-| 46197526119 (`main`, #218) | `push`         | 120        | 163     | 135     |
-| 46196774863 (release PR) | `pull_request` | 108        | 139     | 115     |
+| Run                         | Event          | Bun 1.3.10 | Node 22 | Node 24 |
+| --------------------------- | -------------- | ---------- | ------- | ------- |
+| 46197526119 (`main`, #218)  | `push`         | 120        | 163     | 135     |
+| 46196774863 (release PR)    | `pull_request` | 108        | 139     | 115     |
 | 46191925310 (dependency PR) | `pull_request` | 134        | 172     | 163     |
 
 Every leg finished in under three minutes; the slowest was Node 22 at 2 min 52 s. The job's timeout is 30 minutes.
 
 Where the time goes, per step (seconds; Bun / Node 22 / Node 24):
 
-| Step                                         | 46197526119  | 46196774863  | 46191925310  |
-| -------------------------------------------- | ------------ | ------------ | ------------ |
-| Set-up, checkout, toolchains                 | 14 / 6 / 17  | 6 / 5 / 9    | 6 / 8 / 6    |
-| `bun install --frozen-lockfile`              | 9 / 12 / 10  | 13 / 14 / 13 | 15 / 11 / 12 |
-| Build the packages the packed candidate needs | 62 / 90 / 63 | 57 / 74 / 54 | 72 / 94 / 88 |
-| Serve one app through both runtime adapters  | 6 / 9 / 6    | 5 / 7 / 5    | 7 / 9 / 10   |
-| The `api` template's HTTP suite              | 22 / 34 / 22 | 23 / 26 / 21 | 28 / 34 / 34 |
-| Record and upload the metrics result         | 2 / 1 / 2    | 1 / 1 / 2    | 1 / 1 / 1    |
-| Redis, Sentry and SQLite conformance (Node legs) | – / 8 / 10 | – / 9 / 8    | – / 10 / 8   |
+| Step                                             | 46197526119  | 46196774863  | 46191925310  |
+| ------------------------------------------------ | ------------ | ------------ | ------------ |
+| Set-up, checkout, toolchains                     | 14 / 6 / 17  | 6 / 5 / 9    | 6 / 8 / 6    |
+| `bun install --frozen-lockfile`                  | 9 / 12 / 10  | 13 / 14 / 13 | 15 / 11 / 12 |
+| Build the packages the packed candidate needs    | 62 / 90 / 63 | 57 / 74 / 54 | 72 / 94 / 88 |
+| Serve one app through both runtime adapters      | 6 / 9 / 6    | 5 / 7 / 5    | 7 / 9 / 10   |
+| The `api` template's HTTP suite                  | 22 / 34 / 22 | 23 / 26 / 21 | 28 / 34 / 34 |
+| Record and upload the metrics result             | 2 / 1 / 2    | 1 / 1 / 2    | 1 / 1 / 1    |
+| Redis, Sentry and SQLite conformance (Node legs) | – / 8 / 10   | – / 9 / 8    | – / 10 / 8   |
 
 The build is about half of every leg (47 % to 55 %). A `runtime-features` job with the same build would start from about 1.5 to 2 minutes before its first suite, which leaves roughly 6 minutes of the 8-minute budget of D7 for the suites of both changes.
+
+## 2.1 Exports of `@relkit/postgres`
+
+Recorded on 2026-11-30 from the three entries on this branch before the change, with the verdicts of D6. "Used by" lists the importers outside the package's own `src` and `tests`, found with `rg` over the repository (generated docs excluded).
+
+- **Application API**: the Postgres guide, its two examples (`apps/docs/examples/postgres`) or `relkit add jobs|events --provider postgres` use it, or it is the type of something they use.
+- **Provider API**: the generated server or a conformance run against the package uses it, or it is the type of something they use. The generated server reads `runtimeIntegration` from the runtime entry (`packages/relkit/src/engine/provider-registry-validation.ts`) and calls the jobs runtime and event provider it creates; `scripts/packed-provider-conformance.ts` constructs both providers from the packed package and runs `@relkit/testing`'s suites against them, as it does with `@relkit/redis/runtime`.
+- **Internal**: nothing outside the package uses it. Removed from the public entry; the source keeps it.
+
+### `@relkit/postgres` (15 exports before, 10 after)
+
+| Export                                       | Kind  | Used by                                                   | Verdict         |
+| -------------------------------------------- | ----- | --------------------------------------------------------- | --------------- |
+| `postgresJob`, `postgresEvent`               | value | guide, `examples/postgres/config.ts`, `relkit add`        | Application API |
+| `PostgresJobOptions`, `PostgresEventOptions` | type  | parameters of the two constructors                        | Application API |
+| `PostgresConnectionOptions`                  | type  | base of both option types                                 | Application API |
+| `PostgresUrlInput`                           | type  | the `url` option                                          | Application API |
+| `PostgresTableOptions`                       | type  | `schema` and `tablePrefix`, also of `outbox`              | Application API |
+| `PostgresJobAdapter`, `PostgresEventAdapter` | type  | return types of the two constructors                      | Application API |
+| `PostgresTables`                             | type  | `PostgresDatabase.tables`, reached from the runtime types | Provider API    |
+| `postgresTables`                             | value | the package only                                          | Internal        |
+| `postgresBackendSql`                         | value | the package only; the runtime creates its own tables      | Internal        |
+| `postgresIntegration`                        | value | the package only                                          | Internal        |
+| `postgresConnectionContract`                 | value | the package only                                          | Internal        |
+| `createEventEnvelope`                        | value | the package only (outbox and event provider)              | Internal        |
+
+### `@relkit/postgres/drizzle` (4 exports, unchanged)
+
+| Export                                                 | Kind  | Used by                                   | Verdict         |
+| ------------------------------------------------------ | ----- | ----------------------------------------- | --------------- |
+| `outbox`                                               | value | guide, `examples/postgres/place-order.ts` | Application API |
+| `OutboxOptions`, `OutboxTransaction`, `PostgresOutbox` | type  | parameter and return types of `outbox`    | Application API |
+
+### `@relkit/postgres/runtime` (24 exports before, 18 after)
+
+| Export                                                                                                                                                | Kind        | Used by                                                                  | Verdict      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------ | ------------ |
+| `runtimeIntegration`                                                                                                                                  | value       | the generated server                                                     | Provider API |
+| `createPostgresJobsRuntime`, `createPostgresEventProvider`                                                                                            | value       | `scripts/packed-provider-conformance.ts`, the runtime conformance of 2.4 | Provider API |
+| `PostgresJobsRuntime`, `PostgresJobsRuntimeOptions`, `PostgresEventProvider`, `PostgresEventProviderOptions`                                          | type        | what the two constructors take and return                                | Provider API |
+| `PostgresFaults`                                                                                                                                      | type        | the `faults` option; the jobs suite's ambiguous-write case needs it      | Provider API |
+| `PostgresTaskDefinition`, `PostgresWorkerRegistration`, `PostgresWorkerHandle`, `PostgresWorkerLoopOptions`, `PostgresJobWorker`, `ClaimedOccurrence` | type        | members of `PostgresJobsRuntime` the generated server calls              | Provider API |
+| `PostgresEventTrigger`                                                                                                                                | type        | `PostgresEventProvider.registerTrigger`, called by the generated server  | Provider API |
+| `PostgresDatabase`, `PostgresDatabaseOptions`, `BackgroundFiber`                                                                                      | type        | the `database` member and option of both providers                       | Provider API |
+| `openPostgresDatabase`                                                                                                                                | value       | the package only (`integration.ts` shares one pool per database)         | Internal     |
+| `PostgresBackendError`, `PostgresRunNotFoundError`                                                                                                    | value       | the package only; a rejection still carries its `_tag`                   | Internal     |
+| `occurrenceIdentity`                                                                                                                                  | value       | the package only; the guide documents the `<schedule>@<time>` format     | Internal     |
+| `workerRole`, `PostgresWorkerRole`                                                                                                                    | value, type | the package only; the guide documents `RELKIT_WORKER_ROLE`               | Internal     |
+
+Eleven exports leave the public entries; `.changeset/postgres-core.md` lists them. The spec's "what its generated server and migrations use" reads, for this package, as the generated server and the conformance runs against it: the package has no migrations, since the runtime creates its tables on first start.
+
+### Verification
+
+- `bun run typecheck` in `integrations/packages/postgres`: passes.
+- `bun x turbo run build --filter=@relkit/postgres --filter=create-relkit` (create-relkit packages the templates): 12 of 12 tasks pass.
+- `bun x turbo run build typecheck --filter='./examples/*'`: 46 of 46 tasks pass.
+- `tsc --noEmit` in `apps/docs`, which type-checks the two Postgres examples against the built package: passes.
+- `bun run generate` in `apps/docs` rewrites the generated Postgres reference: 10, 18 and 4 exports; the export-map audit goes from 2884 to 2873 declarations.
