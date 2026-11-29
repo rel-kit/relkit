@@ -1,0 +1,202 @@
+# Design
+
+## Context
+
+The lead review plan (D16 of `2026-11-07-adopt-lead-review-plan`) split agent execution in two. RelKit owns the agent definition, tools, access rules, state, approvals, streaming and traces, and runs them in one shared loop. An adapter supplies one model turn and its native options. The plan kept the interface Labs because "making their contracts Core would freeze APIs whose features may still change", and said that promoting the contract is part of promoting the features. This change is that promotion.
+
+What was read before this design was written:
+
+- **The interface.** `relkit/agent-adapters` exports `defineAgentRuntime`, `createAgentAdapterRuntime` (the shared loop), `createAgentToolBridge`, `agUiEvents`, `AgentAdapterError` and the types of the run, stream, resume and stop contract. `protocolVersion` is the literal `1`: `defineAgentRuntime` writes it, `isAgentRuntimeAdapter` requires it, and the compiler fails with `RELKIT_RUNTIME_INTEGRATION_IDENTITY_INVALID` when a package does not register the capability, adapter and version an agent needs. It is separate from `AGENT_STREAM_VERSION` and `AGENT_STATE_SCHEMA_VERSION`, both `2`; a stored run with another state version is served read-only.
+- **The event mapping.** `agUiEvents` is called by the conformance suite in `@relkit/testing` and by nothing else. The generated server encodes its stream in `runtime-hono/agent-protocol-encoding.ts`. The mapping that is tested is not the one a client receives.
+- **Loading.** The generated server imports `@relkit/<integrationId>/runtime` for each adapter an application uses, and `langchain` when an agent names none. Only packages in the `@relkit` scope can therefore be loaded.
+- **The dependency check.** `relkit check` adds `@relkit/langchain` to the packages it requires whenever a source file has an agent binding (`check-dependencies.ts`). An application whose agents all use `aiSdk()` is still told to install it.
+- **Upstream versions.** `supportedRange` accepts a semver range and is tested with `satisfies`; outside it, `relkit check`, `relkit build` and the server at start fail. The LangChain packages and `langsmith` are exact versions in the root catalog, which refuses an entry that is not exact; `ai` is pinned in the adapter package itself. `catalogs.peer` already holds ranges, for TanStack and React. `relkit doctor` and `create-relkit` do not read `supportedRange`; `create-relkit` and the agent template install the catalog versions.
+- **How far upstream has moved** (npm, 2026-11-29):
+
+  | Package                | Tested    | Newest    |
+  | ---------------------- | --------- | --------- |
+  | `langchain`            | `1.5.10`  | `1.6.8`   |
+  | `@langchain/core`      | `1.2.9`   | `1.5.1`   |
+  | `@langchain/langgraph` | `1.4.14`  | `1.7.5`   |
+  | `deepagents`           | `1.13.3`  | `1.17.1`  |
+  | `ai`                   | `7.0.153` | `7.0.184` |
+  | `langsmith`            | `0.10.8`  | `0.14.0`  |
+
+  `deepagents` has had 18 minor releases in its 1.x line. `ai` published 5.0 in July 2025, 6.0 in December 2025 and 7.0 in June 2026. The newest `langchain`, `@langchain/core` and `deepagents` each require `langsmith >=0.11.0 <1.0.0`. Nobody has run RelKit's suites against the newest set.
+
+- **`@relkit/langchain`.** Four entries: `.`, `./runtime`, `./continuation-validation` and `./testing`. 46 of 169 source files carry the tag. No deep import into an upstream `dist` folder and no patch of an upstream object was found. It uses `streamEvents` with `version: "v3"` and `getState` with `subgraphs: true`.
+- **`@relkit/ai-sdk`.** Two entries. One `generateText` call per turn with tools declared without `execute`. Its only native option is `model`. Its two test files are the shared conformance cases with a mock model and a test that the templates do not install the AI SDK.
+- **Where agents run.** `agent-state` has two providers, local and Redis, both in Core packages. The Redis provider keeps all agent state of a profile as one JSON value under one key: every update reads the value, rewrites it with a compare-and-set script, retries for five seconds on a conflict and then fails (`state-store.ts`). On Cloudflare Workers no provider is allowed and `relkit check` reports `RELKIT_WORKERS_PROVIDER_UNSUPPORTED`. Graph and DeepAgents persistence uses LangGraph's own savers and stores, declared with `defineCheckpointerDb` and `defineMemoryDb`.
+- **CI.** The agent suites are in no workflow. `checks.yml` already runs one Vitest file on Bun with `bun x --bun vitest`. No workflow runs the docs browser tests. The agent evaluation that the metrics page reports grades coding agents that use RelKit's skills; it does not test these features and is not part of this change.
+
+## Goals and non-goals
+
+**Goals**
+
+- An application can depend on its agents across RelKit releases and across upstream patch and minor releases.
+- A break caused by upstream is found by a scheduled CI job, not by an application.
+- The interface that is frozen is the one production uses and both adapters are tested against.
+
+**Non-goals**
+
+- A third adapter, or adapters outside the `@relkit` scope.
+- Emulating Python-only APIs, LangSmith Agent Server or structured-agent message conversion, as the native runtime guide already says.
+- An `agent-state` provider on Cloudflare Workers or on Postgres.
+- Calls to a paid model provider in CI. Every model stays scripted, as today.
+- Making an external effect of a resumed node happen exactly once.
+- The coding-agent evaluation and its metric.
+
+## Decisions
+
+### D1: What Core promises for an adapter
+
+Three surfaces follow semantic versioning from 1.0:
+
+1. `relkit/agent-adapters`: the exports that remain after D6.
+2. `@relkit/langchain`: `langchain()` and its options, the graph authoring API (`defineGraph`, `defineGraphNode`, edges, subgraphs, interruption), the persistence declarations, `langchainModel`, and the `./testing` entry.
+3. `@relkit/ai-sdk`: `aiSdk()` and its options.
+
+The promise covers the names and shapes RelKit defines. A value whose type comes from upstream, such as a LangChain middleware, a LangGraph saver or an AI SDK model, follows upstream within the supported range. The generated API pages already separate the two, because native options live only inside the adapter value.
+
+### D2: A supported range with a tested part and an untested part
+
+The first step is a measurement, not a choice: task 1.5 installs today's newest upstream set in a scratch copy and runs the adapter suites once. The result decides whether the ranges below can be offered at all, and is recorded in the evidence.
+
+Each upstream package gets three values:
+
+| Value          | Meaning                                                                             | Where it lives                              |
+| -------------- | ----------------------------------------------------------------------------------- | ------------------------------------------- |
+| Lower bound    | The lowest version the scheduled job tests. It moves only by a deliberate decision. | `catalogs.peer`, copied to `supportedRange` |
+| Tested through | The highest version the scheduled job has passed with.                              | the adapter package's `relkit` metadata     |
+| Upper bound    | The next upstream major. A version at or above it fails as an unsupported version.  | `catalogs.peer`, copied to `supportedRange` |
+
+- A version between the lower bound and "tested through" is accepted silently.
+- A version above "tested through" and below the upper bound is accepted with a warning that names the package, the installed version and the highest tested one. The application runs; `relkit check` says that nobody has tested the combination.
+- The development pin in the default catalog stays exact and is what every pull request installs. It is no longer the lower bound, so a routine update of the pin does not force an application to upgrade.
+
+Proposed ranges, with today's tested version as the lower bound:
+
+| Package                | Range              |
+| ---------------------- | ------------------ |
+| `langchain`            | `>=1.5.10 <2.0.0`  |
+| `@langchain/core`      | `>=1.2.9 <2.0.0`   |
+| `@langchain/langgraph` | `>=1.4.14 <2.0.0`  |
+| `deepagents`           | `>=1.13.3 <2.0.0`  |
+| `ai`                   | `>=7.0.153 <8.0.0` |
+| `langsmith`            | `>=0.10.8 <1.0.0`  |
+
+- `langsmith` takes the upper bound that the LangChain packages themselves declare. A narrower bound would refuse the `langsmith` version the newest `langchain` requires.
+- The LangGraph checkpointer and store drivers get ranges by the same rule.
+- `create-relkit` and the agent template install the development pin, which is always inside the tested part.
+
+Moving a value:
+
+- **Tested through** moves in a pull request when the scheduled job passes with a newer version.
+- **Raising the lower bound** within the major is allowed in a RelKit minor release, is listed in the changelog, and is done only when a version below it cannot be supported.
+- **Adding an upstream major** is a RelKit minor release when the adapter's API does not change. `ai` has published a major about every six months, so this is routine work, not an exception.
+- **Dropping an upstream major** follows the deprecation window: a warning for one minor release, then removal.
+
+- **Alternative:** keep exact versions and release RelKit for each upstream release. Rejected: updates are manual, and an application could not take an upstream security fix before RelKit released.
+- **Alternative:** end the range at the highest tested version. It never accepts an untested version, but it has the same cost as exact versions for an application that needs a newer patch. Kept as the fallback for a package whose untested releases break often.
+- **Alternative:** an open range without a warning. Rejected: a released RelKit would accept a version that later turns out to break, and say nothing.
+
+### D3: The lower bound and the newest version are tested on a schedule
+
+- **Development pin:** every pull request, as part of D4, because it is what the lockfile installs.
+- **Lower bound and newest version in the range:** a scheduled workflow installs each set, runs the conformance suite and the adapter packages' suites, and on failure opens or updates one issue that names the package and the version. It follows the creation canary: it never fails a pull request. A pass with a version newer than "tested through" is what allows that value to move.
+- **First version outside the range:** the same workflow runs the suites against it and reports the result without failing. It tells the maintainers whether the next major can be added.
+
+### D4: The agent suites run in their own matrix job
+
+| Suite                                                               | Runner today                   | Where it runs after this change                                       |
+| ------------------------------------------------------------------- | ------------------------------ | --------------------------------------------------------------------- |
+| Agent conformance, both adapters (`@relkit/testing`)                | adapter package tests          | Bun, Node 22 and Node 24                                              |
+| `integrations/packages/langchain/tests` and `ai-sdk/tests`          | to be recorded in the baseline | every leg its runner supports, and at least one in every pull request |
+| `packages/relkit/tests/agents` and `runtime-hono/*agent*`           | to be recorded in the baseline | every leg its runner supports                                         |
+| `tests/runtime-rpc/runtime-hono/agent-*` and `deepagent-resume-rpc` | Vitest                         | Node 22 and Node 24, and Bun through `bun x --bun vitest`             |
+| `tests/restart/agent-graph-restart.test.ts`                         | `bun:test`                     | Bun leg                                                               |
+
+"Tested on every Tier 1 runtime" means that an agent served by the generated server runs, streams, waits for an approval, stops and resumes on each of the three. The baseline task records which runner each suite really uses before the workflow is changed.
+
+The suites do not go into `runtime-http`. That job records the result of the HTTP suite for the metrics report, and a failing agent test must not turn the HTTP metric red. They run in a matrix job of their own, `runtime-features`, with the same three legs, required by the CI gate and limited by path to the agent packages, the `agents` and `agent-adapters` areas of `relkit` and the compiler's agent code. `measure-core-and-promote-realtime` adds its realtime and Postgres suites to the same job; whichever change lands first creates it. With the suites of both changes, a leg stays under eight minutes; the measured time is recorded, and a leg that exceeds it is split by feature.
+
+### D5: Protocol version 1 is the stable interface
+
+- Version 1 is the interface as it is after D6 and D7. A change that an adapter written for version 1 cannot run under is version 2, and RelKit serves both for the deprecation window.
+- Adding an optional field, an optional frame field or a new error code is not a new version.
+- The stream version and the state schema version stay separate. The requirement states what already happens to a stored run of an older state version: it is readable and cannot be continued.
+
+### D6: The public surface is reviewed before the tags are removed
+
+`evidence/report.md` lists every export of the three surfaces with one verdict:
+
+- **Application API**: a guide or the API reference describes it. It stays.
+- **Adapter API**: an adapter package needs it. It stays in `relkit/agent-adapters`.
+- **Server API**: only the generated server imports it. It stays in `./runtime`, and leaves `.` if it is there.
+- **Internal**: only the package's own files or RelKit's packages import it. It leaves the public entries.
+
+Candidates for the last two verdicts in `@relkit/langchain`'s main entry: `assertAgentDescriptor`, `copyAgentLimits`, `runGraphNodeHandlerEffect`, `assertGraphNodeDestinations`, `GraphInvocationIdentityLive`, `assertPersistenceProtocol`, `releaseAgentPersistence`, and the re-exports of `relkit/agents/*`.
+
+Two dependencies on upstream are outside the type checker today:
+
+- `createDeepAgent({...} as never)`: the call is typed against upstream's own parameter type, or a type test asserts at the lower bound and at the newest version that the options RelKit passes are accepted.
+- `value.lg_name === "Command"`: replaced by upstream's public check if one exists; otherwise covered by a test that builds a real `Command` at the lower bound and at the newest version.
+
+### D7: The server sends the events the conformance suite tests
+
+The server's encoding and `agUiEvents` are two mappings today. One is removed: the generated server maps an adapter's frames through the function the conformance suite tests, or the suite is changed to drive the server's encoder. The first is preferred, because `agUiEvents` is the documented export. The baseline also establishes whether a LangChain agent served by the generated server runs through the shared loop (`createAgentAdapterRuntime`) or through a native path of its own; "both adapters behave the same by construction" holds only for runs that go through the loop.
+
+### D8: The AI SDK adapter reaches the same bar
+
+The interface is credible as stable because two different SDKs implement it. For the AI SDK adapter to be Core:
+
+- **Server path.** The agent tests through the generated server (run, stream, approval, resume after a restart, stop) run with `aiSdk()` as well as `langchain()`.
+- **Text streaming.** A turn streams text as the model produces it. A conformance case that both adapters pass proves it, so the behaviour is part of the interface and not of one adapter.
+- **State.** `invokeAgentFunction` keeps threads in memory for one invocation. The server path uses the application's `agent-state` profile; the test in the first bullet proves it.
+- **Guide.** A page that shows an agent with `aiSdk()`, a model profile and a tool with approval.
+
+The owner decided that the adapter moves in this change. The delta of `agent-adapters` is written for that.
+
+### D9: An application installs only the adapter it uses
+
+The check requires the package of each adapter the agents name, and `@relkit/langchain` only for a graph workflow or an agent that names no adapter. This is done whether or not the AI SDK adapter moves to Core, because the adapter is published and selectable either way. A test is written first: an application whose agents all use `aiSdk()`, without `@relkit/langchain` installed, passes `relkit check`, builds and starts.
+
+### D10: Agent state on Redis is measured before the freeze
+
+Agent state on Redis is one value per profile. Its cost grows with the number of threads and their history, and concurrent runs contend for the same key. Before agents are Core on that provider:
+
+- A load test with two instances measures the time and the failure rate of a state update at a stated number of threads, messages per thread and concurrent runs. The measurement runs at several levels first; the owner sets the figure Core promises from the results.
+- If the layout cannot meet it, the layout changes to one key per thread before the tags are removed. A stored layout that changes after Core needs a migration; before Core it needs a note in the changelog.
+- The store is shared with realtime. `measure-core-and-promote-realtime` measures the realtime side with the same harness; the two results are decided together.
+
+### D11: Limits stay limits, and the guides state them
+
+- Agents on Cloudflare Workers: `relkit check` keeps reporting `RELKIT_WORKERS_PROVIDER_UNSUPPORTED` for the `agent-state` profile. Tier 1 is Bun and Node.
+- The Redis memory store: the graph guide keeps the statement that `RedisStore` does not satisfy `defineMemoryDb`'s types with the tested versions. Core covers the drivers the guide lists as supported.
+- RelKit never calls `.setup()` on a saver or store and never runs its migrations.
+- A resumed node starts from its beginning.
+
+### D12: The tier requirement stops listing Labs features
+
+Same decision as D12 of `measure-core-and-promote-realtime`: both changes replace the scenario of `release-stability` that names Labs features with one that points at the maturity table, and both give the same text. The two changes can be archived in either order. `apps/docs/browser/labs.spec.ts` expects a row named "Agent adapters (LangChain and DeepAgents)" while the table says "(LangChain, DeepAgents and AI SDK)"; this change corrects it. No workflow runs that test, so it is run on the development machine.
+
+## Risks
+
+- **An untested upstream version breaks an application.** The warning of D2 says so before it runs, D3 finds the break within a day, and the range allows excluding one version.
+- **The newest set already fails.** Task 1.5 finds out before anything is promised. If it fails, the ranges end at the tested versions until the adapter is fixed.
+- **The review in D6 removes an export an application uses.** The surfaces are Labs, so it is allowed; the changeset names each removal and its replacement.
+- **CI gets slower.** D4 sets the limit for both changes together.
+- **Text streaming for the AI SDK grows the change.** It is the largest piece of new code here. If it cannot be finished with the rest, the owner decides whether the adapter waits in Labs.
+- **The Redis layout has to change.** D10 makes that a decision before the freeze, not a discovery after it.
+
+## Decisions by the owner (2026-11-29)
+
+1. **The AI SDK adapter moves to Core in this change, and streams text.** A turn sends text as the model produces it; section 6 of the tasks is not optional.
+2. **Adapters from other packages are not loaded.** The adapters page says that only `@relkit/*` adapter packages are loaded. Loading others needs its own proposal.
+3. **An untested upstream version inside the range is accepted with a warning,** as D2 describes.
+4. **Agent state on Redis is measured first.** The figure and the layout are decided from the results, together with realtime's (D10).
+
+## Open questions
+
+1. **The load Core promises for agent state on Redis.** Decided after task 5.1 has produced the measurements.
+2. **The ranges themselves.** Task 1.5 runs the newest upstream set once. If it fails, the ranges end at the tested versions until the adapter is fixed, and the owner is told before any range is published.
