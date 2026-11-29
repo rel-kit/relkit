@@ -214,6 +214,7 @@ Locally it also passes on Bun 1.3.10 and Node 24.22.2.
 - `integrations/packages/postgres/package.json`: `relkit.maturity` is `core`.
 - The `@experimental` tag is gone from the 17 source files that carried it; `rg @experimental integrations/packages/postgres/src` finds nothing.
 - `apps/docs/content/docs/modules/jobs/providers/postgres.mdx`: `labs: true` removed from the frontmatter. The generated API page, the maturity table, `labs-routes.json` and the roadmap status were regenerated.
+- `packages/create-relkit/package.json`: `bun run release:sync` records the backend's catalog entry as `core`; CI's contributor quickstart failed with "Release metadata is stale" until it did (run 46318930475).
 - `tests/unit/maturity.test.ts`: the backend leaves the list of Labs features, and a new test asserts the row and the manifest are `core`. Run before the move, the new test failed; after it, the file passes (7 tests).
 
 Verification: `bun scripts/maturity.ts` passes (53 packages, 38 features); `bun run generate:check` in `apps/docs` reports the generated documentation current; the package's `typecheck`, `bun run scripts/file-size.ts` and `bun run test:postgres` (25 pass) pass.
