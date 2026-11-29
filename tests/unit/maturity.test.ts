@@ -56,11 +56,18 @@ test("the initial assignment puts the plan's Labs features in Labs", () => {
     "Trigger.dev job adapter",
     "Effect MQ job adapter",
     "Agent adapters (LangChain, DeepAgents and AI SDK)",
-    "Postgres durable backend",
     "Graph workflows",
   ])
     expect(tierOf.get(name)).toBe("labs");
   expect(tierOf.get("Built-in telemetry")).toBe("core");
+});
+
+test("the Postgres durable backend is Core in the table and in its manifest", () => {
+  const row = MATURITY_FEATURES.find(({ name }) => name === "Postgres durable backend");
+  expect(row?.tier).toBe("core");
+  expect(row?.packages).toEqual(["@relkit/postgres"]);
+  const tier = readPackageTiers(root).find(({ name }) => name === "@relkit/postgres")?.tier;
+  expect(tier).toBe("core");
 });
 
 test("a fixture with a missing tag, a stray tag, a missing tier and stale badges fails", async () => {

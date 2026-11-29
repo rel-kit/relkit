@@ -55,6 +55,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["relkit/jobs", "@relkit/local", "relkit/providers-local", "relkit/local-service"],
     ["/docs/modules/jobs"],
   ),
+  core(
+    "Postgres durable backend",
+    ["@relkit/postgres"],
+    ["/docs/modules/jobs/providers/postgres", "/docs/api/integrations/postgres"],
+  ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
   core("Drizzle", ["@relkit/drizzle"], ["/docs/modules/database/drizzle"]),
@@ -134,11 +139,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     "Effect MQ job adapter",
     ["@relkit/effect-mq"],
     ["/docs/modules/jobs/providers/effect-mq", "/docs/api/integrations/effect-mq"],
-  ),
-  labs(
-    "Postgres durable backend",
-    ["@relkit/postgres"],
-    ["/docs/modules/jobs/providers/postgres", "/docs/api/integrations/postgres"],
   ),
   labs(
     "Agent adapters (LangChain, DeepAgents and AI SDK)",

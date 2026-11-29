@@ -3,18 +3,18 @@ import type { SQL } from "drizzle-orm";
 import type { EventDescriptor, EventPublishOptions, UnknownEventEnvelope } from "relkit/events";
 import type { PostgresTableOptions } from "../schema.types.js";
 
-/** Anything with Drizzle's `execute(sql)`: a Postgres database or transaction. @experimental */
+/** Anything with Drizzle's `execute(sql)`: a Postgres database or transaction. */
 export interface OutboxTransaction<Result> {
   readonly execute: (query: SQL) => PromiseLike<Result>;
 }
 
-/** Outbox settings; they must match the event provider's profile and tables. @experimental */
+/** Outbox settings; they must match the event provider's profile and tables. */
 export interface OutboxOptions extends PostgresTableOptions {
   /** Event profile used when the event contract names none; defaults to `default`. */
   readonly profile?: string;
 }
 
-/** The outbox bound to one transaction. @experimental */
+/** The outbox bound to one transaction. */
 export interface PostgresOutbox {
   /**
    * Writes one event on the bound transaction.

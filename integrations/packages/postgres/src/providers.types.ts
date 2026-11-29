@@ -3,13 +3,13 @@ import type { JobsServiceOptions } from "relkit/jobs";
 import type { BindingValueRef } from "relkit/provider";
 import type { PostgresTableOptions } from "./schema.types.js";
 
-/** A connection string given inline or as an environment binding. @experimental */
+/** A connection string given inline or as an environment binding. */
 export type PostgresUrlInput =
   | string
   | BindingValueRef<string, string, "string">
   | BindingValueRef<string, string, "secret-string">;
 
-/** Connection and table settings shared by the jobs and events providers. @experimental */
+/** Connection and table settings shared by the jobs and events providers. */
 export interface PostgresConnectionOptions extends PostgresTableOptions {
   /** Postgres connection string; at runtime `RELKIT_POSTGRES_URL` overrides it. */
   readonly url?: PostgresUrlInput;
@@ -19,8 +19,8 @@ export interface PostgresConnectionOptions extends PostgresTableOptions {
   readonly pollIntervalMs?: number;
 }
 
-/** Options for `postgresJob()`: connection settings plus the common jobs service options. @experimental */
+/** Options for `postgresJob()`: connection settings plus the common jobs service options. */
 export interface PostgresJobOptions extends PostgresConnectionOptions, JobsServiceOptions {}
 
-/** Options for `postgresEvent()`. @experimental */
+/** Options for `postgresEvent()`. */
 export interface PostgresEventOptions extends PostgresConnectionOptions {}

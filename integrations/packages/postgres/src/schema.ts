@@ -15,7 +15,6 @@ const IDENTIFIER = /^[a-z_][a-z0-9_]{0,40}$/u;
  * @returns Frozen, quoted, schema-qualified table names.
  * @throws TypeError when a name is not a lowercase identifier of at most 41 characters.
  * @example postgresTables({ tablePrefix: "app" }).jobRuns === '"public"."app_job_runs"';
- * @experimental
  */
 export function postgresTables(options: PostgresTableOptions = {}): PostgresTables {
   const schema = identifier(options.schema ?? "public", "schema");
@@ -38,7 +37,6 @@ export function postgresTables(options: PostgresTableOptions = {}): PostgresTabl
  * @param options - Schema and table prefix.
  * @returns `create ... if not exists` statements; applying them twice is a no-op.
  * @example postgresBackendSql().length > 0;
- * @experimental
  */
 export function postgresBackendSql(options: PostgresTableOptions = {}): readonly string[] {
   const t = postgresTables(options);

@@ -16,7 +16,7 @@ import type { ScheduleRow } from "./schedules.types.js";
 
 type JsonRecord = { readonly [key: string]: JsonValue };
 
-/** One occurrence this pass enqueued (or skipped under `overlap: "skip"`). @experimental */
+/** One occurrence this pass enqueued (or skipped under `overlap: "skip"`). */
 export interface ClaimedOccurrence {
   readonly scheduleId: string;
   readonly occurrenceAt: string;
@@ -29,7 +29,6 @@ export interface ClaimedOccurrence {
  * @param scheduleId - Schedule ID.
  * @param occurrenceAt - Occurrence time, ISO-8601.
  * @returns Stable occurrence identity text.
- * @experimental
  */
 export function occurrenceIdentity(scheduleId: string, occurrenceAt: string): string {
   return `${scheduleId}@${occurrenceAt}`;
@@ -41,7 +40,6 @@ export function occurrenceIdentity(scheduleId: string, occurrenceAt: string): st
  * @param service - Jobs service.
  * @param claimant - Instance identity recorded on claimed occurrences.
  * @returns The occurrences this pass claimed.
- * @experimental
  */
 export const tickSchedules = Effect.fn("Postgres.schedules.tick")(function* (
   tables: PostgresTables,
@@ -94,7 +92,6 @@ const advance = Effect.fn("Postgres.schedules.advance")(function* (
  * @param occurrenceAt - Occurrence time, ISO-8601.
  * @param claimant - Instance identity.
  * @returns The claim, or undefined when another instance already claimed it.
- * @experimental
  */
 export const claimOccurrence = Effect.fn("Postgres.schedules.claim")(function* (
   tables: PostgresTables,

@@ -1,6 +1,6 @@
 /** Named contracts for the Postgres backend's table layout, shared by the runtime, the Drizzle outbox and migration exports. */
 
-/** Where the backend's tables live; both names are validated SQL identifiers. @experimental */
+/** Where the backend's tables live; both names are validated SQL identifiers. */
 export interface PostgresTableOptions {
   /** Postgres schema holding the tables; defaults to `public`. */
   readonly schema?: string;
@@ -8,7 +8,7 @@ export interface PostgresTableOptions {
   readonly tablePrefix?: string;
 }
 
-/** Fully qualified, quoted table names for one backend namespace. @experimental */
+/** Fully qualified, quoted table names for one backend namespace. */
 export interface PostgresTables {
   /** Quoted schema name. */
   readonly schema: string;

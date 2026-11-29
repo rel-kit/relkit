@@ -21,7 +21,7 @@ interface ActiveLease {
   readonly heartbeat: BackgroundFiber;
 }
 
-/** Pull worker plus a close operation for its heartbeats. @experimental */
+/** Pull worker plus a close operation for its heartbeats. */
 export interface PostgresJobWorker extends NativeTaskWorker {
   /** Stops heartbeats without settling held runs; their leases then expire. */
   readonly close: () => Promise<void>;
@@ -34,7 +34,6 @@ export interface PostgresJobWorker extends NativeTaskWorker {
  * @param database - Connection owner that also runs the heartbeat fibers.
  * @param options - Service, lease duration and worker identity prefix.
  * @returns The worker used by the server's job loop.
- * @experimental
  */
 export function createPostgresJobWorker(
   database: PostgresDatabase,

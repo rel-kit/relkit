@@ -37,7 +37,6 @@ const SINGLE_ATTEMPT: RetryPolicy = {
  * @returns The provider; `close()` stops consumer loops and, unless shared, the pool.
  * @throws TypeError when neither `url` nor `database` is given.
  * @example const events = createPostgresEventProvider({ url: process.env.DATABASE_URL! });
- * @experimental
  */
 export function createPostgresEventProvider(
   options: PostgresEventProviderOptions,

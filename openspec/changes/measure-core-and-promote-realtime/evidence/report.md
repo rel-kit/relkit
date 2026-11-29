@@ -207,3 +207,13 @@ In CI, run 46317201301, the step passed on all three legs with every case passin
 Locally it also passes on Bun 1.3.10 and Node 24.22.2.
 
 **Finding for `@relkit/testing` (not changed here):** two breaks that should fail a published suite did not. With the `loseSubmitResponse` fault ignored, the jobs case `unknown-acknowledgement` still passes; with `deliverDue` delivering to no consumer, the events case `delivery` still passes. Both suites may accept a provider that does not do what the case names. Recorded for the lead.
+
+## 2.5 The Postgres backend in Core
+
+- `scripts/maturity-features.ts`: the row "Postgres durable backend" is `core`, next to the jobs row that already names the backend.
+- `integrations/packages/postgres/package.json`: `relkit.maturity` is `core`.
+- The `@experimental` tag is gone from the 17 source files that carried it; `rg @experimental integrations/packages/postgres/src` finds nothing.
+- `apps/docs/content/docs/modules/jobs/providers/postgres.mdx`: `labs: true` removed from the frontmatter. The generated API page, the maturity table, `labs-routes.json` and the roadmap status were regenerated.
+- `tests/unit/maturity.test.ts`: the backend leaves the list of Labs features, and a new test asserts the row and the manifest are `core`. Run before the move, the new test failed; after it, the file passes (7 tests).
+
+Verification: `bun scripts/maturity.ts` passes (53 packages, 38 features); `bun run generate:check` in `apps/docs` reports the generated documentation current; the package's `typecheck`, `bun run scripts/file-size.ts` and `bun run test:postgres` (25 pass) pass.

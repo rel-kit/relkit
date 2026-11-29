@@ -3,7 +3,7 @@ import type { JsonValue } from "relkit/contracts";
 import type { EventProvider, UnknownEventEnvelope } from "relkit/events";
 import type { PostgresDatabase, PostgresDatabaseOptions } from "./database.types.js";
 
-/** The trigger binding the runtime registers for each event-only function. @experimental */
+/** The trigger binding the runtime registers for each event-only function. */
 export interface PostgresEventTrigger {
   readonly id: string;
   readonly eventId: string;
@@ -19,7 +19,7 @@ export interface PostgresEventTrigger {
   ) => Promise<JsonValue | void | object>;
 }
 
-/** Options for `createPostgresEventProvider`. @experimental */
+/** Options for `createPostgresEventProvider`. */
 export interface PostgresEventProviderOptions extends Partial<PostgresDatabaseOptions> {
   /** Shared connection owner; when given, `url` is ignored and `close()` leaves it open. */
   readonly database?: PostgresDatabase;
@@ -35,7 +35,7 @@ export interface PostgresEventProviderOptions extends Partial<PostgresDatabaseOp
   readonly workerId?: string;
 }
 
-/** The Postgres event provider. @experimental */
+/** The Postgres event provider. */
 export interface PostgresEventProvider extends EventProvider {
   readonly database: PostgresDatabase;
   readonly registerContract: (contract: object) => Promise<void>;

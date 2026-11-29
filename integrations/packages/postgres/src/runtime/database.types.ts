@@ -4,10 +4,10 @@ import type { SqlClient } from "effect/sql/SqlClient";
 import type { SqlError } from "effect/sql/SqlError";
 import type { PostgresTableOptions, PostgresTables } from "../schema.types.js";
 
-/** A background loop; it can only fail when the pool or schema cannot be acquired. @experimental */
+/** A background loop; it can only fail when the pool or schema cannot be acquired. */
 export type BackgroundFiber = Fiber.Fiber<void, SqlError>;
 
-/** Connection settings for one backend namespace. @experimental */
+/** Connection settings for one backend namespace. */
 export interface PostgresDatabaseOptions extends PostgresTableOptions {
   /** Postgres connection string. */
   readonly url: string;
@@ -15,7 +15,7 @@ export interface PostgresDatabaseOptions extends PostgresTableOptions {
   readonly maxConnections?: number;
 }
 
-/** A pooled connection plus the background fibers that depend on it. @experimental */
+/** A pooled connection plus the background fibers that depend on it. */
 export interface PostgresDatabase {
   /** Quoted table names for this namespace. */
   readonly tables: PostgresTables;

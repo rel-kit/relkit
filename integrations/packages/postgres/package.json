@@ -38,7 +38,7 @@
     }
   },
   "relkit": {
-    "maturity": "labs",
+    "maturity": "core",
     "integration": {
       "id": "postgres",
       "exports": {
