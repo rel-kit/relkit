@@ -19,7 +19,7 @@ import type {
 } from "./database.types.js";
 export type * from "./database.types.js";
 
-/** A SQL statement of the Postgres backend failed. @experimental */
+/** A SQL statement of the Postgres backend failed. */
 export class PostgresBackendError extends Data.TaggedError("PostgresBackendError")<{
   /** Backend operation that issued the statement, such as `jobs.submit`. */
   readonly operation: string;
@@ -33,7 +33,6 @@ export class PostgresBackendError extends Data.TaggedError("PostgresBackendError
  * Tags SQL failures of one backend operation.
  * @param operation - Operation label used in errors and spans.
  * @returns A function wrapping an effect's SqlError into PostgresBackendError.
- * @experimental
  */
 export function backendOperation(operation: string) {
   return <A, E, R>(
@@ -76,7 +75,6 @@ const ensureSchema = Effect.fn("Postgres.ensureSchema")(function* (
  * @param options - Connection string, namespace and pool size.
  * @returns The connection owner; `close()` must be called to release it.
  * @example const database = openPostgresDatabase({ url: process.env.DATABASE_URL! });
- * @experimental
  */
 export function openPostgresDatabase(options: PostgresDatabaseOptions): PostgresDatabase {
   const tables = postgresTables(options);

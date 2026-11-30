@@ -6,7 +6,7 @@ import type { ToolPartState } from "../agents/index.js";
 import type { ActiveAgentExecution } from "./agent-active-execution.js";
 
 import { agentLimits, digest, encodedBytes } from "./agent-rpc-support.js";
-import { createOperationId } from "../realtime/index.js";
+import { createOperationId } from "../realtime/internal.js";
 
 /** Allocates tool-message replay state for one run, retaining the original part and creation identifiers.
  * @param resolved - Authorized provider and durable scope.

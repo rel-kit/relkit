@@ -9,13 +9,13 @@ import type { PostgresDatabase, PostgresDatabaseOptions } from "./database.types
 import type { PostgresJobWorker } from "./jobs-worker.js";
 import type { ClaimedOccurrence } from "./schedules-tick.js";
 
-/** Faults a test can inject at the provider boundary. @experimental */
+/** Faults a test can inject at the provider boundary. */
 export interface PostgresFaults {
   /** Commit submissions but report their outcome as unknown, as after a lost response. */
   readonly loseSubmitResponse?: boolean;
 }
 
-/** Options for `createPostgresJobsRuntime`. @experimental */
+/** Options for `createPostgresJobsRuntime`. */
 export interface PostgresJobsRuntimeOptions extends Partial<PostgresDatabaseOptions> {
   /** Shared connection owner; when given, `url` is ignored and `close()` leaves it open. */
   readonly database?: PostgresDatabase;
@@ -31,7 +31,7 @@ export interface PostgresJobsRuntimeOptions extends Partial<PostgresDatabaseOpti
   readonly faults?: PostgresFaults;
 }
 
-/** A task binding the generated server registers for each job. @experimental */
+/** A task binding the generated server registers for each job. */
 export interface PostgresTaskDefinition {
   readonly jobId: string;
   readonly taskId: string;
@@ -41,7 +41,7 @@ export interface PostgresTaskDefinition {
   readonly policy?: JsonValue;
 }
 
-/** Arguments of `registerWorker`, matching what the generated server passes. @experimental */
+/** Arguments of `registerWorker`, matching what the generated server passes. */
 export interface PostgresWorkerRegistration {
   readonly definitions: readonly PostgresTaskDefinition[];
   readonly executor: TaskExecutor;
@@ -49,14 +49,14 @@ export interface PostgresWorkerRegistration {
   readonly startWorker?: boolean;
 }
 
-/** Handle the generated server awaits and closes. @experimental */
+/** Handle the generated server awaits and closes. */
 export interface PostgresWorkerHandle {
   readonly definitions: readonly PostgresTaskDefinition[];
   readonly ready: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
 
-/** Options for running task attempts in this process without the generated server. @experimental */
+/** Options for running task attempts in this process without the generated server. */
 export interface PostgresWorkerLoopOptions {
   /** Executes one envelope; the generated server passes its task executor. */
   readonly executor: TaskExecutor;
@@ -64,7 +64,7 @@ export interface PostgresWorkerLoopOptions {
   readonly concurrency?: number;
 }
 
-/** The Postgres jobs adapter plus its worker, scheduler and loop controls. @experimental */
+/** The Postgres jobs adapter plus its worker, scheduler and loop controls. */
 export interface PostgresJobsRuntime extends JobsAdapterRuntime {
   readonly database: PostgresDatabase;
   readonly worker: PostgresJobWorker;

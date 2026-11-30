@@ -37,10 +37,15 @@ function authorized(request) {
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
 
-/** Lets work continue after the response, through the request context Vercel provides. */
-function afterResponse(work) {
+/**
+ * Lets work continue after the response, through the request context Vercel provides. The work is
+ * caught and logged first: a rejection nobody handles ends the Node process, and Vercel does not
+ * provide the context on every invocation.
+ */
+function afterResponse(work, what) {
+  const settled = work.catch((error) => console.error("RelKit " + what + " failed:", error));
   const context = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
-  if (typeof context?.waitUntil === "function") context.waitUntil(work.catch(() => {}));
+  if (typeof context?.waitUntil === "function") context.waitUntil(settled);
 }
 
 function problem(status, title, detail) {
@@ -51,21 +56,26 @@ async function handle(request) {
   const path = new URL(request.url).pathname;
   if (path === CRON_PATH || path.startsWith(CRON_PATH + "/")) {
     if (!authorized(request)) return problem(401, "Unauthorized", "Set CRON_SECRET (16 characters or more) on the project; Vercel Cron sends it.");
-    const server = await relkit();
-    const result = await server.drain({ budgetMs: 50000 });
-    return Response.json(result, { headers: { "cache-control": "no-store" } });
+    try {
+      const server = await relkit();
+      const result = await server.drain({ budgetMs: 50000 });
+      return Response.json(result, { headers: { "cache-control": "no-store" } });
+    } catch (error) {
+      console.error("RelKit cron drain failed:", error);
+      return problem(503, "Service Unavailable", "The cron drain failed; read the function logs. The next cron call retries it.");
+    }
   }
   let server;
   try {
     server = await relkit();
   } catch (error) {
-    console.error(error);
+    console.error("RelKit server failed to start:", error);
     return problem(503, "Service Unavailable", "The server failed to start; read the function logs.");
   }
   // A cold instance starts its providers on the first request; the server answers 503 until ready.
   await server.ready(READY_BUDGET_MS).catch(() => {});
   const response = await server.fetch(request);
-  if (process.env.RELKIT_VERCEL_DRAIN_AFTER_REQUEST !== "0") afterResponse(server.drain({ budgetMs: 5000 }));
+  if (process.env.RELKIT_VERCEL_DRAIN_AFTER_REQUEST !== "0") afterResponse(server.drain({ budgetMs: 5000 }), "drain after the response");
   return response;
 }
 

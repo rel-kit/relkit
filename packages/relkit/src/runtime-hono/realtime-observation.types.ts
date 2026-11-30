@@ -1,5 +1,5 @@
-import type { PresenceSnapshot } from "../realtime/index.js";
-import type { ChannelCheckpoint } from "../realtime/index.js";
+import type { PresenceSnapshot } from "../realtime/internal.js";
+import type { ChannelCheckpoint } from "../realtime/internal.js";
 
 /** Public channel frames retain the existing replay, event and presence protocol. */
 export type RealtimeFrame =

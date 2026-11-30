@@ -1,7 +1,7 @@
 /** Verifies canonical AG-UI replay, observation ownership and cancellation against explicitly selected native transport fixtures. */
 import { expect, test, afterEach } from "vitest";
 import { EventType } from "@ag-ui/core";
-import { createOperationId } from "../../src/realtime/index.js";
+import { createOperationId } from "../../src/realtime/internal.js";
 import { AGENT_CAPABILITY_HEADER, AGENT_CAPABILITY_VALUE } from "../../src/contracts/index.js";
 import {
   protocolFixture,

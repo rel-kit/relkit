@@ -18,6 +18,7 @@ import { resolve } from "node:path";
 import { SQL } from "bun";
 import type { BackendReader } from "./railway-newcomer/flow.js";
 import { runVercelNewcomerDeploy, type DatabaseAdmin } from "./vercel-newcomer/flow.js";
+import { databaseStamp } from "./newcomer-sweep/databases.js";
 import { prepareVercelNewcomerProject } from "./vercel-newcomer/project.js";
 import { vercelDriver, vercelToken } from "./vercel-newcomer/vercel.js";
 
@@ -49,6 +50,8 @@ export function databaseAdmin(adminUrl: string): DatabaseAdmin {
     create: async (name) => {
       const sql = admin();
       await sql.unsafe(`create database "${name}"`);
+      // The sweep reads this stamp: Postgres records no creation time of its own.
+      await sql.unsafe(`comment on database "${name}" is '${databaseStamp(new Date())}'`);
       await sql.close();
       return withDatabase(name);
     },

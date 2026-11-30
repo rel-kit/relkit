@@ -16,7 +16,6 @@ import type { EventPublishOptions, UnknownEventEnvelope } from "relkit/events";
  * @param propagation - Optional producer trace context.
  * @returns A frozen envelope with a fresh instance ID and the current time.
  * @example createEventEnvelope("orders.placed", 1, { orderId: "o-1" }).instanceId.startsWith("event-");
- * @experimental
  */
 export function createEventEnvelope(
   eventId: string,

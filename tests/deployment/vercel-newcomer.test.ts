@@ -18,6 +18,8 @@ interface StubOptions {
   readonly failDeploy?: boolean;
   readonly duplicateOccurrence?: boolean;
   readonly openCron?: boolean;
+  readonly protectedHealth?: boolean;
+  readonly logs?: () => Promise<string>;
 }
 
 /**
@@ -28,6 +30,7 @@ interface StubOptions {
  */
 function stub(options: StubOptions = {}) {
   const calls: string[] = [];
+  const printed: string[] = [];
   let clock = 0;
   const runs = new Map<string, string>();
   const occurrences: { at: string; runs: number }[] = [];
@@ -43,6 +46,7 @@ function stub(options: StubOptions = {}) {
     createProject: record("createProject", "prj_1"),
     setEnv: async (id: string, key: string) => void calls.push(`setEnv ${id} ${key}`),
     deploy: record("deploy", "https://relkit-test-run-1-abc.vercel.app/"),
+    logs: async (id: string) => (calls.push(`logs ${id}`), (options.logs ?? (async () => ""))()),
     deleteProject: record("deleteProject"),
   } as VercelDriver;
   const claim = () =>
@@ -60,6 +64,8 @@ function stub(options: StubOptions = {}) {
       claim();
       return Response.json({ occurrences: 1, runs: 1, deliveries: 0 });
     }
+    if (url.pathname === "/healthz" && options.protectedHealth)
+      return new Response("<html>  Authentication Required </html>", { status: 401 });
     if (url.pathname === "/probe/jobs") runs.set("vercel-job", "completed");
     if (url.pathname === "/probe/events") runs.set("event-vercel-event", "completed");
     return new Response("{}", { status: 200 });
@@ -85,9 +91,9 @@ function stub(options: StubOptions = {}) {
       if (clock % 60_000 === 0) claim();
     },
     now: () => clock,
-    log: () => undefined,
+    log: (message) => void printed.push(message),
   };
-  return { ports, calls };
+  return { ports, calls, printed };
 }
 
 test("deploys, proves jobs, events and exactly-once schedules, then removes everything", async () => {
@@ -141,4 +147,50 @@ test("missing credentials stop before anything is created", async () => {
   const { ports, calls } = stub({ authenticated: false });
   await expect(runVercelNewcomerDeploy(ports, "/project", "run-5")).rejects.toThrow("VERCEL_TOKEN");
   expect(calls).toEqual([]);
+});
+
+test("a /healthz that never answers 200 names its last answer and the first RELKIT_* log line", async () => {
+  const startup = JSON.stringify({
+    level: "error",
+    message: "Provider startup failed",
+    fields: { code: "RELKIT_PROVIDER_STARTUP_FAILED" },
+  });
+  const { ports, calls, printed } = stub({
+    protectedHealth: true,
+    logs: async () =>
+      `${JSON.stringify({ level: "warning", message: "RELKIT_CONFIG_DEFAULTED" })}\n${startup}\n`,
+  });
+  await expect(runVercelNewcomerDeploy(ports, "/project", "run-6")).rejects.toThrow(
+    "/healthz last answered: 401 <html> Authentication Required </html>",
+  );
+  expect(printed).toContain(
+    `Vercel function logs: error RELKIT_PROVIDER_STARTUP_FAILED: ${startup}`,
+  );
+  expect(calls.slice(-3)).toEqual([
+    "logs prj_1",
+    'deleteProject "prj_1"',
+    "dropDatabase relkit_test_run_6",
+  ]);
+});
+
+test("unreadable function logs keep the original error and still remove everything", async () => {
+  const { ports, calls, printed } = stub({
+    protectedHealth: true,
+    logs: async () => {
+      throw new Error("The runtime logs answered 403.");
+    },
+  });
+  await expect(runVercelNewcomerDeploy(ports, "/project", "run-7")).rejects.toThrow(
+    "/healthz last answered: 401",
+  );
+  expect(printed).toContain(
+    "Could not read the Vercel function logs: Error: The runtime logs answered 403.",
+  );
+  expect(calls.slice(-2)).toEqual(['deleteProject "prj_1"', "dropDatabase relkit_test_run_7"]);
+});
+
+test("a failure before the deploy reads no logs", async () => {
+  const { ports, calls } = stub({ failDeploy: true });
+  await expect(runVercelNewcomerDeploy(ports, "/project", "run-8")).rejects.toThrow("build failed");
+  expect(calls.some((call) => call.startsWith("logs"))).toBe(false);
 });

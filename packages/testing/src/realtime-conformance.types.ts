@@ -1,5 +1,5 @@
 /** Inputs of the shared realtime provider conformance suite. */
-import type { RealtimeProvider } from "relkit/realtime";
+import type { RealtimeProvider } from "relkit/realtime/provider";
 import type { ConformanceCase } from "./conformance.types.js";
 
 /** A realtime provider under test, with the optional lifecycle methods first-party ones have. */
@@ -31,7 +31,15 @@ export type RealtimeConformanceCaseId =
   | "idempotent-append"
   | "wait-deadline"
   | "presence"
-  | "backend-failure";
+  | "backend-failure"
+  | "idempotency-conflict"
+  | "foreign-session-checkpoint"
+  | "provider-reset-checkpoint"
+  | "expired-retention"
+  | "replay-handoff"
+  | "presence-expiry"
+  | "presence-one-member"
+  | "presence-read-only";
 
 /** One realtime conformance case. */
 export type RealtimeConformanceCase = ConformanceCase<RealtimeConformanceCaseId>;

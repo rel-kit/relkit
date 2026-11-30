@@ -4,7 +4,6 @@ description: Run the Node production server as a Vercel function, with schedules
 pagination: false
 sidebar:
   icon: triangle
-labs: true
 ---
 
 Vercel runs your app as one Node function that serves every route, behind HTTPS, and scales it with
@@ -12,10 +11,11 @@ traffic. A function keeps nothing between invocations, so jobs, schedules and ev
 external Postgres database through `@relkit/postgres`, and Vercel Cron wakes the deployment to run
 due schedules.
 
-<Callout type="note" title="Labs" icon="flask-conical">
-  The Vercel target stays Labs until its newcomer deploy test passes in CI. That test follows this
-  guide: it creates the `api` template, deploys it to a throwaway Vercel project with its own
-  database, and checks HTTPS, jobs, events and that Vercel Cron runs each schedule occurrence once.
+<Callout type="note" title="Tested every night">
+  A newcomer deploy test follows this guide: it creates the `api` template, deploys it to a
+  throwaway Vercel project with its own database, and checks HTTPS, jobs, events and that Vercel
+  Cron runs each schedule occurrence once. It runs nightly and opens an issue when it fails. If a
+  deployment answers 503 "The server failed to start", the function's runtime logs name the error.
 </Callout>
 
 ## What runs where
@@ -82,13 +82,19 @@ and changes no cloud resource:
 A file that already exists with different content stops the command; review it, then rerun with
 `--force` to replace it. Commit the files with `bun.lock`.
 
+To see a build error before you upload, build once locally; Vercel runs the same command:
+
+```sh title="Terminal — application root"
+bun run relkit build --runtime node --target vercel
+```
+
 </Step>
 <Step title="Create the project and set its secrets" icon="cloud">
 
 ```sh title="Terminal — application root"
 vercel link
-vercel env add DATABASE_URL production
-vercel env add CRON_SECRET production
+vercel env add DATABASE_URL --environment production
+vercel env add CRON_SECRET --environment production
 ```
 
 `CRON_SECRET` is any random string of 16 characters or more, such as the output of
@@ -104,7 +110,9 @@ vercel deploy --prod
 ```
 
 Vercel uploads the source, runs `relkit build --runtime node --target vercel` and prints the
-deployment's URL:
+deployment's URLs, the production domain last. Without a terminal, add `--yes` to skip the prompts.
+Open the production domain: Vercel's default Deployment Protection asks for a Vercel sign-in on the
+deployment's own URL.
 
 ```sh title="Terminal"
 curl https://<your-domain>/healthz
@@ -127,6 +135,14 @@ instance that is already draining, never run an occurrence twice.
 A schedule written as a UTC cron expression with five numeric fields keeps its expression. A schedule
 with another timezone, an interval (`every`) or another expression wakes the deployment every minute
 instead, and the backend decides which occurrences are due; `deploy init` names those schedules.
+
+To check the cron endpoint yourself, call it with the secret, which answers `200` after one
+scheduler pass, and without it, which answers `401`:
+
+```sh title="Terminal"
+curl -H "Authorization: Bearer $CRON_SECRET" https://<your-domain>/_relkit/v1/vercel/cron/<job>/<schedule>
+curl https://<your-domain>/_relkit/v1/vercel/cron/<job>/<schedule>
+```
 
 `relkit build --target vercel` fails with
 [`RELKIT_VERCEL_CRONS_OUT_OF_DATE`](/docs/errors/relkit-vercel-crons-out-of-date) when `vercel.json`
@@ -162,6 +178,15 @@ Settings → Tokens) and add it as the `VERCEL_TOKEN` secret in the GitHub repos
 `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` variables with the values from `.vercel/project.json`, which
 `vercel link` wrote. Do not also connect the repository in Vercel's Git settings, or each push deploys
 twice.
+
+## Remove the project
+
+Deleting the project removes its deployments, cron jobs and environment variables. It does not touch
+the database, which belongs to its own provider.
+
+```sh title="Terminal"
+vercel project delete my-app --confirm-name my-app
+```
 
 ## Troubleshooting
 

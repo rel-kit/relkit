@@ -31,6 +31,12 @@ const realtimeTerminologyFiles = new Set([
   "packages/client/src/react/realtime-hook.ts",
   "packages/client/src/react/realtime-manager.ts",
   "packages/relkit/src/contracts/runtime-limits.ts",
+  // Realtime requirement tests name a channel subscription in their titles.
+  "packages/client/tests/realtime/identity.test.ts",
+  "tests/runtime-rpc/runtime-hono/realtime-access.fixture.ts",
+  "tests/runtime-rpc/runtime-hono/realtime-access.test.ts",
+  "tests/runtime-rpc/runtime-hono/realtime-limits.test.ts",
+  "tests/runtime-rpc/runtime-hono/realtime-replay.test.ts",
 ]);
 const evidencePathPrefix = "tests/jobs/compatibility/evidence/";
 const scanRoots = ["apps", "packages", "templates", "tests", ".relkit/generated", ".relkit/build"];

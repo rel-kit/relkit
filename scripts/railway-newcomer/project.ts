@@ -11,6 +11,57 @@ import { Effect } from "effect";
 import { preparePackedFixture } from "../dev-readiness/packed-fixture.js";
 import { PROBE_FILES } from "./probe-sources.js";
 
+/**
+ * A deliberate break of the candidate, to prove that a failing run reports why and deletes its
+ * project. `local-durable-state` puts events on the local filesystem provider, so the
+ * project checks locally and the image refuses to start (`RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`).
+ * The break is on events: the local jobs provider has no schedules, which the probe's job needs.
+ */
+export type NewcomerBreak = "none" | "local-durable-state";
+
+/**
+ * Reads the break from `RELKIT_TEST_RAILWAY_BREAK`.
+ * @param value - Raw value; empty or absent means no break.
+ * @returns The break.
+ */
+export function newcomerBreak(value = process.env.RELKIT_TEST_RAILWAY_BREAK): NewcomerBreak {
+  if (value === undefined || value === "" || value === "none") return "none";
+  if (value === "local-durable-state") return value;
+  throw new Error(`Unknown RELKIT_TEST_RAILWAY_BREAK "${value}": use none or local-durable-state.`);
+}
+
+/**
+ * The `relkit add` commands that select the Postgres backend.
+ * @param fault - Deliberate break.
+ * @returns Arguments of each command; the break selects the local events provider.
+ */
+export function backendCommands(fault: NewcomerBreak): readonly (readonly string[])[] {
+  // The probe's consumer names the `postgres` profile, so the break keeps that name.
+  const events =
+    fault === "local-durable-state"
+      ? ["add", "events", "--provider", "local", "--profile", "postgres"]
+      : ["add", "events", "--provider", "postgres"];
+  return [["add", "jobs", "--provider", "postgres"], events];
+}
+
+/**
+ * Checks that the configuration selects what the commands asked for.
+ * @param config - Source of `relkit.config.ts`.
+ * @param fault - Deliberate break.
+ * @returns The problem, if any.
+ */
+export function backendSelectionProblem(config: string, fault: NewcomerBreak): string | undefined {
+  if (!config.includes("postgresJob"))
+    return "relkit add did not select the Postgres jobs provider.";
+  if (fault === "local-durable-state")
+    return config.includes("postgresEvent")
+      ? "The local-durable-state break still selects the Postgres events provider."
+      : undefined;
+  return config.includes("postgresEvent")
+    ? undefined
+    : "relkit add did not select the Postgres events provider.";
+}
+
 /** A prepared project and how it was made. */
 export interface NewcomerProject {
   readonly projectRoot: string;
@@ -37,7 +88,13 @@ export async function run(
     stderr: "inherit",
   });
   const [code, output] = await Promise.all([child.exited, new Response(child.stdout).text()]);
-  if (code !== 0) throw new Error(`${command.join(" ")} failed in ${cwd} (exit ${code})`);
+  if (code !== 0) {
+    // The command's own diagnostics (a `relkit check` finding, say) go to stdout, so keep its end.
+    const tail = output.trimEnd().split("\n").slice(-40).join("\n");
+    throw new Error(
+      `${command.join(" ")} failed in ${cwd} (exit ${code})${tail ? `:\n${tail}` : ""}`,
+    );
+  }
   return output;
 }
 
@@ -46,12 +103,14 @@ export async function run(
  * @param repository - Framework checkout.
  * @param runtime - Server runtime of the image.
  * @param artifacts - Optional previously packed release directory.
+ * @param fault - Deliberate break of the candidate; `none` for a real run.
  * @returns The prepared project.
  */
 export async function prepareNewcomerProject(
   repository: string,
   runtime: "bun" | "node",
   artifacts?: string,
+  fault: NewcomerBreak = "none",
 ): Promise<NewcomerProject> {
   return Effect.runPromise(
     Effect.scoped(
@@ -62,13 +121,13 @@ export async function prepareNewcomerProject(
         const relkit = join(project, "node_modules/.bin/relkit");
         yield* Effect.promise(async () => {
           // A newcomer selects the durable backend with the CLI, as the guide says.
-          await run([relkit, "add", "jobs", "--provider", "postgres"], project, registry);
-          await run([relkit, "add", "events", "--provider", "postgres"], project, registry);
+          for (const command of backendCommands(fault))
+            await run([relkit, ...command], project, registry);
           for (const [path, content] of Object.entries(PROBE_FILES)) {
             await mkdir(join(project, path, ".."), { recursive: true });
             await writeFile(join(project, path), content);
           }
-          await assertPostgresSelected(project);
+          await assertPostgresSelected(project, fault);
           await includeEventRegistry(project);
           await vendorCandidate(project, fixture.artifacts);
           // Resolve the lockfile against the public registry: the local one's URLs would leak into
@@ -86,14 +145,17 @@ export async function prepareNewcomerProject(
 }
 
 /**
- * Confirms `relkit add` selected the Postgres jobs and events providers.
+ * Confirms `relkit add` selected the Postgres providers the break asks for.
  * @param project - Project root.
+ * @param fault - Deliberate break.
  * @returns Completion.
  */
-async function assertPostgresSelected(project: string): Promise<void> {
-  const config = await readFile(join(project, "relkit.config.ts"), "utf8");
-  if (!config.includes("postgresJob") || !config.includes("postgresEvent"))
-    throw new Error("relkit add did not select the Postgres jobs and events providers.");
+async function assertPostgresSelected(project: string, fault: NewcomerBreak): Promise<void> {
+  const problem = backendSelectionProblem(
+    await readFile(join(project, "relkit.config.ts"), "utf8"),
+    fault,
+  );
+  if (problem !== undefined) throw new Error(problem);
 }
 
 /**

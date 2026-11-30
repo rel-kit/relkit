@@ -2,7 +2,7 @@ import { REALTIME_RUNTIME_LIMITS } from "../../src/contracts/index.js";
 import { Effect, Layer } from "effect";
 import { TestClock } from "effect/testing";
 import { expect, test } from "vitest";
-import { createOperationId } from "../../src/realtime/operation-id.js";
+import { createOperationId } from "../../src/realtime/operation-ids.js";
 import {
   providerSourceLayer,
   triggerProviderEffect,

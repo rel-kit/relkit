@@ -1,7 +1,7 @@
 /** Validates scoped ownership, receipt freshness, claims and agent-state checkpoints. */
 import type { AgentRequestScope, JournalCheckpoint } from "../../contracts/index.js";
 import { REALTIME_RUNTIME_LIMITS } from "../../contracts/index.js";
-import { operationIdTimestamp } from "../../realtime/index.js";
+import { operationIdTimestamp } from "../../realtime/internal.js";
 import type { LocalAgentState, LocalAgentThread, StoredReceipt } from "./state.js";
 
 /** Preserves the public local agent state error identity and stable error code. */

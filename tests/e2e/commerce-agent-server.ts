@@ -9,7 +9,7 @@ import announcements from "../../examples/commerce/src/services/announcements/ch
 import getAnnouncements from "../../examples/commerce/src/services/announcements/functions/get-announcements.function.ts";
 import postAnnouncement from "../../examples/commerce/src/services/announcements/functions/post-announcement.function.ts";
 import { createLocalAgentStateProvider, createLocalRealtimeProvider } from "relkit/providers-local";
-import { createProviderRealtimeDispatcher } from "relkit/realtime";
+import { createProviderRealtimeDispatcher } from "relkit/host";
 import type { RuntimeManifest } from "relkit/runtime-hono";
 import { createPreparedApp } from "../../packages/relkit/src/runtime-hono/prepared-app.ts";
 import { runtimeCohort } from "../../packages/relkit/tests/runtime-hono/test-cohort.ts";

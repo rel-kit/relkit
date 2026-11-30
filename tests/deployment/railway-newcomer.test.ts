@@ -12,11 +12,14 @@ import {
   type NewcomerPorts,
 } from "../../scripts/railway-newcomer/flow.ts";
 import type { RailwayDriver } from "../../scripts/railway-newcomer/railway.ts";
+import { failureReason } from "../../scripts/walkthrough/create-to-railway.ts";
 
 interface StubOptions {
   readonly authenticated?: boolean;
   readonly failUp?: boolean;
   readonly duplicateOccurrence?: boolean;
+  /** Recent deploy logs, or an error the log read throws. */
+  readonly logs?: string | Error;
 }
 
 /**
@@ -49,7 +52,13 @@ function stub(options: StubOptions = {}) {
     scale: record("scale"),
     runningInstances: record("runningInstances", 2),
     deleteProject: record("deleteProject"),
+    logs: async (...args: unknown[]) => {
+      calls.push(["logs", ...args.map((arg) => JSON.stringify(arg))].join(" "));
+      if (options.logs instanceof Error) throw options.logs;
+      return options.logs ?? "";
+    },
   } as unknown as RailwayDriver;
+  const messages: string[] = [];
   const backend: BackendReader = {
     runs: async () =>
       new Map(
@@ -92,9 +101,9 @@ function stub(options: StubOptions = {}) {
       clock += ms;
     },
     now: () => clock,
-    log: () => undefined,
+    log: (message) => messages.push(message),
   };
-  return { ports, calls, submitted };
+  return { ports, calls, submitted, messages };
 }
 
 test("deploys, proves every phase and deletes the project", async () => {
@@ -129,6 +138,32 @@ test("deletes the project when the deploy fails", async () => {
   const { ports, calls } = stub({ failUp: true });
   await expect(runNewcomerDeploy(ports, "run-2")).rejects.toThrow("build failed");
   expect(calls.at(-1)).toBe('deleteProject "project-1"');
+});
+
+const STARTUP_LOGS = [
+  '{"level":"info","message":"Server listening","port":8080}',
+  '{"level":"warn","message":"Task option unsupported","code":"RELKIT_JOB_TASK_OPTION_UNSUPPORTED"}',
+  // The record the built server writes when the image refuses local durable state.
+  '{"component":"runtime.provider","fields":{"code":"RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER","detail":"event:postgres use the local filesystem provider"},"level":"error","message":"Provider startup failed"}',
+].join("\n");
+
+test("a failed deploy prints the first RELKIT_* error of its logs, then deletes the project", async () => {
+  const { ports, calls, messages } = stub({ failUp: true, logs: STARTUP_LOGS });
+  const failure = await runNewcomerDeploy(ports, "run-5").catch((error: unknown) => error);
+  expect(String(failure)).toContain("build failed");
+  expect(calls.slice(-2)).toEqual(['logs "web"', 'deleteProject "project-1"']);
+  // The walkthrough reads the test's output; the reason it reports is the startup error.
+  const output = [...messages, `error: ${String(failure)}`].join("\n");
+  expect(failureReason(output)).toStartWith(
+    "Railway deploy logs: error RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER:",
+  );
+});
+
+test("an unreadable log keeps the original error and still deletes the project", async () => {
+  const { ports, calls, messages } = stub({ failUp: true, logs: new Error("logs unavailable") });
+  await expect(runNewcomerDeploy(ports, "run-6")).rejects.toThrow("build failed");
+  expect(calls.at(-1)).toBe('deleteProject "project-1"');
+  expect(messages.join("\n")).toContain("Could not read the Railway deploy logs");
 });
 
 test("fails on a schedule occurrence that produced more than one run", async () => {

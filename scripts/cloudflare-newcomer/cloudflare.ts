@@ -33,12 +33,19 @@ const ENV = { WRANGLER_SEND_METRICS: "false", NO_COLOR: "1", CI: "1" };
  * @param cwd - Working directory.
  * @returns Standard output.
  */
-function wrangler(args: readonly string[], cwd: string): Promise<string> {
+function pinnedWrangler(args: readonly string[], cwd: string): Promise<string> {
   return run([process.execPath, "x", RUNTIME_SUITE_WRANGLER, ...args], cwd, ENV);
 }
 
-/** @returns The wrangler driver. */
-export function cloudflareDriver(): CloudflareDriver {
+/**
+ * Creates the wrangler driver. Wrangler signs in with `CLOUDFLARE_API_TOKEN` or a `wrangler login`
+ * session, so the driver works with either.
+ * @param wrangler - Runs the pinned wrangler; a stub in tests.
+ * @returns The wrangler driver.
+ */
+export function cloudflareDriver(
+  wrangler: (args: readonly string[], cwd: string) => Promise<string> = pinnedWrangler,
+): CloudflareDriver {
   const home = tmpdir();
   return {
     authenticated: () =>

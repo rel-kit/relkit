@@ -299,6 +299,10 @@
       "types": "./dist/realtime/operation-id.d.ts",
       "import": "./dist/realtime/operation-id.js"
     },
+    "./realtime/provider": {
+      "types": "./dist/realtime/provider.d.ts",
+      "import": "./dist/realtime/provider.js"
+    },
     "./routes": {
       "types": "./dist/app/routes.d.ts",
       "import": "./dist/app/routes.js"
@@ -387,8 +391,7 @@
   "relkit": {
     "maturity": "core",
     "labs": [
-      "agent-adapters",
-      "realtime"
+      "agent-adapters"
     ]
   },
   "peerDependencies": {

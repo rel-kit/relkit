@@ -20,31 +20,46 @@ follow semantic versioning from 1.0. Labs features can change in any release.
 
 ## Next: launch
 
-The launch happens when the first-impression work is done and a newcomer's path works end to end:
+RelKit launches when a newcomer's path works end to end. The five launch items are done:
 
-- `create-relkit` works on the current Bun with every template, checked every night.
-- One plain-language description of RelKit, a [Why RelKit](/docs/why-relkit) page and an
-  [FAQ](/docs/faq).
-- Any [Standard Schema](https://standardschema.dev) validator works: Zod, ArkType, Effect Schema and
-  Valibot.
-- The Core and Labs tiers are published.
-- A newcomer deploys an app to Railway in 15 minutes.
+- `create-relkit` creates every template on the latest Bun, and on Node 22 and 24, every night in
+  the [creation canary](https://github.com/rel-kit/relkit/blob/main/.github/workflows/creation-canary.yml).
+- The [Why RelKit](/docs/why-relkit) page and the [FAQ](/docs/faq) describe RelKit in plain
+  language.
+- Contracts accept [Zod 4, ArkType, Effect Schema and Valibot](/docs/learn/concepts/schemas#choose-a-schema-library).
+- [Core and Labs](/docs/maturity) gives the tier of every feature.
+- A newcomer deploys an app to Railway in 15 minutes: the
+  [Railway newcomer test](/docs/modules/deployment/railway) passed three runs on the Bun image and
+  three on the Node image, each between 1.5 and 3 minutes from creation to HTTPS, and Railway deploy
+  is Core. The test runs every night once the project's Railway test account is set up.
 
 ## Next quarter
 
-The quarter after `0.9.0` ships, in this order of intent. Dates are not promised; this page changes
+This table covers the quarter after `0.9.0`. Most of what it planned shipped in `0.9.0`; what is
+left is proving those features and moving them to Core. Dates are not promised; this page changes
 when the plan does.
 
-| Area              | What changes                                                                                            | Tier today |
-| ----------------- | ------------------------------------------------------------------------------------------------------- | ---------- |
-| Deploy targets    | Vercel, then Cloudflare, join Railway as targets for `relkit deploy init`.                              | Planned    |
-| Runtimes          | Cloudflare Workers runs the HTTP surface with external durable backends; other runtimes follow in Labs. | Planned    |
-| Typed client      | The client switches from RPC to REST under the hood; your call sites do not change.                     | Planned    |
-| Agents            | Agents run through adapters. LangChain is first and the Vercel AI SDK is second.                        | Labs       |
-| Provider kit      | A guide, a starter package and public conformance suites for people who write providers.                | Planned    |
-| Stability and 1.0 | A stability policy and the criteria for 1.0, published on the [versioning page](/docs/versioning).      | Planned    |
+| Area              | Where it stands                                                                                                                                                                                                                                                                                                  | Tier today                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Deploy targets    | `relkit deploy init` writes the configuration for Railway, [Vercel](/docs/modules/deployment/vercel) and [Cloudflare](/docs/modules/deployment/cloudflare). Railway and Vercel deploy are Core. The Cloudflare newcomer test passes too, and the nightly runs of all three wait for the project's test accounts. | Core: Railway, Vercel; Labs: Cloudflare |
+| Runtimes          | `relkit build --runtime workers` builds for Cloudflare Workers, with the Postgres backend for jobs, schedules and events. The `api` template's HTTP tests pass on Workers every night. Workers stays in Labs, and so does Cloudflare deploy with it.                                                             | Labs                                    |
+| Typed client      | [Route calls](/docs/modules/client) go to their REST endpoints, the requests the OpenAPI document describes. Channels, agents and jobs still use RPC. Your call sites did not change.                                                                                                                            | Core                                    |
+| Agents            | [LangChain and Vercel AI SDK adapters](/docs/modules/ai/adapters) run through `defineAgent({ runtime })`. Next, the adapters and graph workflows move to Core.                                                                                                                                                   | Labs                                    |
+| Provider kit      | The [guide](/docs/modules/integrations/provider-kit), the provider starter and the conformance suites in `@relkit/testing` are published.                                                                                                                                                                        | Core                                    |
+| Stability and 1.0 | The stability policy and the criteria for 1.0 are on the [versioning page](/docs/versioning).                                                                                                                                                                                                                    | Published                               |
 
 AWS hosting stays in Labs until it meets the [criteria on its page](/docs/modules/deployment/aws).
+
+### 1.0 targets not met
+
+Three [1.0 criteria](/docs/versioning) are not met yet. The [metrics page](/docs/metrics) tracks
+each target.
+
+- **Reload time.** In CI on 2026-11-28, a save in a 100-function app was serving again after
+  1046 ms at p95. The target is under 1 second.
+- **`relkit check` memory.** In the same run, its peak memory was 2.36 times that of `tsc`. The
+  target is at or below `tsc`.
+- **The Railway newcomer test.** It has not run in CI yet, as the launch section says.
 
 ## What RelKit will not do before 1.0
 

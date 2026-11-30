@@ -3217,6 +3217,26 @@ export interface ModuleReloader {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/dev-module-reload.types.ts#L4)
 
+### ProviderRealtimeDispatcherOptions
+
+**Signature**
+
+```ts
+declare const ProviderRealtimeDispatcherOptions: ProviderRealtimeDispatcherOptions;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/host.ts#L33)
+
+### RealtimeDispatcher
+
+**Signature**
+
+```ts
+declare const RealtimeDispatcher: RealtimeDispatcher;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/host.ts#L34)
+
 ### SwappableManifest
 
 The manifest maps the running server reads handlers and targets from.
@@ -3281,6 +3301,18 @@ declare const createModuleReloader: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/host.ts#L24)
 
+### createProviderRealtimeDispatcher
+
+**Signature**
+
+```ts
+declare const createProviderRealtimeDispatcher: (
+  options: ProviderRealtimeDispatcherOptions,
+) => RealtimeDispatcher;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/host.ts#L28)
+
 ### installDevelopmentReload
 
 **Signature**
@@ -3303,6 +3335,29 @@ declare const loadRuntimeIntegration: <Module>(
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/host.ts#L13)
+
+### runWithRealtimeDispatcher
+
+**Signature**
+
+```ts
+declare const runWithRealtimeDispatcher: <Value>(
+  dispatcher: RealtimeDispatcher,
+  action: () => Value,
+) => Value;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/host.ts#L29)
+
+### setActiveRealtimeDispatcher
+
+**Signature**
+
+```ts
+declare const setActiveRealtimeDispatcher: (dispatcher: RealtimeDispatcher | undefined) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/host.ts#L30)
 
 ## `index.ts`
 

@@ -4,17 +4,17 @@ description: Deploy the production container to Railway with Railway Postgres as
 pagination: false
 sidebar:
   icon: train-front
-labs: true
 ---
 
 Railway builds your app from its repository with the container files RelKit generates, runs it
 behind HTTPS, and provides Postgres. Jobs, schedules and events live in that Postgres database
 through `@relkit/postgres`, so a redeploy or a second instance loses nothing.
 
-<Callout type="note" title="Labs" icon="flask-conical">
-  The Railway target stays Labs until its newcomer deploy test passes in CI. That test follows this
-  guide: it creates the `api` template, deploys it to a throwaway Railway project, and checks HTTPS,
-  jobs, events and schedules across a restart and with two instances.
+<Callout type="note" title="Tested every night">
+  A newcomer deploy test follows this guide on the Bun image and on the Node image: it creates the
+  `api` template, deploys it to a throwaway Railway project, and checks HTTPS, jobs, events and
+  schedules across a restart and with two instances. It runs nightly and opens an issue when it
+  fails.
 </Callout>
 
 ## Pre-setup
@@ -44,7 +44,11 @@ bun run relkit add events --provider postgres
 ```
 
 Both commands read the connection string from the `DATABASE_URL` secret. The runtime creates its
-tables on first start.
+tables on first start. Check the app before anything reaches Railway:
+
+```sh title="Terminal — application root"
+bun run relkit check
+```
 
 </Step>
 <Step title="Generate the Railway files" icon="file-plus">
@@ -78,6 +82,9 @@ railway add --database postgres
 railway add --service web --variables 'DATABASE_URL=${{Postgres.DATABASE_URL}}'
 ```
 
+If your account has more than one workspace, add `--workspace <workspace ID or name>` to
+`railway init`; outside a terminal the CLI requires it.
+
 `${{Postgres.DATABASE_URL}}` is a Railway reference: the service reads the database's private URL,
 which never leaves Railway's network. Add every other required value from your `defineEnv`
 descriptor the same way, with `railway variables --service web --set NAME=value`.
@@ -86,12 +93,14 @@ descriptor the same way, with `railway variables --service web --set NAME=value`
 <Step title="Deploy and open the app" icon="rocket">
 
 ```sh title="Terminal — application root"
-railway up --service web
+railway up --ci --service web
 railway domain --service web
 ```
 
-`railway up` uploads the directory, builds the Dockerfile and waits until `/healthz` answers `200`,
-which it does once every provider is ready. `railway domain` prints the HTTPS address:
+`railway up --ci` uploads the directory, prints the build log and exits when the build ends.
+Railway then starts the container and sends traffic to it only once `/healthz` answers `200`,
+which it does once every provider is ready. `railway domain` prints the HTTPS address; the first
+deploy can take a few minutes to answer:
 
 ```sh title="Terminal"
 curl https://<your-domain>/healthz
@@ -116,7 +125,7 @@ connect the repository in Railway's service settings, or each push deploys twice
 | `/healthz`                | `200` once providers, workers, database and auth are ready; `503` before and while draining |
 | `/_relkit/v1/health/live` | `200` while the process answers                                                             |
 
-On redeploy Railway sends `SIGTERM`; the server stops admitting requests, finishes or cancels work in
+On a redeploy (`railway redeploy --service web --yes`, or a new `railway up`) Railway sends `SIGTERM`; the server stops admitting requests, finishes or cancels work in
 flight and exits within its drain timeout (`RELKIT_DRAIN_TIMEOUT_MS`, 60 seconds by default). Leased
 jobs and event deliveries that do not finish are picked up again by the next instance.
 
@@ -124,7 +133,11 @@ jobs and event deliveries that do not finish are picked up again by the next ins
 
 Several instances of `web` share the database safely: each schedule occurrence runs once, and a job
 or a delivery runs on one instance at a time. Raise the replica count in the service settings or with
-`railway scale`.
+`railway scale`, naming the service's region as its settings show it:
+
+```sh title="Terminal — application root"
+railway scale --service web us-west2=2
+```
 
 To run jobs, schedules and event consumers apart from request handling, add a second service from
 the same source and split the roles with `RELKIT_WORKER_ROLE`:
@@ -137,6 +150,18 @@ railway up --service worker
 
 The worker uses the same `railway.json` and image. In GitHub, set the `RAILWAY_WORKER_SERVICE`
 variable to `worker` so the workflow deploys both services.
+
+## Remove the project
+
+Railway bills a project until it is deleted. Delete it, with its database and services, by its ID
+or name:
+
+```sh title="Terminal"
+railway delete --project my-app --yes
+```
+
+Railway stops the project's deployments at once and removes the project and its database 48 hours
+later, so `railway list` still shows it until then.
 
 ## Troubleshooting
 

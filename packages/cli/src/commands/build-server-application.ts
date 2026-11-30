@@ -23,7 +23,7 @@ const runInJobsRuntime = jobsRuntimeModule?.runInJobsRuntime;
 const submitJob = jobsRuntimeModule?.submitJob;
 const realtimeRuntimeModule = (plan.channels ?? []).length === 0
   ? undefined
-  : await import("relkit/realtime");
+  : await import("relkit/host");
 const createProviderRealtimeDispatcher = realtimeRuntimeModule?.createProviderRealtimeDispatcher;
 const setActiveRealtimeDispatcher = realtimeRuntimeModule?.setActiveRealtimeDispatcher;
 const executableManifest = {

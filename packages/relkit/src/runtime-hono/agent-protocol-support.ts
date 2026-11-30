@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import type { JournalCheckpoint } from "../agents/index.js";
-import { parseOperationId } from "../realtime/index.js";
+import { parseOperationId } from "../realtime/internal.js";
 import type { Context } from "hono";
 import type { ServerSentEvent } from "./agent-protocol-support.types.js";
 export type { ServerSentEvent } from "./agent-protocol-support.types.js";

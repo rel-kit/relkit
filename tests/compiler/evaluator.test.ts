@@ -154,6 +154,44 @@ describe.serial("isolated evaluator", () => {
     }
   });
 
+  test("retries a timed-out evaluation once with a longer budget", async () => {
+    // A cold first evaluation on a loaded machine can exceed the budget (finding of the
+    // Cloudflare newcomer run 4); the retry passes it while a hanging module still fails.
+    const projectRoot = await mkdtemp(join(tmpdir(), "relkit-evaluator-"));
+    try {
+      await writeFile(
+        join(projectRoot, "cold.ts"),
+        "await new Promise((resolve) => setTimeout(resolve, 2000));\nexport const ready = true;\n",
+      );
+      const response = await evaluateCandidates({
+        projectRoot,
+        candidates: ["cold.ts"],
+        timeoutMs: 1500,
+      });
+      expect(response.failures).toEqual([]);
+      expect(response.status).toBe("ok");
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
+  test("names both budgets when the second attempt times out too", async () => {
+    const projectRoot = await mkdtemp(join(tmpdir(), "relkit-evaluator-"));
+    try {
+      await writeFile(join(projectRoot, "slow.ts"), "await new Promise(() => {});\n");
+      const response = await evaluateCandidates({
+        projectRoot,
+        candidates: ["slow.ts"],
+        timeoutMs: 200,
+      });
+      expect(response.failures[0]?.message).toBe(
+        "Evaluator exceeded 200ms, then 600ms on a second attempt, and was killed.",
+      );
+    } finally {
+      await rm(projectRoot, { recursive: true, force: true });
+    }
+  });
+
   test("rejects candidates outside the fixed project root", async () => {
     const projectRoot = await mkdtemp(join(tmpdir(), "relkit-evaluator-"));
     try {

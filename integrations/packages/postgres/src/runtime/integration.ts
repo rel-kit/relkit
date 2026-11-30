@@ -13,7 +13,7 @@ import type { PostgresDatabase, PostgresDatabaseOptions } from "./database.types
 import { createPostgresEventProvider } from "./events-provider.js";
 import { createPostgresJobsRuntime } from "./jobs-runtime.js";
 
-/** Whether this process only serves requests (`api`) or also runs background work (`worker`). @experimental */
+/** Whether this process only serves requests (`api`) or also runs background work (`worker`). */
 export type PostgresWorkerRole = "api" | "worker";
 
 const pools = new Map<string, { database: PostgresDatabase; users: number }>();
@@ -24,7 +24,6 @@ const pools = new Map<string, { database: PostgresDatabase; users: number }>();
  * @returns `api` or `worker`.
  * @throws TypeError for any other value.
  * @example workerRole("api") === "api";
- * @experimental
  */
 export function workerRole(value = process.env.RELKIT_WORKER_ROLE): PostgresWorkerRole {
   if (value === undefined || value === "" || value === "worker") return "worker";
@@ -32,7 +31,7 @@ export function workerRole(value = process.env.RELKIT_WORKER_ROLE): PostgresWork
   throw new TypeError(`RELKIT_WORKER_ROLE must be "api" or "worker", not "${value}"`);
 }
 
-/** Registrations for the `postgres-job` and `postgres-event` adapters. @experimental */
+/** Registrations for the `postgres-job` and `postgres-event` adapters. */
 export const runtimeIntegration: RuntimeProviderIntegration<"postgres"> = Object.freeze({
   kind: "runtime-integration",
   integrationId: "postgres",

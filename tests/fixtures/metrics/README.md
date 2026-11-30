@@ -6,3 +6,4 @@ never be published as RelKit's numbers.
 
 - `complete/`: every kind of input, all targets met.
 - `partial/`: a failing template, one runtime, a stubbed Railway walkthrough and no benchmark.
+- `unreported/`: one creation canary result and two reports, with and without creation success.

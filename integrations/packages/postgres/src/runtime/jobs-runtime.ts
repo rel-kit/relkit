@@ -30,7 +30,6 @@ export type * from "./jobs-runtime.types.js";
  * @returns The adapter; `close()` stops loops and, unless the database was shared, the pool.
  * @throws TypeError when neither `url` nor `database` is given.
  * @example const jobs = createPostgresJobsRuntime({ url: process.env.DATABASE_URL! });
- * @experimental
  */
 export function createPostgresJobsRuntime(
   options: PostgresJobsRuntimeOptions,

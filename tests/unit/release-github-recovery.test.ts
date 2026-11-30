@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -44,6 +44,15 @@ test.each([
   try {
     await mkdir(join(root, "npm-release"));
     await writeFile(join(root, "npm-release/manifest.json"), JSON.stringify({ version: "0.7.10" }));
+    for (const name of ["relkit-0.7.10.tgz", "SHA256SUMS", "SHA512SUMS", "RELEASE_NOTES.md"])
+      await writeFile(join(root, "npm-release", name), "");
+    await mkdir(join(root, "release-metrics"));
+    await writeFile(join(root, "release-metrics/metrics.json"), "{}");
+    await mkdir(join(root, "scripts"));
+    await copyFile(
+      join(import.meta.dir, "../../scripts/release-assets.sh"),
+      join(root, "scripts/release-assets.sh"),
+    );
     await writeFile(
       join(root, "gh"),
       `#!${process.execPath}\n` +
@@ -65,6 +74,7 @@ test.each([
         LATEST: latest,
         GITHUB_REPOSITORY: "rel-kit/relkit",
         RELEASE_SHA: "a".repeat(40),
+        MODE: "publish",
       },
     });
     const calls: string[][] = (await readFile(join(root, "calls.jsonl"), "utf8"))
@@ -73,6 +83,7 @@ test.each([
       .map((line) => JSON.parse(line));
     expect(calls.find((args) => args[1] === "create")).toContain("a".repeat(40));
     expect(calls.find((args) => args[1] === "edit")).toContain(`--latest=${expected}`);
+    expect(calls.find((args) => args[1] === "upload")).toContain("release-metrics/metrics.json");
   } finally {
     await rm(root, { recursive: true, force: true });
   }

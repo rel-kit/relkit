@@ -14,7 +14,7 @@ import { backendOperation } from "./database.js";
 import { isTerminal, iso, snapshotOf, statusOf } from "./jobs-rows.js";
 import type { JobRunRow } from "./jobs-rows.types.js";
 
-/** No run with this ID exists in the operation's service. @experimental */
+/** No run with this ID exists in the operation's service. */
 export class PostgresRunNotFoundError extends Data.TaggedError("PostgresRunNotFoundError")<{
   /** Run ID that was requested. */
   readonly runId: string;
@@ -28,7 +28,6 @@ export class PostgresRunNotFoundError extends Data.TaggedError("PostgresRunNotFo
  * @param runId - Run identity.
  * @param context - Operation service.
  * @returns The run snapshot, or PostgresRunNotFoundError.
- * @experimental
  */
 export const getRun = Effect.fn("Postgres.jobs.get")(function* (
   tables: PostgresTables,
@@ -49,7 +48,6 @@ export const getRun = Effect.fn("Postgres.jobs.get")(function* (
  * @param query - Filters, limit (1–200, default 50) and an opaque cursor.
  * @param context - Operation service.
  * @returns One page of snapshots.
- * @experimental
  */
 export const listRuns = Effect.fn("Postgres.jobs.list")(function* (
   tables: PostgresTables,
@@ -91,7 +89,6 @@ export const listRuns = Effect.fn("Postgres.jobs.list")(function* (
  * @param request - Cancel request with its operation identity.
  * @param context - Operation service.
  * @returns `requested` for a live run (or a repeated request), else `already-terminal`.
- * @experimental
  */
 export const cancelRun = Effect.fn("Postgres.jobs.cancel")(function* (
   tables: PostgresTables,

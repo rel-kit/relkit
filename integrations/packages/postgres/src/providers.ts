@@ -41,13 +41,13 @@ const JOB_KEYS = new Set([
 ]);
 const EVENT_KEYS = new Set(["url", "schema", "tablePrefix", "leaseMs", "pollIntervalMs"]);
 
-/** Jobs provider adapter selected with `postgresJob()`. @experimental */
+/** Jobs provider adapter selected with `postgresJob()`. */
 export type PostgresJobAdapter = ProviderAdapter<typeof job, "postgres-job">;
-/** Events provider adapter selected with `postgresEvent()`. @experimental */
+/** Events provider adapter selected with `postgresEvent()`. */
 export type PostgresEventAdapter = ProviderAdapter<typeof event, "postgres-event">;
-/** Integration reference shared by both adapters. @experimental */
+/** Integration reference shared by both adapters. */
 export const postgresIntegration = integration;
-/** Connection fields both adapters accept. @experimental */
+/** Connection fields both adapters accept. */
 export const postgresConnectionContract = connectionContract;
 
 /**
@@ -56,7 +56,6 @@ export const postgresConnectionContract = connectionContract;
  * @returns The jobs provider adapter.
  * @throws TypeError for unknown options or an invalid URL, identifier or duration.
  * @example const jobs = postgresJob({ url: env.secret("DATABASE_URL") });
- * @experimental
  */
 export function postgresJob(options: PostgresJobOptions = {}): PostgresJobAdapter {
   assertOptions(options, JOB_KEYS, "postgresJob");
@@ -80,7 +79,6 @@ export function postgresJob(options: PostgresJobOptions = {}): PostgresJobAdapte
  * @returns The events provider adapter.
  * @throws TypeError for unknown options or an invalid URL, identifier or duration.
  * @example const events = postgresEvent({ url: env.secret("DATABASE_URL") });
- * @experimental
  */
 export function postgresEvent(options: PostgresEventOptions = {}): PostgresEventAdapter {
   assertOptions(options, EVENT_KEYS, "postgresEvent");

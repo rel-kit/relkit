@@ -21,20 +21,34 @@ export interface VercelDriver {
   setEnv(projectId: string, key: string, value: string): Promise<void>;
   /** Uploads `projectRoot`, builds it remotely and promotes it. @returns The deployment's URL. */
   deploy(projectRoot: string, projectId: string): Promise<string>;
+  /** @returns The latest deployment's recent runtime log records, one JSON record per line. */
+  logs(projectId: string): Promise<string>;
   /** Deletes the project with its deployments, cron jobs and variables. */
   deleteProject(projectId: string): Promise<void>;
 }
 
-/**
- * Finds the token: `VERCEL_TOKEN`, or the CLI's stored login.
- * @returns The token, if any.
- */
-export async function vercelToken(): Promise<string | undefined> {
-  if (process.env.VERCEL_TOKEN) return process.env.VERCEL_TOKEN;
-  const directories = [
+/** Longest the test waits for `vercel logs` after a failure, in ms. */
+const LOG_READ_MS = 45_000;
+
+/** @returns Where the Vercel CLI keeps its `vercel login` session on macOS and on Linux. */
+export function vercelCliDirectories(): readonly string[] {
+  return [
     join(homedir(), "Library", "Application Support", "com.vercel.cli"),
     join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "com.vercel.cli"),
   ];
+}
+
+/**
+ * Finds the token: `VERCEL_TOKEN`, or the CLI's stored login.
+ * @param env - Environment to read `VERCEL_TOKEN` from.
+ * @param directories - Directories that may hold the CLI's `auth.json`.
+ * @returns The token, if any.
+ */
+export async function vercelToken(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+  directories: readonly string[] = vercelCliDirectories(),
+): Promise<string | undefined> {
+  if (env.VERCEL_TOKEN) return env.VERCEL_TOKEN;
   for (const directory of directories) {
     const auth = await readFile(join(directory, "auth.json"), "utf8").catch(() => undefined);
     if (auth !== undefined) return (JSON.parse(auth) as { token?: string }).token;
@@ -43,14 +57,14 @@ export async function vercelToken(): Promise<string | undefined> {
 }
 
 /**
- * Creates the live driver.
+ * Creates a caller of the Vercel REST API scoped to one team.
  * @param token - Vercel access token.
- * @param teamId - Team the throwaway project belongs to; the token's personal account otherwise.
- * @returns The driver.
+ * @param teamId - Team; the token's personal account otherwise.
+ * @returns A function that sends one request and returns the parsed answer.
  */
-export function vercelDriver(token: string, teamId: string | undefined): VercelDriver {
+export function vercelApi(token: string, teamId: string | undefined) {
   const scope = teamId === undefined ? "" : `teamId=${encodeURIComponent(teamId)}`;
-  const api = async (method: string, path: string, body?: unknown) => {
+  return async (method: string, path: string, body?: unknown) => {
     const separator = path.includes("?") ? "&" : "?";
     const response = await fetch(`https://api.vercel.com${path}${scope ? separator + scope : ""}`, {
       method,
@@ -61,6 +75,16 @@ export function vercelDriver(token: string, teamId: string | undefined): VercelD
     if (!response.ok) throw new Error(`${method} ${path} answered ${response.status}: ${text}`);
     return text === "" ? {} : (JSON.parse(text) as Record<string, unknown>);
   };
+}
+
+/**
+ * Creates the live driver.
+ * @param token - Vercel access token.
+ * @param teamId - Team the throwaway project belongs to; the token's personal account otherwise.
+ * @returns The driver.
+ */
+export function vercelDriver(token: string, teamId: string | undefined): VercelDriver {
+  const api = vercelApi(token, teamId);
   let owner: string | undefined = teamId;
   return {
     authenticated: async () => {
@@ -97,6 +121,38 @@ export function vercelDriver(token: string, teamId: string | undefined): VercelD
       const [code, output] = await Promise.all([child.exited, new Response(child.stdout).text()]);
       if (code !== 0) throw new Error(`vercel deploy failed (exit ${code})`);
       return deploymentUrl(output);
+    },
+    logs: async (projectId) => {
+      // `vercel logs` queries the stored runtime records; the streaming REST endpoint can hold its
+      // answer for longer than the test waits.
+      const child = Bun.spawn(
+        [
+          "bunx",
+          VERCEL_TEST_CLI,
+          "logs",
+          "--project",
+          projectId,
+          "--since",
+          "30m",
+          "--limit",
+          "500",
+          "--json",
+          "--token",
+          token,
+          ...(teamId === undefined ? [] : ["--scope", teamId]),
+        ],
+        { stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+      );
+      const timer = setTimeout(() => child.kill(), LOG_READ_MS);
+      const [code, output, errors] = await Promise.all([
+        child.exited,
+        new Response(child.stdout).text(),
+        new Response(child.stderr).text(),
+      ]).finally(() => clearTimeout(timer));
+      if (code !== 0)
+        throw new Error(`vercel logs failed (exit ${code}): ${errors.trim().split("\n").at(-1)}`);
+      // Newest first; the printer wants the order they happened in.
+      return output.trimEnd().split("\n").reverse().join("\n");
     },
     deleteProject: async (projectId) => {
       await api("DELETE", `/v9/projects/${projectId}`);

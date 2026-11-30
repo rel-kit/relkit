@@ -24,7 +24,7 @@ export {
   httpEffects,
 } from "../routes/index.js";
 export { defineJobEffect, defineTaskEffect } from "../jobs/index.js";
-export { defineChannelEffect } from "../realtime/index.js";
+export { defineChannelEffect } from "../realtime/internal.js";
 export { defineBucketEffect } from "../buckets/index.js";
 export { defineCacheEffect } from "../cache/index.js";
 export { defineToolEffect } from "../tools/index.js";

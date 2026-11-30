@@ -8,7 +8,7 @@ import {
   operationIdTimestampEffect,
   parseOperationId,
   parseOperationIdEffect,
-} from "../../src/realtime/index.js";
+} from "../../src/realtime/internal.js";
 test("UUIDv7 operation IDs carry enforceable receipt timestamps", () => {
   const now = Date.UTC(2026, 8, 7);
   const id = createOperationId(now);

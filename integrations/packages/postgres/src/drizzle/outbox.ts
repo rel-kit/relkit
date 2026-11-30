@@ -19,7 +19,6 @@ export type * from "./outbox.types.js";
  * @param options - Event profile and table namespace; must match the event provider's.
  * @returns The outbox; `publish` resolves after the statement runs, before commit.
  * @example await db.transaction(async (tx) => outbox(tx).publish(orderPlaced, { orderId }));
- * @experimental
  */
 export function outbox<Result>(
   transaction: OutboxTransaction<Result>,

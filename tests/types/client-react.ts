@@ -82,6 +82,18 @@ count.presence.connections;
 const events = useChannel("events", { params: { id: "one" } });
 // @ts-expect-error channels without presence expose no presence property
 events.presence;
+useChannel("events", {
+  params: { id: "one" },
+  on: { changed: (payload) => expectType<number>(payload.value) },
+});
+// @ts-expect-error a handler for an event the channel does not declare
+useChannel("events", { params: { id: "one" }, on: { chnged: () => {} } });
+// @ts-expect-error the payload type comes from the channel's declaration
+useChannel("events", { params: { id: "one" }, on: { changed: (payload: string) => payload } });
+// @ts-expect-error a channel name the generated registry does not hold
+useChannel("missing", { params: { id: "one" } });
+// @ts-expect-error parameters come from the channel's declaration
+useChannel("events", { params: { orderId: "one" } });
 
 const chat = useAgent("chat");
 chat.send("hello", { threadId: "conversation:one" });

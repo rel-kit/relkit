@@ -437,7 +437,7 @@ declare const runtimeIntegration: Readonly<{
         adapterId: string;
         protocolVersion: number;
         create: ({ profile, connection, behavior }: RuntimeProviderContext) => {
-          value: RealtimeProvider & { ready(): Promise<void>; close(): Promise<void> };
+          value: RedisRealtimeProvider;
           ready: () => Promise<void>;
           release: () => Promise<void>;
         };
@@ -511,7 +511,273 @@ declare const createRedisCacheProvider: (options: RedisCacheOptions) => RedisCac
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/provider.ts#L30)
 
+## `realtime-events.ts`
+
+Appends, replay reads and receipt lookups on the stream layout. The checkpoints, gaps and byte
+counts are those of the local provider, so both pass the same conformance cases.
+
+### appendEvent
+
+Appends one event atomically, or answers a repeated operation ID with its first receipt.
+
+**Signature**
+
+```ts
+declare const appendEvent: (
+  redis: RealtimeRedis,
+  request: AppendChannelEvent,
+) => Promise<TriggerReceipt>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-events.ts#L45)
+
+### lookupReceipt
+
+Looks up the receipt of an earlier append within its window.
+
+**Signature**
+
+```ts
+declare const lookupReceipt: (
+  redis: RealtimeRedis,
+  request: LookupAppendReceipt,
+) => Promise<AppendReceiptLookup>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-events.ts#L211)
+
+### readEvents
+
+Reads the events after a checkpoint, or the gap that stops replay.
+
+**Signature**
+
+```ts
+declare const readEvents: (
+  redis: RealtimeRedis,
+  request: ReadChannelEvents,
+) => Promise<ChannelEventPage>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-events.ts#L135)
+
+## `realtime-layout.ts`
+
+The stored layout of Redis realtime, version 3. Every key of a profile shares one hash tag, so a
+script may touch several of them on a Redis cluster:
+
+- `epoch`, `sequence`, `revision`, `bytes`: the provider epoch, the last event sequence, the
+  presence and append revision, and the retained bytes of the profile.
+- `partitions`: the set of partitions, which `maxPartitions` bounds.
+- `events:<partition>`: a stream of the partition's retained events; an entry's ID is its
+  sequence, and its fields are its encoded bytes (`b`), its expiry (`x`) and its data (`d`).
+- `meta:<partition>`: the partition's last sequence (`t`) and, for a partition that only ever
+  held presence, its history start (`h`).
+- `presence:<partition>` and `leases`: the partition's leases, and every lease's expiry for the
+  connection capacity.
+- `receipt:<operation ID>`: an idempotency receipt, which expires with its window.
+
+Version 2 kept the whole profile in one JSON value under `relkit:realtime:<profile>`. Version 3
+starts with a new epoch, so a checkpoint from version 2 is a `provider-reset` gap.
+
+### DecodedEvent (interface)
+
+One retained event decoded from its stream entry.
+
+**Signature**
+
+```ts
+export interface DecodedEvent {
+  readonly sequence: number;
+  readonly encodedBytes: number;
+  readonly expiresMs: number;
+  readonly event: string;
+  readonly payload: unknown;
+  readonly createdAt: string;
+  readonly expiresAt: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L104)
+
+### REALTIME_LAYOUT_VERSION
+
+**Signature**
+
+```ts
+declare const REALTIME_LAYOUT_VERSION: 3;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L21)
+
+### RealtimeKeys (interface)
+
+Keys of one profile.
+
+**Signature**
+
+```ts
+export interface RealtimeKeys {
+  readonly epoch: string;
+  readonly sequence: string;
+  readonly revision: string;
+  readonly bytes: string;
+  readonly partitions: string;
+  readonly leases: string;
+  readonly events: (partition: string) => string;
+  readonly meta: (partition: string) => string;
+  readonly presence: (partition: string) => string;
+  readonly receipt: (operationId: string) => string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L24)
+
+### RealtimeRedis (interface)
+
+What the operations of the provider share.
+
+**Signature**
+
+```ts
+export interface RealtimeRedis {
+  readonly keys: RealtimeKeys;
+  /** Connects lazily and returns the shared client. */
+  readonly connect: () => Promise<RedisProtocolClient>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L58)
+
+### StreamEntry (type alias)
+
+A stream entry as Redis returns it: `[id, [field, value, ...]]`.
+
+**Signature**
+
+```ts
+type StreamEntry = readonly [string, readonly string[]];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L101)
+
+### decodeEntry
+
+Decodes a stream entry.
+
+**Signature**
+
+```ts
+declare const decodeEntry: (entry: StreamEntry) => DecodedEvent;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L118)
+
+### readEpoch
+
+Reads the epoch, creating it on first use or after Redis lost the profile's state.
+
+**Signature**
+
+```ts
+declare const readEpoch: (redis: RealtimeRedis) => Promise<string>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L90)
+
+### realtimeKeys
+
+Names the keys of a profile.
+
+**Signature**
+
+```ts
+declare const realtimeKeys: (profile: string) => RealtimeKeys;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L41)
+
+### runScript
+
+Runs a script with its keys and arguments.
+
+**Signature**
+
+```ts
+declare const runScript: (
+  redis: RealtimeRedis,
+  script: string,
+  keys: readonly string[],
+  args: readonly (string | number)[],
+) => Promise<unknown[]>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-layout.ts#L69)
+
+## `realtime-presence.ts`
+
+Presence on the stream layout: each partition's leases in one hash, every lease's expiry in one
+sorted set for the connection capacity. A read runs a script that writes nothing.
+
+### changePresence
+
+Acquires, renews or releases a lease atomically.
+
+**Signature**
+
+```ts
+declare const changePresence: (
+  redis: RealtimeRedis,
+  change: PresenceChange,
+) => Promise<PresenceSnapshot>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-presence.ts#L51)
+
+### readPresence
+
+Reads a partition's presence.
+
+**Signature**
+
+```ts
+declare const readPresence: (
+  redis: RealtimeRedis,
+  request: ReadPresenceRequest,
+) => Promise<PresenceSnapshot>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-presence.ts#L33)
+
 ## `realtime-provider.ts`
+
+The Redis realtime provider. Each partition keeps its retained events in its own stream, and
+presence and idempotency receipts live under their own keys (`realtime-layout.ts`), so the cost
+of an append does not grow with the rest of the profile and appends to different partitions
+never retry against each other.
+
+### REALTIME_LAYOUT_VERSION
+
+**Signature**
+
+```ts
+declare const REALTIME_LAYOUT_VERSION: 3;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-provider.ts#L14)
+
+### RedisRealtimeProvider (type alias)
+
+**Signature**
+
+```ts
+type RedisRealtimeProvider = RealtimeProvider & {
+  ready(): Promise<void>;
+  close(): Promise<void>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-provider.ts#L22)
 
 ### RedisRealtimeProviderOptions (interface)
 
@@ -525,7 +791,7 @@ export interface RedisRealtimeProviderOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-provider.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-provider.ts#L16)
 
 ### createRedisRealtimeProvider
 
@@ -534,10 +800,80 @@ export interface RedisRealtimeProviderOptions {
 ```ts
 declare const createRedisRealtimeProvider: (
   options: RedisRealtimeProviderOptions,
-) => RealtimeProvider & { ready(): Promise<void>; close(): Promise<void> };
+) => RedisRealtimeProvider;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-provider.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-provider.ts#L27)
+
+## `realtime-scripts.ts`
+
+Byte prefix of a stored lease: `<expires ms>|<expiresAt>|<order>|<lease JSON>`.
+
+### APPEND_SCRIPT
+
+KEYS: epoch, sequence, revision, bytes, partitions, events, meta, receipt.
+ARGV: candidate epoch, now, partition, max partitions, max events, base bytes, max event bytes,
+max retained bytes, expires ms, event data, keyed, receipt template, record prefix, receipt TTL.
+
+**Signature**
+
+```ts
+declare const APPEND_SCRIPT: "\nlocal function s(n) return string.format('%d', n) end\nlocal function epoch(key, candidate)\n  redis.call('set', key, candidate, 'NX')\n  return redis.call('get', key)\nend\n\nlocal now = tonumber(ARGV[2])\nif ARGV[11] == '1' then\n  local prior = redis.call('get', KEYS[8])\n  if prior then return {'duplicate', prior} end\nend\nlocal current = epoch(KEYS[1], ARGV[1])\nif redis.call('sismember', KEYS[5], ARGV[3]) == 0\n  and redis.call('scard', KEYS[5]) >= tonumber(ARGV[4]) then\n  return {'error', 'REALTIME_PROVIDER_OVERLOADED', 'Realtime partition capacity is full.'}\nend\nlocal maxEvents = tonumber(ARGV[5])\nlocal kept = redis.call('xlen', KEYS[6])\nlocal remove = {}\nlocal removedBytes = 0\nlocal first = nil\nlocal cursor = '-'\nwhile kept > 0 and first == nil do\n  local batch = redis.call('xrange', KEYS[6], cursor, '+', 'COUNT', 64)\n  if #batch == 0 then break end\n  for _, entry in ipairs(batch) do\n    local fields = entry[2]\n    if tonumber(fields[4]) <= now or kept + 1 > maxEvents then\n      remove[#remove + 1] = entry[1]\n      removedBytes = removedBytes + tonumber(fields[2])\n      kept = kept - 1\n      cursor = '(' .. entry[1]\n    else\n      first = entry[1]\n      break\n    end\n  end\nend\nlocal sequence = tonumber(redis.call('get', KEYS[2]) or '0') + 1\nlocal historyStart = sequence\nif first then historyStart = tonumber(string.match(first, '^(%d+)')) end\nlocal eventBytes = tonumber(ARGV[6]) + #current + #s(sequence) + #s(historyStart)\nif eventBytes > tonumber(ARGV[7]) then\n  return {'error', 'REALTIME_EVENT_TOO_LARGE', 'Channel event is too large.'}\nend\nlocal retained = tonumber(redis.call('get', KEYS[4]) or '0') - removedBytes + eventBytes\nif retained > tonumber(ARGV[8]) then\n  return {'error', 'REALTIME_PROVIDER_OVERLOADED', 'Retained channel capacity is full.'}\nend\nfor index = 1, #remove, 256 do\n  redis.call('xdel', KEYS[6], unpack(remove, index, math.min(index + 255, #remove)))\nend\nredis.call('set', KEYS[2], s(sequence))\nredis.call('xadd', KEYS[6], s(sequence) .. '-0', 'b', s(eventBytes), 'x', ARGV[9], 'd', ARGV[10])\nredis.call('set', KEYS[4], s(retained))\nredis.call('sadd', KEYS[5], ARGV[3])\nredis.call('hset', KEYS[7], 't', s(sequence))\nredis.call('incr', KEYS[3])\nlocal receipt = string.gsub(ARGV[12], '\\1E\\1', current)\nreceipt = string.gsub(receipt, '\\1S\\1', s(sequence))\nreceipt = string.gsub(receipt, '\\1H\\1', s(historyStart))\nif ARGV[11] == '1' then\n  redis.call('set', KEYS[8], ARGV[13] .. receipt .. '}', 'PX', ARGV[14])\nend\nreturn {'ok', receipt}\n";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-scripts.ts#L25)
+
+### LEASE_PATTERN
+
+Byte prefix of a stored lease: `<expires ms>|<expiresAt>|<order>|<lease JSON>`.
+
+**Signature**
+
+```ts
+declare const LEASE_PATTERN: RegExp;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-scripts.ts#L10)
+
+### PRESENCE_SCRIPT
+
+KEYS: epoch, sequence, revision, partitions, meta, presence, leases.
+ARGV: candidate epoch, now, mode (acquire, renew or release), lease ID, expires ms, expiresAt,
+lease JSON, max connections, partition.
+
+**Signature**
+
+```ts
+declare const PRESENCE_SCRIPT: "\nlocal function s(n) return string.format('%d', n) end\nlocal function epoch(key, candidate)\n  redis.call('set', key, candidate, 'NX')\n  return redis.call('get', key)\nend\n\nlocal now = tonumber(ARGV[2])\nepoch(KEYS[1], ARGV[1])\nlocal mode = ARGV[3]\nlocal id = ARGV[4]\nlocal all = redis.call('hgetall', KEYS[6])\nlocal active = {}\nlocal expired = {}\nfor index = 1, #all, 2 do\n  if tonumber(string.match(all[index + 1], '^(%d+)|')) > now then\n    active[all[index]] = all[index + 1]\n  else\n    expired[#expired + 1] = all[index]\n  end\nend\nif mode == 'renew' and not active[id] then return {'error', 'Presence lease does not exist.'} end\nif mode ~= 'release' then\n  local score = redis.call('zscore', KEYS[7], id)\n  local existing = score and tonumber(score) > now\n  if not existing and redis.call('zcount', KEYS[7], '(' .. ARGV[2], '+inf') >= tonumber(ARGV[8]) then\n    return {'error', 'PRESENCE_CAPACITY_EXCEEDED'}\n  end\nend\nfor _, field in ipairs(expired) do redis.call('hdel', KEYS[6], field) end\nlocal revision = redis.call('incr', KEYS[3])\nif mode == 'acquire' then\n  redis.call('hset', KEYS[6], id, ARGV[5] .. '|' .. ARGV[6] .. '|' .. revision .. '|' .. ARGV[7])\n  redis.call('zadd', KEYS[7], ARGV[5], id)\nelseif mode == 'renew' then\n  local order, lease = string.match(active[id], '^%d+|[^|]*|(%d+)|(.*)$')\n  redis.call('hset', KEYS[6], id, ARGV[5] .. '|' .. ARGV[6] .. '|' .. order .. '|' .. lease)\n  redis.call('zadd', KEYS[7], ARGV[5], id)\nelse\n  redis.call('hdel', KEYS[6], id)\n  redis.call('zrem', KEYS[7], id)\nend\nredis.call('zremrangebyscore', KEYS[7], '-inf', ARGV[2])\nredis.call('sadd', KEYS[4], ARGV[9])\nredis.call('hsetnx', KEYS[5], 'h', s(tonumber(redis.call('get', KEYS[2]) or '0') + 1))\nreturn {'ok', revision, redis.call('hgetall', KEYS[6])}\n";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-scripts.ts#L120)
+
+### READ_PRESENCE_SCRIPT
+
+KEYS: revision, presence. Reads leases and the revision without writing anything.
+
+**Signature**
+
+```ts
+declare const READ_PRESENCE_SCRIPT: "\nreturn {redis.call('get', KEYS[1]) or '0', redis.call('hgetall', KEYS[2])}\n";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-scripts.ts#L163)
+
+### READ_SCRIPT
+
+KEYS: epoch, sequence, events, meta. ARGV: candidate epoch, now, after sequence or '', limit.
+Returns the epoch, the sequence, the partition's tail and history start, the first and newest
+retained entries and the entries after the checkpoint.
+
+**Signature**
+
+```ts
+declare const READ_SCRIPT: "\nlocal function s(n) return string.format('%d', n) end\nlocal function epoch(key, candidate)\n  redis.call('set', key, candidate, 'NX')\n  return redis.call('get', key)\nend\n\nlocal now = tonumber(ARGV[2])\nlocal current = epoch(KEYS[1], ARGV[1])\nlocal sequence = redis.call('get', KEYS[2]) or '0'\nlocal first = false\nlocal cursor = '-'\nwhile not first do\n  local batch = redis.call('xrange', KEYS[3], cursor, '+', 'COUNT', 64)\n  for _, entry in ipairs(batch) do\n    if tonumber(entry[2][4]) > now then first = entry break end\n    cursor = '(' .. entry[1]\n  end\n  if #batch < 64 then break end\nend\nlocal newest = redis.call('xrevrange', KEYS[3], '+', '-', 'COUNT', 1)[1] or false\nlocal page = {}\nif ARGV[3] ~= '' then\n  page = redis.call('xrange', KEYS[3], '(' .. ARGV[3] .. '-0', '+', 'COUNT', tonumber(ARGV[4]))\nend\nlocal meta = redis.call('hmget', KEYS[4], 't', 'h')\nreturn {current, sequence, meta[1] or false, meta[2] or false, first, newest, page}\n";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/realtime-scripts.ts#L92)
 
 ## `redis-native.bun.ts`
 
@@ -671,17 +1007,7 @@ export interface RedisNativeOptions {
 type RedisAgentStore = AgentStateStore & RedisStateWaiter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L28)
-
-### RedisRealtimeStore (type alias)
-
-**Signature**
-
-```ts
-type RedisRealtimeStore = RealtimeStateStore & RedisStateWaiter;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L22)
 
 ### RedisStateStoreOptions (interface)
 
@@ -697,7 +1023,7 @@ export interface RedisStateStoreOptions<State> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L4)
 
 ### RedisStateWaiter (interface)
 
@@ -715,7 +1041,7 @@ export interface RedisStateWaiter {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L12)
 
 ### createRedisAgentStore
 
@@ -727,16 +1053,4 @@ declare const createRedisAgentStore: (
 ) => RedisAgentStore;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L45)
-
-### createRedisRealtimeStore
-
-**Signature**
-
-```ts
-declare const createRedisRealtimeStore: (
-  options: RedisStateStoreOptions<LocalRealtimeState>,
-) => RedisRealtimeStore;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L24)

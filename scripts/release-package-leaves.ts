@@ -78,7 +78,7 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./build/vite": { ...esm("build/vite"), default: "./dist/build/vite.js" },
   },
   "better-auth": { "./react": esm("react"), "./drizzle": esm("drizzle") },
-  realtime: { "./operation-id": esm("operation-id") },
+  realtime: { "./operation-id": esm("operation-id"), "./provider": esm("provider") },
   runtime: {
     "./bun": esm("bun/index"),
     "./node": esm("node/index"),

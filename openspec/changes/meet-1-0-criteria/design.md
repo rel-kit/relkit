@@ -1,0 +1,138 @@
+# Design
+
+## Context
+
+The 1.0 criteria are on the versioning page: Core is implemented, documented and tested on Bun, Node 22 and Node 24; the creation canary is green; the Railway newcomer test passes; and the metrics targets are met. The metrics targets are that `create` succeeds for every template, a newcomer reaches a first route in under 5 minutes, the HTTP suite passes on Bun and Node, a save is serving again in under 1 second at p95 for a 100-function app, and `relkit check` peak memory is at or below `tsc`. This change is about the last two targets and about the first criterion.
+
+What was read before this design was written:
+
+- **The budgets.** `scripts/dev-loop-benchmark/budgets.ts` holds six: reload p95 under 300 ms, 1 s and 2 s, and check memory at most 1, 1 and 1.5 times `tsc`, for apps with 10, 100 and 500 functions. The 1.0 criteria name only the two for 100 functions. `scripts/check-dev-loop-budgets.ts` judges a report against them, and the release-readiness job runs it with `--advisory`, so a miss is a warning. The specification says the job blocks again once the CI runner meets every budget.
+- **Reload, measured.** `bun scripts/benchmark-dev-loop.ts` takes the p95 of 20 saves.
+
+  | Host                                   | Date       | 10 functions | 100 functions | 500 functions |
+  | -------------------------------------- | ---------- | ------------ | ------------- | ------------- |
+  | M1 Pro, other sessions running         | 2026-11-06 | 337 to 506   | 691 to 767    | 2277 to 2686  |
+  | GitHub `ubuntu-24.04`, 4 cores (0.9.0) | 2026-11-06 | 1083         | 1890          | 6235          |
+  | GitHub, weekly metrics report          | 2026-11-23 | not read     | 2415          | not read      |
+
+  The lead review plan recorded where a save's time went and fixed fourteen costs; reload at 100 functions fell from 1255 ms to about 720 ms on the Mac. It also recorded what is left: at 10 functions the fixed costs (the watcher's 75 ms quiet window, a warm check of about 100 ms, about 60 ms in the server, one poll interval); at 500 functions about 1.5 s of warm check over about twenty whole-graph stages, which needs incremental compilation.
+
+- **Memory, measured.** Peak memory is the largest summed resident set of the command and every process it starts, sampled every 20 ms. `relkit check` is charged for the CLI process, the evaluator child, the project's own `tsc` process tree, which is the denominator itself, and a TypeScript program inside the CLI for the route-module and event-source checks. `relkit --version` alone peaks at 208 MiB. That in-process program adds 430 MiB at 10 functions and 740 MiB at 500. The plan left three options: (a) express those two checks as generated type assertions that the project's compiler reports, and drop the program; (b) run discovery, evaluation and normalization in a child that exits before `tsc` starts, leaving a parent of about 200 MiB beside `tsc`, an estimated 1.3 times at 500 functions together with (a); (c) restate the budgets as what RelKit adds beyond the project's compiler.
+- **The measurement is not stable.** The same benchmark gave `tsc` a peak of 505 MiB at 10 functions on 2026-11-04 and 168 to 225 MiB on 2026-11-06, and the Mac runs were taken with a load average of 5 to 10. The benchmarks page shows the run of 2026-11-04 from a committed file; release readiness builds the page from its own report only inside its own job.
+- **Coverage.** The runtime matrix of `checks.yml` runs the runtime adapter tests, the `api` template's HTTP suite against its production build, and the Redis, Sentry and SQLite conformance suites on Bun 1.3.10, Node 22 and Node 24. `test:packages`, `test:integration`, `test:runtime-rpc` and `test:restart` run in no workflow. Most package test files use `bun:test`, which does not run on Node. `runtime-portability` requires CI to run "the HTTP and integration suites on every Tier 1 runtime for each pull request". The maturity table has 23 Core features, and 29 after the other two changes.
+
+## Goals and non-goals
+
+**Goals**
+
+- Each 1.0 criterion has one defined measurement, and the versioning page shows whether it is met.
+- The reload and memory criteria for the 100-function app are met.
+- Every Core feature is exercised on Bun, Node 22 and Node 24 by a test that CI runs.
+
+**Non-goals**
+
+- The 10- and 500-function budgets. They stay measured and advisory. Incremental compilation is its own change after 1.0.
+- A shorter quiet window for the file watcher. It trades against editors that write a file twice.
+- Paid CI runners.
+- The outside-contributions metric, whose target applies after launch.
+- Tier 2 runtimes. Cloudflare Workers keeps its nightly run.
+
+## Decisions
+
+### D1: The benchmark runs in a container with fixed limits
+
+The reload and memory budgets are judged only on runs inside one container definition, kept in the repository:
+
+| Limit  | Proposed value                                  | How it is enforced                             |
+| ------ | ----------------------------------------------- | ---------------------------------------------- |
+| CPU    | 4 CPUs, pinned to four cores                    | `--cpus` and `--cpuset-cpus`                   |
+| Memory | 8 GiB, no swap                                  | `--memory` and an equal `--memory-swap`        |
+| Disk   | a volume inside the container, 100 MB/s         | a named volume with read and write rate limits |
+| Image  | Linux, Bun 1.3.10 and Node 24 at fixed versions | one image built from a file in the repository  |
+
+- The benchmark apps are generated on the container's own volume. A directory mounted from a macOS host is slower and has different file-watching behaviour, so it is never used.
+- The values are proposals. Task 1.3 fixes them at what both the reference machine and the GitHub runner can enforce, and the owner approves them. The GitHub runner has 4 cores and 16 GiB, so the proposed limits fit.
+- A run reads the limits back from the container's control group and writes them into the report. A run whose limits were not enforced is invalid.
+- A run records the host's load before it starts. Above a stated load it is invalid, because a fixed CPU share on a busy host is still slower.
+- A measurement is three runs. The budget holds when the median of the three p95 values is under the limit; all three are published.
+
+The container makes CPU count, memory and disk equal. It does not make the two hosts equally fast: an M1 core and a shared cloud core differ, and a shared runner has neighbours. The report therefore always names the host, and D2 says how each host's result is used.
+
+- **Alternative:** a paid larger runner. Rejected by an earlier change (`separate-release-readiness-performance`), which ruled out paid infrastructure.
+- **Alternative:** judge the native Mac run. Rejected: its numbers depend on what else the machine is doing, and it is not the system most deployments run on.
+
+### D2: Both hosts report against the same budgets; the reference machine decides, the runner guards
+
+The owner decided that the reference machine decides and the GitHub runner guards:
+
+- **The reference machine decides whether a criterion is met.** A release needs a valid container measurement from it, at the release commit, in which the 100-function budgets hold. The report is committed with the release pull request, and the release checklist names the step.
+- **The GitHub runner runs the same container on every release-readiness run** and does two things. It fails when the 100-function reload or memory is more than 15 percent worse than the same runner's value for the previous release. And it reports each budget as met or not met.
+- **When the GitHub run meets the 100-function budgets for a release, it starts to block on them too,** which is the specification's existing rule for the budgets becoming blocking.
+
+Until then the versioning page shows both results side by side, so a reader sees that the criterion is met on the reference machine and what the shared runner measured.
+
+### D3: The rise on the runner is traced before anything is optimized
+
+The runner measured 1890 ms on 2026-11-06 and 2415 ms on 2026-11-23, with the audit fixes merged in between. Task 1.2 measures both commits in the container on the reference machine. A real regression is found by bisecting and fixed first; noise is recorded as the runner's spread and sets the tolerance of D2.
+
+### D4: Reload at 100 functions
+
+If the container measurement meets the budget after D3, nothing more is changed. If it does not, a save is profiled in the container as the lead review plan profiled it on the Mac, and each cost is fixed in a commit that states its measured effect. The two candidates that plan left open apply here too: the cost of development observability for each request the benchmark polls with, and the IPC transfer of generated outputs.
+
+If the budget cannot be met in the container without incremental compilation, that is a finding for the owner: bring incremental compilation into this change, or change the reference limits. It is not decided here.
+
+### D5: `relkit check` drops its second TypeScript program and starts `tsc` in a small parent
+
+- **Generated type assertions.** The route-module and event-source checks become assertions in a generated declaration file that the project's own `tsc` run reports. `relkit check` maps each compiler error on an assertion back to the diagnostic it replaces. A developer sees the same `RELKIT_*` code, the same file and position, and the same message; the codes are part of the public interface.
+- **The evaluator exits first.** Discovery, evaluation and normalization run in a child that writes its result and exits before `tsc` starts, so the two peaks do not add up.
+- **Then the criterion is restated.** The budget becomes the peak memory `relkit check` adds on top of the project's `tsc`, in MiB, for each size. The figure for 100 functions is taken from the container measurement after the two changes above, with a margin for the spread between runs, and is approved by the owner. The ratio is still published.
+
+- **Alternative:** restate only. Rejected by the owner: memory use would stay as it is.
+- **Alternative:** keep 1 times `tsc`. Rejected by the owner: no process can run the project's compiler and use less memory than it.
+
+### D6: What "tested on a Tier 1 runtime" means for a feature
+
+- **A runtime feature** (functions, services, routes, schemas, env and config, events, jobs and schedules, cache, buckets, Drizzle, Better Auth, telemetry, agent declarations and tools, and after the other changes realtime and agents) is tested on a runtime when a test exercises it through an application that is built and served on that runtime.
+- **A provider** is tested on a runtime when its conformance suite runs on it, as the Redis provider's does.
+- **A tool** (the CLI, `create-relkit`, `relkit mcp`, the Inspector, `@relkit/testing`, the typed client) is tested on a runtime when its commands or its library run under that runtime: the CLI and creation under Node without Bun, the Inspector started from either, the client and the testing package imported under each.
+- **A deploy target** is tested by its container image or its newcomer test for each runtime it offers.
+
+A table beside the maturity table, `scripts/maturity-coverage.ts`, maps each Core feature to its tests for Bun, Node 22 and Node 24. A repository check fails when a Core feature has no test for a runtime, when a listed test file does not exist, or when a listed test is in no workflow. The maturity page links the table.
+
+### D7: One Core application, served on each runtime
+
+Most package tests use `bun:test` and cannot run on Node, and porting them would rewrite tests that pass. The runtime matrix already has the right mechanism: `scripts/runtime-http-suite.ts` builds the `api` template for a runtime and runs its HTTP tests against the production build. This change gives the mechanism a second application, a fixture that uses every Core runtime feature, with one test file per feature that the coverage table lists. Provider conformance modules follow the Redis pattern. The baseline decides whether the commerce example can be that application or a fixture under `tests/` is clearer.
+
+### D8: A pull request runs what it changes; a nightly run runs everything
+
+- **Pull requests:** the `runtime-features` job, which the other two changes create, runs the tests of the features whose paths a pull request touches, on all three legs. A change to the engine, the compiler or the runtime adapters counts as touching every feature.
+- **Nightly:** a workflow on `main` runs every listed test on all three legs and opens or updates one issue on failure, as the creation canary does.
+- **Releases:** the release workflow requires the latest nightly run on the release commit, or on an ancestor with no later change to a Core path, to be green.
+- The eight-minute limit for a leg, set by the other two changes, still holds for the pull-request job. The nightly run has no limit of its own.
+
+### D9: The pages report the criteria
+
+- The versioning page gets a generated block: each 1.0 criterion, its current value, the host, the date and met or not met. It is built from the metrics report and the coverage check, and refreshed by the pull request that `measure-core-and-promote-realtime` adds for the metrics page. If that change has not landed, this one adds the pull request.
+- The benchmarks page shows the container's limits, the reference machine's three runs and the GitHub runner's, and no longer renders a native local run.
+- The metrics targets in `scripts/metrics` take the restated memory target and name the reference container.
+
+## Risks
+
+- **The container measurement on the reference machine is slower than the native one.** Docker on macOS runs a Linux virtual machine. The 690 to 767 ms were native; the first container run may miss the budget. D4 covers what follows, and the owner decides if only incremental compilation can close the gap.
+- **Disk limits cannot be enforced on one of the hosts.** Task 1.3 tests it before the limits are fixed. If a rate limit cannot be enforced on both, the disk is specified as an in-memory volume of a fixed size instead, and the page says so.
+- **Generated type assertions change what a developer sees.** D5 requires the same code, position and message, with a test per diagnostic written before the checks are moved.
+- **The number of missing Core tests is unknown.** The baseline counts them before the tests are written. If the count makes this change too large, the coverage part is split into its own change so that the reload and memory criteria are not held.
+- **A release waits for a manual measurement.** D2 makes one container run on the reference machine a release step. It takes a quiet machine for the length of three benchmark runs.
+
+## Decisions by the owner (2026-11-29)
+
+1. **The reference environment** is a local container with fixed CPU, memory and disk, and the same container runs on GitHub CI (D1, D2).
+2. **Memory:** reduce first, then restate the criterion as what RelKit adds on top of `tsc` (D5).
+3. **Sizes:** the change covers the 100-function budgets only (non-goals).
+4. **Core tests:** changed features on a pull request, everything nightly (D8).
+5. **Which host decides:** the reference machine. A valid container run from it decides whether the reload and memory criteria are met. The GitHub runner guards against regressions and starts to block on the budgets once it meets them (D2).
+
+## Open questions
+
+1. **The container's limits.** 4 CPUs, 8 GiB and 100 MB/s are proposals, to be approved after task 1.3.
+2. **The restated memory figure.** Approved after the measurement of task 4.4.

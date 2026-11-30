@@ -4,7 +4,7 @@ import type { ResolvedAgent } from "./agent-run-journal.types.js";
 import type { AcceptRunReceipt, ExecutionClaim, RunOwner } from "../agents/index.js";
 import type { BrowserMessage } from "../contracts/index.js";
 
-import { createOperationId } from "../realtime/index.js";
+import { createOperationId } from "../realtime/internal.js";
 import { agentLimits, encodedBytes } from "./agent-rpc-support.js";
 
 /** Projects an agent value into a user or assistant journal message.

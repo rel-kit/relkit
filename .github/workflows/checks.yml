@@ -319,6 +319,105 @@ jobs:
       - name: Run the Postgres jobs, events and schedule suites
         run: bun run test:postgres
 
+  runtime-features-changes:
+    name: Detect runtime feature changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        name: Check whether the Postgres or realtime code, or what tests them, changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          pattern='^(integrations/packages/postgres/|packages/relkit/src/(contracts|engine|events|jobs|provider|providers-local|realtime|runtime|runtime-hono)/|packages/relkit/src/app/(host|realtime)\.ts$|packages/relkit/tests/(realtime|providers-local)/|packages/relkit/tests/runtime-hono/websocket-origin|packages/client/src/react/|packages/client/tests/(realtime|compatibility)/|packages/testing/|tests/runtime-rpc/runtime-hono/realtime-|scripts/runtime-features\.sh$|bun\.lock$|\.github/workflows/checks\.yml$)'
+          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qE "$pattern"; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Feature suites on every Tier 1 runtime. Kept out of runtime-http, whose result is the HTTP metric.
+  runtime-features:
+    name: Runtime features (${{ matrix.runtime.name }})
+    needs: runtime-features-changes
+    if: >-
+      !cancelled() &&
+      (github.event_name != 'pull_request' || needs.runtime-features-changes.outputs.changed == 'true')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime:
+          - { name: Bun 1.3.10, kind: bun, node: "24" }
+          - { name: Node 22, kind: node, node: "22" }
+          - { name: Node 24, kind: node, node: "24" }
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+        env:
+          POSTGRES_PASSWORD: relkit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TURBO_CONCURRENCY: "1"
+      VITEST_MAX_WORKERS: "1"
+      RELKIT_TEST_POSTGRES_URL: postgres://postgres:relkit@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.runtime.node }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - run: bun install --frozen-lockfile
+      - name: Build the packages the feature suites import
+        run: >-
+          bun x turbo run build --filter=@relkit/postgres... --filter=@relkit/testing...
+          --output-logs=errors-only
+      # Each suite is one step, so the log shows its time. scripts/runtime-features.sh picks the
+      # runner for the leg: Vitest on Node, `bun x --bun vitest` and `bun:test` on Bun.
+      - name: Realtime unit suites of relkit
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh relkit-realtime
+      - name: Realtime suites of the client
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh client-realtime
+      - name: Realtime runtime-RPC suites
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh runtime-rpc-realtime
+      - name: Local realtime provider conformance on this runtime
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh local-realtime-conformance
+      - name: Postgres runtime conformance on this runtime
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh postgres-conformance
+
   runtime-http:
     name: Runtime HTTP suite (${{ matrix.runtime.name }})
     runs-on: ubuntu-24.04
@@ -718,6 +817,8 @@ jobs:
         types-and-tests,
         workspace-typecheck,
         postgres-backend,
+        runtime-features-changes,
+        runtime-features,
         runtime-http,
         node-creation,
         inspector-container,
@@ -742,6 +843,9 @@ jobs:
       TYPES_RESULT: ${{ needs.types-and-tests.result }}
       WORKSPACE_TYPECHECK_RESULT: ${{ needs.workspace-typecheck.result }}
       POSTGRES_RESULT: ${{ needs.postgres-backend.result }}
+      RUNTIME_FEATURES_CHANGES_RESULT: ${{ needs.runtime-features-changes.result }}
+      RUNTIME_FEATURES_CHANGED: ${{ needs.runtime-features-changes.outputs.changed }}
+      RUNTIME_FEATURES_RESULT: ${{ needs.runtime-features.result }}
       RUNTIME_HTTP_RESULT: ${{ needs.runtime-http.result }}
       NODE_CREATION_RESULT: ${{ needs.node-creation.result }}
       INSPECTOR_CONTAINER_RESULT: ${{ needs.inspector-container.result }}
@@ -765,6 +869,13 @@ jobs:
           test "$TYPES_RESULT" = success
           test "$WORKSPACE_TYPECHECK_RESULT" = success
           test "$POSTGRES_RESULT" = success
+          test "$RUNTIME_FEATURES_CHANGES_RESULT" = success || test "$RUNTIME_FEATURES_CHANGES_RESULT" = skipped
+          # A pull request that changes none of their paths skips the feature suites; any other run requires them.
+          if test "$RUNTIME_FEATURES_CHANGED" = false; then
+            test "$RUNTIME_FEATURES_RESULT" = skipped
+          else
+            test "$RUNTIME_FEATURES_RESULT" = success
+          fi
           test "$RUNTIME_HTTP_RESULT" = success
           test "$NODE_CREATION_RESULT" = success
           test "$INSPECTOR_CONTAINER_RESULT" = success

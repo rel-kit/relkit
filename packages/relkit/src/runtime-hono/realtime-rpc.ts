@@ -4,6 +4,7 @@ import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import type { SubscribeInput } from "./realtime-rpc-support.js";
 import { observeRealtime, readRealtimePresence } from "./realtime-observation.js";
 import { assertExpectedIdentity } from "./rpc-identity.js";
+import { realtimeRpcError, withRealtimeErrors } from "./realtime-rpc-errors.js";
 
 /** Materializes channel procedures over the scoped realtime service.
  * @param options - Channel providers and client identity configuration.
@@ -22,12 +23,16 @@ export function realtimeProcedures(
       .handler(async ({ input, context, signal }) => {
         const subscribeInput = input as SubscribeInput | undefined;
         await assertExpectedIdentity(context, clientIdentity, subscribeInput?.expectedIdentity);
-        return observeRealtime(input as SubscribeInput, context, options, signal);
+        return withRealtimeErrors(
+          observeRealtime(input as SubscribeInput, context, options, signal),
+        );
       }),
-    "relkit.realtime.presence": os
-      .$context<RpcContext>()
-      .handler(({ input, context }) =>
-        readRealtimePresence(input as SubscribeInput, context, options),
-      ),
+    "relkit.realtime.presence": os.$context<RpcContext>().handler(async ({ input, context }) => {
+      try {
+        return await readRealtimePresence(input as SubscribeInput, context, options);
+      } catch (error) {
+        throw realtimeRpcError(error);
+      }
+    }),
   };
 }

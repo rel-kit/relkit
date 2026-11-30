@@ -55,6 +55,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["relkit/jobs", "@relkit/local", "relkit/providers-local", "relkit/local-service"],
     ["/docs/modules/jobs"],
   ),
+  core(
+    "Postgres durable backend",
+    ["@relkit/postgres"],
+    ["/docs/modules/jobs/providers/postgres", "/docs/api/integrations/postgres"],
+  ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
   core("Drizzle", ["@relkit/drizzle"], ["/docs/modules/database/drizzle"]),
@@ -89,15 +94,9 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "@relkit/cli",
     ],
     ["/docs/modules/integrations/provider-kit", "/docs/modules/integrations/provider-authoring"],
-    "Realtime and agent adapter contracts follow their Labs features",
+    "The realtime provider contract is Core with Realtime; the agent adapter contract follows its Labs feature",
   ),
   core(
-    "Docker deploy",
-    ["@relkit/docker", "relkit/deploy"],
-    ["/docs/modules/deployment/local-docker"],
-  ),
-
-  labs(
     "Realtime",
     ["relkit/realtime"],
     [
@@ -109,9 +108,16 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/modules/realtime/providers",
       "/docs/api/realtime",
     ],
+    "The local and Redis providers, on Bun and Node; the Durable Object provider follows the Cloudflare Workers runtime",
   ),
-  labs("Railway deploy", [], ["/docs/modules/deployment/railway"]),
-  labs("Vercel deploy", [], ["/docs/modules/deployment/vercel"]),
+  core(
+    "Docker deploy",
+    ["@relkit/docker", "relkit/deploy"],
+    ["/docs/modules/deployment/local-docker"],
+  ),
+
+  core("Railway deploy", [], ["/docs/modules/deployment/railway"]),
+  core("Vercel deploy", [], ["/docs/modules/deployment/vercel"]),
   labs("Cloudflare deploy", [], ["/docs/modules/deployment/cloudflare"]),
   labs("Cloudflare Workers runtime", [], ["/docs/modules/deployment/cloudflare"]),
   labs(
@@ -134,11 +140,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     "Effect MQ job adapter",
     ["@relkit/effect-mq"],
     ["/docs/modules/jobs/providers/effect-mq", "/docs/api/integrations/effect-mq"],
-  ),
-  labs(
-    "Postgres durable backend",
-    ["@relkit/postgres"],
-    ["/docs/modules/jobs/providers/postgres", "/docs/api/integrations/postgres"],
   ),
   labs(
     "Agent adapters (LangChain, DeepAgents and AI SDK)",

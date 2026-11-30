@@ -14,8 +14,11 @@ it("exposes Promise helpers for selected integrations and the context resolver",
     "createApplicationContextResolverEffect",
     "createHandlerTable",
     "createModuleReloader",
+    "createProviderRealtimeDispatcher",
     "installDevelopmentReload",
     "loadRuntimeIntegration",
+    "runWithRealtimeDispatcher",
+    "setActiveRealtimeDispatcher",
   ]);
 });
 

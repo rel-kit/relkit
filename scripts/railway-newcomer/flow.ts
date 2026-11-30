@@ -6,6 +6,7 @@
  * runs against a stub.
  */
 import type { RailwayDriver } from "./railway.js";
+import { printFailureLogs } from "./failure-logs.js";
 
 /** Reads the Postgres backend's tables. */
 export interface BackendReader {
@@ -92,11 +93,23 @@ export async function runNewcomerDeploy(ports: NewcomerPorts, runId: string) {
     await exercise(ports, backend, probe, "two-instances", 5);
     mark("two-instances");
     return timings;
+  } catch (error) {
+    await printDeployLogs(ports);
+    throw error;
   } finally {
     await backend?.close().catch(() => undefined);
     await ports.railway.deleteProject(projectId);
     mark("deleted");
   }
+}
+
+/**
+ * Prints the web service's recent deploy logs after a failure.
+ * @param ports - External effects.
+ * @returns Completion; a failure to read the logs never hides the original error.
+ */
+function printDeployLogs(ports: NewcomerPorts): Promise<void> {
+  return printFailureLogs(ports.log, "Railway deploy logs", () => ports.railway.logs(SERVICE));
 }
 
 /** Sends probe requests to the deployed app. */

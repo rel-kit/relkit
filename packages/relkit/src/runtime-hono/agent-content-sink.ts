@@ -9,7 +9,7 @@ import type { ActiveAgentExecution } from "./agent-active-execution.js";
 
 import { appendAgentMessage, appendBrowserMessage } from "./agent-run-journal.js";
 import { agentLimits, digest, encodedBytes } from "./agent-rpc-support.js";
-import { createOperationId } from "../realtime/index.js";
+import { createOperationId } from "../realtime/internal.js";
 import { createAgentProgressSink } from "./agent-progress-sink.js";
 
 /** Allocates independent journal state; native effects remain lazy.

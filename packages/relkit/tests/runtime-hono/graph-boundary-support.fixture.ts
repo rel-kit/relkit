@@ -1,7 +1,7 @@
 /** Waits for settled RPC status and reads actual journals with the original identity scope. */
 import { setTimeout as sleep } from "node:timers/promises";
 import { type AgentStateProvider } from "../../src/agents/index.js";
-import { createOperationId } from "../../src/realtime/index.js";
+import { createOperationId } from "../../src/realtime/internal.js";
 import { digest } from "../../src/runtime-hono/agent-rpc-support.ts";
 
 export function start(client: any, agentId: string, threadId: string) {

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createOperationId } from "../../src/realtime/index.js";
+import { createOperationId } from "../../src/realtime/internal.js";
 import { createLocalRealtimeProvider } from "../../src/providers-local/index.ts";
 
 test("local realtime persists receipts and discovers events through polling", async () => {

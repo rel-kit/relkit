@@ -51,13 +51,13 @@ Each provider kind has a suite. A suite exports its cases and a harness; run eac
 or call `runConformance` from `@relkit/testing/conformance` for a report with pass, fail or skip per
 case.
 
-| Provider kind | Suite                                  | Interface                                       | First-party providers that run it    |
-| ------------- | -------------------------------------- | ----------------------------------------------- | ------------------------------------ |
-| Cache         | `@relkit/testing/cache-conformance`    | `CacheProvider` from `relkit/cache`             | local, Redis, Redis over HTTP, KV    |
-| Buckets       | `@relkit/testing/buckets-conformance`  | `BucketProvider` from `relkit/buckets`          | local, R2                            |
-| Realtime      | `@relkit/testing/realtime-conformance` | `RealtimeProvider` from `relkit/realtime`       | local, Redis, Durable Objects        |
-| Events        | `@relkit/testing/events-conformance`   | `EventProvider` from `relkit/events`            | local, Postgres                      |
-| Jobs          | `@relkit/testing/jobs-conformance`     | `JobsAdapterRuntime` from `relkit/jobs/adapter` | deterministic test adapter, Postgres |
+| Provider kind | Suite                                  | Interface                                          | First-party providers that run it    |
+| ------------- | -------------------------------------- | -------------------------------------------------- | ------------------------------------ |
+| Cache         | `@relkit/testing/cache-conformance`    | `CacheProvider` from `relkit/cache`                | local, Redis, Redis over HTTP, KV    |
+| Buckets       | `@relkit/testing/buckets-conformance`  | `BucketProvider` from `relkit/buckets`             | local, R2                            |
+| Realtime      | `@relkit/testing/realtime-conformance` | `RealtimeProvider` from `relkit/realtime/provider` | local, Redis, Durable Objects        |
+| Events        | `@relkit/testing/events-conformance`   | `EventProvider` from `relkit/events`               | local, Postgres                      |
+| Jobs          | `@relkit/testing/jobs-conformance`     | `JobsAdapterRuntime` from `relkit/jobs/adapter`    | deterministic test adapter, Postgres |
 
 <include
   source="templates/provider-starter/tests/conformance.test.ts"

@@ -1,5 +1,5 @@
 import { REALTIME_RUNTIME_LIMITS } from "../contracts/index.js";
-import { createOperationId, parseOperationId } from "../realtime/index.js";
+import { createOperationId, parseOperationId } from "../realtime/internal.js";
 
 import { assertExpectedIdentity, assertRpcSecurity } from "./rpc-identity.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";

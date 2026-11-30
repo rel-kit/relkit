@@ -4,7 +4,6 @@ description: Show live connection counts or safe member projections for a channe
 pagination: false
 sidebar:
   icon: users
-labs: true
 ---
 
 Use presence to show who is connected to a channel partition now.
@@ -64,7 +63,7 @@ The read is side-effect free. It does not subscribe, acquire or renew a lease, e
 
 ## Understand leases
 
-The client renews its presence lease while the connection remains healthy. A normal unsubscribe releases it; a crashed tab disappears when the lease expires. Access revocation invalidates the lease immediately so presence does not outlive permission to observe the channel.
+The client renews its presence lease while the connection remains healthy. A normal unsubscribe releases it; a crashed tab disappears when the lease expires. When the guard denies an open subscription, its lease is released as the subscription ends, at the latest 15 seconds later, so presence does not outlive permission to observe the channel.
 
 Presence reloads from a fresh snapshot after reconnect or refresh. A previously cached count is never treated as proof of current occupancy.
 

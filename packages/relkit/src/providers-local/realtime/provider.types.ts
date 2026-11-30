@@ -1,4 +1,4 @@
-import type { RealtimeProvider } from "../../realtime/index.js";
+import type { RealtimeProvider } from "../../realtime/internal.js";
 import type { Effect } from "effect";
 import type { LocalOperationError } from "../local-effect.js";
 

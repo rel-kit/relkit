@@ -3,8 +3,8 @@ import type {
   RealtimeProvider,
   TriggerReceipt,
   PresenceSnapshot,
-} from "../../src/realtime/index.js";
-import { defineChannel } from "../../src/realtime/index.js";
+} from "../../src/realtime/internal.js";
+import { defineChannel } from "../../src/realtime/internal.js";
 /** A simple public channel with count presence for dispatcher tests.
  * @example const channel = fixtureChannel();
  */

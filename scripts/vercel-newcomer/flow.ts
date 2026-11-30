@@ -9,6 +9,7 @@
  */
 import type { BackendReader } from "../railway-newcomer/flow.js";
 import type { VercelDriver } from "./vercel.js";
+import { printFailureLogs } from "../railway-newcomer/failure-logs.js";
 
 /** Creates and drops the per-run database on the test's Postgres server. */
 export interface DatabaseAdmin {
@@ -59,6 +60,7 @@ export async function runVercelNewcomerDeploy(
   const databaseUrl = await ports.database.create(databaseName);
   let projectId: string | undefined;
   let backend: BackendReader | undefined;
+  let deployed = false;
   try {
     projectId = await ports.vercel.createProject(name);
     const secret = ports.secret();
@@ -66,11 +68,23 @@ export async function runVercelNewcomerDeploy(
     await ports.vercel.setEnv(projectId, "CRON_SECRET", secret);
     const origin = (await ports.vercel.deploy(projectRoot, projectId)).replace(/\/$/u, "");
     mark("deployed");
-    await until(ports, "HTTPS /healthz answers 200", 180, async () =>
-      ports.fetch(`${origin}/healthz`).then(
-        (response) => response.status === 200,
-        () => false,
-      ),
+    deployed = true;
+    let last = "no answer";
+    await until(
+      ports,
+      "HTTPS /healthz answers 200",
+      180,
+      async () =>
+        ports.fetch(`${origin}/healthz`).then(
+          async (response) => {
+            if (response.status === 200) return true;
+            const body = (await response.text().catch(() => "")).replace(/\s+/gu, " ");
+            last = `${response.status} ${body.slice(0, 200)}`.trim();
+            return false;
+          },
+          (error: unknown) => ((last = String(error)), false),
+        ),
+      () => `${origin}/healthz last answered: ${last}`,
     );
     mark("reachable");
     backend = await ports.backend(databaseUrl);
@@ -119,6 +133,12 @@ export async function runVercelNewcomerDeploy(
       );
     mark("exactly-once");
     return timings;
+  } catch (error) {
+    // A startup failure is logged only in the function's runtime logs.
+    const failed = projectId;
+    if (deployed && failed !== undefined)
+      await printFailureLogs(ports.log, "Vercel function logs", () => ports.vercel.logs(failed));
+    throw error;
   } finally {
     await backend?.close().catch(() => undefined);
     if (projectId !== undefined) await ports.vercel.deleteProject(projectId);
@@ -133,17 +153,20 @@ export async function runVercelNewcomerDeploy(
  * @param what - Description for the timeout error.
  * @param seconds - Deadline.
  * @param check - Condition.
+ * @param detail - What the last check saw, added to the timeout error.
  */
 async function until(
   ports: VercelNewcomerPorts,
   what: string,
   seconds: number,
   check: () => Promise<boolean>,
+  detail?: () => string,
 ): Promise<void> {
   const deadline = ports.now() + seconds * 1000;
   while (ports.now() < deadline) {
     if (await check()) return;
     await ports.sleep(5_000);
   }
-  throw new Error(`Timed out after ${seconds} s waiting until ${what}.`);
+  const suffix = detail === undefined ? "" : ` ${detail()}`;
+  throw new Error(`Timed out after ${seconds} s waiting until ${what}.${suffix}`);
 }

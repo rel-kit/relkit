@@ -1,6 +1,6 @@
 /** Preserves the native operation pruning state scenario. */
 import { expect, test } from "vitest";
-import { createOperationId } from "../../../src/realtime/index.js";
+import { createOperationId } from "../../../src/realtime/internal.js";
 import { setup } from "./fixture.js";
 
 test("a pruned operation remains distinguishable from a current-epoch miss", async () => {
