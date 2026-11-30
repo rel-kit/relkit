@@ -35,7 +35,7 @@
 
 ## 5. Realtime: the surface and the specification
 
-- [ ] 5.1 List every export of `relkit/realtime`, `relkit/realtime/operation-id` and the realtime exports of `@relkit/client/react` with its verdict from D6 in the evidence; get the lead's decision on each export marked internal.
+- [x] 5.1 List every export of `relkit/realtime`, `relkit/realtime/operation-id` and the realtime exports of `@relkit/client/react` with its verdict from D6 in the evidence; get the lead's decision on each export marked internal.
 - [ ] 5.2 Remove the internal exports from the public entry and move provider API under the provider contract; verify `bun run test:types`, the examples, the templates and the three provider packages build.
 - [ ] 5.3 Declaration and typing: tie the requirements on channel declaration and the React hooks to their tests, and write the missing ones; verify with `bun run test:types` and the realtime suite.
 - [ ] 5.4 Access: tie the requirements on browser access, renewal, a denied renewal and the connection origin to their tests; write the missing ones (the guard throws or times out, a grant expires on an open connection, access is withdrawn, a checkpoint from another session) and see each fail with the behaviour broken.
