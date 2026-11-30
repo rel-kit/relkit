@@ -52,6 +52,8 @@ jobs:
         run: |
           bun scripts/metrics.ts --inputs metrics-inputs --output test-results/metrics
           bun scripts/metrics.ts --inputs metrics-inputs --output test-results/metrics --summary >> "$GITHUB_STEP_SUMMARY"
+      - name: Fail when the inputs hold a result the report shows without a value
+        run: bun scripts/metrics/coverage.ts --inputs metrics-inputs --report test-results/metrics/metrics.json
       - name: Report the launch checklist
         run: >-
           bun scripts/launch/checklist.ts --metrics test-results/metrics/metrics.json --github

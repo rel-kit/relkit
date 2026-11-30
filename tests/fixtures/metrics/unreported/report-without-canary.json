@@ -1,0 +1,89 @@
+{
+  "protocol": "relkit.metrics",
+  "version": 1,
+  "createdAt": "2026-11-23T16:30:28.415Z",
+  "commit": "b6dd9a058aa387c0dc992b9ee0bb8a7a30eef6ec",
+  "metrics": [
+    {
+      "id": "creation-success",
+      "name": "Creation success on the latest Bun",
+      "target": "100% of templates, checked nightly",
+      "status": "no-data",
+      "value": "no data",
+      "numeric": null,
+      "detail": "No creation canary result was found. Measured by the job `Create <template> on the latest Bun` of creation-canary.yml."
+    },
+    {
+      "id": "time-to-first-route",
+      "name": "Time from `create` to a first route",
+      "target": "Under 5 min",
+      "status": "met",
+      "value": "13 s",
+      "numeric": 13,
+      "detail": "create-relkit --template minimal --install from the packed candidate, one route added, relkit dev answering it; packing the candidate (7 s) is excluded."
+    },
+    {
+      "id": "time-to-railway",
+      "name": "Time from `create` to an app deployed on Railway",
+      "target": "Under 15 min",
+      "status": "no-data",
+      "value": "no data",
+      "numeric": null,
+      "detail": "The walkthrough has not run."
+    },
+    {
+      "id": "runtimes-http",
+      "name": "Runtimes passing the HTTP suite",
+      "target": "Bun and Node, then Workers",
+      "status": "met",
+      "value": "Bun 1.3.10, Node 22, Node 24",
+      "numeric": 3,
+      "detail": "Workers joins the matrix with its Tier 2 target."
+    },
+    {
+      "id": "reload-p95",
+      "name": "Save-to-serving p95 for a 100-function app",
+      "target": "Under 1000 ms",
+      "status": "not-met",
+      "value": "2415 ms",
+      "numeric": 2415,
+      "detail": "Dev-loop benchmark, 100 functions."
+    },
+    {
+      "id": "check-memory",
+      "name": "`relkit check` peak memory compared with `tsc`",
+      "target": "At or below 1×",
+      "status": "not-met",
+      "value": "2.49×",
+      "numeric": 2.49,
+      "detail": "Dev-loop benchmark, 100 functions."
+    },
+    {
+      "id": "agent-eval-pass-rate",
+      "name": "Agent eval pass rate (check and tests, first attempt)",
+      "target": "Published every release",
+      "status": "met",
+      "value": "33.3% (1 of 3 runs)",
+      "numeric": 33.3,
+      "detail": "Graded runs under tests/agent-evals/results."
+    },
+    {
+      "id": "outside-contributions",
+      "name": "Issues and PRs from outside contributors per month",
+      "target": "10 or more after launch",
+      "status": "not-met",
+      "value": "1 in 30 days",
+      "numeric": 1,
+      "detail": "Opened since 2026-10-24 by people outside the organization; the target applies after launch."
+    },
+    {
+      "id": "published-packages",
+      "name": "Publishable packages",
+      "target": "6 first-party plus integrations",
+      "status": "met",
+      "value": "6 first-party plus 18 integrations and tools",
+      "numeric": 24,
+      "detail": "Non-private manifests under packages/ and integrations/packages/."
+    }
+  ]
+}

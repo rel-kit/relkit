@@ -235,3 +235,28 @@ macOS ships bash 3.2, which has no `mapfile`; the first version of the step used
 `actionlint .github/workflows/*.yml` reports three findings, all in `ci.yml` and all present on the commit before this task: the keys `cache-mode` and `concurrency.queue`, which actionlint 1.7.12 does not know, and SC2016 (info) on the GraphQL query that is single-quoted on purpose. Every other workflow passes. `shellcheck` passes on both new scripts.
 
 Deferred (owner, 2026-11-30): a dry run of the release workflow on GitHub, which needs the workflow on `main`, the npm environment and the release app.
+
+## 8.4 "No data" names the job, and the weekly run fails on a dropped result
+
+`MEASURED_BY` in `scripts/metrics/metric-support.ts` names the CI job that measures each metric, as its workflow names it, and every "no data" detail ends with "Measured by <job>." The page shows it in the Source column. On the report built in 8.3, the one metric without a value reads: "The walkthrough has not run. Measured by the job `Deploy the api template to Railway on the <runtime> image` of railway-newcomer.yml."
+
+`scripts/metrics/coverage.ts` lists the metrics the inputs hold a result for (a stubbed walkthrough is not one; a dev-loop benchmark is one for reload p95 and check memory) and exits 1 for each such metric the report shows without a value, naming the job. `metrics.yml` runs it right after the report is built, on the same inputs and report.
+
+### The fixture
+
+`tests/fixtures/metrics/unreported` holds one creation canary result (`inputs/canary-api.json`), the report of the weekly run of 2026-11-23 (`report-with-canary.json`) and the same report with creation success shown as "no data" (`report-without-canary.json`). The first fixture directory was named `coverage/`, which `.gitignore` ignores; it was renamed before the commit.
+
+```text
+$ bun scripts/metrics/coverage.ts --inputs tests/fixtures/metrics/unreported/inputs --report tests/fixtures/metrics/unreported/report-with-canary.json
+Every metric with a result in the inputs has a value in the report.
+exit=0
+$ bun scripts/metrics/coverage.ts --inputs tests/fixtures/metrics/unreported/inputs --report tests/fixtures/metrics/unreported/report-without-canary.json
+::error::The inputs hold a result for creation-success, measured by the job `Create <template> on the latest Bun` of creation-canary.yml, but the report shows it without a value.
+exit=1
+```
+
+On the real inputs downloaded in 8.3 (CI run 46197526119 and the latest canary and walkthroughs), the check exits 0.
+
+### Tests
+
+`bun test` of `metrics-coverage`, `metrics`, `metrics-refresh`, `release-metrics`, `launch-checklist` and `ci-workflow` under `tests/unit`: 36 pass, 0 fail. Each test of `metrics-coverage.test.ts` was run with the behaviour broken first, and failed: "no data" without the job; a job name that is not in its workflow (`Agent evals`); the canary result not counted; a stubbed walkthrough counted; the check never exiting 1; `metrics.yml` without the check step. `actionlint .github/workflows/metrics.yml` exits 0.
