@@ -1,5 +1,7 @@
 /** Constructs the native agent from resolved model, tools, middleware and optional DeepAgents configuration immediately before invocation. */
 
+import { deepAgentOptions } from "./deep-agent-params.js";
+import type { AnySubAgent } from "deepagents";
 import { childAgentCommon, nestedChildAgentEffect } from "./runtime-native-subagents.js";
 import { responseFormatEffect } from "./runtime-native-response-format.js";
 import type { LanguageModelLike } from "@langchain/core/language_models/base";
@@ -111,9 +113,9 @@ function createSubagentsCore(
   groups: NativeTools[],
   deepagents: typeof import("deepagents"),
   limitMiddleware: AnyAgentMiddleware,
-): Effect.Effect<unknown[], AgentInvocationFailure, NativeToolIdentity> {
+): Effect.Effect<AnySubAgent[], AgentInvocationFailure, NativeToolIdentity> {
   return Effect.gen(function* () {
-    const subagents: unknown[] = [];
+    const subagents: AnySubAgent[] = [];
     for (const child of children) {
       const childTools = yield* createToolsForAgentEffect(runtime, options, child);
       groups.push(childTools);
@@ -130,7 +132,7 @@ function createSubagentsCore(
       );
       if (!hasDeepAgentCapabilities(child)) {
         subagents.push({
-          ...common,
+          ...deepAgentOptions(common),
           description: child.description ?? child.title ?? child.id,
         });
         continue;

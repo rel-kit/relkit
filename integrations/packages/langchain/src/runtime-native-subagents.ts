@@ -2,6 +2,7 @@
  * Builds native child configurations and nested runnables after model, tools and
  * persistence have been resolved by the existing ordered subagent traversal.
  */
+import { deepAgentBackend, deepAgentOptions } from "./deep-agent-params.js";
 import type { LanguageModelLike } from "@langchain/core/language_models/base";
 import type { AnyAgentMiddleware } from "langchain";
 import { Effect } from "effect";
@@ -57,7 +58,7 @@ export const nestedChildAgentEffect = Effect.fn("Agents.runtime.nestedChild")(
     child: AgentDescriptor<string, unknown, unknown>,
     common: ReturnType<typeof childAgentCommon>,
     persistence: Effect.Success<ReturnType<typeof resolveAgentPersistenceEffect>>,
-    nested: unknown[],
+    nested: import("deepagents").AnySubAgent[],
     backend: unknown,
     deepagents: typeof import("deepagents"),
   ): Effect.Effect<NativeNestedSubagent, AgentInvocationFailure> =>
@@ -66,14 +67,14 @@ export const nestedChildAgentEffect = Effect.fn("Agents.runtime.nestedChild")(
         name: child.id,
         description: child.description ?? child.title ?? child.id,
         runnable: deepagents.createDeepAgent({
-          ...common,
+          ...deepAgentOptions(common),
           ...persistence,
           subagents: nested,
           ...(child.skills === undefined ? {} : { skills: [...child.skills] }),
           ...(child.memory === undefined ? {} : { memory: [...child.memory] }),
-          ...(backend === undefined ? {} : { backend }),
+          ...deepAgentBackend(backend),
           ...(child.interruptOn === undefined ? {} : { interruptOn: child.interruptOn }),
-        } as never),
+        }),
       }),
       catch: agentInvocationFailure,
     }),
