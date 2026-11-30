@@ -164,6 +164,7 @@ What decided the verdicts that are not obvious:
 - The Effect forms (`*Effect`), the guards (`is*`, `assert*`), the edge builder, the persistence resolvers, `invokeGraph`, `graphWorkflow` and the runtime service Layer are imported by no file outside the package and are not in a guide: Internal. Application code uses the Promise APIs and imports Effect forms from `relkit/effect`.
 - `langchainAgentRuntime` and `aiSdkAgentRuntime` stay in `./runtime`: they are the adapters' `AgentAdapterRuntime`, which the conformance modules in CI import from the built `./runtime`.
 - `isAgentRuntimeAdapter` and `agentRuntimeReference` are called only by `relkit/agents` when it builds a descriptor; no adapter needs them. They moved to an internal file of the area.
+- `createGeneratedAgentFunction` was missed by the import search: the generated server destructured it from the first adapter module (`build-server-agents.ts`), and starting a built server found it. The generated server now imports it from `relkit/agents`, so the verdict stands, and `tests/agents/adapter-selection.test.ts` checks every member the generated server reads from an adapter module.
 
 #### `relkit/agent-adapters` (41 exports before, 39 after)
 
