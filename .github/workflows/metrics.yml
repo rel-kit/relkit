@@ -1,6 +1,7 @@
 name: Plan metrics
 
-# Publishes the plan's metrics from the latest main CI run and the latest nightly creation canary.
+# Publishes the plan's metrics from the latest main CI run and the latest nightly creation canary,
+# and proposes the refreshed metrics page in one pull request when a status or value changed.
 # Pull requests build the same report inside CI (the `metrics` job in checks.yml). A release
 # publication attaches metrics.json to the release; dispatch with `strict` to run the launch
 # checklist as the gate for announcing the launch.
@@ -87,6 +88,25 @@ jobs:
           path: test-results/metrics/metrics.json
           if-no-files-found: error
           retention-days: 90
+      - id: metrics-app
+        name: Authenticate as the release app to propose the refreshed page
+        if: github.event_name != 'release' && github.ref == 'refs/heads/main'
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Open or update the metrics pull request when a status changed or a value moved by more than 10%
+        if: steps.metrics-app.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.metrics-app.outputs.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bun scripts/metrics/refresh-pr.ts --report test-results/metrics/metrics.json --run-url "$RUN_URL" \
+            --remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Attach the report to the release
         if: github.event_name == 'release'
         env:
