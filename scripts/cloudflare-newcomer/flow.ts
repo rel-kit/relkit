@@ -94,8 +94,9 @@ export async function runCloudflareNewcomerDeploy(
       );
     });
     mark("jobs-and-events");
-    // Cloudflare documents that a new Cron Trigger can take up to 15 minutes to propagate.
-    await until(ports, "the Cron Trigger claims two schedule occurrences", 900, async () => {
+    // Cloudflare documents that a new Cron Trigger can take up to 15 minutes to propagate; two
+    // occurrences need a minute after that, and the local runs saw 10 to 11 minutes and one over 15.
+    await until(ports, "the Cron Trigger claims two schedule occurrences", 1200, async () => {
       const occurrences = await opened.occurrences();
       return occurrences.length >= 2 && occurrences.every((occurrence) => occurrence.runs >= 1);
     });

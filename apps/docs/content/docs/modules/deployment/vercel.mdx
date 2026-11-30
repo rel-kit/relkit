@@ -13,9 +13,12 @@ external Postgres database through `@relkit/postgres`, and Vercel Cron wakes the
 due schedules.
 
 <Callout type="note" title="Labs" icon="flask-conical">
-  The Vercel target stays Labs until its newcomer deploy test passes in CI. That test follows this
-  guide: it creates the `api` template, deploys it to a throwaway Vercel project with its own
+  The Vercel target stays Labs until its newcomer deploy test passes reliably. That test follows
+  this guide: it creates the `api` template, deploys it to a throwaway Vercel project with its own
   database, and checks HTTPS, jobs, events and that Vercel Cron runs each schedule occurrence once.
+  It passed most runs, but some deployments answered 503 "The server failed to start" until the test
+  gave up. If yours does, read the function's runtime logs for the first `RELKIT_*` line and
+  redeploy.
 </Callout>
 
 ## What runs where

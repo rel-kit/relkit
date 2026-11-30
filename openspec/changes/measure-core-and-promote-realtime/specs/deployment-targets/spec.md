@@ -21,7 +21,9 @@ The Railway target SHALL be Core.
 
 The Vercel target SHALL deploy the Node production server as functions, run schedules through Vercel
 Cron, use an external durable backend for jobs and events, and require an external provider for
-WebSocket realtime. The Vercel target SHALL be Core.
+WebSocket realtime. The Vercel target SHALL stay Labs while its newcomer deploy test fails some
+runs with a startup failure; it moves to Core after three passing runs once that failure is
+explained and fixed.
 
 #### Scenario: Scheduled job on Vercel
 
@@ -34,11 +36,17 @@ WebSocket realtime. The Vercel target SHALL be Core.
 - **THEN** it follows the commands of the Vercel guide, the deployed app answers over HTTPS, and the
   test deletes the project and the database it created
 
+#### Scenario: The deployment does not start on Vercel
+
+- **WHEN** the deployed function answers `/healthz` with a startup failure until the test gives up
+- **THEN** the test prints what `/healthz` last answered and the first `RELKIT_*` line of the
+  function's runtime logs, and still deletes the project and the database
+
 ### Requirement: Target order and maturity
 
 Railway SHALL ship first, Vercel after Node support, and Cloudflare after the Workers adapter. A
-target SHALL be Labs until its newcomer deploy test passes in CI, and while the runtime or a package
-it deploys is Labs. The newcomer deploy test of every target SHALL run on a schedule against `main`,
+target SHALL be Labs until its newcomer deploy test has passed three runs, and while the runtime or a
+package it deploys is Labs. The newcomer deploy test of every target SHALL run on a schedule against `main`,
 and a failed scheduled run SHALL open or update an issue that names the failing step.
 
 #### Scenario: Target before its test passes

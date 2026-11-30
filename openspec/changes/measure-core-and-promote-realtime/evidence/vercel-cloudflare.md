@@ -54,3 +54,50 @@ Test-only steps the guide rightly leaves out: the probe service, vendoring the c
 The Labs callout said the target and the Workers runtime stay Labs "until the Cloudflare newcomer deploy test passes in CI". Design D14 and the `deployment-targets` delta say more: the target deploys the Workers runtime (Tier 2, Labs) and `@relkit/cloudflare` (Labs, not reviewed), a target is not Core while either is Labs, and the three move together in a later change. The callout now says that, and that the test, which runs nightly, must also pass on three different days. `bun scripts/user-text.ts` passes.
 
 The Vercel part of 4.5, the move to Core, is deferred: it needs the three passing runs of 4.3.
+
+## 4.3 Three runs each, with the signed-in CLIs
+
+Run on 2026-11-30 under the owner's decision 7, from the same packed candidate as the Railway runs (`railway.md`, 3.3), one run at a time per provider. Times are UTC. The run ID is the suffix of the project, Worker and database names (`relkit-test-<run ID>`, `relkit_test_<run ID>`).
+
+**Accounts and databases.** Vercel: the owner's team `cipay` (Pro), because the probe's schedule runs every minute and Vercel Cron runs more often than daily only on Pro; the owner's personal Hobby scope would refuse the deploy. Cloudflare: the owner's account (Workers Free). Each provider got one throwaway Neon project created with `neonctl` on the free plan, `relkit-test-vercel` and `relkit-test-cloudflare` (Postgres 18, `aws-us-east-1`); its owner role may create databases, so each run made and dropped its own database there. Both Neon projects were deleted after the runs.
+
+**Signed-in CLIs.** Both scripts already accepted a signed-in CLI: the Vercel token comes from `VERCEL_TOKEN` or the CLI's stored `vercel login` session, and wrangler uses `CLOUDFLARE_API_TOKEN` or the `wrangler login` session. Both paths are now proved against stubs (`tests/deployment/newcomer-signed-in-cli.test.ts`, 5 tests, each seen to fail with the behaviour broken): the stored session is used when `VERCEL_TOKEN` is unset, `VERCEL_TOKEN` wins over it, there is no token without either, and a wrangler session counts as signed in while "You are not authenticated" or a failing wrangler does not. `vercelToken()` and `cloudflareDriver()` take those seams as parameters with the old defaults.
+
+### Vercel
+
+| Run | Run ID     | Started  | Ended    | Result | Deployed | Reachable | Jobs and events | Scheduled | Exactly once | Deleted |
+| --- | ---------- | -------- | -------- | ------ | -------- | --------- | --------------- | --------- | ------------ | ------- |
+| 0   | `mx3hzy7a` | 16:44:15 | 16:50:40 | failed | 83       | —         | —               | —         | —            | 269     |
+| 1   | `mx3icv44` | 16:54:18 | 16:56:16 | passed | 33       | 39        | 47              | 74        | 75           | 77      |
+| 2   | `mx3ifdv7` | 16:56:16 | 16:58:51 | passed | 47       | 50        | 54              | 111       | 112          | 115     |
+| 3   | `mx3iip6w` | 16:58:51 | 17:03:24 | failed | 34       | —         | —               | —         | —            | 221     |
+| 4   | `mx3j0t0v` | 17:12:55 | 17:15:35 | passed | 36       | 40        | 43              | 111       | 113          | 116     |
+| 5   | `mx3j4838` | 17:15:35 | 17:17:19 | passed | 47       | 47        | 55              | 56        | 57           | 59      |
+| 6   | `mx3j6gsq` | 17:17:19 | 17:20:20 | passed | 47       | 50        | 58              | 106       | 107          | 110     |
+| 9   | `mx3jdscc` | 17:23:01 | 17:25:30 | passed | 32       | 39        | 41              | 99        | 100          | 102     |
+| 10  | `mx3jgz9v` | 17:25:30 | 17:30:07 | failed | 34       | —         | —               | —         | —            | 233     |
+
+Runs 7, 8, 11 and 12 were not started or were stopped during the local preparation, before anything was created. Between runs, ten diagnostic deploys of the same flow all passed: five reused one prepared project and five prepared their own. An eleventh stopped in the local preparation when `relkit check` failed on a loaded machine, before anything was created.
+
+The three failed runs all timed out waiting for `/healthz`. Run 3 and run 10 now name what it answered, through a change made after run 0: `Timed out after 180 s waiting until HTTPS /healthz answers 200. https://relkit-test-…vercel.app/healthz last answered: 503 {"type":"about:blank","title":"Service Unavailable","status":503,"detail":"The server failed to start; read the function logs."}`. The generated entry (`deploy-init-vercel-entry.ts`) answers that when importing or activating the built server throws, and it retries the activation on every request, so the deployment kept failing for three minutes. The cause is not known:
+
+- The same entry and build, run on Node 24 locally with the same Neon server and a fresh database, answered `/healthz` 200 after about 4.6 s in six cold starts out of six.
+- The function's runtime logs would name the cause. Run 10 tried to read them (`GET /v1/projects/<id>/deployments/<id>/runtime-logs`) and the request did not answer within 15 s; on the passing diagnostic runs it answered at once. The read now waits up to 45 s.
+
+What changed in the test:
+
+- `scripts/vercel-newcomer/flow.ts`: the `/healthz` wait names its last answer, and a failure after the deploy prints the function's runtime logs through `printFailureLogs`, led by `Vercel function logs: error RELKIT_…`, the line the workflow's issue step picks; a failure to read the logs is printed and never replaces the original error. `printFailureLogs` (`scripts/railway-newcomer/failure-logs.ts`) is the Railway flow's log printer, moved so both use it. The driver has `logs(projectId)`.
+- `tests/deployment/vercel-newcomer.test.ts`, three new stub tests, each seen to fail with its behaviour broken: the last answer and the first `RELKIT_*` log line are printed, then the project and database deleted; unreadable logs keep the original error; a failure before the deploy reads no logs.
+
+Every run deleted what it created: after the runs the team lists only its two other projects, and the Neon server holds no `relkit_test_*` database.
+
+**Decision (design, decision 8):** Vercel stays Labs. It passed three runs in a row, but one official run in three did not start, which is the case D4 is there to catch.
+
+### Cloudflare
+
+| Run | Started  | Ended    | Result | Deployed | Reachable | Jobs and events | Scheduled | Exactly once | Deleted |
+| --- | -------- | -------- | ------ | -------- | --------- | --------------- | --------- | ------------ | ------- |
+| 1   | 17:03:24 | 17:17:38 | passed | 142      | 176       | 190             | 729       | 729          | 748     |
+| 2   | 17:17:38 | 17:30:05 | passed | 58       | 61        | 80              | 685       | 685          | 695     |
+| 3   | 17:30:05 | 17:47:54 | failed | 58       | 92        | 111             | —         | —            | 1025    |
+| 4   | 17:49:51 | 17:50:35 | failed | —        | —         | —               | —         | —            | —       |

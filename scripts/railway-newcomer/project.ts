@@ -88,7 +88,13 @@ export async function run(
     stderr: "inherit",
   });
   const [code, output] = await Promise.all([child.exited, new Response(child.stdout).text()]);
-  if (code !== 0) throw new Error(`${command.join(" ")} failed in ${cwd} (exit ${code})`);
+  if (code !== 0) {
+    // The command's own diagnostics (a `relkit check` finding, say) go to stdout, so keep its end.
+    const tail = output.trimEnd().split("\n").slice(-40).join("\n");
+    throw new Error(
+      `${command.join(" ")} failed in ${cwd} (exit ${code})${tail ? `:\n${tail}` : ""}`,
+    );
+  }
   return output;
 }
 
