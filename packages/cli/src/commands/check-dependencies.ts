@@ -81,12 +81,16 @@ export const preflightSourceImports = Effect.fn("Project.preflightImports")(func
   return packages;
 });
 
-/** Separates strict configuration definitions from ordinary source helper imports. */
+/**
+ * Separates strict configuration definitions from ordinary source helper imports. An agent's adapter
+ * package is imported by the file that selects it, so it is found here; `required` adds the adapter
+ * packages the evaluated agents name that no source imports.
+ */
 export function sourceIntegrationImports(
   projectRoot: string,
   candidates: ReturnType<typeof prefilterSources>["candidates"],
   configurationPath = "relkit.config.ts",
-  forceAgent = false,
+  required: readonly string[] = [],
 ) {
   const config = resolve(projectRoot, configurationPath);
   const imports = candidates
@@ -95,14 +99,30 @@ export function sourceIntegrationImports(
   const applicationImports = candidates
     .filter((candidate) => resolve(projectRoot, candidate.fileName) !== config)
     .flatMap((candidate) => candidate.imports);
-  const agent =
-    forceAgent ||
-    candidates.some((candidate) =>
-      candidate.facts.factoryBindings.some((binding) => binding.kind === "agent"),
-    );
-  if (agent && ![...imports, ...applicationImports].includes("@relkit/langchain"))
-    imports.push("@relkit/langchain");
+  for (const name of required)
+    if (![...imports, ...applicationImports].includes(name)) imports.push(name);
   return { projectRoot, imports, applicationImports };
+}
+
+/**
+ * Lists the adapter package of each agent: `@relkit/<integrationId>` of its `runtime`, and
+ * `@relkit/langchain` for a graph workflow, which names no adapter and runs on LangChain.
+ * @param descriptors - Evaluated application descriptors; an agent's `runtime` is in its metadata.
+ * @returns Sorted, distinct package names; empty without agents.
+ */
+export function agentAdapterPackages(
+  descriptors: readonly { readonly kind: string; readonly metadata?: unknown }[],
+): string[] {
+  const packages = new Set<string>();
+  for (const descriptor of descriptors) {
+    if (descriptor.kind !== "agent") continue;
+    const metadata = descriptor.metadata as { readonly runtime?: unknown } | undefined;
+    const runtime = metadata?.runtime as { readonly integrationId?: unknown } | undefined;
+    const integrationId =
+      typeof runtime?.integrationId === "string" ? runtime.integrationId : "langchain";
+    packages.add(`@relkit/${integrationId}`);
+  }
+  return [...packages].sort();
 }
 
 /** Keeps the selected configuration in preflight while retaining ordinary application exclusions. */
