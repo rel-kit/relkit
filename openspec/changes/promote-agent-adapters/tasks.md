@@ -4,10 +4,10 @@
 
 ## 1. Baseline and decisions
 
-- [ ] 1.1 Record in `evidence/report.md`, without machine paths: the runner of every agent suite, which workflow runs it today, and its duration on the development machine.
+- [x] 1.1 Record in `evidence/report.md`, without machine paths: the runner of every agent suite, which workflow runs it today, and its duration on the development machine.
 - [x] 1.2 Get the owner's answer to the open questions of the design and record each as a decision (answered 2026-11-29; see "Decisions by the owner" in the design).
-- [ ] 1.3 Record, with file and line, the path of a LangChain agent run and of an AI SDK agent run through the generated server: whether each goes through `createAgentAdapterRuntime`, and where its frames become AG-UI events.
-- [ ] 1.4 List every upstream import and every call into an upstream object in `@relkit/langchain` and `@relkit/ai-sdk`, and mark each as documented upstream API or not, with its source.
+- [x] 1.3 Record, with file and line, the path of a LangChain agent run and of an AI SDK agent run through the generated server: whether each goes through `createAgentAdapterRuntime`, and where its frames become AG-UI events.
+- [x] 1.4 List every upstream import and every call into an upstream object in `@relkit/langchain` and `@relkit/ai-sdk`, and mark each as documented upstream API or not, with its source.
 - [ ] 1.5 In a scratch copy, install the newest upstream set (the versions in the design's table) and run the conformance suite and both adapter packages' suites once; record every failure with its package and version. Decide from the result, with the lead, whether the ranges of D2 can be offered.
 
 ## 2. Supported upstream range
