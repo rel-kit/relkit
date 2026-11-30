@@ -86,12 +86,25 @@ export interface AgentToolBridgeOptions {
 
 ## `adapter-events.ts`
 
-Maps neutral adapter frames to AG-UI events. RelKit owns this mapping so every adapter streams
-the same events; the type names match `@ag-ui/core`'s `EventType` values.
+Maps neutral adapter frames to AG-UI events. An adapter frame first becomes the journal frames the
+server stores for it, and those are encoded with the server's own encoder, so a client of the
+generated server receives the events the conformance suite asserts.
+
+### adapterProtocolFrames
+
+Translates one adapter frame into the journal frames the server streams for it.
+
+**Signature**
+
+```ts
+declare const adapterProtocolFrames: (frame: AgentAdapterFrame) => Iterable<AgentProtocolFrame>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-events.ts#L15)
 
 ### agUiEvents
 
-Translates one adapter frame into ordered AG-UI events.
+Translates one adapter frame into ordered AG-UI events, with the encoder the server uses.
 
 **Example**
 
@@ -105,7 +118,7 @@ Translates one adapter frame into ordered AG-UI events.
 declare const agUiEvents: (frame: AgentAdapterFrame) => Iterable<Readonly<Record<string, unknown>>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-events.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-events.ts#L90)
 
 ## `adapter-execution.types.ts`
 
@@ -295,6 +308,46 @@ type AgentRunResult =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L34)
+
+## `adapter-identity.ts`
+
+Recognizes adapter values and copies their identity onto descriptors; internal to RelKit.
+
+### agentRuntimeReference
+
+Copies the serializable adapter identity stored on descriptors and graph nodes.
+
+**Example**
+
+```ts
+agentRuntimeReference(runtime).adapterId;
+```
+
+**Signature**
+
+```ts
+declare const agentRuntimeReference: (runtime: AgentRuntimeAdapter) => AgentRuntimeReference;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-identity.ts#L30)
+
+### isAgentRuntimeAdapter
+
+Recognizes an agent adapter value.
+
+**Example**
+
+```ts
+isAgentRuntimeAdapter(runtime);
+```
+
+**Signature**
+
+```ts
+declare const isAgentRuntimeAdapter: (value: unknown) => value is AgentRuntimeAdapter;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-identity.ts#L11)
 
 ## `adapter-loop-support.ts`
 
@@ -538,8 +591,8 @@ export interface AgentLoopState {
 
 ## `adapter.ts`
 
-Builds and recognizes agent adapter values. Adapter packages call `defineAgentRuntime` from their
-authoring entry, so declaring an agent never loads an execution SDK.
+Builds agent adapter values. Adapter packages call `defineAgentRuntime` from their authoring
+entry, so declaring an agent never loads an execution SDK.
 
 ### "./adapter.types.js" (namespace export)
 
@@ -551,7 +604,7 @@ Re-exports all named exports from the "./adapter.types.js" module.
 export * from "./adapter.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L7)
 
 ### AgentAdapterError
 
@@ -561,7 +614,7 @@ export * from "./adapter.types.js";
 declare const AgentAdapterError: typeof AgentAdapterError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L10)
 
 ### AgentLoopOptions
 
@@ -630,7 +683,7 @@ export interface DefineAgentRuntimeOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L15)
 
 ### agUiEvents
 
@@ -640,25 +693,7 @@ export interface DefineAgentRuntimeOptions<
 declare const agUiEvents: (frame: AgentAdapterFrame) => Iterable<Readonly<Record<string, unknown>>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L12)
-
-### agentRuntimeReference
-
-Copies the serializable adapter identity stored on descriptors and graph nodes.
-
-**Example**
-
-```ts
-agentRuntimeReference(runtime).adapterId;
-```
-
-**Signature**
-
-```ts
-declare const agentRuntimeReference: (runtime: AgentRuntimeAdapter) => AgentRuntimeReference;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L98)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L8)
 
 ### createAgentAdapterRuntime
 
@@ -670,7 +705,7 @@ declare const createAgentAdapterRuntime: <const AdapterId extends string>(
 ) => AgentAdapterRuntime<AdapterId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L10)
 
 ### createAgentToolBridge
 
@@ -680,7 +715,7 @@ declare const createAgentAdapterRuntime: <const AdapterId extends string>(
 declare const createAgentToolBridge: (options: AgentToolBridgeOptions) => AgentToolBridge;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L9)
 
 ### defineAgentRuntime
 
@@ -708,25 +743,7 @@ declare const defineAgentRuntime: <
 ) => AgentRuntimeAdapter<AdapterId, Options, Native, StateKey>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L46)
-
-### isAgentRuntimeAdapter
-
-Recognizes an agent adapter value.
-
-**Example**
-
-```ts
-isAgentRuntimeAdapter(runtime);
-```
-
-**Signature**
-
-```ts
-declare const isAgentRuntimeAdapter: (value: unknown) => value is AgentRuntimeAdapter;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L79)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L42)
 
 ### modelToolName
 
@@ -736,7 +753,7 @@ declare const isAgentRuntimeAdapter: (value: unknown) => value is AgentRuntimeAd
 declare const modelToolName: (toolId: string) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.ts#L9)
 
 ## `adapter.types.ts`
 
@@ -1131,3 +1148,77 @@ export * from "./adapter.js";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/index.ts#L2)
+
+## `protocol-events.ts`
+
+Encodes journal frames as AG-UI events: the one mapping the generated server and `agUiEvents` share.
+
+### agUiFrames
+
+Translate one journal frame into AG-UI protocol events. The generated server encodes its stream
+with it, and `agUiEvents` encodes an adapter's frames with it, so both send the same events.
+
+**Signature**
+
+```ts
+declare const agUiFrames: (
+  frame: AgentProtocolFrame,
+) => Iterable<Readonly<Record<string, unknown>>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/protocol-events.ts#L14)
+
+## `protocol-frame.types.ts`
+
+### AgentProtocolFrame (type alias)
+
+One frame of a run's stream as the server journals it; AG-UI events are encoded from it.
+
+**Signature**
+
+```ts
+type AgentProtocolFrame =
+  | { readonly kind: "run-started"; readonly threadId: string; readonly runId: string }
+  | { readonly kind: "state"; readonly value: unknown }
+  | { readonly kind: "text-start"; readonly messageId: string }
+  | { readonly kind: "text-delta"; readonly messageId: string; readonly delta: string }
+  | { readonly kind: "text-end"; readonly messageId: string }
+  | ({
+      readonly kind: "progress";
+      readonly partId: string;
+      readonly value: unknown;
+    } & import("../agents/index.js").AgentProgressScope)
+  | { readonly kind: "approval"; readonly approvalId: string; readonly value: unknown }
+  | {
+      readonly kind: "event";
+      readonly event: JournalRecord["kind"] | "execution" | "execution-snapshot" | "observation";
+      readonly value: unknown;
+      readonly eventId?: string;
+      readonly recordId?: string;
+      readonly runId?: string;
+      readonly createdAt?: string;
+    }
+  | {
+      readonly kind: "tool";
+      readonly toolCallId: string;
+      readonly toolId: string;
+      readonly state: import("../agents/index.js").ToolPartState;
+      readonly value?: unknown;
+      readonly inputStarted?: boolean;
+      readonly inputDelta?: string;
+    }
+  | {
+      readonly kind: "terminal";
+      readonly threadId: string;
+      readonly runId: string;
+      readonly status: string;
+      readonly text?: string;
+      /** Structured output of a run that did not end in text; it takes the place of `text`. */
+      readonly output?: unknown;
+      readonly code?: string;
+      readonly message?: string;
+      readonly approvals?: readonly unknown[];
+    };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/protocol-frame.types.ts#L4)

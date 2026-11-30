@@ -280,20 +280,7 @@ await assertAgentRuntimeDependencies([]);
 declare const assertAgentRuntimeDependencies: (agents: readonly unknown[]) => Promise<void>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/runtime/index.ts#L25)
-
-### createGeneratedAgentFunction
-
-**Signature**
-
-```ts
-declare const createGeneratedAgentFunction: (
-  agentId: unknown,
-  executor?: GeneratedAgentExecutor,
-) => GeneratedAgentFunction;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/runtime/index.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/runtime/index.ts#L24)
 
 ### invokeAgentFunction
 
@@ -321,7 +308,7 @@ await releaseAgentPersistence([]);
 declare const releaseAgentPersistence: (agents: readonly unknown[]) => Promise<void>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/runtime/index.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/runtime/index.ts#L35)
 
 ### runtimeIntegration
 
@@ -335,4 +322,4 @@ declare const runtimeIntegration: Readonly<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/runtime/index.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/ai-sdk/src/runtime/index.ts#L9)
