@@ -9,10 +9,10 @@ nothing else**.
 None of the accounts signed in on the development machine on 2026-11-30 is such an account, so no
 variable is set yet (decided by the session under the owner's decision 7, 2026-11-30):
 
-| Provider   | Signed-in account                     | Why the sweep would refuse it                                     |
-| ---------- | ------------------------------------- | ----------------------------------------------------------------- |
-| Railway    | workspace "Mustafa Elsayed's Projects" | holds `Cipay Project` and `X-Agents`                              |
-| Vercel     | team `cipay` (Pro)                    | holds `cipay-storefront` and `cipay-storefront-dev`               |
+| Provider   | Signed-in account                          | Why the sweep would refuse it                                        |
+| ---------- | ------------------------------------------ | -------------------------------------------------------------------- |
+| Railway    | workspace "Mustafa Elsayed's Projects"     | holds `Cipay Project` and `X-Agents`                                 |
+| Vercel     | team `cipay` (Pro)                         | holds `cipay-storefront` and `cipay-storefront-dev`                  |
 | Cloudflare | account `cf01c23c733d26e1500db874acc87961` | holds six other Workers (`relkit-docs`, `storage`, `designs-hub`, …) |
 
 The local runs of 3.3, 3.4 and 4.3 used those accounts through the signed-in CLIs and deleted

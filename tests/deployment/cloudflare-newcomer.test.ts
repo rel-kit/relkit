@@ -15,6 +15,8 @@ interface StubOptions {
   readonly authenticated?: boolean;
   readonly failDeploy?: boolean;
   readonly duplicateOccurrence?: boolean;
+  /** Milliseconds before the Cron Trigger fires at all, as when Cloudflare propagates it slowly. */
+  readonly cronDelayMs?: number;
 }
 
 /**
@@ -79,7 +81,7 @@ function stub(options: StubOptions = {}) {
     },
     sleep: async (ms) => {
       clock += ms;
-      if (clock % 60_000 === 0)
+      if (clock % 60_000 === 0 && clock >= (options.cronDelayMs ?? 0))
         occurrences.push({
           at: new Date(clock).toISOString(),
           runs: options.duplicateOccurrence ? 2 : 1,
@@ -145,4 +147,20 @@ test("missing credentials stop the flow before anything is created", async () =>
     "CLOUDFLARE_API_TOKEN",
   );
   expect(calls).toEqual([]);
+});
+
+test("waits for a Cron Trigger that Cloudflare propagates after more than 15 minutes", async () => {
+  // Run 3 of 4.3 saw no occurrence within 900 s; Cloudflare allows up to 15 minutes to propagate.
+  const { ports, calls } = stub({ cronDelayMs: 16 * 60_000 });
+  const timings = await runCloudflareNewcomerDeploy(ports, "/project", "run-5");
+  expect(timings.scheduled).toBeGreaterThan(900);
+  expect(calls.at(-1)).toBe("database.drop relkit_test_run_5");
+});
+
+test("gives up when the Cron Trigger never fires and still deletes everything", async () => {
+  const { ports, calls } = stub({ cronDelayMs: 60 * 60_000 });
+  await expect(runCloudflareNewcomerDeploy(ports, "/project", "run-6")).rejects.toThrow(
+    "Timed out after 1200 s waiting until the Cron Trigger claims two schedule occurrences",
+  );
+  expect(calls.at(-1)).toBe("database.drop relkit_test_run_6");
 });

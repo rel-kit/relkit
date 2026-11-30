@@ -76,8 +76,12 @@ Run on 2026-11-30 under the owner's decision 7, from the same packed candidate a
 | 6   | `mx3j6gsq` | 17:17:19 | 17:20:20 | passed | 47       | 50        | 58              | 106       | 107          | 110     |
 | 9   | `mx3jdscc` | 17:23:01 | 17:25:30 | passed | 32       | 39        | 41              | 99        | 100          | 102     |
 | 10  | `mx3jgz9v` | 17:25:30 | 17:30:07 | failed | 34       | —         | —               | —         | —            | 233     |
+| 21  | `mx3ktiyy` | 18:03:15 | 18:06:44 | passed | 33       | 37        | 40              | 130       | 131          | 134     |
+| 22  | `mx3ky0cj` | 18:06:44 | 18:09:28 | passed | 36       | 42        | 44              | 81        | 83           | 85      |
+| 23  | `mx3l1jfl` | 18:09:28 | 18:12:34 | passed | 33       | 36        | 40              | 113       | 114          | 117     |
+| 24  | `mx3l5i5v` | 18:12:34 | 18:15:22 | passed | 33       | 39        | 42              | 90        | 91           | 94      |
 
-Runs 7, 8, 11 and 12 were not started or were stopped during the local preparation, before anything was created. Between runs, ten diagnostic deploys of the same flow all passed: five reused one prepared project and five prepared their own. An eleventh stopped in the local preparation when `relkit check` failed on a loaded machine, before anything was created.
+Runs 7, 8, 11, 12 and 25 were not started or were stopped during the local preparation, before anything was created. Runs 22, 23 and 24 are the three runs of 4.3: the latest three, consecutive, on the final code. Between runs, ten diagnostic deploys of the same flow all passed: five reused one prepared project and five prepared their own. An eleventh stopped in the local preparation when `relkit check` failed on a loaded machine, before anything was created.
 
 The three failed runs all timed out waiting for `/healthz`. Run 3 and run 10 now name what it answered, through a change made after run 0: `Timed out after 180 s waiting until HTTPS /healthz answers 200. https://relkit-test-…vercel.app/healthz last answered: 503 {"type":"about:blank","title":"Service Unavailable","status":503,"detail":"The server failed to start; read the function logs."}`. The generated entry (`deploy-init-vercel-entry.ts`) answers that when importing or activating the built server throws, and it retries the activation on every request, so the deployment kept failing for three minutes. The cause is not known:
 
@@ -91,7 +95,18 @@ What changed in the test:
 
 Every run deleted what it created: after the runs the team lists only its two other projects, and the Neon server holds no `relkit_test_*` database.
 
-**Decision (design, decision 8):** Vercel stays Labs. It passed three runs in a row, but one official run in three did not start, which is the case D4 is there to catch.
+**The hunt for the cause, and its bound.** After run 10 the driver's `logs()` reads the deployment's stored runtime records through `vercel logs --project <id> --since 30m --json` (CLI 65.11.0) instead of the streaming endpoint; a diagnostic deploy read them in 2.8 s. The official runs then repeated until the failure came back, so its logs would be printed, with the lead's bound of ten consecutive passing deploys since the last failure, because each deploy uses the owner's paid team. The bound was reached without the failure: five diagnostic deploys that prepared their own project, one deploy that checked the log read, and runs 21 to 24.
+
+| Deploys of the flow                                        | Failed with "The server failed to start" |
+| ---------------------------------------------------------- | ---------------------------------------- |
+| Official runs 0 to 10, before the log capture              | 3 of 9                                   |
+| Diagnostic deploys between them                            | 0 of 5                                   |
+| After the log capture (diagnostics, log check, runs 21–24) | 0 of 10                                  |
+| All                                                        | 3 of 24                                  |
+
+Nothing in the product changed between the two halves, so the drop is not a fix. What is now in place for the next failure, on the nightly runs too: the timeout names the last `/healthz` answer, and the test prints `Vercel function logs: error RELKIT_…` and the last 50 runtime records before it deletes the project.
+
+**Decision (design, decision 8):** Vercel stays Labs. The three latest runs pass, but 3 of 24 deployments did not start and the cause is not known, which is the case D4 is there to catch.
 
 ### Cloudflare
 
@@ -101,3 +116,13 @@ Every run deleted what it created: after the runs the team lists only its two ot
 | 2   | 17:17:38 | 17:30:05 | passed | 58       | 61        | 80              | 685       | 685          | 695     |
 | 3   | 17:30:05 | 17:47:54 | failed | 58       | 92        | 111             | —         | —            | 1025    |
 | 4   | 17:49:51 | 17:50:35 | failed | —        | —         | —               | —         | —            | —       |
+| 5   | 17:51:16 | 18:03:45 | passed | 58       | 68        | 91              | 679       | 679          | 691     |
+| 6   | 18:05:43 | 18:18:03 | passed | 72       | 106       | 126             | 650       | 650          | 662     |
+| 7   | 18:18:03 | 18:32:13 | passed | 47       | 72        | 92              | 774       | 774          | 785     |
+
+Runs 5, 6 and 7 are the three runs of 4.3: consecutive, on the final code (the 20-minute wait). The two failures have different causes, and neither is in RelKit:
+
+- **Run 3: the Cron Trigger took more than 15 minutes.** The Worker deployed, answered and ran jobs and events through the queue, but no schedule occurrence was claimed within the 900 s the test waited. In the passing runs the first two occurrences took 679 to 729 s after the deploy, close to that limit. Cloudflare documents that a change to Cron Triggers can take up to 15 minutes to propagate, and the test needs two occurrences after that. The wait is now 1 200 s (`scripts/cloudflare-newcomer/flow.ts`), and the workflow's 45-minute job limit still covers it. Two stub tests, both seen to fail with the wait back at 900 s: a Cron Trigger that starts firing after 16 minutes passes, and one that never fires fails after 1 200 s and still deletes everything.
+- **Run 4: the local preparation timed out on a loaded machine.** It stopped 44 s in, before anything was created in Cloudflare: `relkit add jobs --provider postgres` failed with `RELKIT_EVALUATOR_TIMEOUT: Evaluator exceeded 10000ms and was killed`. That was the first evaluation of a freshly installed project while an unrelated project's test suite kept the machine's load average between 8 and 12; at that load a full `relkit check` of a prepared project took 8.6 to 9.7 s three times in a row. The evaluator's 10 s budget did what it is for, so the product is unchanged; in the other four runs the whole preparation took 46 to 98 s, and the rerun right after (run 5) passed. The test's `run()` now keeps the end of a failed command's output, so a failure like this names its `RELKIT_*` code in the test's own error (`tests/deployment/newcomer-run.test.ts`, seen to fail without the change).
+
+Every Cloudflare run deleted what it created: after the runs the account holds only its six other Workers and no queue, and the Neon server holds no `relkit_test_*` database.
