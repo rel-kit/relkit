@@ -48,7 +48,7 @@
 
 - [x] 6.1 Write the load test of D9 for two instances on one Redis, sharing its harness with the agent state measurement; record the time and the failure rate of an append at several levels of partitions, retained events and appends per second, and get the owner's decision on the figure Core promises and on finding F2.
 - [x] 6.2 If the figure is not met, change the stored layout as D9 describes, with a test that appends to different partitions do not retry against each other and a test that a subscriber of the old layout receives a gap; verify the Redis runtime conformance and record the new measurement. If the lead splits this into a follow-up, realtime stays Labs in this change and sections 7.3 to 7.5 move with it.
-- [ ] 6.3 Make the providers guide describe the layout the code has and state the measured figure; verify the figure is the one in the evidence.
+- [x] 6.3 Make the providers guide describe the layout the code has and state the measured figure; verify the figure is the one in the evidence.
 
 ## 7. Realtime: CI and the move to Core
 

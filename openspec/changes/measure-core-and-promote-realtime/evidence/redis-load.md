@@ -177,3 +177,28 @@ The providers guide states this figure (6.3).
 - On a Redis that already held thousands of keys from the load runs, the existing protocol check
   failed once: a single `SCAN … COUNT 100` found none of its keys. That check assumes a nearly empty
   database, which the conformance test's own container is; it is unrelated to the layout.
+
+## 6.3: the providers guide
+
+`apps/docs/content/docs/modules/realtime/providers.mdx` now describes layout version 3 key by key
+("How Redis stores a profile"), as `realtime-layout.ts` defines it, says that state of the previous
+layout is not read and becomes a `provider-reset` gap, and states the figure ("Measured load on
+Redis"). The provider table row says "A Redis stream per partition, read by every gateway", which
+is what the code does now.
+
+Each number of the guide checked against this file:
+
+| The guide says                                             | Evidence                                                                      |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| 400 appends per second, total                              | half of 800, `combined-p1000-r100-a800-k100000`                               |
+| 500 active partitions                                      | half of 1 000                                                                 |
+| 50 000 retained events                                     | half of 100 000 (1 000 partitions × 100)                                      |
+| 50 000 idempotency records held                            | half of 100 000                                                               |
+| p95 within 50 ms, under 0.1 % failures                     | the lead's rule (design, decision 6)                                          |
+| highest level: p95 at most 4 ms, no failures, Bun and Node | 3.6 ms on Bun, 4 ms on Node, 0/16 000 failures on each                        |
+| about 1.7 KB per idempotency record, 0.5 KB per event      | 168.4 MB for 100 000 records; 49.6 MB for 100 000 events in 10 000 partitions |
+
+Verified with `bun scripts/user-text.ts`, `bun run generate:check` and `bun run check` in
+`apps/docs` (Blume strict validation, repository links, search). `@relkit/docs` is private and not
+versioned, so the guide has no changeset of its own; the `@relkit/redis` changeset of 6.2 describes
+the change.

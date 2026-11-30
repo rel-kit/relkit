@@ -13,15 +13,47 @@ Select a realtime provider to carry channel events between your backend and conn
 
 ## Choose a provider
 
-| Provider                  | Best fit                                                   | Replay and fanout                                                  | Durability                                 |
-| ------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ |
-| `docker(redisRealtime())` | Default local development                                  | Pinned Redis recipe with retained streams and presence             | Persistent Docker volume                   |
-| `redisRealtime()`         | Connected Redis; multiple application or gateway instances | Redis Streams read independently by every gateway; shared presence | Depends on Redis persistence configuration |
-| `localRealtime()`         | Optional one-machine workflow without Docker               | Filesystem-backed retained state with bounded polling              | Local filesystem                           |
+| Provider                  | Best fit                                                   | Replay and fanout                                                    | Durability                                 |
+| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| `docker(redisRealtime())` | Default local development                                  | Pinned Redis recipe with retained streams and presence               | Persistent Docker volume                   |
+| `redisRealtime()`         | Connected Redis; multiple application or gateway instances | A Redis stream per partition, read by every gateway; shared presence | Depends on Redis persistence configuration |
+| `localRealtime()`         | Optional one-machine workflow without Docker               | Filesystem-backed retained state with bounded polling                | Local filesystem                           |
 
 The local provider keeps state under `.relkit/state` by default. Its wait loop polls every 250 ms, so another process can make progress even when filesystem notifications are unavailable. Use its `root` option only when the application needs a different state directory.
 
 Redis uses a stream reader per gateway. Do not replace this with one shared consumer group: consumer groups distribute records among gateways, while realtime fanout requires every gateway with interested subscribers to see the event.
+
+## How Redis stores a profile
+
+Every key of a profile starts with `relkit:realtime:v3:{<profile>}`, so a Redis cluster keeps a profile on one slot:
+
+| Key                                                    | Holds                                                                                             |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `events:<partition>`                                   | A stream of the partition's retained events; an entry's ID is the event's sequence                |
+| `meta:<partition>`                                     | The partition's last sequence, so a quiet partition keeps its history position                    |
+| `presence:<partition>`                                 | The partition's presence leases                                                                   |
+| `leases`                                               | Every lease's expiry, for the connection limit                                                    |
+| `receipt:<operation ID>`                               | An idempotency record, which Redis expires at the end of its 24-hour window                       |
+| `epoch`, `sequence`, `revision`, `bytes`, `partitions` | The epoch, the last sequence, the presence revision, the retained bytes and the set of partitions |
+
+An append runs one script on its partition's keys and the profile's counters: it drops events past their retention or past the channel's `maxEvents`, checks the limits and adds the event. Appends to different partitions never retry against each other, and the cost of an append does not grow with what other partitions retain. A subscriber waits by blocking on its own partition's stream.
+
+Versions before layout 3 kept the whole profile in one JSON value under `relkit:realtime:<profile>`. That value is not read after an upgrade: the provider starts with a new epoch, so a subscriber's old checkpoint is a `provider-reset` gap. Delete the old keys once every instance runs the new version.
+
+## Measured load on Redis
+
+RelKit measures the Redis provider with two application instances on one Redis 7, each append carrying an idempotency key. The provider is tested to handle:
+
+| Load                         | Tested figure |
+| ---------------------------- | ------------- |
+| Appends per second, total    | 400           |
+| Active partitions            | 500           |
+| Retained events              | 50 000        |
+| Idempotency records held     | 50 000        |
+| Append time, 95th percentile | within 50 ms  |
+| Failed appends               | under 0.1 %   |
+
+This is half the highest level measured: 800 appends per second over 1 000 partitions holding 100 000 retained events and 100 000 idempotency records, with a 95th percentile of at most 4 ms and no failures on Bun and on Node. Redis memory grows with what a profile retains, at about 1.7 KB per idempotency record and 0.5 KB per event of this size, so size Redis for your replay window and your idempotency keys rather than for your rate.
 
 ## Alternative provider configuration
 
