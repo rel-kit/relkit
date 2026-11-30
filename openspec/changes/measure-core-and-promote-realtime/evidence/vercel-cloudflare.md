@@ -106,7 +106,7 @@ Every run deleted what it created: after the runs the team lists only its two ot
 
 Nothing in the product changed between the two halves, so the drop is not a fix. What is now in place for the next failure, on the nightly runs too: the timeout names the last `/healthz` answer, and the test prints `Vercel function logs: error RELKIT_…` and the last 50 runtime records before it deletes the project.
 
-**Decision (design, decision 8):** Vercel stays Labs. The three latest runs pass, but 3 of 24 deployments did not start and the cause is not known, which is the case D4 is there to catch.
+**Decision at this point (later revised by the owner, see the end of this file):** Vercel stayed Labs. The three latest runs passed, but 3 of 24 deployments did not start and the cause was not known.
 
 ### Cloudflare
 
@@ -173,6 +173,8 @@ Hypotheses checked and ruled out, each against the failure's signature (the entr
 
 Since 17:30 UTC, 40 consecutive deployments of the app started: 10 before the search (five diagnostic deploys, the log check and runs 21 to 24), 20 reproductions and these 10. The drain test is left out because it is meant never to become ready.
 
-**Result: the cause was not found.** The failure happened three times in 46 minutes and not once in the 40 deployments after it, so no failing deployment could be kept and read, and the deleted ones cannot be read afterwards (the API answers 404 for their deployment IDs). What is in place for the next one, on every nightly run: the test names the last `/healthz` answer and prints `Vercel function logs: error RELKIT_…` with the last 50 runtime records through `vercel logs`, and the entry logs `RelKit server failed to start:` with the error before it answers 503. Under the owner's rule, Vercel stays Labs until a failure is read and its cause fixed (design, decision 8).
+**Result.** The failure happened three times in 46 minutes and not once in the 40 deployments after it, so no failing deployment could be kept and read, and the deleted ones cannot be read afterwards (the API answers 404 for their deployment IDs). What is in place for the next one, on every nightly run: the test names the last `/healthz` answer and prints `Vercel function logs: error RELKIT_…` with the last 50 runtime records through `vercel logs`, and the entry logs `RelKit server failed to start:` with the error before it answers 503.
+
+**Decision: Vercel deploy moves to Core** (design, decision 8). Decided by the owner, 2026-11-30: "Yes, move to Core". The owner records the unhandled rejection of the background drain, fixed in `773211066`, as the probable cause, since it can end the Node process at start-up; after the fix, runs 31 to 40 passed ten in a row and twenty reproduction attempts did not bring the failure back. What this search saw, kept for whoever reads the next failure: the three deployments answered the entry's own 503, which it returns when activating the built server throws, and every invocation observed on Vercel had the request context through which the drain is caught.
 
 All 32 deployments were deleted; the team holds only its two other projects, and the Neon project `relkit-test-vercel-repro` was deleted.

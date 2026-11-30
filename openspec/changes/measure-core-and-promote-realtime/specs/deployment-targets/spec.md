@@ -21,9 +21,7 @@ The Railway target SHALL be Core.
 
 The Vercel target SHALL deploy the Node production server as functions, run schedules through Vercel
 Cron, use an external durable backend for jobs and events, and require an external provider for
-WebSocket realtime. The Vercel target SHALL stay Labs while its newcomer deploy test fails some
-runs with a startup failure; it moves to Core after three passing runs once that failure is
-explained and fixed.
+WebSocket realtime. The Vercel target SHALL be Core.
 
 #### Scenario: Scheduled job on Vercel
 

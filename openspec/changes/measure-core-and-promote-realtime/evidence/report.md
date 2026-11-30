@@ -223,7 +223,7 @@ Verification: `bun scripts/maturity.ts` passes (53 packages, 38 features); `bun 
 
 The Railway tasks (3.1, 3.5 and the plan for 3.4) are recorded in [`railway.md`](railway.md).
 
-The Vercel and Cloudflare tasks (4.1, 4.4 and 4.5) are recorded in [`vercel-cloudflare.md`](vercel-cloudflare.md).
+The Vercel and Cloudflare tasks (4.1 to 4.5) are recorded in [`vercel-cloudflare.md`](vercel-cloudflare.md): both tests passed three runs or more in a row with the signed-in CLIs, Vercel deploy moved to Core by the owner's decision, and Cloudflare deploy stays Labs. The Railway runs (3.3, 3.4) and its move to Core are in [`railway.md`](railway.md), and the secrets the owner sets for the nightly runs in [`secrets-to-set.md`](secrets-to-set.md).
 
 The Realtime tasks of section 5 are recorded in [`realtime.md`](realtime.md).
 

@@ -4,7 +4,6 @@ description: Run the Node production server as a Vercel function, with schedules
 pagination: false
 sidebar:
   icon: triangle
-labs: true
 ---
 
 Vercel runs your app as one Node function that serves every route, behind HTTPS, and scales it with
@@ -12,13 +11,11 @@ traffic. A function keeps nothing between invocations, so jobs, schedules and ev
 external Postgres database through `@relkit/postgres`, and Vercel Cron wakes the deployment to run
 due schedules.
 
-<Callout type="note" title="Labs" icon="flask-conical">
-  The Vercel target stays Labs until its newcomer deploy test passes reliably. That test follows
-  this guide: it creates the `api` template, deploys it to a throwaway Vercel project with its own
-  database, and checks HTTPS, jobs, events and that Vercel Cron runs each schedule occurrence once.
-  It passed most runs, but some deployments answered 503 "The server failed to start" until the test
-  gave up. If yours does, read the function's runtime logs for the first `RELKIT_*` line and
-  redeploy.
+<Callout type="note" title="Tested every night">
+  A newcomer deploy test follows this guide: it creates the `api` template, deploys it to a
+  throwaway Vercel project with its own database, and checks HTTPS, jobs, events and that Vercel
+  Cron runs each schedule occurrence once. It runs nightly and opens an issue when it fails. If a
+  deployment answers 503 "The server failed to start", the function's runtime logs name the error.
 </Callout>
 
 ## What runs where
