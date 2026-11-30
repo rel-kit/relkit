@@ -200,3 +200,14 @@ Same decision as D12 of `measure-core-and-promote-realtime`: both changes replac
 
 1. **The load Core promises for agent state on Redis.** Decided after task 5.1 has produced the measurements.
 2. **The ranges themselves.** Task 1.5 runs the newest upstream set once. If it fails, the ranges end at the tested versions until the adapter is fixed, and the owner is told before any range is published. Decided by the lead under the owner's delegation, 2026-11-30, to revisit: offered as proposed; the newest upstream set (langchain 1.6.8, @langchain/core 1.5.1, langgraph 1.7.5, deepagents 1.17.1, ai 7.0.184, langsmith 0.14.0) passed build, tsc, langchain 217/217, ai-sdk 10/10 and runtime-rpc agent 7/7.
+
+## Decisions made in phase 2 (supported upstream range)
+
+Decided by the lead under the owner's delegation, 2026-12-01:
+
+1. **The first "tested through" values come from task 1.5.** The scheduled job has not run yet; task 1.5 ran the same suites (both adapter packages with their conformance cases) with the newest set and passed. So `testedThrough` is `langchain` 1.6.8, `@langchain/core` 1.5.1, `@langchain/langgraph` 1.7.5, `deepagents` 1.17.1, `langsmith` 0.14.0 and `ai` 7.0.184. The local run of the scheduled job's steps on 2026-12-01 also passed with `ai` 7.0.186 and `langsmith` 0.14.1; moving the values to those is left to the first scheduled pass, as D2 says.
+2. **The checkpointer and store drivers get ranges, not a check.** They become optional peers of `@relkit/langchain` with ranges in `catalogs.peer`, and their development pins move to the default catalog so the scheduled job varies them. `relkit check` does not read their versions and they carry no `testedThrough`, because an application selects its driver in code, not through a capability.
+3. **The docs and created projects install the development pin.** An installation snippet for a requirement with a tested part uses the default-catalog pin, not the range, so a reader installs what every pull request tests and sees no warning.
+4. **`relkit build` prints its warnings.** It printed none on success in human output; it now prints them above the "Built" line, as `relkit check` does. This also shows the existing local durable-provider warnings.
+5. **The scheduled job copies the chosen pins with `release:sync`** after installing, because the creator's and the CLI's build catalogs are compared at build time.
+6. **The creation certification digest is updated by hand.** The default catalog gained `ai` and the four drivers, which changes `packageCatalogDigest`; the certified minimal template installs none of them, so the digest is updated as in rel-kit/relkit#212, and the release branch certifies again.
