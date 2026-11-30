@@ -39,3 +39,37 @@ Machine: the development Mac (10 cores, 16 GB), Bun 1.3.10, Node 22.23.2 and Nod
 Every step exited 0 on every runtime. Each conformance module ends with its own line, "Local realtime conformance passed on node 22.23.2" and so on, which names the runtime that ran it.
 
 `actionlint .github/workflows/checks.yml` reports nothing; `shellcheck scripts/runtime-features.sh` reports nothing.
+
+## 7.2 Time of each leg
+
+### Method
+
+The owner deferred the CI measurement (2026-11-30). The time of a leg is estimated instead from two sources:
+
+- **Suites:** each step of 7.1 timed on this machine, wall clock around `scripts/runtime-features.sh <suite>`, one leg after the other, load average below 4 before each leg.
+- **Before the first suite:** set-up, `bun install` and the build, taken from the `runtime-http` legs of 1.2 (`evidence/report.md`): 17 to 29 s of set-up and install, and 54 to 94 s of build, which is about 1.5 to 2 minutes. That build covers every package; `runtime-features` builds only `@relkit/postgres...` and `@relkit/testing...`, so the figure is an upper bound. A local `turbo run build --force` of the job's filter took 2 s because `tsc -b` reuses its build info, so it says nothing about a clean runner and is not used.
+
+A GitHub runner is slower than this machine. The estimate doubles the local suite time and adds 2 minutes, the top of the 1.2 range.
+
+### Local suite times, 2026-11-30 (seconds)
+
+| Step                         | Bun 1.3.10 | Node 22.23.2 | Node 24.22.2 |
+| ---------------------------- | ---------- | ------------ | ------------ |
+| `relkit-realtime`            | 6.9        | 7.2          | 6.9          |
+| `client-realtime`            | 0.6        | 0.5          | 0.5          |
+| `runtime-rpc-realtime`       | 18.5       | 19.7         | 19.3         |
+| `local-realtime-conformance` | 2.3        | 2.6          | 2.5          |
+| `postgres-conformance`       | 2.2        | 2.2          | 2.2          |
+| **Suites**                   | **30.5**   | **32.2**     | **31.4**     |
+
+### Estimate per leg
+
+| Leg     | 2 × suites | + set-up, install, build | Estimate      |
+| ------- | ---------- | ------------------------ | ------------- |
+| Bun     | 61 s       | 120 s                    | about 3.0 min |
+| Node 22 | 64 s       | 120 s                    | about 3.1 min |
+| Node 24 | 63 s       | 120 s                    | about 3.1 min |
+
+Every leg stays under the eight minutes of D7, with about 4.9 minutes left for the agent suites `promote-agent-adapters` adds to the job. The job is not split. The runtime-RPC step is the largest suite on every runtime (61 % of the suite time); it is the one to split out first if a later leg nears the budget.
+
+The measured CI time of each leg is deferred: it is read from the first `checks.yml` run of the pull request that includes this commit, with `gh run view <id> --json jobs`, as in 1.2.
