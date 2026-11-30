@@ -54,14 +54,7 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
  *   passed prints its warnings above the line that names the checked project.
  */
 function formatCheckResult(result: CheckResult) {
-  if (result.ok) {
-    const checked = `Checked ${result.projectRoot}`;
-    const warnings = result.diagnostics.filter(({ severity }) => severity === "warning");
-    if (warnings.length === 0) return Effect.succeed(checked);
-    return formatDiagnosticsEffect(warnings, { projectRoot: result.projectRoot }).pipe(
-      Effect.map((text) => (text ? `${text}\n${checked}` : checked)),
-    );
-  }
+  if (result.ok) return withWarnings(result, `Checked ${result.projectRoot}`);
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application check failed."),
   );
@@ -70,11 +63,26 @@ function formatCheckResult(result: CheckResult) {
 /**
  * Formats stable build diagnostics.
  * @param result - Complete build result.
- * @returns Lazy human output with the build's checked project source authority.
+ * @returns Lazy human output with the build's checked project source authority; a build that
+ *   succeeded prints its warnings above the line that names the build directory.
  */
 function formatBuildResult(result: BuildResult) {
-  if (result.ok) return Effect.succeed(`Built ${result.buildDirectory}`);
+  if (result.ok) return withWarnings(result, `Built ${result.buildDirectory}`);
   return formatDiagnosticsEffect(result.diagnostics, { projectRoot: result.projectRoot }).pipe(
     Effect.map((text) => text || "Application build failed."),
+  );
+}
+
+/**
+ * Prints the warnings of a successful check or build above its final line.
+ * @param result - A successful result and its diagnostics.
+ * @param last - The line that names what was checked or built.
+ * @returns Lazy human output.
+ */
+function withWarnings(result: CheckResult | BuildResult, last: string) {
+  const warnings = result.diagnostics.filter(({ severity }) => severity === "warning");
+  if (warnings.length === 0) return Effect.succeed(last);
+  return formatDiagnosticsEffect(warnings, { projectRoot: result.projectRoot }).pipe(
+    Effect.map((text) => (text ? `${text}\n${last}` : last)),
   );
 }
