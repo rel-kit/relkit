@@ -68,7 +68,7 @@
 ## 9. Roadmap page
 
 - [x] 9.1 Record a verdict and its source for each row of "Next quarter" and each bullet of "Next: launch" in the evidence.
-- [ ] 9.2 Rewrite the two sections from those verdicts, and name the 1.0 targets that are not met with a link to the metrics page; verify `bun scripts/user-text.ts` and the docs link check.
+- [x] 9.2 Rewrite the two sections from those verdicts, and name the 1.0 targets that are not met with a link to the metrics page; verify `bun scripts/user-text.ts` and the docs link check.
 
 ## 10. Proof and archive
 
