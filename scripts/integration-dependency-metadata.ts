@@ -10,6 +10,7 @@ import type { CatalogManifest } from "./catalog-manifest.types.js";
 
 const DependencyMap = Schema.Record(Schema.String, Schema.String);
 const JsonRecord = Schema.Record(Schema.String, Schema.Json);
+const Requirement = Schema.StructWithRest(Schema.Struct({ package: Schema.String }), [JsonRecord]);
 const Manifest = Schema.Struct({
   dependencies: Schema.optional(DependencyMap),
   peerDependencies: Schema.optional(DependencyMap),
@@ -31,10 +32,11 @@ export function synchronizeIntegrationDependencies<Input>(input: Input, root: Ca
   if (value === undefined) return manifest.relkit;
   const integration = Schema.decodeUnknownSync(JsonRecord)(value);
   if (integration.dependencies === undefined) return manifest.relkit;
-  const requirements = Schema.decodeUnknownSync(IntegrationDependencyRequirements)(
+  // The stored range may be stale, so it is replaced before the requirement is validated.
+  const declarations = Schema.decodeUnknownSync(Schema.Array(Requirement))(
     integration.dependencies,
   );
-  const dependencies = requirements.map((requirement) => {
+  const dependencies = declarations.map((requirement) => {
     const declared =
       manifest.peerDependencies?.[requirement.package] ??
       manifest.dependencies?.[requirement.package];

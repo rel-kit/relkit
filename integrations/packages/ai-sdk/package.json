@@ -37,11 +37,11 @@
     "relkit": "workspace:*"
   },
   "peerDependencies": {
-    "ai": "7.0.153"
+    "ai": "catalog:peer"
   },
   "devDependencies": {
     "@relkit/testing": "workspace:*",
-    "ai": "7.0.153",
+    "ai": "catalog:",
     "vitest": "catalog:"
   },
   "scripts": {
@@ -70,7 +70,8 @@
       "dependencies": [
         {
           "package": "ai",
-          "supportedRange": "7.0.153",
+          "supportedRange": ">=7.0.153 <8.0.0",
+          "testedThrough": "7.0.184",
           "installSection": "dependencies",
           "capabilities": [
             "agent-execution"
