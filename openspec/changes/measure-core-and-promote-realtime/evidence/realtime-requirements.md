@@ -128,3 +128,33 @@ Verification on 2026-11-30:
   passes (2 tests, Bun and Node), and the module prints all 15 realtime cases `pass` on Bun 1.3.10
   and on Node 24.22.2, `backend-failure` included.
 - `realtime-replay.test.ts`: 3 pass.
+
+## 5.7 Presence
+
+| Requirement or scenario                                                                                                          | Test                                                                                                                                                                                                                                                    | Status           |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| No presence unless declared; `"count"` exposes a connection count with its freshness                                             | `tests/types/realtime.ts` and `tests/types/client-react.ts` (no `getPresence` and no `presence` without a declaration, no members on count); conformance `presence`                                                                                     | existing         |
+| A lease ends on unsubscribe                                                                                                      | conformance `presence` (release); `realtime-presence.test.ts` (the count returns to 0 after both tabs close)                                                                                                                                            | existing and new |
+| A tab crashes: its connection leaves the count when the lease expires                                                            | conformance `presence-expiry`                                                                                                                                                                                                                           | new              |
+| A lease ends when access is revoked                                                                                              | `realtime-access.test.ts` "withdrawn access ends the subscription" (5.4)                                                                                                                                                                                | new              |
+| `getPresence()` has no side effect; a backend read leaves the counts unchanged                                                   | conformance `presence-read-only`; `realtime-presence.test.ts` "a backend presence read joins nothing and changes no count"; `packages/relkit/tests/providers-local/realtime.test.ts` "presence inspection is side-effect free and deduplicates members" | new and existing |
+| Member presence only on a protected channel                                                                                      | `channel.test.ts` "allows presence-only channels and protects member presence"                                                                                                                                                                          | existing         |
+| Two tabs of one member: two connections, one member                                                                              | conformance `presence-one-member`; `realtime-presence.test.ts` "two tabs of one member are two connections and one member with an opaque ID"                                                                                                            | new              |
+| Member information is derived on the server and matches the `member` schema; the member ID is opaque and never the provider's ID | `realtime-presence.test.ts` (the info is the `resolve` result, the ID does not carry the identity scope)                                                                                                                                                | new              |
+
+Seen to fail with the behaviour broken (each break reverted and `relkit` rebuilt):
+
+| Break                                                | Conformance cases that failed (local)   | Gateway test that failed |
+| ---------------------------------------------------- | --------------------------------------- | ------------------------ |
+| Expired leases are never filtered out                | `presence-expiry`, `presence-read-only` | none                     |
+| Members are counted per lease                        | `presence-one-member`                   | two tabs of one member   |
+| A presence read renews every lease of the partition  | `presence-expiry`, `presence-read-only` | none                     |
+| The gateway uses the identity scope as the member ID | none                                    | two tabs of one member   |
+| The gateway derives a new member ID per connection   | none                                    | two tabs of one member   |
+
+The first form of the expiry break did not compile, so it ran the old build and nothing failed; the
+helper now prints a failed build, and the break was repeated in a form that compiles.
+
+Verification: the three new runtime-RPC files (`realtime-access`, `realtime-replay`,
+`realtime-presence`) pass, 13 tests; the local provider passes the realtime conformance suite; the
+Redis provider passes the presence cases on Bun and Node (5.6).

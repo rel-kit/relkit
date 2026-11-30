@@ -28,6 +28,8 @@ export interface AccessOptions {
   readonly exposure?: "protected" | "internal";
   readonly replay?: boolean;
   readonly trusted?: () => unknown;
+  /** Member presence derived from the trusted context instead of a connection count. */
+  readonly members?: boolean;
 }
 
 /**
@@ -49,7 +51,13 @@ export async function accessApplication(options: AccessOptions = {}) {
         return guard.answer(trusted) as boolean;
       },
     },
-    presence: "count",
+    presence: options.members
+      ? {
+          member: z.object({ name: z.string() }),
+          resolve: async () => ({ name: "Ada" }),
+          maxMembers: 10,
+        }
+      : "count",
     ...(options.replay === false ? {} : { replay: { retentionMs: 300_000, maxEvents: 100 } }),
   });
   const plan = channelPlan();
@@ -105,6 +113,7 @@ export async function accessApplication(options: AccessOptions = {}) {
         event: "changed",
         payload: { value },
       }),
+    presence: () => dispatcher.getPresence({ channel: channel as never, params: { id: "one" } }),
     connections: async () =>
       (await dispatcher.getPresence({ channel: channel as never, params: { id: "one" } }))
         .connections,

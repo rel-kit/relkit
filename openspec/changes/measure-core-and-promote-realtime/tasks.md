@@ -41,7 +41,7 @@
 - [x] 5.4 Access: tie the requirements on browser access, renewal, a denied renewal and the connection origin to their tests; write the missing ones (the guard throws or times out, a grant expires on an open connection, access is withdrawn, a checkpoint from another session) and see each fail with the behaviour broken.
 - [x] 5.5 Publication: tie the requirements on validation, the confirmation and the idempotency key to their tests; write the missing ones and see each fail with the behaviour broken.
 - [x] 5.6 Replay and gaps: tie the requirements to their tests; write the missing ones (no replay declared, expired retention, a provider reset, an event appended during the handoff) as conformance cases where the provider decides the behaviour, and verify them on the local and Redis providers.
-- [ ] 5.7 Presence: tie the two requirements to their tests; write the missing ones (a lease that expires, two tabs of one member, a backend read that changes nothing) and see each fail with the behaviour broken.
+- [x] 5.7 Presence: tie the two requirements to their tests; write the missing ones (a lease that expires, two tabs of one member, a backend read that changes nothing) and see each fail with the behaviour broken.
 - [ ] 5.8 Map the realtime overload errors to 429 for a principal's limit and 503 for capacity (finding F1): write the tests first and see them fail. Record every other behaviour the guides state and the code does not have as a finding; after the lead decides each, change the code or the guide, revise the `realtime` delta to the decision, and verify `openspec validate measure-core-and-promote-realtime --strict`.
 
 ## 6. Realtime: the Redis provider
