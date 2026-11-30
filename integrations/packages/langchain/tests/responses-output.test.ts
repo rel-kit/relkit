@@ -6,7 +6,7 @@ import { z } from "relkit/schema";
 import { Effect } from "effect";
 import { expect, test, vi } from "vitest";
 import { ProviderStrategy, ToolStrategy } from "langchain";
-import { invokeAgent, invokeAgentFunction } from "../src/runtime.js";
+import { invokeAgent, invokeAgentFunction } from "../src/agent-invocation.js";
 import { responseFormatEffect } from "../src/runtime-native-response-format.js";
 import { createNativeStringTool } from "./test-native-tool.js";
 import { createTestModel } from "./test-model.js";

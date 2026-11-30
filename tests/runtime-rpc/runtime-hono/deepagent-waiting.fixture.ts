@@ -1,6 +1,6 @@
 /** Asserts the public waiting contract and validates native approval/edit payloads. */
 import { expect } from "vitest";
-import { validateNativeAgentResumeInput } from "@relkit/langchain";
+import { validateNativeAgentResumeInput } from "@relkit/langchain/continuation-validation";
 import { type waitForStatus } from "./deepagent-resume.fixture.js";
 
 export function assertDeepWaiting(waiting: Awaited<ReturnType<typeof waitForStatus>>) {

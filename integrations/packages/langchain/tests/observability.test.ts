@@ -12,7 +12,8 @@ import {
 } from "relkit/invocation";
 import { z } from "relkit/schema";
 import { defineTool } from "relkit/tools";
-import { invokeAgent, type AgentCapturePolicy, type AgentRuntimeHooks } from "../src/index.ts";
+import { invokeAgent } from "../src/index.ts";
+import { type AgentCapturePolicy, type AgentRuntimeHooks } from "relkit/agents";
 import { createTestModel, type TestModelTurn } from "./test-model.ts";
 
 function setup(hooks?: AgentRuntimeHooks, capture?: AgentCapturePolicy) {

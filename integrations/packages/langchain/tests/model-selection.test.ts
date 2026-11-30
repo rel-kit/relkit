@@ -3,7 +3,7 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/index.ts";
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { isAgentDescriptor } from "../src/index.ts";
+import { isAgentDescriptor } from "../src/define-agent-validation.js";
 import {
   normalizeModelSelectorEffect,
   parseModelProviderConfiguration,

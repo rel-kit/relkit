@@ -3,12 +3,9 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { END, START, StateSchema } from "@langchain/langgraph";
 import { z } from "relkit/schema";
-import {
-  defineGraph,
-  defineGraphNode,
-  isAgentDescriptor,
-  validateGraphRoute,
-} from "../src/index.js";
+import { defineGraph, defineGraphNode } from "../src/index.js";
+import { isAgentDescriptor } from "../src/define-agent-validation.js";
+import { validateGraphRoute } from "../src/graph-edge-destinations.js";
 
 const state = new StateSchema({
   orderId: z.string(),

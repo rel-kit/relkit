@@ -11,7 +11,8 @@ import {
 } from "relkit/invocation";
 import { z } from "relkit/schema";
 import { defineTool } from "relkit/tools";
-import { ApprovalRequiredError, invokeAgent, type AgentRuntimeOptions } from "../src/index.ts";
+import { invokeAgent, type AgentRuntimeOptions } from "../src/index.ts";
+import { ApprovalRequiredError } from "relkit/agents";
 import { createHangingTestModel, createTestModel, type TestModelTurn } from "./test-model.ts";
 import { setup, expectedToolEvents } from "./runtime-events.fixture.js";
 

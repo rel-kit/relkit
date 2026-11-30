@@ -3,11 +3,9 @@
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { Command, END, Send, interrupt } from "@langchain/langgraph";
 import { z } from "relkit/schema";
-import {
-  assertGraphNodeDestinations,
-  defineGraphNode,
-  isGraphNodeDescriptor,
-} from "../src/index.js";
+import { defineGraphNode } from "../src/index.js";
+import { isGraphNodeDescriptor } from "../src/define-graph-node.js";
+import { assertGraphNodeDestinations } from "../src/graph-node-validation.js";
 import { input, output } from "./graph-node.fixture.js";
 import {
   caseRejectsInvalidInputAndOrdinaryOrCommand,

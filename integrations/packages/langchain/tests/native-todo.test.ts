@@ -4,7 +4,8 @@ import { langchain } from "../src/index.ts";
 import { expect, test } from "vitest";
 import { z } from "relkit/schema";
 import { todoListMiddleware } from "langchain";
-import { invokeAgent, type AgentExecutionEvent } from "../src/index.ts";
+import { invokeAgent } from "../src/index.ts";
+import { type AgentExecutionEvent } from "relkit/agents";
 import { createTestModel } from "./test-model.ts";
 
 const expectedToolStates = [

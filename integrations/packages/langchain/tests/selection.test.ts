@@ -7,7 +7,7 @@ import { defineAgent } from "relkit/agents";
 import { z } from "relkit/schema";
 import { Effect, Layer, Result } from "effect";
 import { expect, test } from "vitest";
-import { invokeAgent } from "../src/runtime.js";
+import { invokeAgent } from "../src/agent-invocation.js";
 import { createNativeAgentEffect } from "../src/runtime-native-agent.js";
 import { NativeToolIdentityLive } from "../src/runtime-native-tools-identity.js";
 import { DeepAgentsLoader, loadDeepAgentsEffect } from "../src/runtime-native-support.js";

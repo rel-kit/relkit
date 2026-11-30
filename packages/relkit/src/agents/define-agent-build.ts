@@ -11,7 +11,10 @@ import { assertAgentSchema } from "./agent-validation.js";
 import { copyAgentChat, copyAgentClientPolicy, copyAgentControls } from "./agent-client.js";
 import { normalizeModelSelector } from "./model-selection.js";
 import { copyAgentLimits } from "./define-agent-limits.js";
-import { agentRuntimeReference, isAgentRuntimeAdapter } from "../agent-adapters/index.js";
+import {
+  agentRuntimeReference,
+  isAgentRuntimeAdapter,
+} from "../agent-adapters/adapter-identity.js";
 import type { AgentRuntimeAdapterAny } from "../agent-adapters/index.js";
 import type {
   AgentDefinition,

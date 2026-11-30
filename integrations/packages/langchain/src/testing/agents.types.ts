@@ -1,14 +1,16 @@
 /** Publishes the native agent test harness helpers from the explicit integration while sharing RelKit testing ownership and clock boundaries. This companion preserves the native input and output types without starting runtime work. */
 
 import type {
-  AgentApprovalHandler,
   AgentCapturePolicy,
-  AgentDescriptor,
-  AgentInvocationOptions,
   AgentObservedEdge,
   AgentRuntimeHooks,
-  AgentRuntimeOptions,
   PendingApproval,
+} from "relkit/agents";
+import type {
+  AgentApprovalHandler,
+  AgentDescriptor,
+  AgentInvocationOptions,
+  AgentRuntimeOptions,
 } from "../index.js";
 import type { spanSnapshot } from "relkit/invocation";
 import type { JsonValue } from "relkit/contracts";

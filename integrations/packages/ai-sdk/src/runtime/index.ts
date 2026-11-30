@@ -4,7 +4,6 @@ import type { RuntimeIntegrationModuleMetadata } from "relkit/contracts";
 export { aiSdkAgentRuntime } from "../adapter-runtime.js";
 export { invokeAgentFunction } from "../runtime-invoke.js";
 export type { AiSdkInvocationOptions } from "../runtime-invoke.types.js";
-export { createGeneratedAgentFunction } from "relkit/agents/generated-function";
 
 /** @experimental */
 export const runtimeIntegration = Object.freeze({

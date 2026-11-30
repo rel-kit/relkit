@@ -1,7 +1,7 @@
 /** Exercises native deepagent acceptance nested behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
 import { expect, test } from "vitest";
-import type { AgentExecutionEvent } from "../src/index.ts";
+import type { AgentExecutionEvent } from "relkit/agents";
 import { invokeAgent } from "../src/index.ts";
 import { directNative } from "./deepagent-acceptance-native.ts";
 import { nestedFixture } from "./deepagent-acceptance-fixtures.ts";

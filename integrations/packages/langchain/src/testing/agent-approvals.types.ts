@@ -21,7 +21,7 @@ export interface AgentApprovalState extends TestAgentApprovals {
 
 /** Native callback state retained by one test approval owner. */
 export interface AgentApprovalOwnedState {
-  readonly pending: Map<string, import("../index.js").PendingApproval>;
+  readonly pending: Map<string, import("relkit/agents").PendingApproval>;
   readonly decisions: Map<string, PendingAgentDecision>;
   readonly signals: Map<string, AbortSignal>;
 }

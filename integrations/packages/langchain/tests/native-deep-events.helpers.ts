@@ -2,7 +2,8 @@
 
 import type { ProtocolEvent } from "@langchain/langgraph";
 import type { BrowserMessage } from "relkit/contracts";
-import type { AgentContentSink, AgentExecutionEvent } from "../src/index.ts";
+import type { AgentContentSink } from "../src/index.ts";
+import type { AgentExecutionEvent } from "relkit/agents";
 import { collectNativeEvents } from "../src/runtime-native-events.ts";
 import { toolStrategy } from "langchain";
 

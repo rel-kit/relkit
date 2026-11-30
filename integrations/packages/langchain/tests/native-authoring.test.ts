@@ -6,11 +6,11 @@ import { createMiddleware, FakeToolCallingModel, todoListMiddleware, tool } from
 import { Annotation } from "@langchain/langgraph";
 import { z } from "relkit/schema";
 import {
-  isAgentDescriptor,
   type AgentClientStateKey,
   type AgentMiddleware,
   type AgentSubagent,
 } from "../src/index.ts";
+import { isAgentDescriptor } from "../src/define-agent-validation.js";
 import type { TestAgent, TestAgentDescriptor } from "../src/testing/agents.js";
 
 describe("native LangChain authoring", () => {
