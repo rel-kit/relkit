@@ -29,7 +29,10 @@ const channel = defineChannel({
   replay: { retentionMs: 300_000, maxEvents: 100 },
 }) as unknown as ChannelDescriptorData;
 
-async function setup(wrap: (provider: RealtimeProvider) => RealtimeProvider = (p) => p) {
+async function setup(
+  wrap: (provider: RealtimeProvider) => RealtimeProvider = (p) => p,
+  limits?: { readonly maxRetainedBytes: number },
+) {
   const root = await mkdtemp(join(tmpdir(), "relkit-publication-"));
   roots.push(root);
   const provider = createLocalRealtimeProvider(root, { pollingMs: 50 });
@@ -39,11 +42,16 @@ async function setup(wrap: (provider: RealtimeProvider) => RealtimeProvider = (p
     generationId: "generation-a",
     publicFingerprint: "sha256:public",
     provider: () => wrap(provider),
+    ...(limits === undefined ? {} : { limits }),
   });
-  const publish = (value: number, idempotencyKey?: ReturnType<typeof createOperationId>) =>
+  const publish = (
+    value: number,
+    idempotencyKey?: ReturnType<typeof createOperationId>,
+    id = "one",
+  ) =>
     dispatcher.trigger({
       channel,
-      params: { id: "one" },
+      params: { id },
       event: "changed",
       payload: { value },
       ...(idempotencyKey === undefined ? {} : { options: { idempotencyKey } }),
@@ -106,4 +114,14 @@ test("RelKit never retries a publication whose append failed", async () => {
   await expect(publish(1, createOperationId())).rejects.toThrow("the response was lost");
   await expect(publish(2)).resolves.toMatchObject({ accepted: true });
   expect(appends).toBe(2);
+});
+
+test("a full retention refuses the append with the overload code and keeps other partitions", async () => {
+  const { publish, retained } = await setup(undefined, { maxRetainedBytes: 4_096 });
+  const kept = await publish(1);
+  let refused: unknown;
+  for (let value = 2; value < 200 && refused === undefined; value++)
+    await publish(value, undefined, "two").catch((error: unknown) => (refused = error));
+  expect(refused).toMatchObject({ code: "REALTIME_PROVIDER_OVERLOADED" });
+  expect(await retained(kept.checkpoint)).toEqual([{ value: 1 }]);
 });

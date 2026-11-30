@@ -33,23 +33,23 @@ A channel without `client` SHALL be usable by backend code only and SHALL be abs
 - **WHEN** a client that the guard denies subscribes with a valid channel ID, valid parameters and a checkpoint
 - **THEN** the subscription is refused
 
-### Requirement: Authorization is renewed
+### Requirement: Authorization is checked again for every frame
 
-A successful check SHALL create a grant for the exact application, identity, session, tenant, channel and partition that lasts no longer than 60 seconds. RelKit SHALL authorize again when a client subscribes, reconnects, replays or renews, when its identity or tenant changes, and when a policy or provider epoch changes.
+RelKit SHALL keep no authorization grant. It SHALL run the channel's guard, for the exact application, identity, session, tenant, channel and partition, when a client subscribes, reconnects or replays, for every page it reads, for every retained record it sends and for every frame it sends.
 
 #### Scenario: A long-lived connection
 
-- **WHEN** a subscription stays open for longer than its grant
-- **THEN** the guard runs again before any event is sent under a new grant
+- **WHEN** a subscription stays open and an event is appended to its partition
+- **THEN** the guard runs again before the event is sent
 
-### Requirement: A denied renewal ends the subscription
+### Requirement: A denied check ends the subscription
 
-When renewal is denied, RelKit SHALL stop the subscription, remove frames queued under the old grant, invalidate its presence lease, discard recovery state tied to the grant and refuse its checkpoints on a later subscription.
+When the guard denies an open subscription, RelKit SHALL end it with the `NOT_FOUND` error at its next read, at the latest when its 15-second wait for new events ends, SHALL send no event appended after the denial, SHALL release its presence lease, and SHALL refuse a later subscription whose guard denies, whatever checkpoint it carries. Frames that were authorized and sent before the denial MAY still reach the client.
 
 #### Scenario: Access is withdrawn while a client is connected
 
-- **WHEN** the guard starts to deny a principal that holds an open subscription
-- **THEN** within the lifetime of its grant the subscription stops, no later event of the partition reaches it, and its presence lease is gone
+- **WHEN** the guard starts to deny a principal that holds an open subscription and an event is appended
+- **THEN** the event does not reach the subscription, the subscription ends with `NOT_FOUND`, and its presence lease is gone
 
 #### Scenario: A checkpoint from an earlier session
 
@@ -128,7 +128,7 @@ When replay cannot continue from a checkpoint, RelKit SHALL report a typed gap a
 
 ### Requirement: Presence is declared and lease based
 
-A channel SHALL expose no presence unless it declares it. `presence: "count"` SHALL expose a connection count with its freshness. A lease SHALL end on unsubscribe, on expiry without renewal and when access is revoked. `getPresence()` SHALL have no side effect: it SHALL NOT subscribe, acquire or renew a lease, or change a count.
+A channel SHALL expose no presence unless it declares it. `presence: "count"` SHALL expose a connection count with its freshness. A lease SHALL end on unsubscribe, on expiry without renewal and when a denied check ends its subscription. `getPresence()` SHALL have no side effect: it SHALL NOT subscribe, acquire or renew a lease, or change a count.
 
 #### Scenario: A tab crashes
 
@@ -156,12 +156,26 @@ Member presence SHALL be accepted only on a protected channel. Each member's inf
 
 ### Requirement: Limits are enforced without evicting unrelated work
 
-RelKit SHALL enforce limits on the encoded size of an event, retained bytes, active partitions, live connections, subscriptions, presence members and idempotency records. A limit for one principal SHALL be answered with a typed 429 response, and the capacity of the application or the provider with a typed 503 response. RelKit SHALL NOT evict unexpired events of another partition to admit a new event or partition.
+RelKit SHALL enforce limits on the encoded size of an event, retained bytes, active partitions, live connections, presence members and the idempotency window. A publication that exceeds a limit SHALL reject with an error whose `code` names the limit, and the route that published decides its own response. RelKit SHALL NOT evict unexpired events of another partition to admit a new event or partition.
 
 #### Scenario: Retention is full
 
 - **WHEN** an append would exceed the retained bytes the provider allows
-- **THEN** the append fails with the typed overload response and the retained events of other partitions are unchanged
+- **THEN** the append rejects with the code `REALTIME_PROVIDER_OVERLOADED` and the retained events of other partitions are unchanged
+
+### Requirement: The realtime endpoints answer a limit with 429 or 503
+
+On the subscribe and presence endpoints, a limit a provider reports for one principal (`REALTIME_PRINCIPAL_OVERLOADED`) SHALL be answered with 429, and the capacity of the application or the provider (`REALTIME_PROVIDER_OVERLOADED`) with 503, each as a typed error that carries its code. Any other provider failure SHALL stay an internal error.
+
+#### Scenario: Capacity is full when a client subscribes
+
+- **WHEN** the provider refuses a subscription's presence lease because its capacity is full
+- **THEN** the subscribe call fails with 503 and the code `REALTIME_PROVIDER_OVERLOADED`
+
+#### Scenario: A principal's limit
+
+- **WHEN** the provider reports `REALTIME_PRINCIPAL_OVERLOADED` for a subscribe or a presence read
+- **THEN** the call fails with 429 and that code
 
 ### Requirement: Providers pass one conformance suite
 

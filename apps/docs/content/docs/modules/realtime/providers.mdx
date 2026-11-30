@@ -67,7 +67,9 @@ Each provider exposes an epoch. If retained state is lost or replaced, the epoch
 
 ## Capacity and overload
 
-RelKit enforces per-record and aggregate limits for encoded event size, retained bytes, active partitions, live connections, subscriptions, presence members, and idempotency record retention. Per-principal limits return a typed 429 response; application or provider capacity returns a typed 503 response.
+RelKit enforces per-record and aggregate limits for encoded event size, retained bytes, active partitions, live connections, presence members, and the idempotency window.
+
+The realtime endpoints answer a limit with a typed error: `REALTIME_PROVIDER_OVERLOADED` with status 503 when the application or provider capacity is full, and `REALTIME_PRINCIPAL_OVERLOADED` with status 429 when a provider reports a limit for one principal. RelKit's own providers enforce no per-principal limit. A publication that exceeds a limit rejects `trigger()` with an error whose `code` names it, such as `REALTIME_PROVIDER_OVERLOADED` or `REALTIME_EVENT_TOO_LARGE`; the route that published decides its response.
 
 Existing unrelated work is not evicted to admit a new partition or event. Tune provider capacity and retention together: longer replay windows consume more storage, while authoritative route recovery makes short windows safe.
 

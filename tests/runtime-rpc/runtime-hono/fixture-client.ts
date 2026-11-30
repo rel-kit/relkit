@@ -53,6 +53,7 @@ const contract = {
   "relkit.agent.receipt": procedure<Awaited<ReturnType<typeof lookupAgentReceipt>>>(),
   "relkit.agent.observe": procedure<ReturnType<typeof observeAgent>>(),
   "relkit.realtime.subscribe": procedure<AsyncIterable<{ readonly kind: string }>>(),
+  "relkit.realtime.presence": procedure<unknown>(),
   "mutate.route": procedure<unknown>(),
   "POST /mutate": procedure<unknown>(),
   "private.route": procedure<unknown>(),

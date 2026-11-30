@@ -7,6 +7,7 @@ import { jobsErrorStatuses, jobsProcedures } from "./jobs/rpc.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import { realtimeProcedures } from "./realtime-rpc.js";
 import { errorStatusInterceptor } from "./rpc-handler-options.js";
+import { realtimeErrorStatuses } from "./realtime-rpc-errors.js";
 import { rpcNotFound } from "./rpc-response.js";
 import type { RpcContext } from "./rpc.types.js";
 export type { RpcContext } from "./rpc.types.js";
@@ -49,6 +50,7 @@ export function createRpcRouter(options: RouteMaterializationOptions): {
   const errorStatusMap = {
     ...agentErrorStatuses,
     ...jobsErrorStatuses,
+    ...realtimeErrorStatuses,
     PROVIDER_STATE_LOST: 503,
     IDENTITY_PRECONDITION_FAILED: 409,
     IDEMPOTENCY_CONFLICT: 409,

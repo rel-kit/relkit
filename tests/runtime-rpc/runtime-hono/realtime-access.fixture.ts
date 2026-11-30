@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { createProviderRealtimeDispatcher } from "relkit/host";
 import { createLocalRealtimeProvider } from "relkit/providers-local";
 import { defineChannel } from "relkit/realtime";
+import type { RealtimeProvider } from "relkit/realtime/provider";
 import { createApp } from "relkit/runtime-hono";
 import { z } from "relkit/schema";
 import {
@@ -30,6 +31,8 @@ export interface AccessOptions {
   readonly trusted?: () => unknown;
   /** Member presence derived from the trusted context instead of a connection count. */
   readonly members?: boolean;
+  /** Replaces provider operations, for example to answer with a limit. */
+  readonly wrap?: (provider: RealtimeProvider) => RealtimeProvider;
 }
 
 /**
@@ -39,7 +42,8 @@ export interface AccessOptions {
  */
 export async function accessApplication(options: AccessOptions = {}) {
   const root = await mkdtemp(join(tmpdir(), "relkit-realtime-access-"));
-  const provider = createLocalRealtimeProvider(root, { pollingMs: 50 });
+  const local = createLocalRealtimeProvider(root, { pollingMs: 50 });
+  const provider = options.wrap?.(local) ?? local;
   const guard: AccessGuard = { answer: () => true, calls: 0 };
   const channel = defineChannel({
     id: "orders.updates",

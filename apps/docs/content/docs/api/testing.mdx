@@ -6615,6 +6615,159 @@ type TestProviderReplacements = Readonly<
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.types.ts#L4)
 
+## `realtime-conformance-presence.ts`
+
+Realtime conformance cases for presence leases: a lease that is not renewed leaves the count
+when it expires, two connections of one member count once as a member, and a read changes
+nothing.
+
+### presenceCases
+
+Builds the presence case bodies.
+
+**Signature**
+
+```ts
+declare const presenceCases: (pair: Pair) => {
+  "presence-expiry": () => Promise<void>;
+  "presence-one-member": () => Promise<void>;
+  "presence-read-only": () => Promise<void>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-presence.ts#L34)
+
+## `realtime-conformance-recovery.ts`
+
+Realtime conformance cases where the provider decides whether replay continues: a checkpoint of
+another session, of an earlier epoch or past its retention is a gap, and an event appended while
+a subscriber moves from replay to the live tail is read exactly once.
+
+### recoveryCases
+
+Builds the recovery case bodies.
+
+**Signature**
+
+```ts
+declare const recoveryCases: (pair: Pair) => {
+  "foreign-session-checkpoint": () => Promise<void>;
+  "provider-reset-checkpoint": () => Promise<void>;
+  "expired-retention": () => Promise<void>;
+  "replay-handoff": () => Promise<void>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-recovery.ts#L29)
+
+## `realtime-conformance-support.ts`
+
+Instances, scopes and appends shared by the realtime conformance cases.
+
+### Instance (interface)
+
+One provider instance of a case with the scope both instances share.
+
+**Signature**
+
+```ts
+export interface Instance {
+  readonly provider: RealtimeConformanceProvider;
+  readonly scope: RealtimeScope;
+  readonly append: (
+    payload: unknown,
+    receipt?: Pick<AppendChannelEvent, "operationId" | "semanticDigest">,
+    overrides?: Partial<Pick<AppendChannelEvent, "retentionMs" | "maxEvents">>,
+  ) => ReturnType<RealtimeConformanceProvider["append"]>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-support.ts#L18)
+
+### LIMITS
+
+The limits every case appends with.
+
+**Signature**
+
+```ts
+declare const LIMITS: {
+  maxEventBytes: number;
+  maxRetainedBytes: number;
+  maxPartitions: number;
+  maxConnections: number;
+  maxPresenceMembers: number;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-support.ts#L6)
+
+### Pair (type alias)
+
+Runs one case body against two instances of a provider on one backend.
+
+**Signature**
+
+```ts
+type Pair = (
+  caseId: string,
+  body: (reader: Instance, writer: Instance) => Promise<void>,
+) => () => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-support.ts#L29)
+
+### READ
+
+The page bounds every case reads with.
+
+**Signature**
+
+```ts
+declare const READ: { limit: number; maxEncodedBytes: number };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-support.ts#L15)
+
+### instance
+
+Binds a provider to a scope.
+
+**Signature**
+
+```ts
+declare const instance: (provider: RealtimeConformanceProvider, scope: RealtimeScope) => Instance;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-support.ts#L63)
+
+### pause
+
+Waits for a time; cases that test expiry use it.
+
+**Signature**
+
+```ts
+declare const pause: (ms: number) => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-support.ts#L90)
+
+### scopeFor
+
+Builds the scope of one case.
+
+**Signature**
+
+```ts
+declare const scopeFor: (
+  provider: RealtimeConformanceProvider,
+  profile: string,
+) => Promise<RealtimeScope>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance-support.ts#L40)
+
 ## `realtime-conformance.ts`
 
 Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis,
@@ -6631,7 +6784,7 @@ Re-exports all named exports from the "./realtime-conformance.types.js" module.
 export * from "./realtime-conformance.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L19)
 
 ### REALTIME_CONFORMANCE_CASES
 
@@ -6643,7 +6796,7 @@ The cases every realtime provider passes.
 declare const REALTIME_CONFORMANCE_CASES: ReadonlyArray<RealtimeConformanceCase>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L22)
 
 ### createRealtimeConformanceHarness
 
@@ -6670,7 +6823,7 @@ declare const createRealtimeConformanceHarness: (
 ) => ConformanceHarness<RealtimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L56)
 
 ## `realtime-conformance.types.ts`
 
@@ -6686,7 +6839,7 @@ One realtime conformance case.
 type RealtimeConformanceCase = ConformanceCase<RealtimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.types.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.types.ts#L45)
 
 ### RealtimeConformanceCaseId (type alias)
 
@@ -6702,7 +6855,15 @@ type RealtimeConformanceCaseId =
   | "idempotent-append"
   | "wait-deadline"
   | "presence"
-  | "backend-failure";
+  | "backend-failure"
+  | "idempotency-conflict"
+  | "foreign-session-checkpoint"
+  | "provider-reset-checkpoint"
+  | "expired-retention"
+  | "replay-handoff"
+  | "presence-expiry"
+  | "presence-one-member"
+  | "presence-read-only";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.types.ts#L27)
