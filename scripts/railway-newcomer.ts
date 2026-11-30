@@ -9,13 +9,16 @@
  *   RELKIT_TEST_RAILWAY=1 bun scripts/railway-newcomer.ts [--runtime bun|node]
  *     [--artifacts <packed release directory>] [--workspace <Railway workspace>]
  *     [--project <project prepared by an earlier run>]
+ *
+ * `RELKIT_TEST_RAILWAY_BREAK=local-durable-state` deploys a deliberately broken candidate (see
+ * `NewcomerBreak`); the run must fail, name the first `RELKIT_*` line and still delete the project.
  */
 import { rm } from "node:fs/promises";
 import { resolve } from "node:path";
 import { SQL } from "bun";
 import type { BackendReader } from "./railway-newcomer/flow.js";
 import { runNewcomerDeploy } from "./railway-newcomer/flow.js";
-import { prepareNewcomerProject } from "./railway-newcomer/project.js";
+import { newcomerBreak, prepareNewcomerProject } from "./railway-newcomer/project.js";
 import { railwayCli } from "./railway-newcomer/railway.js";
 
 const root = resolve(import.meta.dir, "..");
@@ -67,12 +70,14 @@ async function main(): Promise<void> {
     return;
   }
   const runtime = option("runtime") === "node" ? "node" : "bun";
+  const fault = newcomerBreak();
+  if (fault !== "none") console.log(`Deliberately broken candidate: ${fault}`);
   const runId = process.env.GITHUB_RUN_ID ?? `${Date.now().toString(36)}`;
   const started = Date.now();
   const reused = option("project");
   const project =
     reused === undefined
-      ? await prepareNewcomerProject(root, runtime, option("artifacts"))
+      ? await prepareNewcomerProject(root, runtime, option("artifacts"), fault)
       : { projectRoot: resolve(reused), temporary: undefined, runtime };
   const prepared = Math.round((Date.now() - started) / 1000);
   console.log(`Prepared ${project.projectRoot} in ${prepared} s`);

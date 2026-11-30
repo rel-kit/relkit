@@ -60,7 +60,27 @@ Plan:
 3. In `flow.ts`, when the flow fails after `createProject`, read `railway logs --service web --lines 200` (non-streaming) through a new driver method and print it before `deleteProject`, so the first `RELKIT_*` line reaches the test's output. Add a stub test that a timed-out wait prints the logs and still deletes the project, seen to fail first. Check the server's startup record against `failureReason()`'s pattern `error RELKIT_[A-Z_]+` and widen the pattern if the record is JSON.
 4. Push to a branch other than this pull request's, run `gh workflow run railway-newcomer.yml --ref <branch> -f break=local-durable-state`, and verify: each leg fails, its walkthrough note names `RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`, its log shows `deleted after … s`, and the next run's sweep finds no project older than a day. A dispatched run opens no issue, by design. Record the run ID, then delete the branch.
 
-Steps 1 to 3 change code and are not done in this phase's first session; they need the lead's go-ahead.
+The lead approved steps 1 to 3 on 2026-11-30; they are done (next section). Step 4 waits for the credentials.
+
+### Steps 1 to 3, done
+
+What was built differs from the plan in two places, both found by running the preparation locally:
+
+- **The break is on events, not jobs.** Leaving jobs out fails `relkit check` (`RELKIT_PROVIDER_PROFILE_UNKNOWN` on the probe's job), and `relkit add jobs --provider local` is refused because the local jobs provider has no schedules (`RELKIT_JOB_CAPABILITY_UNSUPPORTED`). With the break, `project.ts` runs `relkit add jobs --provider postgres` and `relkit add events --provider local --profile postgres`. The profile keeps the name `postgres` because the probe's consumer names it.
+- **The logs are read as JSON.** The built server writes the refusal as one JSON record: `"level":"error"`, `"message":"Provider startup failed"`, and the code under `fields.code`. `railway logs --json` keeps those attributes. `flow.ts` picks the first log line with a `RELKIT_*` code, preferring one that says `error`, and prints `Railway deploy logs: error <code>: <line>`, which `failureReason()` matches without a wider pattern. After that it prints the last 50 lines.
+
+What changed:
+
+- `railway-newcomer.yml`: `workflow_dispatch.inputs.break` (choice `none` or `local-durable-state`), passed to both legs as `RELKIT_TEST_RAILWAY_BREAK`. `actionlint` reports nothing.
+- `project.ts`: `newcomerBreak()` (an unknown value stops the run), `backendCommands()` and `backendSelectionProblem()`. `scripts/railway-newcomer.ts` reads the break and prints it.
+- `railway.ts`: the driver's `logs(service)`, through `railway logs --service <service> --lines 200 --json`.
+- `flow.ts`: a failure after `createProject` prints the deploy logs, then the `finally` deletes the project. A failure to read the logs is printed and never replaces the original error.
+
+Verification:
+
+- `tests/deployment/railway-newcomer.test.ts`: two new stub tests. (1) A failed deploy reads the logs, then deletes the project, and `failureReason()` on the test's output returns the `RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER` line even though a warn line with another code comes first. (2) An unreadable log keeps the original error and still deletes the project. `tests/deployment/railway-newcomer-break.test.ts`: three tests for the break. All 14 tests of the three Railway files pass.
+- Each new test failed with its behaviour broken, one break at a time, restored from a copy and compared with `cmp`: no log read on failure (both log tests fail); the printed line without the `error` prefix, and the first coded line taken instead of the error one (the first log test fails); the break keeping events on Postgres, the selection check accepting Postgres events under the break, and an unknown break ignored (each fails its break test).
+- I ran `prepareNewcomerProject(…, "bun", undefined, "local-durable-state")` locally on the packed candidate, with no Railway calls. It passes `relkit check` and `relkit deploy init railway`. The configuration has `postgresJob` and `event: { "postgres": localEvent() }`, the Dockerfile sets `RELKIT_DURABLE_STATE=external`, and the build's guard is `localDurableProfiles = ["event:postgres"]`. Running that build with `RELKIT_DURABLE_STATE=external` answered `/healthz` with 503 and logged the error record described above.
 
 ## CI on the 3.1 commit: an intermittent canary failure, not this branch
 

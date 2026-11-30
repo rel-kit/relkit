@@ -23,6 +23,12 @@ on:
       - integrations/packages/postgres/**
       - templates/default/v1/api/**
   workflow_dispatch:
+    inputs:
+      break:
+        description: "Deploy a deliberately broken candidate, to prove a failing run reports why and deletes its project"
+        type: choice
+        options: [none, local-durable-state]
+        default: none
 
 permissions:
   contents: read
@@ -93,6 +99,7 @@ jobs:
       RAILWAY_API_TOKEN: ${{ secrets.RAILWAY_API_TOKEN }}
       RAILWAY_WORKSPACE: ${{ vars.RAILWAY_WORKSPACE }}
       RUNTIME: ${{ matrix.runtime }}
+      RELKIT_TEST_RAILWAY_BREAK: ${{ inputs.break || 'none' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

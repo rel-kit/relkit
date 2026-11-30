@@ -92,11 +92,34 @@ export async function runNewcomerDeploy(ports: NewcomerPorts, runId: string) {
     await exercise(ports, backend, probe, "two-instances", 5);
     mark("two-instances");
     return timings;
+  } catch (error) {
+    await printDeployLogs(ports);
+    throw error;
   } finally {
     await backend?.close().catch(() => undefined);
     await ports.railway.deleteProject(projectId);
     mark("deleted");
   }
+}
+
+/**
+ * Prints the service's recent deploy logs after a failure, led by its first `RELKIT_*` line, so the
+ * test's output names why the app did not start: a startup failure is logged only on Railway.
+ * @param ports - External effects.
+ * @returns Completion; a failure to read the logs is reported and never hides the original error.
+ */
+async function printDeployLogs(ports: NewcomerPorts): Promise<void> {
+  const logs = await ports.railway.logs(SERVICE).catch((error: unknown) => {
+    ports.log(`Could not read the Railway deploy logs: ${String(error)}`);
+    return "";
+  });
+  const lines = logs.split("\n").filter((line) => line.trim() !== "");
+  const coded = lines.filter((line) => /RELKIT_[A-Z0-9_]+/u.test(line));
+  const first = coded.find((line) => /error/iu.test(line)) ?? coded[0];
+  const code = first === undefined ? undefined : /RELKIT_[A-Z0-9_]+/u.exec(first)?.[0];
+  if (first !== undefined && code !== undefined)
+    ports.log(`Railway deploy logs: error ${code}: ${first.trim().slice(0, 300)}`);
+  if (lines.length > 0) ports.log(`Last Railway deploy log lines:\n${lines.slice(-50).join("\n")}`);
 }
 
 /** Sends probe requests to the deployed app. */

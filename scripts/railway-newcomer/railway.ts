@@ -29,6 +29,8 @@ export interface RailwayDriver {
   scale(service: string, replicas: number): Promise<void>;
   /** Counts the running instances of the service's latest deployment. @param service - Name. */
   runningInstances(service: string): Promise<number>;
+  /** Reads the latest deployment's recent log lines. @param service - Service name. */
+  logs(service: string): Promise<string>;
   /** Deletes the project and everything in it. @param projectId - Project ID. */
   deleteProject(projectId: string): Promise<void>;
 }
@@ -144,6 +146,8 @@ export function railwayCli(cwd: string, workspace?: string): RailwayDriver {
       const instance = await serviceInstance(cwd, required(project), service);
       return instance.instances.filter((status) => status === "RUNNING").length;
     },
+    // JSON keeps a structured record's attributes, where the server puts its `RELKIT_*` code.
+    logs: (service) => railway(cwd, ["logs", "--service", service, "--lines", "200", "--json"]),
     deleteProject: async (projectId) => {
       await railway(cwd, ["delete", "--project", projectId, "--yes"]);
     },
