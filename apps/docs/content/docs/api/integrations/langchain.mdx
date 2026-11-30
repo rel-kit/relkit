@@ -701,6 +701,60 @@ declare const validateNativeAgentResumeInput: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/continuation-validation.ts#L8)
 
+## `deep-agent-params.ts`
+
+Converts the three options DeepAgents types more narrowly than LangChain's `createAgent`, so the
+rest of every `createDeepAgent` call is checked against upstream's own `CreateDeepAgentParams`.
+
+### DeepAgentModelAndTools (interface)
+
+Model and tools as DeepAgents declares them.
+
+**Signature**
+
+```ts
+export interface DeepAgentModelAndTools {
+  readonly model: NonNullable<CreateDeepAgentParams["model"]>;
+  readonly tools: NonNullable<SubAgent["tools"]>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/deep-agent-params.ts#L8)
+
+### deepAgentBackend
+
+Passes the agent's filesystem backend to DeepAgents. `AgentFilesystemBackend` is declared as an
+object or a factory so that declaring an agent does not need DeepAgents' types installed.
+
+**Signature**
+
+```ts
+declare const deepAgentBackend: (backend: unknown) => {
+  readonly backend?: NonNullable<CreateDeepAgentParams["backend"]>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/deep-agent-params.ts#L33)
+
+### deepAgentOptions
+
+Passes RelKit's model and tools to DeepAgents. `createAgent` accepts any `LanguageModelLike` and
+every LangChain tool, and DeepAgents hands both to it unchanged; its declarations name only
+`BaseLanguageModel` and structured tools, which `exactOptionalPropertyTypes` makes stricter
+still. The suites at the lower bound and at the newest version in the range run these calls.
+
+**Signature**
+
+```ts
+declare const deepAgentOptions: <
+  Options extends { readonly model: unknown; readonly tools: unknown },
+>(
+  common: Options,
+) => Omit<Options, "model" | "tools"> & DeepAgentModelAndTools;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/deep-agent-params.ts#L21)
+
 ## `deepagent-bucket-backend.ts`
 
 Adapts a configured RelKit bucket to the DeepAgents file backend, sharing the invocation scope and preserving bucket failures at the native adapter.
@@ -9254,7 +9308,7 @@ declare const childModelEffect: (
 ) => Effect.Effect<string | LanguageModelLike, AgentInvocationFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L52)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L54)
 
 ### createSubagentsEffect
 
@@ -9290,10 +9344,10 @@ declare const createSubagentsEffect: (
   groups: Array<NativeTools>,
   deepagents: typeof import("deepagents"),
   limitMiddleware: AnyAgentMiddleware,
-) => Effect.Effect<Array<unknown>, AgentInvocationFailure, NativeToolIdentity>;
+) => Effect.Effect<Array<AnySubAgent>, AgentInvocationFailure, NativeToolIdentity>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L81)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L83)
 
 ### createToolsForAgentEffect
 
@@ -9323,7 +9377,7 @@ declare const createToolsForAgentEffect: (
 ) => Effect.Effect<NativeTools, AgentInvocationFailure, NativeToolIdentity>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L31)
 
 ### responseFormatEffect
 
@@ -9340,7 +9394,7 @@ declare const responseFormatEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L161)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent-build.ts#L163)
 
 ## `runtime-native-agent.ts`
 
@@ -9382,7 +9436,7 @@ declare const NativeAgent: ReactAgent<
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L28)
 
 ### StructuredOutputParsingError
 
@@ -9392,7 +9446,7 @@ declare const NativeAgent: ReactAgent<
 declare const StructuredOutputParsingError: typeof StructuredOutputParsingError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L27)
 
 ### createNativeAgent
 
@@ -9416,7 +9470,7 @@ declare const createNativeAgent: (
 ) => Promise<{ readonly agent: NativeAgent; readonly tools: NativeTools }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L90)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L91)
 
 ### createNativeAgentEffect
 
@@ -9480,7 +9534,7 @@ declare const createNativeAgentEffect: (options: CreateNativeAgentOptions) => Ef
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-agent.ts#L35)
 
 ## `runtime-native-agent.types.ts`
 
@@ -9964,7 +10018,7 @@ publicToolValue(result);
 declare const publicToolValue: (value: unknown) => unknown;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-public-tools.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-public-tools.ts#L22)
 
 ### publicToolValueEffect
 
@@ -9982,7 +10036,7 @@ Effect.runSync(publicToolValueEffect(result));
 declare const publicToolValueEffect: (value: unknown) => Effect.Effect<unknown, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-public-tools.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-public-tools.ts#L12)
 
 ## `runtime-native-public.ts`
 
@@ -10158,7 +10212,7 @@ declare const childAgentCommon: (
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-subagents.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-subagents.ts#L26)
 
 ### nestedChildAgentEffect
 
@@ -10199,30 +10253,30 @@ declare const nestedChildAgentEffect: (
       ProviderStrategy<Record<string, unknown>> | TypedToolStrategy<Record<string, unknown>>;
   },
   persistence: ResolvedGraphPersistence,
-  nested: Array<unknown>,
+  nested: Array<AnySubAgent>,
   backend: unknown,
   deepagents: typeof import("deepagents"),
-) => Effect.Effect<NativeNestedSubagent, AgentInvocationFailure, never>;
+) => Effect.Effect<
+  CompiledSubAgent<Runnable<any, any, RunnableConfig<Record<string, any>>> | ReactAgent<any>>,
+  AgentInvocationFailure,
+  never
+>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-subagents.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-subagents.ts#L56)
 
 ## `runtime-native-subagents.types.ts`
 
 Native nested subagent declaration consumed by DeepAgents construction.
 
-### NativeNestedSubagent (interface)
+### NativeNestedSubagent (type alias)
 
 Native nested subagent declaration consumed by DeepAgents construction.
 
 **Signature**
 
 ```ts
-export interface NativeNestedSubagent {
-  readonly name: string;
-  readonly description: string;
-  readonly runnable: ReturnType<typeof import("deepagents").createDeepAgent>;
-}
+type NativeNestedSubagent = import("deepagents").CompiledSubAgent;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/runtime-native-subagents.types.ts#L2)
