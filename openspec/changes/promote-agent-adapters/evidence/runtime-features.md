@@ -65,3 +65,5 @@ CI, run 46530708431, from the job's start to its end, with the suites of both ch
 | Node 24    | 48 s                   | 44 s                        | 118 s       | 3 min 31 s |
 
 The agent steps are 35 s, 45 s and 73 s of the adapter packages' suites (the largest step on every leg), 12 to 19 s of `relkit-agents`, 17 to 25 s of `runtime-rpc-agents`, 11 s of the restart test on Bun and under 1 s of conformance. Every leg stays under eight minutes, with at least 4.5 minutes left; the job is not split. The deliberate step took under 1 s, so the figures are those of the job without it.
+
+**Confirmation without the deliberate step.** Dispatched run [46533827878](https://github.com/rel-kit/relkit/actions/runs/46533827878) on `2daa78358`: all three `runtime-features` legs and all three `runtime-http` legs succeeded. Leg times: Bun 1.3.10 2 min 53 s, Node 22 3 min 34 s, Node 24 2 min 46 s, all under eight minutes. The times move by about 45 s from run to run on the same commands.
