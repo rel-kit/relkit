@@ -83,3 +83,48 @@ Verification: `publication.test.ts` 4 pass; the `relkit` tests typecheck passes;
 passes every realtime conformance case except `backend-failure`, which it skips
 (`packages/testing/tests/conformance/local-storage.test.ts`); `@relkit/testing` builds and
 type-checks.
+
+## 5.6 Replay and gaps
+
+Behaviour a provider decides is a case of `@relkit/testing`'s realtime conformance suite
+(`packages/testing/src/realtime-conformance-recovery.ts`); behaviour the gateway decides is a
+runtime-RPC test (`tests/runtime-rpc/runtime-hono/realtime-replay.test.ts`).
+
+| Requirement or scenario                                                                       | Test                                                                                                                                                  | Status           |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| A fresh subscription starts at the live tail and reports `caughtUp` without replaying history | `realtime-replay.test.ts` "a fresh subscription starts at the live tail without replaying history"                                                    | new              |
+| A brief disconnect with replay: every event since the checkpoint, in order, then `caughtUp`   | `realtime-replay.test.ts` "a subscriber that disconnects after an append receives it on reconnect"; conformance `read-after-checkpoint`               | new and existing |
+| An event appended during the handoff is received exactly once                                 | conformance `replay-handoff`                                                                                                                          | new              |
+| The channel declares no replay: a gap, then `caughtUp` on a new live tail                     | `realtime-replay.test.ts` "a reconnect to a channel without replay is a gap, then a new live tail" (`replay-disabled`)                                | new              |
+| A checkpoint of an earlier provider epoch is a typed gap                                      | conformance `provider-reset-checkpoint`                                                                                                               | new              |
+| A checkpoint older than the retention is a typed gap, not an empty replay                     | conformance `expired-retention`; `packages/relkit/tests/providers-local/realtime.test.ts` "expired events are omitted and reject expired checkpoints" | new and existing |
+| A checkpoint of another session is a gap (5.4)                                                | conformance `foreign-session-checkpoint`                                                                                                              | new              |
+| Two instances: an append through one reaches the other                                        | conformance `wake-on-append`, `concurrent-appends` (each case runs two instances on one backend)                                                      | existing         |
+
+Seen to fail with the behaviour broken (each break reverted and the package rebuilt):
+
+| Break                                                                      | What failed                                                              |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The local provider returns retained events for a read without a checkpoint | "a fresh subscription starts at the live tail"                           |
+| The gateway ignores the client's checkpoint on a channel with replay       | "a subscriber that disconnects after an append receives it on reconnect" |
+| The gateway sends no `replay-disabled` gap                                 | "a reconnect to a channel without replay is a gap"                       |
+| `scopeGap` ignores the session epoch                                       | conformance `foreign-session-checkpoint` on the local provider           |
+| `scopeGap` ignores the provider epoch                                      | `provider-reset-checkpoint`                                              |
+| The local provider no longer reports an expired range                      | `expired-retention`                                                      |
+| The local provider's wait ignores an event already after the checkpoint    | `replay-handoff` and `wake-on-append`                                    |
+| The local read includes the checkpoint's own event                         | `replay-handoff` and `read-after-checkpoint`                             |
+| The Redis provider's wait never sees a change                              | `replay-handoff` and `wake-on-append` on Redis                           |
+
+A first attempt at the first break did not fail: the replacement did not type-check, so `tsc` emitted
+nothing and the old build ran. The break was repeated with a cast and failed as recorded.
+
+Verification on 2026-11-30:
+
+- Local provider: `packages/testing/tests/conformance/local-storage.test.ts` passes every realtime
+  case but `backend-failure`, which it skips without a failing backend.
+- Redis provider, against a local Docker `redis:7-alpine` (image digest
+  `sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe`), with
+  `REDIS_URL=redis://127.0.0.1:<port>`: `bun test integrations/packages/redis/tests/runtime-conformance.test.ts`
+  passes (2 tests, Bun and Node), and the module prints all 15 realtime cases `pass` on Bun 1.3.10
+  and on Node 24.22.2, `backend-failure` included.
+- `realtime-replay.test.ts`: 3 pass.
