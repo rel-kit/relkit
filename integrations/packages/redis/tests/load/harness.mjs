@@ -104,7 +104,12 @@ function worker(executable, task) {
     child.on("error", reject);
     child.on("close", (code) => {
       if (code !== 0) return reject(new Error(`${task.mode} worker exited with ${code}`));
-      resolve(JSON.parse(output.trim().split("\n").at(-1)));
+      // A parse error must reject, not throw here: a throw would skip stopping the container.
+      try {
+        resolve(JSON.parse(output.trim().split("\n").at(-1)));
+      } catch (error) {
+        reject(error);
+      }
     });
     child.stdin.end(JSON.stringify(task));
   });
