@@ -130,3 +130,9 @@ db98221 base
 `actionlint .github/workflows/metrics.yml` exits 0. A strict `tsc` of the script and the test found that the non-dry run did not pass `--remote`; fixed before the local-remote run.
 
 Deferred (owner, 2026-11-30): the manual run of `metrics.yml` on GitHub, which needs the workflow on `main` and the release app's secrets.
+
+## 8.2 The release checklist merges the metrics pull request
+
+`RELEASE_CHECKLIST.md` has a section "Before versioning a release" whose step is "Merge the open metrics pull request", naming the `metrics/refresh` branch and the rule that opens it.
+
+Before this task, `bun x prettier --check RELEASE_CHECKLIST.md` exited 1 (`[warn] RELEASE_CHECKLIST.md`): the rename from ZSys to RelKit (`f64b4ef2b`) left nine table rows misaligned. `prettier --write` realigned them (whitespace only, 38 lines) and the check now exits 0 (`All matched files use Prettier code style!`).
