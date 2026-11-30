@@ -1,6 +1,6 @@
 {
   "name": "@relkit/inngest",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "description": "Inngest durable-jobs integration for RelKit.",
   "license": "MIT",
   "repository": {
