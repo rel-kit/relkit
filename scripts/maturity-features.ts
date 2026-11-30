@@ -94,15 +94,9 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "@relkit/cli",
     ],
     ["/docs/modules/integrations/provider-kit", "/docs/modules/integrations/provider-authoring"],
-    "Realtime and agent adapter contracts follow their Labs features",
+    "The realtime provider contract is Core with Realtime; the agent adapter contract follows its Labs feature",
   ),
   core(
-    "Docker deploy",
-    ["@relkit/docker", "relkit/deploy"],
-    ["/docs/modules/deployment/local-docker"],
-  ),
-
-  labs(
     "Realtime",
     ["relkit/realtime"],
     [
@@ -114,7 +108,14 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/modules/realtime/providers",
       "/docs/api/realtime",
     ],
+    "The local and Redis providers, on Bun and Node; the Durable Object provider follows the Cloudflare Workers runtime",
   ),
+  core(
+    "Docker deploy",
+    ["@relkit/docker", "relkit/deploy"],
+    ["/docs/modules/deployment/local-docker"],
+  ),
+
   labs("Railway deploy", [], ["/docs/modules/deployment/railway"]),
   labs("Vercel deploy", [], ["/docs/modules/deployment/vercel"]),
   labs("Cloudflare deploy", [], ["/docs/modules/deployment/cloudflare"]),

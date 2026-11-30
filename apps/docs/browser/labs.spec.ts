@@ -1,16 +1,15 @@
-/** Checks the Labs badge on Labs pages and in the sidebar, and the published maturity table. */
+/** Checks the Labs badge on Labs pages and in the sidebar, its absence on Core pages (Realtime among them), and the published maturity table. */
 import { expect, test } from "@playwright/test";
 
-test("the realtime guide shows the Labs badge on the page and in the sidebar", async ({ page }) => {
-  await page.goto("/docs/modules/realtime");
+test("a Labs guide shows the Labs badge on the page and in the sidebar", async ({ page }) => {
+  await page.goto("/docs/modules/deployment/aws");
   const notice = page.locator("[data-labs-badge]");
   await expect(notice).toBeVisible();
   await expect(notice).toContainText("Labs");
   await expect(notice).toContainText("can change in any release");
   await expect(notice.getByRole("link")).toHaveAttribute("href", "/docs/maturity");
   const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
-  const row = sidebar.locator('a[href="/docs/modules/realtime"]').first();
-  await expect(row).toContainText("Realtime");
+  const row = sidebar.locator('a[href="/docs/modules/deployment/aws"]').first();
   await expect(row).toContainText("Labs");
 });
 
@@ -19,14 +18,32 @@ test("a Core guide shows no Labs badge", async ({ page }) => {
   await expect(page.locator("[data-labs-badge]")).toHaveCount(0);
 });
 
+test("the realtime guides show no Labs badge on the page or in the sidebar", async ({ page }) => {
+  for (const route of [
+    "/docs/modules/realtime",
+    "/docs/modules/realtime/access",
+    "/docs/modules/realtime/react",
+    "/docs/modules/realtime/presence",
+    "/docs/modules/realtime/recovery",
+    "/docs/modules/realtime/providers",
+  ]) {
+    await page.goto(route);
+    await expect(page.locator("[data-labs-badge]")).toHaveCount(0);
+  }
+  const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
+  const row = sidebar.locator('a[href="/docs/modules/realtime"]').first();
+  await expect(row).toContainText("Realtime");
+  await expect(row).not.toContainText("Labs");
+});
+
 test("the maturity page lists Core and Labs features", async ({ page }) => {
   await page.goto("/docs/maturity");
   await expect(page.getByRole("heading", { level: 1, name: "Core and Labs" })).toBeVisible();
   const core = page.locator("table").first();
   const labs = page.locator("table").nth(1);
   await expect(core).toContainText("Built-in telemetry");
+  await expect(core).toContainText("Realtime");
   for (const feature of [
-    "Realtime",
     "AWS hosting",
     "Inngest job adapter",
     "Trigger.dev job adapter",

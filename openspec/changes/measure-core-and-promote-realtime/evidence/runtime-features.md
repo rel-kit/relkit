@@ -94,3 +94,15 @@ Each fixture is `tests/compiler/fixtures/valid-minimal` with the workspace packa
 | `container-local`        | none             | `localRealtime()`                   | 0    | nothing                                                                              |
 
 Each code is the one the guide names for its row, and no other code was reported. The fixtures were removed afterwards. `packages/cli/tests/check-vercel-realtime.test.ts` and `check-workers-providers.test.ts`, which run the same pipeline in process, pass (7 tests). `bun scripts/user-text.ts` passes on the guide.
+
+## 7.4 Realtime in Core
+
+- `scripts/maturity-features.ts`: the row "Realtime" is `core`, with the note "The local and Redis providers, on Bun and Node; the Durable Object provider follows the Cloudflare Workers runtime". The note on "Provider and adapter contract" now reads "The realtime provider contract is Core with Realtime; the agent adapter contract follows its Labs feature".
+- `packages/relkit/package.json`: `relkit.labs` lists only `agent-adapters`.
+- The `@experimental` tag is gone from the 15 files of `packages/relkit/src/realtime` that carried it (77 tags); `rg @experimental packages/relkit/src/realtime` finds nothing.
+- The six guides under `apps/docs/content/docs/modules/realtime` no longer set `labs: true`. `bun run generate` in `apps/docs` regenerated `api/realtime.mdx`, the maturity table, `labs-routes.json` and the roadmap status.
+- `tests/unit/maturity.test.ts`: Realtime leaves the list of Labs features, and a new test asserts the row and the `relkit/realtime` area are `core`. The file passes (8 tests); before the regeneration it failed with "/docs/api/realtime is flagged Labs but documents Core feature Realtime".
+- `apps/docs/browser/labs.spec.ts`: the badge test uses the AWS guide (Labs); a new test checks that none of the six realtime guides shows the badge and that the sidebar row has none; the maturity page test finds Realtime in the Core table. Run in 7.5.
+- `.changeset/realtime-core.md` (`relkit`, minor).
+
+`bun scripts/maturity.ts` passes (53 packages, 38 features).

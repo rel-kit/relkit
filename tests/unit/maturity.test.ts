@@ -50,7 +50,6 @@ test("every published package declares a tier", () => {
 test("the initial assignment puts the plan's Labs features in Labs", () => {
   const tierOf = new Map(MATURITY_FEATURES.map(({ name, tier }) => [name, tier]));
   for (const name of [
-    "Realtime",
     "AWS hosting",
     "Inngest job adapter",
     "Trigger.dev job adapter",
@@ -60,6 +59,14 @@ test("the initial assignment puts the plan's Labs features in Labs", () => {
   ])
     expect(tierOf.get(name)).toBe("labs");
   expect(tierOf.get("Built-in telemetry")).toBe("core");
+});
+
+test("Realtime is Core in the table and in the relkit manifest", () => {
+  const row = MATURITY_FEATURES.find(({ name }) => name === "Realtime");
+  expect(row?.tier).toBe("core");
+  expect(row?.packages).toEqual(["relkit/realtime"]);
+  const tier = readPackageTiers(root).find(({ name }) => name === "relkit/realtime")?.tier;
+  expect(tier).toBe("core");
 });
 
 test("the Postgres durable backend is Core in the table and in its manifest", () => {

@@ -22,7 +22,6 @@ type PresenceResult<Presence> = Presence extends "count"
 
 /** Typed client for a channel declared under `dependencies.channels`.
  * @example await context.channels.orderUpdates.trigger({ orderId }, "changed", { status });
- * @experimental
  */
 export type ChannelClientFor<T> = {
   /** Validates and publishes one event through the application's realtime provider.
@@ -54,7 +53,6 @@ export type ChannelClientFor<T> = {
 
 /** Named channel clients projected from dependencies.
  * @example const channels: ChannelClients<typeof dependencies.channels> = context.channels;
- * @experimental
  */
 export type ChannelClients<M> = {
   readonly [Name in keyof NonNullable<M> & string]: ChannelClientFor<NonNullable<M>[Name]>;

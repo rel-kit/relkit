@@ -391,8 +391,7 @@
   "relkit": {
     "maturity": "core",
     "labs": [
-      "agent-adapters",
-      "realtime"
+      "agent-adapters"
     ]
   },
   "peerDependencies": {

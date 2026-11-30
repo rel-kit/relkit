@@ -4,7 +4,6 @@ description: Select local filesystem or Redis storage for replay, fanout, and pr
 pagination: false
 sidebar:
   icon: plug
-labs: true
 ---
 
 Select a realtime provider to carry channel events between your backend and connected clients. Agent threads use the separate `agent-state` capability, and ordinary caching continues to use `cache`. Configure only the capabilities your application needs.
@@ -33,7 +32,7 @@ RelKit tests the local and Redis providers on Bun and on Node, in a server that 
 | [Vercel](/docs/modules/deployment/vercel#realtime-limits) | Functions keep nothing between invocations and accept no WebSocket connections. RelKit has not tested realtime subscriptions on Vercel. | [`RELKIT_VERCEL_REALTIME_PROVIDER_REQUIRED`](/docs/errors/relkit-vercel-realtime-provider-required) for a public or protected channel whose profile has no provider or the local one |
 | [Cloudflare Workers](/docs/modules/deployment/cloudflare) | No filesystem and no long-lived process, so only `durableObjectRealtime()` from `@relkit/cloudflare` runs there.                        | [`RELKIT_WORKERS_PROVIDER_UNSUPPORTED`](/docs/errors/relkit-workers-provider-unsupported) for a used realtime profile with any other provider, or none                               |
 
-The Durable Object provider is Labs, because `@relkit/cloudflare` and the Workers runtime are Labs: its API and behaviour can change in a minor release. See [Core and Labs](/docs/maturity).
+The Durable Object provider is Labs, because `@relkit/cloudflare` and the Workers runtime are Labs: its API and behaviour can change in any release. See [Core and Labs](/docs/maturity).
 
 ## How Redis stores a profile
 
