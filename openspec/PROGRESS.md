@@ -8,15 +8,13 @@
 
 | Change | Done | State | Current phase | Next task |
 | --- | --- | --- | --- | --- |
-| [measure-core-and-promote-realtime](#measure-core-and-promote-realtime) | 45 of 45 | done |  |  |
+| [measure-core-and-promote-realtime](#measure-core-and-promote-realtime) | 45 of 45 | archived 2026-11-30 |  |  |
 | [promote-agent-adapters](#promote-agent-adapters) | 1 of 39 | in progress | 1. Baseline and decisions | 1.1 Record in `evidence/report.md`, without machine paths: the runner of… |
 | [meet-1-0-criteria](#meet-1-0-criteria) | 0 of 36 | not started | 1. Baseline | 1.1 Record in `evidence/report.md`, without machine paths: the six budget… |
 | [separate-release-readiness-performance](#separate-release-readiness-performance) | 4 of 6 | in progress | 3. Integrated validation | 3.1 Run targeted checks, bounded prepush, and exact packed readiness acce… |
 
 ## Waiting on you
 
-- **measure-core-and-promote-realtime**, open question: The load Core promises for realtime on Redis, and finding F2
-- **measure-core-and-promote-realtime**, open question: Cloudflare
 - **promote-agent-adapters**, open question: The load Core promises for agent state on Redis
 - **promote-agent-adapters**, open question: The ranges themselves
 - **meet-1-0-criteria**, open question: The container's limits
@@ -36,7 +34,7 @@
 
 Measure Core for 1.0 and move the Postgres backend, Railway and Realtime to Core
 
-45 of 45 tasks done. Files: [proposal](changes/measure-core-and-promote-realtime/proposal.md), [design](changes/measure-core-and-promote-realtime/design.md), [tasks](changes/measure-core-and-promote-realtime/tasks.md).
+45 of 45 tasks done, archived 2026-11-30. Files: [proposal](changes/archive/2026-11-30-measure-core-and-promote-realtime/proposal.md), [design](changes/archive/2026-11-30-measure-core-and-promote-realtime/design.md), [tasks](changes/archive/2026-11-30-measure-core-and-promote-realtime/tasks.md).
 
 | Phase | Done | Status |
 | --- | --- | --- |
