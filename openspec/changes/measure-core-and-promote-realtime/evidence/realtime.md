@@ -132,3 +132,5 @@ Seen to fail with the behaviour broken, each break reverted afterwards:
 - With the session loop's abort check removed and `iterateNative` no longer racing a pending read against the abort, `identity.test.ts` fails: the listener receives the late frame. Removing only one of the two guards does not make it fail; each alone drops the frame.
 
 Verification: `bun run test:types` passes; `bun x vitest run packages/client/tests/realtime` passes (4 tests); the `@relkit/client` `typecheck` passes; the `relkit` realtime Vitest project passes (35 tests).
+
+The requirements of 5.4 to 5.7, tied to their tests, are in [`realtime-requirements.md`](realtime-requirements.md).
