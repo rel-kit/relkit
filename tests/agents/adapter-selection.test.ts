@@ -32,3 +32,28 @@ test("runtime requirements select the AI SDK integration only for its agents", a
     ["ai-sdk"],
   );
 });
+
+test("every member the generated server reads from an adapter's runtime entry exists", async () => {
+  const { serverAgentSource } =
+    await import("../../packages/cli/src/commands/build-server-agents.ts");
+  const source = serverAgentSource({
+    nodes: [{ kind: "agent", id: "a", runtime: { integrationId: "ai-sdk", adapterId: "ai-sdk" } }],
+  } as never);
+  const code = [source.imports, source.startup, source.registration, source.release].join("\n");
+  const members = new Set(
+    [...code.matchAll(/(?:\badapter|agentAdapters\[[^\]]+\])\.(\w+)/g)].map((match) => match[1]!),
+  );
+  expect([...members].sort()).toEqual([
+    "assertAgentRuntimeDependencies",
+    "invokeAgentFunction",
+    "releaseAgentPersistence",
+  ]);
+  expect(code).not.toMatch(/=\s*Object\.values\(agentAdapters\)/);
+  const runtimes = [
+    await import("../../integrations/packages/langchain/src/runtime.ts"),
+    await import("../../integrations/packages/ai-sdk/src/runtime/index.ts"),
+  ];
+  for (const runtime of runtimes)
+    for (const member of members)
+      expect(typeof (runtime as Record<string, unknown>)[member]).toBe("function");
+});

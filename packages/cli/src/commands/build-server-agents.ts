@@ -22,7 +22,7 @@ export function serverAgentSource(graph: ApplicationGraph): ServerAgentSource {
     .map((id) => `${JSON.stringify(id)}: await import(${JSON.stringify(`@relkit/${id}/runtime`)})`)
     .join(", ");
   return {
-    imports: `const agentAdapters = { ${entries} };\nconst { createGeneratedAgentFunction } = Object.values(agentAdapters)[0];`,
+    imports: `const agentAdapters = { ${entries} };\nconst { createGeneratedAgentFunction } = await import("relkit/agents");`,
     startup:
       "bindAgents();\nfor (const [id, adapter] of Object.entries(agentAdapters)) await adapter.assertAgentRuntimeDependencies(agentsOf(id));",
     registration: SERVER_AGENT_REGISTRATION_SOURCE,
