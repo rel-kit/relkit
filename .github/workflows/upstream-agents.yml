@@ -62,6 +62,8 @@ jobs:
         run: |
           bun scripts/upstream-agents.ts apply --set "$SET"
           bun install
+          # Copies the new pins into the packages' build catalogs, which their builds compare.
+          bun run release:sync
       - name: Build the adapter packages
         if: steps.select.outputs.none != 'true'
         run: >-

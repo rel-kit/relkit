@@ -115,7 +115,10 @@ export function applyUpstream<Root extends RootCatalogs>(root: Root, selection: 
  * @returns Issue title and Markdown body naming each package and version that was installed.
  */
 export function upstreamIssue(selection: UpstreamSelection, runUrl: string) {
-  const label = selection.set === "lower" ? "the lower bound" : "the newest versions in range";
+  const label =
+    selection.set === "lower"
+      ? "the lower bound of each upstream range"
+      : "the newest version in each upstream range";
   const rows = Object.entries(selection.versions).flatMap(([name, version]) =>
     version === null
       ? []
@@ -126,7 +129,7 @@ export function upstreamIssue(selection: UpstreamSelection, runUrl: string) {
   return {
     title: `Upstream agent suites fail with ${label}`,
     body: [
-      `The agent adapter suites failed with ${label} of the supported upstream ranges.`,
+      `The agent adapter suites failed with ${label} they support.`,
       "",
       "| Package | Installed version | Development pin |",
       "| --- | --- | --- |",

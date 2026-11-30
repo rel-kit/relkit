@@ -29,11 +29,34 @@ test("each set takes its end of the range", () => {
   expect(chooseVersion("outside", range, ["1.5.10", "1.7.0"])).toBeNull();
 });
 
-test("the root catalog has a range and a pin for every upstream package", () => {
-  const root = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
-  const selection = selectUpstream("lower", root as RootCatalogs, {});
-  for (const name of UPSTREAM_AGENT_PACKAGES)
-    expect(selection.versions[name]).toBe(selection.pins[name]!);
+test("every development pin is inside the tested part of its range", () => {
+  const read = (path: string) =>
+    JSON.parse(readFileSync(new URL(`../../${path}`, import.meta.url), "utf8"));
+  const root = read("package.json") as RootCatalogs;
+  const tested = new Map<string, string>(
+    ["integrations/packages/langchain", "integrations/packages/ai-sdk"].flatMap((path) =>
+      (
+        read(`${path}/package.json`).relkit.integration.dependencies as {
+          package: string;
+          testedThrough: string;
+        }[]
+      ).map((entry) => [entry.package, entry.testedThrough] as const),
+    ),
+  );
+  for (const name of UPSTREAM_AGENT_PACKAGES) {
+    const pin = root.catalog[name]!;
+    expect(Bun.semver.satisfies(pin, root.catalogs.peer[name]!)).toBe(true);
+    const through = tested.get(name);
+    if (through !== undefined) expect(Bun.semver.order(pin, through)).toBeLessThanOrEqual(0);
+  }
+  // create-relkit's agent templates install the development pins.
+  for (const template of ["agent", "fullstack"]) {
+    const manifest = read(`templates/default/v1/${template}/package.json`);
+    for (const name of ["langchain", "@langchain/core", "@langchain/langgraph", "langsmith"])
+      expect(`${template} ${name}@${manifest.dependencies[name]}`).toBe(
+        `${template} ${name}@${root.catalog[name]}`,
+      );
+  }
 });
 
 test("a failing set opens an issue that names each package and version", () => {
@@ -45,7 +68,9 @@ test("a failing set opens an issue that names each package and version", () => {
   const selection = selectUpstream("newest", root, { langchain: published });
   expect(applyUpstream(root, selection).catalog.langchain).toBe("1.7.0");
   const issue = upstreamIssue(selection, "https://example.test/run/1");
-  expect(issue.title).toBe("Upstream agent suites fail with the newest versions in range");
+  expect(issue.title).toBe(
+    "Upstream agent suites fail with the newest version in each upstream range",
+  );
   expect(issue.body).toContain("| `langchain` | `1.7.0` | pin `1.5.10` |");
   expect(issue.body).not.toContain("`deepagents`");
   expect(issue.body).toContain("https://example.test/run/1");
