@@ -13,15 +13,27 @@ Select a realtime provider to carry channel events between your backend and conn
 
 ## Choose a provider
 
-| Provider                  | Best fit                                                   | Replay and fanout                                                    | Durability                                 |
-| ------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
-| `docker(redisRealtime())` | Default local development                                  | Pinned Redis recipe with retained streams and presence               | Persistent Docker volume                   |
-| `redisRealtime()`         | Connected Redis; multiple application or gateway instances | A Redis stream per partition, read by every gateway; shared presence | Depends on Redis persistence configuration |
-| `localRealtime()`         | Optional one-machine workflow without Docker               | Filesystem-backed retained state with bounded polling                | Local filesystem                           |
+| Provider                         | Best fit                                                   | Replay and fanout                                                    | Durability                                 |
+| -------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| `docker(redisRealtime())`        | Default local development                                  | Pinned Redis recipe with retained streams and presence               | Persistent Docker volume                   |
+| `redisRealtime()`                | Connected Redis; multiple application or gateway instances | A Redis stream per partition, read by every gateway; shared presence | Depends on Redis persistence configuration |
+| `localRealtime()`                | Optional one-machine workflow without Docker               | Filesystem-backed retained state with bounded polling                | Local filesystem                           |
+| `durableObjectRealtime()` (Labs) | Cloudflare Workers                                         | One Durable Object per profile, shared by every isolate              | Durable Object storage                     |
 
 The local provider keeps state under `.relkit/state` by default. Its wait loop polls every 250 ms, so another process can make progress even when filesystem notifications are unavailable. Use its `root` option only when the application needs a different state directory.
 
 Redis uses a stream reader per gateway. Do not replace this with one shared consumer group: consumer groups distribute records among gateways, while realtime fanout requires every gateway with interested subscribers to see the event.
+
+## Where each provider runs
+
+RelKit tests the local and Redis providers on Bun and on Node, in a server that keeps its process and its WebSocket connections open: your own machine or a container target such as [Railway](/docs/modules/deployment/railway). Two targets limit what a channel can use, and `relkit check` reports each case before you deploy:
+
+| Target                                                    | Limit                                                                                                                                   | `relkit check` reports                                                                                                                                                               |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Vercel](/docs/modules/deployment/vercel#realtime-limits) | Functions keep nothing between invocations and accept no WebSocket connections. RelKit has not tested realtime subscriptions on Vercel. | [`RELKIT_VERCEL_REALTIME_PROVIDER_REQUIRED`](/docs/errors/relkit-vercel-realtime-provider-required) for a public or protected channel whose profile has no provider or the local one |
+| [Cloudflare Workers](/docs/modules/deployment/cloudflare) | No filesystem and no long-lived process, so only `durableObjectRealtime()` from `@relkit/cloudflare` runs there.                        | [`RELKIT_WORKERS_PROVIDER_UNSUPPORTED`](/docs/errors/relkit-workers-provider-unsupported) for a used realtime profile with any other provider, or none                               |
+
+The Durable Object provider is Labs, because `@relkit/cloudflare` and the Workers runtime are Labs: its API and behaviour can change in a minor release. See [Core and Labs](/docs/maturity).
 
 ## How Redis stores a profile
 

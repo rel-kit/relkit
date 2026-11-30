@@ -73,3 +73,24 @@ A GitHub runner is slower than this machine. The estimate doubles the local suit
 Every leg stays under the eight minutes of D7, with about 4.9 minutes left for the agent suites `promote-agent-adapters` adds to the job. The job is not split. The runtime-RPC step is the largest suite on every runtime (61 % of the suite time); it is the one to split out first if a later leg nears the budget.
 
 The measured CI time of each leg is deferred: it is read from the first `checks.yml` run of the pull request that includes this commit, with `gh run view <id> --json jobs`, as in 1.2.
+
+## 7.3 Target limits in the realtime guides, and the codes `relkit check` reports
+
+`apps/docs/content/docs/modules/realtime/providers.mdx` now has a section "Where each provider runs": the local and Redis providers are tested on Bun and Node in a server that keeps its process and connections; Vercel and Cloudflare Workers each get a row with the limit and the code `relkit check` reports. The provider table has a row for `durableObjectRealtime()`, marked Labs, and the section says why: `@relkit/cloudflare` and the Workers runtime are Labs (D8). The deployment guides (`vercel.mdx` "Realtime limits", `cloudflare.mdx`) already stated the same limits and are linked from the rows.
+
+### Fixtures, 2026-11-30
+
+Each fixture is `tests/compiler/fixtures/valid-minimal` with the workspace packages linked (as `tests/fixtures/cli/commands-core-fixture.ts` does), one public channel `hello.updates`, the realtime provider of the case and the target's marker file. `relkit check` is the built CLI (`bun packages/cli/dist/bin.js check`) run in the fixture.
+
+| Fixture                  | Marker           | Realtime provider                   | Exit | Reported                                                                             |
+| ------------------------ | ---------------- | ----------------------------------- | ---- | ------------------------------------------------------------------------------------ |
+| `vercel-local`           | `vercel.json`    | `localRealtime()`                   | 1    | `RELKIT_VERCEL_REALTIME_PROVIDER_REQUIRED` at the channel, "uses the local provider" |
+| `vercel-none`            | `vercel.json`    | none                                | 1    | `RELKIT_VERCEL_REALTIME_PROVIDER_REQUIRED`, "has no provider"                        |
+| `vercel-redis`           | `vercel.json`    | `redisRealtime()` with a secret URL | 0    | nothing                                                                              |
+| `workers-local`          | `wrangler.jsonc` | `localRealtime()`                   | 1    | `RELKIT_WORKERS_PROVIDER_UNSUPPORTED` at the config, "uses the local provider"       |
+| `workers-none`           | `wrangler.jsonc` | none                                | 1    | `RELKIT_WORKERS_PROVIDER_UNSUPPORTED`, "has no provider"                             |
+| `workers-redis`          | `wrangler.jsonc` | `redisRealtime()` with a secret URL | 1    | `RELKIT_WORKERS_PROVIDER_UNSUPPORTED`, "uses the redis provider"                     |
+| `workers-durable-object` | `wrangler.jsonc` | `durableObjectRealtime()`           | 0    | nothing                                                                              |
+| `container-local`        | none             | `localRealtime()`                   | 0    | nothing                                                                              |
+
+Each code is the one the guide names for its row, and no other code was reported. The fixtures were removed afterwards. `packages/cli/tests/check-vercel-realtime.test.ts` and `check-workers-providers.test.ts`, which run the same pipeline in process, pass (7 tests). `bun scripts/user-text.ts` passes on the guide.
