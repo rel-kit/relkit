@@ -3,7 +3,6 @@
  * Cloudflare Durable Objects) runs these cases with two instances on one backend, and provider
  * authors run the same ones.
  */
-import type { AppendChannelEvent, RealtimeScope } from "relkit/realtime/provider";
 import { createOperationId } from "relkit/realtime/operation-id";
 import type { ConformanceHarness } from "./conformance.types.js";
 import type {
@@ -13,6 +12,9 @@ import type {
   RealtimeConformanceProvider,
 } from "./realtime-conformance.types.js";
 import { check, conformanceHarness, rejects, same, SKIPPED } from "./conformance.js";
+import { presenceCases } from "./realtime-conformance-presence.js";
+import { recoveryCases } from "./realtime-conformance-recovery.js";
+import { instance, READ, scopeFor, type Pair } from "./realtime-conformance-support.js";
 
 export type * from "./realtime-conformance.types.js";
 
@@ -25,16 +27,15 @@ export const REALTIME_CONFORMANCE_CASES: readonly RealtimeConformanceCase[] = Ob
   { id: "wait-deadline", description: "a wait with no events settles at its deadline" },
   { id: "presence", description: "presence leases are shared and released" },
   { id: "backend-failure", description: "a failing backend rejects" },
+  { id: "idempotency-conflict", description: "an operation id reused for other content fails" },
+  { id: "foreign-session-checkpoint", description: "a checkpoint of another session is a gap" },
+  { id: "provider-reset-checkpoint", description: "a checkpoint of an earlier epoch is a gap" },
+  { id: "expired-retention", description: "a checkpoint past the retention is a gap" },
+  { id: "replay-handoff", description: "an event appended during the handoff is read once" },
+  { id: "presence-expiry", description: "a lease that is not renewed expires" },
+  { id: "presence-one-member", description: "two connections of one member are one member" },
+  { id: "presence-read-only", description: "a presence read changes nothing" },
 ]);
-
-const LIMITS = {
-  maxEventBytes: 65_536,
-  maxRetainedBytes: 1_048_576,
-  maxPartitions: 10,
-  maxConnections: 10,
-  maxPresenceMembers: 100,
-};
-const READ = { limit: 50, maxEncodedBytes: 65_536 };
 
 /**
  * Creates the realtime conformance harness for one provider.
@@ -56,19 +57,20 @@ export function createRealtimeConformanceHarness(
   options: RealtimeConformanceOptions,
 ): ConformanceHarness<RealtimeConformanceCaseId> {
   const run = `conformance-${Math.random().toString(36).slice(2, 10)}`;
-  const pair =
-    (caseId: string, body: (reader: Instance, writer: Instance) => Promise<void>) => async () => {
-      const profile = `${run}-${caseId}`;
-      const providers = [options.create(profile), options.create(profile)] as const;
-      await Promise.all(providers.map((provider) => provider.ready?.()));
-      try {
-        const scope = await scopeFor(providers[0], profile);
-        await body(instance(providers[0], scope), instance(providers[1], scope));
-      } finally {
-        await Promise.all(providers.map((provider) => provider.close?.()));
-      }
-    };
+  const pair: Pair = (caseId, body) => async () => {
+    const profile = `${run}-${caseId}`;
+    const providers = [options.create(profile), options.create(profile)] as const;
+    await Promise.all(providers.map((provider) => provider.ready?.()));
+    try {
+      const scope = await scopeFor(providers[0], profile);
+      await body(instance(providers[0], scope), instance(providers[1], scope));
+    } finally {
+      await Promise.all(providers.map((provider) => provider.close?.()));
+    }
+  };
   return conformanceHarness("realtime", REALTIME_CONFORMANCE_CASES, {
+    ...recoveryCases(pair),
+    ...presenceCases(pair),
     "wake-on-append": pair("wake", async (reader, writer) => {
       const initial = await reader.provider.readAfter({ ...reader.scope, ...READ });
       const waiting = reader.provider.waitAfter({
@@ -118,6 +120,22 @@ export function createRealtimeConformanceHarness(
       ]);
       check(first.eventId === second.eventId, "both receipts name one event", [first, second]);
     }),
+    "idempotency-conflict": pair("conflict", async (reader, writer) => {
+      const initial = await reader.provider.readAfter({ ...reader.scope, ...READ });
+      const operationId = createOperationId();
+      await writer.append({ value: "first" }, { operationId, semanticDigest: "first" });
+      await rejects(
+        () => reader.append({ value: "other" }, { operationId, semanticDigest: "other" }),
+        "an operation id reused for other content",
+      );
+      const page = await reader.provider.readAfter({
+        ...reader.scope,
+        ...READ,
+        after: initial.checkpoint,
+      });
+      const values = page.events.map((event) => (event.payload as { value: string }).value);
+      check(same(values, ["first"]), "the conflicting append adds nothing", values);
+    }),
     "wait-deadline": pair("deadline", async (reader) => {
       const initial = await reader.provider.readAfter({ ...reader.scope, ...READ });
       const started = Date.now();
@@ -157,48 +175,4 @@ export function createRealtimeConformanceHarness(
       }
     },
   });
-}
-
-interface Instance {
-  readonly provider: RealtimeConformanceProvider;
-  readonly scope: RealtimeScope;
-  readonly append: (
-    payload: unknown,
-    receipt?: Pick<AppendChannelEvent, "operationId" | "semanticDigest">,
-  ) => ReturnType<RealtimeConformanceProvider["append"]>;
-}
-
-async function scopeFor(provider: RealtimeConformanceProvider, profile: string) {
-  return {
-    applicationId: "relkit-conformance",
-    environment: "test",
-    profile,
-    providerEpoch: await provider.getEpoch(),
-    channelId: "orders",
-    partition: "one",
-    identityScope: "owner",
-    sessionEpoch: "session",
-    policyEpoch: "policy",
-  } as RealtimeScope;
-}
-
-function instance(provider: RealtimeConformanceProvider, scope: RealtimeScope): Instance {
-  return {
-    provider,
-    scope,
-    append: (payload, receipt) =>
-      provider.append({
-        ...scope,
-        event: "changed",
-        payload,
-        encodedBytes: 128,
-        occurredAt: new Date().toISOString(),
-        retentionMs: 300_000,
-        maxEvents: 100,
-        limits: LIMITS,
-        ...(receipt === undefined
-          ? {}
-          : { ...receipt, receiptExpiresAt: new Date(Date.now() + 86_400_000).toISOString() }),
-      }),
-  };
 }

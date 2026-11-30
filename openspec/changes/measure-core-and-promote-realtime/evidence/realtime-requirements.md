@@ -57,3 +57,29 @@ missing origin also fails the comparison with the request's own origin.
 - `bun x vitest run tests/runtime-rpc/runtime-hono/realtime-access.test.ts`: 8 pass.
 - `bun x vitest run packages/relkit/tests/runtime-hono/websocket-origin.test.ts`: 4 pass.
 - `registry-document.test.ts` "filters internal channels": passes; fails with the filter removed.
+
+## 5.5 Publication
+
+| Requirement or scenario                                                                                                              | Test                                                                                                                                                                                                     | Status           |
+| ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| `trigger()` validates parameters and payload before the append; an invalid payload appends nothing and fails with a validation error | `packages/relkit/tests/realtime/channel-effect.test.ts` "trigger validates parameters and payload before dispatch" (the dispatcher is never called); `channel.test.ts` "backend methods validate values" | existing         |
+| The confirmation carries the event ID, the checkpoint, the profile and epoch, and whether it was a duplicate                         | `packages/relkit/tests/realtime/publication.test.ts` "the confirmation names the event, its checkpoint, the profile and the epoch" (local provider)                                                      | new              |
+| `accepted: true` is the provider's atomic append; a subscriber that disconnects after it recovers by replay                          | the receipt test above; the reconnect is `realtime-replay.test.ts` "a subscriber that disconnects after an append receives it on reconnect" (5.6)                                                        | new              |
+| A repeated publication with the same key and content returns the first confirmation as a duplicate, with one event                   | `publication.test.ts` "a publication repeated with its key returns the first confirmation as a duplicate"; conformance `idempotent-append`                                                               | new and existing |
+| The same key with other content fails and appends nothing                                                                            | `publication.test.ts` "a key reused for other content fails and appends nothing"; conformance `idempotency-conflict` (new case in `@relkit/testing`)                                                     | new              |
+| RelKit never retries a publication                                                                                                   | `publication.test.ts` "RelKit never retries a publication whose append failed"                                                                                                                           | new              |
+| A key outside its 24-hour window is refused                                                                                          | `provider-dispatcher.test.ts` "idempotent trigger records a semantic digest and expiry" (`IDEMPOTENCY_WINDOW_EXPIRED`)                                                                                   | existing         |
+
+Seen to fail with the behaviour broken (each break reverted):
+
+| Break                                                                      | Tests that failed                                                             |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| The local provider's receipt names another epoch                           | the confirmation test                                                         |
+| The local provider ignores an existing receipt and appends again           | the duplicate test and the reused-key test                                    |
+| The local provider accepts a reused key with other content                 | the reused-key test; conformance `idempotency-conflict` on the local provider |
+| The dispatcher retries a failed append once (`Effect.retry({ times: 1 })`) | the no-retry test                                                             |
+
+Verification: `publication.test.ts` 4 pass; the `relkit` tests typecheck passes; the local provider
+passes every realtime conformance case except `backend-failure`, which it skips
+(`packages/testing/tests/conformance/local-storage.test.ts`); `@relkit/testing` builds and
+type-checks.

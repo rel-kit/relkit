@@ -31,7 +31,15 @@ export type RealtimeConformanceCaseId =
   | "idempotent-append"
   | "wait-deadline"
   | "presence"
-  | "backend-failure";
+  | "backend-failure"
+  | "idempotency-conflict"
+  | "foreign-session-checkpoint"
+  | "provider-reset-checkpoint"
+  | "expired-retention"
+  | "replay-handoff"
+  | "presence-expiry"
+  | "presence-one-member"
+  | "presence-read-only";
 
 /** One realtime conformance case. */
 export type RealtimeConformanceCase = ConformanceCase<RealtimeConformanceCaseId>;
