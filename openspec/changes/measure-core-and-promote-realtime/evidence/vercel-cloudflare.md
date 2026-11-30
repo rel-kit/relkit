@@ -126,3 +126,53 @@ Runs 5, 6 and 7 are the three runs of 4.3: consecutive, on the final code (the 2
 - **Run 4: the local preparation timed out on a loaded machine.** It stopped 44 s in, before anything was created in Cloudflare: `relkit add jobs --provider postgres` failed with `RELKIT_EVALUATOR_TIMEOUT: Evaluator exceeded 10000ms and was killed`. That was the first evaluation of a freshly installed project while an unrelated project's test suite kept the machine's load average between 8 and 12; at that load a full `relkit check` of a prepared project took 8.6 to 9.7 s three times in a row. The evaluator's 10 s budget did what it is for, so the product is unchanged; in the other four runs the whole preparation took 46 to 98 s, and the rerun right after (run 5) passed. The test's `run()` now keeps the end of a failed command's output, so a failure like this names its `RELKIT_*` code in the test's own error (`tests/deployment/newcomer-run.test.ts`, seen to fail without the change).
 
 Every Cloudflare run deleted what it created: after the runs the account holds only its six other Workers and no queue, and the Neon server holds no `relkit_test_*` database.
+
+## 4.3 and 4.5, continued: the search for the Vercel startup failure
+
+The owner's decision on 2026-11-30: "let's stablise the vercel … i don't accept unknow issues, investigate and fix". The lead set the method: reproduce on purpose, keep any failing deployment for diagnosis, fix the cause, then ten consecutive full runs on the fixed code, within about 40 more deployments on the `cipay` team.
+
+**What the three failures had in common** (runs 0, 3 and 10, 16:44 to 17:30 UTC): each deployment built and was aliased (deployed after 34 to 83 s), and every `/healthz` for 180 s answered the generated entry's own 503 "The server failed to start", which it returns when importing or activating `.relkit/build/server/index.js` throws. The entry retries the activation on every request, so the throw repeated on that instance for three minutes. No deployment failed before 16:44 or after 17:30.
+
+**Deployments in this search: 32.**
+
+| What                                                                                     | Deployments | Result                                                                                                          |
+| ---------------------------------------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| Reproduction without the full test: fresh project each time, `/healthz` polled for 120 s | 20          | 20 answered 200 (6 on one reused database, 14 on a fresh one each); none failed, so none was kept for diagnosis |
+| A deployment whose database never answers, so every drain rejects                        | 1           | `/healthz` answered `{"status":"not-ready"}` for 180 s, never "failed to start"; no crash in the runtime logs   |
+| A bare function that reports `process.argv`, the cwd and the Node version                | 1           | `argv[1]` is `/opt/rust/nodejs.js` and exists; Node v26.13.1; Fluid compute; `iad1`                             |
+| Full newcomer runs 31 to 40 on the fixed code (below)                                    | 10          | 10 of 10 passed                                                                                                 |
+
+Hypotheses checked and ruled out, each against the failure's signature (the entry's 503 for minutes, on one instance):
+
+- **A provider or database that is slow or unreachable at startup.** Activation does not wait for the database: locally, with the database refusing connections or never answering, activation succeeded, `/healthz` answered "not-ready", and on Vercel the never-answering database gave "not-ready" for 180 s, not "failed to start".
+- **A read-only filesystem** (Vercel's `/var/task`). The built server, made read-only, started eight times out of eight on Node.
+- **A failed first activation poisoning the retry.** Two activations in one process both succeed; the server module's top level only imports and evaluates `realpathSync(process.argv[1])`, which on Vercel resolves (`/opt/rust/nodejs.js`).
+- **A dependency that resolved to a broken version during the window.** No package in Bun's install cache has a version first fetched in the window and a different one fetched later.
+- **A Vercel incident.** vercel-status.com lists none on 2026-11-30, and Functions and `iad1` were operational.
+- **The background drain.** See below: a real bug, but it cannot produce this answer.
+
+**Fixed while searching (both real, neither shown to be the cause):**
+
+- `@relkit/cli`: the generated entry handed the drain after a response to `waitUntil` only when Vercel's request context was present and swallowed its failure; without the context a rejected drain was an unhandled rejection, which ends a Node process. The drain is now always caught and logged, and a failed cron drain answers 503 instead of throwing. `packages/cli/tests/deploy-init-vercel-entry.test.ts` runs the generated entry on Node against a stub server; both tests failed before the change. On Vercel the context was present on every invocation seen, and a rejected drain with it never crashed, so this does not explain the failures.
+- `@relkit/cli`: a timed-out source evaluation is retried once with three times the budget (Cloudflare run 4).
+
+**The ten runs on the fixed code** (candidate repacked from `773211066`; database server `relkit-test-vercel-repro` on Neon):
+
+| Run | Run ID     | Started  | Ended    | Result | Deployed | Reachable | Scheduled | Exactly once | Deleted |
+| --- | ---------- | -------- | -------- | ------ | -------- | --------- | --------- | ------------ | ------- |
+| 31  | `mx3nlazo` | 19:20:50 | 19:23:47 | passed | 44       | 48        | 113       | 114          | 117     |
+| 32  | `mx3np3lx` | 19:23:47 | 19:26:24 | passed | 47       | 50        | 110       | 111          | 114     |
+| 33  | `mx3nsgex` | 19:26:24 | 19:28:35 | passed | 41       | 44        | 84        | 85           | 87      |
+| 34  | `mx3nva0h` | 19:28:35 | 19:30:56 | passed | 33       | 37        | 97        | 98           | 100     |
+| 35  | `mx3nyao3` | 19:30:56 | 19:33:28 | passed | 33       | 39        | 99        | 100          | 102     |
+| 36  | `mx3o1jht` | 19:33:28 | 19:35:43 | passed | 35       | 41        | 80        | 81           | 84      |
+| 37  | `mx3o4fnz` | 19:35:43 | 19:38:35 | passed | 37       | 40        | 126       | 127          | 130     |
+| 38  | `mx3o84z9` | 19:38:35 | 19:41:48 | passed | 35       | 41        | 127       | 128          | 130     |
+| 39  | `mx3oc9j0` | 19:41:48 | 19:44:26 | passed | 37       | 40        | 85        | 86           | 88      |
+| 40  | `mx3ofnkn` | 19:44:26 | 19:47:37 | passed | 35       | 40        | 79        | 80           | 83      |
+
+Since 17:30 UTC, 40 consecutive deployments of the app started: 10 before the search (five diagnostic deploys, the log check and runs 21 to 24), 20 reproductions and these 10. The drain test is left out because it is meant never to become ready.
+
+**Result: the cause was not found.** The failure happened three times in 46 minutes and not once in the 40 deployments after it, so no failing deployment could be kept and read, and the deleted ones cannot be read afterwards (the API answers 404 for their deployment IDs). What is in place for the next one, on every nightly run: the test names the last `/healthz` answer and prints `Vercel function logs: error RELKIT_…` with the last 50 runtime records through `vercel logs`, and the entry logs `RelKit server failed to start:` with the error before it answers 503. Under the owner's rule, Vercel stays Labs until a failure is read and its cause fixed (design, decision 8).
+
+All 32 deployments were deleted; the team holds only its two other projects, and the Neon project `relkit-test-vercel-repro` was deleted.
