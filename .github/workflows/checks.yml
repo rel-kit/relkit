@@ -339,7 +339,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          pattern='^(integrations/packages/postgres/|packages/relkit/src/(contracts|engine|events|jobs|provider|providers-local|realtime|runtime)/|packages/relkit/tests/(realtime|providers-local)/|packages/client/src/react/|packages/client/tests/(realtime|compatibility)/|packages/testing/|tests/runtime-rpc/runtime-hono/realtime-|bun\.lock$|\.github/workflows/checks\.yml$)'
+          pattern='^(integrations/packages/postgres/|packages/relkit/src/(contracts|engine|events|jobs|provider|providers-local|realtime|runtime)/|packages/relkit/tests/(realtime|providers-local)/|packages/relkit/tests/runtime-hono/websocket-origin|packages/client/src/react/|packages/client/tests/(realtime|compatibility)/|packages/testing/|tests/runtime-rpc/runtime-hono/realtime-|scripts/runtime-features\.sh$|bun\.lock$|\.github/workflows/checks\.yml$)'
           if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qE "$pattern"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -392,13 +392,31 @@ jobs:
           bun-version: "1.3.10"
       - run: bun install --frozen-lockfile
       - name: Build the packages the feature suites import
-        run: bun x turbo run build --filter=@relkit/postgres... --output-logs=errors-only
-      - name: Run the Postgres runtime conformance on this runtime
+        run: >-
+          bun x turbo run build --filter=@relkit/postgres... --filter=@relkit/testing...
+          --output-logs=errors-only
+      # Each suite is one step, so the log shows its time. scripts/runtime-features.sh picks the
+      # runner for the leg: Vitest on Node, `bun x --bun vitest` and `bun:test` on Bun.
+      - name: Realtime unit suites of relkit
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
-          MODULE: integrations/packages/postgres/tests/conformance/postgres-conformance.ts
-        run: |
-          if test "$RUNTIME" = bun; then bun "$MODULE"; else node --experimental-strip-types "$MODULE"; fi
+        run: scripts/runtime-features.sh relkit-realtime
+      - name: Realtime suites of the client
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh client-realtime
+      - name: Realtime runtime-RPC suites
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh runtime-rpc-realtime
+      - name: Local realtime provider conformance on this runtime
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh local-realtime-conformance
+      - name: Postgres runtime conformance on this runtime
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh postgres-conformance
 
   runtime-http:
     name: Runtime HTTP suite (${{ matrix.runtime.name }})

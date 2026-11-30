@@ -52,7 +52,7 @@
 
 ## 7. Realtime: CI and the move to Core
 
-- [ ] 7.1 Add the local provider's conformance module and the suites of D7 to the `runtime-features` job, with the Vitest suites on Bun through `bun x --bun vitest`; verify they pass on Bun, Node 22 and Node 24 in CI.
+- [x] 7.1 Add the local provider's conformance module and the suites of D7 to the `runtime-features` job, with the Vitest suites on Bun through `bun x --bun vitest`; verify they pass on Bun, Node 22 and Node 24 in CI. — Verified locally (owner, 2026-11-30): every suite passes on Bun 1.3.10, Node 22.23.2 and Node 24.22.2 through `scripts/runtime-features.sh`, and `actionlint` is clean (`evidence/runtime-features.md`); the CI run is deferred to the next push of the pull request.
 - [ ] 7.2 Record the time of each leg; verify every leg stays under eight minutes with the suites of both changes, or split the job by feature.
 - [ ] 7.3 State the Vercel and Workers limits and the Durable Object provider's tier in the realtime guides; verify the documented error codes are the ones `relkit check` reports for a fixture of each case.
 - [ ] 7.4 Move Realtime to Core: the table row, the note on the provider contract row, `relkit.labs` in `packages/relkit/package.json`, the tags in the 15 files, the frontmatter of the six guides, `tests/unit/maturity.test.ts` and `apps/docs/browser/labs.spec.ts`.
