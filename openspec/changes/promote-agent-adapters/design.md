@@ -199,4 +199,4 @@ Same decision as D12 of `measure-core-and-promote-realtime`: both changes replac
 ## Open questions
 
 1. **The load Core promises for agent state on Redis.** Decided after task 5.1 has produced the measurements.
-2. **The ranges themselves.** Task 1.5 runs the newest upstream set once. If it fails, the ranges end at the tested versions until the adapter is fixed, and the owner is told before any range is published.
+2. **The ranges themselves.** Task 1.5 runs the newest upstream set once. If it fails, the ranges end at the tested versions until the adapter is fixed, and the owner is told before any range is published. Decided by the lead under the owner's delegation, 2026-11-30, to revisit: offered as proposed; the newest upstream set (langchain 1.6.8, @langchain/core 1.5.1, langgraph 1.7.5, deepagents 1.17.1, ai 7.0.184, langsmith 0.14.0) passed build, tsc, langchain 217/217, ai-sdk 10/10 and runtime-rpc agent 7/7.

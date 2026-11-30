@@ -151,4 +151,4 @@ What else the install showed:
 
 Recommendation of the phase that ran the measurement: the newest set passes, so the ranges of D2 can be offered as proposed, with today's tested version as the lower bound, the next upstream major as the upper bound, and "tested through" moving to the newest version once the scheduled job of D3 has passed with it. Nothing in this run requires a range to end at the tested versions.
 
-Decision of the lead: PENDING.
+Decision of the lead: Decided by the lead under the owner's delegation, 2026-11-30, to revisit: offered as proposed; the newest upstream set (langchain 1.6.8, @langchain/core 1.5.1, langgraph 1.7.5, deepagents 1.17.1, ai 7.0.184, langsmith 0.14.0) passed build, tsc, langchain 217/217, ai-sdk 10/10 and runtime-rpc agent 7/7.
