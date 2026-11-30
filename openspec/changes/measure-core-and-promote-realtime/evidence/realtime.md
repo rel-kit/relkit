@@ -110,3 +110,25 @@ Verification on 2026-11-30:
 - `bun run check` (boundaries, maturity, file size, breaking migrations) passes; `bun run generate:check` in `apps/docs` reports the generated reference current after `bun run generate`; `tests/unit/release-first-party-exports.test.ts` and `tests/unit/maturity.test.ts` pass (10 tests).
 - The generated server's realtime import: `packages/cli/tests/dev-reload/realtime-origin.test.ts` serves a channel through a real `relkit dev` and receives a published event. With the generated import pointed back at `relkit/realtime` it fails with `createProviderRealtimeDispatcher is not a function`; restored, it passes.
 - Realtime suites: the `relkit` realtime Vitest project (35 tests), the local provider against the conformance suite, the client session, the local provider and the four runtime-RPC Vitest files (22 tests), and the three `*.bun.test.ts` files, the client compatibility tests and the Durable Object test under `bun test` (16 tests) pass.
+
+## 5.3 Declaration and typing
+
+| Requirement or scenario                                                                                                   | Test                                                                                                                           | Status    |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------- |
+| Channels are declared with typed partitions and events: `defineChannel` with `id`, `params`, `events`                     | `packages/relkit/tests/realtime/channel.test.ts` "distinguishes internal, public, and protected declarations"                  | existing  |
+| A function publishes to a declared channel: event name, payload and parameters typed; an undeclared event is a type error | `tests/types/realtime.ts` (wrong payload, existing; an undeclared event `removed` and wrong parameters, new)                   | new cases |
+| A channel without events or presence is refused                                                                           | `channel.test.ts` "rejects ambiguous exposure and empty declarations" (`must declare presence`)                                | existing  |
+| An empty `events` map is accepted with presence                                                                           | `channel.test.ts` "allows presence-only channels and protects member presence"                                                 | existing  |
+| `getPresence` is typed from the declaration (absent without presence, no members on count)                                | `tests/types/realtime.ts`, `tests/types/client-react.ts`                                                                       | existing  |
+| The React hooks accept only registry names, parameters and event names; a misspelled event                                | `tests/types/client-react.ts`: a handler `chnged`, a handler with a `string` payload, the name `missing`, parameters `orderId` | new       |
+| Equivalent subscriptions share one transport subscription                                                                 | `packages/client/tests/realtime/session.test.ts` "shares a session, consumes in order and releases only its final borrower"    | existing  |
+| After an identity or session change the hook aborts and ignores frames of the previous one                                | `packages/client/tests/realtime/identity.test.ts` (new)                                                                        | new       |
+
+Seen to fail with the behaviour broken, each break reverted afterwards:
+
+- With `ChannelClientFor.trigger` taking any event name, `unknown` parameters and an `unknown` payload, `bun run test:types` fails with an unused `@ts-expect-error` at the three trigger cases of `tests/types/realtime.ts` (and the existing one in `tests/types/function-dependencies.ts`).
+- With `ChannelHandlers` a `Record<string, …>` and `UseChannelOptions.params` `unknown`, it fails at the `chnged`, `string`-payload and `orderId` cases of `tests/types/client-react.ts`.
+- The name constraint cannot be removed without the hook's own types failing to compile (`ChannelRegistry[Name]`), so the `missing` case was seen to fail by adding `missing` to the fixture's registry instead.
+- With the session loop's abort check removed and `iterateNative` no longer racing a pending read against the abort, `identity.test.ts` fails: the listener receives the late frame. Removing only one of the two guards does not make it fail; each alone drops the frame.
+
+Verification: `bun run test:types` passes; `bun x vitest run packages/client/tests/realtime` passes (4 tests); the `@relkit/client` `typecheck` passes; the `relkit` realtime Vitest project passes (35 tests).
