@@ -14,10 +14,14 @@ through `@relkit/postgres`, Cloudflare Queues and a Cron Trigger wake the Worker
 realtime channels keep their state in a Durable Object.
 
 <Callout type="note" title="Labs" icon="flask-conical">
-  The Cloudflare target and the Workers runtime stay Labs until the Cloudflare newcomer deploy test
-  passes in CI. That test follows this guide: it creates the `api` template, deploys it as a
-  throwaway Worker with its own queue and database, and checks HTTPS, jobs, events and that the Cron
-  Trigger runs each schedule occurrence once.
+  The Cloudflare target is Labs because it deploys two Labs parts: the [Workers
+  runtime](/docs/modules/deployment/runtimes), which is not a Tier 1 runtime, and
+  `@relkit/cloudflare`, whose public API has not been reviewed. A deploy target is not Core while
+  the runtime or a package it deploys is Labs, so a passing deploy test alone does not move it. The
+  three move together in a later change, once that review is done and the Cloudflare newcomer deploy
+  test has passed on three different days. That test follows this guide: it creates the `api`
+  template, deploys it as a throwaway Worker with its own queue and database, and checks HTTPS,
+  jobs, events and that the Cron Trigger runs each schedule occurrence once. It runs nightly in CI.
 </Callout>
 
 ## What runs where

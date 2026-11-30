@@ -27,11 +27,11 @@
 
 ## 4. Vercel and Cloudflare deploy tests
 
-- [ ] 4.1 Give `vercel-newcomer.yml` and `cloudflare-newcomer.yml` the nightly schedule, the path filter, the issue on a nightly failure and a sweep for what a cancelled run leaves behind; verify both files with `actionlint` and both sweeps with tests against stubbed clients.
-- [ ] 4.2 Owner: create a Vercel team and a Cloudflare account used for nothing else, their tokens and one test database each, and set `RELKIT_TEST_VERCEL`, `VERCEL_TEAM_ID`, `VERCEL_TOKEN`, `RELKIT_TEST_VERCEL_DATABASE_URL`, `RELKIT_TEST_CLOUDFLARE`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `RELKIT_TEST_CLOUDFLARE_DATABASE_URL` on the repository.
-- [ ] 4.3 Run both workflows on this pull request on three different days; record the run IDs, dates and results in the evidence, and verify each run deleted what it created.
-- [ ] 4.4 Compare the Vercel guide with what its test does, step by step, and correct any step the guide omits.
-- [ ] 4.5 If the three Vercel runs pass, move Vercel deploy to Core: the table row, the guide's frontmatter and the status cell on the deployment overview; verify `bun scripts/maturity.ts` and `generate:check`. Cloudflare deploy stays Labs; verify its guide says what it waits for.
+- [x] 4.1 Give `vercel-newcomer.yml` and `cloudflare-newcomer.yml` the nightly schedule, the path filter, the issue on a nightly failure and a sweep for what a cancelled run leaves behind; verify both files with `actionlint` and both sweeps with tests against stubbed clients.
+- [ ] 4.2 Owner: create a Vercel team and a Cloudflare account used for nothing else, their tokens and one test database each, and set `RELKIT_TEST_VERCEL`, `VERCEL_TEAM_ID`, `VERCEL_TOKEN`, `RELKIT_TEST_VERCEL_DATABASE_URL`, `RELKIT_TEST_CLOUDFLARE`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` and `RELKIT_TEST_CLOUDFLARE_DATABASE_URL` on the repository. — Deferred (owner, 2026-11-30): needs the owner's Vercel team, Cloudflare account, tokens and test databases; nothing to prove locally.
+- [ ] 4.3 Run both workflows on this pull request on three different days; record the run IDs, dates and results in the evidence, and verify each run deleted what it created. — Deferred (owner, 2026-11-30): needs 4.2 and three live runs on different days; local proof: both sweeps and their refusals pass against stubbed clients, the database stamp and sweep pass against a local Postgres, and both workflows pass `actionlint` (4.1, `evidence/vercel-cloudflare.md`).
+- [x] 4.4 Compare the Vercel guide with what its test does, step by step, and correct any step the guide omits.
+- [ ] 4.5 If the three Vercel runs pass, move Vercel deploy to Core: the table row, the guide's frontmatter and the status cell on the deployment overview; verify `bun scripts/maturity.ts` and `generate:check`. Cloudflare deploy stays Labs; verify its guide says what it waits for. — Deferred (owner, 2026-11-30): the Vercel move to Core waits for the three passing runs of 4.3; local proof: the Cloudflare part is done, its Labs callout now names what it waits for (the Workers runtime and `@relkit/cloudflare` leaving Labs, and three passing days), checked against D14 and the `deployment-targets` delta (`evidence/vercel-cloudflare.md`).
 
 ## 5. Realtime: the surface and the specification
 

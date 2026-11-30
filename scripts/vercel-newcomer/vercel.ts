@@ -43,14 +43,14 @@ export async function vercelToken(): Promise<string | undefined> {
 }
 
 /**
- * Creates the live driver.
+ * Creates a caller of the Vercel REST API scoped to one team.
  * @param token - Vercel access token.
- * @param teamId - Team the throwaway project belongs to; the token's personal account otherwise.
- * @returns The driver.
+ * @param teamId - Team; the token's personal account otherwise.
+ * @returns A function that sends one request and returns the parsed answer.
  */
-export function vercelDriver(token: string, teamId: string | undefined): VercelDriver {
+export function vercelApi(token: string, teamId: string | undefined) {
   const scope = teamId === undefined ? "" : `teamId=${encodeURIComponent(teamId)}`;
-  const api = async (method: string, path: string, body?: unknown) => {
+  return async (method: string, path: string, body?: unknown) => {
     const separator = path.includes("?") ? "&" : "?";
     const response = await fetch(`https://api.vercel.com${path}${scope ? separator + scope : ""}`, {
       method,
@@ -61,6 +61,16 @@ export function vercelDriver(token: string, teamId: string | undefined): VercelD
     if (!response.ok) throw new Error(`${method} ${path} answered ${response.status}: ${text}`);
     return text === "" ? {} : (JSON.parse(text) as Record<string, unknown>);
   };
+}
+
+/**
+ * Creates the live driver.
+ * @param token - Vercel access token.
+ * @param teamId - Team the throwaway project belongs to; the token's personal account otherwise.
+ * @returns The driver.
+ */
+export function vercelDriver(token: string, teamId: string | undefined): VercelDriver {
+  const api = vercelApi(token, teamId);
   let owner: string | undefined = teamId;
   return {
     authenticated: async () => {

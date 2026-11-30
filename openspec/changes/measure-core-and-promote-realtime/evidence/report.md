@@ -222,3 +222,5 @@ Verification: `bun scripts/maturity.ts` passes (53 packages, 38 features); `bun 
 ## Section 3: Railway deploy
 
 The Railway tasks (3.1, 3.5 and the plan for 3.4) are recorded in [`railway.md`](railway.md).
+
+The Vercel and Cloudflare tasks (4.1, 4.4 and 4.5) are recorded in [`vercel-cloudflare.md`](vercel-cloudflare.md).
