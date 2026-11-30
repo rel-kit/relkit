@@ -1,4 +1,4 @@
-import { EventType, RunAgentInputSchema } from "@ag-ui/core";
+import { RunAgentInputSchema } from "@ag-ui/core";
 import { AGENT_CAPABILITY_HEADER, AGENT_CAPABILITY_VALUE } from "../contracts/index.js";
 import type { Context, Hono } from "hono";
 import { acceptAgentRun } from "./agent-rpc-write.js";
@@ -66,11 +66,12 @@ async function agUi(context: Context, options: RouteMaterializationOptions): Pro
   );
   return eventStream(async function* (signal) {
     if (after === undefined) {
-      yield serverSentEvent({
-        type: EventType.RUN_STARTED,
+      for (const event of agUiFrames({
+        kind: "run-started",
         threadId: receipt.threadId,
         runId: receipt.runId,
-      });
+      }))
+        yield serverSentEvent(event);
     }
     for await (const emission of agentProtocolFrames(
       rpc,

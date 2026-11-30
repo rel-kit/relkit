@@ -1,68 +1,92 @@
 /**
- * Maps neutral adapter frames to AG-UI events. RelKit owns this mapping so every adapter streams
- * the same events; the type names match `@ag-ui/core`'s `EventType` values.
+ * Maps neutral adapter frames to AG-UI events. An adapter frame first becomes the journal frames the
+ * server stores for it, and those are encoded with the server's own encoder, so a client of the
+ * generated server receives the events the conformance suite asserts.
  */
 import type { AgentAdapterFrame } from "./adapter.types.js";
+import { agUiFrames } from "./protocol-events.js";
+import type { AgentProtocolFrame } from "./protocol-frame.types.js";
 
 /**
- * Translates one adapter frame into ordered AG-UI events.
+ * Translates one adapter frame into the journal frames the server streams for it.
+ * @param frame - Neutral frame emitted by an adapter run.
+ * @returns Journal frames in stream order.
+ */
+export function* adapterProtocolFrames(frame: AgentAdapterFrame): Iterable<AgentProtocolFrame> {
+  switch (frame.kind) {
+    case "run-started":
+      yield { kind: "run-started", threadId: frame.threadId, runId: frame.runId };
+      return;
+    case "text":
+      yield { kind: "text-start", messageId: frame.messageId };
+      yield { kind: "text-delta", messageId: frame.messageId, delta: frame.delta };
+      yield { kind: "text-end", messageId: frame.messageId };
+      return;
+    case "tool-call":
+      yield {
+        kind: "tool",
+        toolCallId: frame.call.toolCallId,
+        toolId: frame.toolId,
+        state: "input-ready",
+        inputStarted: true,
+        inputDelta: JSON.stringify(frame.call.input ?? {}),
+      };
+      return;
+    case "tool-result": {
+      const outcome = frame.outcome;
+      const toolCallId =
+        outcome.status === "approval-required" ? outcome.approval.toolCallId : outcome.toolCallId;
+      yield {
+        kind: "tool",
+        toolCallId,
+        toolId: frame.toolId,
+        state: outcome.status,
+        value: outcome.status === "succeeded" ? (outcome.output ?? null) : outcome,
+      };
+      return;
+    }
+    case "approval":
+      for (const approval of frame.approvals)
+        yield {
+          kind: "approval",
+          approvalId: `${approval.invocationId}:${approval.toolCallId}`,
+          value: approval,
+        };
+      return;
+    case "run-finished": {
+      const { threadId, runId, result } = frame;
+      if (result.status === "completed")
+        yield { kind: "terminal", threadId, runId, status: "succeeded", output: result.output };
+      else if (result.status === "interrupted")
+        yield {
+          kind: "terminal",
+          threadId,
+          runId,
+          status: "approval-interrupted",
+          approvals: result.approvals,
+        };
+      else yield { kind: "terminal", threadId, runId, status: "cancelled" };
+      return;
+    }
+    case "run-error":
+      yield {
+        kind: "terminal",
+        threadId: "",
+        runId: "",
+        status: "failed",
+        code: frame.code,
+        message: frame.message,
+      };
+  }
+}
+
+/**
+ * Translates one adapter frame into ordered AG-UI events, with the encoder the server uses.
  * @param frame - Neutral frame emitted by an adapter run.
  * @returns AG-UI event objects.
  * @example [...agUiEvents({ kind: "text", messageId: "m", delta: "hi" })];
  * @experimental
  */
 export function* agUiEvents(frame: AgentAdapterFrame): Iterable<Readonly<Record<string, unknown>>> {
-  switch (frame.kind) {
-    case "run-started":
-      yield { type: "RUN_STARTED", threadId: frame.threadId, runId: frame.runId };
-      return;
-    case "text":
-      yield { type: "TEXT_MESSAGE_START", messageId: frame.messageId, role: "assistant" };
-      yield { type: "TEXT_MESSAGE_CONTENT", messageId: frame.messageId, delta: frame.delta };
-      yield { type: "TEXT_MESSAGE_END", messageId: frame.messageId };
-      return;
-    case "tool-call":
-      yield {
-        type: "TOOL_CALL_START",
-        toolCallId: frame.call.toolCallId,
-        toolCallName: frame.toolId,
-      };
-      yield {
-        type: "TOOL_CALL_ARGS",
-        toolCallId: frame.call.toolCallId,
-        delta: JSON.stringify(frame.call.input ?? {}),
-      };
-      yield { type: "TOOL_CALL_END", toolCallId: frame.call.toolCallId };
-      return;
-    case "tool-result":
-      if (frame.outcome.status === "succeeded") {
-        yield {
-          type: "TOOL_CALL_RESULT",
-          messageId: `${frame.outcome.toolCallId}:result`,
-          toolCallId: frame.outcome.toolCallId,
-          content: JSON.stringify(frame.outcome.output ?? null),
-          role: "tool",
-        };
-      } else {
-        yield { type: "CUSTOM", name: "relkit.tool", value: frame.outcome };
-      }
-      return;
-    case "approval":
-      yield { type: "CUSTOM", name: "relkit.approval", value: frame.approvals };
-      return;
-    case "run-finished":
-      yield {
-        type: "RUN_FINISHED",
-        threadId: frame.threadId,
-        runId: frame.runId,
-        result: frame.result.status === "completed" ? frame.result.output : undefined,
-        outcome:
-          frame.result.status === "interrupted"
-            ? { type: "interrupt", approvals: frame.result.approvals }
-            : { type: frame.result.status === "stopped" ? "stopped" : "success" },
-      };
-      return;
-    case "run-error":
-      yield { type: "RUN_ERROR", message: frame.message, code: frame.code };
-  }
+  for (const journal of adapterProtocolFrames(frame)) yield* agUiFrames(journal);
 }
