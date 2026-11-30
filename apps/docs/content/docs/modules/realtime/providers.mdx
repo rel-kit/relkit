@@ -53,7 +53,7 @@ Versions before layout 3 kept the whole profile in one JSON value under `relkit:
 
 ## Measured load on Redis
 
-RelKit measures the Redis provider with two application instances on one Redis 7, each append carrying an idempotency key. The provider is tested to handle:
+RelKit measures the Redis provider with two application instances on one Redis 7, each append carrying an idempotency key. The measurement covers appends; it opens no subscriptions, and each waiting subscriber holds a Redis connection of its own. The provider is tested to handle:
 
 | Load                         | Tested figure |
 | ---------------------------- | ------------- |

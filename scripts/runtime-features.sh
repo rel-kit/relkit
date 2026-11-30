@@ -26,6 +26,7 @@ case "$suite" in
   relkit-realtime)
     vitest --config packages/relkit/tests/realtime/vitest.config.ts
     vitest packages/relkit/tests/providers-local/realtime.test.ts \
+      packages/relkit/tests/providers-local/realtime-publication.test.ts \
       packages/relkit/tests/runtime-hono/websocket-origin.test.ts
     ;;
   client-realtime)

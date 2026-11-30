@@ -121,7 +121,9 @@ test("a full retention refuses the append with the overload code and keeps other
   const kept = await publish(1);
   let refused: unknown;
   for (let value = 2; value < 200 && refused === undefined; value++)
-    await publish(value, undefined, "two").catch((error: unknown) => (refused = error));
+    await Promise.resolve(publish(value, undefined, "two")).catch(
+      (error: unknown) => (refused = error),
+    );
   expect(refused).toMatchObject({ code: "REALTIME_PROVIDER_OVERLOADED" });
   expect(await retained(kept.checkpoint)).toEqual([{ value: 1 }]);
 });

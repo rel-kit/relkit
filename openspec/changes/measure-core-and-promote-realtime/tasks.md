@@ -72,7 +72,7 @@
 
 ## 10. Proof and archive
 
-- [ ] 10.1 Add the changesets, listing every removed export with its replacement; verify `bun run changeset status`.
-- [ ] 10.2 Run `bun run prepush`, `bun run test:types`, `bun run test:packages` and `openspec validate --specs`; verify each passes.
-- [ ] 10.3 Prove on a plain copy of the logistics application that it type-checks, checks and serves its channels after the upgrade, on Bun and on Node.
-- [ ] 10.4 Review the complete diff, verify every task above on the pull request, then archive the change.
+- [x] 10.1 Add the changesets, listing every removed export with its replacement; verify `bun run changeset status`.
+- [x] 10.2 Run `bun run prepush`, `bun run test:types`, `bun run test:packages` and `openspec validate --specs`; verify each passes.
+- [x] 10.3 Prove on a plain copy of the logistics application that it type-checks, checks and serves its channels after the upgrade, on Bun and on Node.
+- [ ] 10.4 Review the complete diff, verify every task above on the pull request, then archive the change. — Deferred (owner, 2026-11-30): the archive waits on the deferred cloud tasks; local proof: the review of `main..HEAD` found every checked task in the diff, fixed the `runtime-features` path filter, the Redis figure's scope and the `@relkit/app` changeset entry, and left four follow-ups; the four commands pass and the logistics copy serves its channels on Bun and Node (`evidence/proof.md`).

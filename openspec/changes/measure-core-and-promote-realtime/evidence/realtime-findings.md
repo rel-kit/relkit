@@ -36,7 +36,7 @@ local presence admission's `Error("PRESENCE_CAPACITY_EXCEEDED")`, and an error c
   read does not pass the RPC handler's status interceptor; the stream wrapper delegates `return` at
   once, and the abort and cancel-log suites still pass (Vitest and `bun test`).
 
-The retention scenario of the delta has its own test, `packages/relkit/tests/realtime/publication.test.ts`
+The retention scenario of the delta has its own test, `packages/relkit/tests/providers-local/realtime-publication.test.ts`
 "a full retention refuses the append with the overload code and keeps other partitions": partition
 two fills the provider and is refused with `REALTIME_PROVIDER_OVERLOADED`, and partition one's event
 is unchanged. With the retained-bytes check disabled it fails.

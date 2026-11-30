@@ -61,7 +61,8 @@ export async function sweepTestDatabases(
       log(`Dropped database ${database.name}, ${database.comment}`);
       dropped.push(database.name);
     } else {
-      if (!Number.isFinite(created)) log(`Kept database ${database.name}: it has no creation stamp`);
+      if (!Number.isFinite(created))
+        log(`Kept database ${database.name}: it has no creation stamp`);
       kept.push(database.name);
     }
   }
