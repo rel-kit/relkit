@@ -16,6 +16,9 @@ export {
 } from "./evaluator-request.js";
 export type { EvaluatorOptions } from "./evaluator-request.types.js";
 
+/** Budget of the second attempt after a timed-out evaluation, as a multiple of the first. */
+export const EVALUATOR_RETRY_FACTOR = 3;
+
 /**
  * Evaluates AST candidates in a short-lived child and validates its complete response.
  * @param options - Candidate files, project root, and evaluator policy.
@@ -45,7 +48,17 @@ export const evaluateCandidatesEffect = Effect.fn("Discovery.evaluateCandidates"
     }
     const request = requestResult.success;
     const childPath = yield* evaluatorChildPathEffect();
-    const process = yield* runEvaluatorProcess(request, childPath).pipe(Effect.result);
+    let process = yield* runEvaluatorProcess(request, childPath).pipe(Effect.result);
+    // The budget is wall time from spawning the child, so the first, cold evaluation of a fresh
+    // install on a loaded machine can exceed it. A second attempt has warm caches and a longer
+    // budget; a module that really hangs still fails, after both budgets.
+    const retryTimeoutMs = request.timeoutMs * EVALUATOR_RETRY_FACTOR;
+    const retried = process._tag === "Success" && process.success.timedOut;
+    if (retried)
+      process = yield* runEvaluatorProcess(
+        { ...request, timeoutMs: retryTimeoutMs },
+        childPath,
+      ).pipe(Effect.result);
     if (process._tag === "Failure") {
       return yield* failedResponseEffect(request.generationId, request.sourceMaps, {
         code: "RELKIT_EVALUATOR_PROCESS_FAILED",
@@ -62,7 +75,9 @@ export const evaluateCandidatesEffect = Effect.fn("Discovery.evaluateCandidates"
         {
           code: timedOut ? "RELKIT_EVALUATOR_TIMEOUT" : "RELKIT_EVALUATOR_PROTOCOL_INVALID",
           message: timedOut
-            ? `Evaluator exceeded ${request.timeoutMs}ms and was killed.`
+            ? retried
+              ? `Evaluator exceeded ${request.timeoutMs}ms, then ${retryTimeoutMs}ms on a second attempt, and was killed.`
+              : `Evaluator exceeded ${request.timeoutMs}ms and was killed.`
             : "Evaluator exited without a valid versioned response frame.",
           generationId: request.generationId,
           exitCode,
