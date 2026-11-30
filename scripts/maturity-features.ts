@@ -116,7 +116,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/deployment/local-docker"],
   ),
 
-  labs("Railway deploy", [], ["/docs/modules/deployment/railway"]),
+  core("Railway deploy", [], ["/docs/modules/deployment/railway"]),
   labs("Vercel deploy", [], ["/docs/modules/deployment/vercel"]),
   labs("Cloudflare deploy", [], ["/docs/modules/deployment/cloudflare"]),
   labs("Cloudflare Workers runtime", [], ["/docs/modules/deployment/cloudflare"]),

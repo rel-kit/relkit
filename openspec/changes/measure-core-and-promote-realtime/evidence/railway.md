@@ -113,3 +113,36 @@ Local proof on this machine, all on Bun 1.4.5:
 | Regression test, 20 runs                                                                                                             | fails          | 20 of 20 pass                       |
 
 The macOS canary orders the files so that it passed before the fix as well. The two forced-order rows above are the ones that prove the fix. The full `relkit` suite passes: 1881 tests under vitest, and `dev-module-reload.bun.test.ts` (3 tests) under `bun test`. The `relkit` typecheck passes too.
+
+## 3.3 Three runs on both images, with the signed-in CLI
+
+Run on 2026-11-30 under the owner's decision 7 (three runs, the signed-in `railway` CLI on the development machine). Command, once per image and run, from the packed candidate of commit `b3bb4bd19` plus this phase's script changes (the candidate's packages are unchanged by them):
+
+`bun scripts/walkthrough/create-to-railway.ts --runtime <bun|node> --artifacts <packed release> --workspace <workspace ID>`
+
+Railway CLI 5.57.2, workspace "Mustafa Elsayed's Projects" (the owner's own; it holds two other projects, so the CI sweep would refuse it, which is why the local run does not sweep). The run ID is the project's suffix. Times are UTC; the timings are seconds from the start of the deploy, and "reported" is the walkthrough's `seconds` (creation and install plus time until HTTPS answers).
+
+| Run | Image | Run ID (project `relkit-test-…`) | Started  | Ended    | Result | Created (s) | Deployed | Reachable | After restart | Two instances | Deleted | Reported s |
+| --- | ----- | -------------------------------- | -------- | -------- | ------ | ----------- | -------- | --------- | ------------- | ------------- | ------- | ---------- |
+| 1   | Bun   | `mx3hydi1`                       | 16:43:01 | 16:47:08 | passed | 40          | 57       | 61        | 139           | 199           | 200     | 101        |
+| 1   | Node  | `mx3i3pd5`                       | 16:47:10 | 16:52:08 | passed | 87          | 69       | 73        | 146           | 204           | 206     | 160        |
+| 2   | Bun   | `mx3ia58m`                       | 16:52:10 | 16:57:09 | passed | 31          | 75       | 78        | 198           | 261           | 263     | 109        |
+| 2   | Node  | `mx3igl4l`                       | 16:57:11 | 17:01:10 | passed | 32          | 53       | 57        | 139           | 199           | 201     | 89         |
+| 3   | Bun   | `mx3ilqsp`                       | 17:01:11 | 17:05:10 | passed | 33          | 57       | 61        | 135           | 197           | 199     | 94         |
+| 3   | Node  | `mx3iqwd0`                       | 17:05:12 | 17:11:11 | passed | 118         | 61       | 66        | 170           | 231           | 236     | 184        |
+
+Every run proved HTTPS, jobs and events, schedules across a restart and with two instances (one run per occurrence), then deleted its project. The reported time ranges from 89 s to 184 s, well under the 15 minutes of the requirement; the spread comes from the local install of the candidate (31 to 118 s).
+
+**Finding: `railway delete` schedules the deletion.** After each run `railway list` still showed the project. The API shows why: `deletedAt` is set 48 hours ahead (for `mx3hydi1`, `2026-12-02T16:47:02Z`), and the project's services have no deployment left, so nothing runs or bills for compute; only the Postgres volume waits for the removal. The CLI's help says the same ("Project deletion is scheduled by Railway"). So "nothing is left" is checked through the API, not `railway list`: after the runs, every `relkit-test-*` project of the workspace has `deletedAt` set and no deployment (seven projects, including the 3.4 run below), and the two other projects are untouched.
+
+The CI sweep listed those projects as live and would have deleted them again after a day. It now reads `deletedAt` and leaves a project whose deletion is scheduled alone (`scripts/railway-newcomer/sweep.ts`). A new stub test, "leaves alone a test project whose deletion is already scheduled", failed with the skip removed and passes with it; the live sweep client, run against the workspace, returned `deletedAt` for each project and refused the workspace for its two other projects without deleting anything.
+
+## 3.4 One run against the deliberately broken candidate
+
+Step 4 of the plan, run locally instead of on a branch (decision 7): `RELKIT_TEST_RAILWAY_BREAK=local-durable-state bun scripts/walkthrough/create-to-railway.ts --runtime bun …`, 17:11:25 to 17:18:12 UTC on 2026-11-30, project `relkit-test-mx3iywm4`.
+
+- The test printed `Deliberately broken candidate: local-durable-state`, created the project, and the image deployed after 49 s.
+- The server refused to start, and the test printed the first coded line of the deploy logs: `Railway deploy logs: error RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER: {"message":"Provider startup failed",…,"component":"runtime.provider",…}`.
+- The wait ended with `Timed out after 300 s waiting until HTTPS /healthz answers 200`, the `finally` deleted the project (`deleted after 361 s`) and the walkthrough exited 1.
+- The walkthrough's result has `outcome: "failed"` and a note that starts `The Railway newcomer test failed on the bun image (exit 1): Railway deploy logs: error RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`, which is the text the nightly issue step posts.
+- The project has `deletedAt` set and no deployment.

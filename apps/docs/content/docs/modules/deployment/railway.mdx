@@ -4,17 +4,17 @@ description: Deploy the production container to Railway with Railway Postgres as
 pagination: false
 sidebar:
   icon: train-front
-labs: true
 ---
 
 Railway builds your app from its repository with the container files RelKit generates, runs it
 behind HTTPS, and provides Postgres. Jobs, schedules and events live in that Postgres database
 through `@relkit/postgres`, so a redeploy or a second instance loses nothing.
 
-<Callout type="note" title="Labs" icon="flask-conical">
-  The Railway target stays Labs until its newcomer deploy test passes in CI. That test follows this
-  guide: it creates the `api` template, deploys it to a throwaway Railway project, and checks HTTPS,
-  jobs, events and schedules across a restart and with two instances.
+<Callout type="note" title="Tested every night">
+  A newcomer deploy test follows this guide on the Bun image and on the Node image: it creates the
+  `api` template, deploys it to a throwaway Railway project, and checks HTTPS, jobs, events and
+  schedules across a restart and with two instances. It runs nightly and opens an issue when it
+  fails.
 </Callout>
 
 ## Pre-setup
@@ -159,6 +159,9 @@ or name:
 ```sh title="Terminal"
 railway delete --project my-app --yes
 ```
+
+Railway stops the project's deployments at once and removes the project and its database 48 hours
+later, so `railway list` still shows it until then.
 
 ## Troubleshooting
 

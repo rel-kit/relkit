@@ -24,11 +24,16 @@ export interface WorkspaceProject {
   readonly name: string;
   /** ISO 8601 creation time. */
   readonly createdAt: string;
+  /**
+   * When Railway removes the project. `railway delete` only schedules the deletion (48 hours
+   * later) and stops its deployments at once, so a project with this set is already handled.
+   */
+  readonly deletedAt?: string | null;
 }
 
 /** The Railway operations the sweep needs. */
 export interface SweepClient {
-  /** @returns Every project of the workspace that is not deleted. */
+  /** @returns Every project of the workspace, including those scheduled for deletion. */
   projects(): Promise<readonly WorkspaceProject[]>;
   /** Deletes one project. @param id - Project ID. */
   deleteProject(id: string): Promise<void>;
@@ -63,6 +68,7 @@ export async function sweepTestProjects(
   const deleted: string[] = [];
   const kept: string[] = [];
   for (const project of projects) {
+    if (project.deletedAt) continue;
     const created = Date.parse(project.createdAt);
     if (Number.isFinite(created) && now - created > LEFTOVER_AGE_MS) {
       await client.deleteProject(project.id);
@@ -111,7 +117,7 @@ export function railwaySweepClient(workspace: string): SweepClient {
           edges: { node: WorkspaceProject }[];
         };
       }>(
-        `query { projects(workspaceId: ${JSON.stringify(matches[0]?.id)}, first: 100) { pageInfo { hasNextPage } edges { node { id name createdAt } } } }`,
+        `query { projects(workspaceId: ${JSON.stringify(matches[0]?.id)}, first: 100) { pageInfo { hasNextPage } edges { node { id name createdAt deletedAt } } } }`,
       );
       // A partial list could hide a project without the prefix, so refuse instead of guessing.
       if (projects.pageInfo.hasNextPage)

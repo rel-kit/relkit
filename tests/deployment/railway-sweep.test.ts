@@ -74,3 +74,15 @@ test("an empty workspace is swept without deleting anything", async () => {
   expect(await sweepTestProjects(client, NOW)).toEqual({ deleted: [], kept: [] });
   expect(deletions).toEqual([]);
 });
+
+test("leaves alone a test project whose deletion is already scheduled", async () => {
+  const scheduled = {
+    ...project("relkit-test-scheduled", 3 * LEFTOVER_AGE_MS),
+    deletedAt: new Date(NOW + LEFTOVER_AGE_MS).toISOString(),
+  };
+  const { client, deletions } = stub([scheduled, project("relkit-test-old", 2 * LEFTOVER_AGE_MS)]);
+  const outcome = await sweepTestProjects(client, NOW);
+  expect(deletions).toEqual(["id-relkit-test-old"]);
+  expect(outcome.deleted).toEqual(["relkit-test-old"]);
+  expect(outcome.kept).toEqual([]);
+});

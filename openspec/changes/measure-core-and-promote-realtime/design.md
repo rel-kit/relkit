@@ -69,9 +69,9 @@ The fault-injection suites stay on Bun in the `postgres-backend` job. They test 
 
 The job stays opt-in through `RELKIT_TEST_RAILWAY`, so a fork or a clone without credentials skips it instead of failing.
 
-### D4: Railway moves to Core after passing runs on three different days
+### D4: Railway moves to Core after three passing runs
 
-The specification says a target is Labs until its newcomer deploy test passes in CI. One pass does not tell a working target from a lucky run, three runs within an hour say little more, and a nightly pass on `main` can only be seen after the merge. The evidence is therefore three passing runs on this change's pull request, on three different days, each on both images, recorded with their run IDs, dates and times in `evidence/report.md`. The nightly schedule then keeps the claim true.
+The specification says a target is Labs until its newcomer deploy test passes in CI. One pass does not tell a working target from a lucky run, and a nightly pass on `main` can only be seen after the merge. The evidence is therefore three passing runs, each on both images, recorded with their run IDs, dates and times in the evidence. The owner changed the bar from three different days to three runs on 2026-11-30 (decision 7 below). The nightly schedule then keeps the claim true.
 
 ### D5: The realtime specification is written from the guides, and the code decides what stays in it
 
@@ -155,7 +155,7 @@ Each row of the "Next quarter" table and each bullet under "Next: launch" gets a
 
 Both workflows have the shape of the Railway one and have never run: each is gated on a repository variable that is not set. This change gives both the treatment of D3: a nightly schedule, a path filter for pull requests, an issue on a nightly failure, and an account used for nothing else. Each script already deletes what it creates in a `finally` block; each gets the sweep for what a cancelled run leaves behind.
 
-- **Vercel deploy moves to Core** on the bar of D4: passing runs on three different days on this pull request. It has no package of its own, runs the Node server, which is Tier 1, and uses an external durable backend, which is the Postgres backend this change moves first.
+- **Vercel deploy moves to Core** on the bar of D4: three passing runs. (Not reached in this change; see decision 8.) It has no package of its own, runs the Node server, which is Tier 1, and uses an external durable backend, which is the Postgres backend this change moves first.
 - **Cloudflare deploy stays Labs in this change.** Its test is scheduled and its runs are recorded, but the target deploys the Workers runtime and `@relkit/cloudflare`, both Labs, and neither is a Tier 1 runtime or a reviewed surface. A Core target on a Labs runtime would promise more than the runtime does, which is the reason of D1. Moving the three together is a later change, and the recorded runs are its evidence.
 - The rule becomes part of the specification: a deploy target is not Core while the runtime or a package it deploys is Labs.
 
@@ -176,6 +176,10 @@ Both workflows have the shape of the Railway one and have never run: each is gat
 4. **Finding F1.** The code changes: realtime limits are answered with 429 and 503.
 5. **Finding F2 (Redis layout).** Decided by the lead under the owner's delegation, 2026-11-30, to revisit: not accepted; the layout changes through task 6.2 before the freeze. Measurement 1 of `evidence/redis-load.md` (two instances on one local Redis, 20 s per level): with one value per profile the highest level within the rule (p95 within 50 ms, since D9 names no latency, and under 0.1 % failures) is 200 appends per second over 10 partitions and 100 retained events, without idempotency keys (p95 31.3 ms, no failures). Halved, that is 100 appends per second, 10 partitions, 100 retained events and no keys, which does not meet D9: 1 000 retained events give p95 100 ms with 1 % failures, 100 partitions fail 55 % of appends at 50 per second, and keyed appends fail half the time within 20 s because Redis never prunes receipts from the value.
 6. **The load Core promises for realtime on Redis.** Decided by the lead under the owner's delegation, 2026-11-30, to revisit: 400 appends per second over two instances on one Redis 7, across 500 active partitions holding 50 000 retained events and 50 000 idempotency receipts, with p95 within 50 ms and under 0.1 % failures. It is half the highest level of measurement 2 (`evidence/redis-load.md`, after the stream layout of 6.2): 800 keyed appends per second across 1 000 partitions, 100 000 retained events and 100 000 receipts, p95 3.6 ms on Bun and 4 ms on Node, no failures. With it, F2 is closed: the code now has the layout the guide described.
+
+7. **Three runs, not three days (2026-11-30).** The owner's words: "change to three runs, … all cli already setup feel free to use, … feel free to use computer use and chrome for auth required tasks". Tasks 3.3 and 4.3 need three passing runs instead of runs on three different days, and the runs may use the owner's signed-in Railway, Vercel and Cloudflare CLIs on the development machine instead of waiting for the repository's CI credentials. The nightly schedule keeps the claim true once the owner sets the secrets (`evidence/secrets-to-set.md`). Tokens go into the repository's secrets only by the owner's own hand.
+
+8. **Vercel deploy stays Labs (2026-11-30).** Decided by the session that ran the deploy tests, under the owner's delegation, to revisit. Vercel passed three runs in a row (and nine of the twelve deployments in all), but three official runs failed the same way: the function answered every `/healthz` for 180 s with 503 "The server failed to start", which the generated entry returns when activating the built server throws. The same entry and build start cleanly in six cold starts on Node locally against the same Neon server, and the runtime logs that would name the cause were not readable in time on the failing runs. One run in four not starting is what D4 exists to catch, so Vercel stays Labs, the `deployment-targets` delta says why, and the test now prints what `/healthz` last answered and the first `RELKIT_*` line of the function's runtime logs, so the next failure names its cause (`evidence/vercel-cloudflare.md`, 4.3). Railway, which passed all six runs, moves to Core.
 
 ## Open questions
 
