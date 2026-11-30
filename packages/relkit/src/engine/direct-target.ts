@@ -1,6 +1,7 @@
 import type { DirectFunctionRequest } from "./dependencies.js";
 import type { InvocationTarget, InvokeOptions } from "./invoke-types.js";
-import { unknownSchema } from "./invoke-utils.js";
+import { canonicalTarget, unknownSchema } from "./invoke-utils.js";
+import { getDescriptorIdentity } from "../invocation/index.js";
 
 /** Resolve a declared child against canonical generation targets and schemas.
  * @typeParam Context - Handler context carrying cancellation authority.
@@ -16,10 +17,16 @@ export function resolveDirectTarget<Context extends { readonly signal: AbortSign
   if (registered !== undefined)
     return registered as unknown as InvocationTarget<unknown, unknown, Context>;
   if (isInvocationTarget(request.source)) {
-    if (request.source.id !== request.functionId) {
+    // An application binds identity in a side table and leaves the authored `id` as it was, so
+    // compare the resolved identity: a descriptor without an authored `id` keeps `unbound.*`.
+    if (getDescriptorIdentity(request.source) !== request.functionId) {
       throw new TypeError(`Function client "${request.name}" targets the wrong function`);
     }
-    return request.source as unknown as InvocationTarget<unknown, unknown, Context>;
+    return canonicalTarget(request.source) as unknown as InvocationTarget<
+      unknown,
+      unknown,
+      Context
+    >;
   }
   const handler =
     typeof request.source === "function" ? request.source : registry?.get(request.functionId);

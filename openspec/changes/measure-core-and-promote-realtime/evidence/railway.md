@@ -92,3 +92,24 @@ Attempt 1 of run 46322958568 on `c112d1197` failed in "Creation canary / Create 
 - The branch changes no code the template runs: against `main` it touches `@relkit/postgres` and the catalog tier in `create-relkit/package.json` only, and the `api` template uses no Postgres.
 
 **Finding for the lead (not fixed here):** `invokeFunction` from `@relkit/testing`, on a function that calls a declared dependency (`createOrder` → `priceOrder`), sometimes fails with `RELKIT_UNEXPECTED_DEFECT` on Bun 1.4.5. It hits the published 0.9.3 as well. Finding the cause needs its own investigation.
+
+## The api canary failure: cause and fix
+
+The failure is order-dependent, not a Bun 1.4.5 change. The hidden cause, read from the failure's private details in a Linux container, was `TypeError: Function client "priceOrder" targets the wrong function`, thrown by `resolveDirectTarget` (`packages/relkit/src/engine/direct-target.ts`).
+
+- `tests/integration/orders.route.test.ts` calls `createTestApplication`, which binds `priceOrder` to `orders.price-order`. That binding lives in a side table. The descriptor's own `id` stays `unbound.<uuid>`, because the template's functions have no authored `id`.
+- When `tests/unit/orders.function.test.ts` runs later in the same `bun test` process, the dependency client resolves the bound identity, `orders.price-order`. `resolveDirectTarget` then compared that with the raw `source.id`, saw a mismatch and threw. The engine reported it as `RELKIT_UNEXPECTED_DEFECT`.
+- Whether the unit file runs after the integration file depends on directory read order. On ext4 that order changes with the directory, which explains why it failed on some CI runs only. In a Linux container the copied project fails every time, on Bun 1.4.5 (25/25) and on 1.3.10. On macOS the full run happens to order the files the other way, but `bun test ./tests/integration/orders.route.test.ts ./tests/unit/orders.function.test.ts` fails there too.
+
+Fix: `resolveDirectTarget` compares `getDescriptorIdentity(source)` and returns `canonicalTarget(source)`, as `resolveTarget` already does for the top-level target. Regression test: `packages/relkit/tests/engine/direct-target-bound-identity.test.ts`, which fails before the fix with the same code. Changeset: `.changeset/direct-call-bound-identity.md` (`relkit` patch). After the same change was applied to the packed `dist` in the container, the copied project passed 15 of 15 runs.
+
+Local proof on this machine, all on Bun 1.4.5:
+
+| Check                                                                                                                                | Before the fix | After the fix                       |
+| ------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ----------------------------------- |
+| `bun test ./tests/integration/orders.route.test.ts ./tests/unit/orders.function.test.ts` in a packed `api` project on macOS, 20 runs | 20 of 20 fail  | 20 of 20 pass                       |
+| Full `bun test` of the packed project in a Linux container (`oven/bun:1.4.5`, 1 CPU), where the files run in the failing order       | 25 of 25 fail  | 20 of 20 pass                       |
+| `bun scripts/creation-canary.ts --template api` on macOS, 20 runs                                                                    | not run        | 20 of 20 pass (6 pass, 0 fail each) |
+| Regression test, 20 runs                                                                                                             | fails          | 20 of 20 pass                       |
+
+The macOS canary orders the files so that it passed before the fix as well. The two forced-order rows above are the ones that prove the fix. The full `relkit` suite passes: 1881 tests under vitest, and `dev-module-reload.bun.test.ts` (3 tests) under `bun test`. The `relkit` typecheck passes too.
