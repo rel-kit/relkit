@@ -2,12 +2,10 @@ name: Plan metrics
 
 # Publishes the plan's metrics from the latest main CI run and the latest nightly creation canary,
 # and proposes the refreshed metrics page in one pull request when a status or value changed.
-# Pull requests build the same report inside CI (the `metrics` job in checks.yml). A release
-# publication attaches metrics.json to the release; dispatch with `strict` to run the launch
-# checklist as the gate for announcing the launch.
+# Pull requests build the same report inside CI (the `metrics` job in checks.yml), and the release
+# workflow (ci.yml) builds it and attaches it before it publishes a release. Dispatch with `strict`
+# to run the launch checklist as the gate for announcing the launch.
 on:
-  release:
-    types: [published]
   schedule:
     - cron: "43 5 * * 1"
   workflow_dispatch:
@@ -31,7 +29,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       actions: read
-      contents: write
+      contents: read
       issues: read
       pull-requests: read
     env:
@@ -45,32 +43,8 @@ jobs:
         with:
           bun-version: "1.3.10"
       - run: bun install --frozen-lockfile
-      - name: Download the artifacts of the latest main CI run and the latest nightly canary
-        run: |
-          mkdir -p metrics-inputs
-          download() {
-            workflow="$1"; shift
-            run="$(gh run list --workflow "$workflow" --branch main --status completed --limit 1 \
-              --json databaseId --jq '.[0].databaseId // empty')"
-            if test -n "$run"; then
-              gh run download "$run" --dir metrics-inputs "$@" || echo "::notice::No artifacts to download from $workflow run $run."
-            else
-              echo "::notice::No completed run of $workflow on main."
-            fi
-          }
-          download checks.yml --pattern 'metrics-runtime-http-*' --pattern 'dev-loop-benchmark-*' \
-            --pattern 'agent-evals-*'
-          download creation-canary.yml --pattern 'metrics-creation-canary-*'
-      - name: Download the walkthrough timings
-        run: |
-          for workflow in walkthrough.yml railway-newcomer.yml; do
-            run="$(gh run list --workflow "$workflow" --status completed --limit 1 \
-              --json databaseId --jq '.[0].databaseId // empty')"
-            if test -n "$run"; then
-              gh run download "$run" --dir metrics-inputs --pattern 'metrics-walkthrough-*' \
-                || echo "::notice::No walkthrough artifacts in $workflow run $run."
-            fi
-          done
+      - name: Download the outputs of the latest main CI run, nightly canary and walkthroughs
+        run: bash scripts/metrics/download-inputs.sh metrics-inputs
       - name: Count outside contributions
         continue-on-error: true
         run: bun scripts/metrics/contributions.ts --repo "$GITHUB_REPOSITORY" --output metrics-inputs/contributions.json
@@ -90,7 +64,7 @@ jobs:
           retention-days: 90
       - id: metrics-app
         name: Authenticate as the release app to propose the refreshed page
-        if: github.event_name != 'release' && github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
@@ -107,11 +81,6 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           bun scripts/metrics/refresh-pr.ts --report test-results/metrics/metrics.json --run-url "$RUN_URL" \
             --remote "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Attach the report to the release
-        if: github.event_name == 'release'
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" test-results/metrics/metrics.json --clobber
       - name: Enforce the launch checklist (strict mode, the launch gate)
         if: github.event_name == 'workflow_dispatch' && inputs.strict
         run: bun scripts/launch/checklist.ts --metrics test-results/metrics/metrics.json --github --strict
