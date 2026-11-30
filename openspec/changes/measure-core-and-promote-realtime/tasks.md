@@ -56,7 +56,7 @@
 - [x] 7.2 Record the time of each leg; verify every leg stays under eight minutes with the suites of both changes, or split the job by feature. — Deferred (owner, 2026-11-30): the CI time of each leg needs a GitHub run; local proof: the suites take 30.5 s (Bun), 32.2 s (Node 22) and 31.4 s (Node 24) on this machine, and twice that plus 2 min of set-up and build from 1.2 estimates about 3.1 min per leg, under eight, so the job is not split (`evidence/runtime-features.md`).
 - [x] 7.3 State the Vercel and Workers limits and the Durable Object provider's tier in the realtime guides; verify the documented error codes are the ones `relkit check` reports for a fixture of each case.
 - [x] 7.4 Move Realtime to Core: the table row, the note on the provider contract row, `relkit.labs` in `packages/relkit/package.json`, the tags in the 15 files, the frontmatter of the six guides, `tests/unit/maturity.test.ts` and `apps/docs/browser/labs.spec.ts`.
-- [ ] 7.5 Verify `bun scripts/maturity.ts` and `generate:check`, and run the docs browser test on the development machine, because no workflow runs it.
+- [x] 7.5 Verify `bun scripts/maturity.ts` and `generate:check`, and run the docs browser test on the development machine, because no workflow runs it. — Verified locally (owner, 2026-11-30): `bun scripts/maturity.ts` and `generate:check` pass; the docs browser test ran here, and `labs.spec.ts` (the Labs and Core badges, Realtime in the Core table) passes in full. Eight other browser tests fail on navigation, search and layout that this change does not touch; they are recorded in `evidence/runtime-features.md` for a follow-up.
 
 ## 8. Metrics page
 

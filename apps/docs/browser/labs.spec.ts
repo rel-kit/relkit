@@ -48,7 +48,7 @@ test("the maturity page lists Core and Labs features", async ({ page }) => {
     "Inngest job adapter",
     "Trigger.dev job adapter",
     "Effect MQ job adapter",
-    "Agent adapters (LangChain and DeepAgents)",
+    "Agent adapters (LangChain, DeepAgents and AI SDK)",
     "Graph workflows",
   ])
     await expect(labs).toContainText(feature);

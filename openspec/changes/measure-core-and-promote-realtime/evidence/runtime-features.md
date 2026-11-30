@@ -106,3 +106,34 @@ Each code is the one the guide names for its row, and no other code was reported
 - `.changeset/realtime-core.md` (`relkit`, minor).
 
 `bun scripts/maturity.ts` passes (53 packages, 38 features).
+
+## 7.5 Maturity, generated docs and the docs browser test
+
+Run on this machine, 2026-11-30. During these runs the load came from other work on the machine (another project's Rust tests, then macOS daemons), so each result carries its load average (1, 5 and 15 minutes).
+
+| Check                                                        | Result                                                             | Load before → after                     |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ | --------------------------------------- |
+| `bun scripts/maturity.ts`                                    | passes, 53 packages, 38 features                                   | 31.9 (with `maturity.test.ts`)          |
+| `tests/unit/maturity.test.ts`                                | 8 pass                                                             | 31.9                                    |
+| `bun run generate:check` in `apps/docs` (concurrency 2)      | "Generated documentation is current", 9 122 s                      | 28.9 / 22.8 / 14.1 → 21.8 / 26.0 / 17.4 |
+| `bun run build` in `apps/docs`                               | built, 126 s                                                       | 20.6 / 25.7 / 17.4 → 10.1 / 21.0 / 16.7 |
+| Docs browser test, all 32 (`playwright.config.ts`)           | 23 pass, 9 fail, 152 s                                             | 3.3 / 12.6 / 14.0 → 6.5 / 10.9 / 13.1   |
+| Rerun of the 4 `labs.spec.ts` tests and the 8 other failures | `labs.spec.ts` 4 pass; the 8 others fail again the same way, 111 s | 6.2 / 10.5 / 12.9 → 4.4 / 8.8 / 12.0    |
+
+**Browser.** Playwright 1.63.0 wants `chromium_headless_shell-1243`, which is not installed here, and `playwright install chromium-headless-shell` timed out downloading it from `cdn.playwright.dev`, twice. The run used the repository's config unchanged except for `launchOptions.executablePath`, pointed at the installed `chromium_headless_shell-1254`, through a temporary config that was deleted afterwards.
+
+**`labs.spec.ts`**, the test this change edits, passes in full: a Labs guide (AWS) shows the badge on the page and in the sidebar, the storage guide shows none, none of the six realtime guides shows the badge and the sidebar row has none, and the maturity page lists Realtime in the Core table. The first run failed the maturity test on a stale name in the spec, "Agent adapters (LangChain and DeepAgents)": the table has called the row "Agent adapters (LangChain, DeepAgents and AI SDK)" since 12305c4d2 (#175). The spec now uses the current name.
+
+**The 8 other failures** are in the site's chrome, and none is on a realtime or maturity page:
+
+- `content.spec.ts:6`: the page closes during the all-pages anchor check.
+- `docs.spec.ts:22`: a search result for `/docs/learn/concepts/application` lacks the expected section.
+- `docs.spec.ts:60`: the storage section of the sidebar is not open.
+- `home.spec.ts:62` and `navigation.spec.ts:41`: a click or a key press on the mobile navigation times out.
+- `navigation.spec.ts:4`: the sidebar has no "Home" link.
+- `presentation.spec.ts:4`: the "Guides" link has no icon.
+- `presentation.spec.ts:144`: `#mount-the-native-handler` is not scrolled into view.
+
+Since 5060286e3, the commit before this phase, the docs diff touches only `browser/labs.spec.ts`, the six realtime guides, `api/realtime.mdx` and the generated maturity, Labs-routes and roadmap snippets. It changes no navigation, search, landing or layout source. No workflow runs these tests, so they predate this phase. A different headless shell build (1254 instead of 1243) may also explain some of them. They are left for a follow-up.
+
+The preview server on port 3002 and the headless shell stopped with Playwright; nothing listens on 3002 afterwards. The Postgres container of 7.1 is stopped.
