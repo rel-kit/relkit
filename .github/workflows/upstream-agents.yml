@@ -1,0 +1,111 @@
+name: Upstream agents
+
+# Runs the agent adapters' suites against both ends of each supported upstream range
+# (docs/dependencies.md). The lower bound and the newest version in range open or update an issue
+# on failure; the first version outside the range is reported only. It never fails a pull request.
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+    inputs:
+      failing_fixture:
+        description: Fail the suites on purpose to check the issue the job opens
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-agents
+  cancel-in-progress: false
+
+jobs:
+  suites:
+    name: Agent suites with ${{ matrix.set }} upstream versions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: ${{ matrix.set == 'outside' }}
+    permissions:
+      contents: read
+      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        set: [lower, newest, outside]
+    env:
+      CI: "1"
+      SET: ${{ matrix.set }}
+      TURBO_CONCURRENCY: "2"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - id: select
+        name: Choose the upstream versions of this set
+        run: |
+          bun scripts/upstream-agents.ts select --set "$SET"
+          if jq -e '[.versions[] | select(. != null)] | length == 0' \
+            "test-results/upstream-agents/$SET.json" > /dev/null; then
+            echo "none=true" >> "$GITHUB_OUTPUT"
+            echo "No published version qualifies for the $SET set." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Install the chosen versions
+        if: steps.select.outputs.none != 'true'
+        run: |
+          bun scripts/upstream-agents.ts apply --set "$SET"
+          bun install
+      - name: Build the adapter packages
+        if: steps.select.outputs.none != 'true'
+        run: >-
+          bun x turbo run build --filter=@relkit/langchain... --filter=@relkit/ai-sdk...
+          --concurrency=2 --output-logs=errors-only
+      - name: Fail on purpose for the issue fixture
+        if: inputs.failing_fixture
+        run: |
+          echo "::error::The failing fixture was requested; the suites are not run."
+          exit 1
+      - name: Run the LangChain adapter suite with the conformance cases
+        if: steps.select.outputs.none != 'true'
+        working-directory: integrations/packages/langchain
+        run: bun x vitest run --config vitest.config.ts --maxWorkers=1 --no-file-parallelism
+      - name: Run the AI SDK adapter suite with the conformance cases
+        if: steps.select.outputs.none != 'true'
+        working-directory: integrations/packages/ai-sdk
+        run: bun x vitest run --config vitest.config.ts --maxWorkers=1 --no-file-parallelism
+      - name: Report the result
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ job.status }}
+        run: |
+          {
+            echo "### $SET upstream versions: $OUTCOME"
+            jq -r '.versions | to_entries[] | "- `\(.key)` \(.value // "none published")"' \
+              "test-results/upstream-agents/$SET.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Open or update the upstream issue
+        if: >-
+          failure() && matrix.set != 'outside' &&
+          (github.event_name == 'schedule' || inputs.failing_fixture)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          issue="$(bun scripts/upstream-agents.ts issue --set "$SET")"
+          title="$(jq -r .title <<< "$issue")"
+          body="$(jq -r .body <<< "$issue")"
+          number="$(gh issue list --state open --search "\"$title\" in:title" --json number,title \
+            --jq "map(select(.title == \"$title\")) | .[0].number // empty")"
+          if test -n "$number"; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
