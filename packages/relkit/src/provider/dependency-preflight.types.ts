@@ -61,3 +61,24 @@ export interface DependencyDiagnostic {
   readonly source?: string;
   readonly install: string;
 }
+
+/**
+ * A version inside the supported range but newer than the highest one a release was tested with.
+ * It never fails a check; the CLI shows it as a warning and the server writes it at start.
+ */
+export interface DependencyWarning {
+  readonly code: "RELKIT_DEPENDENCY_VERSION_UNTESTED";
+  readonly package: string;
+  readonly supportedRange: string;
+  readonly installedVersion: string;
+  readonly testedThrough: string;
+  readonly capabilities: readonly string[];
+  readonly source?: string;
+  /** Command that installs the highest tested version instead. */
+  readonly install: string;
+}
+
+/** An installed requirement accepted by the check, with its warning when it is untested. */
+export interface CheckedPackageIdentity extends InstalledPackageIdentity {
+  readonly warning?: DependencyWarning;
+}

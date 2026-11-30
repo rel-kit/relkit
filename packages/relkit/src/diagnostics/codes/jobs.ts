@@ -141,6 +141,13 @@ export const jobsCodes = [
     fix: "Run the install command shown in the output to install a supported version.",
   },
   {
+    code: "RELKIT_DEPENDENCY_VERSION_UNTESTED",
+    title: "Installed package version has not been tested",
+    happened:
+      "An integration you use accepts the installed package version, but it is newer than the highest version this RelKit release was tested with. Your app runs with it, untested.",
+    fix: "Run your tests with this version, or run the install command shown in the output to install the tested version.",
+  },
+  {
     code: "RELKIT_EARLY_TELEMETRY_OVERFLOW",
     title: "Some early telemetry was dropped",
     happened:

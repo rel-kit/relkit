@@ -6,7 +6,12 @@
 import { Effect, Schema } from "effect";
 import { prefilterSources } from "../compiler/index.js";
 import { IntegrationDependencyRequirements } from "relkit/contracts";
-import { SelectedDependencies } from "relkit/provider/dependencies";
+import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
+import {
+  dependencyWarningMessage,
+  SelectedDependencies,
+  type CheckedPackageIdentity,
+} from "relkit/provider/dependencies";
 import { CliCompiler } from "../services/compiler.service.js";
 import { cliAdapterError, cliTry } from "../cli-errors.js";
 import type { CheckSource } from "./check.types.js";
@@ -123,19 +128,20 @@ export function sourceIntegrationCandidates(
  * Revalidates selected check-phase SDKs before generated artifacts become valid.
  * @param projectRoot - Consumer boundary used for adapter resolution.
  * @param encodedPlan - Generated accepted plan JSON; an empty failed plan is skipped.
- * @returns Lazy validation; original typed dependency failures are retained as CLI causes.
+ * @returns Lazy warnings for accepted versions newer than the tested ones; original typed
+ *   dependency failures are retained as CLI causes.
  */
 export const checkSelectedRequirements = Effect.fn("Project.selectedDependencies")(function* (
   projectRoot: string,
   encodedPlan: string,
 ) {
-  if (encodedPlan === "") return;
+  if (encodedPlan === "") return [];
   const plan = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Plan))(encodedPlan).pipe(
     Effect.mapError((cause) => cliAdapterError("project.dependencyPlan", cause)),
   );
-  if (!plan.integrations.some((entry) => (entry.requirements?.length ?? 0) > 0)) return;
+  if (!plan.integrations.some((entry) => (entry.requirements?.length ?? 0) > 0)) return [];
   const checker = yield* SelectedDependencies;
-  yield* Effect.forEach(
+  const checked = yield* Effect.forEach(
     plan.integrations,
     (entry) =>
       checker.check({
@@ -145,6 +151,28 @@ export const checkSelectedRequirements = Effect.fn("Project.selectedDependencies
         phase: "check",
         requirements: entry.requirements ?? [],
       }),
-    { concurrency: 1, discard: true },
+    { concurrency: 1 },
   ).pipe(Effect.mapError((cause) => cliAdapterError("project.selectedDependencies", cause)));
+  return untestedDiagnostics(checked.flat());
 });
+
+/**
+ * Turns accepted but untested upstream versions into one warning per package.
+ * @param checked - Identities the dependency check accepted.
+ * @returns Warning diagnostics; they never fail the check.
+ */
+export function untestedDiagnostics(checked: readonly CheckedPackageIdentity[]): Diagnostic[] {
+  const byPackage = new Map(
+    checked.flatMap((identity) =>
+      identity.warning === undefined ? [] : [[identity.name, identity.warning] as const],
+    ),
+  );
+  return [...byPackage.values()].map((warning) =>
+    createDiagnostic({
+      code: warning.code,
+      severity: "warning",
+      message: dependencyWarningMessage(warning),
+      suggestion: `Run your tests with this version, or install the tested one with \`${warning.install}\`.`,
+    }),
+  );
+}

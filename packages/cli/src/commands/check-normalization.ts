@@ -113,8 +113,13 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     input,
     options,
   );
+  const untested = yield* checkSelectedRequirements(
+    projectRoot,
+    normalization.outputs.runtimeIntegrations,
+  );
   const diagnostics = sortDiagnostics([
     ...typeDiagnostics,
+    ...untested,
     ...normalization.diagnostics,
     ...evaluatorWarningDiagnostics(input.evaluator.warnings),
     ...(yield* vercelRealtimeDiagnosticsEffect(projectRoot, normalization.outputs.graph)),
@@ -131,7 +136,6 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
       }),
     ),
   ]);
-  yield* checkSelectedRequirements(projectRoot, normalization.outputs.runtimeIntegrations);
   yield* checkSelectedServiceRequirements(projectRoot, normalization.outputs.graph);
   const outputs = {
     ...normalization.outputs,
