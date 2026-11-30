@@ -211,3 +211,13 @@ Decided by the lead under the owner's delegation, 2026-12-01:
 4. **`relkit build` prints its warnings.** It printed none on success in human output; it now prints them above the "Built" line, as `relkit check` does. This also shows the existing local durable-provider warnings.
 5. **The scheduled job copies the chosen pins with `release:sync`** after installing, because the creator's and the CLI's build catalogs are compared at build time.
 6. **The creation certification digest is updated by hand.** The default catalog gained `ai` and the four drivers, which changes `packageCatalogDigest`; the certified minimal template installs none of them, so the digest is updated as in rel-kit/relkit#212, and the release branch certifies again.
+
+## Decisions made in phase 3 (Tier 1 runtime tests)
+
+Decided by the lead under the owner's delegation, 2026-12-01:
+
+1. **"Through the generated server" means through `relkit/runtime-hono`.** The runtime-RPC agent suites start the server with `createApp` from `relkit/runtime-hono`, the runtime the generated server mounts, and call it over HTTP and WebSocket. No suite builds a server with the CLI for this phase; the commerce example and a created project are proved in 9.3.
+2. **The graph runtime-RPC suites run with the agent suites.** D4's table names `agent-*` and `deepagent-resume-rpc`; the job also runs `graph-*` (`graph-resume-restart`, `graph-resume-rpc`, `graph-failure-*`), because `graph-resume-restart` is the suite that resumes a stored run on a recreated runtime on every leg, which 3.4 requires.
+3. **Every Vitest agent suite runs on all three legs.** On the Bun leg through `bun x --bun vitest`, including the 79 files of `@relkit/langchain`; all of them pass there, so none is limited to Node.
+4. **The `bun:test` restart suite runs on the Bun leg only.** `tests/restart/agent-graph-restart.test.ts` drives competing worker processes that run on Node through `tsx`, so it also exercises Node. The other `bun:test` agent files of the baseline (`@relkit/testing` compatibility, `tests/agents`, `tests/integration/agents`, the compiler and generator tests) stay in the commands that run them today; D4 does not place them in this job.
+5. **The CI proof on this branch comes from a dispatched run.** `checks.yml` runs on pull requests, on pushes to `main` and on dispatch. The branch has no pull request, so its runs are started with `gh workflow run checks.yml --ref feat/promote-agent-adapters`. The path filter of `runtime-features-changes` applies only to pull requests and is checked by `actionlint` and the local runs; on a dispatch the job always runs.
