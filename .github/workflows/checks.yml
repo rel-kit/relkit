@@ -438,6 +438,8 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh agent-restart
+      - name: Deliberate failure (task 3.1, removed in the next commit)
+        run: exit 1
 
   runtime-http:
     name: Runtime HTTP suite (${{ matrix.runtime.name }})
