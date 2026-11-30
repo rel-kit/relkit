@@ -174,6 +174,7 @@ Both workflows have the shape of the Railway one and have never run: each is gat
 2. **Vercel and Cloudflare.** Their tests are scheduled in this change (D14). The owner also creates the Vercel and Cloudflare credentials and the two test databases.
 3. **Redis.** Measure on two instances first, for realtime here and for agent state in `promote-agent-adapters`; the figure and the layout are decided from the results (D9).
 4. **Finding F1.** The code changes: realtime limits are answered with 429 and 503.
+5. **Finding F2 (Redis layout).** Decided by the lead under the owner's delegation, 2026-11-30, to revisit: not accepted; the layout changes through task 6.2 before the freeze. Measurement 1 of `evidence/redis-load.md` (two instances on one local Redis, 20 s per level): with one value per profile the highest level within the rule (p95 within 50 ms, since D9 names no latency, and under 0.1 % failures) is 200 appends per second over 10 partitions and 100 retained events, without idempotency keys (p95 31.3 ms, no failures). Halved, that is 100 appends per second, 10 partitions, 100 retained events and no keys, which does not meet D9: 1 000 retained events give p95 100 ms with 1 % failures, 100 partitions fail 55 % of appends at 50 per second, and keyed appends fail half the time within 20 s because Redis never prunes receipts from the value.
 
 ## Open questions
 
