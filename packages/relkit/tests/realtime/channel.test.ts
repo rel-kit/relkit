@@ -6,7 +6,7 @@ import {
   getChannelPresenceEffect,
   runWithRealtimeDispatcher,
   triggerChannelEffect,
-} from "../../src/realtime/index.js";
+} from "../../src/realtime/internal.js";
 
 describe("defineChannel", () => {
   test("distinguishes internal, public, and protected declarations", () => {

@@ -6,7 +6,7 @@ import type {
   ReadPresenceRequest,
   ReleasePresenceLease,
   RenewPresenceLease,
-} from "../../realtime/index.js";
+} from "../../realtime/internal.js";
 import { emptyPartition, partitionKey } from "./common.js";
 import type { LocalRealtimeState, StoredPresenceLease } from "./state.js";
 import type { RealtimeStateStoreEffects as RealtimeStateStore } from "./storage.js";

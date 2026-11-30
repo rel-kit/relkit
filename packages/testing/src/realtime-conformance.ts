@@ -3,7 +3,7 @@
  * Cloudflare Durable Objects) runs these cases with two instances on one backend, and provider
  * authors run the same ones.
  */
-import type { AppendChannelEvent, RealtimeScope } from "relkit/realtime";
+import type { AppendChannelEvent, RealtimeScope } from "relkit/realtime/provider";
 import { createOperationId } from "relkit/realtime/operation-id";
 import type { ConformanceHarness } from "./conformance.types.js";
 import type {

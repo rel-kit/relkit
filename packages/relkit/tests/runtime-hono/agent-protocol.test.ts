@@ -2,7 +2,7 @@
 import { EventSchemas } from "@ag-ui/core";
 import { afterEach, expect, test } from "vitest";
 import { AGENT_CAPABILITY_HEADER, AGENT_CAPABILITY_VALUE } from "../../src/contracts/index.js";
-import { createOperationId } from "../../src/realtime/index.js";
+import { createOperationId } from "../../src/realtime/internal.js";
 import { basicProtocolFixture, disposeBasicFixtures } from "./agent-protocol-basic-fixture.js";
 afterEach(disposeBasicFixtures);
 

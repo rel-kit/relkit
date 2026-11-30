@@ -1,6 +1,6 @@
 /** Pure browser-fixture configuration keeps public transport security and explicit local provider borrowing unchanged. */
 import type { AgentStateProvider } from "relkit/agents";
-import type { RealtimeProvider } from "relkit/realtime";
+import type { RealtimeProvider } from "relkit/realtime/provider";
 import type { CreateAppOptions } from "relkit/runtime-hono";
 import { playwrightSelection } from "../../scripts/playwright-selection.js";
 

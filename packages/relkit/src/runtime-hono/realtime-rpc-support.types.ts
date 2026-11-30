@@ -1,4 +1,4 @@
-import type { ChannelCheckpoint } from "../realtime/index.js";
+import type { ChannelCheckpoint } from "../realtime/internal.js";
 
 /** Public subscribe input validated before domain admission. */
 export interface SubscribeInput {

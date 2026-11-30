@@ -1,7 +1,7 @@
 /** Supplies scoped fixture identities, timestamped operation IDs and canonical validated JSON digests. */
 import type { AgentRequestScope } from "../../../src/contracts/index.js";
 import { canonicalJson } from "../../../src/contracts/index.js";
-import { createOperationId } from "../../../src/realtime/index.js";
+import { createOperationId } from "../../../src/realtime/internal.js";
 import { createHash } from "node:crypto";
 import { Schema } from "effect";
 /**

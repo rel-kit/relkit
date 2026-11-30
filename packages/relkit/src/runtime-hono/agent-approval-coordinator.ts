@@ -1,7 +1,7 @@
 import type { ResolvedAgent, WaitingApproval } from "./agent-approval-coordinator.types.js";
 import type { PendingApproval } from "../agents/index.js";
 import { type OperationId } from "../contracts/index.js";
-import { createOperationId } from "../realtime/index.js";
+import { createOperationId } from "../realtime/internal.js";
 import { agentLimits, digest, encodedBytes } from "./agent-rpc-support.js";
 import type { RouteMaterializationOptions } from "./materialize-routes.js";
 import type { ActiveAgentExecution } from "./agent-active-execution.js";

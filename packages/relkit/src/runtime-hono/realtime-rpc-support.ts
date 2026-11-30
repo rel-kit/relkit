@@ -1,6 +1,6 @@
 import { ORPCError } from "@orpc/server";
 import { canonicalJson, canCarryStandardSchema } from "../contracts/index.js";
-import type { ChannelDescriptorAny, RealtimeScope } from "../realtime/index.js";
+import type { ChannelDescriptorAny, RealtimeScope } from "../realtime/internal.js";
 import { validate, type StandardSchemaV1 } from "../schema/index.js";
 import { createHash } from "node:crypto";
 import { requireClientAuthorization } from "./client-authorization.js";

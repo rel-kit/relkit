@@ -92,3 +92,21 @@ import them from `relkit/realtime/provider`. `TriggerReceipt`, `ChannelCheckpoin
 | `UseChannelOptions`, `UseChannelResult`, `ChannelHandlers`, `UseRealtimeResult` | type  | options and results of the two hooks        | Application API |
 | `ChannelRegistry`, `ChannelSelector`, `ClientChannelContract`                   | type  | the generated client registry augments them | Application API |
 | `CountPresence`, `MemberPresence`                                               | type  | the presence result of `useChannel`         | Application API |
+
+## 5.2 The public entries after the review
+
+- `relkit/realtime` (`packages/relkit/src/realtime/index.ts`) exports the 17 Application API names of 5.1. The rest of the package imports the whole area from `src/realtime/internal.ts`, which is not an entry.
+- `relkit/realtime/provider` (new, `src/realtime/provider.ts`) exports the 13 provider types and the five records they carry (`ChannelCheckpoint`, `ChannelEventRecord`, `PresenceSnapshot`, `RealtimeScope`, `TriggerReceipt`): 18 names. `@relkit/redis`, `@relkit/cloudflare` and `@relkit/testing` import from it.
+- `relkit/realtime/operation-id` (`src/realtime/operation-id.ts`) exports `createOperationId`, `parseOperationId` and `OperationIdError`; the implementation moved to `operation-ids.ts`.
+- `relkit/host` (first-party) adds `createProviderRealtimeDispatcher`, `setActiveRealtimeDispatcher`, `runWithRealtimeDispatcher`, `RealtimeDispatcher` and `ProviderRealtimeDispatcherOptions`. The generated server (`build-server-application.ts`) and `@relkit/testing`'s `application-realtime.ts` import them from there.
+- `relkit/effect` keeps `defineChannelEffect`.
+- `.changeset/realtime-surface.md` lists every name that moved or left, with its replacement, for 10.1.
+
+Verification on 2026-11-30:
+
+- `bun run test:types`: passes (type fixtures and editor assertions).
+- `bun x turbo run build typecheck` for `relkit`, `@relkit/testing`, `@relkit/redis`, `@relkit/cloudflare`, `@relkit/local`, `@relkit/cli` and `@relkit/client`: 26 of 26 tasks pass. The three provider packages are `@relkit/local`, `@relkit/redis` and `@relkit/cloudflare`.
+- `bun x turbo run build typecheck --filter='./examples/*' --filter=create-relkit` (create-relkit packs the templates): 46 of 46 tasks pass.
+- `bun run check` (boundaries, maturity, file size, breaking migrations) passes; `bun run generate:check` in `apps/docs` reports the generated reference current after `bun run generate`; `tests/unit/release-first-party-exports.test.ts` and `tests/unit/maturity.test.ts` pass (10 tests).
+- The generated server's realtime import: `packages/cli/tests/dev-reload/realtime-origin.test.ts` serves a channel through a real `relkit dev` and receives a published event. With the generated import pointed back at `relkit/realtime` it fails with `createProviderRealtimeDispatcher is not a function`; restored, it passes.
+- Realtime suites: the `relkit` realtime Vitest project (35 tests), the local provider against the conformance suite, the client session, the local provider and the four runtime-RPC Vitest files (22 tests), and the three `*.bun.test.ts` files, the client compatibility tests and the Durable Object test under `bun test` (16 tests) pass.

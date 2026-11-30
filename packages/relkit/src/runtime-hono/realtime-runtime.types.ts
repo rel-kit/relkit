@@ -1,5 +1,5 @@
 import type { MaybePromise } from "../contracts/index.js";
-import type { RealtimeProvider } from "../realtime/index.js";
+import type { RealtimeProvider } from "../realtime/internal.js";
 import type { HttpAuthInvocation } from "./auth.js";
 
 /** Contract for realtime runtime used by realtime runtime. */

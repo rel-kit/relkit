@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
 import { z } from "../../src/schema/index.js";
 import { expect, test } from "vitest";
-import { createOperationId } from "../../src/realtime/operation-id.js";
+import { createOperationId } from "../../src/realtime/operation-ids.js";
 import {
   createProviderRealtimeDispatcher,
   createProviderRealtimeDispatcherEffect,

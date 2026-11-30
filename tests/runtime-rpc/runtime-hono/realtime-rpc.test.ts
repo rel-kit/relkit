@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { createLocalRealtimeProvider } from "relkit/providers-local";
-import { createProviderRealtimeDispatcher, defineChannel } from "relkit/realtime";
+import { createProviderRealtimeDispatcher } from "relkit/host"; import { defineChannel } from "relkit/realtime";
 import { z } from "relkit/schema";
 import { createApp } from "relkit/runtime-hono";
 import {

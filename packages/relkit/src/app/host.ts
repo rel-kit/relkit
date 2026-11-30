@@ -23,3 +23,13 @@ export type {
 } from "./dev-reload.js";
 export { createModuleReloader } from "./dev-module-reload.js";
 export type { ModuleReloader } from "./dev-module-reload.js";
+// Realtime: emitted servers and `@relkit/testing` install the dispatcher behind `context.channels`.
+export {
+  createProviderRealtimeDispatcher,
+  runWithRealtimeDispatcher,
+  setActiveRealtimeDispatcher,
+} from "../realtime/internal.js";
+export type {
+  ProviderRealtimeDispatcherOptions,
+  RealtimeDispatcher,
+} from "../realtime/internal.js";

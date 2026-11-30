@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { EventSchemas, EventType } from "@ag-ui/core";
 import type { ThreadSnapshot } from "../../src/agents/index.js";
-import { createOperationId } from "../../src/realtime/index.js";
+import { createOperationId } from "../../src/realtime/internal.js";
 import { snapshotFrames } from "../../src/runtime-hono/agent-protocol-frame-state.js";
 import { agUiFrames } from "../../src/runtime-hono/agent-protocol-encoding.js";
 const acceptedAt = "2026-01-01T00:00:00.000Z";

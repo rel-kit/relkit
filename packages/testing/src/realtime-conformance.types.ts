@@ -1,5 +1,5 @@
 /** Inputs of the shared realtime provider conformance suite. */
-import type { RealtimeProvider } from "relkit/realtime";
+import type { RealtimeProvider } from "relkit/realtime/provider";
 import type { ConformanceCase } from "./conformance.types.js";
 
 /** A realtime provider under test, with the optional lifecycle methods first-party ones have. */

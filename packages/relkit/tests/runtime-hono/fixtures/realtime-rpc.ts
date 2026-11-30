@@ -1,6 +1,6 @@
 import { upgradeWebSocket, websocket } from "hono/bun";
 import { createLocalRealtimeProvider } from "../../../src/providers-local/index.js";
-import { defineChannel } from "../../../src/realtime/index.js";
+import { defineChannel } from "../../../src/realtime/internal.js";
 import { z } from "../../../src/schema/index.js";
 import { createApp } from "../../../src/runtime-hono/index.ts";
 import { channelPlan, manifest } from "./channel-plan.ts";

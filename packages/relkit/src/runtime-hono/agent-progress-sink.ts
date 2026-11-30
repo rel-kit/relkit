@@ -2,7 +2,7 @@ import { Context, Effect, Layer } from "effect";
 import { httpBoundary, HttpBoundaryError, observeHttp, runHttp } from "./http-effect.js";
 import type { ResolvedAgent } from "./agent-progress-sink.types.js";
 import type { ProgressSink } from "../invocation/index.js";
-import { createOperationId } from "../realtime/index.js";
+import { createOperationId } from "../realtime/internal.js";
 import type { ActiveAgentExecution } from "./agent-active-execution.js";
 import { agentLimits, digest, encodedBytes } from "./agent-rpc-support.js";
 

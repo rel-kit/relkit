@@ -4,7 +4,7 @@
 import { defineFunction } from "../../src/app/index.js";
 import { defineEvent } from "../../src/events/index.js";
 import { dispatchInvocation } from "../../src/invocation/index.js";
-import { defineChannel } from "../../src/realtime/index.js";
+import { defineChannel } from "../../src/realtime/internal.js";
 import { z } from "../../src/schema/index.js";
 import { describe, expect, test } from "vitest";
 import { DependencyAccessError } from "../../src/engine/dependencies.js";

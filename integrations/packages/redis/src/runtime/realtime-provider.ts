@@ -1,4 +1,4 @@
-import type { RealtimeProvider, WaitForChannelEvents } from "relkit/realtime";
+import type { RealtimeProvider, WaitForChannelEvents } from "relkit/realtime/provider";
 import {
   createRealtimeProviderFromStore,
   emptyRealtimeState,

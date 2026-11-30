@@ -3,7 +3,7 @@
  * lives in one `RelkitRealtimeState` object per profile, so every isolate of the Worker sees the same
  * channels, retained events and presence, and subscribers wait on the object instead of polling.
  */
-import type { RealtimeProvider, WaitForChannelEvents } from "relkit/realtime";
+import type { RealtimeProvider, WaitForChannelEvents } from "relkit/realtime/provider";
 import {
   createRealtimeProviderFromStore,
   emptyRealtimeState,

@@ -5,7 +5,7 @@ import {
   runChannelPromise,
   triggerChannelEffect,
 } from "../realtime/channel-operations.js";
-import type { ChannelDescriptorData } from "../realtime/index.js";
+import type { ChannelDescriptorData } from "../realtime/internal.js";
 import type { DependencyClientBuildOptions } from "./dependencies.types.js";
 import { DependencyNotConfiguredError } from "./dependency-errors.js";
 import { notify } from "./edge-hooks.js";

@@ -5,8 +5,8 @@ import type {
   LookupAppendReceipt,
   ReadChannelEvents,
   TriggerReceipt,
-} from "../../realtime/index.js";
-import { operationIdTimestamp } from "../../realtime/index.js";
+} from "../../realtime/internal.js";
+import { operationIdTimestamp } from "../../realtime/internal.js";
 import {
   checkpoint,
   encodedBytes,

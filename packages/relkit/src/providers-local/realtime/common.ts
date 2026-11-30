@@ -1,5 +1,5 @@
 import { canonicalJson } from "../../contracts/index.js";
-import type { ChannelCheckpoint, RealtimeScope } from "../../realtime/index.js";
+import type { ChannelCheckpoint, RealtimeScope } from "../../realtime/internal.js";
 import type { LocalRealtimeState, StoredRealtimePartition } from "./state.js";
 
 /** Preserves the public local realtime error identity and stable error code. */

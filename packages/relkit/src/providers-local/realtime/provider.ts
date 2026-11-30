@@ -1,4 +1,4 @@
-import type { RealtimeProvider, WaitForChannelEvents } from "../../realtime/index.js";
+import type { RealtimeProvider, WaitForChannelEvents } from "../../realtime/internal.js";
 import { Clock, Context, Effect, Layer } from "effect";
 import {
   localOperation,

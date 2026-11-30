@@ -1,7 +1,7 @@
 import { REALTIME_RUNTIME_LIMITS } from "../contracts/index.js";
 import { Clock, Context, Effect, Layer, Result } from "effect";
 import type { RealtimeDispatcher } from "./dispatch.types.js";
-import { OperationIdError, parseOperationIdEffect } from "./operation-id.js";
+import { OperationIdError, parseOperationIdEffect } from "./operation-ids.js";
 import type {
   ProviderRealtimeDispatcherOptions,
   RealtimeProviderSourceService,

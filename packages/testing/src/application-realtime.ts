@@ -1,6 +1,6 @@
 import type { ProviderRegistry } from "relkit/engine";
-import { createProviderRealtimeDispatcher, runWithRealtimeDispatcher } from "relkit/realtime";
-import type { RealtimeProvider } from "relkit/realtime";
+import { createProviderRealtimeDispatcher, runWithRealtimeDispatcher } from "relkit/host";
+import type { RealtimeProvider } from "relkit/realtime/provider";
 import type { TestApplicationArtifacts } from "./application-registry.js";
 import type { TestRuntime } from "./runtime.js";
 

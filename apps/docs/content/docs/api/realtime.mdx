@@ -1252,6 +1252,421 @@ export interface RealtimeDispatcher {
 
 ## `index.ts`
 
+The application API of realtime: channel declarations, the confirmation of a publication and the
+presence snapshot. Provider authors import `relkit/realtime/provider`; RelKit's own hosts install
+the dispatcher through `relkit/host`.
+
+### ChannelCheckpoint
+
+Replay cursor bound to the provider, policy, and session epochs.
+
+**Example**
+
+```ts
+const checkpoint: ChannelCheckpoint = {
+  ...scope,
+  sequence: "1",
+  historyStart: "1",
+  expiresAt: new Date().toISOString(),
+};
+```
+
+**Signature**
+
+```ts
+export interface ChannelCheckpoint extends RealtimeScope {
+  readonly sequence: string;
+  readonly historyStart: string;
+  readonly expiresAt: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L22)
+
+### ChannelClientPolicy
+
+Public access or an authorization guard, exclusively.
+
+**Example**
+
+```ts
+const policy: ChannelClientPolicy<ChannelGuard> = { public: true };
+```
+
+**Signature**
+
+```ts
+type ChannelClientPolicy<Guard> =
+  | {
+      /** Lets any client that can reach the application subscribe. */
+      readonly public: true;
+      readonly authorize?: never;
+    }
+  | {
+      /** Decides on the server whether the caller may subscribe to the given partition. */
+      readonly authorize: Guard;
+      readonly public?: never;
+    };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L22)
+
+### ChannelDescriptor
+
+A typed channel descriptor; functions reach it through `dependencies.channels`.
+
+**Example**
+
+```ts
+const channel: ChannelDescriptorAny = defineChannel(options);
+```
+
+**Signature**
+
+```ts
+type ChannelDescriptor<
+  Id extends string,
+  ParamsSchema extends StandardSchemaV1,
+  Events extends Readonly<Record<string, StandardSchemaV1>>,
+  Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined,
+> = DescriptorBase<"channel", Id> & {
+  readonly params: ParamsSchema;
+  readonly events: Events;
+  readonly profile?: string;
+  readonly client?: Client;
+  readonly replay?: ChannelReplay;
+  readonly presence?: Presence;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L69)
+
+### ChannelGuard
+
+Authorizes channel parameters against an application context.
+
+**Example**
+
+```ts
+const allow: ChannelGuard = async () => true;
+```
+
+**Signature**
+
+```ts
+type ChannelGuard<Params = unknown, Context = unknown> = (
+  params: Params,
+  context: Context,
+) => MaybePromise<boolean>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L14)
+
+### ChannelPresence
+
+Count-only or protected member presence.
+
+**Example**
+
+```ts
+const presence: ChannelPresence = "count";
+```
+
+**Signature**
+
+```ts
+type ChannelPresence<Params = unknown, Context = unknown> =
+  "count" | MemberPresenceDescriptor<StandardSchemaV1, Params, Context>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L53)
+
+### ChannelReplay
+
+Retention settings copied into a channel descriptor.
+
+**Example**
+
+```ts
+const replay: ChannelReplay = { retentionMs: 60000, maxEvents: 100 };
+```
+
+**Signature**
+
+```ts
+export interface ChannelReplay {
+  /** Longest age of an event that can be replayed, in milliseconds. */
+  readonly retentionMs: number;
+  /** Most events kept for one partition of the channel. */
+  readonly maxEvents: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L59)
+
+### ChannelTriggerOptions
+
+Options attached to a channel trigger request.
+
+**Example**
+
+```ts
+const options: ChannelTriggerOptions = { idempotencyKey: id };
+```
+
+**Signature**
+
+```ts
+export interface ChannelTriggerOptions {
+  readonly idempotencyKey?: OperationId;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/dispatch.types.ts#L8)
+
+### ChannelValidationError
+
+**Signature**
+
+```ts
+declare const ChannelValidationError: typeof ChannelValidationError;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L25)
+
+### CountPresence
+
+Count-only presence snapshot and freshness state.
+
+**Example**
+
+```ts
+const count: CountPresence = { connections: 1, status: "fresh", revision: "1", scope: "shared" };
+```
+
+**Signature**
+
+```ts
+export interface CountPresence {
+  readonly connections: number | undefined;
+  readonly status: "loading" | "fresh" | "stale" | "error";
+  readonly revision: string | undefined;
+  readonly scope: "process" | "shared";
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L70)
+
+### DefineChannelOptions
+
+Authored channel options before validation and normalization.
+
+**Example**
+
+```ts
+const options: DefineChannelOptions<
+  "news",
+  typeof schema,
+  { posted: typeof schema },
+  undefined,
+  undefined
+> = {
+  id: "news",
+  params: schema,
+  events: { posted: schema },
+};
+```
+
+**Signature**
+
+```ts
+export interface DefineChannelOptions<
+  Id extends string,
+  ParamsSchema extends StandardSchemaV1,
+  Events extends Readonly<Record<string, StandardSchemaV1>>,
+  Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined,
+> extends DescriptorMetadata {
+  /** Stable channel name used by the backend and the generated client. */
+  readonly id: Id;
+  /** Schema of the values that identify one partition of the channel, such as an `orderId`. */
+  readonly params: ParamsSchema;
+  /** Event names mapped to the schemas of their payloads. */
+  readonly events: Events;
+  /** The realtime provider profile that carries the channel; the application's default when omitted. */
+  readonly profile?: ProviderProfileName<"realtime">;
+  /** Browser access: omit for backend-only use, or set `public: true` or an `authorize` guard. */
+  readonly client?: Client;
+  /** Keeps recent events so that a reconnecting client receives the ones it missed. */
+  readonly replay?: ChannelReplay;
+  /** Reports who is connected: `"count"` for a connection count, or a member description. */
+  readonly presence?: Presence;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L110)
+
+### MemberPresence
+
+Presence snapshot with a bounded member list.
+
+**Example**
+
+```ts
+const members: MemberPresence<string> = {
+  connections: 1,
+  status: "fresh",
+  revision: "1",
+  scope: "shared",
+  memberCount: 1,
+  members: [{ id: "opaque", info: "Ada" }],
+  membersTruncated: false,
+};
+```
+
+**Signature**
+
+```ts
+export interface MemberPresence<Member = unknown> extends CountPresence {
+  readonly memberCount: number | undefined;
+  readonly members: readonly PresenceMember<Member>[];
+  readonly membersTruncated: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L90)
+
+### MemberPresenceDescriptor
+
+Describes validated member presence for a protected channel.
+
+**Example**
+
+```ts
+const presence: MemberPresenceDescriptor<typeof schema> = {
+  member: schema,
+  resolve: async () => ({ name: "Ada" }),
+  maxMembers: 10,
+};
+```
+
+**Signature**
+
+```ts
+export interface MemberPresenceDescriptor<
+  MemberSchema extends StandardSchemaV1 = StandardSchemaV1,
+  Params = unknown,
+  Context = unknown,
+> {
+  /** Schema of the public information shown for each connected member. */
+  readonly member: MemberSchema;
+  /** Builds that information for a caller from the channel params and the server context. */
+  readonly resolve: (params: Params, context: Context) => MaybePromise<InferInput<MemberSchema>>;
+  /** Most members returned in a presence list; it does not limit connections. */
+  readonly maxMembers: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/channel.types.ts#L37)
+
+### PresenceMember
+
+Member identity and validated application-visible information.
+
+**Example**
+
+```ts
+const member: PresenceMember<string> = { id: "opaque", info: "Ada" };
+```
+
+**Signature**
+
+```ts
+export interface PresenceMember<Member = unknown> {
+  readonly id: string;
+  readonly info: Member;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L81)
+
+### PresenceSnapshot
+
+Count-only or member presence returned by a provider.
+
+**Example**
+
+```ts
+const snapshot: PresenceSnapshot = await provider.readPresence(read);
+```
+
+**Signature**
+
+```ts
+type PresenceSnapshot<Member = unknown> = CountPresence | MemberPresence<Member>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L100)
+
+### TriggerReceipt
+
+Provider acknowledgement for an accepted channel event.
+
+**Example**
+
+```ts
+const receipt: TriggerReceipt = await channel.trigger({}, "posted", "hi");
+```
+
+**Signature**
+
+```ts
+export interface TriggerReceipt {
+  readonly accepted: true;
+  readonly operationId?: OperationId;
+  readonly eventId: string;
+  readonly checkpoint: ChannelCheckpoint;
+  readonly profile: string;
+  readonly providerEpoch: string;
+  readonly duplicate: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L56)
+
+### createOperationId
+
+**Signature**
+
+```ts
+declare const createOperationId: (now?: number) => OperationId;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L26)
+
+### defineChannel
+
+**Signature**
+
+```ts
+declare const defineChannel: <
+  const Id extends string,
+  const ParamsSchema extends StandardSchemaV1,
+  const Events extends Readonly<Record<string, StandardSchemaV1>>,
+  const Client extends ChannelClientPolicy<ChannelGuard<InferOutput<ParamsSchema>>> | undefined,
+  const Presence extends ChannelPresence<InferOutput<ParamsSchema>> | undefined = undefined,
+>(
+  options: DefineChannelOptions<Id, ParamsSchema, Events, Client, Presence>,
+) => ChannelDescriptor<Id, ParamsSchema, Events, Client, Presence>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L6)
+
+## `internal.ts`
+
+Everything the realtime area exports to the rest of the package; not a public entry.
+
 ### "./channel.js" (namespace export)
 
 Re-exports all named exports from the "./channel.js" module.
@@ -1262,7 +1677,7 @@ Re-exports all named exports from the "./channel.js" module.
 export * from "./channel.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L1)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L2)
 
 ### "./dispatch.js" (namespace export)
 
@@ -1274,19 +1689,19 @@ Re-exports all named exports from the "./dispatch.js" module.
 export * from "./dispatch.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L4)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L5)
 
-### "./operation-id.js" (namespace export)
+### "./operation-ids.js" (namespace export)
 
-Re-exports all named exports from the "./operation-id.js" module.
+Re-exports all named exports from the "./operation-ids.js" module.
 
 **Signature**
 
 ```ts
-export * from "./operation-id.js";
+export * from "./operation-ids.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L3)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L4)
 
 ### "./provider-dispatcher.js" (namespace export)
 
@@ -1298,19 +1713,19 @@ Re-exports all named exports from the "./provider-dispatcher.js" module.
 export * from "./provider-dispatcher.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L6)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L7)
 
-### "./provider.js" (namespace export)
+### "./provider.types.js" (namespace export)
 
-Re-exports all named exports from the "./provider.js" module.
+Re-exports all named exports from the "./provider.types.js" module.
 
 **Signature**
 
 ```ts
-export * from "./provider.js";
+export * from "./provider.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L2)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L3)
 
 ### "./realtime-errors.js" (namespace export)
 
@@ -1322,7 +1737,7 @@ Re-exports all named exports from the "./realtime-errors.js" module.
 export * from "./realtime-errors.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L8)
 
 ### "./realtime-observability.js" (namespace export)
 
@@ -1334,7 +1749,7 @@ Re-exports all named exports from the "./realtime-observability.js" module.
 export * from "./realtime-observability.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L8)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L9)
 
 ### "./realtime-observability.types.js" (namespace export)
 
@@ -1346,7 +1761,7 @@ Re-exports all named exports from the "./realtime-observability.types.js" module
 export * from "./realtime-observability.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L10)
 
 ### "./types.js" (namespace export)
 
@@ -1358,80 +1773,24 @@ Re-exports all named exports from the "./types.js" module.
 export * from "./types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/index.ts#L5)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/internal.ts#L6)
 
 ## `operation-id.ts`
 
-### OperationIdEntropy (class)
+Creates and checks the UUIDv7 operation IDs RelKit uses as idempotency keys, without loading the
+rest of realtime.
 
-Injectable random-byte service for operation ID generation.
-
-**Example**
-
-```ts
-Effect.provide(createOperationIdEffect(0), OperationIdEntropyLive);
-```
+### OperationIdError
 
 **Signature**
 
 ```ts
-declare class OperationIdEntropy
+declare const OperationIdError: typeof OperationIdError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L30)
-
-### OperationIdEntropyLive
-
-Cryptographic entropy for live UUIDv7 creation.
-
-**Example**
-
-```ts
-Effect.provide(createOperationIdEffect(0), OperationIdEntropyLive);
-```
-
-**Signature**
-
-```ts
-declare const OperationIdEntropyLive: Layer.Layer<OperationIdEntropy, never, never>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L38)
-
-### OperationIdError (class)
-
-Compatibility error for invalid or expired operation IDs.
-
-**Example**
-
-```ts
-new OperationIdError("OPERATION_ID_INVALID", "Operation ID must be a UUIDv7.");
-```
-
-**Signature**
-
-```ts
-declare class OperationIdError { constructor(
-    readonly code: "OPERATION_ID_INVALID" | "IDEMPOTENCY_WINDOW_EXPIRED",
-    message: string,
-  ) }
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L5)
 
 ### createOperationId
-
-Creates a UUIDv7 operation ID.
-
-**Throws**
-
-RangeError for an invalid timestamp.
-
-**Example**
-
-```ts
-createOperationId(Date.now());
-```
 
 **Signature**
 
@@ -1439,77 +1798,9 @@ createOperationId(Date.now());
 declare const createOperationId: (now?: number) => OperationId;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L160)
-
-### createOperationIdEffect
-
-Creates a UUIDv7 ID using Effect Clock and injectable entropy.
-
-**Example**
-
-```ts
-Effect.runSync(Effect.provide(createOperationIdEffect(0), OperationIdEntropyLive));
-```
-
-**Signature**
-
-```ts
-declare const createOperationIdEffect: (
-  now: number | undefined,
-) => Effect.Effect<OperationId, OperationIdFailure, OperationIdEntropy>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L123)
-
-### operationIdTimestamp
-
-Extracts a UUIDv7 timestamp without validating the ID.
-
-**Example**
-
-```ts
-operationIdTimestamp(id);
-```
-
-**Signature**
-
-```ts
-declare const operationIdTimestamp: (value: string) => number;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L61)
-
-### operationIdTimestampEffect
-
-Extracts the first 48 timestamp bits without validating UUID syntax.
-
-**Example**
-
-```ts
-Effect.runSync(operationIdTimestampEffect(id));
-```
-
-**Signature**
-
-```ts
-declare const operationIdTimestampEffect: (value: string) => Effect.Effect<number, never, never>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L5)
 
 ### parseOperationId
-
-Parses a UUIDv7 operation ID through the compatibility API.
-
-**Throws**
-
-OperationIdError for an invalid or expired ID.
-
-**Example**
-
-```ts
-parseOperationId(id, { now: Date.now() });
-```
 
 **Signature**
 
@@ -1517,28 +1808,7 @@ parseOperationId(id, { now: Date.now() });
 declare const parseOperationId: (value: string, options?: ParseOperationIdOptions) => OperationId;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L108)
-
-### parseOperationIdEffect
-
-Parses a UUIDv7 operation ID and enforces its receipt window.
-
-**Example**
-
-```ts
-Effect.runSync(parseOperationIdEffect(id, { now: Date.now() }));
-```
-
-**Signature**
-
-```ts
-declare const parseOperationIdEffect: (
-  value: string,
-  options?: ParseOperationIdOptions | undefined,
-) => Effect.Effect<OperationId, OperationIdFailure, never>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.ts#L5)
 
 ## `operation-id.types.ts`
 
@@ -1586,6 +1856,186 @@ export interface ParseOperationIdOptions {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-id.types.ts#L6)
+
+## `operation-ids.ts`
+
+### OperationIdEntropy (class)
+
+Injectable random-byte service for operation ID generation.
+
+**Example**
+
+```ts
+Effect.provide(createOperationIdEffect(0), OperationIdEntropyLive);
+```
+
+**Signature**
+
+```ts
+declare class OperationIdEntropy
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L30)
+
+### OperationIdEntropyLive
+
+Cryptographic entropy for live UUIDv7 creation.
+
+**Example**
+
+```ts
+Effect.provide(createOperationIdEffect(0), OperationIdEntropyLive);
+```
+
+**Signature**
+
+```ts
+declare const OperationIdEntropyLive: Layer.Layer<OperationIdEntropy, never, never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L38)
+
+### OperationIdError (class)
+
+Compatibility error for invalid or expired operation IDs.
+
+**Example**
+
+```ts
+new OperationIdError("OPERATION_ID_INVALID", "Operation ID must be a UUIDv7.");
+```
+
+**Signature**
+
+```ts
+declare class OperationIdError { constructor(
+    readonly code: "OPERATION_ID_INVALID" | "IDEMPOTENCY_WINDOW_EXPIRED",
+    message: string,
+  ) }
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L11)
+
+### createOperationId
+
+Creates a UUIDv7 operation ID.
+
+**Throws**
+
+RangeError for an invalid timestamp.
+
+**Example**
+
+```ts
+createOperationId(Date.now());
+```
+
+**Signature**
+
+```ts
+declare const createOperationId: (now?: number) => OperationId;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L160)
+
+### createOperationIdEffect
+
+Creates a UUIDv7 ID using Effect Clock and injectable entropy.
+
+**Example**
+
+```ts
+Effect.runSync(Effect.provide(createOperationIdEffect(0), OperationIdEntropyLive));
+```
+
+**Signature**
+
+```ts
+declare const createOperationIdEffect: (
+  now: number | undefined,
+) => Effect.Effect<OperationId, OperationIdFailure, OperationIdEntropy>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L123)
+
+### operationIdTimestamp
+
+Extracts a UUIDv7 timestamp without validating the ID.
+
+**Example**
+
+```ts
+operationIdTimestamp(id);
+```
+
+**Signature**
+
+```ts
+declare const operationIdTimestamp: (value: string) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L61)
+
+### operationIdTimestampEffect
+
+Extracts the first 48 timestamp bits without validating UUID syntax.
+
+**Example**
+
+```ts
+Effect.runSync(operationIdTimestampEffect(id));
+```
+
+**Signature**
+
+```ts
+declare const operationIdTimestampEffect: (value: string) => Effect.Effect<number, never, never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L49)
+
+### parseOperationId
+
+Parses a UUIDv7 operation ID through the compatibility API.
+
+**Throws**
+
+OperationIdError for an invalid or expired ID.
+
+**Example**
+
+```ts
+parseOperationId(id, { now: Date.now() });
+```
+
+**Signature**
+
+```ts
+declare const parseOperationId: (value: string, options?: ParseOperationIdOptions) => OperationId;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L108)
+
+### parseOperationIdEffect
+
+Parses a UUIDv7 operation ID and enforces its receipt window.
+
+**Example**
+
+```ts
+Effect.runSync(parseOperationIdEffect(id, { now: Date.now() }));
+```
+
+**Signature**
+
+```ts
+declare const parseOperationIdEffect: (
+  value: string,
+  options?: ParseOperationIdOptions | undefined,
+) => Effect.Effect<OperationId, OperationIdFailure, never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/operation-ids.ts#L71)
 
 ## `provider-dispatcher.ts`
 
@@ -1919,6 +2369,9 @@ declare const limitsForEffect: (
 
 ## `provider.ts`
 
+The realtime provider contract: what a provider package implements and the records it stores
+and returns. It is the realtime part of the Core row "Provider and adapter contract".
+
 ### "./provider.types.js" (namespace export)
 
 Re-exports all named exports from the "./provider.types.js" module.
@@ -1929,7 +2382,147 @@ Re-exports all named exports from the "./provider.types.js" module.
 export * from "./provider.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/provider.ts#L1)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/provider.ts#L5)
+
+### ChannelCheckpoint
+
+Replay cursor bound to the provider, policy, and session epochs.
+
+**Example**
+
+```ts
+const checkpoint: ChannelCheckpoint = {
+  ...scope,
+  sequence: "1",
+  historyStart: "1",
+  expiresAt: new Date().toISOString(),
+};
+```
+
+**Signature**
+
+```ts
+export interface ChannelCheckpoint extends RealtimeScope {
+  readonly sequence: string;
+  readonly historyStart: string;
+  readonly expiresAt: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L22)
+
+### ChannelEventRecord
+
+Stored channel event and checkpoint returned by replay.
+
+**Example**
+
+```ts
+const record: ChannelEventRecord = {
+  eventId: "e1",
+  event: "posted",
+  payload: "hi",
+  checkpoint,
+  encodedBytes: 20,
+  createdAt: new Date().toISOString(),
+};
+```
+
+**Signature**
+
+```ts
+export interface ChannelEventRecord {
+  readonly eventId: string;
+  readonly event: string;
+  readonly payload: unknown;
+  readonly checkpoint: ChannelCheckpoint;
+  readonly encodedBytes: number;
+  readonly createdAt: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L43)
+
+### PresenceSnapshot
+
+Count-only or member presence returned by a provider.
+
+**Example**
+
+```ts
+const snapshot: PresenceSnapshot = await provider.readPresence(read);
+```
+
+**Signature**
+
+```ts
+type PresenceSnapshot<Member = unknown> = CountPresence | MemberPresence<Member>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L100)
+
+### RealtimeScope
+
+Identity and partition coordinates shared by all realtime provider requests.
+
+**Example**
+
+```ts
+const scope: RealtimeScope = {
+  applicationId: "app",
+  environment: "dev",
+  channelId: "news",
+  partition: "p",
+  profile: "default",
+  policyEpoch: "v1",
+  providerEpoch: "e1",
+  identityScope: "public",
+  sessionEpoch: "s1",
+};
+```
+
+**Signature**
+
+```ts
+export interface RealtimeScope extends ExpectedClientIdentity {
+  readonly applicationId: string;
+  readonly environment: string;
+  readonly tenantScope?: string;
+  readonly channelId: string;
+  readonly partition: string;
+  readonly profile: string;
+  readonly policyEpoch: string;
+  readonly providerEpoch: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L7)
+
+### TriggerReceipt
+
+Provider acknowledgement for an accepted channel event.
+
+**Example**
+
+```ts
+const receipt: TriggerReceipt = await channel.trigger({}, "posted", "hi");
+```
+
+**Signature**
+
+```ts
+export interface TriggerReceipt {
+  readonly accepted: true;
+  readonly operationId?: OperationId;
+  readonly eventId: string;
+  readonly checkpoint: ChannelCheckpoint;
+  readonly profile: string;
+  readonly providerEpoch: string;
+  readonly duplicate: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/realtime/types.ts#L56)
 
 ## `provider.types.ts`
 
