@@ -13,6 +13,7 @@ import { assertConformance, runConformance } from "@relkit/testing/conformance";
 import { createCacheConformanceHarness } from "@relkit/testing/cache-conformance";
 import { createRealtimeConformanceHarness } from "@relkit/testing/realtime-conformance";
 import { checkRedisProtocol } from "./redis-protocol-checks.mjs";
+import { checkRealtimeLayout } from "./redis-realtime-layout-checks.mjs";
 import { createOperationId } from "relkit/realtime";
 
 const url = process.env.REDIS_URL;
@@ -51,6 +52,11 @@ for (const report of reports) {
   const outcomes = report.results.map((result) => `${result.id}=${result.outcome}`);
   console.log(`${report.suite}: ${outcomes.join(" ")}`);
 }
+await checkRealtimeLayout(
+  { createRedisClient, createRedisRealtimeProvider },
+  { url, prefix: `${prefix}-layout` },
+);
+console.log("realtime layout: appends-do-not-retry=passed previous-layout-gap=passed");
 const profile = `${prefix}-shared`;
 const [agentA, agentB] = [
   createRedisAgentStateProvider({ url, profile }),

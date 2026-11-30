@@ -3,21 +3,18 @@
 import { pathToFileURL } from "node:url";
 
 const OPERATION_TIMEOUT_MS = 10_000;
-// Bounds memory when a store falls behind: with one JSON value per profile, every operation in
-// flight holds copies of that value. An operation refused here counts as a failure.
+// Bounds memory when a store falls behind: with layout version 2 (one JSON value per profile)
+// every operation in flight held copies of that value. An operation refused here is a failure.
 const MAX_IN_FLIGHT = 16;
 
 const task = JSON.parse(await readStdin());
 const workload = await import(pathToFileURL(task.workload).href);
 const context = { url: task.url, profile: task.profile, level: task.level };
 
-if (task.mode === "prefill") {
-  await workload.prefill(context);
-  console.log(JSON.stringify({ prefilled: true }));
-} else {
-  console.log(JSON.stringify(await measure()));
-}
-process.exit(0);
+if (task.mode === "prefill") await workload.prefill(context);
+const report = task.mode === "prefill" ? { prefilled: true } : await measure();
+// Exit once the line is flushed: Node drops piped output still buffered at `process.exit`.
+process.stdout.write(`${JSON.stringify(report)}\n`, () => process.exit(0));
 
 /**
  * Runs operations open-loop at this instance's share of the rate.

@@ -4,8 +4,7 @@
 // `rate` (appends per second over both instances) and optionally `keyed` (each append carries an
 // idempotency key) and `receipts` (idempotency receipts already held, as a day of keyed appends
 // leaves them).
-import { createRedisClient, createRedisRealtimeProvider } from "@relkit/redis/runtime";
-import { createRealtimeProviderFromStore, emptyRealtimeState } from "relkit/providers-local";
+import { createRedisRealtimeProvider } from "@relkit/redis/runtime";
 import { createOperationId } from "relkit/realtime/operation-id";
 
 const RETENTION_MS = 3_600_000;
@@ -19,51 +18,15 @@ const LIMITS = {
 };
 
 /**
- * Fills the profile with the level's retained events and receipts before it is measured.
+ * Fills the profile with the level's retained events and receipts through the provider itself:
+ * on the stream layout an append costs the same however much the profile holds. (Measurement 1
+ * wrote the one JSON value of layout version 2 directly; see the evidence.)
  * @param context - `{ url, profile, level }`.
  */
 export async function prefill({ url, profile, level }) {
-  if (level.prefill === "appends") return prefillByAppends({ url, profile, level });
-  // The stored layout is one JSON value per profile, so build that value with the local
-  // provider's own append logic in memory and write it once: replaying thousands of appends
-  // through Redis would rewrite the whole value each time.
-  let state = emptyRealtimeState();
-  const memory = createRealtimeProviderFromStore({
-    read: async () => state,
-    update: async (change) => {
-      const result = change(state);
-      state = result.state;
-      return result.value;
-    },
-  });
-  await fill(
-    memory,
-    profile,
-    { ...level, receipts: Math.min(1, level.receipts ?? 0) },
-    state.providerEpoch,
-  );
-  // Copying the receipt index on every append is quadratic, so clone the one receipt instead.
-  const [template] = Object.values(state.receipts);
-  const receipts = { ...state.receipts };
-  for (let index = 1; index < (level.receipts ?? 0); index += 1) {
-    const operationId = createOperationId();
-    receipts[operationId] = { ...template, receipt: { ...template.receipt, operationId } };
-  }
-  state = { ...state, receipts };
-  const client = createRedisClient({ url });
-  await client.connect();
-  await client.set(`relkit:realtime:${encodeURIComponent(profile)}`, JSON.stringify(state));
-  client.close();
-}
-
-/**
- * Fills through the Redis provider itself, for a layout where an append does not grow in cost.
- * @param context - `{ url, profile, level }`.
- */
-async function prefillByAppends({ url, profile, level }) {
   const provider = createRedisRealtimeProvider({ url, profile });
   await provider.ready();
-  await fill(provider, profile, level, await provider.getEpoch(), 32);
+  await fill(provider, profile, level, await provider.getEpoch(), 64);
   await provider.close();
 }
 

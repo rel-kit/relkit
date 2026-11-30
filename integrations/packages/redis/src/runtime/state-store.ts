@@ -1,9 +1,4 @@
-import type {
-  AgentStateStore,
-  LocalAgentState,
-  LocalRealtimeState,
-  RealtimeStateStore,
-} from "relkit/providers-local";
+import type { AgentStateStore, LocalAgentState } from "relkit/providers-local";
 import { createRedisClient, type RedisProtocolClient } from "./client.js";
 
 export interface RedisStateStoreOptions<State> {
@@ -24,23 +19,7 @@ export interface RedisStateWaiter {
   close(): Promise<void>;
 }
 
-export type RedisRealtimeStore = RealtimeStateStore & RedisStateWaiter;
 export type RedisAgentStore = AgentStateStore & RedisStateWaiter;
-
-export function createRedisRealtimeStore(
-  options: RedisStateStoreOptions<LocalRealtimeState>,
-): RedisRealtimeStore {
-  const core = createCore(options);
-  return {
-    ...core.lifecycle,
-    read: core.read,
-    update: (change) =>
-      core.update((state) => {
-        const result = change(state);
-        return [result.state, result.value] as const;
-      }),
-  };
-}
 
 export function createRedisAgentStore(
   options: RedisStateStoreOptions<LocalAgentState>,
@@ -50,6 +29,7 @@ export function createRedisAgentStore(
 }
 
 function createCore<State>(options: RedisStateStoreOptions<State>) {
+  // Agent state keeps one JSON value per profile (measured for promote-agent-adapters, D10).
   // Waiting for changes blocks on XREAD, which the HTTP protocol cannot do.
   if (/^https?:\/\//iu.test(options.url))
     throw new TypeError(

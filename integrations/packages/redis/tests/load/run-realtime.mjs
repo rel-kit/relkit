@@ -1,7 +1,7 @@
 // Measures realtime appends on two instances sharing one Redis (design D9).
 //
 //   bun integrations/packages/redis/tests/load/run-realtime.mjs [--sweep name] [--duration ms]
-//     [--runtime bun|node] [--prefill appends] [--out file.json]
+//     [--runtime bun|node] [--out file.json]
 //
 // It starts a throwaway redis:7-alpine container unless REDIS_URL is set, prints one line per
 // level on stderr, a Markdown table on stdout, and writes the raw results to --out when given.
@@ -13,21 +13,20 @@ const WORKLOAD = fileURLToPath(new URL("./realtime-workload.mjs", import.meta.ur
 
 /** Levels by sweep: each sweep moves one dimension from a common base. */
 export const SWEEPS = {
-  rate: [10, 50, 100, 200, 400].map((rate) => level({ rate })),
-  retained: [10, 100, 1_000].map((retained) => level({ retained })),
-  partitions: [10, 100, 1_000].map((partitions) => level({ partitions })),
-  receipts: [0, 10_000, 50_000].map((receipts) => level({ keyed: true, receipts })),
-  combined: [
-    level({ partitions: 1_000, retained: 100, rate: 200, keyed: true, receipts: 100_000 }),
-  ],
+  rate: [10, 50, 100, 200, 400, 800, 1_600].map((rate) => level({ rate })),
+  retained: [10, 100, 1_000, 10_000].map((retained) => level({ retained })),
+  partitions: [10, 100, 1_000, 10_000].map((partitions) => level({ partitions })),
+  receipts: [0, 10_000, 100_000].map((receipts) => level({ keyed: true, receipts })),
+  combined: [200, 400, 800].map((rate) =>
+    level({ partitions: 1_000, retained: 100, rate, keyed: true, receipts: 100_000 }),
+  ),
 };
 
 const args = parseArgs(process.argv.slice(2));
-const sweeps =
-  args.sweep === undefined ? ["rate", "retained", "partitions", "receipts"] : args.sweep.split(",");
-const levels = sweeps
-  .flatMap((sweep) => SWEEPS[sweep].map((entry) => ({ ...entry, name: `${sweep}-${entry.name}` })))
-  .map((entry) => (args.prefill === undefined ? entry : { ...entry, prefill: args.prefill }));
+const sweeps = args.sweep === undefined ? Object.keys(SWEEPS) : args.sweep.split(",");
+const levels = sweeps.flatMap((sweep) =>
+  SWEEPS[sweep].map((entry) => ({ ...entry, name: `${sweep}-${entry.name}` })),
+);
 const results = await runLoad({
   workload: WORKLOAD,
   levels,

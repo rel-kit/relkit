@@ -1,0 +1,77 @@
+[
+  {
+    "level": {
+      "partitions": 1000,
+      "retained": 100,
+      "rate": 200,
+      "keyed": true,
+      "receipts": 100000,
+      "name": "combined-p1000-r100-a200-k100000"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 4000,
+    "failures": 0,
+    "failureRate": 0,
+    "p50": 3.5,
+    "p95": 7,
+    "p99": 8.9,
+    "max": 29.1,
+    "achievedRate": 200,
+    "errors": {},
+    "redisUsedMemory": 221187312,
+    "loadBefore": "3.61 5.21 5.82",
+    "loadAfter": "4.18 5.19 5.78"
+  },
+  {
+    "level": {
+      "partitions": 1000,
+      "retained": 100,
+      "rate": 400,
+      "keyed": true,
+      "receipts": 100000,
+      "name": "combined-p1000-r100-a400-k100000"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 8000,
+    "failures": 0,
+    "failureRate": 0,
+    "p50": 1.9,
+    "p95": 4.3,
+    "p99": 6.4,
+    "max": 23.8,
+    "achievedRate": 400.1,
+    "errors": {},
+    "redisUsedMemory": 228353040,
+    "loadBefore": "4.18 5.19 5.78",
+    "loadAfter": "2.98 4.70 5.56"
+  },
+  {
+    "level": {
+      "partitions": 1000,
+      "retained": 100,
+      "rate": 800,
+      "keyed": true,
+      "receipts": 100000,
+      "name": "combined-p1000-r100-a800-k100000"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 16000,
+    "failures": 0,
+    "failureRate": 0,
+    "p50": 1.4,
+    "p95": 4,
+    "p99": 6.6,
+    "max": 21.5,
+    "achievedRate": 800,
+    "errors": {},
+    "redisUsedMemory": 241571944,
+    "loadBefore": "2.98 4.70 5.56",
+    "loadAfter": "3.27 4.51 5.44"
+  }
+]
