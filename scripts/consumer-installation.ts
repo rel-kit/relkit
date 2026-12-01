@@ -7,6 +7,7 @@ import { realpath } from "node:fs/promises";
 import { Effect } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
 import {
+  FILESYSTEM_STEP_LIMITS,
   inspectionNative,
   consumerInputFailure,
   measurePackage,
@@ -66,7 +67,12 @@ export const inspectInstallation = Effect.fn("ConsumerInstallation.inspect")(
     | import("./consumer-installation-native.js").ConsumerInspectionError
     | import("effect/Schema").SchemaError
   > {
-    const root = yield* inspectionNative("consumer.realpath", () => realpath(consumer));
+    const root = yield* inspectionNative(
+      "consumer.realpath",
+      () => realpath(consumer),
+      consumer,
+      FILESYSTEM_STEP_LIMITS,
+    );
     const initial = yield* readConsumerManifest(root);
     const pending: InstallationVisit[] = [
       { directory: root, packages: [initial.name], development: options.development ?? false },
