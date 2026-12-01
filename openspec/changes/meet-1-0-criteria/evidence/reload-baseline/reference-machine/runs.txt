@@ -1,0 +1,6 @@
+v090-1 host-load-before: 3.59 9.62 11.81 | p95 1058 median 879 | load-after: 8.15 10.19 11.94
+main-1 host-load-before: 3.72 7.64 10.43 | p95 981 median 801 | load-after: 3.70 7.27 10.20
+v090-2 host-load-before: 3.70 7.27 10.20 | p95 931 median 821 | load-after: 3.35 6.85 9.94
+main-2 host-load-before: 3.35 6.85 9.94 | p95 863 median 790 | load-after: 3.12 6.51 9.73
+v090-3 host-load-before: 3.12 6.51 9.73 | p95 862 median 800 | load-after: 3.11 6.19 9.50
+main-3 host-load-before: 3.11 6.19 9.50 | p95 935 median 803 | load-after: 3.06 5.93 9.31
