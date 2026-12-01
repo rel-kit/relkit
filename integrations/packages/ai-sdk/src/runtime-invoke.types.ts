@@ -1,5 +1,10 @@
 /** Inputs the generated server passes to an agent adapter's `invokeAgentFunction`. */
-import type { ApprovalRecord, PendingApproval } from "relkit/agents";
+import type {
+  AgentContentSink,
+  AgentConversationMessage,
+  ApprovalRecord,
+  PendingApproval,
+} from "relkit/agents";
 import type { ToolEngine, ToolSource } from "relkit/tools";
 
 /** Agent invocation options shared with the LangChain adapter's runtime entry. @experimental */
@@ -26,6 +31,10 @@ export interface AiSdkInvocationOptions {
   readonly invocationId?: string;
   readonly threadId?: string;
   readonly signal?: AbortSignal;
+  /** Earlier messages of the thread, loaded by the server from the application's `agent-state`. */
+  readonly messages?: readonly AgentConversationMessage[];
+  /** The run's journal; text, tool states and the output are written to it as the run produces them. */
+  readonly contentSink?: AgentContentSink;
   readonly approval?: (
     approval: PendingApproval,
   ) =>

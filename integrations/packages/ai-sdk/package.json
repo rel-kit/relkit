@@ -63,6 +63,11 @@
               "capability": "agent-execution",
               "adapterId": "ai-sdk",
               "protocolVersion": 1
+            },
+            {
+              "capability": "model",
+              "adapterId": "ai-sdk-model",
+              "protocolVersion": 1
             }
           ]
         }
@@ -74,7 +79,8 @@
           "testedThrough": "7.0.184",
           "installSection": "dependencies",
           "capabilities": [
-            "agent-execution"
+            "agent-execution",
+            "model"
           ],
           "phases": [
             "check",
