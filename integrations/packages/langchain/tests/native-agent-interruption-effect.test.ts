@@ -151,3 +151,36 @@ test("edited native decisions validate action identity and argument schema", () 
     }),
   ).toThrow("Agent edited action arguments are invalid");
 });
+
+test("a respond decision is recognised and validated when the request allows it", async () => {
+  // langchain 1.6 offers "respond" for `interruptOn: { tool: true }`; 1.5 never lists it.
+  const value = {
+    actionRequests: [{ name: "pay", args: { amount: 1 } }],
+    reviewConfigs: [
+      { actionName: "pay", allowedDecisions: ["approve", "edit", "reject", "respond"] },
+    ],
+  };
+  const agent = {
+    getState: async () => ({ tasks: [{ name: "agent", interrupts: [{ id: "r-1", value }] }] }),
+  } as never;
+  const waiting = await Effect.runPromise(nativeAgentWaitingInterruptsEffect(agent, {}));
+  expect(waiting).toHaveLength(1);
+  const pending = waiting as never;
+  expect(
+    validateNativeAgentResumeInput(pending, { decisions: [{ type: "respond", message: "done" }] }),
+  ).toEqual({ decisions: [{ type: "respond", message: "done" }] });
+  expect(() =>
+    validateNativeAgentResumeInput(pending, { decisions: [{ type: "respond" }] }),
+  ).toThrow("Agent response message must be text");
+  expect(() =>
+    validateNativeAgentResumeInput(requests, { decisions: [{ type: "respond", message: "x" }] }),
+  ).toThrow("Agent continuation decision is not allowed");
+  const command = await Effect.runPromise(
+    nativeAgentResumeCommandEffect(
+      agent,
+      {},
+      { decisions: [{ type: "respond", message: "done" }] },
+    ),
+  );
+  expect(command.resume).toEqual({ "r-1": { decisions: [{ type: "respond", message: "done" }] } });
+});

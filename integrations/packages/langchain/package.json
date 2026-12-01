@@ -47,24 +47,40 @@
     "relkit": "workspace:*"
   },
   "peerDependencies": {
-    "@langchain/core": "catalog:",
-    "@langchain/langgraph": "catalog:",
+    "@langchain/core": "catalog:peer",
+    "@langchain/langgraph": "catalog:peer",
+    "@langchain/langgraph-checkpoint-mongodb": "catalog:peer",
+    "@langchain/langgraph-checkpoint-postgres": "catalog:peer",
+    "@langchain/langgraph-checkpoint-redis": "catalog:peer",
+    "@langchain/langgraph-checkpoint-sqlite": "catalog:peer",
     "@relkit/testing": "workspace:*",
-    "deepagents": "catalog:",
-    "langchain": "catalog:",
-    "langsmith": "0.10.8"
+    "deepagents": "catalog:peer",
+    "langchain": "catalog:peer",
+    "langsmith": "catalog:peer"
   },
   "peerDependenciesMeta": {
-    "deepagents": {
+    "@langchain/core": {
+      "optional": true
+    },
+    "@langchain/langgraph": {
+      "optional": true
+    },
+    "@langchain/langgraph-checkpoint-mongodb": {
+      "optional": true
+    },
+    "@langchain/langgraph-checkpoint-postgres": {
+      "optional": true
+    },
+    "@langchain/langgraph-checkpoint-redis": {
+      "optional": true
+    },
+    "@langchain/langgraph-checkpoint-sqlite": {
       "optional": true
     },
     "@relkit/testing": {
       "optional": true
     },
-    "@langchain/core": {
-      "optional": true
-    },
-    "@langchain/langgraph": {
+    "deepagents": {
       "optional": true
     },
     "langchain": {
@@ -78,14 +94,14 @@
     "@effect/vitest": "catalog:",
     "@langchain/core": "catalog:",
     "@langchain/langgraph": "catalog:",
-    "@langchain/langgraph-checkpoint-mongodb": "1.4.1",
-    "@langchain/langgraph-checkpoint-postgres": "1.0.5",
-    "@langchain/langgraph-checkpoint-redis": "1.0.11",
-    "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
+    "@langchain/langgraph-checkpoint-mongodb": "catalog:",
+    "@langchain/langgraph-checkpoint-postgres": "catalog:",
+    "@langchain/langgraph-checkpoint-redis": "catalog:",
+    "@langchain/langgraph-checkpoint-sqlite": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "deepagents": "catalog:",
     "langchain": "catalog:",
-    "langsmith": "0.10.8",
+    "langsmith": "catalog:",
     "vitest": "catalog:"
   },
   "scripts": {
@@ -96,7 +112,7 @@
     "test:coverage": "vitest run --coverage --config vitest.config.ts"
   },
   "relkit": {
-    "maturity": "labs",
+    "maturity": "core",
     "integration": {
       "id": "langchain",
       "exports": {
@@ -125,7 +141,8 @@
       "dependencies": [
         {
           "package": "@langchain/core",
-          "supportedRange": "1.2.9",
+          "supportedRange": ">=1.2.9 <2.0.0",
+          "testedThrough": "1.5.1",
           "installSection": "dependencies",
           "capabilities": [
             "agent-execution",
@@ -139,7 +156,8 @@
         },
         {
           "package": "@langchain/langgraph",
-          "supportedRange": "1.4.14",
+          "supportedRange": ">=1.4.14 <2.0.0",
+          "testedThrough": "1.7.5",
           "installSection": "dependencies",
           "capabilities": [
             "agent-execution"
@@ -152,7 +170,8 @@
         },
         {
           "package": "langchain",
-          "supportedRange": "1.5.10",
+          "supportedRange": ">=1.5.10 <2.0.0",
+          "testedThrough": "1.6.8",
           "installSection": "dependencies",
           "capabilities": [
             "agent-execution",
@@ -166,7 +185,8 @@
         },
         {
           "package": "langsmith",
-          "supportedRange": "0.10.8",
+          "supportedRange": ">=0.10.8 <1.0.0",
+          "testedThrough": "0.14.0",
           "installSection": "dependencies",
           "capabilities": [
             "agent-execution"
@@ -179,7 +199,8 @@
         },
         {
           "package": "deepagents",
-          "supportedRange": "1.13.3",
+          "supportedRange": ">=1.13.3 <2.0.0",
+          "testedThrough": "1.17.1",
           "installSection": "dependencies",
           "capabilities": [
             "agent-deep"

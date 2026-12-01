@@ -37,14 +37,22 @@ export const planEntryEffect = Effect.fnUntraced(function* (
       entry.adapterId === requirement.adapterId &&
       entry.protocolVersion === requirement.protocolVersion,
   );
-  if (!matches)
+  if (!matches) {
+    const registered = selected.registrations
+      .filter(
+        (entry) =>
+          entry.capability === requirement.capability && entry.adapterId === requirement.adapterId,
+      )
+      .map((entry) => entry.protocolVersion);
     return yield* new RuntimeIntegrationPlanFailure({
       cause: new RuntimeIntegrationPlanError(
         "RELKIT_RUNTIME_INTEGRATION_IDENTITY_INVALID",
         requirement.integrationId,
-        `Package "${selected.packageName}" does not register ${requirement.capability}:${requirement.adapterId} protocol ${requirement.protocolVersion}.`,
+        `Package "${selected.packageName}" does not register ${requirement.capability}:${requirement.adapterId} protocol ${requirement.protocolVersion}` +
+          (registered.length === 0 ? "." : `; it registers protocol ${registered.join(", ")}.`),
       ),
     });
+  }
   return {
     ...requirement,
     packageName: selected.packageName,

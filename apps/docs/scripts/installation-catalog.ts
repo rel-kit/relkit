@@ -120,7 +120,10 @@ function selectDeclarations(
         declarations,
         requirement.installSection,
         requirement.package,
-        requirement.supportedRange,
+        // A range with a tested part installs the development pin, as a created project does.
+        requirement.testedThrough === undefined
+          ? requirement.supportedRange
+          : (catalog.workspace.catalog[requirement.package] ?? requirement.testedThrough),
       );
   for (const name of selection.peers ?? []) {
     const spec = manifest.peerDependencies?.[name];

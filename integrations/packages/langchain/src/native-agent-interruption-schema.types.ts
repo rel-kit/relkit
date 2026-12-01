@@ -2,8 +2,8 @@
 
 import type { JsonValue } from "relkit/contracts";
 
-/** Human review decision accepted by a native agent. */
-export type DecisionType = "approve" | "edit" | "reject";
+/** Human review decision accepted by a native agent. `respond` (an answer sent to the model as the tool result) is offered by `langchain` 1.6 and later. */
+export type DecisionType = "approve" | "edit" | "reject" | "respond";
 
 /** Review policy for one pending action. */
 export interface ReviewConfig {

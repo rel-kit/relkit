@@ -13,6 +13,307 @@ For configuration and examples, read [local providers](/docs/modules/integration
 
 <include>/_snippets/generated/exports/providers-local.mdx</include>
 
+## `aggregates.ts`
+
+The counts that admission checks take over every thread of an application or a principal.
+
+A store that keeps the whole state in one value (the local filesystem store) answers them by
+scanning the threads. A store that keeps one key per thread (Redis) loads only the threads an
+operation names; it attaches what the threads it did not load contribute under
+`AGENT_STATE_UNLOADED`, and each count below adds that to what the loaded threads hold.
+
+### AGENT_STATE_UNLOADED
+
+Key of the counts a partial state carries for the threads it did not load.
+
+**Signature**
+
+```ts
+declare const AGENT_STATE_UNLOADED: unique symbol;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L13)
+
+### AgentStateUnloaded (interface)
+
+What the threads absent from a partial state contribute to the admission counts.
+
+**Signature**
+
+```ts
+export interface AgentStateUnloaded {
+  /** Active runs (accepted or running) of the application. */
+  readonly activeRuns: number;
+  /** Controls of the application that are accepted or processing. */
+  readonly pendingControls: number;
+  /** Encoded bytes of the application's state. */
+  readonly encodedBytes: number;
+  /** Active runs of one principal, by scope key. */
+  ownerActiveRuns(scopeKey: string): number;
+  /** Threads of one principal, by scope key. */
+  ownerThreads(scopeKey: string): number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L16)
+
+### applicationActiveRuns
+
+Counts the application's active runs.
+
+**Signature**
+
+```ts
+declare const applicationActiveRuns: (state: LocalAgentState) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L56)
+
+### applicationPendingControls
+
+Counts the application's pending controls.
+
+**Signature**
+
+```ts
+declare const applicationPendingControls: (state: LocalAgentState) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L85)
+
+### principalActiveRuns
+
+Counts one principal's active runs.
+
+**Signature**
+
+```ts
+declare const principalActiveRuns: (state: LocalAgentState, scopeKey: string) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L65)
+
+### principalThreads
+
+Counts one principal's threads.
+
+**Signature**
+
+```ts
+declare const principalThreads: (state: LocalAgentState, scopeKey: string) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L75)
+
+### stateEncodedBytes
+
+Measures the application's state.
+
+**Signature**
+
+```ts
+declare const stateEncodedBytes: (state: LocalAgentState) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L97)
+
+### threadActiveRuns
+
+Counts a thread's runs that hold application run capacity.
+
+**Signature**
+
+```ts
+declare const threadActiveRuns: (thread: LocalAgentThread) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L34)
+
+### threadPendingControls
+
+Counts a thread's controls that hold application control capacity.
+
+**Signature**
+
+```ts
+declare const threadPendingControls: (thread: LocalAgentThread) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/aggregates.ts#L45)
+
+## `common.ts`
+
+Validates scoped ownership, receipt freshness, claims and agent-state checkpoints.
+
+### LocalAgentStateError (class)
+
+Preserves the public local agent state error identity and stable error code.
+
+**Signature**
+
+```ts
+declare class LocalAgentStateError { constructor(
+    readonly code: string,
+    message: string,
+  ) }
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L8)
+
+### activeClaim
+
+Validates the supplied ownership claim and rejects expired or stale ownership.
+
+**Signature**
+
+```ts
+declare const activeClaim: <
+  Claim extends { readonly claimId: string; readonly fence: number; readonly expiresAt: string },
+>(
+  stored: Claim | undefined,
+  supplied: Claim,
+  now?: number,
+) => Claim;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L128)
+
+### assertOperationReceiptFresh
+
+Rejects an operation whose receipt-retention window has expired.
+
+**Signature**
+
+```ts
+declare const assertOperationReceiptFresh: (operationId: string, now: string) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L181)
+
+### checkpoint
+
+Builds the current journal checkpoint from the persisted sequence.
+
+**Signature**
+
+```ts
+declare const checkpoint: (
+  state: LocalAgentState,
+  scope: AgentRequestScope,
+  threadId: string,
+  sequence: number,
+) => JournalCheckpoint;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L95)
+
+### encodedBytes
+
+Measures canonical JSON bytes for admission limits.
+
+**Signature**
+
+```ts
+declare const encodedBytes: (value: unknown) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L116)
+
+### expiredOperationReceipt
+
+Constructs the established rejection for an expired operation receipt.
+
+**Signature**
+
+```ts
+declare const expiredOperationReceipt: (
+  operationId: string,
+  now: string,
+) => { status: "expired"; expiredAt: string } | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L168)
+
+### lookupReceipt
+
+Finds a live operation receipt without crossing scope boundaries.
+
+**Signature**
+
+```ts
+declare const lookupReceipt: <Value>(
+  receipt: StoredReceipt<Value> | undefined,
+  semanticDigest: string,
+  now: string,
+) => Value | "expired" | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L150)
+
+### operationStorageKey
+
+Combines request scope and operation ID for receipt deduplication.
+
+**Signature**
+
+```ts
+declare const operationStorageKey: (scope: AgentRequestScope, operationId: string) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L61)
+
+### ownedThread
+
+Resolves a thread in the requested scope or rejects with the established domain error.
+
+**Signature**
+
+```ts
+declare const ownedThread: (
+  state: LocalAgentState,
+  scope: AgentRequestScope,
+  threadId: string,
+) => LocalAgentThread;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L72)
+
+### scopeKey
+
+Encodes the application, environment and scope into a stable partition identity.
+
+**Signature**
+
+```ts
+declare const scopeKey: (scope: AgentRequestScope) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L22)
+
+### storedThreadKey
+
+Combines a persisted scope key and thread ID into a storage key.
+
+**Signature**
+
+```ts
+declare const storedThreadKey: (ownerKey: string, threadId: string) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L51)
+
+### threadStorageKey
+
+Combines request scope and thread ID into an unambiguous storage key.
+
+**Signature**
+
+```ts
+declare const threadStorageKey: (scope: AgentRequestScope, threadId: string) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/providers-local/agent-state/common.ts#L38)
+
 ## `provider.ts`
 
 Composes filesystem-backed agent-state operations and their Promise compatibility boundary.

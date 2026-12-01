@@ -1,5 +1,6 @@
 /** Projects native tool activity into client-visible tool events after applying the declared public visibility contract. */
 
+import { isCommand } from "@langchain/langgraph";
 import { Effect } from "effect";
 import { observeAgent } from "relkit/agents/agent-telemetry";
 
@@ -30,8 +31,8 @@ function publicToolValueCore(value: unknown): unknown {
       return value;
     }
   }
-  if (isRecord(value) && value.lg_name === "Command") {
-    const update = value.update;
+  if (isCommand(value)) {
+    const update: unknown = value.update;
     const messages = isRecord(update) && Array.isArray(update.messages) ? update.messages : [];
     return messages.length === 0 ? { completed: true } : publicToolValueCore(messages.at(-1));
   }

@@ -6,7 +6,12 @@
 import { Effect, Schema } from "effect";
 import { prefilterSources } from "../compiler/index.js";
 import { IntegrationDependencyRequirements } from "relkit/contracts";
-import { SelectedDependencies } from "relkit/provider/dependencies";
+import { createDiagnostic, type Diagnostic } from "relkit/diagnostics";
+import {
+  dependencyWarningMessage,
+  SelectedDependencies,
+  type CheckedPackageIdentity,
+} from "relkit/provider/dependencies";
 import { CliCompiler } from "../services/compiler.service.js";
 import { cliAdapterError, cliTry } from "../cli-errors.js";
 import type { CheckSource } from "./check.types.js";
@@ -76,12 +81,16 @@ export const preflightSourceImports = Effect.fn("Project.preflightImports")(func
   return packages;
 });
 
-/** Separates strict configuration definitions from ordinary source helper imports. */
+/**
+ * Separates strict configuration definitions from ordinary source helper imports. An agent's adapter
+ * package is imported by the file that selects it, so it is found here; `required` adds the adapter
+ * packages the evaluated agents name that no source imports.
+ */
 export function sourceIntegrationImports(
   projectRoot: string,
   candidates: ReturnType<typeof prefilterSources>["candidates"],
   configurationPath = "relkit.config.ts",
-  forceAgent = false,
+  required: readonly string[] = [],
 ) {
   const config = resolve(projectRoot, configurationPath);
   const imports = candidates
@@ -90,14 +99,30 @@ export function sourceIntegrationImports(
   const applicationImports = candidates
     .filter((candidate) => resolve(projectRoot, candidate.fileName) !== config)
     .flatMap((candidate) => candidate.imports);
-  const agent =
-    forceAgent ||
-    candidates.some((candidate) =>
-      candidate.facts.factoryBindings.some((binding) => binding.kind === "agent"),
-    );
-  if (agent && ![...imports, ...applicationImports].includes("@relkit/langchain"))
-    imports.push("@relkit/langchain");
+  for (const name of required)
+    if (![...imports, ...applicationImports].includes(name)) imports.push(name);
   return { projectRoot, imports, applicationImports };
+}
+
+/**
+ * Lists the adapter package of each agent: `@relkit/<integrationId>` of its `runtime`, and
+ * `@relkit/langchain` for a graph workflow, which names no adapter and runs on LangChain.
+ * @param descriptors - Evaluated application descriptors; an agent's `runtime` is in its metadata.
+ * @returns Sorted, distinct package names; empty without agents.
+ */
+export function agentAdapterPackages(
+  descriptors: readonly { readonly kind: string; readonly metadata?: unknown }[],
+): string[] {
+  const packages = new Set<string>();
+  for (const descriptor of descriptors) {
+    if (descriptor.kind !== "agent") continue;
+    const metadata = descriptor.metadata as { readonly runtime?: unknown } | undefined;
+    const runtime = metadata?.runtime as { readonly integrationId?: unknown } | undefined;
+    const integrationId =
+      typeof runtime?.integrationId === "string" ? runtime.integrationId : "langchain";
+    packages.add(`@relkit/${integrationId}`);
+  }
+  return [...packages].sort();
 }
 
 /** Keeps the selected configuration in preflight while retaining ordinary application exclusions. */
@@ -123,19 +148,20 @@ export function sourceIntegrationCandidates(
  * Revalidates selected check-phase SDKs before generated artifacts become valid.
  * @param projectRoot - Consumer boundary used for adapter resolution.
  * @param encodedPlan - Generated accepted plan JSON; an empty failed plan is skipped.
- * @returns Lazy validation; original typed dependency failures are retained as CLI causes.
+ * @returns Lazy warnings for accepted versions newer than the tested ones; original typed
+ *   dependency failures are retained as CLI causes.
  */
 export const checkSelectedRequirements = Effect.fn("Project.selectedDependencies")(function* (
   projectRoot: string,
   encodedPlan: string,
 ) {
-  if (encodedPlan === "") return;
+  if (encodedPlan === "") return [];
   const plan = yield* Schema.decodeUnknownEffect(Schema.fromJsonString(Plan))(encodedPlan).pipe(
     Effect.mapError((cause) => cliAdapterError("project.dependencyPlan", cause)),
   );
-  if (!plan.integrations.some((entry) => (entry.requirements?.length ?? 0) > 0)) return;
+  if (!plan.integrations.some((entry) => (entry.requirements?.length ?? 0) > 0)) return [];
   const checker = yield* SelectedDependencies;
-  yield* Effect.forEach(
+  const checked = yield* Effect.forEach(
     plan.integrations,
     (entry) =>
       checker.check({
@@ -145,6 +171,28 @@ export const checkSelectedRequirements = Effect.fn("Project.selectedDependencies
         phase: "check",
         requirements: entry.requirements ?? [],
       }),
-    { concurrency: 1, discard: true },
+    { concurrency: 1 },
   ).pipe(Effect.mapError((cause) => cliAdapterError("project.selectedDependencies", cause)));
+  return untestedDiagnostics(checked.flat());
 });
+
+/**
+ * Turns accepted but untested upstream versions into one warning per package.
+ * @param checked - Identities the dependency check accepted.
+ * @returns Warning diagnostics; they never fail the check.
+ */
+export function untestedDiagnostics(checked: readonly CheckedPackageIdentity[]): Diagnostic[] {
+  const byPackage = new Map(
+    checked.flatMap((identity) =>
+      identity.warning === undefined ? [] : [[identity.name, identity.warning] as const],
+    ),
+  );
+  return [...byPackage.values()].map((warning) =>
+    createDiagnostic({
+      code: warning.code,
+      severity: "warning",
+      message: dependencyWarningMessage(warning),
+      suggestion: `Run your tests with this version, or install the tested one with \`${warning.install}\`.`,
+    }),
+  );
+}

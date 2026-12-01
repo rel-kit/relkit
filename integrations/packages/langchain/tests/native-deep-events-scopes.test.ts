@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { z } from "relkit/schema";
 import { createDeepAgent } from "deepagents";
 import { FakeToolCallingModel } from "langchain";
-import type { AgentExecutionEvent } from "../src/index.ts";
+import type { AgentExecutionEvent } from "relkit/agents";
 import { collectNativeEvents } from "../src/runtime-native-events.ts";
 import { createTestModel } from "./test-model.ts";
 import { native, relkitOutput, sink, stream } from "./native-deep-events.helpers.ts";

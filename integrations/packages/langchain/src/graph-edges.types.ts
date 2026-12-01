@@ -3,19 +3,19 @@
 import type { END, START, LangGraphRunnableConfig, Send } from "@langchain/langgraph";
 import type { MaybePromise } from "relkit/contracts";
 
-/** Native graph conditional route callback. @experimental */
+/** Native graph conditional route callback. */
 export type GraphRoute<Id extends string, State> = (
   state: State,
   config: LangGraphRunnableConfig,
 ) => MaybePromise<Id | typeof END | Send<Id> | readonly (Id | Send<Id>)[]>;
 
-/** Label based graph conditional route callback. @experimental */
+/** Label based graph conditional route callback. */
 export type GraphConditionalRoute<Id extends string, State, Key extends string> = (
   state: State,
   config: LangGraphRunnableConfig,
 ) => MaybePromise<Key | Send<Id, Partial<State>> | readonly (Key | Send<Id, Partial<State>>)[]>;
 
-/** Mutable graph edge authoring interface backed by Effect operations. @experimental */
+/** Mutable graph edge authoring interface backed by Effect operations. */
 export interface GraphEdgeBuilder<Id extends string, State> {
   /** Adds a static or join edge.
    * @param start - One or more source nodes.
@@ -54,7 +54,7 @@ export interface GraphEdgeBuilder<Id extends string, State> {
   ): GraphEdgeBuilder<Id, State>;
 }
 
-/** Recorded edge operation consumed by the LangGraph compiler. @experimental */
+/** Recorded edge operation consumed by the LangGraph compiler. */
 export type GraphEdgeOperation<Id extends string, State> =
   | {
       readonly kind: "edge";

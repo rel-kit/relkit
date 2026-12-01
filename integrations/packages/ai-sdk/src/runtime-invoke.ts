@@ -1,70 +1,73 @@
 /**
  * Runs one AI SDK agent invocation for the generated server: model from the agent's profile, tools
- * through the bridge, approvals through the run's approval handler.
+ * through the bridge, approvals through the run's approval handler, the thread's history from the
+ * server, and text, tools and output written to the run's content sink as the run produces them.
  */
 import {
   AgentAdapterError,
   createAgentToolBridge,
+  type AgentRunResult,
   type AgentThreadState,
   type ResolvedAgentModel,
 } from "relkit/agent-adapters";
 import type { ToolDescriptor } from "relkit/tools";
 import { aiSdkAgentRuntime } from "./adapter-runtime.js";
+import { approvingTools, contentWriter, threadFromHistory } from "./runtime-content.js";
 import type { AiSdkInvocationOptions } from "./runtime-invoke.types.js";
 
 /**
  * Invokes an AI SDK agent once and returns its validated output.
- * @param options - Agent, input, tool source, engine, model registry and approval handler.
+ * @param options - Agent, input, tool source, engine, model registry, approval handler, the thread's
+ * history and the run's content sink.
  * @returns The agent output.
- * @throws AgentAdapterError when the run fails or waits for an approval nobody can give.
+ * @throws AgentAdapterError when the run fails, is stopped or waits for an approval nobody can give.
  * @example await invokeAgentFunction({ agent, input, tools, engine, modelRegistry });
- * @experimental
  */
 export async function invokeAgentFunction(options: AiSdkInvocationOptions): Promise<unknown> {
   const { agent } = options;
-  const threads = new Map<string, AgentThreadState>();
   const threadId = options.threadId ?? options.invocationId ?? crypto.randomUUID();
+  const signal = options.signal ?? new AbortController().signal;
+  const threads = new Map<string, AgentThreadState>();
+  const history = threadFromHistory(threadId, options.messages);
+  if (history !== undefined) threads.set(threadId, history);
+  const bridge = createAgentToolBridge({
+    agentId: agent.id,
+    invocationId: options.invocationId ?? threadId,
+    tools: declaredTools(options),
+    engine: options.engine,
+  });
+  const approval = options.approval;
   const execution = aiSdkAgentRuntime.execution({
     agent: {
       ...agent,
       ...(typeof agent.model === "string" ? { model: agent.model } : {}),
     } as never,
     models: { resolve: (selector) => resolveModel(options, selector) },
-    tools: createAgentToolBridge({
-      agentId: agent.id,
-      invocationId: options.invocationId ?? threadId,
-      tools: declaredTools(options),
-      engine: options.engine,
-    }),
+    tools:
+      approval === undefined ? bridge : approvingTools(bridge, { ...options, approval }, signal),
     state: {
       load: (id) => threads.get(id),
       save: (state) => void threads.set(state.threadId, state),
     },
   });
-  let result = await execution.run({
-    input: options.input,
-    threadId,
-    ...(options.signal === undefined ? {} : { signal: options.signal }),
-  });
-  while (result.status === "interrupted") {
-    const approval = options.approval;
-    if (approval === undefined) {
-      throw new AgentAdapterError("RELKIT_AGENT_RUN_PENDING", "The agent run needs an approval.");
-    }
-    const decisions: Record<string, "approved" | "denied"> = {};
-    for (const pending of result.approvals) {
-      const decision = await approval(pending);
-      decisions[pending.toolCallId] =
-        decision === true ||
-        decision === "approved" ||
-        (typeof decision === "object" && decision.state === "approved")
-          ? "approved"
-          : "denied";
-    }
-    result = await execution.resume({ threadId, decisions });
+  const write = contentWriter(options.contentSink, signal);
+  let result: AgentRunResult | undefined;
+  let failure: AgentAdapterError | undefined;
+  for await (const frame of execution.stream({ input: options.input, threadId, signal })) {
+    if (frame.kind === "run-finished") result = frame.result;
+    else if (frame.kind === "run-error") failure = new AgentAdapterError(frame.code, frame.message);
+    else await write(frame);
   }
-  if (result.status !== "completed") {
+  if (failure !== undefined) throw failure;
+  if (result?.status === "interrupted") {
+    throw new AgentAdapterError("RELKIT_AGENT_RUN_PENDING", "The agent run needs an approval.");
+  }
+  if (result?.status !== "completed") {
     throw new AgentAdapterError("RELKIT_AGENT_RUN_FAILED", "The agent run was stopped.");
+  }
+  if (options.contentSink !== undefined) {
+    await options.contentSink.emitOutput(result.output, signal);
+    await options.contentSink.finishOutput?.(signal);
   }
   return result.output;
 }

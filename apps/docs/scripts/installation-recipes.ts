@@ -36,6 +36,10 @@ export const installationRecipes = {
     betterFetch: true,
   },
   agent: { title: "Native agent", selections: [nativeAgent, local] },
+  "ai-sdk-agent": {
+    title: "AI SDK agent",
+    selections: [{ name: "@relkit/ai-sdk", capabilities: ["agent-execution", "model"] }, local],
+  },
   "deep-agent": {
     title: "Native deep agent",
     selections: [

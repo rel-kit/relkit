@@ -1,5 +1,6 @@
 /** Owns native agent construction and invocation adaptation, retaining the authored SDK configuration and selected persistence context. */
 
+import { deepAgentBackend, deepAgentOptions } from "./deep-agent-params.js";
 import { createAgent, StructuredOutputParsingError, type AnyAgentMiddleware } from "langchain";
 import { Effect, Layer } from "effect";
 import { observeAgent } from "relkit/agents/agent-telemetry";
@@ -65,15 +66,15 @@ export const createNativeAgentEffect = Effect.fn("Agents.runtime.createNativeAge
     const agent = yield* Effect.try({
       try: () =>
         deepagents.createDeepAgent({
-          ...common,
+          ...deepAgentOptions(common),
           subagents,
           ...(runtime.agent.skills === undefined ? {} : { skills: [...runtime.agent.skills] }),
           ...(runtime.agent.memory === undefined ? {} : { memory: [...runtime.agent.memory] }),
-          ...(backend === undefined ? {} : { backend }),
+          ...deepAgentBackend(backend),
           ...(runtime.agent.interruptOn === undefined
             ? {}
             : { interruptOn: runtime.agent.interruptOn }),
-        } as never) as unknown as NativeAgent,
+        }) as unknown as NativeAgent,
       catch: agentInvocationFailure,
     });
     return { agent, tools: yield* combineNativeToolsEffect(groups) };

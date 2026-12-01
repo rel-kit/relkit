@@ -1,7 +1,7 @@
 /**
  * Reads manifest bytes, canonical paths and allocated file sizes for the external
- * consumer collector. Each finite native call settles before interruption; no
- * package code runs and symlink targets outside the consumer are rejected.
+ * consumer collector. Each native call is interruptible and bounded, and names its path when it is
+ * slow or fails; no package code runs and symlink targets outside the consumer are rejected.
  */
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -30,23 +30,63 @@ export function consumerInputFailure(operation: string, message: string): Consum
   return new ConsumerInspectionError({ operation, message, cause: new Error(message) });
 }
 
+/** How long one native call may take before it is logged, and before it fails. */
+export interface InspectionStepLimits {
+  readonly slowMs: number;
+  readonly failMs: number;
+}
+
+/** A filesystem call takes milliseconds; these limits only catch one that never settles. */
+export const FILESYSTEM_STEP_LIMITS: InspectionStepLimits = { slowMs: 10_000, failMs: 120_000 };
+
 /**
- * Adapts one finite filesystem operation and joins its native settlement.
+ * Adapts one native operation. It stays interruptible, so a caller's timeout can end it. With
+ * `limits`, it logs the call while it is pending past `slowMs` and fails it, naming the call and its
+ * path, past `failMs`; the consumer inspection's filesystem calls pass {@link FILESYSTEM_STEP_LIMITS}.
  * @typeParam A - Exact native return value.
  * @param operation - Bounded diagnostic stage.
  * @param run - Lazy finite native call.
+ * @param detail - The file or path the call reads, named in the log and the failure.
+ * @param limits - Step limits; omitted for work that may legitimately take long, such as packing.
  * @returns Its lazy result or a cause-preserving collection failure.
  */
-export function inspectionNative<A>(operation: string, run: () => Promise<A>) {
-  return Effect.tryPromise({
-    try: run,
+export function inspectionNative<A>(
+  operation: string,
+  run: () => Promise<A>,
+  detail?: string,
+  limits?: InspectionStepLimits,
+) {
+  const step = detail === undefined ? operation : `${operation} ${detail}`;
+  const native = Effect.tryPromise({
+    try: () => {
+      if (limits === undefined) return run();
+      const slow = setTimeout(
+        () => process.stderr.write(`Consumer inspection is still waiting on ${step}\n`),
+        limits.slowMs,
+      );
+      slow.unref();
+      return run().finally(() => clearTimeout(slow));
+    },
     catch: (cause) =>
       new ConsumerInspectionError({
         operation,
         message: `Consumer inspection failed: ${operation}`,
-        cause: new Error(`Consumer inspection failed: ${operation}`, { cause }),
+        cause: new Error(`Consumer inspection failed: ${step}`, { cause }),
       }),
-  }).pipe(Effect.uninterruptible);
+  });
+  if (limits === undefined) return native;
+  return native.pipe(
+    Effect.timeoutOrElse({
+      duration: limits.failMs,
+      orElse: () =>
+        Effect.fail(
+          consumerInputFailure(
+            operation,
+            `Consumer inspection step did not settle within ${limits.failMs} ms: ${step}`,
+          ),
+        ),
+    }),
+  );
 }
 
 /**
@@ -57,8 +97,12 @@ export function inspectionNative<A>(operation: string, run: () => Promise<A>) {
 export const readConsumerManifest = Effect.fn("ConsumerInstallation.manifest")(function* (
   directory: string,
 ) {
-  const text = yield* inspectionNative("manifest.read", () =>
-    readFile(join(directory, "package.json"), "utf8"),
+  const manifest = join(directory, "package.json");
+  const text = yield* inspectionNative(
+    "manifest.read",
+    () => readFile(manifest, "utf8"),
+    manifest,
+    FILESYSTEM_STEP_LIMITS,
   );
   return yield* Schema.decodeUnknownEffect(Schema.fromJsonString(ConsumerManifest))(text);
 });
@@ -80,11 +124,16 @@ export const resolveConsumerPackage = Effect.fn("ConsumerInstallation.resolve")(
   const search = require.resolve.paths(name) ?? require.resolve.paths(`${name}/package.json`) ?? [];
   for (const base of search) {
     const candidate = join(base, name);
-    const location = yield* inspectionNative("package.resolve", () =>
-      realpath(candidate).catch((cause) => {
-        if (cause instanceof Error && "code" in cause && cause.code === "ENOENT") return undefined;
-        throw cause;
-      }),
+    const location = yield* inspectionNative(
+      "package.resolve",
+      () =>
+        realpath(candidate).catch((cause) => {
+          if (cause instanceof Error && "code" in cause && cause.code === "ENOENT")
+            return undefined;
+          throw cause;
+        }),
+      candidate,
+      FILESYSTEM_STEP_LIMITS,
     );
     if (location === undefined) continue;
     const child = relative(root, location);
@@ -114,8 +163,11 @@ export const measurePackage = Effect.fn("ConsumerInstallation.measure")(function
   const nativeFiles: string[] = [],
     pending = [directory];
   for (const current of pending) {
-    const entries = yield* inspectionNative("package.entries", () =>
-      readdir(current, { withFileTypes: true }),
+    const entries = yield* inspectionNative(
+      "package.entries",
+      () => readdir(current, { withFileTypes: true }),
+      current,
+      FILESYSTEM_STEP_LIMITS,
     );
     for (const entry of entries) {
       if (entry.name === "node_modules") continue;
@@ -125,7 +177,12 @@ export const measurePackage = Effect.fn("ConsumerInstallation.measure")(function
         continue;
       }
       if (!entry.isFile()) continue;
-      const info = yield* inspectionNative("package.stat", () => lstat(path));
+      const info = yield* inspectionNative(
+        "package.stat",
+        () => lstat(path),
+        path,
+        FILESYSTEM_STEP_LIMITS,
+      );
       logicalBytes += info.size;
       const identity = `${info.dev}:${info.ino}`;
       if (!allocated.has(identity)) physicalBytes += info.blocks * 512;

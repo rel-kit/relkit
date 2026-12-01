@@ -4,7 +4,6 @@ description: Define typed graph control flow, configure native checkpoint and me
 pagination: false
 sidebar:
   icon: workflow
-labs: true
 ---
 
 A graph describes a workflow whose steps and branching rules belong to your application. RelKit registers the declared topology and compiles a native LangGraph while preserving native reducers,
@@ -106,6 +105,11 @@ of the application Drizzle lifecycle. A RelKit Redis cache provider is not a Red
 Every initial run, observation, stop, steering operation, follow-up, approval, and continuation supplies a
 caller-owned `threadId`. RelKit never derives one from input, remembers an implicit current thread, or
 generates a fallback. Internal run, task, attempt, and operation IDs are separate.
+
+The server does not hand that `threadId` to the saver as it is. A checkpoint is stored under a native thread
+ID derived from the application, environment, state profile, agent, owner and `threadId`, so two users or two
+agents that choose the same `threadId` never share a checkpoint, even on one database. A direct
+`invokeAgent` call passes its `threadId` to the saver unchanged.
 
 After the graph persists its checkpoint and waiting contract, submit the exact declared reply on the same
 thread with `{ resume: true }`. A boolean wait rejects text such as `"yes"`; RelKit does not interpret it.

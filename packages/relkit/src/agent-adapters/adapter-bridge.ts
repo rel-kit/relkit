@@ -21,7 +21,6 @@ type BridgeCallOptions = NonNullable<Parameters<AgentToolBridge["call"]>[1]>;
  * @param toolId - Canonical tool ID.
  * @returns A name every first-party SDK accepts.
  * @example modelToolName("orders.lookup"); // "orders_lookup"
- * @experimental
  */
 export function modelToolName(toolId: string): string {
   return toolId.replace(/[^A-Za-z0-9_-]/gu, "_");
@@ -32,7 +31,6 @@ export function modelToolName(toolId: string): string {
  * @param options - Agent identity, declared tools, engine and the engine access check.
  * @returns Tool definitions for the model and the call operation.
  * @example const bridge = createAgentToolBridge({ agentId, invocationId, tools, engine });
- * @experimental
  */
 export function createAgentToolBridge(options: AgentToolBridgeOptions): AgentToolBridge {
   const byName = new Map(options.tools.map((tool) => [modelToolName(tool.id), tool]));

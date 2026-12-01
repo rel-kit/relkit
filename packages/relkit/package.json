@@ -389,10 +389,7 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "relkit": {
-    "maturity": "core",
-    "labs": [
-      "agent-adapters"
-    ]
+    "maturity": "core"
   },
   "peerDependencies": {
     "@ag-ui/core": "0.0.59",

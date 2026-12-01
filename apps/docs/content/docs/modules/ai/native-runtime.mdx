@@ -4,7 +4,6 @@ description: Choose supported LangChain packages, pass native options through la
 pagination: false
 sidebar:
   icon: cpu
-labs: true
 ---
 
 The LangChain adapter runs agents that declare `runtime: langchain({ ... })` and uses DeepAgents when
@@ -58,29 +57,9 @@ discriminator with `unknown` data instead of widening every known event or tool.
 
 ## Add DeepAgents capabilities
 
-Only for a declaration using deep capabilities, use this selected recipe instead of the ordinary-agent
-recipe. SDK installation alone does not expand the currently verified native capability boundary:
-
-<include>/_snippets/generated/installations/deep-agent.mdx</include>
-
-This declaration adds a subagent, skills, memory files, a RelKit bucket backend, checkpointer, and store:
-
-<include
-  source="examples/commerce/src/services/orders/agents/order-deep.agent.ts"
-  lang="ts"
-  meta='title="examples/commerce/src/services/orders/agents/order-deep.agent.ts"'
->
-  /_snippets/source/examples/commerce/src/services/orders/agents/order-deep.agent.ts
-</include>
-
-Children inherit the parent model unless they declare one. They share the caller-supplied root thread and
-use isolated native checkpoint namespaces; nested scopes do not become independent business threads.
-Root cancellation and limits include child execution. Start an unrelated child operation with another
-application-owned thread ID.
-
-RelKit does not emulate Python-only APIs, LangSmith Agent Server, or arbitrary structured-agent message
-conversion. A RelKit bucket backend implements the supported DeepAgents filesystem protocol, but Redis
-cache clients are not saver/store drivers and generic S3 clients are not treated as DeepAgents backends.
+The options `subagents`, `skills`, `memory`, `backend` and `interruptOn` run the agent with DeepAgents.
+See [DeepAgents](/docs/modules/ai/deepagents) for its installation, a filesystem on a bucket, how skills
+and memory files load, interrupts and an offline test.
 
 ## Understand public event semantics
 

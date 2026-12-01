@@ -22,6 +22,11 @@ vitest() {
   fi
 }
 
+# Runs a TypeScript module directly: `bun` on the Bun leg, Node's type stripping on a Node leg.
+strip_types() {
+  if test "$runtime" = bun; then bun "$1"; else node --experimental-strip-types "$1"; fi
+}
+
 case "$suite" in
   relkit-realtime)
     vitest --config packages/relkit/tests/realtime/vitest.config.ts
@@ -47,8 +52,29 @@ case "$suite" in
     "$runtime" packages/testing/tests/conformance/local-realtime-conformance.mjs
     ;;
   postgres-conformance)
-    module=integrations/packages/postgres/tests/conformance/postgres-conformance.ts
-    if test "$runtime" = bun; then bun "$module"; else node --experimental-strip-types "$module"; fi
+    strip_types integrations/packages/postgres/tests/conformance/postgres-conformance.ts
+    ;;
+  agent-conformance)
+    strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
+    strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts
+    ;;
+  agent-adapters)
+    vitest --config integrations/packages/langchain/vitest.config.ts
+    vitest --config integrations/packages/ai-sdk/vitest.config.ts
+    ;;
+  relkit-agents)
+    vitest --config packages/relkit/tests/agents/vitest.config.ts
+    vitest packages/relkit/tests/runtime-hono/agent- \
+      packages/relkit/tests/providers-local/agent-state \
+      packages/relkit/tests/providers-local/effect/agent-state-read-errors.test.ts
+    ;;
+  runtime-rpc-agents)
+    vitest tests/runtime-rpc/runtime-hono/agent- tests/runtime-rpc/runtime-hono/deepagent- \
+      tests/runtime-rpc/runtime-hono/graph-
+    ;;
+  agent-restart)
+    # A `bun:test` suite whose workers run on Node through tsx; it runs on the Bun leg only.
+    if test "$runtime" = bun; then bun test tests/restart/agent-graph-restart.test.ts; fi
     ;;
   *)
     echo "unknown suite: $suite" >&2

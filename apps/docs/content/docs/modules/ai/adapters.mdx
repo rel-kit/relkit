@@ -4,7 +4,6 @@ description: Choose the SDK that runs an agent with its runtime field, keep SDK-
 pagination: false
 sidebar:
   icon: plug
-labs: true
 ---
 
 This page continues [Define an agent](/docs/modules/ai/agents), which installs the LangChain adapter. An agent's `runtime` field names the adapter that executes it. RelKit owns everything around the
@@ -12,12 +11,73 @@ model call: tools run through the common function engine, the engine's access ru
 are durable, approvals pause and resume the run, events stream as AG-UI, and traces record each run.
 The adapter supplies the model turn.
 
-Two adapters ship with RelKit. Both are Labs until the adapter interface is declared stable.
+Two adapters ship with RelKit. Both are Core: the interface is stable at protocol version 1, and
+each adapter supports a range of SDK versions.
 
 | Adapter       | Package             | Value         |
 | ------------- | ------------------- | ------------- |
 | LangChain     | `@relkit/langchain` | `langchain()` |
 | Vercel AI SDK | `@relkit/ai-sdk`    | `aiSdk()`     |
+
+Only adapter packages in the `@relkit` scope are loaded. The server imports `@relkit/<id>/runtime`
+for the adapter each agent names, so an adapter published under another scope is not loaded.
+
+## What the stable interface covers
+
+From the move to Core, semantic versioning covers the names and shapes RelKit defines:
+
+- `relkit/agent-adapters`: the adapter interface at protocol version 1, the shared loop, the tool
+  bridge and the AG-UI mapping;
+- `@relkit/langchain`: `langchain()` and its options, graph workflows (`defineGraph`,
+  `defineGraphNode`, edges, subgraphs, interrupts), `defineCheckpointerDb`, `defineMemoryDb`,
+  `langchainModel` and the `./testing` entry;
+- `@relkit/ai-sdk`: `aiSdk()`, its options and `aiSdkModel`.
+
+A value whose type comes from the SDK, such as a LangChain middleware, a LangGraph saver or an AI SDK
+model, follows that SDK within the supported versions below.
+
+## Supported and tested versions
+
+Each adapter accepts a range of its SDK's versions. `relkit check`, `relkit build` and the server at
+start read the installed versions:
+
+| Package                | Supported         | Tested through | Package that needs it |
+| ---------------------- | ----------------- | -------------- | --------------------- |
+| `langchain`            | 1.5.10 up to 2.0  | 1.6.8          | `@relkit/langchain`   |
+| `@langchain/core`      | 1.2.9 up to 2.0   | 1.5.1          | `@relkit/langchain`   |
+| `@langchain/langgraph` | 1.4.14 up to 2.0  | 1.7.5          | `@relkit/langchain`   |
+| `deepagents`           | 1.13.3 up to 2.0  | 1.17.1         | `@relkit/langchain`   |
+| `langsmith`            | 0.10.8 up to 1.0  | 0.14.0         | `@relkit/langchain`   |
+| `ai`                   | 7.0.153 up to 8.0 | 7.0.184        | `@relkit/ai-sdk`      |
+
+- A version from the lower bound through "tested through" is accepted.
+- A newer version below the upper bound runs, with the warning
+  [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested).
+- A version outside the range fails with
+  [`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
+
+CI runs the agent suites on Bun, Node 22 and Node 24 with the versions the installation snippets
+install. A daily job runs them with the lower bound and with the newest version in the range. The LangGraph
+checkpointer and store drivers have ranges as well, but `relkit check` does not read their versions.
+
+## Where agents run
+
+Agents run on Bun and Node. On Cloudflare Workers, `relkit check` reports
+[`RELKIT_WORKERS_PROVIDER_UNSUPPORTED`](/docs/errors/relkit-workers-provider-unsupported) for the
+`agent-state` profile with every provider; deploy an application with agents to a target that runs
+Bun or Node. The `agent-state` profile uses the local provider or Redis; see
+[Agent state on Redis](/docs/modules/ai/threads-recovery#agent-state-on-redis) for the load it is
+tested to handle.
+
+For graph workflows and DeepAgents, the LangGraph checkpointer and store are your drivers:
+
+- RelKit never calls a driver's `.setup()` and never runs its migrations.
+- `RedisStore` does not satisfy `defineMemoryDb`'s types with the tested versions, so a Redis
+  memory store is not supported; Redis checkpointers are.
+- A step resumed after an interrupt starts from its beginning.
+
+See [LangGraph, persistence, and resume](/docs/modules/ai/graphs-persistence) for the supported
+drivers.
 
 ## Select an adapter
 
@@ -40,7 +100,9 @@ export default defineAgent({
 
 An agent that uses no adapter-specific options switches adapters by changing `runtime` alone, for
 example to `aiSdk()` from `@relkit/ai-sdk`. Applications that never select the AI SDK adapter
-install no AI SDK package.
+install no AI SDK package, and an application whose agents all use `aiSdk()` installs no LangChain
+package. See [AI SDK adapter](/docs/modules/ai/ai-sdk) for that adapter's model profiles and limits,
+and [DeepAgents](/docs/modules/ai/deepagents) for subagents, skills, memory and interrupts.
 
 ## Keep SDK options in the adapter
 
@@ -75,7 +137,9 @@ export default defineApp({
 
 - its authoring value, built with `defineAgentRuntime`, which loads no SDK;
 - its runtime half, built with `createAgentAdapterRuntime({ adapterId, turn })`, where `turn` runs one
-  model call with the bridged tool definitions and returns text and tool calls.
+  model call with the bridged tool definitions. It returns the turn's text and tool calls, or yields
+  them as `{ kind: "text", delta }` and `{ kind: "tool-call", call }` parts while the model produces
+  them, so the run streams its text.
 
 RelKit's shared loop calls `turn` and implements run, stream, resume and stop. Its tool bridge
 (`createAgentToolBridge`) runs approvals and the engine's access check before each tool reaches the
@@ -84,7 +148,8 @@ engine, and `agUiEvents` maps every stream frame to AG-UI events.
 ## Run the conformance suite
 
 `@relkit/testing/agents-conformance` runs the same cases against any adapter: tools, approvals, threads,
-streaming, access rules, traces and model profiles. Both first-party adapters pass it.
+streaming, text that streams within a turn, access rules, traces and model profiles. Both
+first-party adapters pass it.
 
 ```ts title="tests/agent-conformance.test.ts"
 import { createAgentConformanceHarness } from "@relkit/testing/agents-conformance";

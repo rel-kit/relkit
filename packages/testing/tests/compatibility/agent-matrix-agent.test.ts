@@ -1,6 +1,6 @@
 /** Covers agent identity privacy, output validity, and independent native execution limits. */
 import { describe, expect, test } from "bun:test";
-import { generatedAgentFunctionId } from "@relkit/langchain";
+import { generatedAgentFunctionId } from "relkit/agents";
 import { harness, makeFixture, scriptedToolCall } from "./agent-matrix-helpers.ts";
 
 describe("agent limit and privacy matrix", () => {

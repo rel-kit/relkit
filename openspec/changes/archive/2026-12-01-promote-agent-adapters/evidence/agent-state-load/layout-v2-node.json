@@ -1,0 +1,133 @@
+[
+  {
+    "level": {
+      "threads": 1000,
+      "messages": 100,
+      "runs": 100,
+      "rate": 100,
+      "name": "combined-t1000-m100-c100-u100",
+      "prefill": "provider"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 2000,
+    "failures": 0,
+    "failureRate": 0,
+    "p50": 8.8,
+    "p95": 13.5,
+    "p99": 15.9,
+    "max": 24.6,
+    "achievedRate": 100.1,
+    "errors": {},
+    "redisUsedMemory": 174900896,
+    "loadBefore": "16.12 12.67 10.61",
+    "loadAfter": "14.86 14.18 11.73"
+  },
+  {
+    "level": {
+      "threads": 1000,
+      "messages": 100,
+      "runs": 100,
+      "rate": 200,
+      "name": "combined-t1000-m100-c100-u200",
+      "prefill": "provider"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 4000,
+    "failures": 0,
+    "failureRate": 0,
+    "p50": 5.8,
+    "p95": 9.9,
+    "p99": 14.1,
+    "max": 43.8,
+    "achievedRate": 200,
+    "errors": {},
+    "redisUsedMemory": 174898920,
+    "loadBefore": "14.86 14.18 11.73",
+    "loadAfter": "7.69 12.08 11.23"
+  },
+  {
+    "level": {
+      "threads": 1000,
+      "messages": 100,
+      "runs": 100,
+      "rate": 400,
+      "name": "combined-t1000-m100-c100-u400",
+      "prefill": "provider"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 8000,
+    "failures": 3,
+    "failureRate": 0.000375,
+    "p50": 14.4,
+    "p95": 43.5,
+    "p99": 61.2,
+    "max": 92.9,
+    "achievedRate": 399.5,
+    "errors": {
+      "in-flight limit": 3
+    },
+    "redisUsedMemory": 178042152,
+    "loadBefore": "7.69 12.08 11.23",
+    "loadAfter": "11.57 12.47 11.55"
+  },
+  {
+    "level": {
+      "threads": 1000,
+      "messages": 100,
+      "runs": 100,
+      "rate": 600,
+      "name": "combined-t1000-m100-c100-u600",
+      "prefill": "provider"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 12000,
+    "failures": 6543,
+    "failureRate": 0.54525,
+    "p50": 113,
+    "p95": 152.1,
+    "p99": 171.8,
+    "max": 212.2,
+    "achievedRate": 271.9,
+    "errors": {
+      "in-flight limit": 6543
+    },
+    "redisUsedMemory": 177253760,
+    "loadBefore": "11.57 12.47 11.55",
+    "loadAfter": "14.81 13.20 11.98"
+  },
+  {
+    "level": {
+      "threads": 1000,
+      "messages": 100,
+      "runs": 100,
+      "rate": 800,
+      "name": "combined-t1000-m100-c100-u800",
+      "prefill": "provider"
+    },
+    "runtime": "node",
+    "instances": 2,
+    "durationMs": 20000,
+    "operations": 16000,
+    "failures": 6350,
+    "failureRate": 0.396875,
+    "p50": 65.3,
+    "p95": 79.9,
+    "p99": 84.2,
+    "max": 97.6,
+    "achievedRate": 481.3,
+    "errors": {
+      "in-flight limit": 6350
+    },
+    "redisUsedMemory": 178221792,
+    "loadBefore": "14.81 13.20 11.98",
+    "loadAfter": "13.34 14.22 12.73"
+  }
+]

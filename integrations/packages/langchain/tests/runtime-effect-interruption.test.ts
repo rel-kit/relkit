@@ -7,7 +7,7 @@ import { z } from "relkit/schema";
 import { END, START, StateSchema } from "@langchain/langgraph";
 import { defineGraph } from "../src/define-graph.js";
 import { defineGraphNode } from "../src/define-graph-node.js";
-import { invokeAgentEffect } from "../src/runtime.js";
+import { invokeAgentEffect } from "../src/agent-invocation.js";
 import { AgentExecution } from "../src/runtime-service.js";
 
 test("interrupting the exported invocation Effect aborts active model work", async () => {

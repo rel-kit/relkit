@@ -7,7 +7,6 @@ import type { MaybePromise } from "../contracts/index.js";
 import type { ApprovalRecord, PendingApproval } from "../agents/approval.types.js";
 
 /** Serializable identity of an agent adapter, copied into descriptors and the graph.
- * @experimental
  */
 export interface AgentRuntimeReference<AdapterId extends string = string> {
   readonly kind: "agent-runtime";
@@ -20,7 +19,6 @@ export interface AgentRuntimeReference<AdapterId extends string = string> {
 }
 
 /** Portable fields every adapter receives when an agent is defined.
- * @experimental
  */
 export interface AgentAdapterDefinitionInput {
   readonly id: string;
@@ -37,7 +35,6 @@ export interface AgentAdapterDefinitionInput {
  * @typeParam Options - The adapter's own options, kept as authored.
  * @typeParam Native - Descriptor fields the adapter adds; the type `defineAgent` returns includes them.
  * @typeParam StateKey - Client state keys the adapter's native options expose.
- * @experimental
  */
 export interface AgentRuntimeAdapter<
   AdapterId extends string = string,
@@ -58,18 +55,18 @@ export interface AgentRuntimeAdapter<
   readonly "~native"?: Native;
 }
 
-/** Any agent adapter value. @experimental */
+/** Any agent adapter value. */
 export type AgentRuntimeAdapterAny = AgentRuntimeAdapter<string, unknown, object, string>;
 
-/** Native descriptor fields an adapter value adds. @experimental */
+/** Native descriptor fields an adapter value adds. */
 export type AgentRuntimeNativeFields<Runtime> =
   Runtime extends AgentRuntimeAdapter<string, unknown, infer Native, string> ? Native : {};
 
-/** Client state keys an adapter value exposes. @experimental */
+/** Client state keys an adapter value exposes. */
 export type AgentRuntimeStateKey<Runtime> =
   Runtime extends AgentRuntimeAdapter<string, unknown, object, infer StateKey> ? StateKey : never;
 
-/** A model selected from a profile bound in `relkit.config.ts`. @experimental */
+/** A model selected from a profile bound in `relkit.config.ts`. */
 export interface ResolvedAgentModel {
   /** Stable model identity, such as `openai:gpt-5`. */
   readonly id: string;
@@ -80,7 +77,6 @@ export interface ResolvedAgentModel {
 }
 
 /** Resolves the model profile an agent references; adapters never read configuration directly.
- * @experimental
  */
 export interface AgentModelResolver {
   /**
@@ -90,7 +86,7 @@ export interface AgentModelResolver {
   readonly resolve: (selector: string | undefined) => MaybePromise<ResolvedAgentModel>;
 }
 
-/** Tool exposed to a model through the bridge. @experimental */
+/** Tool exposed to a model through the bridge. */
 export interface AgentToolDefinition {
   readonly id: string;
   /** Model-facing name; dots are replaced so every SDK accepts it. */
@@ -101,7 +97,7 @@ export interface AgentToolDefinition {
   readonly requiresApproval: boolean;
 }
 
-/** One tool call requested by a model. @experimental */
+/** One tool call requested by a model. */
 export interface AgentToolCall {
   readonly toolCallId: string;
   /** Model-facing tool name. */
@@ -109,7 +105,7 @@ export interface AgentToolCall {
   readonly input: unknown;
 }
 
-/** Request passed to the engine's access check before a tool runs. @experimental */
+/** Request passed to the engine's access check before a tool runs. */
 export interface AgentAccessRequest {
   readonly source: "agent";
   readonly agentId: string;
@@ -119,7 +115,7 @@ export interface AgentAccessRequest {
   readonly principal?: unknown;
 }
 
-/** Decision returned by the engine's access check. @experimental */
+/** Decision returned by the engine's access check. */
 export type AgentAccessDecision =
   | { readonly allowed: true }
   | { readonly allowed: false; readonly code: string; readonly message: string };
@@ -127,11 +123,10 @@ export type AgentAccessDecision =
 /**
  * The engine hook the tool bridge calls before every tool execution. Access rules are owned by the
  * engine; the bridge only calls this check and reports a denial to the model.
- * @experimental
  */
 export type AgentAccessCheck = (request: AgentAccessRequest) => MaybePromise<AgentAccessDecision>;
 
-/** Outcome of one bridged tool call. @experimental */
+/** Outcome of one bridged tool call. */
 export type AgentToolOutcome =
   | { readonly status: "succeeded"; readonly toolCallId: string; readonly output: unknown }
   | {
@@ -142,7 +137,7 @@ export type AgentToolOutcome =
     }
   | { readonly status: "approval-required"; readonly approval: PendingApproval };
 
-/** RelKit-owned bridge from model tool calls to the common engine. @experimental */
+/** RelKit-owned bridge from model tool calls to the common engine. */
 export interface AgentToolBridge {
   readonly definitions: readonly AgentToolDefinition[];
   /**
@@ -156,7 +151,7 @@ export interface AgentToolBridge {
   ) => Promise<AgentToolOutcome>;
 }
 
-/** Neutral conversation message stored in a thread. @experimental */
+/** Neutral conversation message stored in a thread. */
 export type AgentThreadMessage =
   | { readonly role: "system" | "user"; readonly content: string }
   | {
@@ -171,7 +166,7 @@ export type AgentThreadMessage =
       readonly content: string;
     };
 
-/** Durable thread state the adapter loads and saves through state hooks. @experimental */
+/** Durable thread state the adapter loads and saves through state hooks. */
 export interface AgentThreadState {
   readonly threadId: string;
   readonly messages: readonly AgentThreadMessage[];
@@ -185,16 +180,16 @@ export interface AgentThreadState {
   };
 }
 
-/** State persistence hooks backed by the application's `agent-state` profile. @experimental */
+/** State persistence hooks backed by the application's `agent-state` profile. */
 export interface AgentStateHooks {
   readonly load: (threadId: string) => MaybePromise<AgentThreadState | undefined>;
   readonly save: (state: AgentThreadState) => MaybePromise<void>;
 }
 
-/** Span names an adapter run records. @experimental */
+/** Span names an adapter run records. */
 export type AgentTraceSpan = "agent.run" | "agent.model" | "agent.tool";
 
-/** Trace hooks; RelKit's observability implements them, tests record them. @experimental */
+/** Trace hooks; RelKit's observability implements them, tests record them. */
 export interface AgentTraceHooks {
   readonly start: (
     span: AgentTraceSpan,

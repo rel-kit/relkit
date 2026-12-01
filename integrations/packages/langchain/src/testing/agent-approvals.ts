@@ -3,7 +3,8 @@
  * Settlement removes its listener before completing the same deferred decision.
  */
 import { Deferred, Effect, Ref } from "effect";
-import type { AgentApprovalHandler, PendingApproval } from "../index.js";
+import type { PendingApproval } from "relkit/agents";
+import type { AgentApprovalHandler } from "../index.js";
 import type { TestAgentApproval } from "./agents-types.js";
 import type { AgentApprovalState, AgentApprovalOwnedState } from "./agent-approvals.types.js";
 

@@ -73,6 +73,10 @@ export const admitAgentContinuation = Effect.fn("AgentContinuations.admit")(func
   if (input.waitingRevision !== waiting.revision)
     return yield* resumeError("Agent waiting revision is stale.");
   const reply = yield* httpBoundary("agent.resume.validate", async () => {
+    // Only LangChain agents and graph workflows wait for a reply in protocol version 1, and only
+    // LangChain can check one; any other adapter's waiting thread is refused without loading it.
+    if (!waitsOnLangChain(resolved.node))
+      throw new TypeError(`Adapter "${resolved.node.runtime?.integrationId}" takes no reply.`);
     // A non-literal specifier keeps the optional integration out of relkit's type graph.
     const specifier = "@relkit/langchain/continuation-validation";
     const validators = (await import(specifier)) as ContinuationValidators;
@@ -99,6 +103,16 @@ export const admitAgentContinuation = Effect.fn("AgentContinuations.admit")(func
   startAgentRun(resolved, accepted, reply, options, true);
   return accepted;
 });
+
+/**
+ * Tells whether an agent's waiting thread is LangChain's: a graph workflow, or an agent whose adapter
+ * is LangChain or that names none.
+ * @param node - The agent's plan node.
+ * @returns Whether LangChain's continuation validators check its replies.
+ */
+function waitsOnLangChain(node: ResolvedAgent["node"]): boolean {
+  return node.execution === "graph" || (node.runtime?.integrationId ?? "langchain") === "langchain";
+}
 
 /**
  * Retains the existing public validation failure at the native compatibility edge.

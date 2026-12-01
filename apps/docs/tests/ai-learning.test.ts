@@ -76,11 +76,15 @@ test("explains native agent foundations, inherited schemas, callbacks, and strea
 test("documents native compatibility, typed state, graphs, persistence, and resume", async () => {
   const native = await Bun.file(resolve(content, "docs/modules/ai/native-runtime.mdx")).text();
   expect(native).toContain("/_snippets/generated/installations/agent.mdx");
-  expect(native).toContain("/_snippets/generated/installations/deep-agent.mdx");
-  expect(native).toContain("RELKIT_DEEPAGENTS_UNAVAILABLE");
+  expect(native).toContain("/docs/modules/ai/deepagents");
   expect(native).toContain("explicit dynamic");
   expect(native).toContain("order-support.agent.ts");
-  expect(native).toContain("order-deep.agent.ts");
+  const deep = await Bun.file(resolve(content, "docs/modules/ai/deepagents.mdx")).text();
+  expect(deep).toContain("/_snippets/generated/installations/deep-agent.mdx");
+  expect(deep).toContain("RELKIT_DEEPAGENTS_UNAVAILABLE");
+  expect(deep).toContain("examples/agents/deepagents/research.agent.test.ts#interrupt");
+  expect(deep).toContain("never calls a saver's or a store's `.setup()`");
+  expect(deep).toContain("RELKIT_WORKERS_PROVIDER_UNSUPPORTED");
   const installation = await Bun.file(
     resolve(content, "_snippets/generated/installations/agent.mdx"),
   ).text();

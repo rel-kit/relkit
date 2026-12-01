@@ -162,5 +162,8 @@ export async function verifyEchoStop(fixture: EchoRpcFixture, first: AgentRpcRun
       { role: "assistant", content: '{"answer":"hello"}' },
     ],
   ]);
-  expect(threadIds).toEqual([threadId, threadId]);
+  // The adapter sees one native thread for both runs, scoped to the owner and never the public ID.
+  expect(threadIds[0]).toMatch(/^relkit-thread:[0-9a-f]{64}$/);
+  expect(threadIds).toEqual([threadIds[0], threadIds[0]]);
+  expect(threadIds).not.toContain(threadId);
 }

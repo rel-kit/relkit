@@ -3,7 +3,7 @@
 import { expect, test } from "vitest";
 import { z } from "relkit/schema";
 import type { BrowserMessage } from "relkit/contracts";
-import type { AgentExecutionEvent } from "../src/index.ts";
+import type { AgentExecutionEvent } from "relkit/agents";
 import { collectNativeEvents } from "../src/runtime-native-events.ts";
 import { limitFailure, native, sink, stream } from "./native-deep-events.helpers.ts";
 

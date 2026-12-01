@@ -1,34 +1,43 @@
-/** Publishes the explicit LangChain integration authoring and execution surface; generic application imports remain owned by the SDK-free agents package. */
+/**
+ * Application API of the LangChain adapter: `langchain()` and its native options, model profiles,
+ * graph workflows, persistence declarations and direct invocation. Generic agent APIs are imported
+ * from `relkit/agents`; what the generated server calls lives in `@relkit/langchain/runtime`.
+ */
 
 export * from "./adapter.js";
 export * from "./model-profile.js";
-export * from "./define-agent.js";
-export * from "./define-graph-node.js";
-export * from "./define-graph.js";
-export * from "./define-persistence.js";
-export * from "./graph-edges.js";
-export * from "./graph-workflow.js";
-export * from "./graph-runtime.js";
-export { validateGraphResumeInput } from "./graph-continuation.js";
-export { validateNativeAgentResumeInput } from "./native-agent-interruption.js";
-export * from "./graph-persistence.js";
-export * from "./graph-subgraph.js";
-export * from "./graph-interruption.js";
-export * from "relkit/agents/agent-client";
-export * from "relkit/agents/client-events";
-export * from "relkit/agents/approval";
-export * from "relkit/agents/generated-function";
-export { createGeneratedAgentFunction } from "relkit/agents/generated-function";
-export * from "./runtime.js";
-export * from "./runtime-service.js";
-export { assertAgentRuntimeDependencies } from "./runtime-dependencies.js";
-export * from "relkit/agents/runtime-events";
-export * from "relkit/agents/observability";
-export * from "relkit/agents/agent-telemetry";
-export * from "relkit/agents/model-selection";
-export type * from "relkit/agents/state-control-requests.types";
-export type * from "relkit/agents/state-provider.types";
-export type * from "relkit/agents/state-receipts.types";
-export type * from "relkit/agents/state-thread-requests.types";
-export * from "relkit/agents/state.types";
-export * from "relkit/agents/thread-transition";
+export type {
+  AgentClientStateKey,
+  AgentMiddleware,
+  AgentMiddlewareState,
+  AgentModel,
+  AgentModelFactory,
+  AgentTool,
+  NativeAgentTool,
+} from "./define-agent-native.types.js";
+export type {
+  AgentFilesystemBackend,
+  AgentSubagent,
+  DeepAgentCapabilities,
+} from "./define-agent-deep.types.js";
+export type {
+  AgentDescriptor,
+  AgentInstructions,
+  AgentLimits,
+  DefineAgentOptions,
+  PromptInstructions,
+  PromptTemplate,
+} from "./define-agent.types.js";
+export { defineGraphNode } from "./define-graph-node.js";
+export type * from "./define-graph-node.types.js";
+export { defineGraph } from "./define-graph.js";
+export type * from "./define-graph.types.js";
+export type * from "./graph-edges.types.js";
+export type * from "./graph-subgraph.types.js";
+export { defineCheckpointerDb, defineMemoryDb } from "./define-persistence.js";
+export type * from "./define-persistence.types.js";
+export { GraphInterruptedError, isGraphInterruptedError } from "./graph-interruption.js";
+export type { GraphWaitingInterrupt } from "./graph-interruption.types.js";
+export { createAgentRuntime, invokeAgent } from "./agent-invocation.js";
+export { AgentRuntimeError } from "./runtime-errors.js";
+export type * from "./runtime.types.js";

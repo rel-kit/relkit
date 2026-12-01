@@ -18,7 +18,7 @@ import type { DeepAgentCapabilities } from "./define-agent-deep.types.js";
 import type { AgentClientContractMetadata } from "./client-contract-metadata.js";
 import type { DefineAgentOptions } from "./define-agent.types.js";
 
-/** LangChain-native options accepted by `langchain({ ... })`. @experimental */
+/** LangChain-native options accepted by `langchain({ ... })`. */
 export interface LangchainAgentOptions<
   Middleware extends readonly AgentMiddleware[] = readonly AgentMiddleware[],
   Tools extends readonly AgentTool[] = readonly AgentTool[],
@@ -30,7 +30,7 @@ export interface LangchainAgentOptions<
   readonly tools?: Tools;
 }
 
-/** Descriptor fields the LangChain adapter adds to an agent. @experimental */
+/** Descriptor fields the LangChain adapter adds to an agent. */
 export type LangchainNativeFields<Middleware extends readonly AgentMiddleware[]> = {
   readonly model?: AgentModel;
   readonly tools: readonly AgentTool[];
@@ -39,7 +39,7 @@ export type LangchainNativeFields<Middleware extends readonly AgentMiddleware[]>
   readonly clientContract: AgentClientContractMetadata;
 } & DeepAgentCapabilities;
 
-/** Value returned by `langchain({ ... })`. @experimental */
+/** Value returned by `langchain({ ... })`. */
 export type LangchainRuntime<
   Middleware extends readonly AgentMiddleware[] = readonly [],
   Tools extends readonly AgentTool[] = readonly [],
@@ -87,7 +87,6 @@ const NATIVE_KEYS = [
  * ```
  * @category Agents
  * @since 0.9.0
- * @experimental
  */
 export function langchain<
   const Middleware extends readonly AgentMiddleware[] = readonly [],

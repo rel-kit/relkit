@@ -10,6 +10,8 @@ export default defineMeta({
     "agents",
     "adapters",
     "native-runtime",
+    "deepagents",
+    "ai-sdk",
     "graphs-persistence",
     "streaming",
     "threads-recovery",

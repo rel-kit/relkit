@@ -1,0 +1,83 @@
+--- examples/commerce/relkit.config.ts
++++ proof copy/relkit.config.ts
+@@ -43,7 +43,17 @@
+         forcePathStyle: true,
+       }),
+     ),
+-    receipts: aws(s3({ signedUrlTtlSeconds: 300 }), { versioning: true }),
++    receipts: s3({
++      endpoint: binding.url("ASSETS_S3_ENDPOINT"),
++      bucketName: binding.string("RECEIPTS_S3_BUCKET"),
++      region: binding.string("ASSETS_S3_REGION"),
++      credentials: {
++        accessKeyId: binding.secret("ASSETS_S3_ACCESS_KEY_ID"),
++        secretAccessKey: binding.secret("ASSETS_S3_SECRET_ACCESS_KEY"),
++      },
++      forcePathStyle: true,
++      signedUrlTtlSeconds: 300,
++    }),
+   },
+   // #endregion storage-profile
+   // #region cache-profile
+@@ -51,7 +61,7 @@
+     // #region cache-local-profile
+     requests: docker(redis({ url: binding.secret("REQUESTS_REDIS_URL") })),
+     // #endregion cache-local-profile
+-    timeline: aws(redis(), { engine: "valkey", replicas: 1 }),
++    timeline: redis({ url: binding.secret("REQUESTS_REDIS_URL") }),
+   },
+   // #endregion cache-profile
+   // #region realtime-profiles
+--- examples/commerce/src/services/orders/agents/order-agent-persistence.ts
++++ proof copy/src/services/orders/agents/order-agent-persistence.ts
+@@ -1,11 +1,13 @@
+-/** Shares borrowed in-memory LangGraph checkpoint and memory drivers across the example's order agents. */
+-import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
++/** Proof copy: a durable Postgres checkpointer so a waiting run survives a restart; memory stays in process. */
++import { InMemoryStore } from "@langchain/langgraph";
++import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
+ import { defineCheckpointerDb, defineMemoryDb } from "@relkit/langchain";
+ 
+-// Replace these borrowed native drivers with SQLite, Postgres, MongoDB, or Redis in production.
+ export const orderCheckpoints = defineCheckpointerDb({
+   id: "orders.agent-checkpoints",
+-  client: new MemorySaver(),
++  client: PostgresSaver.fromConnString(
++    process.env.PROOF_POSTGRES_URL ?? "postgres://proof:proof@127.0.0.1:55432/proof",
++  ),
+ });
+ 
+ export const orderMemory = defineMemoryDb({
+--- examples/commerce/src/services/orders/agents/order-support.agent.ts
++++ proof copy/src/services/orders/agents/order-support.agent.ts
+@@ -1,7 +1,7 @@
+ /** Composes the offline support model, explicit order/native tools, todo middleware and shared checkpoint/memory drivers. */
+ import { defineAgent } from "relkit/agents";
+ import { langchain } from "@relkit/langchain";
+-import { todoListMiddleware } from "langchain";
++import { humanInTheLoopMiddleware, todoListMiddleware } from "langchain";
+ import { supportInput, supportOutput } from "../../../platform/schemas.js";
+ import lookupOrder from "../tools/lookup-order.tool.js";
+ import cancelOrder from "../tools/cancel-order.tool.js";
+@@ -14,7 +14,10 @@
+   runtime: langchain({
+     model: createCommerceModel("support"),
+     tools: [orderStatus],
+-    middleware: [todoListMiddleware()],
++    middleware: [
++      todoListMiddleware(),
++      humanInTheLoopMiddleware({ interruptOn: { order_status: true } } as never),
++    ],
+     checkpointer: orderCheckpoints,
+     store: orderMemory,
+   }),
+--- examples/commerce/src/services/orders/agents/order-deep.agent.ts
++++ proof copy/src/services/orders/agents/order-deep.agent.ts
+@@ -28,6 +28,7 @@
+     skills: ["/skills/commerce/"],
+     memory: ["/AGENTS.md"],
+     backend: agentWorkspace,
++    interruptOn: { task: true },
+     checkpointer: orderCheckpoints,
+     store: orderMemory,
+   }),

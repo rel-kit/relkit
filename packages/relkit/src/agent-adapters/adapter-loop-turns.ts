@@ -13,9 +13,11 @@ import {
 import type { AgentLoopOptions, AgentLoopState as Loop } from "./adapter-loop.types.js";
 import type {
   AgentAdapterFrame,
+  AgentModelTurn,
   AgentRunResult,
   AgentThreadState,
   AgentToolCall,
+  AgentToolDefinition,
 } from "./adapter.types.js";
 
 /** Starts a run: loads the thread and appends the user input. */
@@ -24,10 +26,17 @@ export async function* begin(options: AgentLoopOptions<string>, loop: Loop, inpu
   if (saved?.pending !== undefined) {
     throw new AgentAdapterError("RELKIT_AGENT_RUN_PENDING", "The thread is waiting for approval.");
   }
+  const system = {
+    role: "system" as const,
+    content: instructionText(loop.context.agent.instructions),
+  };
+  // A stored thread without the instructions, such as one rebuilt from a server's history, gets them.
   loop.messages =
     saved === undefined
-      ? [{ role: "system", content: instructionText(loop.context.agent.instructions) }]
-      : [...saved.messages];
+      ? [system]
+      : saved.messages[0]?.role === "system"
+        ? [...saved.messages]
+        : [system, ...saved.messages];
   loop.messages.push({ role: "user", content: inputText(input) });
   return yield* turns(options, loop);
 }
@@ -44,23 +53,13 @@ async function* turns(
       throw new AgentAdapterError("RELKIT_AGENT_STEP_LIMIT", "The agent reached its step limit.");
     }
     loop.steps += 1;
-    const span = loop.context.trace?.start("agent.model", { modelId: loop.model.id });
-    const turn = await options
-      .turn({ model: loop.model, messages: loop.messages, tools: definitions, signal: loop.signal })
-      .catch((cause: unknown) => {
-        span?.end("error");
-        if (loop.signal.aborted) return undefined;
-        throw cause;
-      });
+    const turn = yield* modelTurn(options, loop, definitions);
     if (turn === undefined) return await stopped(loop);
-    span?.end("ok");
     loop.messages.push({
       role: "assistant",
       content: turn.text,
       ...(turn.toolCalls.length === 0 ? {} : { toolCalls: turn.toolCalls }),
     });
-    if (turn.text !== "")
-      yield { kind: "text", messageId: `${loop.runId}:${loop.steps}`, delta: turn.text };
     const final = turn.toolCalls.find((call) => call.name === OUTPUT_TOOL_NAME);
     if (final !== undefined || turn.toolCalls.length === 0) {
       const candidates =
@@ -82,6 +81,56 @@ async function* turns(
     const interrupted = yield* continueCalls(options, loop, turn.toolCalls, new Map(), false);
     if (interrupted !== undefined) return interrupted;
   }
+}
+
+/**
+ * Runs one model turn and yields its text. A turn that streams its parts yields each text piece as
+ * it arrives and closes the message when the turn ends; a turn returned whole yields one frame.
+ * @returns The turn, or `undefined` when the run was stopped during it.
+ */
+async function* modelTurn(
+  options: AgentLoopOptions<string>,
+  loop: Loop,
+  tools: readonly AgentToolDefinition[],
+): AsyncGenerator<AgentAdapterFrame, AgentModelTurn | undefined> {
+  const messageId = `${loop.runId}:${loop.steps}`;
+  const span = loop.context.trace?.start("agent.model", { modelId: loop.model.id });
+  let text = "";
+  const toolCalls: AgentToolCall[] = [];
+  try {
+    const produced = options.turn({
+      model: loop.model,
+      messages: loop.messages,
+      tools,
+      signal: loop.signal,
+    });
+    if (!(Symbol.asyncIterator in produced)) {
+      const turn = await produced;
+      span?.end("ok");
+      if (turn.text !== "") yield { kind: "text", messageId, delta: turn.text };
+      return turn;
+    }
+    for await (const part of produced) {
+      if (part.kind === "tool-call") toolCalls.push(part.call);
+      else if (part.delta !== "") {
+        yield {
+          kind: "text",
+          messageId,
+          delta: part.delta,
+          phase: text === "" ? "start" : "delta",
+        };
+        text += part.delta;
+      }
+    }
+  } catch (cause) {
+    span?.end("error");
+    if (!loop.signal.aborted) throw cause;
+    if (text !== "") yield { kind: "text", messageId, delta: "", phase: "end" };
+    return undefined;
+  }
+  span?.end("ok");
+  if (text !== "") yield { kind: "text", messageId, delta: "", phase: "end" };
+  return { text, toolCalls };
 }
 
 async function* continueCalls(

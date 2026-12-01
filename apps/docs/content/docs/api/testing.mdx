@@ -216,7 +216,7 @@ declare const createAgentConformanceHarness: (
 ) => AgentConformanceHarness;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.ts#L61)
 
 ## `agents-conformance.types.ts`
 
@@ -231,12 +231,19 @@ One conformance case.
 ```ts
 export interface AgentConformanceCase {
   readonly id:
-    "tools" | "approvals" | "threads" | "streaming" | "access-rules" | "traces" | "model-profiles";
+    | "tools"
+    | "approvals"
+    | "threads"
+    | "streaming"
+    | "text-streaming"
+    | "access-rules"
+    | "traces"
+    | "model-profiles";
   readonly description: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.types.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.types.ts#L31)
 
 ### AgentConformanceHarness (interface)
 
@@ -253,7 +260,7 @@ export interface AgentConformanceHarness {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.types.ts#L48)
 
 ### AgentConformanceOptions (interface)
 
@@ -272,7 +279,7 @@ export interface AgentConformanceOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.types.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/agents-conformance.types.ts#L21)
 
 ### AgentConformanceTurn (interface)
 
@@ -283,6 +290,11 @@ One scripted model turn, written once for every adapter.
 ```ts
 export interface AgentConformanceTurn {
   readonly text?: string;
+  /**
+   * The pieces in which the model produces `text`, in order; their concatenation is `text`. A
+   * scripted model that streams sends each piece as its own chunk; without it, `text` is one chunk.
+   */
+  readonly textDeltas?: readonly string[];
   readonly toolCalls?: readonly {
     readonly id: string;
     /** Model-facing tool name, such as `conformance_lookup` or `relkit_output`. */

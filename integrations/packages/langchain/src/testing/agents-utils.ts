@@ -1,6 +1,6 @@
 /** Normalizes scripted native test values and observations for the agent harness without starting a separate execution owner. */
 
-import type { AgentObservedEdge, AgentRuntimeHooks } from "../index.js";
+import type { AgentObservedEdge, AgentRuntimeHooks } from "relkit/agents";
 import type { spanSnapshot } from "relkit/invocation";
 import type {
   TestAgentTrace,
@@ -13,7 +13,6 @@ import type {
  * @param trace - Captured native trace assertion snapshot.
  * @param expected - Existing expected status or ordered captured values.
  * @returns Nothing when the existing assertion contract matches.
- * @experimental
  */
 export function assertAgentTrace(
   trace: TestAgentTraceSnapshot,

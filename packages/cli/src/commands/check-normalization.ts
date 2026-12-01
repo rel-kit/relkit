@@ -17,6 +17,7 @@ import { cliTry } from "../cli-errors.js";
 import { CliCompiler } from "../services/compiler.service.js";
 import {
   checkSelectedRequirements,
+  agentAdapterPackages,
   sourceIntegrationCandidates,
   sourceIntegrationImports,
 } from "./check-dependencies.js";
@@ -49,9 +50,12 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
   const extracted = yield* cliTry("project.extract", () =>
     extractDescriptors(evaluator, { projectRoot, sources: discoverySources }),
   );
-  const hasAgents = extracted.some((entry) => entry.descriptor.kind === "agent");
+  const declaredPackages = new Set(declaredIntegrations.map((entry) => entry.packageName));
+  const missingAdapters = agentAdapterPackages(extracted.map((entry) => entry.descriptor)).filter(
+    (name) => !declaredPackages.has(name),
+  );
   const runtimeIntegrationPackages =
-    hasAgents && !declaredIntegrations.some((entry) => entry.integrationId === "langchain")
+    missingAdapters.length > 0
       ? yield* cliTry("project.dependencyImports", () =>
           sourceIntegrationImports(
             projectRoot,
@@ -62,7 +66,7 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
               config.exclude,
             ),
             options.configPath,
-            true,
+            missingAdapters,
           ),
         ).pipe(Effect.flatMap((options) => compiler.integrationPackages(options)))
       : declaredIntegrations;
@@ -113,8 +117,13 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     input,
     options,
   );
+  const untested = yield* checkSelectedRequirements(
+    projectRoot,
+    normalization.outputs.runtimeIntegrations,
+  );
   const diagnostics = sortDiagnostics([
     ...typeDiagnostics,
+    ...untested,
     ...normalization.diagnostics,
     ...evaluatorWarningDiagnostics(input.evaluator.warnings),
     ...(yield* vercelRealtimeDiagnosticsEffect(projectRoot, normalization.outputs.graph)),
@@ -131,7 +140,6 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
       }),
     ),
   ]);
-  yield* checkSelectedRequirements(projectRoot, normalization.outputs.runtimeIntegrations);
   yield* checkSelectedServiceRequirements(projectRoot, normalization.outputs.graph);
   const outputs = {
     ...normalization.outputs,

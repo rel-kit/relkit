@@ -4,6 +4,7 @@
  * and peers from adapters, aggregate missing/version diagnostics, and never install.
  */
 import { Context, Effect, Layer } from "effect";
+import { gt } from "semver";
 import {
   selectedIntegrationRequirements,
   type IntegrationDependencyRequirement,
@@ -12,7 +13,9 @@ import { DependencySource, DependencySourceLive } from "./dependency-source.serv
 import { SelectedDependencyFailure } from "./dependency-preflight.errors.js";
 import { observeProvider } from "./provider-observability.js";
 import type {
+  CheckedPackageIdentity,
   DependencyDiagnostic,
+  DependencyWarning,
   DependencySelection,
   DependencySourceContract,
   DependencyPackageManager,
@@ -28,10 +31,11 @@ import type {
 function installCommand(
   selection: DependencySelection & { readonly manager: DependencyPackageManager },
   dependency: IntegrationDependencyRequirement,
+  version = dependency.supportedRange,
 ): string {
   const action = selection.manager === "npm" ? "install" : "add";
   const dev = dependency.installSection === "devDependencies" ? " -D" : "";
-  const specifier = `${dependency.package}@${dependency.supportedRange}`;
+  const specifier = `${dependency.package}@${version}`;
   return `${selection.manager} ${action}${dev} ${/[\s<>|]/.test(specifier) ? `'${specifier}'` : specifier}`;
 }
 
@@ -77,11 +81,34 @@ function dependencyDiagnostic(
   };
 }
 
+/** Describes an accepted version above the highest tested one, or nothing for a tested version. */
+function untestedWarning(
+  selection: DependencySelection & { readonly manager: DependencyPackageManager },
+  requirement: IntegrationDependencyRequirement,
+  identity: InstalledPackageIdentity,
+): DependencyWarning | undefined {
+  const tested = requirement.testedThrough;
+  if (tested === undefined || !gt(identity.version, tested)) return undefined;
+  return {
+    code: "RELKIT_DEPENDENCY_VERSION_UNTESTED",
+    package: requirement.package,
+    supportedRange: requirement.supportedRange,
+    installedVersion: identity.version,
+    testedThrough: tested,
+    capabilities: requirement.capabilities.filter((value) =>
+      selection.capabilities.includes(value),
+    ),
+    ...(selection.source === undefined ? {} : { source: selection.source }),
+    install: installCommand(selection, requirement, tested),
+  };
+}
+
 /**
  * Resolves selected requirements through one captured source implementation.
  * @param source - Native or deterministic test metadata authority.
  * @param input - Requirements selected for this concrete consumer operation.
- * @returns Lazy verified identities or aggregate diagnostics; resolution failures stay distinct.
+ * @returns Lazy verified identities, each with its warning when it is newer than the tested
+ *   version, or aggregate diagnostics; resolution failures stay distinct.
  */
 const checkSelection = Effect.fn("SelectedDependencies.check")(
   function* (source: DependencySourceContract, input: DependencySelection) {
@@ -102,17 +129,18 @@ const checkSelection = Effect.fn("SelectedDependencies.check")(
       input.capabilities,
       input.phase,
     );
-    if (requirements.length === 0) return [];
+    if (requirements.length === 0) return [] as CheckedPackageIdentity[];
     const selection = {
       ...input,
       manager: input.manager ?? (yield* source.manager(input.projectRoot)),
     };
     const diagnostics: DependencyDiagnostic[] = [];
-    const installed = [];
+    const installed: CheckedPackageIdentity[] = [];
     for (const requirement of requirements) {
       const identity = yield* source.resolve(requirement.package, adapter.root);
       if (identity !== null && source.satisfies(identity.version, requirement.supportedRange)) {
-        installed.push(identity);
+        const warning = untestedWarning(selection, requirement, identity);
+        installed.push(warning === undefined ? identity : { ...identity, warning });
         continue;
       }
       diagnostics.push(dependencyDiagnostic(selection, requirement, identity));
@@ -152,5 +180,6 @@ export {
 } from "./dependency-preflight.errors.js";
 export type * from "./dependency-preflight.types.js";
 export { checkIntegrationDependencies } from "./dependency-plan.js";
+export { dependencyWarningLines, dependencyWarningMessage } from "./dependency-warning.js";
 export { initializeIntegration } from "./dependency-initialization.js";
 export { SelectedDependencyInitializationFailure } from "./dependency-preflight.errors.js";

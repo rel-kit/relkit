@@ -334,12 +334,12 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - id: diff
-        name: Check whether the Postgres or realtime code, or what tests them, changed
+        name: Check whether the Postgres, realtime or agent code, or what tests them, changed
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          pattern='^(integrations/packages/postgres/|packages/relkit/src/(contracts|engine|events|jobs|provider|providers-local|realtime|runtime|runtime-hono)/|packages/relkit/src/app/(host|realtime)\.ts$|packages/relkit/tests/(realtime|providers-local)/|packages/relkit/tests/runtime-hono/websocket-origin|packages/client/src/react/|packages/client/tests/(realtime|compatibility)/|packages/testing/|tests/runtime-rpc/runtime-hono/realtime-|scripts/runtime-features\.sh$|bun\.lock$|\.github/workflows/checks\.yml$)'
+          pattern='^(integrations/packages/(postgres|langchain|ai-sdk)/|packages/relkit/src/(contracts|engine|events|jobs|provider|providers-local|realtime|runtime|runtime-hono|agents|agent-adapters|graph)/|packages/relkit/src/app/(host|realtime)\.ts$|packages/relkit/tests/(realtime|providers-local|agents)/|packages/relkit/tests/runtime-hono/(websocket-origin|agent-|graph-|deepagent-)|packages/cli/src/compiler/(normalize-agent-topology|normalize-graph-agent|normalize-pass-agents)\.ts$|packages/cli/src/commands/build-server-(agents|registration)\.ts$|packages/client/src/react/|packages/client/tests/(realtime|compatibility)/|packages/testing/|tests/runtime-rpc/runtime-hono/(realtime-|agent-|deepagent-|graph-|fixture-client)|tests/restart/agent-graph|scripts/runtime-features\.sh$|bun\.lock$|\.github/workflows/checks\.yml$)'
           if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qE "$pattern"; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
@@ -394,7 +394,7 @@ jobs:
       - name: Build the packages the feature suites import
         run: >-
           bun x turbo run build --filter=@relkit/postgres... --filter=@relkit/testing...
-          --output-logs=errors-only
+          --filter=@relkit/langchain... --filter=@relkit/ai-sdk... --output-logs=errors-only
       # Each suite is one step, so the log shows its time. scripts/runtime-features.sh picks the
       # runner for the leg: Vitest on Node, `bun x --bun vitest` and `bun:test` on Bun.
       - name: Realtime unit suites of relkit
@@ -417,6 +417,27 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh postgres-conformance
+      - name: Agent adapter conformance on this runtime
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh agent-conformance
+      - name: Suites of the LangChain and AI SDK adapters
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh agent-adapters
+      - name: Agent suites of relkit
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh relkit-agents
+      - name: Agent and graph runtime-RPC suites
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh runtime-rpc-agents
+      - name: Graph agent restart across processes
+        if: matrix.runtime.kind == 'bun'
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh agent-restart
 
   runtime-http:
     name: Runtime HTTP suite (${{ matrix.runtime.name }})
@@ -469,13 +490,15 @@ jobs:
           path: ${{ runner.temp }}/metrics/runtime-http-${{ matrix.runtime.kind }}-${{ matrix.runtime.node }}.json
           if-no-files-found: warn
           retention-days: 90
-      - name: Run Redis, Sentry and SQLite conformance on Bun and this Node
+      - name: Run Redis, Sentry and SQLite conformance and the agent-state scenarios on Redis on Bun and this Node
         if: matrix.runtime.kind == 'node'
         env:
           RELKIT_TEST_DOCKER: "1"
         run: |
           bun test integrations/packages/redis/tests/runtime-conformance.test.ts integrations/packages/sentry/tests/runtime-conformance.test.ts
           node node_modules/vitest/vitest.mjs run packages/drizzle/tests/runtime-conformance.test.ts
+          node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism tests/agents/redis-agent-state-cases.test.ts
+          bun x --bun vitest run --maxWorkers=1 --no-file-parallelism tests/agents/redis-agent-state-cases.test.ts
 
   node-creation-pack:
     name: Node creation candidate

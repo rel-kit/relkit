@@ -94,6 +94,13 @@ function validateDecision(value: unknown, config: ReviewConfig): unknown {
     exactKeys(value, ["type"]);
     return { type: "approve" };
   }
+  if (value.type === "respond") {
+    exactKeys(value, ["type", "message"]);
+    if (typeof value.message !== "string") {
+      throw new TypeError("Agent response message must be text");
+    }
+    return { type: "respond", message: value.message };
+  }
   if (value.type === "reject") {
     exactKeys(value, ["type", "message"]);
     if (value.message !== undefined && typeof value.message !== "string") {

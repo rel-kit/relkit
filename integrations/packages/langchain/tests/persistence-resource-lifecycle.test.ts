@@ -9,9 +9,9 @@ import {
   defineGraphNode,
   defineMemoryDb,
   invokeAgent,
-  isPersistenceResource,
-  releaseAgentPersistence,
 } from "../src/index.js";
+import { isPersistenceResource } from "../src/define-persistence-guards.js";
+import { releaseAgentPersistence } from "../src/graph-persistence-release.js";
 
 describe("agent persistence resources", () => {
   test(

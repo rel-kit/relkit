@@ -14,6 +14,7 @@ import { createCacheConformanceHarness } from "@relkit/testing/cache-conformance
 import { createRealtimeConformanceHarness } from "@relkit/testing/realtime-conformance";
 import { checkRedisProtocol } from "./redis-protocol-checks.mjs";
 import { checkRealtimeLayout } from "./redis-realtime-layout-checks.mjs";
+import { checkAgentStateLayout } from "./redis-agent-state-layout-checks.mjs";
 import { createOperationId } from "relkit/realtime";
 
 const url = process.env.REDIS_URL;
@@ -57,6 +58,13 @@ await checkRealtimeLayout(
   { url, prefix: `${prefix}-layout` },
 );
 console.log("realtime layout: appends-do-not-retry=passed previous-layout-gap=passed");
+await checkAgentStateLayout(
+  { createRedisClient, createRedisAgentStateProvider },
+  { url, prefix: `${prefix}-agent-layout` },
+);
+console.log(
+  "agent-state layout: updates-do-not-retry=passed run-capacity-holds=passed receipts-expire=passed previous-layout-moves=passed",
+);
 const profile = `${prefix}-shared`;
 const [agentA, agentB] = [
   createRedisAgentStateProvider({ url, profile }),

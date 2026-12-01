@@ -506,7 +506,7 @@ Re-exports all named exports from the "./dependency-preflight.types.js" module.
 export * from "./dependency-preflight.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L153)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L181)
 
 ### DependencyResolutionFailure
 
@@ -516,7 +516,7 @@ export * from "./dependency-preflight.types.js";
 declare const DependencyResolutionFailure: typeof DependencyResolutionFailure;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L151)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L179)
 
 ### DependencySource
 
@@ -526,7 +526,7 @@ declare const DependencyResolutionFailure: typeof DependencyResolutionFailure;
 declare const DependencySource: typeof DependencySource;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L148)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L176)
 
 ### DependencySourceLive
 
@@ -536,7 +536,7 @@ declare const DependencySource: typeof DependencySource;
 declare const DependencySourceLive: Layer.Layer<DependencySource, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L148)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L176)
 
 ### SelectedDependencies (class)
 
@@ -548,7 +548,7 @@ Shared startup/compiler validator; each call retains its own selection and roots
 declare class SelectedDependencies
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L127)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L155)
 
 ### SelectedDependenciesLayer
 
@@ -560,7 +560,7 @@ Domain Layer leaves its native source replaceable without changing check behavio
 declare const SelectedDependenciesLayer: Layer.Layer<SelectedDependencies, never, DependencySource>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L138)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L166)
 
 ### SelectedDependenciesLive
 
@@ -572,7 +572,7 @@ Live compiler/runtime composition has no CLI/compiler or concrete SDK dependency
 declare const SelectedDependenciesLive: Layer.Layer<SelectedDependencies, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L144)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L172)
 
 ### SelectedDependencyFailure
 
@@ -582,7 +582,7 @@ declare const SelectedDependenciesLive: Layer.Layer<SelectedDependencies, never,
 declare const SelectedDependencyFailure: typeof SelectedDependencyFailure;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L150)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L178)
 
 ### SelectedDependencyInitializationFailure
 
@@ -592,7 +592,7 @@ declare const SelectedDependencyFailure: typeof SelectedDependencyFailure;
 declare const SelectedDependencyInitializationFailure: typeof SelectedDependencyInitializationFailure;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L156)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L185)
 
 ### checkIntegrationDependencies
 
@@ -607,13 +607,33 @@ declare const checkIntegrationDependencies: (
     readonly manager?: DependencyPackageManager;
   },
 ) => Effect.Effect<
-  Array<Array<InstalledPackageIdentity>>,
+  Array<Array<CheckedPackageIdentity>>,
   DependencyResolutionFailure | SelectedDependencyFailure,
   SelectedDependencies
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L154)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L182)
+
+### dependencyWarningLines
+
+**Signature**
+
+```ts
+declare const dependencyWarningLines: (warning: DependencyWarning) => readonly string[];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L183)
+
+### dependencyWarningMessage
+
+**Signature**
+
+```ts
+declare const dependencyWarningMessage: (warning: DependencyWarning) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L183)
 
 ### initializeIntegration
 
@@ -626,7 +646,7 @@ declare const initializeIntegration: <Module>(
 ) => Effect.Effect<Module, SelectedDependencyInitializationFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L155)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/dependency-preflight.service.ts#L184)
 
 ## `identity-builders.ts`
 

@@ -7,9 +7,12 @@ import type { IntegrationDependencyPhase, RuntimeIntegrationPlan } from "../cont
 import { initializeIntegration } from "./dependency-initialization.js";
 import { checkIntegrationDependencies } from "./dependency-plan.js";
 import { SelectedDependenciesLive } from "./dependency-preflight.service.js";
+import { dependencyWarningLines } from "./dependency-warning.js";
 
 /**
  * Checks that every selected integration's dependencies are installed, before any of them loads.
+ * An installed version newer than the highest tested one is accepted, and its
+ * `RELKIT_DEPENDENCY_VERSION_UNTESTED` warning is written to standard error once.
  * @param plan - The selected integrations and their requirements from the compiled graph.
  * @param options - The project root and the phase that runs the check.
  * @returns Resolves when every requirement is met.
@@ -23,7 +26,14 @@ export function checkRuntimeIntegrations(
   return Effect.runPromise(
     checkIntegrationDependencies(plan, options).pipe(
       Effect.provide(SelectedDependenciesLive),
-      Effect.asVoid,
+      Effect.map((checked) => {
+        const seen = new Set<string>();
+        for (const identity of checked.flat()) {
+          if (identity.warning === undefined || seen.has(identity.name)) continue;
+          seen.add(identity.name);
+          console.warn(dependencyWarningLines(identity.warning).join("\n"));
+        }
+      }),
     ),
   );
 }

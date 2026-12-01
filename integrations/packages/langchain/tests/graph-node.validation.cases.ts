@@ -2,7 +2,8 @@
 import { expect } from "vitest";
 import { Command, END, Send } from "@langchain/langgraph";
 
-import { assertGraphNodeDestinations, defineGraphNode } from "../src/index.js";
+import { defineGraphNode } from "../src/index.js";
+import { assertGraphNodeDestinations } from "../src/graph-node-validation.js";
 import { input, output } from "./graph-node.fixture.js";
 
 export async function caseRejectsInvalidInputAndOrdinaryOrCommand() {

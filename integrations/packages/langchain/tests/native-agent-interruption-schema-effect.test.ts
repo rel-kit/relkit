@@ -28,3 +28,29 @@ test("native HITL schema Effects project only public fields", () => {
     hitlResponseSchema(request.reviewConfigs),
   );
 });
+
+test("the response schema of a respond decision requires its message", () => {
+  const configs = [{ actionName: "pay", allowedDecisions: ["respond"] as const }];
+  expect(Effect.runSync(isDecisionEffect("respond"))).toBe(true);
+  expect(
+    Effect.runSync(
+      isHitlRequestEffect({ actionRequests: [{ name: "pay", args: {} }], reviewConfigs: configs }),
+    ),
+  ).toBe(true);
+  expect(hitlResponseSchema(configs)).toMatchObject({
+    properties: {
+      decisions: {
+        prefixItems: [
+          {
+            oneOf: [
+              {
+                properties: { type: { const: "respond" }, message: { type: "string" } },
+                required: ["type", "message"],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  });
+});

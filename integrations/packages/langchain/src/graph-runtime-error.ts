@@ -2,7 +2,7 @@
 
 import { Schema } from "effect";
 
-/** Tagged graph invocation failure with the original runtime cause. @experimental */
+/** Tagged graph invocation failure with the original runtime cause. */
 export class GraphInvocationFailure extends Schema.TaggedError<GraphInvocationFailure>()(
   "GraphInvocationFailure",
   { message: Schema.String, cause: Schema.Unknown },

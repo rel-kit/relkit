@@ -1,7 +1,7 @@
 /** Runtime registration of the LangChain model profile provider: resolves an agent's profile to its bound model. */
 import type { RuntimeProviderContext, RuntimeProviderRegistration } from "relkit/provider";
 
-/** Registry value an agent run reads its model from. @experimental */
+/** Registry value an agent run reads its model from. */
 export interface LangchainModelRegistry {
   /**
    * @param selector - The agent's `model` value; `profile:model` overrides the bound model name.
@@ -15,7 +15,6 @@ export interface LangchainModelRegistry {
  * @param context - Provider binding with the `model` connection value.
  * @returns The profile's model registry.
  * @example createLangchainModelRegistry(context).resolveModel("default");
- * @experimental
  */
 export function createLangchainModelRegistry(
   context: Pick<RuntimeProviderContext, "connection" | "profile">,
@@ -32,7 +31,7 @@ export function createLangchainModelRegistry(
   });
 }
 
-/** @experimental */
+/** Registers the LangChain model registry for the `model` capability. */
 export const langchainModelRegistration: RuntimeProviderRegistration = Object.freeze({
   capability: "model",
   adapterId: "langchain-model",
