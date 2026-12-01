@@ -20,6 +20,7 @@ import {
 import { trackAgentRun } from "./agent-run-tasks.js";
 import { startAgentSupervision } from "./agent-run-supervision.js";
 import { previousMessages } from "./agent-conversation.js";
+import { agentNativeThreadId } from "./agent-native-thread.js";
 /** Starts accepted work under its generation; the submitting connection owns only observation.
  * @param resolved - Authorized agent and durable provider scope.
  * @param receipt - Accepted run receipt, used to coalesce duplicate starts.
@@ -139,7 +140,8 @@ const execute = Effect.fn("AgentExecution.execute")(function* (
               progressSink,
               trigger: {
                 kind: "agent-run",
-                threadId: active.receipt.threadId,
+                // Native persistence sees a thread scoped to this owner and agent, never the public ID.
+                threadId: agentNativeThreadId(resolved.scope, active.receipt.threadId),
                 resume,
                 approval: approvals.request,
                 progressSink,
