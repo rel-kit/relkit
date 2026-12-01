@@ -1,0 +1,5 @@
+combined-t1000-m100-c100-u100: p50 8.8 p95 13.5 p99 15.9 ms, failures 0/2000, load 14.86 14.18 11.73
+combined-t1000-m100-c100-u200: p50 5.8 p95 9.9 p99 14.1 ms, failures 0/4000, load 7.69 12.08 11.23
+combined-t1000-m100-c100-u400: p50 14.4 p95 43.5 p99 61.2 ms, failures 3/8000, load 11.57 12.47 11.55
+combined-t1000-m100-c100-u600: p50 113 p95 152.1 p99 171.8 ms, failures 6543/12000, load 14.81 13.20 11.98
+combined-t1000-m100-c100-u800: p50 65.3 p95 79.9 p99 84.2 ms, failures 6350/16000, load 13.34 14.22 12.73

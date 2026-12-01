@@ -40,9 +40,12 @@
 
 ## 5. Agent state on Redis
 
-- [ ] 5.1 Write the load test of D10 for two instances on one Redis, sharing its harness with the realtime measurement; record the time and the failure rate of a state update at several levels of threads, messages per thread and concurrent runs, and get the owner's decision on the figure Core promises.
-- [ ] 5.2 If the figure is not met, store agent state as one key per thread, with a test that concurrent runs on different threads do not retry against each other; verify the Redis runtime conformance and record the new measurement.
-- [ ] 5.3 State the measured figure in the threads and recovery guide; verify the figure is the one in the evidence.
+- [x] 5.1 Write the load test of D10 for two instances on one Redis, sharing its harness with the realtime measurement; record the time and the failure rate of a state update at several levels of threads, messages per thread and concurrent runs, and get the owner's decision on the figure Core promises.
+  - Verified: `agent-state-workload.mjs` and `run-agent-state.mjs` run on the realtime harness unchanged; measurement 1 (one value per profile, built from 8533e3007) met no level, measurement 2 (one key per thread) met the rule up to 400 updates per second from 100 runs over 1 000 threads of 100 messages on Bun and Node (`evidence/agent-state-load.md`, raw JSON in `evidence/agent-state-load/`, Apple M1 Pro, 2026-12-01). The figure (200 updates per second, 50 runs, 500 threads of 50 messages, p95 within 50 ms, under 0.1 % failing) was decided by the lead under the owner's delegation (design, open question 1 and phase 5 decisions).
+- [x] 5.2 If the figure is not met, store agent state as one key per thread, with a test that concurrent runs on different threads do not retry against each other; verify the Redis runtime conformance and record the new measurement.
+  - Verified: layout version 2 in `@relkit/redis` (`agent-state-layout.ts`, `agent-state-store.ts`); `redis-agent-state-layout-checks.mjs` failed against the previous layout first (2 071 to 2 257 scripts for 400 updates, bound 800, Bun and Node) and passes now, with the run-capacity, receipt-expiry and layout-move checks; `RELKIT_TEST_DOCKER=1 bun test integrations/packages/redis/tests/runtime-conformance.test.ts` passed three times in a row on Bun and Node; the 16 local agent-state scenarios pass against Redis on Node and Bun (`tests/agents/redis-agent-state-cases.test.ts`, added to CI); measurement 2 recorded in `evidence/agent-state-load.md`.
+- [x] 5.3 State the measured figure in the threads and recovery guide; verify the figure is the one in the evidence.
+  - Verified: "Agent state on Redis" in `apps/docs/content/docs/modules/ai/threads-recovery.mdx`; each number of the guide is checked against `evidence/agent-state-load.md` in its table "5.3: the threads and recovery guide".
 
 ## 6. AI SDK adapter
 

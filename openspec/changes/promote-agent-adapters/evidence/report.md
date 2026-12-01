@@ -219,3 +219,8 @@ What decided the verdicts that are not obvious:
 | ---------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Server API | stays                                  | `AiSdkInvocationOptions`, `aiSdkAgentRuntime`, `assertAgentRuntimeDependencies`, `invokeAgentFunction`, `releaseAgentPersistence`, `runtimeIntegration` |
 | Internal   | leaves; import it from `relkit/agents` | `createGeneratedAgentFunction`                                                                                                                          |
+
+## 5.1 to 5.3 Agent state on Redis
+
+Recorded in [`agent-state-load.md`](agent-state-load.md): the harness, both measurements with their
+machine and runs, the layout change of 5.2 and its verification, the figure and the guide check.
