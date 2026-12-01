@@ -8,7 +8,7 @@ import type {
   ResolvedAgentModel,
 } from "./adapter.types.js";
 
-/** Options for `createAgentAdapterRuntime`. @experimental */
+/** Options for `createAgentAdapterRuntime`. */
 export interface AgentLoopOptions<AdapterId extends string> {
   readonly adapterId: AdapterId;
   /**
@@ -22,7 +22,7 @@ export interface AgentLoopOptions<AdapterId extends string> {
   ) => Promise<AgentModelTurn> | AsyncIterable<AgentModelTurnPart>;
 }
 
-/** Error raised by a run that cannot finish. @experimental */
+/** Error raised by a run that cannot finish. */
 export interface AgentAdapterFailure {
   readonly code: string;
   readonly message: string;

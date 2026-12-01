@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import {
   MATURITY_FEATURES,
   maturityProblems,
+  readLabsRoutes,
   readPackageTiers,
   type MaturityFeature,
 } from "../../scripts/maturity.ts";
@@ -54,8 +55,6 @@ test("the initial assignment puts the plan's Labs features in Labs", () => {
     "Inngest job adapter",
     "Trigger.dev job adapter",
     "Effect MQ job adapter",
-    "Agent adapters (LangChain, DeepAgents and AI SDK)",
-    "Graph workflows",
   ])
     expect(tierOf.get(name)).toBe("labs");
   expect(tierOf.get("Built-in telemetry")).toBe("core");
@@ -67,6 +66,16 @@ test("Realtime is Core in the table and in the relkit manifest", () => {
   expect(row?.packages).toEqual(["relkit/realtime"]);
   const tier = readPackageTiers(root).find(({ name }) => name === "relkit/realtime")?.tier;
   expect(tier).toBe("core");
+});
+
+test("the agent adapters and graph workflows are Core in the table, the manifests and the docs", () => {
+  const tierOf = new Map(MATURITY_FEATURES.map(({ name, tier }) => [name, tier]));
+  expect(tierOf.get("Agent adapters (LangChain, DeepAgents and AI SDK)")).toBe("core");
+  expect(tierOf.get("Graph workflows")).toBe("core");
+  const tiers = new Map(readPackageTiers(root).map(({ name, tier }) => [name, tier]));
+  for (const name of ["relkit/agent-adapters", "@relkit/langchain", "@relkit/ai-sdk"])
+    expect(tiers.get(name)).toBe("core");
+  expect(readLabsRoutes(root).filter((route) => route.startsWith("/docs/modules/ai"))).toEqual([]);
 });
 
 test("the Postgres durable backend is Core in the table and in its manifest", () => {

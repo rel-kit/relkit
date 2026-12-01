@@ -51,7 +51,7 @@
     "test": "vitest run --config vitest.config.ts"
   },
   "relkit": {
-    "maturity": "labs",
+    "maturity": "core",
     "integration": {
       "id": "ai-sdk",
       "exports": {

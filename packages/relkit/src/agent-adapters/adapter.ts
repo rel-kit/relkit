@@ -11,7 +11,7 @@ export { AgentAdapterError, createAgentAdapterRuntime } from "./adapter-loop.js"
 export type { AgentToolBridgeOptions } from "./adapter-bridge.types.js";
 export type { AgentLoopOptions } from "./adapter-loop.types.js";
 
-/** Options an adapter package passes to `defineAgentRuntime`. @experimental */
+/** Options an adapter package passes to `defineAgentRuntime`. */
 export interface DefineAgentRuntimeOptions<
   AdapterId extends string,
   Options,
@@ -37,7 +37,6 @@ export interface DefineAgentRuntimeOptions<
  * const runtime = defineAgentRuntime({ adapterId: "echo", integrationId: "echo", options: {} });
  * void runtime;
  * ```
- * @experimental
  */
 export function defineAgentRuntime<
   const AdapterId extends string,

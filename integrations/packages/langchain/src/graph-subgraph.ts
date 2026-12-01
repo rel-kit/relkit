@@ -18,7 +18,6 @@ export type * from "./graph-subgraph.types.js";
  * @param options - Optional node identity and destinations.
  * @returns An Effect with a frozen node or GraphNodeValidationFailure.
  * @example Effect.runSync(createSubgraphNodeEffect(graph, { id: "nested" }));
- * @experimental
  */
 export const createSubgraphNodeEffect = Effect.fn("Agents.graph.subgraphCreate")(
   function* <
@@ -59,7 +58,6 @@ export const createSubgraphNodeEffect = Effect.fn("Agents.graph.subgraphCreate")
  * @returns A frozen subgraph node.
  * @throws The original invalid options or destination error.
  * @example const node = createSubgraphNode(graph, { id: "nested" });
- * @experimental
  */
 export function createSubgraphNode<
   const Id extends string,
@@ -80,7 +78,6 @@ export function createSubgraphNode<
  * @param value - Candidate node.
  * @returns An Effect with a boolean and no typed failure.
  * @example Effect.runSync(isSubgraphNodeEffect(value));
- * @experimental
  */
 export const isSubgraphNodeEffect = Effect.fn("Agents.graph.subgraphIsNode")(
   function* (value: unknown) {
@@ -101,7 +98,6 @@ export const isSubgraphNodeEffect = Effect.fn("Agents.graph.subgraphIsNode")(
  * @param value - Candidate node.
  * @returns Whether the value is an embedded graph node.
  * @example if (isSubgraphNode(value)) subgraphForNode(value);
- * @experimental
  */
 export function isSubgraphNode(value: unknown): value is SubgraphNodeDescriptor {
   return Effect.runSync(isSubgraphNodeEffect(value));
@@ -111,7 +107,6 @@ export function isSubgraphNode(value: unknown): value is SubgraphNodeDescriptor 
  * @param value - Embedded graph node.
  * @returns An Effect with the source descriptor.
  * @example Effect.runSync(subgraphForNodeEffect(node));
- * @experimental
  */
 export const subgraphForNodeEffect = Effect.fn("Agents.graph.subgraphSource")(
   (value: SubgraphNodeDescriptor) => Effect.sync(() => value[RELKIT_SUBGRAPH]),
@@ -122,7 +117,6 @@ export const subgraphForNodeEffect = Effect.fn("Agents.graph.subgraphSource")(
  * @param value - Embedded graph node.
  * @returns The source graph descriptor.
  * @example const nested = subgraphForNode(node);
- * @experimental
  */
 export function subgraphForNode(value: SubgraphNodeDescriptor): GraphDescriptor {
   return Effect.runSync(subgraphForNodeEffect(value));

@@ -17,16 +17,16 @@ import type { JsonValue } from "relkit/contracts";
 import type { InferInput, InferOutput } from "relkit/schema";
 import type { TestFailureControls } from "@relkit/testing/fakes";
 
-/** Native agent descriptor vocabulary retained by public test inference. @experimental */
+/** Native agent descriptor vocabulary retained by public test inference. */
 export type TestAgentDescriptor = AgentDescriptor<string, unknown, unknown>;
 
-/** Fixed or pending native approval policy vocabulary. @experimental */
+/** Fixed or pending native approval policy vocabulary. */
 export type TestAgentApprovalMode = "approved" | "denied" | "pending";
 
-/** Fixed, pending or caller-native approval decision authority. @experimental */
+/** Fixed, pending or caller-native approval decision authority. */
 export type TestAgentApproval = TestAgentApprovalMode | AgentApprovalHandler;
 
-/** Scripted native model outcome supporting final values, tool calls and failures. @experimental */
+/** Scripted native model outcome supporting final values, tool calls and failures. */
 export type TestModelTurn =
   | {
       readonly type: "tool-call";
@@ -38,7 +38,7 @@ export type TestModelTurn =
   | { readonly type: "error"; readonly code: string; readonly message: string }
   | { readonly type: "cancelled"; readonly reason?: string };
 
-/** Network-free model identity, hanging behavior and explicit logging policy. @experimental */
+/** Network-free model identity, hanging behavior and explicit logging policy. */
 export interface TestAgentModelOptions {
   readonly logger?: NonNullable<
     Parameters<typeof import("@relkit/testing/testing-owner").testingLoggerLayer>[0]
@@ -48,7 +48,7 @@ export interface TestAgentModelOptions {
   readonly hang?: boolean;
 }
 
-/** Detached native request and scripted turn evidence captured in order. @experimental */
+/** Detached native request and scripted turn evidence captured in order. */
 export interface TestAgentModelCall {
   readonly index: number;
   readonly request: {
@@ -58,7 +58,7 @@ export interface TestAgentModelCall {
   readonly turn: TestModelTurn;
 }
 
-/** Public model facade owning script mutation, capture and release. @experimental */
+/** Public model facade owning script mutation, capture and release. */
 export interface TestAgentModel {
   readonly provider: string;
   readonly modelId: string;
@@ -71,7 +71,6 @@ export interface TestAgentModel {
 /**
  * Native agent, tool engine, model script and capture dependencies.
  * @typeParam Agent - Native descriptor determining input/output schema inference.
- * @experimental
  */
 export interface TestAgentOptions<Agent extends TestAgentDescriptor = TestAgentDescriptor> {
   readonly logger?: NonNullable<
@@ -90,33 +89,33 @@ export interface TestAgentOptions<Agent extends TestAgentDescriptor = TestAgentD
   readonly capture?: AgentCapturePolicy;
 }
 
-/** Invocation-only native overrides excluding owned model and engine dependencies. @experimental */
+/** Invocation-only native overrides excluding owned model and engine dependencies. */
 export type TestAgentInvocationOptions = Omit<
   AgentInvocationOptions,
   "input" | "approval" | "hooks"
 >;
 
-/** Detached observed span and edge evidence for a test invocation. @experimental */
+/** Detached observed span and edge evidence for a test invocation. */
 export interface TestAgentTraceSnapshot {
   readonly spans: readonly ReturnType<typeof spanSnapshot>[];
   readonly edges: readonly AgentObservedEdge[];
 }
 
-/** Owned trace evidence with explicit read, clear and assertion operations. @experimental */
+/** Owned trace evidence with explicit read, clear and assertion operations. */
 export interface TestAgentTrace extends TestAgentTraceSnapshot {
   readonly read: () => TestAgentTraceSnapshot;
   readonly clear: () => void;
   readonly assert: (expected: TestAgentTraceExpectation) => void;
 }
 
-/** Selected span, outcome and tool-edge evidence checked by trace assertions. @experimental */
+/** Selected span, outcome and tool-edge evidence checked by trace assertions. */
 export interface TestAgentTraceExpectation {
   readonly spanKinds?: readonly ReturnType<typeof spanSnapshot>["kind"][];
   readonly names?: readonly string[];
   readonly edges?: readonly AgentObservedEdge[];
 }
 
-/** Synchronous selection controls over owned pending native decisions. @experimental */
+/** Synchronous selection controls over owned pending native decisions. */
 export interface TestAgentApprovals {
   readonly pending: () => readonly PendingApproval[];
   readonly approve: (toolCallId?: string) => void;
@@ -126,7 +125,6 @@ export interface TestAgentApprovals {
 /**
  * Owned native agent facade preserving schema inference, approvals and trace evidence.
  * @typeParam Agent - Native descriptor determining input/output schema inference.
- * @experimental
  */
 export interface TestAgent<Agent extends TestAgentDescriptor = TestAgentDescriptor> {
   readonly model: TestAgentModel;

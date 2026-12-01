@@ -94,7 +94,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "@relkit/cli",
     ],
     ["/docs/modules/integrations/provider-kit", "/docs/modules/integrations/provider-authoring"],
-    "The realtime provider contract is Core with Realtime; the agent adapter contract follows its Labs feature",
+    "The realtime provider contract is Core with Realtime, and the agent adapter contract with the agent adapters",
   ),
   core(
     "Realtime",
@@ -109,6 +109,26 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/api/realtime",
     ],
     "The local and Redis providers, on Bun and Node; the Durable Object provider follows the Cloudflare Workers runtime",
+  ),
+  core(
+    "Agent adapters (LangChain, DeepAgents and AI SDK)",
+    ["relkit/agent-adapters", "@relkit/langchain", "@relkit/ai-sdk"],
+    [
+      "/docs/modules/ai/adapters",
+      "/docs/modules/ai/native-runtime",
+      "/docs/modules/ai/deepagents",
+      "/docs/modules/ai/ai-sdk",
+      "/docs/api/agent-adapters",
+      "/docs/api/integrations/langchain",
+      "/docs/api/integrations/ai-sdk",
+    ],
+    "Adapter protocol version 1, on Bun and Node, with each SDK inside the supported range its package declares; agent state is refused on Cloudflare Workers",
+  ),
+  core(
+    "Graph workflows",
+    ["@relkit/langchain"],
+    ["/docs/modules/ai/graphs-persistence"],
+    "With the checkpoint and memory drivers the guide lists as supported",
   ),
   core(
     "Docker deploy",
@@ -141,20 +161,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["@relkit/effect-mq"],
     ["/docs/modules/jobs/providers/effect-mq", "/docs/api/integrations/effect-mq"],
   ),
-  labs(
-    "Agent adapters (LangChain, DeepAgents and AI SDK)",
-    ["relkit/agent-adapters", "@relkit/langchain", "@relkit/ai-sdk"],
-    [
-      "/docs/modules/ai/adapters",
-      "/docs/modules/ai/native-runtime",
-      "/docs/modules/ai/deepagents",
-      "/docs/modules/ai/ai-sdk",
-      "/docs/api/agent-adapters",
-      "/docs/api/integrations/langchain",
-      "/docs/api/integrations/ai-sdk",
-    ],
-  ),
-  labs("Graph workflows", ["@relkit/langchain"], ["/docs/modules/ai/graphs-persistence"]),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];

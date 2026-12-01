@@ -89,7 +89,6 @@ export function* adapterProtocolFrames(frame: AgentAdapterFrame): Iterable<Agent
  * @param frame - Neutral frame emitted by an adapter run.
  * @returns AG-UI event objects.
  * @example [...agUiEvents({ kind: "text", messageId: "m", delta: "hi" })];
- * @experimental
  */
 export function* agUiEvents(frame: AgentAdapterFrame): Iterable<Readonly<Record<string, unknown>>> {
   for (const journal of adapterProtocolFrames(frame)) yield* agUiFrames(journal);

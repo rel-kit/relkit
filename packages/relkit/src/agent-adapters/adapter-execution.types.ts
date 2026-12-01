@@ -15,7 +15,7 @@ import type {
   ResolvedAgentModel,
 } from "./adapter.types.js";
 
-/** Neutral stream frames an adapter run emits; RelKit maps them to AG-UI events. @experimental */
+/** Neutral stream frames an adapter run emits; RelKit maps them to AG-UI events. */
 export type AgentAdapterFrame =
   | { readonly kind: "run-started"; readonly threadId: string; readonly runId: string }
   | {
@@ -39,7 +39,7 @@ export type AgentAdapterFrame =
     }
   | { readonly kind: "run-error"; readonly code: string; readonly message: string };
 
-/** Result of a run or resume. @experimental */
+/** Result of a run or resume. */
 export type AgentRunResult =
   | { readonly status: "completed"; readonly threadId: string; readonly output: unknown }
   | {
@@ -50,7 +50,7 @@ export type AgentRunResult =
     }
   | { readonly status: "stopped"; readonly threadId: string; readonly runId: string };
 
-/** Everything RelKit hands an adapter for one agent. @experimental */
+/** Everything RelKit hands an adapter for one agent. */
 export interface AgentAdapterContext {
   readonly agent: AgentAdapterAgent;
   readonly models: AgentModelResolver;
@@ -59,7 +59,7 @@ export interface AgentAdapterContext {
   readonly trace?: AgentTraceHooks;
 }
 
-/** Agent fields an adapter reads at execution time. @experimental */
+/** Agent fields an adapter reads at execution time. */
 export interface AgentAdapterAgent {
   readonly id: string;
   readonly model?: string;
@@ -73,7 +73,7 @@ export interface AgentAdapterAgent {
   readonly runtime: AgentRuntimeReference;
 }
 
-/** Start of a run. @experimental */
+/** Start of a run. */
 export interface AgentRunRequest {
   readonly input: unknown;
   readonly threadId: string;
@@ -81,14 +81,14 @@ export interface AgentRunRequest {
   readonly signal?: AbortSignal;
 }
 
-/** Continuation of an interrupted run with approval decisions. @experimental */
+/** Continuation of an interrupted run with approval decisions. */
 export interface AgentResumeRequest {
   readonly threadId: string;
   readonly decisions: Readonly<Record<string, "approved" | "denied">>;
   readonly signal?: AbortSignal;
 }
 
-/** Execution contract every adapter runtime implements. @experimental */
+/** Execution contract every adapter runtime implements. */
 export interface AgentAdapterExecution {
   readonly run: (request: AgentRunRequest) => Promise<AgentRunResult>;
   readonly stream: (request: AgentRunRequest) => AsyncIterable<AgentAdapterFrame>;
@@ -96,7 +96,7 @@ export interface AgentAdapterExecution {
   readonly stop: (runId: string) => Promise<void>;
 }
 
-/** One model turn: the only SDK-specific step of an agent loop. @experimental */
+/** One model turn: the only SDK-specific step of an agent loop. */
 export interface AgentModelTurnRequest {
   readonly model: ResolvedAgentModel;
   readonly messages: readonly AgentThreadMessage[];
@@ -104,7 +104,7 @@ export interface AgentModelTurnRequest {
   readonly signal: AbortSignal;
 }
 
-/** What a model returned in one turn. @experimental */
+/** What a model returned in one turn. */
 export interface AgentModelTurn {
   readonly text: string;
   readonly toolCalls: readonly AgentToolCall[];
@@ -112,13 +112,12 @@ export interface AgentModelTurn {
 
 /**
  * One piece of a streamed model turn: text as the model produces it, or a finished tool call. The
- * turn's text is the concatenation of its text pieces. @experimental
- */
+ * turn's text is the concatenation of its text pieces. */
 export type AgentModelTurnPart =
   | { readonly kind: "text"; readonly delta: string }
   | { readonly kind: "tool-call"; readonly call: AgentToolCall };
 
-/** Runtime half of an adapter, exported from the adapter package's runtime entry. @experimental */
+/** Runtime half of an adapter, exported from the adapter package's runtime entry. */
 export interface AgentAdapterRuntime<AdapterId extends string = string> {
   readonly adapterId: AdapterId;
   readonly protocolVersion: 1;

@@ -13,7 +13,6 @@ import {
 /**
  * The AI SDK adapter's runtime half, used by the shared agent loop and the conformance suite.
  * @example const execution = aiSdkAgentRuntime.execution(context);
- * @experimental
  */
 export const aiSdkAgentRuntime: AgentAdapterRuntime<"ai-sdk"> = createAgentAdapterRuntime({
   adapterId: "ai-sdk",

@@ -6,7 +6,7 @@ import type { AgentToolDefinition } from "./adapter.types.js";
 /** Model-facing name of the tool a model calls to return the agent's final output. */
 export const OUTPUT_TOOL_NAME = "relkit_output";
 
-/** Error carrying a stable code from an adapter run. @experimental */
+/** Error carrying a stable code from an adapter run. */
 export class AgentAdapterError extends Error {
   readonly code: string;
   constructor(code: string, message: string) {

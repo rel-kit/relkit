@@ -1,4 +1,4 @@
-/** Checks the Labs badge on Labs pages and in the sidebar, its absence on Core pages (Realtime among them), and the published maturity table. */
+/** Checks the Labs badge on Labs pages and in the sidebar, its absence on Core pages (Realtime and agents among them), and the published maturity table. */
 import { expect, test } from "@playwright/test";
 
 test("a Labs guide shows the Labs badge on the page and in the sidebar", async ({ page }) => {
@@ -36,6 +36,23 @@ test("the realtime guides show no Labs badge on the page or in the sidebar", asy
   await expect(row).not.toContainText("Labs");
 });
 
+test("the agent guides show no Labs badge on the page or in the sidebar", async ({ page }) => {
+  const routes = [
+    "/docs/modules/ai/adapters",
+    "/docs/modules/ai/native-runtime",
+    "/docs/modules/ai/deepagents",
+    "/docs/modules/ai/ai-sdk",
+    "/docs/modules/ai/graphs-persistence",
+  ];
+  for (const route of routes) {
+    await page.goto(route);
+    await expect(page.locator("[data-labs-badge]")).toHaveCount(0);
+  }
+  const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
+  for (const route of routes)
+    await expect(sidebar.locator(`a[href="${route}"]`).first()).not.toContainText("Labs");
+});
+
 test("the maturity page lists Core and Labs features", async ({ page }) => {
   await page.goto("/docs/maturity");
   await expect(page.getByRole("heading", { level: 1, name: "Core and Labs" })).toBeVisible();
@@ -43,13 +60,13 @@ test("the maturity page lists Core and Labs features", async ({ page }) => {
   const labs = page.locator("table").nth(1);
   await expect(core).toContainText("Built-in telemetry");
   await expect(core).toContainText("Realtime");
+  await expect(core).toContainText("Agent adapters (LangChain, DeepAgents and AI SDK)");
+  await expect(core).toContainText("Graph workflows");
   for (const feature of [
     "AWS hosting",
     "Inngest job adapter",
     "Trigger.dev job adapter",
     "Effect MQ job adapter",
-    "Agent adapters (LangChain, DeepAgents and AI SDK)",
-    "Graph workflows",
   ])
     await expect(labs).toContainText(feature);
   await expect(

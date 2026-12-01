@@ -9,23 +9,23 @@ type AgentAny = AgentDescriptor<string, unknown, unknown> | GraphDescriptor;
 type ApprovalDecision =
   "approved" | "denied" | boolean | import("relkit/agents/approval").ApprovalRecord;
 
-/** Resolves a pending tool approval for an invocation. @experimental */
+/** Resolves a pending tool approval for an invocation. */
 export type AgentApprovalHandler = (
   approval: import("relkit/agents/approval").PendingApproval,
 ) => MaybePromise<ApprovalDecision>;
 
-/** Supplies queued steering messages to a running agent. @experimental */
+/** Supplies queued steering messages to a running agent. */
 export interface AgentSteeringSource {
   readonly drain: () => MaybePromise<readonly string[]>;
 }
 
-/** One user or assistant message in a native agent conversation. @experimental */
+/** One user or assistant message in a native agent conversation. */
 export interface AgentConversationMessage {
   readonly role: "user" | "assistant";
   readonly content: string;
 }
 
-/** Sends agent output and events to the surrounding runtime. @experimental */
+/** Sends agent output and events to the surrounding runtime. */
 export interface AgentContentSink {
   readonly emitOutput: (value: unknown, signal: AbortSignal) => MaybePromise<void>;
   readonly finishOutput?: (signal: AbortSignal) => MaybePromise<void>;
@@ -56,7 +56,7 @@ export interface AgentContentSink {
   ) => MaybePromise<void>;
 }
 
-/** Common authoring and execution dependencies for an agent runtime. @experimental */
+/** Common authoring and execution dependencies for an agent runtime. */
 export interface AgentRuntimeBaseOptions {
   readonly agent: AgentAny;
   readonly tools: import("relkit/tools").ToolSource;
@@ -73,12 +73,12 @@ export interface AgentRuntimeBaseOptions {
   readonly environment?: Readonly<Record<string, unknown>>;
 }
 
-/** Long-lived dependencies shared by agent invocations. @experimental */
+/** Long-lived dependencies shared by agent invocations. */
 export type AgentRuntimeOptions = AgentRuntimeBaseOptions & {
   readonly modelRegistry?: unknown;
 };
 
-/** Per-call identity, input, cancellation, and control options. @experimental */
+/** Per-call identity, input, cancellation, and control options. */
 export interface AgentInvocationOptions {
   readonly input: unknown;
   readonly invocationId?: string;
@@ -94,7 +94,7 @@ export interface AgentInvocationOptions {
   readonly resume?: boolean;
 }
 
-/** Reusable invocation API bound to one agent catalog. @experimental */
+/** Reusable invocation API bound to one agent catalog. */
 export interface AgentRuntime {
   readonly invoke: (
     input: unknown,

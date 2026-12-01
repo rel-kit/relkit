@@ -4,7 +4,6 @@ description: Choose the SDK that runs an agent with its runtime field, keep SDK-
 pagination: false
 sidebar:
   icon: plug
-labs: true
 ---
 
 This page continues [Define an agent](/docs/modules/ai/agents), which installs the LangChain adapter. An agent's `runtime` field names the adapter that executes it. RelKit owns everything around the
@@ -12,7 +11,8 @@ model call: tools run through the common function engine, the engine's access ru
 are durable, approvals pause and resume the run, events stream as AG-UI, and traces record each run.
 The adapter supplies the model turn.
 
-Two adapters ship with RelKit. Both are Labs until the adapter interface is declared stable.
+Two adapters ship with RelKit. Both are Core: the interface is stable at protocol version 1, and
+each adapter supports a range of SDK versions.
 
 | Adapter       | Package             | Value         |
 | ------------- | ------------------- | ------------- |

@@ -5,7 +5,7 @@
 import type { RuntimeIntegrationModuleMetadata } from "relkit/contracts";
 import { langchainModelRegistration } from "./model-profile-runtime.js";
 
-/** @experimental */
+/** Runtime integration the generated server loads for agents that use `langchain()`. */
 export const runtimeIntegration = Object.freeze({
   kind: "runtime-integration",
   integrationId: "langchain",

@@ -15,13 +15,13 @@ const model = defineProviderCapability("model");
 const integration = defineIntegrationReference("langchain");
 const connectionContract = defineConnectionContract({ model: { authoredValue: "fixed" } });
 
-/** Options for `langchainModel`. @experimental */
+/** Options for `langchainModel`. */
 export interface LangchainModelOptions {
   /** Provider-qualified model name that LangChain's `initChatModel` accepts, such as `openai:gpt-5`. */
   readonly model: string;
 }
 
-/** Model provider value bound to a profile. @experimental */
+/** Model provider value bound to a profile. */
 export type LangchainModelAdapter = ProviderAdapter<typeof model, "langchain-model">;
 
 /**
@@ -36,7 +36,6 @@ export type LangchainModelAdapter = ProviderAdapter<typeof model, "langchain-mod
  * ```
  * @category Agents
  * @since 0.9.0
- * @experimental
  */
 export function langchainModel(options: LangchainModelOptions): LangchainModelAdapter {
   if (typeof options?.model !== "string" || !/^[\w.-]+:[\w./-]+$/u.test(options.model)) {

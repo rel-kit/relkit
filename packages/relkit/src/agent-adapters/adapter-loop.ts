@@ -23,7 +23,6 @@ export { AgentAdapterError } from "./adapter-loop-support.js";
  * @param options - Adapter identity and its model turn.
  * @returns The runtime half of the adapter.
  * @example createAgentAdapterRuntime({ adapterId: "echo", turn: async () => ({ text: "hi", toolCalls: [] }) });
- * @experimental
  */
 export function createAgentAdapterRuntime<const AdapterId extends string>(
   options: AgentLoopOptions<AdapterId>,

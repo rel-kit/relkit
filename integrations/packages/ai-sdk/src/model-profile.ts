@@ -16,7 +16,7 @@ const model = defineProviderCapability("model");
 const integration = defineIntegrationReference("ai-sdk");
 const connectionContract = defineConnectionContract({ model: { authoredValue: "fixed" } });
 
-/** Options for `aiSdkModel`. @experimental */
+/** Options for `aiSdkModel`. */
 export interface AiSdkModelOptions {
   /**
    * A model ID the AI SDK's global provider resolves: `provider/model` for the AI Gateway, such as
@@ -25,7 +25,7 @@ export interface AiSdkModelOptions {
   readonly model: string;
 }
 
-/** Model provider value bound to a profile. @experimental */
+/** Model provider value bound to a profile. */
 export type AiSdkModelAdapter = ProviderAdapter<typeof model, "ai-sdk-model">;
 
 /**
@@ -40,7 +40,6 @@ export type AiSdkModelAdapter = ProviderAdapter<typeof model, "ai-sdk-model">;
  * ```
  * @category Agents
  * @since 0.10.0
- * @experimental
  */
 export function aiSdkModel(options: AiSdkModelOptions): AiSdkModelAdapter {
   if (typeof options?.model !== "string" || !/^[\w.-]+[/:][\w./:-]+$/u.test(options.model)) {

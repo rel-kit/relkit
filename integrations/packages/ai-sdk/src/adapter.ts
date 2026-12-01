@@ -4,18 +4,18 @@
  */
 import { defineAgentRuntime, type AgentRuntimeAdapter } from "relkit/agent-adapters";
 
-/** AI SDK-native options accepted by `aiSdk({ ... })`. @experimental */
+/** AI SDK-native options accepted by `aiSdk({ ... })`. */
 export interface AiSdkAgentOptions {
   /** An AI SDK language model; omitted resolves the agent's model profile. Ties the agent to this adapter. */
   readonly model?: object;
 }
 
-/** Descriptor fields the AI SDK adapter adds to an agent. @experimental */
+/** Descriptor fields the AI SDK adapter adds to an agent. */
 export interface AiSdkNativeFields {
   readonly model?: object | string;
 }
 
-/** Value returned by `aiSdk({ ... })`. @experimental */
+/** Value returned by `aiSdk({ ... })`. */
 export type AiSdkRuntime = AgentRuntimeAdapter<"ai-sdk", AiSdkAgentOptions, AiSdkNativeFields>;
 
 /**
@@ -42,7 +42,6 @@ export type AiSdkRuntime = AgentRuntimeAdapter<"ai-sdk", AiSdkAgentOptions, AiSd
  * ```
  * @category Agents
  * @since 0.9.0
- * @experimental
  */
 export function aiSdk(options: AiSdkAgentOptions = {}): AiSdkRuntime {
   if (options === null || typeof options !== "object") {

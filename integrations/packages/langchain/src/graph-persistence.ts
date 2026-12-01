@@ -30,7 +30,6 @@ const resolutions = new WeakMap<AnyPersistenceResource, ResolutionState>();
  * @param signal - Optional invocation cancellation signal.
  * @returns An Effect with resolved handles or AgentPersistenceFailure.
  * @example Effect.runPromise(resolveGraphPersistenceEffect(graph, {}));
- * @experimental
  */
 export const resolveGraphPersistenceEffect = Effect.fn("Agents.persistence.resolveGraph")(
   (descriptor: GraphDescriptor, env: Readonly<Record<string, unknown>>) =>
@@ -50,7 +49,6 @@ export const resolveGraphPersistenceEffect = Effect.fn("Agents.persistence.resol
  * @returns Resolved graph handles.
  * @throws The original factory or protocol error.
  * @example await resolveGraphPersistence(graph, {});
- * @experimental
  */
 export function resolveGraphPersistence(
   descriptor: GraphDescriptor,
@@ -71,7 +69,6 @@ export function resolveGraphPersistence(
  * @param signal - Optional invocation cancellation signal.
  * @returns An Effect with resolved handles or AgentPersistenceFailure.
  * @example Effect.runPromise(resolveAgentPersistenceEffect(agent, {}));
- * @experimental
  */
 export const resolveAgentPersistenceEffect = Effect.fn("Agents.persistence.resolveAgent")(
   (descriptor: AgentPersistenceDeclaration, env: Readonly<Record<string, unknown>>) =>
@@ -88,7 +85,6 @@ export const resolveAgentPersistenceEffect = Effect.fn("Agents.persistence.resol
  * @returns Resolved agent handles.
  * @throws The original factory or protocol error.
  * @example await resolveAgentPersistence(agent, {});
- * @experimental
  */
 export function resolveAgentPersistence(
   descriptor: AgentPersistenceDeclaration,

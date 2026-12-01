@@ -13,13 +13,13 @@ import type {
 } from "./define-agent-native.js";
 import type { DeepAgentCapabilities } from "./define-agent-deep.js";
 
-/** @experimental */
+/** Instructions written as a template with named variables. */
 export interface PromptTemplate {
   readonly template: string;
   readonly variables?: readonly string[];
 }
 
-/** @experimental */
+/** Instructions taken from a declared prompt. */
 export interface PromptInstructions {
   readonly kind: "prompt";
   readonly id: string;
@@ -27,17 +27,17 @@ export interface PromptInstructions {
   readonly value: string | readonly string[];
 }
 
-/** @experimental */
+/** Instructions an agent accepts: text, a template or a declared prompt. */
 export type AgentInstructions = string | PromptTemplate | PromptInstructions;
 
-/** @experimental */
+/** Finite step, tool-call and time limits of one agent run. */
 export interface AgentLimits {
   readonly maxSteps: number;
   readonly maxToolCalls: number;
   readonly timeoutMs: number;
 }
 
-/** @experimental */
+/** Inspectable descriptor returned by `defineAgent`. */
 export interface AgentDescriptor<
   Id extends string,
   Input,
@@ -65,7 +65,7 @@ export interface AgentDescriptor<
   readonly clientContract: AgentClientContractMetadata;
 }
 
-/** @experimental */
+/** Options accepted by `defineAgent`. */
 export interface DefineAgentOptions<
   Id extends string,
   InputSchema extends StandardSchemaV1,

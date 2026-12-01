@@ -7,7 +7,7 @@ import type {
 } from "relkit/agents";
 import type { ToolEngine, ToolSource } from "relkit/tools";
 
-/** Agent invocation options shared with the LangChain adapter's runtime entry. @experimental */
+/** Agent invocation options shared with the LangChain adapter's runtime entry. */
 export interface AiSdkInvocationOptions {
   readonly agent: {
     readonly id: string;

@@ -8,7 +8,7 @@ export { createAiSdkModelRegistry, type AiSdkModelRegistry } from "../model-prof
 export { invokeAgentFunction } from "../runtime-invoke.js";
 export type { AiSdkInvocationOptions } from "../runtime-invoke.types.js";
 
-/** @experimental */
+/** Runtime integration the generated server loads for agents that use `aiSdk()`. */
 export const runtimeIntegration = Object.freeze({
   kind: "runtime-integration",
   integrationId: "ai-sdk",
@@ -23,7 +23,6 @@ export const runtimeIntegration = Object.freeze({
  * @param agents - Agents that select this adapter.
  * @returns Nothing once the SDK is importable.
  * @example await assertAgentRuntimeDependencies([]);
- * @experimental
  */
 export async function assertAgentRuntimeDependencies(agents: readonly unknown[]): Promise<void> {
   if (agents.length > 0) await import("ai");
@@ -34,7 +33,6 @@ export async function assertAgentRuntimeDependencies(agents: readonly unknown[])
  * @param agents - Agents that select this adapter.
  * @returns Nothing.
  * @example await releaseAgentPersistence([]);
- * @experimental
  */
 export async function releaseAgentPersistence(agents: readonly unknown[]): Promise<void> {
   void agents;

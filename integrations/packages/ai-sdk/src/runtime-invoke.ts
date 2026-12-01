@@ -22,7 +22,6 @@ import type { AiSdkInvocationOptions } from "./runtime-invoke.types.js";
  * @returns The agent output.
  * @throws AgentAdapterError when the run fails, is stopped or waits for an approval nobody can give.
  * @example await invokeAgentFunction({ agent, input, tools, engine, modelRegistry });
- * @experimental
  */
 export async function invokeAgentFunction(options: AiSdkInvocationOptions): Promise<unknown> {
   const { agent } = options;

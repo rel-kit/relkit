@@ -31,7 +31,6 @@ interface ToolBindingModel extends ChatRunnable {
 /**
  * The LangChain adapter's runtime half, used by the shared agent loop and the conformance suite.
  * @example const execution = langchainAgentRuntime.execution(context);
- * @experimental
  */
 export const langchainAgentRuntime: AgentAdapterRuntime<"langchain"> = createAgentAdapterRuntime({
   adapterId: "langchain",

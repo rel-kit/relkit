@@ -1,7 +1,7 @@
 /** Runtime registration of the AI SDK model profile provider: resolves an agent's profile to its bound model ID. */
 import type { RuntimeProviderContext, RuntimeProviderRegistration } from "relkit/provider";
 
-/** Registry value an AI SDK agent run reads its model from. @experimental */
+/** Registry value an AI SDK agent run reads its model from. */
 export interface AiSdkModelRegistry {
   /**
    * @param selector - The agent's `model` value; `profile:name` replaces the bound model name and
@@ -16,7 +16,6 @@ export interface AiSdkModelRegistry {
  * @param context - The profile's connection, which holds the bound model ID.
  * @returns The registry an AI SDK agent run reads its model from.
  * @example createAiSdkModelRegistry({ connection: { model: "openai/gpt-5" }, profile: "default" });
- * @experimental
  */
 export function createAiSdkModelRegistry(
   context: Pick<RuntimeProviderContext, "connection" | "profile">,
@@ -34,7 +33,7 @@ export function createAiSdkModelRegistry(
   });
 }
 
-/** @experimental */
+/** Registers the AI SDK model registry for the `model` capability. */
 export const aiSdkModelRegistration: RuntimeProviderRegistration = Object.freeze({
   capability: "model",
   adapterId: "ai-sdk-model",

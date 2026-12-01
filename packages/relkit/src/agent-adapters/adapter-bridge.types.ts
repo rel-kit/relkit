@@ -2,7 +2,7 @@
 import type { ToolDescriptor, ToolEngine } from "../tools/index.js";
 import type { AgentAccessCheck, AgentTraceHooks } from "./adapter.types.js";
 
-/** Options for `createAgentToolBridge`. @experimental */
+/** Options for `createAgentToolBridge`. */
 export interface AgentToolBridgeOptions {
   readonly agentId: string;
   /** Invocation identity copied into approval records. */

@@ -112,7 +112,7 @@
     "test:coverage": "vitest run --coverage --config vitest.config.ts"
   },
   "relkit": {
-    "maturity": "labs",
+    "maturity": "core",
     "integration": {
       "id": "langchain",
       "exports": {

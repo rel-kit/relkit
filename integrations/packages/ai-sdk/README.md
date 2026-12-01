@@ -1,7 +1,5 @@
 # @relkit/ai-sdk
 
-> Labs: the agent adapter interface may change before it is declared stable.
-
 The Vercel AI SDK adapter for RelKit agents. Install it only in applications that select it:
 
 ```sh

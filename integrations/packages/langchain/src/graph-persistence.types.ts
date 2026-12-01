@@ -3,13 +3,13 @@
 import type { BaseCheckpointSaver, BaseStore } from "@langchain/langgraph";
 import type { PersistenceResource } from "./define-persistence.js";
 
-/** Resolved handles passed to a compiled graph. @experimental */
+/** Resolved handles passed to a compiled graph. */
 export interface ResolvedGraphPersistence {
   readonly checkpointer?: BaseCheckpointSaver;
   readonly store?: BaseStore;
 }
 
-/** Optional checkpointer and store declarations on an agent. @experimental */
+/** Optional checkpointer and store declarations on an agent. */
 export interface AgentPersistenceDeclaration {
   readonly checkpointer?: unknown;
   readonly store?: unknown;

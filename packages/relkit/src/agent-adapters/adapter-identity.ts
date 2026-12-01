@@ -6,7 +6,6 @@ import type { AgentRuntimeAdapter, AgentRuntimeReference } from "./adapter.types
  * @param value - Candidate `runtime` field.
  * @returns True for values created by `defineAgentRuntime`.
  * @example isAgentRuntimeAdapter(runtime);
- * @experimental
  */
 export function isAgentRuntimeAdapter(value: unknown): value is AgentRuntimeAdapter {
   if (value === null || typeof value !== "object") return false;
@@ -25,7 +24,6 @@ export function isAgentRuntimeAdapter(value: unknown): value is AgentRuntimeAdap
  * @param runtime - Adapter value from `defineAgent`.
  * @returns A frozen reference without options or functions.
  * @example agentRuntimeReference(runtime).adapterId;
- * @experimental
  */
 export function agentRuntimeReference(runtime: AgentRuntimeAdapter): AgentRuntimeReference {
   return Object.freeze({
