@@ -4,6 +4,7 @@ import { decideThreadTransition } from "../../contracts/index.js";
 import type { LocalAgentState, LocalAgentThread } from "./state.js";
 import { LocalAgentStateError, operationStorageKey } from "./common.js";
 import { replaceThread } from "./run-state.js";
+import { applicationPendingControls } from "./aggregates.js";
 
 /**
  * Validates active-run transition and bounded control queues.
@@ -31,10 +32,7 @@ export function assertControlCapacity(
     request.limits.maxQueuedPerRun
   )
     throw new LocalAgentStateError("AGENT_CONTROL_OVERLOADED", "Run control queue is full.");
-  const applicationPending = Object.values(state.threads)
-    .flatMap((thread) => Object.values(thread.controls))
-    .filter((item) => item.receipt.status === "accepted" || item.receipt.status === "processing");
-  if (applicationPending.length >= request.limits.maxQueuedPerApplication)
+  if (applicationPendingControls(state) >= request.limits.maxQueuedPerApplication)
     throw new LocalAgentStateError(
       "AGENT_PROVIDER_OVERLOADED",
       "Application control capacity is full.",

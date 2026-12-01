@@ -1,7 +1,8 @@
 /** Validates run capacity and constructs atomic admission state. */
 import type { AcceptRunRequest, AcceptRunReceipt } from "../../contracts/index.js";
 import type { LocalAgentState, LocalAgentThread } from "./state.js";
-import { scopeKey, encodedBytes, LocalAgentStateError, operationStorageKey } from "./common.js";
+import { scopeKey, LocalAgentStateError, operationStorageKey } from "./common.js";
+import { applicationActiveRuns, principalActiveRuns, stateEncodedBytes } from "./aggregates.js";
 import { replaceThread } from "./run-state.js";
 
 /**
@@ -27,19 +28,12 @@ export function assertRunCapacity(
     );
   if (local.thread.status !== "idle" && !reservedFollowUp)
     throw new LocalAgentStateError("AGENT_BUSY", "Thread is not idle.");
-  const active = Object.values(state.threads)
-    .flatMap((item) => Object.values(item.runs))
-    .filter((run) => run.status === "accepted" || run.status === "running");
-  if (active.length >= request.limits.maxActiveRunsPerApplication)
+  if (applicationActiveRuns(state) >= request.limits.maxActiveRunsPerApplication)
     throw new LocalAgentStateError(
       "AGENT_PROVIDER_OVERLOADED",
       "Application run capacity is full.",
     );
-  const principalActive = Object.values(state.threads)
-    .filter((item) => item.scopeKey === scopeKey(request))
-    .flatMap((item) => Object.values(item.runs))
-    .filter((run) => run.status === "accepted" || run.status === "running");
-  if (principalActive.length >= request.limits.maxActiveRunsPerPrincipal)
+  if (principalActiveRuns(state, scopeKey(request)) >= request.limits.maxActiveRunsPerPrincipal)
     throw new LocalAgentStateError("AGENT_PRINCIPAL_OVERLOADED", "Principal run capacity is full.");
   const journalBytes = local.journal.reduce((sum, record) => sum + record.encodedBytes, 0);
   if (journalBytes > request.limits.maxJournalBytesPerThread - request.limits.terminalReserveBytes)
@@ -102,7 +96,7 @@ export function commitRunAdmission(
       },
     },
   };
-  if (encodedBytes(next) > request.limits.maxStateBytesPerApplication)
+  if (stateEncodedBytes(next) > request.limits.maxStateBytesPerApplication)
     throw new LocalAgentStateError("AGENT_PROVIDER_OVERLOADED", "Agent-state capacity is full.");
   return [next, receipt] as const;
 }

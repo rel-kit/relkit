@@ -12,6 +12,7 @@ import {
   threadStorageKey,
 } from "./common.js";
 
+import { principalThreads } from "./aggregates.js";
 import type { AgentStateStoreEffects as AgentStateStore } from "./storage.js";
 
 /**
@@ -38,12 +39,9 @@ export const createThread = Effect.fn("AgentState.createThread")(
             const existing = ownedThread(state, request, prior.threadId);
             return [state, receipt(existing.thread)] as const;
           }
-          const owned = Object.values(state.threads).filter(
-            (item) => item.scopeKey === scopeKey(request),
-          );
           const existing = state.threads[threadStorageKey(request, request.threadId)];
           if (existing !== undefined) return [state, receipt(existing.thread)] as const;
-          if (owned.length >= request.limits.maxThreadsPerPrincipal)
+          if (principalThreads(state, scopeKey(request)) >= request.limits.maxThreadsPerPrincipal)
             throw new LocalAgentStateError(
               "AGENT_PRINCIPAL_OVERLOADED",
               "Thread capacity is full.",
