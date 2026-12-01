@@ -147,6 +147,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     [
       "/docs/modules/ai/adapters",
       "/docs/modules/ai/native-runtime",
+      "/docs/modules/ai/ai-sdk",
       "/docs/api/agent-adapters",
       "/docs/api/integrations/langchain",
       "/docs/api/integrations/ai-sdk",

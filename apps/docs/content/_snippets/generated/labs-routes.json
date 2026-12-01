@@ -11,6 +11,7 @@
   "/docs/api/integrations/sentry",
   "/docs/api/integrations/trigger",
   "/docs/modules/ai/adapters",
+  "/docs/modules/ai/ai-sdk",
   "/docs/modules/ai/graphs-persistence",
   "/docs/modules/ai/native-runtime",
   "/docs/modules/deployment/aws",

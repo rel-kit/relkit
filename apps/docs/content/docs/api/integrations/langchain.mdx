@@ -20,8 +20,9 @@ For configuration and examples, read [ai](/docs/modules/ai), [tools](/docs/modul
 
 ## `adapter-runtime.ts`
 
-Runtime half of the LangChain adapter for the shared agent loop: one model turn runs a LangChain
-chat model with the bridged tools bound; RelKit's loop owns everything else.
+Runtime half of the LangChain adapter for the shared agent loop: one model turn streams a
+LangChain chat model with the bridged tools bound, passing text on as the model produces it;
+RelKit's loop owns everything else.
 
 ### langchainAgentRuntime
 
@@ -39,7 +40,7 @@ const execution = langchainAgentRuntime.execution(context);
 declare const langchainAgentRuntime: AgentAdapterRuntime<"langchain">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/adapter-runtime.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/adapter-runtime.ts#L36)
 
 ## `adapter.ts`
 

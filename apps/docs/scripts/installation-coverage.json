@@ -37,6 +37,11 @@
     "installation",
     "/_snippets/generated/installations/agent.mdx"
   ],
+  "docs/modules/ai/ai-sdk": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/ai-sdk-agent.mdx"
+  ],
   "docs/modules/ai/approvals": ["update", "continuation", "/docs/modules/ai/tools"],
   "docs/modules/ai/function-tools": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/ai/graphs-persistence": [

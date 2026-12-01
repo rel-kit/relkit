@@ -12,6 +12,7 @@ export const aiGuideGroup = {
     "agents",
     "adapters",
     "native-runtime",
+    "ai-sdk",
     "graphs-persistence",
     "streaming",
     "threads-recovery",

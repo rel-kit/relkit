@@ -40,7 +40,8 @@ export default defineAgent({
 
 An agent that uses no adapter-specific options switches adapters by changing `runtime` alone, for
 example to `aiSdk()` from `@relkit/ai-sdk`. Applications that never select the AI SDK adapter
-install no AI SDK package.
+install no AI SDK package. See [AI SDK adapter](/docs/modules/ai/ai-sdk) for that adapter's model
+profiles and limits.
 
 ## Keep SDK options in the adapter
 
@@ -75,7 +76,9 @@ export default defineApp({
 
 - its authoring value, built with `defineAgentRuntime`, which loads no SDK;
 - its runtime half, built with `createAgentAdapterRuntime({ adapterId, turn })`, where `turn` runs one
-  model call with the bridged tool definitions and returns text and tool calls.
+  model call with the bridged tool definitions. It returns the turn's text and tool calls, or yields
+  them as `{ kind: "text", delta }` and `{ kind: "tool-call", call }` parts while the model produces
+  them, so the run streams its text.
 
 RelKit's shared loop calls `turn` and implements run, stream, resume and stop. Its tool bridge
 (`createAgentToolBridge`) runs approvals and the engine's access check before each tool reaches the
@@ -84,7 +87,8 @@ engine, and `agUiEvents` maps every stream frame to AG-UI events.
 ## Run the conformance suite
 
 `@relkit/testing/agents-conformance` runs the same cases against any adapter: tools, approvals, threads,
-streaming, access rules, traces and model profiles. Both first-party adapters pass it.
+streaming, text that streams within a turn, access rules, traces and model profiles. Both
+first-party adapters pass it.
 
 ```ts title="tests/agent-conformance.test.ts"
 import { createAgentConformanceHarness } from "@relkit/testing/agents-conformance";

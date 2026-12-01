@@ -118,7 +118,7 @@ Translates one adapter frame into ordered AG-UI events, with the encoder the ser
 declare const agUiEvents: (frame: AgentAdapterFrame) => Iterable<Readonly<Record<string, unknown>>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-events.ts#L90)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-events.ts#L94)
 
 ## `adapter-execution.types.ts`
 
@@ -146,7 +146,7 @@ export interface AgentAdapterAgent {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L63)
 
 ### AgentAdapterContext (interface)
 
@@ -164,7 +164,7 @@ export interface AgentAdapterContext {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L54)
 
 ### AgentAdapterExecution (interface)
 
@@ -181,7 +181,7 @@ export interface AgentAdapterExecution {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L83)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L92)
 
 ### AgentAdapterFrame (type alias)
 
@@ -192,7 +192,16 @@ Neutral stream frames an adapter run emits; RelKit maps them to AG-UI events. @e
 ```ts
 type AgentAdapterFrame =
   | { readonly kind: "run-started"; readonly threadId: string; readonly runId: string }
-  | { readonly kind: "text"; readonly messageId: string; readonly delta: string }
+  | {
+      readonly kind: "text";
+      readonly messageId: string;
+      readonly delta: string;
+      /**
+       * Where this frame sits in a streamed message: `start` opens it, `delta` continues it and
+       * `end` closes it. Absent, the frame is a whole message.
+       */
+      readonly phase?: "start" | "delta" | "end";
+    }
   | { readonly kind: "tool-call"; readonly call: AgentToolCall; readonly toolId: string }
   | { readonly kind: "tool-result"; readonly outcome: AgentToolOutcome; readonly toolId: string }
   | { readonly kind: "approval"; readonly approvals: readonly PendingApproval[] }
@@ -222,7 +231,7 @@ export interface AgentAdapterRuntime<AdapterId extends string = string> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L105)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L122)
 
 ### AgentModelTurn (interface)
 
@@ -237,7 +246,22 @@ export interface AgentModelTurn {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L99)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L108)
+
+### AgentModelTurnPart (type alias)
+
+One piece of a streamed model turn: text as the model produces it, or a finished tool call. The
+turn's text is the concatenation of its text pieces. @experimental
+
+**Signature**
+
+```ts
+type AgentModelTurnPart =
+  | { readonly kind: "text"; readonly delta: string }
+  | { readonly kind: "tool-call"; readonly call: AgentToolCall };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L117)
 
 ### AgentModelTurnRequest (interface)
 
@@ -254,7 +278,7 @@ export interface AgentModelTurnRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L91)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L100)
 
 ### AgentResumeRequest (interface)
 
@@ -270,7 +294,7 @@ export interface AgentResumeRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L76)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L85)
 
 ### AgentRunRequest (interface)
 
@@ -287,7 +311,7 @@ export interface AgentRunRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L68)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L77)
 
 ### AgentRunResult (type alias)
 
@@ -307,7 +331,7 @@ type AgentRunResult =
   | { readonly status: "stopped"; readonly threadId: string; readonly runId: string };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L43)
 
 ## `adapter-identity.ts`
 
@@ -475,7 +499,7 @@ declare const begin: (
 ) => AsyncGenerator<AgentAdapterFrame, AgentRunResult, any>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop-turns.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop-turns.ts#L24)
 
 ### resumed
 
@@ -492,7 +516,7 @@ declare const resumed: (
 ) => AsyncGenerator<AgentAdapterFrame, AgentRunResult>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop-turns.ts#L144)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop-turns.ts#L193)
 
 ## `adapter-loop.ts`
 
@@ -546,7 +570,7 @@ export interface AgentAdapterFailure {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L26)
 
 ### AgentLoopOptions (interface)
 
@@ -560,13 +584,16 @@ export interface AgentLoopOptions<AdapterId extends string> {
   /**
    * Runs one model turn with the adapter's SDK.
    * @param request - Resolved model, thread messages, bridged tool definitions and cancellation.
-   * @returns Text and tool calls the model produced.
+   * @returns Text and tool calls the model produced, or the turn's parts as the model produces
+   * them, so the loop streams its text.
    */
-  readonly turn: (request: AgentModelTurnRequest) => Promise<AgentModelTurn>;
+  readonly turn: (
+    request: AgentModelTurnRequest,
+  ) => Promise<AgentModelTurn> | AsyncIterable<AgentModelTurnPart>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L12)
 
 ### AgentLoopState (interface)
 
@@ -587,7 +614,7 @@ export interface AgentLoopState {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L32)
 
 ## `adapter.ts`
 
@@ -628,13 +655,16 @@ export interface AgentLoopOptions<AdapterId extends string> {
   /**
    * Runs one model turn with the adapter's SDK.
    * @param request - Resolved model, thread messages, bridged tool definitions and cancellation.
-   * @returns Text and tool calls the model produced.
+   * @returns Text and tool calls the model produced, or the turn's parts as the model produces
+   * them, so the loop streams its text.
    */
-  readonly turn: (request: AgentModelTurnRequest) => Promise<AgentModelTurn>;
+  readonly turn: (
+    request: AgentModelTurnRequest,
+  ) => Promise<AgentModelTurn> | AsyncIterable<AgentModelTurnPart>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-loop.types.ts#L12)
 
 ### AgentToolBridgeOptions
 
