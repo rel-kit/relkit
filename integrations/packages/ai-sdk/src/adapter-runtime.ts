@@ -1,8 +1,9 @@
 /**
- * Runtime half of the AI SDK adapter for the shared agent loop: one model turn is one `generateText`
- * call with the bridged tools declared and no `execute`, so RelKit's loop runs every tool.
+ * Runtime half of the AI SDK adapter for the shared agent loop: one model turn is one `streamText`
+ * call with the bridged tools declared and no `execute`, so RelKit's loop runs every tool. The turn
+ * passes text to the loop as the model produces it.
  */
-import { generateText, jsonSchema, tool, type LanguageModel, type ModelMessage } from "ai";
+import { jsonSchema, streamText, tool, type LanguageModel, type ModelMessage } from "ai";
 import {
   createAgentAdapterRuntime,
   type AgentAdapterRuntime,
@@ -16,9 +17,9 @@ import {
  */
 export const aiSdkAgentRuntime: AgentAdapterRuntime<"ai-sdk"> = createAgentAdapterRuntime({
   adapterId: "ai-sdk",
-  turn: async ({ model, messages, tools, signal }) => {
+  turn: async function* ({ model, messages, tools, signal }) {
     const system = messages.filter((message) => message.role === "system");
-    const result = await generateText({
+    const result = streamText({
       model: model.model as LanguageModel,
       ...(system.length === 0
         ? {}
@@ -34,15 +35,20 @@ export const aiSdkAgentRuntime: AgentAdapterRuntime<"ai-sdk"> = createAgentAdapt
         ]),
       ),
       abortSignal: signal,
+      // The loop reports a failed turn; the SDK's default handler would also log it.
+      onError: () => {},
     });
-    return {
-      text: result.text,
-      toolCalls: result.toolCalls.map((call) => ({
-        toolCallId: call.toolCallId,
-        name: call.toolName,
-        input: call.input,
-      })),
-    };
+    for await (const part of result.fullStream) {
+      if (part.type === "text-delta") yield { kind: "text", delta: part.text };
+      else if (part.type === "tool-call")
+        yield {
+          kind: "tool-call",
+          call: { toolCallId: part.toolCallId, name: part.toolName, input: part.input },
+        };
+      else if (part.type === "error") throw part.error;
+      else if (part.type === "abort")
+        throw signal.reason ?? new Error("The model turn was aborted.");
+    }
   },
 });
 

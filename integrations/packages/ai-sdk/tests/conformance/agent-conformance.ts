@@ -10,38 +10,17 @@ import { aiSdk } from "@relkit/ai-sdk";
 import { aiSdkAgentRuntime } from "@relkit/ai-sdk/runtime";
 import { createAgentConformanceHarness } from "@relkit/testing/agents-conformance";
 import { assertConformance, runConformance } from "@relkit/testing/conformance";
-import { MockLanguageModelV4 } from "ai/test";
+import { scriptedModel } from "./scripted-model.ts";
 
 const runtime =
   typeof process.versions.bun === "string"
     ? `bun ${process.versions.bun}`
     : `node ${process.versions.node}`;
 
-const usage = {
-  inputTokens: { total: 1, noCache: 1, cacheRead: undefined, cacheWrite: undefined },
-  outputTokens: { total: 1, text: 1, reasoning: undefined },
-};
-
 const harness = createAgentConformanceHarness({
   adapter: () => aiSdk(),
   runtime: aiSdkAgentRuntime,
-  scriptedModel: (turns) =>
-    new MockLanguageModelV4({
-      doGenerate: turns.map((turn) => ({
-        content: [
-          ...(turn.text === undefined ? [] : [{ type: "text" as const, text: turn.text }]),
-          ...(turn.toolCalls ?? []).map((call) => ({
-            type: "tool-call" as const,
-            toolCallId: call.id,
-            toolName: call.name,
-            input: JSON.stringify(call.input),
-          })),
-        ],
-        finishReason: { unified: "tool-calls" as const, raw: undefined },
-        usage,
-        warnings: [],
-      })),
-    }),
+  scriptedModel,
 });
 
 const report = await runConformance(harness);

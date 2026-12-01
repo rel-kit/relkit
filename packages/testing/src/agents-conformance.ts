@@ -20,6 +20,7 @@ export const AGENT_CONFORMANCE_CASES: readonly AgentConformanceCase[] = Object.f
   { id: "approvals", description: "an approval-required tool pauses the run and resumes" },
   { id: "threads", description: "a second run on a thread continues its conversation" },
   { id: "streaming", description: "runs stream AG-UI events in order" },
+  { id: "text-streaming", description: "a turn streams its text as the model produces it" },
   { id: "access-rules", description: "the bridge calls the engine's access check before tools" },
   { id: "traces", description: "runs record run, model and tool spans" },
   { id: "model-profiles", description: "the model comes from the agent's model profile" },
@@ -139,6 +140,37 @@ const CHECKS: Record<
       "RUN_FINISHED",
     ];
     expect(inOrder(types, expected), "AG-UI events in order", types);
+  },
+  "text-streaming": async (options) => {
+    const deltas = ["Looking ", "up ", "o1."];
+    const run = conformanceRun(options, [
+      { text: deltas.join(""), textDeltas: deltas, ...answer("call-1", "shipped") },
+    ]);
+    const frames: AgentAdapterFrame[] = [];
+    for await (const frame of run.execution.stream({ input: { message: "o1?" }, threadId: "t1" }))
+      frames.push(frame);
+    const sent = frames.flatMap((frame) =>
+      frame.kind === "text" && frame.delta !== "" ? [frame.delta] : [],
+    );
+    expect(same(sent, deltas), "text frames carry the model's pieces in order", sent);
+    const events = frames
+      .flatMap((frame) => [...agUiEvents(frame)])
+      .filter((event) => String(event.type).startsWith("TEXT_MESSAGE_"));
+    const shape = events.map((event) => `${String(event.type)}:${String(event.delta ?? "")}`);
+    expect(
+      same(shape, [
+        "TEXT_MESSAGE_START:",
+        ...deltas.map((delta) => `TEXT_MESSAGE_CONTENT:${delta}`),
+        "TEXT_MESSAGE_END:",
+      ]),
+      "one text message whose content events arrive in order",
+      shape,
+    );
+    expect(
+      new Set(events.map((event) => event.messageId)).size === 1,
+      "every text event names the same message",
+      events,
+    );
   },
   "access-rules": async (options) => {
     const run = conformanceRun(options, LOOKUP_SCRIPT, () => ({

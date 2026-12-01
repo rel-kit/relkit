@@ -18,9 +18,13 @@ export function* adapterProtocolFrames(frame: AgentAdapterFrame): Iterable<Agent
       yield { kind: "run-started", threadId: frame.threadId, runId: frame.runId };
       return;
     case "text":
-      yield { kind: "text-start", messageId: frame.messageId };
-      yield { kind: "text-delta", messageId: frame.messageId, delta: frame.delta };
-      yield { kind: "text-end", messageId: frame.messageId };
+      // A whole message opens and closes in one frame; a streamed one spans its phases.
+      if (frame.phase === undefined || frame.phase === "start")
+        yield { kind: "text-start", messageId: frame.messageId };
+      if (frame.delta !== "")
+        yield { kind: "text-delta", messageId: frame.messageId, delta: frame.delta };
+      if (frame.phase === undefined || frame.phase === "end")
+        yield { kind: "text-end", messageId: frame.messageId };
       return;
     case "tool-call":
       yield {

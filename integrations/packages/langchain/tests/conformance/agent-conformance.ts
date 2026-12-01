@@ -10,7 +10,7 @@ import { langchain } from "@relkit/langchain";
 import { langchainAgentRuntime } from "@relkit/langchain/runtime";
 import { createAgentConformanceHarness } from "@relkit/testing/agents-conformance";
 import { assertConformance, runConformance } from "@relkit/testing/conformance";
-import { FakeToolCallingModel } from "langchain";
+import { ScriptedChatModel } from "./scripted-model.ts";
 
 const runtime =
   typeof process.versions.bun === "string"
@@ -20,16 +20,7 @@ const runtime =
 const harness = createAgentConformanceHarness({
   adapter: () => langchain(),
   runtime: langchainAgentRuntime,
-  scriptedModel: (turns) =>
-    new FakeToolCallingModel({
-      toolCalls: turns.map((turn) =>
-        (turn.toolCalls ?? []).map((call) => ({
-          name: call.name,
-          args: call.input as Record<string, unknown>,
-          id: call.id,
-        })),
-      ),
-    }),
+  scriptedModel: (turns) => new ScriptedChatModel(turns),
 });
 
 const report = await runConformance(harness);

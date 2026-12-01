@@ -18,7 +18,16 @@ import type {
 /** Neutral stream frames an adapter run emits; RelKit maps them to AG-UI events. @experimental */
 export type AgentAdapterFrame =
   | { readonly kind: "run-started"; readonly threadId: string; readonly runId: string }
-  | { readonly kind: "text"; readonly messageId: string; readonly delta: string }
+  | {
+      readonly kind: "text";
+      readonly messageId: string;
+      readonly delta: string;
+      /**
+       * Where this frame sits in a streamed message: `start` opens it, `delta` continues it and
+       * `end` closes it. Absent, the frame is a whole message.
+       */
+      readonly phase?: "start" | "delta" | "end";
+    }
   | { readonly kind: "tool-call"; readonly call: AgentToolCall; readonly toolId: string }
   | { readonly kind: "tool-result"; readonly outcome: AgentToolOutcome; readonly toolId: string }
   | { readonly kind: "approval"; readonly approvals: readonly PendingApproval[] }
@@ -100,6 +109,14 @@ export interface AgentModelTurn {
   readonly text: string;
   readonly toolCalls: readonly AgentToolCall[];
 }
+
+/**
+ * One piece of a streamed model turn: text as the model produces it, or a finished tool call. The
+ * turn's text is the concatenation of its text pieces. @experimental
+ */
+export type AgentModelTurnPart =
+  | { readonly kind: "text"; readonly delta: string }
+  | { readonly kind: "tool-call"; readonly call: AgentToolCall };
 
 /** Runtime half of an adapter, exported from the adapter package's runtime entry. @experimental */
 export interface AgentAdapterRuntime<AdapterId extends string = string> {

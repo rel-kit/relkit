@@ -4,6 +4,11 @@ import type { AgentAdapterRuntime, AgentRuntimeAdapterAny } from "relkit/agent-a
 /** One scripted model turn, written once for every adapter.*/
 export interface AgentConformanceTurn {
   readonly text?: string;
+  /**
+   * The pieces in which the model produces `text`, in order; their concatenation is `text`. A
+   * scripted model that streams sends each piece as its own chunk; without it, `text` is one chunk.
+   */
+  readonly textDeltas?: readonly string[];
   readonly toolCalls?: readonly {
     readonly id: string;
     /** Model-facing tool name, such as `conformance_lookup` or `relkit_output`. */
@@ -25,7 +30,14 @@ export interface AgentConformanceOptions {
 /** One conformance case.*/
 export interface AgentConformanceCase {
   readonly id:
-    "tools" | "approvals" | "threads" | "streaming" | "access-rules" | "traces" | "model-profiles";
+    | "tools"
+    | "approvals"
+    | "threads"
+    | "streaming"
+    | "text-streaming"
+    | "access-rules"
+    | "traces"
+    | "model-profiles";
   readonly description: string;
 }
 
