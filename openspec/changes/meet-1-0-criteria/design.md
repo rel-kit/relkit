@@ -134,5 +134,5 @@ Most package tests use `bun:test` and cannot run on Node, and porting them would
 
 ## Open questions
 
-1. **The container's limits.** 4 CPUs, 8 GiB and 100 MB/s are proposals, to be approved after task 1.3.
+1. **The container's limits.** Decided after task 1.3: 4 CPUs pinned to cores 0-3, 6 GiB of memory with no swap, and the benchmark on a named volume limited to 100 MB/s for reads and writes on the device that holds Docker's data. The proposed 8 GiB is not used: Docker Desktop's VM on the reference machine has 7.72 GiB, so an 8 GiB limit is written to the control group but never binds; 6 GiB is enforced on both hosts and leaves room above the benchmark's peak of 1.3 GiB. Every other proposed limit is enforced on the reference machine and on GitHub runners on Azure and AWS (`evidence/report.md`, 1.3). The container mode compares `memory.max` with the container's `MemTotal`, and finds the disk device per host (`/dev/sda` on Azure, `/dev/dm-0` on AWS, `/dev/vda` on Docker Desktop). Decided by the lead under the owner's delegation, 2026-12-02, to revisit.
 2. **The restated memory figure.** Approved after the measurement of task 4.4.
