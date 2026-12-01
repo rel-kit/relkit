@@ -26,8 +26,16 @@ export async function checkRedisProtocol({ createRedisClient }, { url, prefix, u
     assert.ok(ttl > 0 && ttl <= 60_000, `PTTL ${ttl}`);
     assert.equal(await client.increment(`${prefix}:counter`, 5), 5);
     assert.equal(await client.increment(`${prefix}:counter`), 6);
-    const [cursor, keys] = await client.scan("0", `${prefix}:*`, 100);
-    assert.equal(typeof cursor, "string");
+    // SCAN may return a page without matches while keys remain, so walk the cursor to its end:
+    // the database also holds the keys of the conformance run on the other runtime.
+    const keys = [];
+    let cursor = "0";
+    do {
+      const [next, page] = await client.scan(cursor, `${prefix}:*`, 100);
+      assert.equal(typeof next, "string");
+      keys.push(...page);
+      cursor = next;
+    } while (cursor !== "0");
     assert.ok(keys.length > 0 && keys.every((name) => name.startsWith(prefix)));
     assert.equal(await client.delete(key), 1);
     assert.equal(await client.has(key), false);

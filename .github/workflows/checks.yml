@@ -490,13 +490,15 @@ jobs:
           path: ${{ runner.temp }}/metrics/runtime-http-${{ matrix.runtime.kind }}-${{ matrix.runtime.node }}.json
           if-no-files-found: warn
           retention-days: 90
-      - name: Run Redis, Sentry and SQLite conformance on Bun and this Node
+      - name: Run Redis, Sentry and SQLite conformance and the agent-state scenarios on Redis on Bun and this Node
         if: matrix.runtime.kind == 'node'
         env:
           RELKIT_TEST_DOCKER: "1"
         run: |
           bun test integrations/packages/redis/tests/runtime-conformance.test.ts integrations/packages/sentry/tests/runtime-conformance.test.ts
           node node_modules/vitest/vitest.mjs run packages/drizzle/tests/runtime-conformance.test.ts
+          node node_modules/vitest/vitest.mjs run --maxWorkers=1 --no-file-parallelism tests/agents/redis-agent-state-cases.test.ts
+          bun x --bun vitest run --maxWorkers=1 --no-file-parallelism tests/agents/redis-agent-state-cases.test.ts
 
   node-creation-pack:
     name: Node creation candidate

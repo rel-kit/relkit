@@ -273,9 +273,427 @@ declare const redisLocalRecipe: ProviderLocalRecipeReference;
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L21)
 
+## `agent-state-call.ts`
+
+What a provider call on layout version 2 shares with its store, and how entries are named.
+
+### AgentStateCall (interface)
+
+What a provider call shares with its store.
+
+**Signature**
+
+```ts
+export interface AgentStateCall {
+  /** Entries to load: the call's thread and receipts, and any an earlier attempt missed. */
+  readonly entries: Map<string, EntryRef>;
+  /** Fields of `counts` to load: the application's and the request principal's. */
+  readonly fields: Set<string>;
+  /** Entries a read found missing. */
+  readonly missed: EntryRef[];
+  /** Whether an update of this call was committed. */
+  committed: boolean;
+  /** The limits of the request's counts, by field of `counts`. */
+  readonly bounds: ReadonlyMap<string, number>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L22)
+
+### AgentStateStoreContext (interface)
+
+What the store needs from its provider.
+
+**Signature**
+
+```ts
+export interface AgentStateStoreContext {
+  readonly keys: AgentStateKeys;
+  readonly connect: () => Promise<RedisProtocolClient>;
+  /** Creates the epoch (moving layout version 1 first) when it is absent. */
+  readonly ensureEpoch: () => Promise<string>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L36)
+
+### Base (type alias)
+
+The loaded entries of each index, parsed.
+
+**Signature**
+
+```ts
+type Base = Readonly<Record<EntryKind, ReadonlyMap<string, unknown>>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L51)
+
+### ENTRY_KINDS
+
+The indexes of the state that are stored as entries.
+
+**Signature**
+
+```ts
+declare const ENTRY_KINDS: ReadonlyArray<EntryKind>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L6)
+
+### EntryRef (interface)
+
+An entry by its index in the state and its storage key there, or a field of `counts`.
+
+**Signature**
+
+```ts
+export interface EntryRef {
+  readonly kind: EntryKind | "counts";
+  readonly key: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L9)
+
+### MissingEntry (class)
+
+Raised by a partial state when an operation reads an entry that was not loaded.
+
+**Signature**
+
+```ts
+declare class MissingEntry { constructor(readonly entry: EntryRef) }
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L15)
+
+### Snapshot (interface)
+
+What one load read: the epoch, the raw entries by `id`, and the loaded fields of `counts`.
+
+**Signature**
+
+```ts
+export interface Snapshot {
+  readonly epoch: string;
+  readonly raw: Map<string, string | null>;
+  readonly counts: ReadonlyMap<string, number>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L44)
+
+### id
+
+The identity of an entry in `AgentStateCall.entries`.
+
+**Signature**
+
+```ts
+declare const id: (entry: EntryRef) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L60)
+
+### include
+
+Adds an entry an attempt found missing to what the call loads.
+
+**Signature**
+
+```ts
+declare const include: (call: AgentStateCall, entry: EntryRef) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-call.ts#L54)
+
+## `agent-state-commit.ts`
+
+Writes what an update changed on layout version 2, if what it read still holds.
+
+### commit
+
+Writes what an update changed, if what it read is unchanged.
+
+**Signature**
+
+```ts
+declare const commit: (
+  context: AgentStateStoreContext,
+  snapshot: Snapshot,
+  base: Base,
+  next: LocalAgentState,
+  reads: ReadonlySet<string>,
+  bounds: ReadonlyMap<string, number>,
+) => Promise<boolean>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-commit.ts#L23)
+
+## `agent-state-layout.ts`
+
+The stored layout of Redis agent state, version 2. Every key of a profile shares one hash tag,
+so a script may touch several of them on a Redis cluster:
+
+- `meta`: the provider epoch, as JSON.
+- `thread:<thread key>`: one thread (its runs, messages, journal, controls and claims), as JSON.
+- `<kind>:<operation key>`: one receipt, as JSON. `create-receipt` keeps the thread a create
+  request made; `run-receipt`, `control-receipt` and `continuation-receipt` expire with their
+  idempotency window.
+- `owner:<scope key>`: the set of a principal's thread keys, which thread lists read.
+- `counts`: a hash of what admission checks count over every thread: `active` runs, `pending`
+  controls, the stored `bytes` of the threads, and per principal its active runs (`oa:<scope
+key>`) and its threads (`ot:<scope key>`).
+- `notify:<thread key>`: a short stream with one entry per change of the thread, which waiting
+  readers block on.
+
+Version 1 kept the whole profile in one JSON value under `relkit:agent-state:<profile>`; the first
+instance that starts on such a profile moves it to version 2 with its epoch (`migrateLegacy`).
+
+### AGENT_STATE_LAYOUT_VERSION
+
+**Signature**
+
+```ts
+declare const AGENT_STATE_LAYOUT_VERSION: 2;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L23)
+
+### AgentStateKeys (interface)
+
+Keys of one profile.
+
+**Signature**
+
+```ts
+export interface AgentStateKeys {
+  readonly legacy: string;
+  readonly legacyNotifications: string;
+  readonly meta: string;
+  readonly counts: string;
+  readonly migration: string;
+  readonly entry: (kind: EntryKind, storageKey: string) => string;
+  readonly owner: (scopeKey: string) => string;
+  readonly notify: (threadKey: string) => string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L44)
+
+### COMMIT_SCRIPT
+
+Commits one update if what it read is unchanged. `ARGV[1]` is the plan as JSON, with key
+indexes into `KEYS` and value indexes into `ARGV`:
+
+- `c`: `[key, sha1]` pairs the update read; an empty digest means the key was absent;
+- `h`: `[field, value]` pairs of `counts` the update read, which must be unchanged;
+- `b`: `[field, max]` pairs of `counts` with a limit, which must be at most `max` (the limit
+  less the update's increase);
+- `s`: `[key, value, expireAtMs]` to set, with `"0"` for no expiry; an expiry already past
+  deletes the key instead;
+- `d`: keys to delete; `i`: `[field, delta]` increments of `counts`;
+- `a`: `[key, member]` set additions; `x`: streams to notify.
+
+Returns 1 when committed and 0 when another update changed what this one read.
+
+**Signature**
+
+```ts
+declare const COMMIT_SCRIPT: string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L144)
+
+### EntryKind (type alias)
+
+**Signature**
+
+```ts
+type EntryKind = "threads" | ReceiptKind;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L33)
+
+### LOAD_SCRIPT
+
+Reads the stored values of `KEYS` but the last, and the fields `ARGV` of the `counts` hash, the
+last key, in one atomic step. Absent keys and fields read as nil.
+
+**Signature**
+
+```ts
+declare const LOAD_SCRIPT: string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L121)
+
+### RECEIPT_KINDS
+
+The receipt indexes of the state, each stored as keys of their own.
+
+**Signature**
+
+```ts
+declare const RECEIPT_KINDS: readonly [
+  "createReceipts",
+  "runReceipts",
+  "controlReceipts",
+  "continuationReceipts",
+];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L26)
+
+### ReceiptKind (type alias)
+
+**Signature**
+
+```ts
+type ReceiptKind = (typeof RECEIPT_KINDS)[number];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L32)
+
+### ThreadCounts (interface)
+
+What one stored thread adds to `counts`.
+
+**Signature**
+
+```ts
+export interface ThreadCounts {
+  readonly active: number;
+  readonly pending: number;
+  readonly bytes: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L80)
+
+### agentStateKeys
+
+Names the keys of a profile.
+
+**Signature**
+
+```ts
+declare const agentStateKeys: (profile: string) => AgentStateKeys;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L59)
+
+### ownerActiveField
+
+Field of `counts` holding a principal's active runs.
+
+**Signature**
+
+```ts
+declare const ownerActiveField: (scopeKey: string) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L75)
+
+### ownerThreadsField
+
+Field of `counts` holding a principal's threads.
+
+**Signature**
+
+```ts
+declare const ownerThreadsField: (scopeKey: string) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L77)
+
+### sha1
+
+SHA-1 of a stored value, as Redis' `redis.sha1hex` returns it.
+
+**Signature**
+
+```ts
+declare const sha1: (value: string) => Promise<string>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L112)
+
+### threadCounts
+
+Measures what a stored thread adds to `counts`.
+
+**Signature**
+
+```ts
+declare const threadCounts: (
+  thread: LocalAgentThread | undefined,
+  raw: string | null,
+) => ThreadCounts;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L91)
+
+### utf8Length
+
+Bytes of a string in UTF-8. @param value - Text. @returns Its length.
+
+**Signature**
+
+```ts
+declare const utf8Length: (value: string) => number;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-layout.ts#L104)
+
+## `agent-state-migration.ts`
+
+Creating a profile's epoch on layout version 2, moving state of layout version 1 first.
+
+### ensureLayout
+
+Creates the profile's epoch, first moving state of layout version 1 when it exists. One instance
+moves it under a lock; the others wait for `meta`. The move writes absolute values, so an
+instance that stops halfway leaves `meta` absent and the next one moves it again.
+
+**Signature**
+
+```ts
+declare const ensureLayout: (
+  client: RedisProtocolClient,
+  keys: AgentStateKeys,
+  lockMs?: number,
+) => Promise<string>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-migration.ts#L19)
+
+## `agent-state-partial.ts`
+
+The partial state an agent-state operation sees on layout version 2 (see `agent-state-store.ts`).
+
+### partialState
+
+Builds the partial state an operation sees.
+
+**Signature**
+
+```ts
+declare const partialState: (
+  snapshot: Snapshot,
+  call: AgentStateCall,
+  reads: Set<string> | undefined,
+) => { readonly state: LocalAgentState; readonly base: Base };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-partial.ts#L25)
+
 ## `agent-state-provider.ts`
 
-Binds the native Redis transaction adapter to the generic agent-state provider contract.
+Agent state on Redis, layout version 2: one key per thread (see `agent-state-layout.ts`). Each
+call runs the shared agent-state operation over a store that loads only the thread and receipts
+the call names (see `agent-state-store.ts`).
 
 ### RedisAgentStateProviderOptions (interface)
 
@@ -289,7 +707,7 @@ export interface RedisAgentStateProviderOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-provider.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-provider.ts#L30)
 
 ### createRedisAgentStateProvider
 
@@ -301,7 +719,103 @@ declare const createRedisAgentStateProvider: (
 ) => AgentStateProvider & { ready(): Promise<void>; close(): Promise<void> };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-provider.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-provider.ts#L39)
+
+## `agent-state-requests.ts`
+
+What a provider request on layout version 2 names: its entries, its counts and their limits.
+
+### boundsOf
+
+The limits a request carries for the counts its admission checks read.
+
+**Signature**
+
+```ts
+declare const boundsOf: (request: unknown) => Map<string, number>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-requests.ts#L51)
+
+### entriesOf
+
+The entries a request names: its thread, and the receipts of its operation in every index.
+
+**Signature**
+
+```ts
+declare const entriesOf: (request: unknown) => EntryRef[];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-requests.ts#L15)
+
+### fieldsOf
+
+The fields of `counts` a call loads first: the application's totals and the request principal's.
+
+**Signature**
+
+```ts
+declare const fieldsOf: (request: unknown) => Set<string>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-requests.ts#L36)
+
+## `agent-state-store.ts`
+
+The agent-state store of one provider call on layout version 2 (see `agent-state-layout.ts`).
+
+The shared agent-state operations change a whole `LocalAgentState`. This store gives them a
+partial one: the threads and receipts the call names, read in one step, with the counts of the
+threads it did not load under `AGENT_STATE_UNLOADED`. An update writes back only the entries it
+changed, and commits only if the keys it read are unchanged and the counts it read still allow
+it; otherwise it reads again and retries for five seconds, as layout version 1 did. A count with
+a limit the request carries (the application's active runs, say) is checked in the commit as
+"the stored count plus this update's increase stays within the limit", so admissions conflict
+only when they would together exceed it. Updates of different threads never retry against
+each other.
+
+An operation that reads an entry the call did not load stops with `MissingEntry`: inside an
+update the store loads it and runs the change again; in a read, the provider runs the call again
+with the entry loaded, provided nothing was committed yet.
+
+### createCallStore
+
+Creates the store of one provider call.
+
+**Signature**
+
+```ts
+declare const createCallStore: (
+  context: AgentStateStoreContext,
+  call: AgentStateCall,
+) => AgentStateStore;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-store.ts#L40)
+
+## `agent-state-wait.ts`
+
+Waiting for a change of one agent thread on Redis.
+
+### waitForChange
+
+Blocks on a thread's notification stream until `recheck` holds, the deadline passes or the
+signal aborts. Each wait uses its own connection, because XREAD BLOCK holds it.
+
+**Signature**
+
+```ts
+declare const waitForChange: (
+  options: Parameters<typeof createRedisClient>[0],
+  streamKey: string,
+  recheck: () => Promise<boolean>,
+  deadlineMs: number,
+  signal: AbortSignal,
+) => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/agent-state-wait.ts#L8)
 
 ## `client.ts`
 
@@ -996,61 +1510,3 @@ export interface RedisNativeOptions {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/redis-native.types.ts#L4)
-
-## `state-store.ts`
-
-### RedisAgentStore (type alias)
-
-**Signature**
-
-```ts
-type RedisAgentStore = AgentStateStore & RedisStateWaiter;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L22)
-
-### RedisStateStoreOptions (interface)
-
-**Signature**
-
-```ts
-export interface RedisStateStoreOptions<State> {
-  readonly url: string;
-  readonly key: string;
-  readonly empty: () => State;
-  readonly valid: (state: unknown) => state is State;
-  readonly connectionTimeoutMs?: number;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L4)
-
-### RedisStateWaiter (interface)
-
-**Signature**
-
-```ts
-export interface RedisStateWaiter {
-  waitForChange(
-    recheck: () => Promise<boolean>,
-    deadlineMs: number,
-    signal: AbortSignal,
-  ): Promise<void>;
-  ready(): Promise<void>;
-  close(): Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L12)
-
-### createRedisAgentStore
-
-**Signature**
-
-```ts
-declare const createRedisAgentStore: (
-  options: RedisStateStoreOptions<LocalAgentState>,
-) => RedisAgentStore;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/state-store.ts#L24)
