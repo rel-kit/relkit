@@ -40,6 +40,57 @@ The CPU model alone moves the median by a factor of 1.7, and within one model th
 
 Consequence for D2: a comparison "more than 15 percent worse than the same runner's previous value" would fail on noise when the two runs land on different CPU models, and can fail within one model. Phase 2 has to compare runs on the same CPU model, or the median of three runs, or widen the tolerance; the measured spread above is the input for task 2.5.
 
+### 1.2 The 100-function reload at `0.9.0` and at `main`
+
+**On the reference machine, in the container: no regression.** Both commits were exported with `git archive` onto their own named Docker volume, installed and built inside a Linux container (Node 24.11.1 and Bun 1.3.10, linux/arm64) with the limits of 1.3 (4 CPUs pinned to 0-3, 6 GiB, no swap), and measured with `bun scripts/benchmark-dev-loop.ts --sizes 100`, alternating between the commits. The benchmark scripts are identical at both commits. Each run started only when the host's 1-minute load was below 4. Reports: `evidence/reload-baseline/reference-machine/`.
+
+| Run | Commit     | Host load before (1, 5, 15 min) | p95           | Median    | Save 1 | Save 2 | Median of saves 4 to 20 |
+| --- | ---------- | ------------------------------- | ------------- | --------- | ------ | ------ | ----------------------- |
+| 1   | `0.9.0`    | 3.59 9.62 11.81                 | 1058          | 880       | 1484   | 981    | 869                     |
+| 1   | `main`     | 3.72 7.64 10.43                 | 982           | 801       | 1169   | 982    | 793                     |
+| 2   | `0.9.0`    | 3.70 7.27 10.20                 | 931           | 822       | 931    | 1008   | 815                     |
+| 2   | `main`     | 3.35 6.85 9.94                  | 864           | 791       | 1087   | 864    | 787                     |
+| 3   | `0.9.0`    | 3.12 6.51 9.73                  | 862           | 801       | 1001   | 860    | 800                     |
+| 3   | `main`     | 3.11 6.19 9.50                  | 935           | 804       | 1118   | 935    | 803                     |
+|     | **median** |                                 | **931 / 935** | 822 / 801 |        |        |                         |
+
+`main` is the merge of `promote-agent-adapters` (`80562cb41`). Median p95: 931 ms at `0.9.0` and 935 ms at `main`, inside the spread of either. Both are under the 1000 ms budget in this container. Two more runs each with the container limited to 2 CPUs (`reference-machine-2cpu/`) also show no difference: p95 1331 and 1304 ms against 1372 and 1185 ms.
+
+**On the GitHub runner: a regression, in the first saves after start only.** The reference machine did not explain the rise on the runner, so both commits were measured on the same runner, interleaved, three times each, on three runners (temporary workflow run 46753598179, removed again; reports in `github-runner/`):
+
+| Runner CPU         | p95 at `0.9.0` | p95 at `main` | Save 2, `0.9.0` | Save 2, `main` | Saves 4 to 20, both |
+| ------------------ | -------------- | ------------- | --------------- | -------------- | ------------------- |
+| AMD EPYC 7763      | 2065 to 2083   | 2401 to 2776  | 1928 to 2080    | 2401 to 2776   | 1815 to 1903        |
+| AMD EPYC 7763      | 1719 to 1770   | 2209 to 2374  | 1568 to 1770    | 2209 to 2374   | 1594 to 1675        |
+| Intel Xeon 6975P-C | 1048 to 1182   | 1281 to 1431  | 1047 to 1182    | 1281 to 1431   | 985 to 1020         |
+
+Every `main` run is slower than every `0.9.0` run on the same runner, and the median p95 is 19, 32 and 22 percent higher (2474 against 2080, 2299 against 1737, 1354 against 1106 ms), and the steady state (the median of saves 4 to 20) is the same at both commits. The difference is the second save, which now takes about as long as the first. With 20 saves, the p95 is the second-slowest save, so the benchmark's p95 is the cost of the second save after start.
+
+**Bisect.** The first-parent commits of `main` that change runtime code were measured on one runner each, interleaved, three runs per commit, three runners (run 46758378394; `github-bisect/`): `0.9.0`, `28d957451` (#207, the audit findings), `8c92d2f9c` (#210), `183dcab9c` (#219) and `80562cb41` (#222). Median p95 per runner:
+
+| Runner CPU         | `0.9.0` | `28d957451` | `8c92d2f9c` | `183dcab9c` | `80562cb41` |
+| ------------------ | ------- | ----------- | ----------- | ----------- | ----------- |
+| Intel Xeon 6975P-C | 1174    | 1144        | 1400        | 1357        | 1411        |
+| Intel Xeon 6975P-C | 1126    | 1355        | 1431        | 1310        | 1308        |
+| Intel Xeon 6975P-C | 1104    | 1374        | 1326        | 1326        | 1295        |
+
+The rise enters with `28d957451` on two runners. On the first runner one of its three runs is high (1078, 1144 and 1331 ms), which fits a cost that depends on timing. The historical reports of 1.1 agree: on EPYC 7763 runners the job measured 1770 to 1936 ms until 2026-11-10 and mostly 2157 to 2481 ms from 2026-11-15, when #207 merged.
+
+**Cause: the type-check watch restarts its checker.** #207 changed `packages/cli/src/dev-reload/typecheck-watch.ts`: when a source file was saved during the checker's first pass, that pass is discarded and the `tsc --watch` process is killed and started again, up to twice (`STALE_RESTARTS = 2`, with `sourceSavedSince` in `typecheck-stale.ts`). The watch is acquired right after the dev session serves (`dev-command-session.ts`), and the benchmark saves 150 ms after the first response, so the first pass is always stale. Each restart is a cold full check of the project on the same 4 CPUs while the second save reloads. Two checks:
+
+- **The restart fires in the benchmark.** In the container, during a 5-save run, `main` started the checker three times (its JavaScript launcher and its native process each time) and `0.9.0` once.
+- **Without the restarts the regression is gone.** Main, main built with `STALE_RESTARTS = 0`, main with the watch switched off (`RELKIT_DEV_TYPECHECK=0`) and `0.9.0` were measured interleaved, three runs each, on three runners (run 46766124304; `github-cause/`). Median p95:
+
+| Runner CPU         | `0.9.0` | `main` | `main`, no stale restarts | `main`, no type-check watch |
+| ------------------ | ------- | ------ | ------------------------- | --------------------------- |
+| Intel Xeon 6975P-C | 1083    | 1315   | 1017                      | 955                         |
+| AMD EPYC 9V74      | 1265    | 1569   | 1273                      | 1186                        |
+| AMD EPYC 9V45      | 1087    | 1329   | 1072                      | 1031                        |
+
+Without the restarts, `main` is back within the spread of `0.9.0` on every runner. The watch itself still costs 50 to 90 ms of p95 at both commits, because its first pass overlaps the first saves.
+
+**Decision.** The rise on the runner is a regression, from the stale restarts of the type-check watch in `28d957451`, and not noise; the steady-state reload has not changed since `0.9.0`. It is fixed in task 3.1. A fix has to keep what the restart was added for, a file saved during the first pass being checked, without a cold full pass during the next save; for example, touching the files saved since the pass started so that the running watch re-checks them incrementally, or restarting only after the reloads are idle. The reference machine does not show the regression, because there the first pass and its restarts finish within the first save. For phase 2 and 3 this also means the benchmark's p95 of 20 saves measures the second save after start, not a steady-state save.
+
 ### 1.3 Which Docker limits are enforced
 
 The probe `evidence/container-limits-probe.sh` starts containers with the proposed limits (`--cpus 4 --cpuset-cpus 0-3 --memory 8g --memory-swap 8g`, `--device-read-bps` and `--device-write-bps` of 100 MB/s on the device that holds Docker's data, a named volume), reads every limit back from the container's control group, and exercises it: eight busy loops for 5 s against `cpu.stat`, an allocation of 1.5 times a 512 MiB limit, 400 MiB direct, fsync'd and direct-read transfers on the volume with and without the rate limit, and a 1 GiB in-memory volume. It ran on the reference machine (M1 Pro, Docker Desktop 29.8.2, LinuxKit VM, cgroup v2) and on three GitHub `ubuntu-24.04` runners in one temporary workflow run (46749574691, removed again): Intel Xeon Platinum 8573C (Azure), Intel Xeon Platinum 8370C (Azure) and Intel Xeon 6975P-C (AWS). The raw output is in `evidence/container-limits/`.

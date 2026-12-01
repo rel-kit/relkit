@@ -4,11 +4,11 @@
 
 ## 1. Baseline
 
-- [ ] 1.1 Record in `evidence/report.md`, without machine paths: the six budgets, the last three reports of the release-readiness benchmark job with their hosts, and the spread between them.
-- [ ] 1.2 Measure the 100-function reload at the `0.9.0` commit and at `main` on the reference machine, three runs each; decide from the result whether the rise on the GitHub runner is a regression, and bisect it if it is.
-- [ ] 1.3 Test which CPU, memory and disk limits Docker enforces on the reference machine and on a GitHub runner, by reading them back from the control group and by a disk write test; record the result and get the owner's approval of the limits.
-- [ ] 1.4 For each Core feature, record which tests exercise it on Bun, on Node 22 and on Node 24 today, which runner each uses and which workflow runs it; count the features without a test on a Node runtime.
-- [ ] 1.5 Record the duration of every suite that 1.4 lists.
+- [x] 1.1 Record in `evidence/report.md`, without machine paths: the six budgets, the last three reports of the release-readiness benchmark job with their hosts, and the spread between them.
+- [x] 1.2 Measure the 100-function reload at the `0.9.0` commit and at `main` on the reference machine, three runs each; decide from the result whether the rise on the GitHub runner is a regression, and bisect it if it is.
+- [x] 1.3 Test which CPU, memory and disk limits Docker enforces on the reference machine and on a GitHub runner, by reading them back from the control group and by a disk write test; record the result and get the owner's approval of the limits.
+- [x] 1.4 For each Core feature, record which tests exercise it on Bun, on Node 22 and on Node 24 today, which runner each uses and which workflow runs it; count the features without a test on a Node runtime.
+- [x] 1.5 Record the duration of every suite that 1.4 lists.
 
 ## 2. The reference container
 
