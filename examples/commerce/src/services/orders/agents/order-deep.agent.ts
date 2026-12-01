@@ -22,7 +22,9 @@ const orderDeep = defineAgent({
   runtime: langchain({
     model: createCommerceModel("deep"),
     subagents: [inventorySpecialist],
-    // Seed these paths in the workspace bucket to inject team-specific guidance.
+    // A bucket backend gives each agent and thread a private prefix that nothing outside the
+    // thread writes, so these paths hold only the skills and memory files this thread wrote.
+    // Guidance every thread shares belongs on a native backend such as FilesystemBackend.
     skills: ["/skills/commerce/"],
     memory: ["/AGENTS.md"],
     backend: agentWorkspace,
