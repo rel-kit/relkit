@@ -1,0 +1,115 @@
+# TEMPORARY (meet-1-0-criteria 2.4): runs the release-readiness job "dev-loop-benchmark" on
+# this branch on three runners, without the rest of release readiness. Its steps are copied
+# from release-readiness.yml; the last step fails unless they are still identical. Removed
+# again before the phase ends.
+name: Dev-loop container probe
+
+on:
+  push:
+    branches: [feat/meet-1-0-criteria]
+    paths: [.github/workflows/dev-loop-container-probe.yml]
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+  TURBO_CONCURRENCY: "1"
+  VITEST_MAX_WORKERS: "1"
+  NODE_OPTIONS: --max-old-space-size=2048
+
+jobs:
+  dev-loop-benchmark:
+    name: Benchmark the development loop (probe ${{ matrix.probe }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        probe: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The tags, so the benchmark finds the previous release to measure beside this commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - run: bun install --frozen-lockfile
+      - name: Test how a measurement is judged
+        run: >-
+          bun test scripts/tests/dev-loop-benchmark.test.ts
+          scripts/tests/dev-loop-container.test.ts scripts/tests/dev-loop-container-limits.test.ts
+      - name: Measure in the reference container, three runs, beside the previous release
+        # Builds scripts/dev-loop-benchmark/Dockerfile, installs and builds this commit and the
+        # previous release on their own volumes, and alternates their runs with the approved
+        # limits; each run starts once the runner is quiet and reads its limits back.
+        run: >-
+          bun scripts/benchmark-dev-loop.ts --container --runs 3
+          --baseline-ref previous-release
+          --output "$GITHUB_WORKSPACE/test-results/dev-loop-benchmark/report.json"
+          --baseline-output "$GITHUB_WORKSPACE/test-results/dev-loop-benchmark/previous-release.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: dev-loop-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/dev-loop-benchmark/report.json
+          if-no-files-found: error
+          retention-days: 90
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: previous-release-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/dev-loop-benchmark/previous-release.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Build the packages the docs build reads
+        run: >-
+          bun x turbo run build --filter=./packages/* --filter=./integrations/*
+          --filter=./integrations/packages/*
+      - name: Build the docs benchmarks page from this run's report
+        env:
+          RELKIT_DEV_LOOP_REPORT: ${{ github.workspace }}/test-results/dev-loop-benchmark/report.json
+        run: |
+          bun --cwd=apps/docs run build
+          cp apps/docs/content/_snippets/generated/dev-loop-benchmarks.mdx test-results/dev-loop-benchmark/
+          cp apps/docs/dist/docs/benchmarks/index.html test-results/dev-loop-benchmark/benchmarks.html
+          cat apps/docs/content/_snippets/generated/dev-loop-benchmarks.mdx >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: dev-loop-benchmark-page-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            test-results/dev-loop-benchmark/dev-loop-benchmarks.mdx
+            test-results/dev-loop-benchmark/benchmarks.html
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report the budgets and compare with the previous release
+        # The budgets stay advisory until the CI runner meets them (development-loop
+        # specification, "Budgets become blocking"): each miss is a warning here and "not met"
+        # on the benchmarks page. An invalid measurement, and a 100-function reload or memory
+        # more than 15 percent above the previous release's on this runner, fail the job.
+        run: >-
+          bun scripts/check-dev-loop-budgets.ts --advisory
+          --report test-results/dev-loop-benchmark/report.json
+          --previous test-results/dev-loop-benchmark/previous-release.json
+      - name: Check that the steps above are the release-readiness job's
+        if: always()
+        run: |
+          bun -e '
+            const { readFileSync } = require("node:fs");
+            const steps = (path, from, to) => {
+              const text = readFileSync(path, "utf8");
+              const job = text.slice(text.indexOf(from), to === undefined ? undefined : text.indexOf(to));
+              return job.slice(job.indexOf("    steps:\n"));
+            };
+            const real = steps(".github/workflows/release-readiness.yml", "  dev-loop-benchmark:", "  creation-capability:").trimEnd();
+            const probe = steps(".github/workflows/dev-loop-container-probe.yml", "  dev-loop-benchmark:");
+            const copied = probe.slice(0, probe.indexOf("      - name: Check that the steps above")).trimEnd();
+            if (copied !== real) { console.error("The probe steps differ from release-readiness.yml."); process.exit(1); }
+            console.log("The probe ran the steps of release-readiness.yml.");
+          '
