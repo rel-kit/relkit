@@ -63,7 +63,7 @@
 - [x] 7.2 State on the adapters page what Core covers, the supported and tested upstream versions, and that only `@relkit/*` adapter packages are loaded; state the Workers limit and the persistence limits of D11 where a reader chooses a target or a driver.
   - Verified 2026-12-01: `modules/ai/adapters.mdx` states the `@relkit` scope rule, what the stable interface covers (D1), each SDK's supported range and "tested through" as read from the adapter packages' `relkit` metadata, the untested and unsupported diagnostics, the CI and daily runs, and under "Where agents run" the Workers limit and the D11 persistence limits. The Workers limit is also on the DeepAgents page and in the Redis agent-state section of `threads-recovery.mdx` (phase 7 decisions 4 and 5).
 - [x] 7.3 Verify `bun scripts/user-text.ts` and the docs link check.
-  - Verified 2026-12-01: `bun scripts/user-text.ts` passes; `bun run check` in `apps/docs` passes (generated docs current, typecheck, JSDoc, `blume validate --strict` with no broken links, repository links, search); the root `bun run check` and `bun run lint` pass (the scope check refused the file name `persistence.ts`, renamed `support-checkpoints.ts`).
+  - Verified 2026-12-01: `bun scripts/user-text.ts` passes; `bun run check` in `apps/docs` passes (generated docs current, typecheck, JSDoc, `blume validate --strict` with no broken links, repository links, search); the root `bun run check` and `bun run lint` pass (the scope check refused the file name `persistence.ts`, renamed `support-checkpoints.ts`). CI run 46658088451 (dispatched at 90fe3ff97) concluded success, including "Static checks", "Types and focused tests" and "Documentation installation journeys".
 
 ## 8. The move to Core
 
