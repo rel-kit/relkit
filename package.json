@@ -23,7 +23,7 @@
     "test:graph": "vitest run --config packages/relkit/tests/graph/vitest.config.ts --maxWorkers=1 --no-file-parallelism",
     "test:contracts": "bun test ./tests/contracts",
     "test:integration": "bun test ./tests/integration",
-    "test:runtime-rpc": "bun x vitest run --maxWorkers=1 --no-file-parallelism tests/runtime-rpc",
+    "test:runtime-rpc": "bun x vitest run --maxWorkers=1 --no-file-parallelism --exclude='**/*.bun.test.ts' tests/runtime-rpc && bun test tests/runtime-rpc/runtime-hono/realtime-*.bun.test.ts",
     "test:restart": "bun test ./tests/restart",
     "test:inspector": "bun test ./tests/inspector ./apps/inspector/lib ./apps/inspector/tests ./apps/inspector/next-config.test.ts",
     "test:inspector:browser": "bun run scripts/test-inspector-browser.ts && bun run test:inspector:recovery",
