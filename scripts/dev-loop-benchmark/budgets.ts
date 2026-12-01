@@ -6,7 +6,6 @@
 import type {
   BenchmarkHost,
   BudgetViolation,
-  DevLoopReport,
   SizeBudget,
   SizeMeasurement,
 } from "./benchmark.types.js";
@@ -62,15 +61,6 @@ export function budgetViolations(
       });
     return violations;
   });
-}
-
-/**
- * Re-judges a stored report, so a report file alone decides the CI gate.
- * @param report - Parsed benchmark report.
- * @returns Its violations under the current budgets.
- */
-export function reportViolations(report: DevLoopReport): BudgetViolation[] {
-  return budgetViolations(report.sizes, report.host);
 }
 
 /**
