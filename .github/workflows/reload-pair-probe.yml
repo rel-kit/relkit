@@ -14,9 +14,10 @@ permissions:
 
 env:
   TURBO_TELEMETRY_DISABLED: "1"
-  # Bisect between 0.9.0 and main along the first-parent commits that change runtime code.
-  COMMITS: v0.9.0:a 28d957451:b 8c92d2f9c:c 183dcab9c:d 80562cb41:e
-  SIDES: a b c d e
+  # Isolates the cause found by the bisect (28d957451): main as is (e), main without the
+  # type-check watch's stale restarts (f), main without the type-check watch (g), and 0.9.0 (a).
+  COMMITS: v0.9.0:a 80562cb41:e 80562cb41:f
+  SIDES: a e f g
 
 jobs:
   pair:
@@ -44,6 +45,11 @@ jobs:
           for pair in $COMMITS; do
             dir="$RUNNER_TEMP/${pair##*:}"
             git worktree add --detach "$dir" "${pair%%:*}"
+            if [ "${pair##*:}" = f ]; then
+              sed -i 's/^const STALE_RESTARTS = 2;$/const STALE_RESTARTS = 0;/' \
+                "$dir/packages/cli/src/dev-reload/typecheck-watch.ts"
+              grep -n "^const STALE_RESTARTS" "$dir/packages/cli/src/dev-reload/typecheck-watch.ts"
+            fi
             (cd "$dir" && bun install --frozen-lockfile > /dev/null &&
               bun x turbo run build --filter=./packages/* --filter=./integrations/* \
                 --filter=./integrations/packages/* --output-logs=errors-only)
@@ -54,14 +60,16 @@ jobs:
           for i in 1 2 3; do
             for side in $SIDES; do
               cat /proc/loadavg
-              (cd "$RUNNER_TEMP/$side" && bun scripts/benchmark-dev-loop.ts --sizes 100 \
+              dir="$RUNNER_TEMP/$side"; typecheck=1
+              if [ "$side" = g ]; then dir="$RUNNER_TEMP/e"; typecheck=0; fi
+              (cd "$dir" && RELKIT_DEV_TYPECHECK=$typecheck bun scripts/benchmark-dev-loop.ts --sizes 100 \
                 --output "$GITHUB_WORKSPACE/pair/$side-$i.json" | tail -2)
             done
           done
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: reload-bisect-${{ matrix.attempt }}
+          name: reload-cause-${{ matrix.attempt }}
           path: pair
           if-no-files-found: error
           retention-days: 30

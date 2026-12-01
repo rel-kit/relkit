@@ -1,0 +1,107 @@
+{
+  "protocol": "relkit.dev-loop-benchmark",
+  "version": 1,
+  "createdAt": "2026-12-01T22:20:06.412Z",
+  "host": {
+    "bun": "1.3.10",
+    "platform": "linux",
+    "arch": "arm64",
+    "os": "7.0.14-linuxkit",
+    "cpu": "unknown",
+    "cpus": 4,
+    "memoryBytes": 8290996224,
+    "runner": "local"
+  },
+  "sizes": [
+    {
+      "functions": 100,
+      "reload": {
+        "samplesMs": [
+          1737.1308750000007,
+          1095.6857920000002,
+          1330.527876,
+          1094.0430010000018,
+          1026.5637089999982,
+          1044.199999999997,
+          1081.380583000002,
+          1168.0191670000022,
+          1133.1592090000013,
+          994.6335839999992,
+          1165.9439170000005,
+          997.9994589999988,
+          1005.8578339999985,
+          965.6700419999979,
+          990.070749999999,
+          1045.6652089999989,
+          1000.3857510000016,
+          1057.2959589999991,
+          1008.9730840000047,
+          983.6397500000021
+        ],
+        "medianMs": 1044.932604499998,
+        "p95Ms": 1330.527876,
+        "maximumMs": 1737.1308750000007,
+        "firstStartMs": 3856.1813359999996
+      },
+      "check": {
+        "peakBytes": 938881024,
+        "durationMs": 6514.270544999999,
+        "exitCode": 0
+      },
+      "tsc": {
+        "peakBytes": 321593344,
+        "durationMs": 443.92575000000033,
+        "exitCode": 0
+      },
+      "memoryRatio": 2.9194665919453855
+    }
+  ],
+  "budgets": [
+    {
+      "functions": 10,
+      "reloadP95Ms": 300,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 100,
+      "reloadP95Ms": 1000,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 500,
+      "reloadP95Ms": 2000,
+      "memoryRatio": 1.5
+    }
+  ],
+  "violations": [
+    {
+      "functions": 10,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "10 functions: no measurement on linux/arm64, unknown, local."
+    },
+    {
+      "functions": 100,
+      "metric": "reload-p95",
+      "measured": 1330.527876,
+      "limit": 1000,
+      "message": "100 functions: reload p95 1330.5 ms is not below 1000 ms on linux/arm64, unknown, local."
+    },
+    {
+      "functions": 100,
+      "metric": "check-memory",
+      "measured": 2.9194665919453855,
+      "limit": 1,
+      "message": "100 functions: relkit check peak 895.4 MiB is 2.92× tsc (306.7 MiB), above 1× on linux/arm64, unknown, local."
+    },
+    {
+      "functions": 500,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "500 functions: no measurement on linux/arm64, unknown, local."
+    }
+  ],
+  "passed": false
+}
