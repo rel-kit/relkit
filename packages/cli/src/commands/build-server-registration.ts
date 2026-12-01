@@ -82,6 +82,12 @@ function agentsOf(integrationId) {
     .filter((agent) => agent !== undefined);
 }
 function bindAgents() {
+  // The adapter validates a new run's input and the resume admission validates a reply, so the
+  // engine target of an agent accepts either; the agent's input schema refused every resume.
+  // Declared here, not at module level: the generated server calls bindAgents before later consts.
+  const agentTargetInput = Object.freeze({
+    "~standard": Object.freeze({ version: 1, vendor: "relkit", validate: (value) => ({ value }) }),
+  });
   for (const node of plan.agents) {
     const agent = runtimeManifest.agents?.[node.id];
     if (agent === undefined) throw new Error(\`Agent descriptor "\${node.id}" is unavailable.\`);
@@ -94,7 +100,7 @@ function bindAgents() {
     if (node.backendBucketId !== undefined) {
       executableManifest.targets[functionId] = {
         id: functionId,
-        input: agent.input,
+        input: agentTargetInput,
         output: agent.output,
         handler,
         dependencies: { buckets: { backend: agent.backend } },
