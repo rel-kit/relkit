@@ -8236,12 +8236,12 @@ Declares executable schemas for native interruption payloads before they cross t
 
 ### DecisionType (type alias)
 
-Human review decision accepted by a native agent.
+Human review decision accepted by a native agent. `respond` (an answer sent to the model as the tool result) is offered by `langchain` 1.6 and later.
 
 **Signature**
 
 ```ts
-type DecisionType = "approve" | "edit" | "reject";
+type DecisionType = "approve" | "edit" | "reject" | "respond";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/native-agent-interruption-schema.types.ts#L6)

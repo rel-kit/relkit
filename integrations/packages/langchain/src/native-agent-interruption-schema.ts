@@ -134,7 +134,7 @@ export function isDecision(value: unknown): value is DecisionType {
 }
 
 function decisionShape(value: unknown): value is DecisionType {
-  return value === "approve" || value === "edit" || value === "reject";
+  return value === "approve" || value === "edit" || value === "reject" || value === "respond";
 }
 
 /** Checks a non-null, non-array record.
@@ -170,6 +170,13 @@ function decisionSchema(type: DecisionType, actionName: string, argsSchema?: Jso
       ...base,
       properties: { type: { const: type }, message: { type: "string" } },
       required: ["type"],
+    };
+  }
+  if (type === "respond") {
+    return {
+      ...base,
+      properties: { type: { const: type }, message: { type: "string" } },
+      required: ["type", "message"],
     };
   }
   return {
