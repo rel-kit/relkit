@@ -162,10 +162,12 @@ jobs:
     name: Benchmark the development loop
     if: ${{ !inputs.version_only }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # The tags, so the benchmark finds the previous release to measure beside this commit.
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -174,14 +176,19 @@ jobs:
         with:
           bun-version: "1.3.10"
       - run: bun install --frozen-lockfile
-      - name: Build the packages the benchmark apps run on
+      - name: Test how a measurement is judged
         run: >-
-          bun x turbo run build --filter=./packages/* --filter=./integrations/*
-          --filter=./integrations/packages/*
-      - name: Measure reload p95 and check memory for 10, 100 and 500 functions
+          bun test scripts/tests/dev-loop-benchmark.test.ts
+          scripts/tests/dev-loop-container.test.ts scripts/tests/dev-loop-container-limits.test.ts
+      - name: Measure in the reference container, three runs, beside the previous release
+        # Builds scripts/dev-loop-benchmark/Dockerfile, installs and builds this commit and the
+        # previous release on their own volumes, and alternates their runs with the approved
+        # limits; each run starts once the runner is quiet and reads its limits back.
         run: >-
-          bun scripts/benchmark-dev-loop.ts
+          bun scripts/benchmark-dev-loop.ts --container --runs 3
+          --baseline-ref previous-release
           --output "$GITHUB_WORKSPACE/test-results/dev-loop-benchmark/report.json"
+          --baseline-output "$GITHUB_WORKSPACE/test-results/dev-loop-benchmark/previous-release.json"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
@@ -189,6 +196,17 @@ jobs:
           path: test-results/dev-loop-benchmark/report.json
           if-no-files-found: error
           retention-days: 90
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: previous-release-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/dev-loop-benchmark/previous-release.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Build the packages the docs build reads
+        run: >-
+          bun x turbo run build --filter=./packages/* --filter=./integrations/*
+          --filter=./integrations/packages/*
       - name: Build the docs benchmarks page from this run's report
         env:
           RELKIT_DEV_LOOP_REPORT: ${{ github.workspace }}/test-results/dev-loop-benchmark/report.json
@@ -205,12 +223,15 @@ jobs:
             test-results/dev-loop-benchmark/benchmarks.html
           if-no-files-found: error
           retention-days: 90
-      - name: Report the reload and memory budgets
-        # Advisory for 0.9.0: the budgets are published targets the CI runner does not meet yet
-        # (design.md D6); each miss is a warning here and "not met" on the benchmarks page.
+      - name: Report the budgets and compare with the previous release
+        # The budgets stay advisory until the CI runner meets them (development-loop
+        # specification, "Budgets become blocking"): each miss is a warning here and "not met"
+        # on the benchmarks page. An invalid measurement, and a 100-function reload or memory
+        # more than 15 percent above the previous release's on this runner, fail the job.
         run: >-
           bun scripts/check-dev-loop-budgets.ts --advisory
           --report test-results/dev-loop-benchmark/report.json
+          --previous test-results/dev-loop-benchmark/previous-release.json
 
   creation-capability:
     name: Measure creation (${{ matrix.template }}, ${{ matrix.runtime }})
