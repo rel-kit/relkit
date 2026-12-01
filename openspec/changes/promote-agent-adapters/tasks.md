@@ -58,9 +58,12 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 Write the DeepAgents guide (subagents, skills, memory, a filesystem backend on a bucket, an interrupt) from an example that runs offline; verify the docs example tests.
-- [ ] 7.2 State on the adapters page what Core covers, the supported and tested upstream versions, and that only `@relkit/*` adapter packages are loaded; state the Workers limit and the persistence limits of D11 where a reader chooses a target or a driver.
-- [ ] 7.3 Verify `bun scripts/user-text.ts` and the docs link check.
+- [x] 7.1 Write the DeepAgents guide (subagents, skills, memory, a filesystem backend on a bucket, an interrupt) from an example that runs offline; verify the docs example tests.
+  - Verified 2026-12-01: `apps/docs/content/docs/modules/ai/deepagents.mdx` (installation, a subagent, a filesystem on a bucket, persistence with the D11 limits, skills and memory, an interrupt on `task`, an offline test) includes its code from `apps/docs/examples/agents/deepagents/`. Its `research.agent.test.ts` runs offline with `createTestModel` and `createTestBucketFake`: the run stops before delegating (`GraphInterruptedError`, a waiting request naming `task`), resumes on approval, the subagent answers, the agent writes a skill and `/AGENTS.md` into the bucket, and the next run on the thread lists the skill and reads the memory file back. Writing it showed that DeepAgents 1.13.3 reads memory files once per thread and that the bucket gives each thread a private prefix; the guide states both (phase 7 decision 3). The test is in the docs `test` script: 165 tests pass; `tsc --noEmit` in `apps/docs` passes. The LangChain page now points to the guide and `tests/ai-learning.test.ts` checks the new page.
+- [x] 7.2 State on the adapters page what Core covers, the supported and tested upstream versions, and that only `@relkit/*` adapter packages are loaded; state the Workers limit and the persistence limits of D11 where a reader chooses a target or a driver.
+  - Verified 2026-12-01: `modules/ai/adapters.mdx` states the `@relkit` scope rule, what the stable interface covers (D1), each SDK's supported range and "tested through" as read from the adapter packages' `relkit` metadata, the untested and unsupported diagnostics, the CI and daily runs, and under "Where agents run" the Workers limit and the D11 persistence limits. The Workers limit is also on the DeepAgents page and in the Redis agent-state section of `threads-recovery.mdx` (phase 7 decisions 4 and 5).
+- [x] 7.3 Verify `bun scripts/user-text.ts` and the docs link check.
+  - Verified 2026-12-01: `bun scripts/user-text.ts` passes; `bun run check` in `apps/docs` passes (generated docs current, typecheck, JSDoc, `blume validate --strict` with no broken links, repository links, search); the root `bun run check` and `bun run lint` pass (the scope check refused the file name `persistence.ts`, renamed `support-checkpoints.ts`).
 
 ## 8. The move to Core
 
