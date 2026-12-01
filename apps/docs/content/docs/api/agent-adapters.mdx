@@ -1152,6 +1152,9 @@ export * from "./adapter.js";
 ## `protocol-events.ts`
 
 Encodes journal frames as AG-UI events: the one mapping the generated server and `agUiEvents` share.
+Event types are the string values of `@ag-ui/core`'s `EventType`; this module does not import it,
+because every agent loads `relkit/agent-adapters` and `@ag-ui/core` is an optional peer that only
+the AG-UI transport needs. `agent-protocol-event-types.test.ts` keeps the two in step.
 
 ### agUiFrames
 
@@ -1166,7 +1169,7 @@ declare const agUiFrames: (
 ) => Iterable<Readonly<Record<string, unknown>>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/protocol-events.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/protocol-events.ts#L18)
 
 ## `protocol-frame.types.ts`
 
