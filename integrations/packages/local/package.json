@@ -1,6 +1,6 @@
 {
   "name": "@relkit/local",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Local-service orchestration integration for RelKit.",
   "license": "MIT",
   "repository": {
