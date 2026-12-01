@@ -64,6 +64,7 @@
       },
       "devDependencies": {
         "@effect/docgen": "catalog:",
+        "@langchain/langgraph": "catalog:",
         "@playwright/test": "1.63.0",
         "@relkit/ai-sdk": "workspace:*",
         "@relkit/aws": "workspace:*",

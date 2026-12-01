@@ -986,6 +986,22 @@
       ]
     },
     {
+      "path": "docs/modules/ai/deepagents",
+      "api": [
+        "agents",
+        "agent-adapters",
+        "integrations/langchain",
+        "integrations/ai-sdk",
+        "tools",
+        "functions",
+        "testing"
+      ],
+      "examples": [
+        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+      ]
+    },
+    {
       "path": "docs/modules/ai/ai-sdk",
       "api": [
         "agents",

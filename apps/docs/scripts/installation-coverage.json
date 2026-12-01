@@ -49,6 +49,11 @@
     "continuation",
     "/guides/ai/build-an-offline-agent"
   ],
+  "docs/modules/ai/deepagents": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/deep-agent.mdx"
+  ],
   "docs/modules/ai/index": [
     "update",
     "installation",
