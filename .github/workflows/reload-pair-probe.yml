@@ -1,7 +1,7 @@
 name: Reload pair probe
 
-# Temporary (meet-1-0-criteria task 1.2): measures the 100-function reload at 0.9.0 and at main
-# on the same runner, interleaved, to tell a code regression from runner variance.
+# Temporary (meet-1-0-criteria task 1.2): measures the 100-function reload at 0.9.0, at main and
+# at the commits between them on the same runner, interleaved, to find where the regression entered.
 # Removed again once its reports are recorded in the change's evidence.
 on:
   push:
@@ -14,12 +14,15 @@ permissions:
 
 env:
   TURBO_TELEMETRY_DISABLED: "1"
+  # Bisect between 0.9.0 and main along the first-parent commits that change runtime code.
+  COMMITS: v0.9.0:a 28d957451:b 8c92d2f9c:c 183dcab9c:d 80562cb41:e
+  SIDES: a b c d e
 
 jobs:
   pair:
     name: Reload at 0.9.0 and main (${{ matrix.attempt }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 100
     strategy:
       fail-fast: false
       matrix:
@@ -38,7 +41,7 @@ jobs:
       - name: Build both commits in their own checkouts
         run: |
           grep -m1 "model name" /proc/cpuinfo
-          for pair in v0.9.0:old 80562cb41:new; do
+          for pair in $COMMITS; do
             dir="$RUNNER_TEMP/${pair##*:}"
             git worktree add --detach "$dir" "${pair%%:*}"
             (cd "$dir" && bun install --frozen-lockfile > /dev/null &&
@@ -49,7 +52,7 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/pair"
           for i in 1 2 3; do
-            for side in old new; do
+            for side in $SIDES; do
               cat /proc/loadavg
               (cd "$RUNNER_TEMP/$side" && bun scripts/benchmark-dev-loop.ts --sizes 100 \
                 --output "$GITHUB_WORKSPACE/pair/$side-$i.json" | tail -2)
@@ -58,7 +61,7 @@ jobs:
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         if: always()
         with:
-          name: reload-pair-${{ matrix.attempt }}
+          name: reload-bisect-${{ matrix.attempt }}
           path: pair
           if-no-files-found: error
           retention-days: 30
