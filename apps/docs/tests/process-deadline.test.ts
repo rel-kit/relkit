@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 
-const helper = resolve(import.meta.dir, "../../scripts/process-deadline.ts");
+const helper = resolve(import.meta.dir, "../scripts/process-deadline.ts");
 
 test("the deadline ends a run that Effect.timeout cannot interrupt", () => {
   const script = [
@@ -15,7 +15,7 @@ test("the deadline ends a run that Effect.timeout cannot interrupt", () => {
   ].join("\n");
   const started = Date.now();
   const result = Bun.spawnSync([process.execPath, "-e", script], {
-    cwd: resolve(import.meta.dir, "../.."),
+    cwd: resolve(import.meta.dir, ".."),
     timeout: 10_000,
   });
   expect(result.exitCode).toBe(1);

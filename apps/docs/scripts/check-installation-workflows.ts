@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { inspectionNative } from "../../../scripts/consumer-installation-native.js";
-import { exitAfterDeadline } from "../../../scripts/process-deadline.js";
+import { exitAfterDeadline } from "./process-deadline.js";
 import { scaffoldProcessLayer } from "../../../scripts/scaffold-process.js";
 import { installationWorkflow } from "./installation-workflow-context.js";
 import { minimalWorkflow } from "./installation-workflow-backend.js";
