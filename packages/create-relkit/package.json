@@ -240,7 +240,7 @@
       {
         "id": "ai-sdk",
         "package": "@relkit/ai-sdk",
-        "maturity": "labs"
+        "maturity": "core"
       },
       {
         "id": "aws",
@@ -280,7 +280,7 @@
       {
         "id": "langchain",
         "package": "@relkit/langchain",
-        "maturity": "labs"
+        "maturity": "core"
       },
       {
         "id": "local",
