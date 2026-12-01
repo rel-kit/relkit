@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { inspectionNative } from "../../../scripts/consumer-installation-native.js";
+import { exitAfterDeadline } from "../../../scripts/process-deadline.js";
 import { scaffoldProcessLayer } from "../../../scripts/scaffold-process.js";
 import { installationWorkflow } from "./installation-workflow-context.js";
 import { minimalWorkflow } from "./installation-workflow-backend.js";
@@ -66,6 +67,8 @@ const checkInstallations = Effect.gen(function* () {
 });
 
 if (import.meta.main) {
+  // The Effect timeout cannot interrupt an uninterruptible inspection step; this deadline can.
+  const cancelDeadline = exitAfterDeadline("The documentation installation journeys", 22 * 60_000);
   await Effect.runPromise(
     checkInstallations.pipe(
       Effect.provide(scaffoldProcessLayer),
@@ -73,4 +76,5 @@ if (import.meta.main) {
       Effect.timeout("20 minutes"),
     ),
   );
+  cancelDeadline();
 }
