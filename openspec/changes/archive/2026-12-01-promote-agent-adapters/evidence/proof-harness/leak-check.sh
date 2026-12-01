@@ -1,4 +1,5 @@
 # Two visitors use the same public thread ID on the same agent; each must get its own native thread.
+# Run from the directory that holds the state files: bash leak-check.sh <port> "$PWD"
 port=$1; P=$2; T=shared-$RANDOM
 spec="[{\"agentId\":\"hello.proof-assistant\",\"threadId\":\"$T\",\"payload\":{\"message\":\"go\"},\"resume\":{\"decisions\":[{\"type\":\"approve\"}]},\"expectText\":\"finished\"}]"
 VISITOR=alice bun proof-harness.ts start http://127.0.0.1:$port $P/a.json "$spec" | grep waiting

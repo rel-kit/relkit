@@ -74,7 +74,8 @@ Run after the fixes of 9.3, one at a time, with Turbo at concurrency 2.
 | `bun run test:runtime-rpc`  | passes (second run): Vitest 27 files, 76 tests, 2 skipped; `bun test` 3 files, 10 tests | about 45 s  |
 | `openspec validate --specs` | 40 passed, 0 failed                                                                     | 1 s         |
 
-Two failures, both fixed:
+Three failures, all fixed:
 
 1. **Repository hygiene** (prepush) found machine-specific paths in `evidence/proof-harness/prepare.ts` and `sweep.sh`. They read `RELKIT_REPO` and `PROOF_DIR` instead.
 2. **`test:runtime-rpc` handed the three Bun-only `realtime-*.bun.test.ts` twins to Vitest** ("Cannot find package 'bun:test'"); they arrived with rel-kit/relkit#207 and fail the same way on `main`. The script now excludes `*.bun.test.ts` from Vitest and runs them with `bun test`, as `scripts/runtime-features.sh` does.
+3. **CodeQL on the pull request** (8 alerts: request forgery and path injection) traced the proof harness's command-line and environment input into `fetch`, `@relkit/client` and file reads. The harness keeps its arguments but now takes the base URL from a fixed list of loopback origins, keeps the state file inside the working directory, accepts only the known visitors and sets, and reads the root `package.json` and the upstream sets from copies `sweep.sh` places next to it. `prepare.ts` then wrote the same manifest as before, and the created project leg on the newest set and Bun passed again with the changed harness.

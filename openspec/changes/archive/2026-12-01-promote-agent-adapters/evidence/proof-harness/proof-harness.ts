@@ -5,6 +5,7 @@
  *   bun proof-harness.ts <start|resume> <baseUrl> <stateFile> <specJson>
  */
 import { readFile, writeFile } from "node:fs/promises";
+import { resolve, sep } from "node:path";
 import { createClient } from "@relkit/client";
 import { createOperationId } from "relkit/realtime";
 
@@ -16,10 +17,21 @@ interface Case {
   readonly expectText: string;
 }
 
-const [phase, baseUrl, stateFile, specJson] = process.argv.slice(2) as [string, string, string, string];
+const [phase, baseUrlArg, stateFileArg, specJson] = process.argv.slice(2) as [string, string, string, string];
 const cases = JSON.parse(specJson) as Case[];
-const origin = new URL(baseUrl).origin;
-const cookie = `relkit_visitor=${process.env.VISITOR ?? "proof-visitor"}; relkit_csrf=proof-csrf`;
+// Only a local proof server: the base URL is one of these loopback origins, never the argument itself.
+const loopbackOrigins = Array.from({ length: 1000 }, (_, i) => `http://127.0.0.1:${4000 + i}`);
+const baseUrl = loopbackOrigins[loopbackOrigins.indexOf(baseUrlArg)];
+if (baseUrl === undefined) throw new Error("The base URL must be http://127.0.0.1:<4000-4999>.");
+const origin = baseUrl;
+// The state file stays inside the working directory (run.sh runs in the project copy).
+const workingDirectory = process.cwd();
+const stateFile = resolve(workingDirectory, stateFileArg);
+if (!stateFile.startsWith(workingDirectory + sep)) throw new Error("The state file must be inside the working directory.");
+const visitors = ["proof-visitor", "alice", "bob"];
+const visitor = visitors[visitors.indexOf(process.env.VISITOR ?? "proof-visitor")];
+if (visitor === undefined) throw new Error(`VISITOR must be one of ${visitors.join(", ")}.`);
+const cookie = `relkit_visitor=${visitor}; relkit_csrf=proof-csrf`;
 const base = { cookie, origin, "x-relkit-csrf": "proof-csrf" };
 
 const identity = (await (
