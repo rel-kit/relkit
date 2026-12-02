@@ -44,6 +44,8 @@ export interface LimitReadback {
   readonly volumeDevice: string | undefined;
   /** `major:minor` of the whole disk under that filesystem, which `io.max` names. */
   readonly volumeDisk: string | undefined;
+  /** CPU time the container's control group used until the readback (`cpu.stat`), seconds. */
+  readonly cpuUsageSeconds?: number;
 }
 
 /** A 1-, 5- and 15-minute load average and the CPUs it is shared by. */
@@ -61,6 +63,20 @@ export interface HostLoad {
   readonly engine: LoadSample;
 }
 
+/** What the machine did while a run measured. */
+export interface HostActivity {
+  readonly wallSeconds: number;
+  readonly machineCpus: number;
+  /** Busy CPU time of the whole machine during the run. */
+  readonly hostCpuSeconds: number;
+  /** CPU time of the measuring container's control group. */
+  readonly containerCpuSeconds: number;
+  /** Average CPUs used by everything but the container during the run. */
+  readonly otherCpus: number;
+  /** Bytes the machine swapped out during the run. */
+  readonly swapOutBytes: number;
+}
+
 /** One run of the benchmark in the reference container. */
 export interface ContainerRun {
   readonly run: number;
@@ -68,6 +84,8 @@ export interface ContainerRun {
   readonly loadBefore: HostLoad;
   /** Load after the run, recorded only. */
   readonly loadAfter: HostLoad;
+  /** What the machine did during the run, which is judged too. */
+  readonly activity: HostActivity;
   readonly readback: LimitReadback;
   /** The host as the process inside the container sees it. */
   readonly containerHost: BenchmarkHost;

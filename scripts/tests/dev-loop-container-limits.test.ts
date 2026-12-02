@@ -1,7 +1,7 @@
 /**
- * Covers the reference container's limits and host-load rule: the `docker run` arguments,
- * the readback of each limit from the control group, the disk under the checkout, and the
- * load above which a run is invalid.
+ * Covers the reference container's limits and host-load rules: the `docker run` arguments,
+ * the readback of each limit from the control group, the disk under the checkout, the load
+ * above which a run may not start, and the other work during a run that makes it invalid.
  */
 import { expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -14,8 +14,9 @@ import {
   REFERENCE_LIMITS,
   wholeDisk,
 } from "../dev-loop-benchmark/container-limits.js";
+import { activityProblems, hostActivity } from "../dev-loop-benchmark/host-activity.js";
 import { loadProblems } from "../dev-loop-benchmark/host-load.js";
-import { ENFORCED, QUIET } from "./dev-loop-container.fixture.js";
+import { ENFORCED, IDLE, QUIET } from "./dev-loop-container.fixture.js";
 
 test("applies the approved limits, the disk limit only with a device", () => {
   expect(dockerLimitArguments(REFERENCE_LIMITS)).toEqual([
@@ -82,4 +83,26 @@ test("a run on a busy host or a busy container engine is invalid", () => {
   expect(loadProblems(busyHost)[0]).toContain("host's 1-minute load was 6.20 on 10 CPUs");
   const busyEngine = { ...QUIET, engine: { ...QUIET.engine, load1: 2.5 } };
   expect(loadProblems(busyEngine)[0]).toContain("container engine's 1-minute load was 2.50");
+});
+
+test("other work during the run is what the machine used beyond the container", () => {
+  const before = { atMs: 0, busyMs: 1_000_000, swapOutBytes: 5_000_000 };
+  const after = { atMs: 200_000, busyMs: 1_000_000 + 1_100_000, swapOutBytes: 5_000_000 };
+  const activity = hostActivity(before, after, 700, 10);
+  expect(activity.hostCpuSeconds).toBe(1_100);
+  expect(activity.otherCpus).toBe(2);
+  expect(activity.swapOutBytes).toBe(0);
+  expect(activityProblems(activity)).toEqual([]);
+});
+
+test("a run during which other work took CPUs or the host swapped is invalid", () => {
+  const busy = { ...IDLE, machineCpus: 10, otherCpus: 3.4 };
+  expect(activityProblems(busy)[0]).toContain(
+    "other work used 3.40 CPUs on average during the run",
+  );
+  const swapped = { ...IDLE, swapOutBytes: 945 * 1_048_576 };
+  expect(activityProblems(swapped)[0]).toContain("the host swapped out 945 MiB during the run");
+  // The limit on a 4-CPU runner is 0.8 CPUs of other work.
+  expect(activityProblems({ ...IDLE, otherCpus: 0.8 })).toEqual([]);
+  expect(activityProblems({ ...IDLE, otherCpus: 0.81 })).toHaveLength(1);
 });

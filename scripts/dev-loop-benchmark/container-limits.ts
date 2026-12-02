@@ -142,6 +142,7 @@ export function readLimitReadback(checkout: string, cgroup = "/sys/fs/cgroup"): 
     ioMax: (read("io.max") ?? "").split("\n").filter((line) => line !== ""),
     volumeDevice,
     volumeDisk: volumeDevice === undefined ? undefined : wholeDisk(volumeDevice),
+    cpuUsageSeconds: Number(read("cpu.stat")?.match(/^usage_usec (\d+)/mu)?.[1] ?? NaN) / 1e6,
   };
 }
 

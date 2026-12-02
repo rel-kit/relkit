@@ -81,6 +81,23 @@ test("the gate refuses a measurement started on a busy host, and a stored verdic
   }
 });
 
+test("the gate refuses a measurement during which other work started", () => {
+  const report = measurement([
+    { p95At100: 900 },
+    { p95At100: 900 },
+    { p95At100: 2_200, activity: { otherCpus: 2.9, swapOutBytes: 945 * 1_048_576 } },
+  ]);
+  const directory = writeReports({ "report.json": report });
+  try {
+    const result = gate(["--advisory", "--report", join(directory, "report.json")]);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain("Refused: Run 3: Load: other work used 2.90 CPUs");
+    expect(result.stderr).toContain("Refused: Run 3: Memory: the host swapped out 945 MiB");
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
 test("the gate refuses a native report and a measurement of fewer than three runs", () => {
   const native = {
     protocol: "relkit.dev-loop-benchmark",

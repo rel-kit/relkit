@@ -12,6 +12,7 @@ import type { BenchmarkHost, SizeMeasurement } from "../dev-loop-benchmark/bench
 import type {
   ContainerReport,
   ContainerRun,
+  HostActivity,
   HostLoad,
   LimitReadback,
 } from "../dev-loop-benchmark/container.types.js";
@@ -30,6 +31,16 @@ export const ENFORCED: LimitReadback = Object.freeze({
   ioMax: ["8:0 rbps=104857600 wbps=104857600 riops=max wiops=max"],
   volumeDevice: "8:1",
   volumeDisk: "8:0",
+});
+
+/** A run during which nothing else used the runner. */
+export const IDLE: HostActivity = Object.freeze({
+  wallSeconds: 300,
+  machineCpus: 4,
+  hostCpuSeconds: 640,
+  containerCpuSeconds: 610,
+  otherCpus: 0.1,
+  swapOutBytes: 0,
 });
 
 /** A quiet 4-CPU runner. */
@@ -87,6 +98,7 @@ export interface RunVariation {
   readonly checkMibAt100?: number;
   readonly readback?: Partial<LimitReadback>;
   readonly load?: HostLoad;
+  readonly activity?: Partial<HostActivity>;
 }
 
 /**
@@ -105,6 +117,7 @@ export function measurement(
     run: index + 1,
     loadBefore: variation.load ?? QUIET,
     loadAfter: QUIET,
+    activity: { ...IDLE, ...variation.activity },
     readback: { ...ENFORCED, ...variation.readback },
     containerHost: { ...host, runner: "local" },
     sizes: [

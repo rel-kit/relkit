@@ -67,6 +67,14 @@
           "cpus": 4
         }
       },
+      "activity": {
+        "wallSeconds": 300,
+        "machineCpus": 4,
+        "hostCpuSeconds": 640,
+        "containerCpuSeconds": 610,
+        "otherCpus": 0.1,
+        "swapOutBytes": 0
+      },
       "readback": {
         "cgroupV2": true,
         "cpuMax": "400000 100000",
@@ -188,6 +196,14 @@
           "cpus": 4
         }
       },
+      "activity": {
+        "wallSeconds": 300,
+        "machineCpus": 4,
+        "hostCpuSeconds": 640,
+        "containerCpuSeconds": 610,
+        "otherCpus": 0.1,
+        "swapOutBytes": 0
+      },
       "readback": {
         "cgroupV2": true,
         "cpuMax": "400000 100000",
@@ -308,6 +324,14 @@
           "load15": 0.7,
           "cpus": 4
         }
+      },
+      "activity": {
+        "wallSeconds": 300,
+        "machineCpus": 4,
+        "hostCpuSeconds": 640,
+        "containerCpuSeconds": 610,
+        "otherCpus": 0.1,
+        "swapOutBytes": 0
       },
       "readback": {
         "cgroupV2": true,

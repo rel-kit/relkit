@@ -7,6 +7,7 @@
 import { budgetViolations, DEV_LOOP_BUDGETS } from "./budgets.js";
 import { limitProblems, REFERENCE_LIMITS } from "./container-limits.js";
 import { loadProblems, MAX_LOAD_PER_CPU } from "./host-load.js";
+import { activityProblems } from "./host-activity.js";
 import type { BenchmarkHost, SizeMeasurement } from "./benchmark.types.js";
 import type { ContainerReport, ContainerRun, ContainerSetup } from "./container.types.js";
 
@@ -72,17 +73,22 @@ export function medianSizes(runs: readonly ContainerRun[]): SizeMeasurement[] {
 }
 
 /**
- * Judges one run against the approved limits and the load rule, from its raw readback and
- * load, so a stored verdict is never trusted.
- * @param run - Run with its readback and load before it.
+ * Judges one run against the approved limits and the load rules, from its raw readback,
+ * load and host activity, so a stored verdict is never trusted.
+ * @param run - Run with its readback, its load before and the host's activity during it.
  * @returns Why the run is invalid; empty when it is valid.
  */
-export function runProblems(run: Pick<ContainerRun, "readback" | "loadBefore">): string[] {
+export function runProblems(
+  run: Pick<ContainerRun, "readback" | "loadBefore" | "activity">,
+): string[] {
   if (run.readback === undefined)
     return ["The run recorded no limits read back from its container."];
   return [
     ...limitProblems(REFERENCE_LIMITS, run.readback),
     ...loadProblems(run.loadBefore, MAX_LOAD_PER_CPU),
+    ...(run.activity === undefined
+      ? ["The run recorded no host activity during the run."]
+      : activityProblems(run.activity)),
   ];
 }
 
