@@ -102,8 +102,9 @@ export function fillVolume(
 }
 
 /**
- * Installs dependencies and builds the packages the benchmark apps run on, inside the
- * CPU and memory limits but without the disk limit, which only the measurement needs.
+ * Installs dependencies, builds the packages the benchmark apps run on and warms the caches
+ * with one short run, inside the CPU and memory limits but without the disk limit, which only
+ * the measurement needs.
  * @param volume - Volume holding the tree.
  * @param image - Image tag.
  * @param limits - Container limits.
@@ -112,7 +113,12 @@ export function prepareVolume(volume: string, image: string, limits: ContainerLi
   const build =
     "bun install --frozen-lockfile > /tmp/install.log 2>&1 || { tail -40 /tmp/install.log; exit 1; }; " +
     "bun x turbo run build --filter=./packages/* --filter=./integrations/* " +
-    "--filter=./integrations/packages/* --concurrency=2 --output-logs=errors-only";
+    "--filter=./integrations/packages/* --concurrency=2 --output-logs=errors-only && " +
+    // One short run fills the transpiler and compile caches on the volume, so every measured
+    // run starts warm, as a developer's machine does.
+    "bun scripts/benchmark-dev-loop.ts --sizes 10 --saves 2 " +
+    "--output test-results/dev-loop-benchmark/warm-up.json > /tmp/warm-up.log 2>&1 " +
+    "|| { tail -40 /tmp/warm-up.log; exit 1; }";
   run(
     [
       "docker",

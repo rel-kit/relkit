@@ -13,9 +13,15 @@ RUN apt-get update \
   && npm install -g bun@1.3.10 \
   && bun --version
 
+# Bun's runtime transpiler cache and Node's compile cache live on the benchmark's volume, not in
+# the container, so they survive from one container to the next as they survive on a developer's
+# machine. Without them the first `relkit check` in each container transpiles the CLI again and
+# peaks about 140 MiB higher (meet-1-0-criteria evidence/report.md, 2.4).
 ENV NO_COLOR=1 \
   TURBO_TELEMETRY_DISABLED=1 \
   NEXT_TELEMETRY_DISABLED=1 \
-  RELKIT_DEV_LOOP_CONTAINER=1
+  RELKIT_DEV_LOOP_CONTAINER=1 \
+  BUN_RUNTIME_TRANSPILER_CACHE_PATH=/bench/relkit/test-results/dev-loop-benchmark/cache/bun \
+  NODE_COMPILE_CACHE=/bench/relkit/test-results/dev-loop-benchmark/cache/node
 
 WORKDIR /bench/relkit
