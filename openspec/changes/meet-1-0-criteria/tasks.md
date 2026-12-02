@@ -36,14 +36,14 @@
 
 ## 5. Core features on every Tier 1 runtime
 
-- [ ] 5.1 Add `scripts/maturity-coverage.ts` with the table of D6 and its check: a Core feature without a test for a runtime, a listed file that does not exist, or a listed test that is in no workflow fails; verify each failure with a fixture and add the check to the static job.
-- [ ] 5.2 Build the Core application of D7 and a script mode that serves its production build on a named runtime; verify it builds and starts on Bun, Node 22 and Node 24.
-- [ ] 5.3 Write its tests, one file per Core runtime feature that 1.4 found without a Node test; see each fail with the feature broken, and verify each passes on the three runtimes.
-- [ ] 5.4 Add runtime conformance modules for the Core providers that 1.4 found without one; verify each on the three runtimes.
-- [ ] 5.5 Cover the tools: the CLI's commands under Node without Bun, the Inspector started from each runtime, the client and the testing package imported under each; verify each on the runtimes it lists.
-- [ ] 5.6 Run the tests of changed features in the `runtime-features` job, creating the job if neither other change has; verify a pull request that touches one feature runs that feature's tests on three legs and that each leg stays under eight minutes.
-- [ ] 5.7 Add the nightly workflow that runs every listed test on the three legs and opens or updates an issue on failure; verify with a manual run and with a deliberately failing fixture.
-- [ ] 5.8 Make the release workflow require the latest green nightly run; verify on a dry run that a release at a commit without one is refused.
+- [x] 5.1 Add `scripts/maturity-coverage.ts` with the table of D6 and its check: a Core feature without a test for a runtime, a listed file that does not exist, or a listed test that is in no workflow fails; verify each failure with a fixture and add the check to the static job.
+- [x] 5.2 Build the Core application of D7 and a script mode that serves its production build on a named runtime; verify it builds and starts on Bun, Node 22 and Node 24.
+- [x] 5.3 Write its tests, one file per Core runtime feature that 1.4 found without a Node test; see each fail with the feature broken, and verify each passes on the three runtimes.
+- [x] 5.4 Add runtime conformance modules for the Core providers that 1.4 found without one; verify each on the three runtimes.
+- [x] 5.5 Cover the tools: the CLI's commands under Node without Bun, the Inspector started from each runtime, the client and the testing package imported under each; verify each on the runtimes it lists.
+- [x] 5.6 Run the tests of changed features in the `runtime-features` job, creating the job if neither other change has; verify a pull request that touches one feature runs that feature's tests on three legs and that each leg stays under eight minutes.
+- [x] 5.7 Add the nightly workflow that runs every listed test on the three legs and opens or updates an issue on failure; verify with a manual run and with a deliberately failing fixture.
+- [x] 5.8 Make the release workflow require the latest green nightly run; verify on a dry run that a release at a commit without one is refused.
 
 ## 6. Pages and criteria
 

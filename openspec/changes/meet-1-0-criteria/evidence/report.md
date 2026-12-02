@@ -457,3 +457,37 @@ New modules: `packages/testing/tests/conformance/local-providers-conformance.mjs
 
 - **`@relkit/client/server` and `@relkit/client/server/tanstack-query` could not be imported on Node** (`ERR_PACKAGE_PATH_NOT_EXPORTED`): they exported only a `bun` condition, and their code uses nothing of Bun. Both now export `node` too. Changeset `client-server-on-node`; docs pages `ssr` and `transports` updated.
 - **`createTestApplication` worked on Bun only** (it loaded sources with Bun's transpiler, globs and file API). On Node it now uses the CLI's TypeScript hooks, and `@relkit/testing` declares its Node range. Changeset `testing-on-node`. `createTestHttpListener` still needs Bun and now says so.
+
+### 5.6 The feature selection and the legs
+
+`scripts/core-selection.ts` selects features from changed paths; CI passes its suites to `core-runtimes.yml`. On one-feature diffs: `packages/better-auth/src/index.ts` selects Better Auth, suite `core-app`, test `better-auth`; `integrations/packages/s3/src/s3.ts` selects Buckets, suites `local-conformance`, `s3-conformance` and `core-app`, test `buckets`; a docs page selects nothing; the engine, the compiler, a runtime adapter or `bun.lock` selects all 29 features and 17 suites. `tests/unit/core-selection.test.ts` pins these and that every suite is a step and every step a suite.
+
+Legs with every suite, the most a pull request can select (nightly run 46826496527): **Bun 217 s, Node 22 224 s, Node 24 222 s**; the slowest seen was 286 s (Node 24, run 46825634359). The limit is 480 s. The HTTP suite took 134 to 217 s per leg. The pull request of the change itself (phase 7) is the second proof.
+
+### 5.7 The nightly run
+
+`core-nightly.yml`, proved with a temporary push trigger on this branch that is removed again:
+
+- Run 46825634359 was red: on the Bun leg `bun x --bun` puts a `node` that is Bun on the path, so the SQLite wrapper's Node case ran on Bun. The suite now runs its module on the leg's runtime. Every other job passed.
+- **Run 46826496527 is green** on all legs and jobs, 5 min 43 s in all.
+- Run 46827465785 (deliberately failing fixture) is red, and its report step printed the issue it would open: `dry run: gh issue create --title Core nightly fails --body ...` with the run's address and the failed job. No issue was opened. Opening and commenting are tested with a stubbed `gh` in `tests/unit/release-core-nightly.test.ts`.
+
+Not proven: the schedule and `workflow_dispatch` themselves, which need the file on the default branch, and a real issue, which was not authorized.
+
+### 5.8 The release gate
+
+`scripts/release-core-nightly.ts`, the `core-nightly` job of `ci.yml`, which `pack` needs. A dry run in this checkout, with its real history and a stubbed list of runs: no run, refused; a failed run at the commit, refused and named; a green run before later Core commits, refused with the commit and the path; a green run at the commit, accepted; the real 0.10.0 version commit `6a9d3e2bc` with a green run at its parent, accepted. The same cases are unit tests. No release was triggered.
+
+### CI on the branch
+
+The first full CI run (46826531218) failed three jobs. The fixture's name `@relkit/core-app` matched the fixed release group `@relkit/*` and has no version, which broke `changeset status` (the versioning and beta rehearsals); it is now `relkit-core-app`. The inspector container's `docker buildx build` failed after 14 s without a message, while the nightly run built the same image from the same commit; the helper dropped Docker's own output and now reports it, so a repeat explains itself. The cause of that one failure is not known.
+
+### Findings beyond phase 5
+
+- **`relkit check` on Bun dies without a location when a module throws and two routes reach it.** Bun 1.3.10 resolves the second import of a module whose dependency threw as if it had loaded (reproduced in four files without RelKit); the evaluator then reports `RELKIT_EVALUATOR_PROTOCOL_INVALID`. Node reports the real error. Seen with `every: "1s"`, an invalid duration.
+- **`relkit dev` refuses its own version when `RELKIT_INTERNAL_ENDPOINT_TOKEN` is set** ("exited with code 0 before it was ready"); without the variable the same project serves.
+- **`trigger()` on a job descriptor in a raw route fails** with `RELKIT_JOBS_RUNTIME_UNBOUND`; the commerce example's `orders/export` route, which the docs show, does that. Functions with `dependencies.jobs` work.
+- **The "Jobs and schedules" row names the local backend, which offers no schedules,** progress or run observation to an application, although its adapter's own metadata claims read, list, observation and cancel.
+- `packages/cli/tests/commands/dev-watch-content.test.ts` assumes a sorted directory and fails on APFS; it runs in no workflow (from #207).
+- Bun's `x --bun` shadows `node` for every child process, so a Vitest suite on the Bun leg must not spawn `node` to mean Node.
+- `bun.lock` hoists two packages differently with the new workspace package; no version changed.
