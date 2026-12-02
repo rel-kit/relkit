@@ -115,8 +115,8 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Testing: {
     kind: "tool",
-    tests: everywhere(tool("imports")),
-    paths: ["packages/testing/", tool("imports")],
+    tests: everywhere(tool("imports"), tool("test-application")),
+    paths: ["packages/testing/", tool("imports"), tool("test-application")],
   },
   CLI: {
     kind: "tool",

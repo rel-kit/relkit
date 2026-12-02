@@ -271,18 +271,18 @@
     "node": 1
   },
   "packages/testing/src/application-registry.ts": {
-    "bun": 7
-  },
-  "packages/testing/src/application-routes.ts": {
-    "bun": 1
-  },
-  "packages/testing/src/application-service-discovery.ts": {
-    "bun": 2
+    "bun": 2,
+    "reason": "On Bun the generated registry is transpiled in memory, so each test application evaluates a fresh copy.",
+    "guard": "importGenerated() returns importSource(path, true) before any Bun call when onBun is false."
   },
   "packages/testing/src/http-listener.ts": {
-    "bun": 2
+    "bun": 2,
+    "reason": "createTestHttpListener is the real Bun socket path of the disconnect, streaming and proxy tests.",
+    "guard": "createTestHttpListener() throws when onBun is false, before Bun.serve."
   },
   "packages/testing/src/http-listener.types.ts": {
-    "bun": 1
+    "bun": 1,
+    "reason": "Bun.Server types the handle createTestHttpListener returns; it is erased at run time.",
+    "guard": "Type only; the value exists only where createTestHttpListener runs, on Bun."
   }
 }
