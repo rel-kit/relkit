@@ -764,9 +764,12 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "4.20250121.0",
+        "@modelcontextprotocol/client": "2.3.0",
         "@orpc/contract": "catalog:",
+        "@orpc/tanstack-query": "1.16.1",
         "@relkit/cli": "workspace:*",
         "@relkit/testing": "workspace:*",
+        "@tanstack/query-core": "5.102.3",
         "@types/node": "26.6.4",
         "drizzle-kit": "catalog:",
         "typescript": "catalog:workspace",

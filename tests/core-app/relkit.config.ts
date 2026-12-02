@@ -43,5 +43,6 @@ export default defineApp({
     realtime: "default",
     "agent-state": "default",
   },
+  inspector: { enabled: true },
   server: { port: 3000, apiDocs: { enabledInProduction: true } },
 });

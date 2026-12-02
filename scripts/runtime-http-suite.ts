@@ -7,7 +7,8 @@
  *
  * `--app core` serves the Core application (`tests/core-app`) of this checkout instead: one test
  * file per Core runtime feature runs against its production build (`scripts/runtime-core-app.ts`).
- * `--tests events,jobs` runs only those feature tests; `--serve` serves the build and runs none.
+ * `--tests events,jobs` runs only those feature tests; `--serve` serves the build and runs
+ * none, and `--tools` runs the checks of the client, the testing package and `relkit mcp` instead.
  *
  *   bun scripts/runtime-http-suite.ts --runtime node [--executable /path/to/node]
  *     [--artifacts <packed release directory>] [--project <installed api project>]

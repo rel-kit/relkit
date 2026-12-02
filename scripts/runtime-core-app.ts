@@ -170,6 +170,12 @@ export async function runCoreApp(suite: SuiteTarget, tests: string | undefined):
   try {
     await resetCoreApp();
     for (const command of commands.prepare) await run(command, CORE_APP, core.env);
+    if (process.argv.includes("--tools")) {
+      // The tools start their own processes on the runtime, against the services prepared above.
+      for (const tool of ["imports", "relkit-mcp"])
+        await run([suite.executable, join(CORE_APP, `tools/${tool}.mjs`)], CORE_APP, core.env);
+      return;
+    }
     try {
       const server = await startServer(suite, CORE_APP, port, core.env, core.log);
       try {
