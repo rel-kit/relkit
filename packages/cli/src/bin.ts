@@ -6,7 +6,9 @@
  */
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { installInvocationSignals } from "./invocation-signals.js";
+import { CHECK_STAGE_VARIABLE } from "./check-stages.types.js";
+import { abortInvocation, installInvocationSignals } from "./invocation-signals.js";
+import { runStagedCheck, shouldStageCheck } from "./check-stages.js";
 import { handOffToBun, shouldHandOffToBun } from "./runtime/bun-handoff.js";
 
 /**
@@ -17,6 +19,7 @@ import { handOffToBun, shouldHandOffToBun } from "./runtime/bun-handoff.js";
 export async function run(args: readonly string[] = process.argv.slice(2)): Promise<number> {
   const controller = new AbortController();
   const removeSignals = installInvocationSignals(controller);
+  stopInterruptedStage(controller);
   try {
     return await selectedCommand(args, controller.signal);
   } catch (error) {
@@ -31,6 +34,12 @@ export async function run(args: readonly string[] = process.argv.slice(2)): Prom
   } finally {
     removeSignals();
   }
+}
+
+/** Reports a check that was interrupted while its compiler ran, as any interrupted command is. */
+function stopInterruptedStage(controller: AbortController): void {
+  const signal = /^stopped-(SIG[A-Z]+):/u.exec(process.env[CHECK_STAGE_VARIABLE] ?? "")?.[1];
+  if (signal !== undefined) abortInvocation(controller, signal);
 }
 
 /**
@@ -54,6 +63,8 @@ if (main) {
     ? await handOffToBun(fileURLToPath(import.meta.url), process.argv.slice(2))
     : undefined;
   if (handedOff !== undefined) process.exitCode = handedOff;
+  else if (shouldStageCheck(process.argv.slice(2)))
+    process.exitCode = await runStagedCheck(fileURLToPath(import.meta.url), process.argv.slice(2));
   else {
     // On Node the CLI imports `relkit.config.ts` itself, so it registers the TypeScript hooks.
     if (typeof process.versions.bun !== "string")

@@ -1,9 +1,14 @@
 import type { Effect } from "effect";
 import type {
+  CheckProbePlan,
   EvaluatorOptions,
   EvaluatorResponse,
+  GeneratedOutputs,
+  LoadedToolingConfig,
   WatchDependencyIndex,
 } from "../compiler/index.js";
+import type { Diagnostic } from "relkit/diagnostics";
+import type { CompilerRun } from "../compiler/typescript-compiler.js";
 import type { CliAdapterError } from "../cli-errors.js";
 
 /** Options for one deterministic project compilation; generation IDs isolate module imports. */
@@ -19,6 +24,8 @@ export interface CheckOptions {
   readonly mode?: "development" | "test" | "production";
   /** False skips type-checking; `relkit dev` type-checks in a parallel watch process instead. */
   readonly typecheck?: boolean;
+  /** Runs one stage of the check instead of all of it. */
+  readonly stage?: CheckStage;
   /**
    * Replaces the one-shot evaluator child, as the warm development evaluator does.
    * @param options - Candidates and evaluator policy for this generation.
@@ -33,6 +40,35 @@ export interface CheckOptions {
    */
   readonly onWatchIndex?: (index: WatchDependencyIndex) => void;
 }
+
+/** A check that waits for the compiler: plain data another process can finish. */
+export interface PendingCheck {
+  readonly projectRoot: string;
+  readonly outputDirectory: string;
+  /** Every diagnostic but the type check's. */
+  readonly diagnostics: readonly Diagnostic[];
+  readonly outputs: GeneratedOutputs;
+  readonly graphHash?: string;
+  readonly config: LoadedToolingConfig;
+  readonly plan: CheckProbePlan;
+}
+
+/** Part of a check that this process runs when the compiler runs between two processes. */
+export type CheckStage =
+  | {
+      readonly kind: "prepare";
+      /**
+       * Receives the prepared check instead of running the compiler.
+       * @param check - Everything the last stage needs.
+       * @param command - Compiler command to run in the project root.
+       */
+      readonly pending: (check: PendingCheck, command: readonly string[]) => void;
+    }
+  | {
+      readonly kind: "finish";
+      /** Reads the prepared check and the compiler's outcome. */
+      readonly read: () => { readonly check: PendingCheck; readonly run: CompilerRun };
+    };
 
 /** Source text and its portable path relative to the project. */
 export interface CheckSource {

@@ -70,28 +70,45 @@ export const runProjectCompilerEffect = Effect.fn("Compiler.runProjectCompiler")
   if (command === undefined) return { kind: "unavailable" } satisfies CompilerRun;
   return yield* Effect.promise(async (): Promise<CompilerRun> => {
     try {
-      const child = runtime.processes.spawn(
-        [...command, "-p", configPath, "--noEmit", "--pretty", "false"],
-        {
-          cwd: projectRoot,
-          stdin: "ignore",
-          stdout: "pipe",
-          stderr: "pipe",
-          env: { ...process.env, NO_COLOR: "1" },
-        },
-      );
+      const child = runtime.processes.spawn([...command, ...compilerArguments(configPath)], {
+        cwd: projectRoot,
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+        env: { ...process.env, NO_COLOR: "1" },
+      });
       const [stdout, stderr, exitCode] = await Promise.all([
         new Response(child.stdout).text(),
         new Response(child.stderr).text(),
         child.exited,
       ]);
-      const diagnostics = parseCompilerOutput(stdout);
-      // tsc exits 1 or 2 when it reported diagnostics; anything else is a failure to run.
-      if (exitCode !== 0 && diagnostics.length === 0)
-        return { kind: "failed", exitCode, output: `${stdout}${stderr}`.trim() };
-      return { kind: "checked", diagnostics };
+      return compilerRun(stdout, stderr, exitCode);
     } catch (cause) {
       return { kind: "failed", exitCode: -1, output: String(cause) };
     }
   });
 });
+
+/**
+ * Arguments that type-check one configuration and print one line per diagnostic.
+ * @param configPath - Configuration passed with `-p`.
+ * @returns Compiler arguments.
+ */
+export function compilerArguments(configPath: string): readonly string[] {
+  return ["-p", configPath, "--noEmit", "--pretty", "false"];
+}
+
+/**
+ * Reads the outcome of a finished compiler process.
+ * @param stdout - Complete standard output.
+ * @param stderr - Complete standard error.
+ * @param exitCode - Exit status.
+ * @returns The compiler's diagnostics, or why it could not run.
+ */
+export function compilerRun(stdout: string, stderr: string, exitCode: number): CompilerRun {
+  const diagnostics = parseCompilerOutput(stdout);
+  // tsc exits 1 or 2 when it reported diagnostics; anything else is a failure to run.
+  if (exitCode !== 0 && diagnostics.length === 0)
+    return { kind: "failed", exitCode, output: `${stdout}${stderr}`.trim() };
+  return { kind: "checked", diagnostics };
+}
