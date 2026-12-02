@@ -634,7 +634,7 @@ declare const loadTestApplicationArtifacts: (
 ) => Promise<TestApplicationArtifacts | undefined>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-registry.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-registry.ts#L21)
 
 ## `application-registry.types.ts`
 
@@ -947,7 +947,7 @@ declare const loadApplicationServices: (
 ) => Effect.Effect<Array<DescriptorAny>, Error, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-service-discovery.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-service-discovery.ts#L21)
 
 ### soleNativeService
 
@@ -966,7 +966,7 @@ declare const soleNativeService: <Kind extends "drizzle" | "better-auth">(
 ) => DescriptorAny | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-service-discovery.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-service-discovery.ts#L79)
 
 ## `application-services.ts`
 
@@ -1127,6 +1127,59 @@ type TestServiceActivator = (
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.types.ts#L20)
+
+## `application-source-files.ts`
+
+Finds and imports an application's TypeScript sources on Bun and on Node.
+
+### importSource
+
+Imports one TypeScript source. Node resolves and strips it with the CLI's hooks, which this
+registers once for the process; Bun needs none.
+
+**Signature**
+
+```ts
+declare const importSource: (path: string, fresh?: boolean) => Promise<Record<string, unknown>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-source-files.ts#L35)
+
+### onBun
+
+Whether this process runs on Bun.
+
+**Signature**
+
+```ts
+declare const onBun: boolean;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-source-files.ts#L9)
+
+### readJson
+
+Reads one JSON file.
+
+**Signature**
+
+```ts
+declare const readJson: (path: string) => Promise<unknown>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-source-files.ts#L51)
+
+### sourceFiles
+
+Lists the TypeScript files below a directory.
+
+**Signature**
+
+```ts
+declare const sourceFiles: (directory: string) => string[];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-source-files.ts#L19)
 
 ## `application.ts`
 
@@ -4063,11 +4116,15 @@ declare const createBunHttpListener: (
 ) => Promise<TestHttpListener>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/http-listener.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/http-listener.ts#L60)
 
 ### createTestHttpListener
 
 Starts the real-socket path reserved for disconnect, streaming, and proxy tests.
+
+**Throws**
+
+Error on Node, where the listener is not available.
 
 **Signature**
 
@@ -4078,7 +4135,7 @@ declare const createTestHttpListener: (
 ) => Promise<TestHttpListener>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/http-listener.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/http-listener.ts#L28)
 
 ## `http-listener.types.ts`
 
