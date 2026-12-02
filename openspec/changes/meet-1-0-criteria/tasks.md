@@ -22,7 +22,7 @@
 
 - [x] 3.1 Fix the regression if 1.2 found one; verify the container measurement at `main` is back within the spread of the `0.9.0` value.
 - [x] 3.2 Measure the 100-function reload in the container on the reference machine; if the median p95 is under 1000 ms, record it and skip 3.3.
-- [ ] 3.3 Profile a save in the container, list each cost with its share, and fix costs one commit at a time with the measured effect in the message, until the median p95 is under 1000 ms. If it cannot be reached without incremental compilation, stop, record the profile and get the owner's decision.
+- [x] 3.3 Profile a save in the container, list each cost with its share, and fix costs one commit at a time with the measured effect in the message, until the median p95 is under 1000 ms. If it cannot be reached without incremental compilation, stop, record the profile and get the owner's decision.
 - [x] 3.4 Verify the reload tests of `relkit dev` and the restart suite still pass, and that no optimization changed what a save reloads.
 
 ## 4. Check memory
