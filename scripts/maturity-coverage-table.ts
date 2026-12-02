@@ -86,7 +86,10 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Drizzle: {
     kind: "runtime",
-    tests: everywhere(core("better-auth"), "packages/drizzle/tests/runtime-conformance.test.ts"),
+    tests: everywhere(
+      core("better-auth"),
+      "packages/drizzle/tests/conformance/sqlite-conformance.mjs",
+    ),
     paths: ["packages/drizzle/", ...app("services/database")],
   },
   "Better Auth": {

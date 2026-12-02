@@ -64,7 +64,7 @@ case "$suite" in
     RELKIT_TEST_DOCKER=1 vitest tests/agents/redis-agent-state-cases.test.ts
     ;;
   sqlite-conformance)
-    vitest packages/drizzle/tests/runtime-conformance.test.ts
+    "$runtime" packages/drizzle/tests/conformance/sqlite-conformance.mjs
     ;;
   sentry-conformance)
     bun test integrations/packages/sentry/tests/runtime-conformance.test.ts
