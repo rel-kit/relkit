@@ -15,7 +15,10 @@ Every RelKit package, integration, runtime and deploy target is either **Core** 
 
 Each package declares its tier in the `relkit.maturity` field of its `package.json`. A repository
 check fails when that field, the `@experimental` tags and the docs badges disagree with the tables
-below.
+below. A second table,
+[`scripts/maturity-coverage-table.ts`](https://github.com/rel-kit/relkit/blob/main/scripts/maturity-coverage-table.ts),
+names the tests of each Core feature on Bun, Node 22 and Node 24. A check fails when a Core feature has
+no test for one of them, or when no nightly run executes a listed test.
 
 <include>/_snippets/generated/maturity.mdx</include>
 

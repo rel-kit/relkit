@@ -1,0 +1,26 @@
+/** Test files and path lists several rows of the Core coverage table name. */
+import type { FeatureCoverage } from "./maturity-coverage.types.js";
+
+export const core = (name: string): string => `tests/core-app/tests/${name}.test.ts`;
+export const tool = (name: string): string => `tests/core-app/tools/${name}.mjs`;
+export const api = (name: string): string =>
+  `templates/default/v1/api/tests/integration/${name}.route.test.ts`;
+export const relkit = (...areas: readonly string[]): string[] =>
+  areas.flatMap((area) => [`packages/relkit/src/${area}/`, `packages/relkit/tests/${area}/`]);
+export const app = (...paths: readonly string[]): string[] =>
+  paths.map((path) => `tests/core-app/src/${path}/`);
+export const everywhere = (...tests: readonly string[]): FeatureCoverage["tests"] => ({
+  bun: tests,
+  node22: tests,
+  node24: tests,
+});
+
+export const NODE_CREATION = "scripts/node-creation-smoke-run.ts";
+export const LOCAL = "packages/testing/tests/conformance/local-providers-conformance.mjs";
+export const LOCAL_REALTIME = "packages/testing/tests/conformance/local-realtime-conformance.mjs";
+export const REDIS = "integrations/packages/redis/tests/runtime-conformance.test.ts";
+export const POSTGRES = "integrations/packages/postgres/tests/conformance/postgres-conformance.ts";
+export const S3 = "integrations/packages/s3/tests/conformance/s3-conformance.mjs";
+export const AGENT_CONFORMANCE = ["langchain", "ai-sdk"].map(
+  (name) => `integrations/packages/${name}/tests/conformance/agent-conformance.ts`,
+);

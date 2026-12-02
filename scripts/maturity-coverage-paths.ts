@@ -1,0 +1,30 @@
+/** Paths whose change selects every Core feature; see `scripts/core-selection.ts`. */
+
+/** Paths that count as touching every Core feature: the engine, the compiler and the adapters. */
+export const SHARED_PATHS: readonly string[] = [
+  "bun.lock",
+  "package.json",
+  "turbo.json",
+  ".github/workflows/checks.yml",
+  ".github/workflows/core-runtimes.yml",
+  "scripts/runtime-features.sh",
+  "scripts/runtime-core-app.ts",
+  "scripts/runtime-http-",
+  "scripts/core-selection.ts",
+  "scripts/maturity-coverage",
+  "tests/core-app/package.json",
+  "tests/core-app/relkit.config.ts",
+  "tests/core-app/tests/support.ts",
+  "packages/cli/src/commands/build-",
+  "packages/cli/src/compiler/",
+  "packages/cli/src/runtime/",
+  "packages/relkit/src/app/",
+  "packages/relkit/src/contracts/",
+  "packages/relkit/src/engine/",
+  "packages/relkit/src/graph/",
+  "packages/relkit/src/invocation/",
+  "packages/relkit/src/provider/",
+  "packages/relkit/src/runtime/",
+  "packages/relkit/src/runtime-effect/",
+  "packages/relkit/src/runtime-hono/",
+];
