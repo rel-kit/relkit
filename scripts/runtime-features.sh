@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs one suite of the `runtime-features` job on the runtime named by RUNTIME (`bun` or `node`).
-# CI calls it once per step; a local run uses the same commands, so the two cannot drift.
+# Runs one suite of the `features` job (core-runtimes.yml) on the runtime named by RUNTIME (`bun` or
+# `node`). CI calls it once per step; a local run uses the same commands, so the two cannot drift.
+# scripts/maturity-workflows.ts reads the files a suite runs from its lines here.
 # Vitest runs on Node through its own entry and on Bun through `bun x --bun vitest`; a `bun:test`
 # suite runs on the Bun leg only. The three runtime-RPC files named `realtime-*.test.ts` that have a
 # `realtime-*.bun.test.ts` twin test the Node adapter, so the Bun leg runs the twin instead.
@@ -50,6 +51,29 @@ case "$suite" in
     ;;
   local-realtime-conformance)
     "$runtime" packages/testing/tests/conformance/local-realtime-conformance.mjs
+    ;;
+  local-conformance)
+    "$runtime" packages/testing/tests/conformance/local-providers-conformance.mjs
+    ;;
+  s3-conformance)
+    "$runtime" integrations/packages/s3/tests/conformance/s3-conformance.mjs
+    ;;
+  redis-conformance)
+    # The Redis and Sentry suites run their conformance module on `bun` and on the leg's `node`.
+    RELKIT_TEST_DOCKER=1 bun test integrations/packages/redis/tests/runtime-conformance.test.ts
+    RELKIT_TEST_DOCKER=1 vitest tests/agents/redis-agent-state-cases.test.ts
+    ;;
+  sqlite-conformance)
+    vitest packages/drizzle/tests/runtime-conformance.test.ts
+    ;;
+  sentry-conformance)
+    bun test integrations/packages/sentry/tests/runtime-conformance.test.ts
+    ;;
+  core-app)
+    bun scripts/runtime-http-suite.ts --app core --runtime "$runtime" --tests "${CORE_TESTS:-}"
+    ;;
+  core-tools)
+    bun scripts/runtime-http-suite.ts --app core --runtime "$runtime" --tools
     ;;
   postgres-conformance)
     strip_types integrations/packages/postgres/tests/conformance/postgres-conformance.ts

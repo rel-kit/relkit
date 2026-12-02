@@ -1,0 +1,286 @@
+name: Core runtimes
+
+# Every test the Core coverage table lists (scripts/maturity-coverage.ts), on Bun, Node 22 and Node
+# 24. CI calls it with the suites of the features a pull request changes; the nightly run calls it
+# with all of them. The jobs besides `features` always run.
+on:
+  workflow_call:
+    inputs:
+      suites:
+        description: JSON list of the suites of scripts/runtime-features.sh to run
+        type: string
+        required: true
+      core_tests:
+        description: Comma-separated feature tests of the Core application; empty for all of them
+        type: string
+        default: ""
+
+permissions: {}
+
+jobs:
+  # Feature suites on every Tier 1 runtime. Kept out of `http`, whose result is the HTTP metric.
+  features:
+    name: Runtime features (${{ matrix.runtime.name }})
+    if: inputs.suites != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime:
+          - { name: Bun 1.3.10, kind: bun, node: "24" }
+          - { name: Node 22, kind: node, node: "22" }
+          - { name: Node 24, kind: node, node: "24" }
+    services:
+      postgres:
+        image: postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+        env:
+          POSTGRES_PASSWORD: relkit
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TURBO_CONCURRENCY: "1"
+      VITEST_MAX_WORKERS: "1"
+      RELKIT_TEST_POSTGRES_URL: postgres://postgres:relkit@127.0.0.1:5432/postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.runtime.node }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - run: bun install --frozen-lockfile
+      - name: Build the packages the feature suites import
+        run: >-
+          bun x turbo run build --filter=@relkit/core-app^... --filter=@relkit/testing...
+          --filter=@relkit/ai-sdk... --filter=@relkit/sentry... --filter=create-relkit...
+          --output-logs=errors-only
+      # Each suite is one step, so the log shows its time. scripts/runtime-features.sh picks the
+      # runner for the leg: Vitest on Node, `bun x --bun vitest` and `bun:test` on Bun.
+      - name: Realtime unit suites of relkit
+        if: contains(fromJSON(inputs.suites), 'relkit-realtime')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh relkit-realtime
+      - name: Realtime suites of the client
+        if: contains(fromJSON(inputs.suites), 'client-realtime')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh client-realtime
+      - name: Realtime runtime-RPC suites
+        if: contains(fromJSON(inputs.suites), 'runtime-rpc-realtime')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh runtime-rpc-realtime
+      - name: Local realtime provider conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 'local-realtime-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh local-realtime-conformance
+      - name: Local events, jobs, cache and bucket provider conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 'local-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh local-conformance
+      - name: Postgres runtime conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 'postgres-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh postgres-conformance
+      - name: S3 bucket conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 's3-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh s3-conformance
+      - name: Redis conformance and the agent-state scenarios on Redis
+        if: contains(fromJSON(inputs.suites), 'redis-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh redis-conformance
+      - name: SQLite conformance on Bun and Node
+        if: contains(fromJSON(inputs.suites), 'sqlite-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh sqlite-conformance
+      - name: Sentry conformance on Bun and Node
+        if: contains(fromJSON(inputs.suites), 'sentry-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh sentry-conformance
+      - name: Agent adapter conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 'agent-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh agent-conformance
+      - name: Suites of the LangChain and AI SDK adapters
+        if: contains(fromJSON(inputs.suites), 'agent-adapters')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh agent-adapters
+      - name: Agent suites of relkit
+        if: contains(fromJSON(inputs.suites), 'relkit-agents')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh relkit-agents
+      - name: Agent and graph runtime-RPC suites
+        if: contains(fromJSON(inputs.suites), 'runtime-rpc-agents')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh runtime-rpc-agents
+      - name: Graph agent restart across processes
+        if: contains(fromJSON(inputs.suites), 'agent-restart') && matrix.runtime.kind == 'bun'
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh agent-restart
+      - name: Core application, built and served on this runtime
+        if: contains(fromJSON(inputs.suites), 'core-app')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+          CORE_TESTS: ${{ inputs.core_tests }}
+        run: scripts/runtime-features.sh core-app
+      - name: Client, testing package, create-relkit, relkit dev and relkit mcp on this runtime
+        if: contains(fromJSON(inputs.suites), 'core-tools')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh core-tools
+
+  http:
+    name: Runtime HTTP suite (${{ matrix.runtime.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime:
+          - { name: Bun 1.3.10, kind: bun, node: "24" }
+          - { name: Node 22, kind: node, node: "22" }
+          - { name: Node 24, kind: node, node: "24" }
+    env:
+      TURBO_CONCURRENCY: "1"
+      VITEST_MAX_WORKERS: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.runtime.node }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - run: bun install --frozen-lockfile
+      - name: Build the packages the packed candidate needs
+        run: >-
+          bun x turbo run build --filter=./packages/* --filter=./integrations/*
+          --filter=./integrations/packages/* --output-logs=errors-only
+      - name: Serve one app through both runtime adapters
+        run: node node_modules/vitest/vitest.mjs run --config packages/relkit/tests/runtime/vitest.config.ts
+      - name: Run the api template's HTTP suite against its production build
+        run: bun scripts/runtime-http-suite.ts --runtime "${{ matrix.runtime.kind }}"
+      - name: Record the result for the metrics report
+        if: ${{ !cancelled() }}
+        env:
+          OUTCOME: ${{ job.status }}
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: |
+          if test "$RUNTIME" = node; then version="$(node --version)"; else version="$(bun --version)"; fi
+          bun scripts/metrics/write-result.ts runtime-http --runtime "$RUNTIME" --version "$version" \
+            --outcome "$OUTCOME" --output "$RUNNER_TEMP/metrics/runtime-http-$RUNTIME-${{ matrix.runtime.node }}.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() }}
+        with:
+          name: metrics-runtime-http-${{ matrix.runtime.kind }}-${{ matrix.runtime.node }}
+          path: ${{ runner.temp }}/metrics/runtime-http-${{ matrix.runtime.kind }}-${{ matrix.runtime.node }}.json
+          if-no-files-found: warn
+          retention-days: 90
+
+  node-creation-pack:
+    name: Node creation candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      TURBO_CONCURRENCY: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - run: bun install --frozen-lockfile
+      - name: Build the packages the packed candidate needs
+        run: >-
+          bun x turbo run build --filter=./packages/* --filter=./integrations/*
+          --filter=./integrations/packages/* --output-logs=errors-only
+      - name: Pack the candidate and bundle the Node registry and smoke
+        run: bun scripts/node-creation-smoke.ts --out node-smoke
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: node-creation-candidate
+          path: node-smoke
+          retention-days: 1
+
+  node-creation:
+    name: Node creation (${{ matrix.manager }}, Node ${{ matrix.node }}, no Bun)
+    needs: node-creation-pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22", "24"]
+        manager: [npm, pnpm]
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install pnpm
+        if: matrix.manager == 'pnpm'
+        run: npm install --global pnpm@11
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: node-creation-candidate
+          path: node-smoke
+      - name: Create, add a database and the Inspector, migrate, check, start and run dev on Node, with no Bun installed
+        run: node node-smoke/smoke.mjs --package-manager "${{ matrix.manager }}" --require-no-bun
+
+  container:
+    name: Standalone inspector container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      TURBO_CONCURRENCY: "1"
+      VITEST_MAX_WORKERS: "1"
+      NODE_OPTIONS: --max-old-space-size=2048
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "24"
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - run: bun install --frozen-lockfile
+      - name: Build candidate image and prove native container behavior
+        run: bun run test:container

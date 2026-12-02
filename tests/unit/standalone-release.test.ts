@@ -67,16 +67,18 @@ test("archive policy requires tool UI assets and rejects retired CLI payloads", 
 });
 
 test("container image acceptance is required by CI without publication authority", async () => {
-  const workflow = Bun.YAML.parse(
-    await readFile(new URL("../../.github/workflows/checks.yml", import.meta.url), "utf8"),
+  const [checks, runtimes] = await Promise.all(
+    ["checks.yml", "core-runtimes.yml"].map(async (name) =>
+      Bun.YAML.parse(
+        await readFile(new URL(`../../.github/workflows/${name}`, import.meta.url), "utf8"),
+      ),
+    ),
   );
-  const image = workflow.jobs["inspector-container"];
+  const image = runtimes.jobs.container;
   expect(image.permissions).toEqual({ contents: "read" });
   expect(image.steps.some((step: { run?: string }) => step.run === "bun run test:container")).toBe(
     true,
   );
-  expect(workflow.jobs["ci-gate"].needs).toContain("inspector-container");
-  expect(workflow.jobs["ci-gate"].steps[0].run).toContain(
-    'test "$INSPECTOR_CONTAINER_RESULT" = success',
-  );
+  expect(checks.jobs["ci-gate"].needs).toContain("core-runtimes");
+  expect(checks.jobs["ci-gate"].steps[0].run).toContain('test "$CORE_RUNTIMES_RESULT" = success');
 });
