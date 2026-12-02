@@ -235,3 +235,70 @@ The first version measured the release at 100 functions only, so its `relkit che
 - **Docker Desktop's resource saver** stopped its VM at 00:00:04 UTC and started it again for the next command; a measurement after an idle period starts on a cold VM. The warm-up run while the volume is prepared covers the caches on the volume, not the VM's page cache.
 - **The 100-function p95 on GitHub runners** is 1.1 to 2.4 s in the container depending on the CPU model and the neighbours, as in 1.1; the comparison is made on one runner because of this.
 - **A prepared volume takes 3.5 GB** of Docker's disk; two at once (this commit and the release) need 7 GB. On the reference machine a full Docker disk made one preparation fail with `ENOSPC` after test volumes had accumulated; failures now show the command's output.
+
+## Phase 3: Reload at 100 functions (2026-12-02)
+
+### 3.1 The regression is fixed
+
+**Fix** (`packages/cli/src/dev-reload/typecheck-watch.ts`, `typecheck-stale.ts`). The type-check watch no longer kills and restarts `tsc --watch` as soon as a file was saved during its first pass. That pass is still not reported. The files saved during it are listed. A file saved again after the pass ended is left to the running checker, which watches it by then and checks it in its next pass. For the others the checker is started again (at most twice, as before), but only once no pass has run for 2 seconds, so its cold pass never runs beside the reloads of the first saves. In the benchmark the edited handler is saved every 150 ms, so the checker starts once, as at `0.9.0`.
+
+**Test** (`packages/cli/tests/dev-reload/typecheck-watch-stale.test.ts`, with a stand-in `tsgo` whose first pass takes 400 ms). A file saved during the first pass and again after it starts no new checker: 1 start, against 3 with the code before the fix. A file saved only during the first pass gets a second checker only after the quiet interval: 1 start 1.4 s after the save and 2 starts later, one reported pass. Both tests fail on the code before the fix (3 and 2 starts where 1 was expected).
+
+**Measured** on GitHub runners in the reference container, this commit beside a baseline on the same runner, three runs each, alternating, every run valid (temporary workflow run 46796988805, removed again; reports in `evidence/reload-100/github-runner/`). Median p95 at 100 functions:
+
+| Runner CPU                | Fix  | Baseline                            | Change  | Saves 4 to 20, fix |
+| ------------------------- | ---- | ----------------------------------- | ------- | ------------------ |
+| Intel Xeon 6975P-C        | 1056 | 1085 at `v0.9.0`                    | −2.7 %  | 873 to 1040        |
+| Intel Xeon Platinum 8573C | 1476 | 1540 at `v0.9.0`                    | −4.2 %  | —                  |
+| AMD EPYC 7763             | 1708 | 1776 at `v0.9.0`                    | −3.8 %  | —                  |
+| Intel Xeon 6975P-C        | 1138 | 1400 at `11ce2542c`, before the fix | −18.7 % | —                  |
+
+The fix is back within the spread of `0.9.0` on all three CPU models, and 19 percent faster than the commit before it on the same runner. `relkit check` peak memory is unchanged (−1.2 to +3.3 %).
+
+### 3.2 The 100-function reload in the container
+
+The owner decided (`design.md`, decisions of phase 3) that the 1000 ms budget is judged on the reference machine in the container, measured while it is quiet; the GitHub runner is the same-runner regression check of 2.5, not the budget's judge. Three measurements were taken on the reference machine, three runs each at 100 functions (`evidence/reload-100/`):
+
+| Measurement                           | Runs (p95, ms)   | Median   | Other work during the runs (CPUs, limit 2.0) | Verdict                                                                |
+| ------------------------------------- | ---------------- | -------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| `reference-machine-invalid`           | 1074, 976, 919   | —        | run 3: 4.44, 957 MiB swapped out             | invalid by the run rules                                               |
+| `reference-machine-beside-rust-build` | 1001, 1052, 1056 | 1052     | 0.95, 1.84, 1.49                             | valid by the run rules, taken while the other project's Rust build ran |
+| **`reference-machine-quiet`**         | 956, 1067, 1038  | **1038** | 1.23, 1.74, 1.39                             | **valid, quiet: judges 3.2**                                           |
+
+**3.2 is judged on the quiet measurement only**, because the owner's decision is a quiet reference machine, and the run rules alone do not make a machine quiet: phase 2 found a run that passed them beside a build and was still twice as slow, and the second measurement here passed them while four `rustc` processes ran. The quiet measurement started after the other project's build had stopped (no `rustc` or `cargo` process, 1-minute load under 3). Even so, the host's load was 4.5 to 4.8 before each run, from Docker Desktop's VM, the browser and the other sessions on the machine. **Its median p95 is 1038 ms, 3.8 percent above the 1000 ms budget**, so 3.3 applies. As in phase 1, the p95 of 20 saves is the first or second save after start: the steady saves (4 to 20) measured 754 to 1066 ms, mostly 800 to 900 ms.
+
+**On GitHub runners** the median p95 after the fix is 1056 to 1708 ms by CPU model (table of 3.1). That is a finding; the runner does not judge the budget.
+
+### 3.3 Profile of a save, and the decision it needs
+
+A save of the 100-function app was profiled in the reference container on the reference machine (4 CPUs pinned, 6 GiB, no swap; no disk limit, which only the measured runs need), in the benchmark's shape: a save every 150 ms, the route polled until it serves the new revision. The times come from temporary marks in the built CLI, the check worker's Effect spans and a Bun CPU profile of the worker. None of this was committed; the summary of the profile is in `evidence/reload-100/worker-cpu-profile.txt`. A steady save (saves 4 to 8) served after about 800 ms:
+
+| Cost                                                                                             | ms  | Share | Whole graph?    |
+| ------------------------------------------------------------------------------------------------ | --- | ----- | --------------- |
+| Watcher quiet window (75 ms), detection, the first new response                                  | 125 | 16 %  | no              |
+| Reading the 213 sources and the import preflight (AST prefilter of every source)                 | 75  | 9 %   | yes, per source |
+| Warm evaluation: the evaluator child re-imports the 12 affected modules                          | 105 | 13 %  | partly          |
+| Descriptor extraction (`extractDescriptors`)                                                     | 65  | 8 %   | yes             |
+| `normalizeCompilation`, including schema projections and their JSON validation and serialization | 250 | 31 %  | yes             |
+| Registries, the result, IPC to the CLI                                                           | 25  | 3 %   | yes             |
+| Server: import the changed modules                                                               | 35  | 4 %   | no              |
+| Server: read and parse the whole graph                                                           | 42  | 5 %   | yes             |
+| Server: rebuild the whole registry (`createRegistry`)                                            | 46  | 6 %   | yes             |
+| IPC to the server, writing the outputs, the reply                                                | 30  | 4 %   | no              |
+
+Two candidates of D4 were checked and are not costs. **The polling requests:** each `GET /f0` takes 35 to 90 ms in the development server, but polling every 100 ms instead of every 5 ms left the save times unchanged (870, 935, 804, 805 ms against 988, 890, 816, 806 ms). **The transfer of generated outputs:** writing them beside the server took 1 to 4 ms, and comparing the new check with the serving one took under 3 ms.
+
+**Conclusion: the work stopped here for the owner's decision.** About 60 percent of a save is work over the whole graph, repeated on every save however little changed: extraction, normalization, writing, reading and parsing the graph, and rebuilding the registry. Of the rest, the watcher's quiet window is a non-goal, and importing the changed modules and the IPC are needed. The reference machine needs 3.8 percent off its quiet median (about 40 ms). The GitHub runners would need 6, 32 and 42 percent. The only candidate of that size that is not whole-graph work is reading and prefiltering every source on every save (75 ms). Doing only the changed ones means carrying source facts from one check to the next, which is the start of incremental compilation. So, as task 3.3 says, the profile is recorded and the decision is the owner's (`design.md`, open question 4): bring that first step of incremental compilation into this change, or change the reference limits or the budget's sample. The p95 of 20 saves measures the second save after start.
+
+### 3.4 Tests
+
+- `bun test tests/dev-reload` in `packages/cli` (the reload tests of `relkit dev`, including the new test): 41 passing, 0 failing, 18 files, on a second run. A first run beside the host's other load (load 8 to 9) timed out in four tests (`no-bundle`, two in `candidate-exit`, one in `compile-failure`); each of those files passed when run again on its own (2, 3 and 5 passing).
+- `bun run test:restart`: 9 passing, 1 skipped (the Postgres layout move, which needs a database), 0 failing.
+- `bun run typecheck` in `packages/cli`: passes.
+- What a save reloads is unchanged: the only change to the product is when the type checker restarts, which reloads never wait for. In the profiles every save still reimported the same 12 modules and was swapped in the same process.
+
+### Findings beyond phase 3
+
+- **The reference machine is rarely quiet enough.** As in phase 2, another project's builds invalidated the measurement. A release step that needs three quiet runs on it (D2) will often wait.
+- **The development server takes 35 to 90 ms to answer a trivial route** in the container (20 ms of it in `server.invocation`). It does not slow the reload measurably, but it is the latency a developer sees on every request.
+- **The dev check worker stamps every indexed source twice per check**, before the check and after it, and records the stamps read after the check. A file saved while a check runs may then be taken as checked, although the evaluation read it before the save; not reproduced, recorded for a later change. Recording the stamps read before the check would halve the `stat` calls and close that window.
