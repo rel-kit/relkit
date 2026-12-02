@@ -175,6 +175,16 @@ Decided by the lead under the owner's delegation, 2026-12-02, to revisit.
 7. **A dry run proves the issue.** The failing fixture never writes an issue (`DRY_RUN`); the create-or-update logic is tested with a stubbed `gh`.
 8. **`createTestApplication` now works on Node,** because Testing is Core. `createTestHttpListener` still needs Bun and says so: it is the real Bun socket path of the disconnect and proxy tests, and an application under test on Node is requested in memory or through `RELKIT_TEST_SERVER_URL`. The templates' own test scripts still run `bun test`.
 
+## Decisions of phase 6, pages and criteria
+
+Decided by the session of phase 6 under the lead's delegation, 2026-12-02, to revisit.
+
+1. **The pages show the newest valid measurement with all three sizes,** not the best one: the reference report of 4.4 (984 ms) instead of that of 3.2, which has only 100 functions and was taken before the memory work. The reports are `apps/docs/data/dev-loop-reference.json` and `dev-loop-runner.json`; verdicts are computed from their raw runs and the current budgets.
+2. **The metrics judge reload and memory on the reference machine.** Without a valid report from it they are "no data", even when the GitHub runner measured. The runner's value is shown beside it, and its row on the versioning page decides nothing (D2).
+3. **Two metrics are new: creation on Node 22 and 24, and the nightly Core run.** The criteria name both and no report held them. The canary's Node jobs now write a result, and the metrics download records the latest nightly run on `main`. The coverage check alone does not show that the listed tests pass.
+4. **The metrics pull request also refreshes the status block,** because both are generated from the same file and `generate:check` would fail otherwise.
+5. **The reference report is committed in a pull request merged right before the version pull request,** not on it (D2): the release app rewrites that branch.
+
 ## Open questions
 
 1. **The container's limits.** Decided after task 1.3: 4 CPUs pinned to cores 0-3, 6 GiB of memory with no swap, and the benchmark on a named volume limited to 100 MB/s for reads and writes on the device that holds Docker's data. The proposed 8 GiB is not used: Docker Desktop's VM on the reference machine has 7.72 GiB, so an 8 GiB limit is written to the control group but never binds; 6 GiB is enforced on both hosts and leaves room above the benchmark's peak of 1.3 GiB. Every other proposed limit is enforced on the reference machine and on GitHub runners on Azure and AWS (`evidence/report.md`, 1.3). The container mode compares `memory.max` with the container's `MemTotal`, and finds the disk device per host (`/dev/sda` on Azure, `/dev/dm-0` on AWS, `/dev/vda` on Docker Desktop). Decided by the lead under the owner's delegation, 2026-12-02, to revisit.

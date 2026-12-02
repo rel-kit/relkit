@@ -47,10 +47,10 @@
 
 ## 6. Pages and criteria
 
-- [ ] 6.1 Generate the status block of the 1.0 criteria on the versioning page from the metrics report, the benchmark reports and the coverage check; verify `generate:check` and that a criterion without a report shows "no data" and names its job.
-- [ ] 6.2 Restate the reload and memory criteria on the versioning page, and update the metrics targets in `scripts/metrics`; verify `bun scripts/user-text.ts` and the metrics tests.
-- [ ] 6.3 Make the benchmarks page show the container's limits, the reference machine's three runs and the GitHub runner's; verify the page builds from the reports of 2.4 and 3.2.
-- [ ] 6.4 Add the reference measurement to `RELEASE_CHECKLIST.md` as a release step, with the command and where the report is committed; verify the Prettier check.
+- [x] 6.1 Generate the status block of the 1.0 criteria on the versioning page from the metrics report, the benchmark reports and the coverage check; verify `generate:check` and that a criterion without a report shows "no data" and names its job.
+- [x] 6.2 Restate the reload and memory criteria on the versioning page, and update the metrics targets in `scripts/metrics`; verify `bun scripts/user-text.ts` and the metrics tests.
+- [x] 6.3 Make the benchmarks page show the container's limits, the reference machine's three runs and the GitHub runner's; verify the page builds from the reports of 2.4 and 3.2.
+- [x] 6.4 Add the reference measurement to `RELEASE_CHECKLIST.md` as a release step, with the command and where the report is committed; verify the Prettier check.
 
 ## 7. Proof and archive
 
