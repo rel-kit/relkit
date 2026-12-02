@@ -125,6 +125,7 @@
     "examples/*",
     "integrations/packages/*",
     "packages/*",
+    "tests/core-app",
     "tools/*"
   ],
   "catalog": {
