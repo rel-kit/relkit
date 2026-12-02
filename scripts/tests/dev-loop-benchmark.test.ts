@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { generateBenchmarkApp } from "../dev-loop-benchmark/app-generator.js";
 import { budgetViolations, DEV_LOOP_BUDGETS } from "../dev-loop-benchmark/budgets.js";
+import { summarizeTree } from "../dev-loop-benchmark/memory-measure.js";
 import { summarize } from "../dev-loop-benchmark/reload-measure.js";
 import type { BenchmarkHost, SizeMeasurement } from "../dev-loop-benchmark/benchmark.types.js";
 
@@ -27,16 +28,18 @@ const host: BenchmarkHost = {
  * Builds one size measurement.
  * @param functions - Function count.
  * @param p95Ms - Reload p95.
- * @param memoryRatio - Check-to-tsc memory ratio.
+ * @param addedMib - MiB the check adds to tsc.
  * @returns Measurement with the given values.
  */
-function size(functions: number, p95Ms: number, memoryRatio: number): SizeMeasurement {
+function size(functions: number, p95Ms: number, addedMib: number): SizeMeasurement {
+  const tsc = 320 * 1_048_576;
+  const check = tsc + addedMib * 1_048_576;
   return {
     functions,
     reload: { samplesMs: [p95Ms], medianMs: p95Ms, p95Ms, maximumMs: p95Ms, firstStartMs: 1 },
-    check: { peakBytes: memoryRatio * 100, durationMs: 1, exitCode: 0 },
-    tsc: { peakBytes: 100, durationMs: 1, exitCode: 0 },
-    memoryRatio,
+    check: { peakBytes: check, durationMs: 1, exitCode: 0 },
+    tsc: { peakBytes: tsc, durationMs: 1, exitCode: 0 },
+    memoryRatio: check / tsc,
   };
 }
 
@@ -62,10 +65,10 @@ test("summarizes latency with nearest-rank p95", () => {
 
 test("passes only when every size meets its reload and memory budget", () => {
   const passing = DEV_LOOP_BUDGETS.map((budget) =>
-    size(budget.functions, budget.reloadP95Ms - 1, budget.memoryRatio),
+    size(budget.functions, budget.reloadP95Ms - 1, budget.memoryAddedMib),
   );
   expect(budgetViolations(passing, host)).toEqual([]);
-  const slow = passing.map((entry) => (entry.functions === 100 ? size(100, 1_200, 0.9) : entry));
+  const slow = passing.map((entry) => (entry.functions === 100 ? size(100, 1_200, 0) : entry));
   const [violation] = budgetViolations(slow, host);
   expect(violation?.metric).toBe("reload-p95");
   expect(violation?.message).toContain("1200.0 ms is not below 1000 ms");
@@ -90,6 +93,51 @@ test("the budget gate fails on the injected-delay fixture and names the value an
   expect(stderr.match(/Budget missed/g)).toHaveLength(1);
 });
 
+test("the memory budget is what check adds to tsc, and only 100 functions block", () => {
+  const limit = (functions: number) =>
+    DEV_LOOP_BUDGETS.find((budget) => budget.functions === functions)!.memoryAddedMib;
+  for (const functions of [10, 100, 500]) {
+    const sizes = DEV_LOOP_BUDGETS.map((budget) =>
+      size(budget.functions, 1, limit(budget.functions) + (budget.functions === functions ? 1 : 0)),
+    );
+    const violations = budgetViolations(sizes, host);
+    expect(violations).toHaveLength(1);
+    expect(violations[0]).toMatchObject({ metric: "check-memory", functions });
+    expect(violations[0]?.blocking).toBe(functions === 100);
+    expect(violations[0]?.message).toContain(`adds ${limit(functions) + 1}.0 MiB to tsc`);
+    expect(violations[0]?.message).toMatch(/\d\.\d\d×\), above \d+ MiB/u);
+  }
+});
+
+test("a process beside the compiler misses the budget", () => {
+  const base = DEV_LOOP_BUDGETS.map((budget) => size(budget.functions, 1, 0));
+  const overlapped = base.map((entry) => ({
+    ...entry,
+    check: { ...entry.check, compilerSamples: 20, overlapSamples: 3 },
+  }));
+  const violations = budgetViolations(overlapped, host);
+  expect(violations.map(({ metric }) => metric)).toEqual(Array(3).fill("check-processes"));
+  expect(violations[1]?.message).toContain("in 3 of 20 samples");
+});
+
+test("a process tree sample finds the compiler and what runs beside it", () => {
+  const tsc = "20 10 300 S bun /app/node_modules/typescript/bin/tsc -p /app/.relkit/check-1";
+  const native = "21 20 900 R /app/node_modules/@typescript/typescript-linux-x64/lib/tsc -p x";
+  const rows = (...lines: string[]) => ["10 1 100 S bun bin.js check", ...lines].join("\n");
+  expect(summarizeTree(10, rows(tsc, native, "30 1 5000 R other"))).toEqual({
+    bytes: 1_300 * 1_024,
+    compiler: true,
+    others: false,
+  });
+  expect(summarizeTree(10, rows("11 10 200 S bun bin.js check", "12 11 50 S bun run -"))).toEqual({
+    bytes: 350 * 1_024,
+    compiler: false,
+    others: true,
+  });
+  expect(summarizeTree(10, rows(tsc, "11 10 200 S bun bin.js check")).others).toBe(true);
+  expect(summarizeTree(10, rows(tsc, "11 10 0 Z (bun)")).others).toBe(false);
+});
+
 test("the advisory gate turns a missed budget into a warning annotation and exits 0", () => {
   const gate = Bun.spawnSync(
     [
@@ -105,5 +153,5 @@ test("the advisory gate turns a missed budget into a warning annotation and exit
   expect(gate.stderr.toString()).toContain(
     "::warning::Budget missed: 100 functions: reload p95 1450.0 ms is not below 1000 ms",
   );
-  expect(gate.stdout.toString()).toContain("1 budget(s) missed; advisory mode exits 0.");
+  expect(gate.stdout.toString()).toContain("1 budget(s) missed; none of them blocks.");
 });

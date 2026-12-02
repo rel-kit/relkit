@@ -13,6 +13,9 @@
  */
 import type { MemoryMeasurement } from "./benchmark.types.js";
 
+/** Command lines of `tsc` and `tsgo`, as JavaScript launchers and as native executables. */
+const COMPILER = /[/\\](?:tsc|tsgo)(?:\.js|\.exe)?(?: |$)/u;
+
 /** Milliseconds between process-table samples. */
 const SAMPLE_INTERVAL_MS = 20;
 
@@ -38,6 +41,8 @@ export async function measurePeakMemory(
   });
   let peakBytes = 0;
   let samples = 0;
+  let compilerSamples = 0;
+  let overlapSamples = 0;
   let lastSampleAt = startedAt;
   let longestGapMs = 0;
   const sample = (): void => {
@@ -45,7 +50,10 @@ export async function measurePeakMemory(
     longestGapMs = Math.max(longestGapMs, now - lastSampleAt);
     lastSampleAt = now;
     samples += 1;
-    peakBytes = Math.max(peakBytes, treeResidentBytes(child.pid));
+    const tree = sampleTree(child.pid);
+    peakBytes = Math.max(peakBytes, tree.bytes);
+    if (tree.compiler) compilerSamples += 1;
+    if (tree.compiler && tree.others) overlapSamples += 1;
   };
   sample();
   const sampler = setInterval(sample, SAMPLE_INTERVAL_MS);
@@ -54,33 +62,71 @@ export async function measurePeakMemory(
   const stderr = await new Response(child.stderr).text();
   if (exitCode !== 0 && process.env.RELKIT_BENCHMARK_VERBOSE === "1")
     console.error(`${command.join(" ")} exited ${exitCode}: ${stderr.slice(-2_000)}`);
-  return { peakBytes, durationMs, exitCode, samples, longestGapMs };
+  return {
+    peakBytes,
+    durationMs,
+    exitCode,
+    samples,
+    longestGapMs,
+    compilerSamples,
+    overlapSamples,
+  };
+}
+
+/** One sample of a process tree. */
+export interface TreeSample {
+  /** Summed resident bytes; zero once the root has exited. */
+  readonly bytes: number;
+  /** True when a compiler runs below the root. */
+  readonly compiler: boolean;
+  /** True when a process that is neither the root nor a compiler runs below it. */
+  readonly others: boolean;
 }
 
 /**
- * Sums the resident set of a process and its descendants.
+ * Samples a process and its descendants.
  * @param root - Root process ID.
- * @returns Bytes; zero once the root has exited.
+ * @returns Their memory, and whether the compiler shares it with another process.
  */
-export function treeResidentBytes(root: number): number {
-  const table = Bun.spawnSync(["ps", "-A", "-o", "pid=,ppid=,rss="]).stdout.toString();
+export function sampleTree(root: number): TreeSample {
+  return summarizeTree(
+    root,
+    Bun.spawnSync(["ps", "-A", "-ww", "-o", "pid=,ppid=,rss=,stat=,args="]).stdout.toString(),
+  );
+}
+
+/**
+ * Reads one process tree from a process table.
+ * @param root - Root process ID.
+ * @param table - Rows of process, parent, resident KiB, state and command line.
+ * @returns The tree's sample; exited processes that were not collected yet do not count.
+ */
+export function summarizeTree(root: number, table: string): TreeSample {
   const children = new Map<number, number[]>();
-  const resident = new Map<number, number>();
+  const rows = new Map<number, { readonly bytes: number; readonly args: string }>();
   for (const line of table.split("\n")) {
-    const [pid, ppid, rss] = line.trim().split(/\s+/u).map(Number);
-    if (pid === undefined || ppid === undefined || rss === undefined || Number.isNaN(rss)) continue;
-    resident.set(pid, rss * 1_024);
-    children.set(ppid, [...(children.get(ppid) ?? []), pid]);
+    const row = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/u.exec(line);
+    if (row === null || row[4]!.startsWith("Z")) continue;
+    const [pid, parent] = [Number(row[1]), Number(row[2])];
+    rows.set(pid, { bytes: Number(row[3]) * 1_024, args: row[5]! });
+    children.set(parent, [...(children.get(parent) ?? []), pid]);
   }
-  let total = 0;
+  let bytes = 0;
+  let compiler = false;
+  let others = false;
   const pending = [root];
   const seen = new Set<number>();
   while (pending.length > 0) {
     const pid = pending.pop()!;
-    if (seen.has(pid)) continue;
+    const row = rows.get(pid);
+    if (seen.has(pid) || row === undefined) continue;
     seen.add(pid);
-    total += resident.get(pid) ?? 0;
+    bytes += row.bytes;
+    if (pid !== root) {
+      if (COMPILER.test(row.args)) compiler = true;
+      else others = true;
+    }
     pending.push(...(children.get(pid) ?? []));
   }
-  return total;
+  return { bytes, compiler, others };
 }

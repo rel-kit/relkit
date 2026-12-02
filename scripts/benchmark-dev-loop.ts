@@ -22,7 +22,12 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { generateBenchmarkApp } from "./dev-loop-benchmark/app-generator.js";
-import { budgetViolations, DEV_LOOP_BUDGETS, mebibytes } from "./dev-loop-benchmark/budgets.js";
+import {
+  addedBytes,
+  budgetViolations,
+  DEV_LOOP_BUDGETS,
+  mebibytes,
+} from "./dev-loop-benchmark/budgets.js";
 import { benchmarkHost } from "./dev-loop-benchmark/host.js";
 import { readLimitReadback } from "./dev-loop-benchmark/container-limits.js";
 import { previousRelease, runContainerMode } from "./dev-loop-benchmark/container-mode.js";
@@ -69,7 +74,14 @@ async function measureSize(functions: number, appsRoot: string): Promise<SizeMea
     saveDeadlineMs: 60_000,
     injectDelayMs: Number(option("--inject-delay-ms", "0")),
   });
-  return { functions, reload, check, tsc, memoryRatio: check.peakBytes / tsc.peakBytes };
+  return {
+    functions,
+    reload,
+    check,
+    tsc,
+    memoryRatio: check.peakBytes / tsc.peakBytes,
+    addedBytes: check.peakBytes - tsc.peakBytes,
+  };
 }
 
 /**
@@ -80,7 +92,7 @@ async function measureSize(functions: number, appsRoot: string): Promise<SizeMea
 function printSize(size: SizeMeasurement, prefix = ""): void {
   console.log(
     `${prefix}${size.functions} functions: reload p95 ${size.reload.p95Ms.toFixed(1)} ms (median ${size.reload.medianMs.toFixed(1)} ms, first start ${size.reload.firstStartMs.toFixed(0)} ms); ` +
-      `check ${mebibytes(size.check.peakBytes)} vs tsc ${mebibytes(size.tsc.peakBytes)} (${size.memoryRatio.toFixed(2)}×)`,
+      `check ${mebibytes(size.check.peakBytes)} vs tsc ${mebibytes(size.tsc.peakBytes)} (adds ${mebibytes(addedBytes(size))}, ${size.memoryRatio.toFixed(2)}×)`,
   );
 }
 

@@ -4,7 +4,7 @@
  * slow run does not decide the budget, and every run is kept in the report with its own
  * samples, limits and load. A run that was not valid makes the measurement invalid.
  */
-import { budgetViolations, DEV_LOOP_BUDGETS } from "./budgets.js";
+import { addedBytes, budgetViolations, DEV_LOOP_BUDGETS } from "./budgets.js";
 import { limitProblems, REFERENCE_LIMITS } from "./container-limits.js";
 import { loadProblems, MAX_LOAD_PER_CPU } from "./host-load.js";
 import { activityProblems } from "./host-activity.js";
@@ -71,6 +71,9 @@ function medianSize(measured: readonly SizeMeasurement[]): SizeMeasurement {
       peakBytes: of((size) => size.check.peakBytes),
       durationMs: of((size) => size.check.durationMs),
       exitCode: Math.max(...measured.map((size) => size.check.exitCode)),
+      // One run in which the compiler was not alone is enough to miss.
+      compilerSamples: Math.max(...measured.map((size) => size.check.compilerSamples ?? 0)),
+      overlapSamples: Math.max(...measured.map((size) => size.check.overlapSamples ?? 0)),
     },
     tsc: {
       peakBytes: of((size) => size.tsc.peakBytes),
@@ -78,6 +81,7 @@ function medianSize(measured: readonly SizeMeasurement[]): SizeMeasurement {
       exitCode: Math.max(...measured.map((size) => size.tsc.exitCode)),
     },
     memoryRatio: of((size) => size.memoryRatio),
+    addedBytes: of(addedBytes),
   };
 }
 

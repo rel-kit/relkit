@@ -180,6 +180,7 @@ jobs:
         run: >-
           bun test scripts/tests/dev-loop-benchmark.test.ts
           scripts/tests/dev-loop-container.test.ts scripts/tests/dev-loop-container-limits.test.ts
+          scripts/tests/dev-loop-blocking.test.ts
       - name: Measure in the reference container, three runs, beside the previous release
         # Builds scripts/dev-loop-benchmark/Dockerfile, installs and builds this commit and the
         # previous release on their own volumes, and alternates their runs with the approved
@@ -224,12 +225,14 @@ jobs:
           if-no-files-found: error
           retention-days: 90
       - name: Report the budgets and compare with the previous release
-        # The budgets stay advisory until the CI runner meets them (development-loop
-        # specification, "Budgets become blocking"): each miss is a warning here and "not met"
-        # on the benchmarks page. An invalid measurement, and a 100-function reload or memory
-        # more than 15 percent above the previous release's on this runner, fail the job.
+        # The 100-function memory budget blocks. The reload budget is judged on the reference
+        # machine and stays advisory here until the CI runner meets it (development-loop
+        # specification, "Budgets become blocking"); the 10- and 500-function budgets never
+        # block. Each advisory miss is a warning here and "not met" on the benchmarks page. An
+        # invalid measurement, and a 100-function reload or memory more than 15 percent above
+        # the previous release's on this runner, fail the job.
         run: >-
-          bun scripts/check-dev-loop-budgets.ts --advisory
+          bun scripts/check-dev-loop-budgets.ts --advisory reload-p95
           --report test-results/dev-loop-benchmark/report.json
           --previous test-results/dev-loop-benchmark/previous-release.json
 
