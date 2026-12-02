@@ -532,3 +532,9 @@ With the report of 3.2 (`reload-100/reference-machine-quiet-schema-cache.json`) 
 - **The nightly criterion has no data until `core-nightly.yml` runs on `main`.** The metrics input query was tested against `creation-canary.yml` on `main`; for `core-nightly.yml` it returned nothing, as expected.
 - **The Railway value is a local run of 2026-11-06.** The next weekly report, which reads only CI, will show "no data" until `railway-newcomer.yml` completes a run. The Vercel newcomer test has not completed one either.
 - **The metrics page follows a new reference report at the next metrics run;** the versioning and benchmarks pages follow it at once.
+
+### CI of phase 6
+
+- **First run, red:** `checks.yml` 46902985569 at `2a8804bac`. The static job, the contributor quickstart (which runs `prepush`) and the clean packaging rehearsal failed for one cause: 8 `cross-package-relative-import` violations, because two docs scripts imported `scripts/**` directly. `bun run check` had not been run before the tasks were first ticked; the ticks were withdrawn in `88f5ef264`.
+- **Fix, `28b7df15f`:** the renderers are in `scripts/metrics` and reach the docs generator through the edge that was already approved (`metrics-page.ts` to `scripts/metrics/render.ts`). `scripts/docs-build-imports.ts` is unchanged. Afterwards `bun run check`, the other commands of the static job, `generate:check`, the docs `tsc`, 165 docs tests and 342 unit tests passed locally.
+- **Second run, green:** `checks.yml` 46909991175, attempt 1, at `88f5ef264` (code as of `28b7df15f`), with the gate, the static job, the quickstart, packaging and the benchmark. The benchmark job built the page from its own report: AMD EPYC 9V74, reload p95 at 100 functions 1348.5 ms, added memory 209.0 MiB, within 15 percent of the previous release. The committed page keeps the report of run 46833526236 until 7.3.
