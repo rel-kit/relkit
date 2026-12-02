@@ -86,10 +86,28 @@ export function size(functions: number, p95Ms: number, checkMib = 780): SizeMeas
       maximumMs: p95Ms,
       firstStartMs: 3_000,
     },
-    check: { peakBytes: checkMib * MIB, durationMs: 5_000, exitCode: 0 },
-    tsc: { peakBytes: tscMib * MIB, durationMs: 400, exitCode: 0 },
+    check: {
+      peakBytes: checkMib * MIB,
+      durationMs: 5_000,
+      exitCode: 0,
+      samples: 240,
+      longestGapMs: 40,
+    },
+    tsc: { peakBytes: tscMib * MIB, durationMs: 400, exitCode: 0, samples: 20, longestGapMs: 30 },
     memoryRatio: checkMib / tscMib,
   };
+}
+
+/**
+ * Sets the longest sampling pause of a size's check.
+ * @param measured - Size measurement.
+ * @param gapMs - Pause, or undefined to keep the measurement.
+ * @returns The measurement with that pause.
+ */
+function withCheckGap(measured: SizeMeasurement, gapMs: number | undefined): SizeMeasurement {
+  return gapMs === undefined
+    ? measured
+    : { ...measured, check: { ...measured.check, longestGapMs: gapMs } };
 }
 
 /** What a fixture run varies. */
@@ -99,6 +117,8 @@ export interface RunVariation {
   readonly readback?: Partial<LimitReadback>;
   readonly load?: HostLoad;
   readonly activity?: Partial<HostActivity>;
+  /** Longest pause of the memory sampler during the 500-function check. */
+  readonly checkGapAt500Ms?: number;
 }
 
 /**
@@ -123,7 +143,7 @@ export function measurement(
     sizes: [
       size(10, 250, 300),
       size(100, variation.p95At100, variation.checkMibAt100 ?? 300),
-      size(500, 1_800, 450),
+      withCheckGap(size(500, 1_800, 450), variation.checkGapAt500Ms),
     ],
     problems: [],
   }));

@@ -178,7 +178,12 @@ export async function runContainerMode(
           readback: inner.readback,
           containerHost: inner.host,
           sizes: inner.sizes,
-          problems: runProblems({ readback: inner.readback, loadBefore, activity }),
+          problems: runProblems({
+            readback: inner.readback,
+            loadBefore,
+            activity,
+            sizes: inner.sizes,
+          }),
         });
       }
     const host = benchmarkHost();

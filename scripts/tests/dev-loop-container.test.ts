@@ -98,6 +98,18 @@ test("the gate refuses a measurement during which other work started", () => {
   }
 });
 
+test("the gate refuses a run whose memory sampler paused", () => {
+  // The paused sampler of Bun 1.3.10: 155 s without a sample after relkit check exited.
+  const report = measurement([
+    { p95At100: 900 },
+    { p95At100: 900, checkGapAt500Ms: 155_000 },
+    { p95At100: 900 },
+  ]);
+  expect(report.problems).toEqual([
+    "Run 2: Memory: 500 functions, check: sampling paused for 155000 ms, above 1000 ms.",
+  ]);
+});
+
 test("the gate refuses a native report and a measurement of fewer than three runs", () => {
   const native = {
     protocol: "relkit.dev-loop-benchmark",

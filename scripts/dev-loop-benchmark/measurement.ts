@@ -14,6 +14,29 @@ import type { ContainerReport, ContainerRun, ContainerSetup } from "./container.
 /** Runs in one measurement. */
 export const MEASUREMENT_RUNS = 3;
 
+/** Longest pause of the memory sampler, which samples every 20 ms, before a run is invalid. */
+export const MAX_SAMPLE_GAP_MS = 1_000;
+
+/**
+ * Checks that memory was sampled without pauses in every size of a run.
+ * @param sizes - The run's measurements.
+ * @returns One sentence per command whose sampling paused or was not recorded.
+ */
+function samplingProblems(sizes: readonly SizeMeasurement[]): string[] {
+  return sizes.flatMap((size) =>
+    (["check", "tsc"] as const).flatMap((command) => {
+      const gap = size[command].longestGapMs;
+      if (gap === undefined)
+        return [`Memory: ${size.functions} functions, ${command}: no sampling gap recorded.`];
+      return gap > MAX_SAMPLE_GAP_MS
+        ? [
+            `Memory: ${size.functions} functions, ${command}: sampling paused for ${gap.toFixed(0)} ms, above ${MAX_SAMPLE_GAP_MS} ms.`,
+          ]
+        : [];
+    }),
+  );
+}
+
 /**
  * Computes a median.
  * @param values - Numbers in any order.
@@ -79,7 +102,7 @@ export function medianSizes(runs: readonly ContainerRun[]): SizeMeasurement[] {
  * @returns Why the run is invalid; empty when it is valid.
  */
 export function runProblems(
-  run: Pick<ContainerRun, "readback" | "loadBefore" | "activity">,
+  run: Pick<ContainerRun, "readback" | "loadBefore" | "activity" | "sizes">,
 ): string[] {
   if (run.readback === undefined)
     return ["The run recorded no limits read back from its container."];
@@ -89,6 +112,7 @@ export function runProblems(
     ...(run.activity === undefined
       ? ["The run recorded no host activity during the run."]
       : activityProblems(run.activity)),
+    ...samplingProblems(run.sizes),
   ];
 }
 

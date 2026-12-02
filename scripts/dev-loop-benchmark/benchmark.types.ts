@@ -45,6 +45,10 @@ export interface MemoryMeasurement {
   readonly peakBytes: number;
   readonly durationMs: number;
   readonly exitCode: number;
+  /** Process-table samples taken; absent in reports from before 2026-12-02. */
+  readonly samples?: number;
+  /** Longest time between two samples, in milliseconds. */
+  readonly longestGapMs?: number;
 }
 
 /** Measurements for one application size. */

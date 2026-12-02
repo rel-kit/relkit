@@ -4,6 +4,12 @@
  * command, so a CLI that forks compiler or evaluator children is charged for all of them.
  * The command runs to completion; its exit code is returned rather than thrown, because
  * the benchmark records memory even for a check that reports diagnostics.
+ *
+ * The sampler is an interval timer, not a loop awaiting `Bun.sleep`: under Bun 1.3.10 such a
+ * loop, which calls `spawnSync` every 20 ms, sometimes stopped waking for 150 to 340 seconds
+ * while other timers kept firing, which stretched the recorded duration of `relkit check` and
+ * could stop the sampling early (meet-1-0-criteria evidence/report.md, 2.2). The longest gap
+ * between two samples is recorded so a report shows that sampling never paused.
  */
 import type { MemoryMeasurement } from "./benchmark.types.js";
 
@@ -31,20 +37,24 @@ export async function measurePeakMemory(
     stderr: "pipe",
   });
   let peakBytes = 0;
-  let running = true;
-  const sampler = (async () => {
-    while (running) {
-      peakBytes = Math.max(peakBytes, treeResidentBytes(child.pid));
-      await Bun.sleep(SAMPLE_INTERVAL_MS);
-    }
-  })();
-  const exitCode = await child.exited;
-  running = false;
-  await sampler;
+  let samples = 0;
+  let lastSampleAt = startedAt;
+  let longestGapMs = 0;
+  const sample = (): void => {
+    const now = performance.now();
+    longestGapMs = Math.max(longestGapMs, now - lastSampleAt);
+    lastSampleAt = now;
+    samples += 1;
+    peakBytes = Math.max(peakBytes, treeResidentBytes(child.pid));
+  };
+  sample();
+  const sampler = setInterval(sample, SAMPLE_INTERVAL_MS);
+  const exitCode = await child.exited.finally(() => clearInterval(sampler));
+  const durationMs = performance.now() - startedAt;
   const stderr = await new Response(child.stderr).text();
   if (exitCode !== 0 && process.env.RELKIT_BENCHMARK_VERBOSE === "1")
     console.error(`${command.join(" ")} exited ${exitCode}: ${stderr.slice(-2_000)}`);
-  return { peakBytes, durationMs: performance.now() - startedAt, exitCode };
+  return { peakBytes, durationMs, exitCode, samples, longestGapMs };
 }
 
 /**

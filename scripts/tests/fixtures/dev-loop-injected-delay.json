@@ -110,12 +110,16 @@
           "check": {
             "peakBytes": 314572800,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 0.9375
         },
@@ -131,12 +135,16 @@
           "check": {
             "peakBytes": 314572800,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 0.9375
         },
@@ -152,12 +160,16 @@
           "check": {
             "peakBytes": 471859200,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 1.40625
         }
@@ -239,12 +251,16 @@
           "check": {
             "peakBytes": 314572800,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 0.9375
         },
@@ -260,12 +276,16 @@
           "check": {
             "peakBytes": 314572800,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 0.9375
         },
@@ -281,12 +301,16 @@
           "check": {
             "peakBytes": 471859200,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 1.40625
         }
@@ -368,12 +392,16 @@
           "check": {
             "peakBytes": 314572800,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 0.9375
         },
@@ -389,12 +417,16 @@
           "check": {
             "peakBytes": 314572800,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 0.9375
         },
@@ -410,12 +442,16 @@
           "check": {
             "peakBytes": 471859200,
             "durationMs": 5000,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 240,
+            "longestGapMs": 40
           },
           "tsc": {
             "peakBytes": 335544320,
             "durationMs": 400,
-            "exitCode": 0
+            "exitCode": 0,
+            "samples": 20,
+            "longestGapMs": 30
           },
           "memoryRatio": 1.40625
         }
