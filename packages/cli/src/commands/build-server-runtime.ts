@@ -40,14 +40,15 @@ function createDependencySources(providerRegistry) {
     // Each bucket node carries its declared limits; every bucket client built from these sources enforces them.
     buckets: Object.fromEntries(plan.buckets.map((node) => [node.id, bindBucketPolicy(provider(providerRegistry, "bucket", node.profile), node)])),
     cache: Object.fromEntries(plan.caches.map((node) => [node.id, provider(providerRegistry, "cache", node.profile)])),
-    jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.id, jobTriggerSource(node)])),
+    jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.jobId ?? node.id, jobTriggerSource(node)])),
     tasks: Object.fromEntries(Object.entries(runtimeManifest.tasks ?? {})),
     events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, provider(providerRegistry, "event", node.profile)])),
   };
 }
 
+// A dependency and the manifest name a job by its authored id; a task-backed job's graph node id adds "job.".
 function jobTriggerSource(node) {
-  const descriptor = runtimeManifest.jobs?.[node.id];
+  const descriptor = runtimeManifest.jobs?.[node.jobId ?? node.id];
   if (descriptor === undefined) return undefined;
   return {
     trigger: (input, options) => {
