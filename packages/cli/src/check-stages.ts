@@ -56,13 +56,13 @@ export async function runStagedCheck(entry: string, args: readonly string[]): Pr
     return () => process.off(signal, handler);
   });
   const run = (
-    command: readonly string[],
+    executable: string,
+    rest: readonly string[],
     cwd: string | undefined,
     stdio: "inherit" | readonly ["ignore", number, number],
     environment: Readonly<Record<string, string>>,
   ) =>
     new Promise<number>((resolve, reject) => {
-      const [executable = process.execPath, ...rest] = command;
       child = spawn(executable, rest, {
         stdio: stdio === "inherit" ? stdio : [...stdio],
         env: { ...process.env, ...environment },
@@ -74,7 +74,7 @@ export async function runStagedCheck(entry: string, args: readonly string[]): Pr
       );
     });
   const stage = (name: string) =>
-    run([process.execPath, ...process.execArgv, entry, ...args], undefined, "inherit", {
+    run(process.execPath, [...process.execArgv, entry, ...args], undefined, "inherit", {
       [CHECK_STAGE_VARIABLE]: `${name}:${directory}`,
     });
   try {
@@ -84,7 +84,8 @@ export async function runStagedCheck(entry: string, args: readonly string[]): Pr
     try {
       if (stopped === undefined) {
         const outputs = [openSync(file("stdout"), "w"), openSync(file("stderr"), "w")] as const;
-        const exitCode = await run(compiler.command, compiler.cwd, ["ignore", ...outputs], {
+        const [executable = process.execPath, ...rest] = compiler.command;
+        const exitCode = await run(executable, rest, compiler.cwd, ["ignore", ...outputs], {
           NO_COLOR: "1",
         }).catch((error: Error) => {
           writeFileSync(file("stderr"), error.message);
