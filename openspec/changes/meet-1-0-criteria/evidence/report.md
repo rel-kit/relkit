@@ -288,7 +288,23 @@ A save of the 100-function app was profiled in the reference container on the re
 
 Two candidates of D4 were checked and are not costs. **The polling requests:** each `GET /f0` takes 35 to 90 ms in the development server, but polling every 100 ms instead of every 5 ms left the save times unchanged (870, 935, 804, 805 ms against 988, 890, 816, 806 ms). **The transfer of generated outputs:** writing them beside the server took 1 to 4 ms, and comparing the new check with the serving one took under 3 ms.
 
-**Conclusion: the work stopped here for the owner's decision.** About 60 percent of a save is work over the whole graph, repeated on every save however little changed: extraction, normalization, writing, reading and parsing the graph, and rebuilding the registry. Of the rest, the watcher's quiet window is a non-goal, and importing the changed modules and the IPC are needed. The reference machine needs 3.8 percent off its quiet median (about 40 ms). The GitHub runners would need 6, 32 and 42 percent. The only candidate of that size that is not whole-graph work is reading and prefiltering every source on every save (75 ms). Doing only the changed ones means carrying source facts from one check to the next, which is the start of incremental compilation. So, as task 3.3 says, the profile is recorded and the decision is the owner's (`design.md`, open question 4): bring that first step of incremental compilation into this change, or change the reference limits or the budget's sample. The p95 of 20 saves measures the second save after start.
+**Conclusion before the owner's decision: the work stopped here.** About 60 percent of a save is work over the whole graph, repeated on every save however little changed: extraction, normalization, writing, reading and parsing the graph, and rebuilding the registry. Of the rest, the watcher's quiet window is a non-goal, and importing the changed modules and the IPC are needed. The reference machine needs 3.8 percent off its quiet median (about 40 ms). The GitHub runners would need 6, 32 and 42 percent. The only candidate of that size that is not whole-graph work is reading and prefiltering every source on every save (75 ms). Doing only the changed ones means carrying source facts from one check to the next, which is the start of incremental compilation. So, as task 3.3 says, the profile is recorded and the decision is the owner's (`design.md`, open question 4): bring that first step of incremental compilation into this change, or change the reference limits or the budget's sample. The p95 of 20 saves measures the second save after start.
+
+**The owner's decision and the cut (2026-12-02).** The owner decided to close the gap by caching per-content work in normalization, without carrying source facts across checks. Commit `b28ba2e06` caches the JSON validation of each schema snapshot by the content hash the evaluator already attaches (`contractHash`, a SHA-256 of the serialized projections, the validator source and the library version) and the direction. An unchanged schema reuses its verdict, a changed one has a new hash and is validated again, and a snapshot without a hash is always validated (`packages/cli/tests/compiler/schema-snapshot-cache.test.ts`). The cache lives as long as the process: one `relkit check`, or one `relkit dev` session's warm checker.
+
+- **Effect on one save:** in the reference container, the check worker was driven with 15 saves of the 100-function app, with the old and new builds alternated four times. The median check went from 496 to 469 ms (−27 ms, −5.4 %), with the host at a load of about 12. In a CPU profile of the new build the JSON validation no longer appears.
+- **No second cut of that size:** what remains in normalization that serializes content is spread over generating the whole outputs (OpenAPI, the client contract, the registry fingerprints), 1 to 3 ms each per check.
+
+**Final measurement on the quiet reference machine** at `b28ba2e06` (`evidence/reload-100/reference-machine-quiet-schema-cache.json`, valid; no `rustc` running; load 3.6 to 3.8 before each run; other work 0.97 to 1.75 CPUs; nothing swapped out):
+
+| Run    | p95 (ms) | Saves 3 to 20 (ms) |
+| ------ | -------- | ------------------ |
+| 1      | 1065     | 770 to 952         |
+| 2      | 885      | 745 to 885         |
+| 3      | 931      | 735 to 920         |
+| Median | **931**  |                    |
+
+**The median p95, 931 ms, is under the 1000 ms budget, so 3.3 is done.** The drop from 1038 ms is larger than the cache's measured 27 ms. The rest is spread between quiet runs, which within this one measurement ranges from 885 to 1065 ms, so the margin under the budget is small. The p95 is still the first or second save after start.
 
 ### 3.4 Tests
 
