@@ -538,3 +538,48 @@ With the report of 3.2 (`reload-100/reference-machine-quiet-schema-cache.json`) 
 - **First run, red:** `checks.yml` 46902985569 at `2a8804bac`. The static job, the contributor quickstart (which runs `prepush`) and the clean packaging rehearsal failed for one cause: 8 `cross-package-relative-import` violations, because two docs scripts imported `scripts/**` directly. `bun run check` had not been run before the tasks were first ticked; the ticks were withdrawn in `88f5ef264`.
 - **Fix, `28b7df15f`:** the renderers are in `scripts/metrics` and reach the docs generator through the edge that was already approved (`metrics-page.ts` to `scripts/metrics/render.ts`). `scripts/docs-build-imports.ts` is unchanged. Afterwards `bun run check`, the other commands of the static job, `generate:check`, the docs `tsc`, 165 docs tests and 342 unit tests passed locally.
 - **Second run, green:** `checks.yml` 46909991175, attempt 1, at `88f5ef264` (code as of `28b7df15f`), with the gate, the static job, the quickstart, packaging and the benchmark. The benchmark job built the page from its own report: AMD EPYC 9V74, reload p95 at 100 functions 1348.5 ms, added memory 209.0 MiB, within 15 percent of the previous release. The committed page keeps the report of run 46833526236 until 7.3.
+
+## Phase 7: Proof and archive (2026-12-02)
+
+`origin/main` (rel-kit/relkit#223, the 0.11.0 version commit) was merged without a conflict. `bun --cwd=apps/docs run generate:check` found the generated files current after it.
+
+### The release gate, and every requirement against the code
+
+The specification says about a release: "a valid measurement from the reference machine at the release commit shows the 100-function reload and memory budgets met, and the release is refused without it". Nothing refused it (finding of phase 6). `scripts/release-benchmarks.ts` and the `benchmarks` job of `ci.yml`, which `pack` needs, now do; the rules are in `design.md`, decisions of phase 7.
+
+- **Tests:** `tests/unit/release-benchmarks.test.ts`, 7 tests: missing, unreadable, invalid, incomplete, uncommitted, stale and valid reports, a missed budget, another machine, the runner's report, and the workflow. Each of 8 mutations of the gate (a missing report accepted; validity, coverage, budgets, sizes, uncommitted changes, CPU and core count ignored) fails a test.
+- **Dry runs with the real history:** `origin/main` (f2d644135), refused: both reports missing. This branch before the measurement, refused: the report of 4.4 measured `63c5f3e94`, and `bun.lock` differs. The branch with the final reports: accepted (below).
+
+Every other requirement of the three delta specifications was read against the code. Two did not hold and are fixed:
+
+- **"The engine, the compiler or a runtime adapter" selects everything:** `packages/relkit/src/diagnostics/`, `index.ts` and the package manifest selected nothing, and `launcher/` only the CLI. They are shared paths now; a test requires every source of `relkit` and `@relkit/cli` to be a Core path (2 tests fail with the old list).
+- **Each criterion shows its host:** the first-route row showed "Not recorded". The walkthrough was run again (run 46919139313) and recorded its runner.
+
+Also fixed: the strict type error of `tests/unit/metrics-refresh.test.ts` (strict `tsc` over it and the gate's files is clean), and `sourceSavedSince`, which only its own test used.
+
+### 7.1 Changesets
+
+Six: `check-memory-tsc`, `client-server-on-node`, `context-jobs-built-server`, `dev-schema-snapshot-cache`, `dev-typecheck-quiet-restart`, `testing-on-node`. They cover every package source the diff against `origin/main` changes; the rest is tests, scripts, workflows, documentation and one development dependency (`@relkit/s3`). None repeats one of the thirteen that #223 consumed. `bun run changeset status` passes: a minor of the fixed group.
+
+### 7.2 Suites
+
+At `45025f620`, with nothing else running: `prepush`, `test:types` (247 tests), `test:packages` (3450 passed, 4 skipped, and ten smaller runs) and `openspec validate --specs` (40 passed). The first prepush failed one unit test, and CI run 46919366277 failed the same test in two jobs: the nightly gate's test expected `bun.lock` as the first Core path of a dependency commit, and the package manifest now comes first. The expectation is corrected.
+
+### 7.3 Final measurements
+
+In the container: 4 CPUs on cores 0-3, 6 GiB without swap, 100 MiB/s on the volume's device, each read back from the control group. Every run valid; three runs each; `evidence/final/`. 100 functions:
+
+| Host                                       | Commit      | Reload p95, ms     | Median  | `check` adds, MiB     | Median    |
+| ------------------------------------------ | ----------- | ------------------ | ------- | --------------------- | --------- |
+| Reference machine (Apple M1 Pro, 10 cores) | `45025f620` | 923 / 895 / 902    | **902** | 203.4 / 204.4 / 217.0 | **204.4** |
+| GitHub runner, AMD EPYC 7763               | `45025f620` | 1703 / 1695 / 1755 | 1703    | 204.4 / 188.1 / 183.8 | 188.1     |
+| The same runner, release v0.11.0           | `f2d644135` | 2264 / 2118 / 2413 | 2264    | 444.4 / 460.9 / 456.7 | 456.7     |
+| GitHub runner, AMD EPYC 9V45               | `617ddc758` | 1172 / 983 / 1031  | 1031    | 227.4 / 229.0 / 225.5 | 227.4     |
+
+**Both 100-function budgets hold on the reference machine** (1000 ms, 260 MiB), on the first measurement taken; none was repeated. Other work used 0.53 to 0.88 CPUs during the runs (limit 2.0), the load before them was 2.55 to 3.11 on 10 CPUs, and 84 MiB were swapped out (limit 256). The GitHub runner guards: against v0.11.0 on the same runner, reload is 24.8 percent and the check peak 34.5 percent lower. It meets the memory budget and not reload, so reload stays advisory there. The 10- and 500-function reload budgets are missed everywhere, as before; they do not block. The EPYC 9V45 run measured the commit before the last one, which changed one test.
+
+### The install stall in run 46924115860
+
+On the Bun leg of the HTTP suite, `bun install --lockfile-only` stayed at "Resolving dependencies" until its limit of 120 s. It is external: the Node 22 and Node 24 legs run the same Bun command on the same commit, and their whole step, overlapping in time or minutes apart, took 23 and 25 s; the same leg passed in run 46919366277 (30 s); Contributor quickstart, which installs in a fresh clone, passed in the same run. The failed job was requested again after that run ended, at 17:00 UTC, and stayed queued: GitHub reported a major Actions outage. The pull request's run is the repeat.
+
+The pages are generated from these reports. The Bun HTTP result on them is that of run 46919366277, whose package code is the same.

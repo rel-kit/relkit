@@ -2,7 +2,7 @@
 
 ## Reference machine
 
-Measured 2026-12-02 at commit `63c5f3e94079` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, Docker 29.8.2 on Docker Desktop.
+Measured 2026-12-02 at commit `45025f620036` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, Docker 29.8.2 on Docker Desktop.
 
 Every run read these limits back from its own control group: 4 CPUs on cores 0-3, 6144 MiB of memory without swap, and 100 MiB/s for reads and for writes on `/dev/vda`.
 
@@ -10,48 +10,48 @@ The median of 3 runs:
 
 | Functions | Reload p95 | Budget                 | `relkit check` peak | `tsc` peak | Ratio | Added     | Budget               |
 | --------- | ---------- | ---------------------- | ------------------- | ---------- | ----- | --------- | -------------------- |
-| 10        | 539 ms     | under 300 ms: not met  | 437 MiB             | 217 MiB    | 1.98× | 214.1 MiB | at most 260 MiB: met |
-| 100       | 984 ms     | under 1000 ms: met     | 524 MiB             | 301 MiB    | 1.71× | 212.5 MiB | at most 260 MiB: met |
-| 500       | 3042 ms    | under 2000 ms: not met | 755 MiB             | 654 MiB    | 1.15× | 96.1 MiB  | at most 150 MiB: met |
+| 10        | 551 ms     | under 300 ms: not met  | 442 MiB             | 215 MiB    | 2.06× | 227.7 MiB | at most 260 MiB: met |
+| 100       | 902 ms     | under 1000 ms: met     | 516 MiB             | 312 MiB    | 1.66× | 204.4 MiB | at most 260 MiB: met |
+| 500       | 2848 ms    | under 2000 ms: not met | 760 MiB             | 656 MiB    | 1.16× | 104.4 MiB | at most 150 MiB: met |
 
 Each run:
 
 | Run | Functions | Reload p95 | Added memory | Other work on the host |
 | --- | --------- | ---------- | ------------ | ---------------------- |
-| 1   | 10        | 530 ms     | 241.2 MiB    | 0.62 of 10 CPUs        |
-| 1   | 100       | 959 ms     | 207.5 MiB    | 0.62 of 10 CPUs        |
-| 1   | 500       | 2739 ms    | 104.3 MiB    | 0.62 of 10 CPUs        |
-| 2   | 10        | 539 ms     | 214.1 MiB    | 0.62 of 10 CPUs        |
-| 2   | 100       | 1014 ms    | 212.5 MiB    | 0.62 of 10 CPUs        |
-| 2   | 500       | 3042 ms    | 71.5 MiB     | 0.62 of 10 CPUs        |
-| 3   | 10        | 553 ms     | 214.0 MiB    | 0.70 of 10 CPUs        |
-| 3   | 100       | 984 ms     | 225.3 MiB    | 0.70 of 10 CPUs        |
-| 3   | 500       | 3133 ms    | 96.1 MiB     | 0.70 of 10 CPUs        |
+| 1   | 10        | 551 ms     | 213.2 MiB    | 0.62 of 10 CPUs        |
+| 1   | 100       | 923 ms     | 203.4 MiB    | 0.62 of 10 CPUs        |
+| 1   | 500       | 2848 ms    | 70.8 MiB     | 0.62 of 10 CPUs        |
+| 2   | 10        | 565 ms     | 257.5 MiB    | 0.88 of 10 CPUs        |
+| 2   | 100       | 895 ms     | 204.4 MiB    | 0.88 of 10 CPUs        |
+| 2   | 500       | 3772 ms    | 104.4 MiB    | 0.88 of 10 CPUs        |
+| 3   | 10        | 507 ms     | 227.7 MiB    | 0.53 of 10 CPUs        |
+| 3   | 100       | 902 ms     | 217.0 MiB    | 0.53 of 10 CPUs        |
+| 3   | 500       | 2821 ms    | 105.1 MiB    | 0.53 of 10 CPUs        |
 
 ## GitHub runner
 
-Measured 2026-12-02 at commit `95895cf0f767` on github-actions ubuntu24 20261129.29.1, Intel(R) Xeon(R) 6975P-C (4 cores, 15702 MiB), linux 7.0.0-1018-aws x64, Docker 28.0.4 on Ubuntu 24.04.5 LTS.
+Measured 2026-12-02 at commit `45025f620036` on github-actions ubuntu24 20261122.23.1, AMD EPYC 7763 64-Core Processor (4 cores, 15984 MiB), linux 7.0.0-1020-azure x64, Docker 28.0.4 on Ubuntu 24.04.5 LTS.
 
-Every run read these limits back from its own control group: 4 CPUs on cores 0-3, 6144 MiB of memory without swap, and 100 MiB/s for reads and for writes on `/dev/dm-0`.
+Every run read these limits back from its own control group: 4 CPUs on cores 0-3, 6144 MiB of memory without swap, and 100 MiB/s for reads and for writes on `/dev/sda`.
 
 The median of 3 runs:
 
 | Functions | Reload p95 | Budget                 | `relkit check` peak | `tsc` peak | Ratio | Added     | Budget               |
 | --------- | ---------- | ---------------------- | ------------------- | ---------- | ----- | --------- | -------------------- |
-| 10        | 627 ms     | under 300 ms: not met  | 452 MiB             | 223 MiB    | 2.00× | 227.4 MiB | at most 260 MiB: met |
-| 100       | 1038 ms    | under 1000 ms: not met | 525 MiB             | 308 MiB    | 1.70× | 214.4 MiB | at most 260 MiB: met |
-| 500       | 3145 ms    | under 2000 ms: not met | 771 MiB             | 664 MiB    | 1.16× | 106.9 MiB | at most 150 MiB: met |
+| 10        | 916 ms     | under 300 ms: not met  | 429 MiB             | 235 MiB    | 1.82× | 195.4 MiB | at most 260 MiB: met |
+| 100       | 1703 ms    | under 1000 ms: not met | 510 MiB             | 322 MiB    | 1.58× | 188.1 MiB | at most 260 MiB: met |
+| 500       | 7455 ms    | under 2000 ms: not met | 755 MiB             | 673 MiB    | 1.15× | 98.5 MiB  | at most 150 MiB: met |
 
 Each run:
 
 | Run | Functions | Reload p95 | Added memory | Other work on the host |
 | --- | --------- | ---------- | ------------ | ---------------------- |
-| 1   | 10        | 622 ms     | 221.4 MiB    | 0.03 of 4 CPUs         |
-| 1   | 100       | 1085 ms    | 222.4 MiB    | 0.03 of 4 CPUs         |
-| 1   | 500       | 3339 ms    | 106.9 MiB    | 0.03 of 4 CPUs         |
-| 2   | 10        | 637 ms     | 231.4 MiB    | 0.04 of 4 CPUs         |
-| 2   | 100       | 1028 ms    | 207.6 MiB    | 0.04 of 4 CPUs         |
-| 2   | 500       | 3145 ms    | 68.6 MiB     | 0.04 of 4 CPUs         |
-| 3   | 10        | 627 ms     | 227.4 MiB    | 0.03 of 4 CPUs         |
-| 3   | 100       | 1038 ms    | 214.4 MiB    | 0.03 of 4 CPUs         |
-| 3   | 500       | 3115 ms    | 114.8 MiB    | 0.03 of 4 CPUs         |
+| 1   | 10        | 912 ms     | 195.4 MiB    | 0.05 of 4 CPUs         |
+| 1   | 100       | 1703 ms    | 204.4 MiB    | 0.05 of 4 CPUs         |
+| 1   | 500       | 7455 ms    | 50.7 MiB     | 0.05 of 4 CPUs         |
+| 2   | 10        | 976 ms     | 199.2 MiB    | 0.06 of 4 CPUs         |
+| 2   | 100       | 1695 ms    | 188.1 MiB    | 0.06 of 4 CPUs         |
+| 2   | 500       | 7160 ms    | 98.6 MiB     | 0.06 of 4 CPUs         |
+| 3   | 10        | 916 ms     | 193.5 MiB    | 0.05 of 4 CPUs         |
+| 3   | 100       | 1755 ms    | 183.8 MiB    | 0.05 of 4 CPUs         |
+| 3   | 500       | 7720 ms    | 98.5 MiB     | 0.05 of 4 CPUs         |

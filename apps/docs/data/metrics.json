@@ -1,7 +1,7 @@
 {
   "protocol": "relkit.metrics",
   "version": 1,
-  "createdAt": "2026-12-02T14:28:17.634Z",
+  "createdAt": "2026-12-02T17:25:58.195Z",
   "metrics": [
     {
       "id": "creation-success",
@@ -19,10 +19,11 @@
       "name": "Time from `create` to a first route",
       "target": "Under 5 min",
       "status": "met",
-      "value": "14 s",
-      "numeric": 14,
+      "value": "12 s",
+      "numeric": 12,
       "detail": "create-relkit --template minimal --install from the packed candidate, one route added, relkit dev answering it; packing the candidate (7 s) is excluded.",
-      "measuredAt": "2026-11-30T17:15:42.918Z"
+      "host": "github-actions ubuntu24 20261122.23.1",
+      "measuredAt": "2026-12-02T15:50:31.461Z"
     },
     {
       "id": "time-to-railway",
@@ -44,7 +45,7 @@
       "numeric": 3,
       "detail": "Workers joins the matrix with its Tier 2 target.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-02T07:36:45.457Z"
+      "measuredAt": "2026-12-02T16:21:39.913Z"
     },
     {
       "id": "creation-node",
@@ -71,22 +72,22 @@
       "name": "Save-to-serving p95 for a 100-function app, in the reference container",
       "target": "Under 1000 ms",
       "status": "met",
-      "value": "984 ms",
-      "numeric": 983.9,
-      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 1038 ms.",
+      "value": "902 ms",
+      "numeric": 901.7,
+      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 1703 ms.",
       "host": "Apple M1 Pro, 10 cores",
-      "measuredAt": "2026-12-02T05:39:23.443Z"
+      "measuredAt": "2026-12-02T16:27:25.811Z"
     },
     {
       "id": "check-memory",
       "name": "Peak memory `relkit check` adds to `tsc` for a 100-function app, in the reference container",
       "target": "At most 260 MiB",
       "status": "met",
-      "value": "212.5 MiB",
-      "numeric": 212.5,
-      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 214.4 MiB.",
+      "value": "204.4 MiB",
+      "numeric": 204.4,
+      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 188.1 MiB.",
       "host": "Apple M1 Pro, 10 cores",
-      "measuredAt": "2026-12-02T05:39:23.443Z"
+      "measuredAt": "2026-12-02T16:27:25.811Z"
     },
     {
       "id": "agent-eval-pass-rate",
