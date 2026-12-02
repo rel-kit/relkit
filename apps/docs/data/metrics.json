@@ -1,7 +1,7 @@
 {
   "protocol": "relkit.metrics",
   "version": 1,
-  "createdAt": "2026-12-02T17:25:58.195Z",
+  "createdAt": "2026-12-02T20:27:35.791Z",
   "metrics": [
     {
       "id": "creation-success",
@@ -45,7 +45,7 @@
       "numeric": 3,
       "detail": "Workers joins the matrix with its Tier 2 target.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-02T16:21:39.913Z"
+      "measuredAt": "2026-12-02T19:58:20.369Z"
     },
     {
       "id": "creation-node",
@@ -72,22 +72,22 @@
       "name": "Save-to-serving p95 for a 100-function app, in the reference container",
       "target": "Under 1000 ms",
       "status": "met",
-      "value": "902 ms",
-      "numeric": 901.7,
-      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 1703 ms.",
+      "value": "909 ms",
+      "numeric": 909.2,
+      "detail": "Median of three runs on the reference machine.",
       "host": "Apple M1 Pro, 10 cores",
-      "measuredAt": "2026-12-02T16:27:25.811Z"
+      "measuredAt": "2026-12-02T20:00:43.925Z"
     },
     {
       "id": "check-memory",
       "name": "Peak memory `relkit check` adds to `tsc` for a 100-function app, in the reference container",
       "target": "At most 260 MiB",
       "status": "met",
-      "value": "204.4 MiB",
-      "numeric": 204.4,
-      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 188.1 MiB.",
+      "value": "198.8 MiB",
+      "numeric": 198.8,
+      "detail": "Median of three runs on the reference machine.",
       "host": "Apple M1 Pro, 10 cores",
-      "measuredAt": "2026-12-02T16:27:25.811Z"
+      "measuredAt": "2026-12-02T20:00:43.925Z"
     },
     {
       "id": "agent-eval-pass-rate",

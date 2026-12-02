@@ -195,6 +195,8 @@ Decided by the session of phase 7 under the lead's delegation, 2026-12-02, to re
 4. **The gate also requires the GitHub runner's report of the same code,** because a published release has to show both hosts' values. The runner's values are shown and do not decide. Its report comes from a dispatched run of the branch, whose commit is a real one and not a pull request's merge commit.
 5. **The reference machine is named in code** (Apple M1 Pro, 10 cores). A report from another machine is refused; a new machine is a change to that constant.
 6. **A Core path is every source of `relkit`.** `diagnostics/`, `index.ts` and the package manifest (its exports) selected no test and did not count for the nightly gate, and the server launcher selected only the CLI's tests. They now select every feature.
+7. **The check starter runs only its own runtime** (CodeQL, command-line injection). A linked `tsgo` without its package is checked unstaged.
+8. **A stalled registry read is repeated, not rerun by hand:** Bun sets no limit for a silent connection, so the release staging's lockfile step retries its own timeout.
 
 ## Open questions
 

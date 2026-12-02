@@ -565,7 +565,7 @@ The pull request's coverage check, which runs only there, also wants the package
 
 ### 7.2 Suites
 
-At `45025f620`, with nothing else running: `prepush`, `test:types` (247 tests), `test:packages` (3450 passed, 4 skipped, and ten smaller runs) and `openspec validate --specs` (40 passed). The first prepush failed one unit test, and CI run 46919366277 failed the same test in two jobs: the nightly gate's test expected `bun.lock` as the first Core path of a dependency commit, and the package manifest now comes first. The expectation is corrected.
+At `45025f620`, and again at `0d715e63a`, with nothing else running: `prepush`, `test:types` (247 tests), `test:packages` (3450 passed, 4 skipped, and ten smaller runs) and `openspec validate --specs` (40 passed). The first prepush failed one unit test, and CI run 46919366277 failed the same test in two jobs: the nightly gate's test expected `bun.lock` as the first Core path of a dependency commit, and the package manifest now comes first. The expectation is corrected.
 
 ### 7.3 Final measurements
 
@@ -573,19 +573,35 @@ In the container: 4 CPUs on cores 0-3, 6 GiB without swap, 100 MiB/s on the volu
 
 | Host                                       | Commit      | Reload p95, ms     | Median  | `check` adds, MiB     | Median    |
 | ------------------------------------------ | ----------- | ------------------ | ------- | --------------------- | --------- |
-| Reference machine (Apple M1 Pro, 10 cores) | `45025f620` | 923 / 895 / 902    | **902** | 203.4 / 204.4 / 217.0 | **204.4** |
+| Reference machine (Apple M1 Pro, 10 cores) | `0d715e63a` | 956 / 909 / 852    | **909** | 219.9 / 197.8 / 198.8 | **198.8** |
+| GitHub runner, AMD EPYC 9V74               | `0d715e63a` | 1314 / 1253 / 1206 | 1253    | 211.5 / 224.6 / 213.6 | 213.6     |
+| The same runner, release v0.11.0           | `f2d644135` | 1301 / 1656 / 1640 | 1640    | 477.2 / 462.0 / 470.7 | 470.7     |
+| Reference machine                          | `45025f620` | 923 / 895 / 902    | 902     | 203.4 / 204.4 / 217.0 | 204.4     |
 | GitHub runner, AMD EPYC 7763               | `45025f620` | 1703 / 1695 / 1755 | 1703    | 204.4 / 188.1 / 183.8 | 188.1     |
 | The same runner, release v0.11.0           | `f2d644135` | 2264 / 2118 / 2413 | 2264    | 444.4 / 460.9 / 456.7 | 456.7     |
 | GitHub runner, AMD EPYC 9V45               | `617ddc758` | 1172 / 983 / 1031  | 1031    | 227.4 / 229.0 / 225.5 | 227.4     |
 
-**Both 100-function budgets hold on the reference machine** (1000 ms, 260 MiB), on the first measurement taken; none was repeated. Other work used 0.53 to 0.88 CPUs during the runs (limit 2.0), the load before them was 2.55 to 3.11 on 10 CPUs, and 84 MiB were swapped out (limit 256). The GitHub runner guards: against v0.11.0 on the same runner, reload is 24.8 percent and the check peak 34.5 percent lower. It meets the memory budget and not reload, so reload stays advisory there. The 10- and 500-function reload budgets are missed everywhere, as before; they do not block. The EPYC 9V45 run measured the commit before the last one, which changed one test.
+**Both 100-function budgets hold on the reference machine** (1000 ms, 260 MiB), twice. The second measurement was needed because the CodeQL fix (below) changed package code after the first; it was not taken for its value. A run in between, of `1c7e67b69`, was stopped in its second run when CodeQL still objected, and is not judged. During the final runs other work used 1.75, 1.35 and 0.42 CPUs (limit 2.0), and the load before them was 2.8 to 3.6 on 10 CPUs.
 
-### The install stall in run 46924115860
+The GitHub runner guards: against v0.11.0 on the same runner, reload is 23.6 percent and the check peak 31.5 percent lower. It meets the memory budget and not reload, so reload stays advisory there. The 10- and 500-function reload budgets are missed everywhere, as before; they do not block. The pages are generated from the two reports at `0d715e63a`.
 
-On the Bun leg of the HTTP suite, `bun install --lockfile-only` stayed at "Resolving dependencies" until its limit of 120 s. It is external: the Node 22 and Node 24 legs run the same Bun command on the same commit, and their whole step, overlapping in time or minutes apart, took 23 and 25 s; the same leg passed in run 46919366277 (30 s); Contributor quickstart, which installs in a fresh clone, passed in the same run. The failed job was requested again after that run ended, at 17:00 UTC, and stayed queued: GitHub reported a major Actions outage. The pull request's run is the repeat.
+### CodeQL on the pull request
 
-The pages are generated from these reports. The Bun HTTP result on them is that of run 46919366277, whose package code is the same.
+One critical alert, `js/command-line-injection` in `packages/cli/src/check-stages.ts`: the starter of a staged check took the compiler's executable from an array that also held the command line, and from the hand-over file. It now runs only its own runtime; the file gives a launcher and its arguments. A project whose `tsgo` is linked without its package is checked in one process instead, so that no other compiler replaces it (a test fails when it does). The fix is `1c7e67b69` and `0d715e63a`; CodeQL passes. 7.2 was run again in full afterwards, with the same results.
+
+### The registry stall
+
+On one leg of the HTTP suite in run 46924115860 (Bun) and in run 46956434628 (Node 24), `bun install --lockfile-only` in the release staging directory stayed at "Resolving dependencies" until its limit of 120 s; the other legs of the same commits took 20 to 30 s for the whole step. The first was taken for external. After the second its cause was reproduced: against a local registry that leaves one request without an answer, Bun 1.3.10 still waits after 100 s and sends no second request, so one silent connection uses up the limit. The command is idempotent, so `scripts/registry-command.ts` gives an attempt 60 s and repeats a stalled one, at most three times; any other failure stays final. Tested in `scripts/tests/release-command.test.ts` (seen to fail without the repeat, and with every failure repeated).
+
+From 16:30 to 19:12 UTC GitHub Actions had a major outage: run 46924115860 could not repeat its job and the pull request's first event was lost.
 
 ### 7.4 Review
 
 The diff against `origin/main` was reviewed: the product sources, the workflows and the scripts line by line, the tests, data and documentation by scan (machine paths, secrets, focused tests, debug output, to-do marks, temporary triggers). No temporary workflow or trigger remains. One leftover was removed (`sourceSavedSince`). The change was archived before the pull request's run, as in rel-kit/relkit#222; the three specifications keep their purposes, and `openspec validate --specs` passes.
+
+### The pull request
+
+rel-kit/relkit#225. Its run 46956417118 at `0d715e63a`:
+
+- **5.6:** the change touches the lockfile and the engine, so the selection chose all 29 features and every suite. The legs took 3 min 33 s (Bun), 5 min 26 s (Node 22) and 5 min 35 s (Node 24), under eight minutes. A pull request that touches one feature is proved by the selection's tests and dry runs (5.6 above), not by this pull request.
+- Earlier runs: 46951305585 failed the changeset coverage (7.1), and 46954978126 CodeQL.

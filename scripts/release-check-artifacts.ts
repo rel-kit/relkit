@@ -12,6 +12,7 @@ import {
   type PackageInfo,
   type RecordValue,
 } from "./release-check-support.js";
+import { registryCommand } from "./registry-command.js";
 import { assertPackedDependencies } from "./catalog-manifest.js";
 import { stageReleaseRoot, toolPackageVersions } from "./release-stage.js";
 import { assertListing } from "./release-check-listing.js";
@@ -68,7 +69,7 @@ async function stagePackages(items: PackageInfo[]): Promise<string> {
         );
       }
     }
-    await command(bun, ["install", "--lockfile-only", "--ignore-scripts"], staging, 120_000);
+    await registryCommand(bun, ["install", "--lockfile-only", "--ignore-scripts"], staging, 60_000);
     return staging;
   } catch (error) {
     await rm(staging, { recursive: true, force: true });
