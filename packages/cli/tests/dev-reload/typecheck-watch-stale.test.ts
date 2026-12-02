@@ -65,10 +65,7 @@ function save(dir: string, revision: number): void {
  * @param body - Saves and observations, run while the watch is held.
  * @returns The session log.
  */
-async function withWatch(
-  dir: string,
-  body: () => Promise<void>,
-): Promise<readonly DevLogEvent[]> {
+async function withWatch(dir: string, body: () => Promise<void>): Promise<readonly DevLogEvent[]> {
   const records: DevLogEvent[] = [];
   await Effect.runPromise(
     Effect.scoped(
