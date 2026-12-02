@@ -5,6 +5,9 @@ name: Core nightly
 # only when the latest run covers it (scripts/release-core-nightly.ts). Start it by hand after a late
 # merge, then re-run the refused release.
 on:
+  # Temporary: proves the run on this branch, removed again.
+  push:
+    branches: [feat/meet-1-0-criteria]
   schedule:
     - cron: "29 2 * * *"
   workflow_dispatch:
