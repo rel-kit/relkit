@@ -1,0 +1,478 @@
+{
+  "protocol": "relkit.dev-loop-benchmark",
+  "version": 2,
+  "createdAt": "2026-12-02T03:39:13.880Z",
+  "commit": "e214c5bdb9424a8d23cf9eb0c1bf9ecf07685c17",
+  "subject": "checkout with uncommitted changes",
+  "host": {
+    "bun": "1.3.10",
+    "platform": "darwin",
+    "arch": "arm64",
+    "os": "24.6.0",
+    "cpu": "Apple M1 Pro",
+    "cpus": 10,
+    "memoryBytes": 17179869184,
+    "runner": "local"
+  },
+  "container": {
+    "definition": "scripts/dev-loop-benchmark/Dockerfile",
+    "image": "relkit-dev-loop-benchmark:3c60119b2486 (sha256:4b2170027f3b73c73341c0cf2595f1fe534a2b82667932cd082a0671219c399b)",
+    "engine": {
+      "version": "29.8.2",
+      "os": "Docker Desktop",
+      "kernel": "7.0.14-linuxkit",
+      "cpus": 4,
+      "memoryBytes": 8290996224,
+      "cgroupVersion": "2"
+    },
+    "limits": {
+      "cpus": 4,
+      "cpuset": "0-3",
+      "memoryBytes": 6442450944,
+      "diskBytesPerSecond": 104857600
+    },
+    "device": "/dev/vda",
+    "maxLoadPerCpu": 0.5
+  },
+  "runs": [
+    {
+      "run": 1,
+      "loadBefore": {
+        "at": "2026-12-02T03:36:27.887Z",
+        "host": {
+          "load1": 4.75390625,
+          "load5": 6.58203125,
+          "load15": 6.900390625,
+          "cpus": 10
+        },
+        "engine": {
+          "load1": 0.03,
+          "load5": 0.34,
+          "load15": 0.23,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T03:36:57.254Z",
+        "host": {
+          "load1": 5.3466796875,
+          "load5": 6.568359375,
+          "load15": 6.88525390625,
+          "cpus": 10
+        },
+        "engine": {
+          "load1": 1.82,
+          "load5": 0.72,
+          "load15": 0.36,
+          "cpus": 4
+        }
+      },
+      "activity": {
+        "wallSeconds": 29.146,
+        "machineCpus": 10,
+        "hostCpuSeconds": 102.92,
+        "containerCpuSeconds": 67.040055,
+        "otherCpus": 1.23104182392095,
+        "swapOutBytes": 0
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 8290996224,
+        "ioMax": [
+          "254:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "254:1",
+        "volumeDisk": "254:0",
+        "cpuUsageSeconds": 67.040055
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "arm64",
+        "os": "7.0.14-linuxkit",
+        "cpu": "unknown",
+        "cpus": 4,
+        "memoryBytes": 8290996224,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1081.6665420000008,
+              955.665708999999,
+              867.2952509999996,
+              910.0893329999999,
+              890.0636670000004,
+              870.4836250000008,
+              861.3979170000002,
+              818.1906669999989,
+              811.7223750000012,
+              849.9305839999979,
+              835.3716260000001,
+              815.4861669999991,
+              778.4697090000009,
+              805.1772920000003,
+              826.7243330000019,
+              793.5641250000008,
+              810.830625999999,
+              832.9772090000006,
+              835.6593750000029,
+              840.5700829999987
+            ],
+            "medianMs": 835.5155005000015,
+            "p95Ms": 955.665708999999,
+            "maximumMs": 1081.6665420000008,
+            "firstStartMs": 3394.475334999999
+          },
+          "check": {
+            "peakBytes": 808607744,
+            "durationMs": 4930.357044,
+            "exitCode": 0,
+            "samples": 236,
+            "longestGapMs": 29.703334000000012
+          },
+          "tsc": {
+            "peakBytes": 334077952,
+            "durationMs": 300.69920900000034,
+            "exitCode": 0,
+            "samples": 15,
+            "longestGapMs": 23.916124999999738
+          },
+          "memoryRatio": 2.420416370368554
+        }
+      ],
+      "problems": []
+    },
+    {
+      "run": 2,
+      "loadBefore": {
+        "at": "2026-12-02T03:37:12.565Z",
+        "host": {
+          "load1": 4.5859375,
+          "load5": 6.3427734375,
+          "load15": 6.798828125,
+          "cpus": 10
+        },
+        "engine": {
+          "load1": 1.62,
+          "load5": 0.74,
+          "load15": 0.37,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T03:37:42.876Z",
+        "host": {
+          "load1": 8.22607421875,
+          "load5": 7.04931640625,
+          "load15": 7.03662109375,
+          "cpus": 10
+        },
+        "engine": {
+          "load1": 2.53,
+          "load5": 1.04,
+          "load15": 0.48,
+          "cpus": 4
+        }
+      },
+      "activity": {
+        "wallSeconds": 30.068,
+        "machineCpus": 10,
+        "hostCpuSeconds": 122.65,
+        "containerCpuSeconds": 70.219847,
+        "otherCpus": 1.743719336171345,
+        "swapOutBytes": 0
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 8290996224,
+        "ioMax": [
+          "254:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "254:1",
+        "volumeDisk": "254:0",
+        "cpuUsageSeconds": 70.219847
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "arm64",
+        "os": "7.0.14-linuxkit",
+        "cpu": "unknown",
+        "cpus": 4,
+        "memoryBytes": 8290996224,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1112.5022079999999,
+              909.1288760000007,
+              911.6322089999994,
+              797.4431669999994,
+              807.7167079999999,
+              924.0765420000007,
+              880.0724589999991,
+              927.891001,
+              871.9765000000007,
+              877.3459589999984,
+              992.3684169999979,
+              880.7457509999986,
+              854.9439170000005,
+              838.4101250000022,
+              754.8746260000007,
+              839.5575419999986,
+              813.3363340000033,
+              889.4370000000017,
+              1066.7776679999988,
+              866.4799579999999
+            ],
+            "medianMs": 878.7092089999987,
+            "p95Ms": 1066.7776679999988,
+            "maximumMs": 1112.5022079999999,
+            "firstStartMs": 3550.9839600000005
+          },
+          "check": {
+            "peakBytes": 794746880,
+            "durationMs": 5010.589669,
+            "exitCode": 0,
+            "samples": 237,
+            "longestGapMs": 28.583707999999994
+          },
+          "tsc": {
+            "peakBytes": 334323712,
+            "durationMs": 279.6805000000004,
+            "exitCode": 0,
+            "samples": 14,
+            "longestGapMs": 25.665625000000546
+          },
+          "memoryRatio": 2.377177721692681
+        }
+      ],
+      "problems": []
+    },
+    {
+      "run": 3,
+      "loadBefore": {
+        "at": "2026-12-02T03:38:43.846Z",
+        "host": {
+          "load1": 4.4521484375,
+          "load5": 6.1865234375,
+          "load15": 6.712890625,
+          "cpus": 10
+        },
+        "engine": {
+          "load1": 0.93,
+          "load5": 0.84,
+          "load15": 0.45,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T03:39:13.737Z",
+        "host": {
+          "load1": 5.9541015625,
+          "load5": 6.38916015625,
+          "load15": 6.76708984375,
+          "cpus": 10
+        },
+        "engine": {
+          "load1": 1.56,
+          "load5": 1.03,
+          "load15": 0.52,
+          "cpus": 4
+        }
+      },
+      "activity": {
+        "wallSeconds": 29.66,
+        "machineCpus": 10,
+        "hostCpuSeconds": 110,
+        "containerCpuSeconds": 68.857932,
+        "otherCpus": 1.3871229939312204,
+        "swapOutBytes": 0
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 8290996224,
+        "ioMax": [
+          "254:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "254:1",
+        "volumeDisk": "254:0",
+        "cpuUsageSeconds": 68.857932
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "arm64",
+        "os": "7.0.14-linuxkit",
+        "cpu": "unknown",
+        "cpus": 4,
+        "memoryBytes": 8290996224,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              990.5835429999988,
+              925.5938339999993,
+              1115.5343330000014,
+              850.5307089999988,
+              1037.5213759999988,
+              872.9626669999998,
+              888.0594170000004,
+              912.7033749999973,
+              822.6943339999998,
+              797.4840000000004,
+              813.3940419999999,
+              822.5790420000012,
+              840.8012500000004,
+              829.9000419999975,
+              828.8782089999986,
+              806.1503750000011,
+              829.3486249999987,
+              807.086209000001,
+              767.5088749999995,
+              838.3509589999994
+            ],
+            "medianMs": 834.1255004999985,
+            "p95Ms": 1037.5213759999988,
+            "maximumMs": 1115.5343330000014,
+            "firstStartMs": 3607.0990010000005
+          },
+          "check": {
+            "peakBytes": 819040256,
+            "durationMs": 4903.725044,
+            "exitCode": 0,
+            "samples": 232,
+            "longestGapMs": 32.52387500000077
+          },
+          "tsc": {
+            "peakBytes": 319021056,
+            "durationMs": 297.7152079999996,
+            "exitCode": 0,
+            "samples": 14,
+            "longestGapMs": 25.01812500000051
+          },
+          "memoryRatio": 2.5673548519631257
+        }
+      ],
+      "problems": []
+    }
+  ],
+  "sizes": [
+    {
+      "functions": 100,
+      "reload": {
+        "samplesMs": [
+          990.5835429999988,
+          925.5938339999993,
+          1115.5343330000014,
+          850.5307089999988,
+          1037.5213759999988,
+          872.9626669999998,
+          888.0594170000004,
+          912.7033749999973,
+          822.6943339999998,
+          797.4840000000004,
+          813.3940419999999,
+          822.5790420000012,
+          840.8012500000004,
+          829.9000419999975,
+          828.8782089999986,
+          806.1503750000011,
+          829.3486249999987,
+          807.086209000001,
+          767.5088749999995,
+          838.3509589999994
+        ],
+        "medianMs": 835.5155005000015,
+        "p95Ms": 1037.5213759999988,
+        "maximumMs": 1112.5022079999999,
+        "firstStartMs": 3550.9839600000005
+      },
+      "check": {
+        "peakBytes": 808607744,
+        "durationMs": 4930.357044,
+        "exitCode": 0
+      },
+      "tsc": {
+        "peakBytes": 334077952,
+        "durationMs": 297.7152079999996,
+        "exitCode": 0
+      },
+      "memoryRatio": 2.420416370368554
+    }
+  ],
+  "budgets": [
+    {
+      "functions": 10,
+      "reloadP95Ms": 300,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 100,
+      "reloadP95Ms": 1000,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 500,
+      "reloadP95Ms": 2000,
+      "memoryRatio": 1.5
+    }
+  ],
+  "violations": [
+    {
+      "functions": 10,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "10 functions: no measurement on darwin/arm64, Apple M1 Pro, local."
+    },
+    {
+      "functions": 100,
+      "metric": "reload-p95",
+      "measured": 1037.5213759999988,
+      "limit": 1000,
+      "message": "100 functions: reload p95 1037.5 ms is not below 1000 ms on darwin/arm64, Apple M1 Pro, local."
+    },
+    {
+      "functions": 100,
+      "metric": "check-memory",
+      "measured": 2.420416370368554,
+      "limit": 1,
+      "message": "100 functions: relkit check peak 771.1 MiB is 2.42× tsc (318.6 MiB), above 1× on darwin/arm64, Apple M1 Pro, local."
+    },
+    {
+      "functions": 500,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "500 functions: no measurement on darwin/arm64, Apple M1 Pro, local."
+    }
+  ],
+  "passed": false,
+  "valid": true,
+  "problems": []
+}
