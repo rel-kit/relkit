@@ -1,6 +1,6 @@
 {
   "name": "@relkit/pulumi",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Pulumi deployment-engine integration for RelKit.",
   "license": "MIT",
   "repository": {

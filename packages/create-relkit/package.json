@@ -1,6 +1,6 @@
 {
   "name": "create-relkit",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "The TypeScript backend framework where you write the business logic. RelKit wires the APIs, jobs, events, agents and typed client, and gives you, and your coding agent, a live map of the app.",
   "license": "MIT",
   "repository": {
@@ -219,22 +219,22 @@
       }
     },
     "providerVersions": {
-      "@relkit/aws": "0.11.0",
-      "@relkit/pulumi": "0.11.0",
-      "@relkit/docker": "0.11.0",
-      "@relkit/local": "0.11.0",
-      "@relkit/langchain": "0.11.0",
-      "@relkit/ai-sdk": "0.11.0",
-      "@relkit/inngest": "0.11.0",
-      "@relkit/trigger": "0.11.0",
-      "@relkit/effect-mq": "0.11.0",
-      "@relkit/postgres": "0.11.0",
-      "@relkit/better-auth": "0.11.0",
-      "@relkit/cloudflare": "0.11.0",
-      "@relkit/drizzle": "0.11.0",
-      "@relkit/redis": "0.11.0",
-      "@relkit/s3": "0.11.0",
-      "@relkit/inspector": "0.11.0"
+      "@relkit/aws": "0.12.0",
+      "@relkit/pulumi": "0.12.0",
+      "@relkit/docker": "0.12.0",
+      "@relkit/local": "0.12.0",
+      "@relkit/langchain": "0.12.0",
+      "@relkit/ai-sdk": "0.12.0",
+      "@relkit/inngest": "0.12.0",
+      "@relkit/trigger": "0.12.0",
+      "@relkit/effect-mq": "0.12.0",
+      "@relkit/postgres": "0.12.0",
+      "@relkit/better-auth": "0.12.0",
+      "@relkit/cloudflare": "0.12.0",
+      "@relkit/drizzle": "0.12.0",
+      "@relkit/redis": "0.12.0",
+      "@relkit/s3": "0.12.0",
+      "@relkit/inspector": "0.12.0"
     },
     "integrations": [
       {
