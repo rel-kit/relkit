@@ -62,7 +62,9 @@ test("a Core change after the tested commit is refused and named", () => {
   expect(decision.reason).toContain("abc changed packages/relkit/src/engine/context.ts after it");
   // A dependency update looks like a version commit but does not release one.
   const dependency = { sha: "dep", paths: ["packages/relkit/package.json", "bun.lock"] };
-  expect(decide([run("tested")], [dependency]).reason).toContain("dep changed bun.lock after it");
+  expect(decide([run("tested")], [dependency]).reason).toContain(
+    "dep changed packages/relkit/package.json after it",
+  );
 });
 
 test("the release workflow packs and publishes only behind the gate", async () => {

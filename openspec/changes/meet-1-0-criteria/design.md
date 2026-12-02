@@ -185,6 +185,17 @@ Decided by the session of phase 6 under the lead's delegation, 2026-12-02, to re
 4. **The metrics pull request also refreshes the status block,** because both are generated from the same file and `generate:check` would fail otherwise.
 5. **The reference report is committed in a pull request merged right before the version pull request,** not on it (D2): the release app rewrites that branch.
 
+## Decisions of phase 7, proof and archive
+
+Decided by the session of phase 7 under the lead's delegation, 2026-12-02, to revisit.
+
+1. **The release workflow refuses a release without its measurements** (`scripts/release-benchmarks.ts`, the `benchmarks` job of `ci.yml`, beside the nightly gate). The specification says "the release is refused without it", and a checklist step refuses nothing.
+2. **"At the release commit" means the released code.** A report cannot be committed at the commit it measured, so the gate accepts a measurement when nothing the benchmark installs, builds or runs differs between the measured tree and the released one. Package and integration sources and manifests, patches, the root manifest, lockfile and configuration, and the benchmark's own files count; tests and prose do not, nor does the commit that only versions the packages.
+3. **Trees are compared, not histories.** Pull requests are squashed, so a measured branch commit is never an ancestor of the release. The gate fetches it by its SHA, which GitHub keeps reachable from the pull request.
+4. **The gate also requires the GitHub runner's report of the same code,** because a published release has to show both hosts' values. The runner's values are shown and do not decide. Its report comes from a dispatched run of the branch, whose commit is a real one and not a pull request's merge commit.
+5. **The reference machine is named in code** (Apple M1 Pro, 10 cores). A report from another machine is refused; a new machine is a change to that constant.
+6. **A Core path is every source of `relkit`.** `diagnostics/`, `index.ts` and the package manifest (its exports) selected no test and did not count for the nightly gate, and the server launcher selected only the CLI's tests. They now select every feature.
+
 ## Open questions
 
 1. **The container's limits.** Decided after task 1.3: 4 CPUs pinned to cores 0-3, 6 GiB of memory with no swap, and the benchmark on a named volume limited to 100 MB/s for reads and writes on the device that holds Docker's data. The proposed 8 GiB is not used: Docker Desktop's VM on the reference machine has 7.72 GiB, so an 8 GiB limit is written to the control group but never binds; 6 GiB is enforced on both hosts and leaves room above the benchmark's peak of 1.3 GiB. Every other proposed limit is enforced on the reference machine and on GitHub runners on Azure and AWS (`evidence/report.md`, 1.3). The container mode compares `memory.max` with the container's `MemTotal`, and finds the disk device per host (`/dev/sda` on Azure, `/dev/dm-0` on AWS, `/dev/vda` on Docker Desktop). Decided by the lead under the owner's delegation, 2026-12-02, to revisit.
