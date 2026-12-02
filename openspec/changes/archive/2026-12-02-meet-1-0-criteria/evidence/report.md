@@ -583,3 +583,7 @@ In the container: 4 CPUs on cores 0-3, 6 GiB without swap, 100 MiB/s on the volu
 On the Bun leg of the HTTP suite, `bun install --lockfile-only` stayed at "Resolving dependencies" until its limit of 120 s. It is external: the Node 22 and Node 24 legs run the same Bun command on the same commit, and their whole step, overlapping in time or minutes apart, took 23 and 25 s; the same leg passed in run 46919366277 (30 s); Contributor quickstart, which installs in a fresh clone, passed in the same run. The failed job was requested again after that run ended, at 17:00 UTC, and stayed queued: GitHub reported a major Actions outage. The pull request's run is the repeat.
 
 The pages are generated from these reports. The Bun HTTP result on them is that of run 46919366277, whose package code is the same.
+
+### 7.4 Review
+
+The diff against `origin/main` was reviewed: the product sources, the workflows and the scripts line by line, the tests, data and documentation by scan (machine paths, secrets, focused tests, debug output, to-do marks, temporary triggers). No temporary workflow or trigger remains. One leftover was removed (`sourceSavedSince`). The change was archived before the pull request's run, as in rel-kit/relkit#222; the three specifications keep their purposes, and `openspec validate --specs` passes.
