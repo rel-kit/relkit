@@ -1,7 +1,7 @@
 # TEMPORARY (meet-1-0-criteria 2.4): runs the release-readiness job "dev-loop-benchmark" on
 # this branch on three runners, without the rest of release readiness. Its steps are copied
 # from release-readiness.yml; the last step fails unless they are still identical. Removed
-# again before the phase ends. Second run: warm caches, same procedure for the release, host activity.
+# again before the phase ends. Third run: the memory sampler no longer pauses.
 name: Dev-loop container probe
 
 on:
