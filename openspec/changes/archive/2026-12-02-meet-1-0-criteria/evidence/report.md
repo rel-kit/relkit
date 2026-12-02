@@ -559,7 +559,9 @@ Also fixed: the strict type error of `tests/unit/metrics-refresh.test.ts` (stric
 
 ### 7.1 Changesets
 
-Six: `check-memory-tsc`, `client-server-on-node`, `context-jobs-built-server`, `dev-schema-snapshot-cache`, `dev-typecheck-quiet-restart`, `testing-on-node`. They cover every package source the diff against `origin/main` changes; the rest is tests, scripts, workflows, documentation and one development dependency (`@relkit/s3`). None repeats one of the thirteen that #223 consumed. `bun run changeset status` passes: a minor of the fixed group.
+Six of their own: `check-memory-tsc`, `client-server-on-node`, `context-jobs-built-server`, `dev-schema-snapshot-cache`, `dev-typecheck-quiet-restart`, `testing-on-node`. They cover every package source the diff against `origin/main` changes; the rest is tests, scripts, workflows, documentation and one development dependency (`@relkit/s3`). None repeats one of the thirteen that #223 consumed. `bun run changeset status` passes: a minor of the fixed group.
+
+The pull request's coverage check, which runs only there, also wants the packages that share the root manifest, because it counts any change of the root `package.json` (here a workspace member and the `check` script) for the whole group. `core-runtimes-release` lists them, and says that they have no change of their own.
 
 ### 7.2 Suites
 
