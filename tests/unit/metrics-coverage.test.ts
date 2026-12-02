@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { buildMetricsReport } from "../../scripts/metrics.ts";
 import { measuredMetrics, unreportedMetrics } from "../../scripts/metrics/coverage.ts";
-import { MEASURED_BY } from "../../scripts/metrics/metric-support.ts";
+import { MEASURED_BY, RUNNER_JOB } from "../../scripts/metrics/metric-support.ts";
 import { readMetricInputs } from "../../scripts/metrics/read-inputs.ts";
 import { readMetricsReport } from "../../scripts/metrics/render.ts";
 
@@ -35,7 +35,7 @@ test("a metric without a value names the CI job that measures it", () => {
     undefined,
   );
   const noData = report.metrics.filter((metric) => metric.status === "no-data");
-  expect(noData).toHaveLength(8);
+  expect(noData).toHaveLength(10);
   for (const metric of noData)
     expect(metric.detail).toEndWith(`Measured by ${MEASURED_BY[metric.id]}.`);
   expect(report.metrics.find((metric) => metric.id === "creation-success")?.detail).toBe(
@@ -43,13 +43,18 @@ test("a metric without a value names the CI job that measures it", () => {
   );
 });
 
-test("every job a metric names exists in its workflow", async () => {
-  for (const job of new Set(Object.values(MEASURED_BY))) {
-    const [, name, file] = /`(.+)` of (\S+\.yml)$/u.exec(job)!;
+test("every job or release step a metric names exists", async () => {
+  for (const job of new Set([...Object.values(MEASURED_BY), RUNNER_JOB])) {
+    const [, name, file] = /`(.+)` of (\S+\.(?:yml|md))$/u.exec(job)!;
+    if (file!.endsWith(".md")) {
+      expect(await readFile(resolve(root, file!), "utf8")).toContain(`- [ ] ${name}.`);
+      continue;
+    }
     const text = await readFile(resolve(root, ".github/workflows", file!), "utf8");
     const pattern = name!
       .replace("<template>", "${{ matrix.template }}")
-      .replace("<runtime>", "${{ matrix.runtime }}");
+      .replace("<runtime>", "${{ matrix.runtime }}")
+      .replace("<node>", "${{ matrix.node }}");
     expect(text).toContain(`name: ${pattern}`);
   }
 });
@@ -70,7 +75,7 @@ test("the fixture's creation canary result fails a report without it, naming the
   ).toEqual(["creation-success"]);
 });
 
-test("a stubbed walkthrough is not a measured result; a benchmark measures two metrics", () => {
+test("a stubbed walkthrough and the runner's benchmark are not measured results", () => {
   expect(measuredMetrics(readMetricInputs(join(fixtures, "partial")))).toEqual([
     "creation-success",
     "runtimes-http",
@@ -80,8 +85,8 @@ test("a stubbed walkthrough is not a measured result; a benchmark measures two m
     "time-to-first-route",
     "time-to-railway",
     "runtimes-http",
-    "reload-p95",
-    "check-memory",
+    "creation-node",
+    "core-nightly",
     "agent-eval-pass-rate",
     "outside-contributions",
   ]);

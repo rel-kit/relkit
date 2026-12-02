@@ -1,12 +1,15 @@
 /**
- * Turns the CI outputs into the plan's nine metrics. Every metric states its current value and its
- * target from the lead review (section 6); a metric whose CI output is missing is `no data`, which
+ * Turns the CI outputs into the plan's metrics. Every metric states its current value and its
+ * target; a metric whose CI output is missing is `no data`, which
  * is not a failure: the metrics page lists it and the launch checklist decides what blocks.
  */
 import { CANARY_TEMPLATES } from "./types.js";
+import type { ContainerReport } from "../dev-loop-benchmark/container.types.js";
 import type { MetricInputs, MetricResult, WalkthroughResult } from "./types.js";
-import { agentEvalMetric, contributionsMetric, devLoopMetrics } from "./measured-metrics.js";
-import { duration, missing, TARGETS } from "./metric-support.js";
+import { agentEvalMetric, contributionsMetric } from "./measured-metrics.js";
+import { devLoopMetrics } from "./dev-loop-metrics.js";
+import { coreNightly, creationNode } from "./nightly-metrics.js";
+import { CI_HOST, duration, latestTime, missing, TARGETS } from "./metric-support.js";
 import { packagesMetric, type PackageCounts } from "./packages.js";
 
 export { countPackages, type PackageCounts } from "./packages.js";
@@ -32,6 +35,8 @@ function creationSuccess(inputs: MetricInputs): MetricResult {
     value: `${passed.length} of ${CANARY_TEMPLATES.length} templates`,
     numeric: Math.round((passed.length / CANARY_TEMPLATES.length) * 100),
     detail: `${source} on Bun ${bun}${failed.length > 0 ? `; failing: ${failed.join(", ")}` : ""}.`,
+    host: CI_HOST,
+    measuredAt: latestTime(results),
   };
 }
 
@@ -61,6 +66,8 @@ function walkthroughMetric(
       value: "failed",
       numeric: null,
       detail: live.note,
+      host: live.host,
+      measuredAt: live.createdAt,
     };
   return {
     id: spec.id,
@@ -70,6 +77,8 @@ function walkthroughMetric(
     value: duration(live.seconds),
     numeric: live.seconds,
     detail: live.note,
+    host: live.host,
+    measuredAt: live.createdAt,
   };
 }
 
@@ -98,20 +107,23 @@ function runtimesHttp(inputs: MetricInputs): MetricResult {
       failing.length > 0
         ? `Failing: ${failing.map(label).join(", ")}.`
         : "Workers joins the matrix with its Tier 2 target.",
+    host: CI_HOST,
+    measuredAt: latestTime(inputs.runtimes),
   };
 }
 
 /**
- * Builds the nine metrics.
+ * Builds the metrics.
  * @param inputs - CI outputs found.
  * @param packages - Published package counts, or undefined when the workspace is not available.
- * @returns One result per plan metric, in the order of the lead review.
+ * @param reference - The reference machine's dev-loop report, which judges reload and memory.
+ * @returns One result per metric, in the order of the metrics page.
  */
 export function evaluateMetrics(
   inputs: MetricInputs,
   packages: PackageCounts | undefined,
+  reference?: ContainerReport,
 ): MetricResult[] {
-  const [reload, memory] = devLoopMetrics(inputs) as [MetricResult, MetricResult];
   return [
     creationSuccess(inputs),
     walkthroughMetric(inputs, "create-to-first-route", {
@@ -125,8 +137,9 @@ export function evaluateMetrics(
       limit: TARGETS.railwaySeconds,
     }),
     runtimesHttp(inputs),
-    reload,
-    memory,
+    creationNode(inputs),
+    coreNightly(inputs),
+    ...devLoopMetrics(reference, inputs.devLoop),
     agentEvalMetric(inputs),
     contributionsMetric(inputs),
     packagesMetric(packages),

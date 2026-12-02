@@ -7,6 +7,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { Effect } from "effect";
+import { benchmarkHost } from "../dev-loop-benchmark/host.js";
 import { packBaselineArtifacts } from "../dev-readiness/packed-artifacts.js";
 import { readManifests } from "../pack-and-smoke-create-relkit-pack.js";
 import type { WalkthroughResult } from "../metrics/types.js";
@@ -78,6 +79,15 @@ export async function packedCandidate(
 }
 
 /**
+ * Names the machine a walkthrough runs on.
+ * @returns The CI runner or the local CPU.
+ */
+function walkthroughHost(): string {
+  const { cpu, runner } = benchmarkHost();
+  return runner === "local" ? (cpu ?? "unknown CPU") : runner;
+}
+
+/**
  * Writes a walkthrough result.
  * @param path - Output file; nothing is written when undefined.
  * @param result - Result without protocol and time.
@@ -90,6 +100,7 @@ export async function writeWalkthroughResult(
   const record: WalkthroughResult = {
     protocol: "relkit.walkthrough-result",
     createdAt: new Date().toISOString(),
+    host: walkthroughHost(),
     ...result,
   };
   if (path !== undefined) {

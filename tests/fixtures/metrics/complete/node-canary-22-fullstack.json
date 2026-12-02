@@ -1,0 +1,7 @@
+{
+  "protocol": "relkit.node-canary-result",
+  "template": "fullstack",
+  "outcome": "success",
+  "node": "22",
+  "createdAt": "2026-11-05T04:30:00.000Z"
+}

@@ -6,12 +6,14 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { ContainerReport } from "../dev-loop-benchmark/container.types.js";
 import type {
   AgentEvalSummaryFile,
   ContributionsResult,
   CreationCanaryResult,
-  DevLoopReportFile,
+  CoreNightlyResult,
   MetricInputs,
+  NodeCanaryResult,
   RuntimeHttpResult,
   WalkthroughResult,
 } from "./types.js";
@@ -73,7 +75,9 @@ export function readMetricInputs(directory: string): MetricInputs {
   const canary: CreationCanaryResult[] = [];
   const runtimes: RuntimeHttpResult[] = [];
   const walkthroughs: WalkthroughResult[] = [];
-  let devLoop: DevLoopReportFile | undefined;
+  const nodeCanary: NodeCanaryResult[] = [];
+  let coreNightly: CoreNightlyResult | undefined;
+  let devLoop: ContainerReport | undefined;
   let agentEvals: AgentEvalSummaryFile | undefined;
   let contributions: ContributionsResult | undefined;
   for (const file of jsonFiles(directory)) {
@@ -83,6 +87,12 @@ export function readMetricInputs(directory: string): MetricInputs {
       case "relkit.creation-canary-result":
         canary.push(record as unknown as CreationCanaryResult);
         break;
+      case "relkit.node-canary-result":
+        nodeCanary.push(record as unknown as NodeCanaryResult);
+        break;
+      case "relkit.core-nightly-result":
+        coreNightly = record as unknown as CoreNightlyResult;
+        break;
       case "relkit.runtime-http-result":
         runtimes.push(record as unknown as RuntimeHttpResult);
         break;
@@ -90,7 +100,7 @@ export function readMetricInputs(directory: string): MetricInputs {
         walkthroughs.push(record as unknown as WalkthroughResult);
         break;
       case "relkit.dev-loop-benchmark":
-        devLoop = record as unknown as DevLoopReportFile;
+        devLoop = record as unknown as ContainerReport;
         break;
       case "relkit.contributions":
         contributions = record as unknown as ContributionsResult;
@@ -105,6 +115,8 @@ export function readMetricInputs(directory: string): MetricInputs {
     canary: latest(canary, (item) => `${item.source}:${item.template}`),
     runtimes: latest(runtimes, (item) => `${item.runtime}:${item.version}`),
     walkthroughs: latest(walkthroughs, (item) => `${item.kind}:${item.outcome}`),
+    nodeCanary: latest(nodeCanary, (item) => `${item.node}:${item.template}`),
+    coreNightly,
     devLoop,
     agentEvals,
     contributions,

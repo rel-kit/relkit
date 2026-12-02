@@ -1,7 +1,7 @@
 /**
  * Proposes the weekly metrics report to the metrics page. Compares the report with
  * `apps/docs/data/metrics.json`; when a metric's status changed or a value moved by more than ten
- * percent, it writes the data file and the generated page on one branch and opens the metrics pull
+ * percent, it writes the data file and the pages generated from it on one branch and opens the metrics pull
  * request, or updates the one already open.
  *
  *   bun scripts/metrics/refresh-pr.ts --report <metrics.json> [--run-url <url>] [--remote <url>]
@@ -20,6 +20,7 @@ import {
   pullRequestBody,
   type MetricChange,
 } from "./compare.js";
+import { criteriaSnippet } from "./criteria.js";
 import { metricsSnippetFor, readMetricsReport } from "./render.js";
 import type { MetricsReport } from "./types.js";
 
@@ -29,6 +30,11 @@ export const METRICS_BRANCH = "metrics/refresh";
 export const DATA_FILE = "apps/docs/data/metrics.json";
 /** Generated page snippet, relative to the repository root. */
 export const SNIPPET_FILE = "apps/docs/content/_snippets/generated/metrics.mdx";
+
+/** Generated status of the 1.0 criteria, built from the same data. */
+export const CRITERIA_FILE = "apps/docs/content/_snippets/generated/criteria.mdx";
+
+const root = resolve(import.meta.dir, "../..");
 
 /** The files and pull request a refresh proposes. */
 export interface RefreshPlan {
@@ -79,6 +85,7 @@ export async function refreshPlan(
             path: SNIPPET_FILE,
             content: await formatSnippet(metricsSnippetFor(report, "fallback")),
           },
+          { path: CRITERIA_FILE, content: await formatSnippet(criteriaSnippet(root, report)) },
         ];
   return {
     changes,
@@ -174,7 +181,6 @@ function option(name: string): string | undefined {
 }
 
 async function main(): Promise<void> {
-  const root = resolve(import.meta.dir, "../..");
   const reportPath = option("report");
   if (reportPath === undefined) throw new Error("--report <metrics.json> is required");
   const plan = await refreshPlan(

@@ -12,7 +12,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { countPackages, evaluateMetrics } from "./metrics/evaluate.js";
 import { readMetricInputs } from "./metrics/read-inputs.js";
+import { readReference } from "./metrics/criteria-inputs.js";
 import { metricsMarkdown } from "./metrics/render.js";
+import type { ContainerReport } from "./dev-loop-benchmark/container.types.js";
 import type { MetricsReport } from "./metrics/types.js";
 
 const root = resolve(import.meta.dir, "..");
@@ -35,19 +37,21 @@ function option(name: string): string | undefined {
  * @param inputs - Directory of downloaded CI outputs; a missing directory means no data.
  * @param createdAt - Report time.
  * @param commit - Commit measured, when known.
+ * @param reference - The reference machine's dev-loop report; without it reload and memory have no data.
  * @returns The metrics report.
  */
 export function buildMetricsReport(
   inputs: string,
   createdAt: string,
   commit: string | undefined,
+  reference?: ContainerReport,
 ): MetricsReport {
   return {
     protocol: "relkit.metrics",
     version: 1,
     createdAt,
     commit,
-    metrics: evaluateMetrics(readMetricInputs(inputs), countPackages(root)),
+    metrics: evaluateMetrics(readMetricInputs(inputs), countPackages(root), reference),
   };
 }
 
@@ -59,6 +63,7 @@ async function main(): Promise<void> {
     resolve(inputs),
     new Date().toISOString(),
     process.env.GITHUB_SHA,
+    readReference(root),
   );
   await mkdir(output, { recursive: true });
   await writeFile(join(output, "metrics.json"), `${JSON.stringify(report, undefined, 2)}\n`);

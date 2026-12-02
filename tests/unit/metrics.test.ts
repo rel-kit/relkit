@@ -1,5 +1,6 @@
 /** Checks the plan metrics: values and targets from CI outputs, "no data" for missing outputs, the page rendering and the CI result files. */
 import { expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -7,20 +8,26 @@ import { buildMetricsReport } from "../../scripts/metrics.ts";
 import { countPackages } from "../../scripts/metrics/evaluate.ts";
 import { countOutsideContributions } from "../../scripts/metrics/contributions.ts";
 import { metricsMarkdown, readMetricsReport } from "../../scripts/metrics/render.ts";
+import type { ContainerReport } from "../../scripts/dev-loop-benchmark/container.types.ts";
 import { resultFor } from "../../scripts/metrics/write-result.ts";
 
 const root = resolve(import.meta.dir, "../..");
 const fixtures = resolve(import.meta.dir, "../fixtures/metrics");
 const at = "2026-11-05T12:00:00.000Z";
+const reference = JSON.parse(
+  readFileSync(join(fixtures, "dev-loop-reference.json"), "utf8"),
+) as ContainerReport;
 
 test("a complete set of CI outputs meets every plan target", () => {
-  const report = buildMetricsReport(join(fixtures, "complete"), at, "abc123def456abc");
+  const report = buildMetricsReport(join(fixtures, "complete"), at, "abc123def456abc", reference);
   const byId = new Map(report.metrics.map((metric) => [metric.id, metric]));
   expect(report.metrics.map((metric) => metric.id)).toEqual([
     "creation-success",
     "time-to-first-route",
     "time-to-railway",
     "runtimes-http",
+    "creation-node",
+    "core-nightly",
     "reload-p95",
     "check-memory",
     "agent-eval-pass-rate",
@@ -32,7 +39,9 @@ test("a complete set of CI outputs meets every plan target", () => {
   expect(byId.get("time-to-railway")).toMatchObject({ value: "10 min 40 s", status: "met" });
   expect(byId.get("runtimes-http")?.value).toBe("Bun 1.3.10, Node 22, Node 24");
   expect(byId.get("reload-p95")).toMatchObject({ value: "610 ms", status: "met" });
-  expect(byId.get("check-memory")).toMatchObject({ value: "0.91×", status: "met" });
+  expect(byId.get("check-memory")).toMatchObject({ value: "210.0 MiB", status: "met" });
+  expect(byId.get("creation-node")).toMatchObject({ value: "5 of 5 templates", status: "met" });
+  expect(byId.get("core-nightly")).toMatchObject({ value: "passed", status: "met" });
   expect(byId.get("agent-eval-pass-rate")?.value).toBe("66.7% (4 of 6 runs)");
   expect(byId.get("outside-contributions")).toMatchObject({ numeric: 12, status: "met" });
   for (const metric of report.metrics) expect(metric.target).not.toBe("");
@@ -43,7 +52,7 @@ test("a complete set of CI outputs meets every plan target", () => {
 test("a metric whose output is missing shows no data instead of failing", () => {
   const report = buildMetricsReport(join(fixtures, "does-not-exist"), at, undefined);
   const missing = report.metrics.filter((metric) => metric.status === "no-data");
-  expect(missing).toHaveLength(8);
+  expect(missing).toHaveLength(10);
   expect(missing.every((metric) => metric.value === "no data" && metric.numeric === null)).toBe(
     true,
   );
@@ -64,6 +73,23 @@ test("failures, stubbed walkthroughs and unreadable files are reported, not thro
   expect(byId.get("time-to-railway")).toMatchObject({ status: "no-data", value: "no data" });
   expect(byId.get("time-to-railway")?.detail).toContain("not signed in");
   expect(byId.get("reload-p95")?.status).toBe("no-data");
+});
+
+test("the reference machine judges reload and memory; the runner's value is only shown", () => {
+  const judged = buildMetricsReport(join(fixtures, "complete"), at, undefined, reference);
+  const reload = judged.metrics.find((metric) => metric.id === "reload-p95");
+  expect(reload).toMatchObject({ target: "Under 1000 ms", host: "Apple M1 Pro, 4 cores" });
+  expect(reload?.detail).toContain("The GitHub runner, which does not judge it, measured 1310 ms.");
+  const target = judged.metrics.find((metric) => metric.id === "check-memory")?.target;
+  expect(target).toBe("At most 260 MiB");
+  const withoutReference = buildMetricsReport(join(fixtures, "complete"), at, undefined);
+  const missing = withoutReference.metrics.find((metric) => metric.id === "reload-p95");
+  expect(missing).toMatchObject({ status: "no-data", value: "no data" });
+  const twoRuns = { ...reference, runs: reference.runs.slice(0, 2) };
+  const refused = buildMetricsReport(join(fixtures, "complete"), at, undefined, twoRuns);
+  const invalid = refused.metrics.find((metric) => metric.id === "reload-p95");
+  expect(invalid?.status).toBe("no-data");
+  expect(invalid?.detail).toContain("A measurement is 3 runs; this one has 2.");
 });
 
 test("the metrics table lists current value, target and status for each metric", () => {

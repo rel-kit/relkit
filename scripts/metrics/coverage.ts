@@ -13,7 +13,8 @@ import type { MetricId, MetricInputs, MetricsReport } from "./types.js";
 /**
  * Lists the metrics the inputs hold a result for.
  * @param inputs - CI outputs found.
- * @returns Metric ids with at least one measured result; a stubbed walkthrough is not one.
+ * @returns Metric ids with at least one measured result; a stubbed walkthrough is not one,
+ *   and the runner's benchmark is not one because the reference machine judges those metrics.
  */
 export function measuredMetrics(inputs: MetricInputs): MetricId[] {
   const measured: MetricId[] = [];
@@ -23,7 +24,8 @@ export function measuredMetrics(inputs: MetricInputs): MetricId[] {
   if (live("create-to-first-route")) measured.push("time-to-first-route");
   if (live("create-to-railway")) measured.push("time-to-railway");
   if (inputs.runtimes.length > 0) measured.push("runtimes-http");
-  if (inputs.devLoop !== undefined) measured.push("reload-p95", "check-memory");
+  if (inputs.nodeCanary.length > 0) measured.push("creation-node");
+  if (inputs.coreNightly !== undefined) measured.push("core-nightly");
   if (inputs.agentEvals !== undefined) measured.push("agent-eval-pass-rate");
   if (inputs.contributions !== undefined) measured.push("outside-contributions");
   return measured;
