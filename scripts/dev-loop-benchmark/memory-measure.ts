@@ -123,6 +123,8 @@ export function summarizeTree(root: number, table: string): TreeSample {
   for (const line of table.split("\n")) {
     const row = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s*(.*)$/u.exec(line);
     if (row === null || row[4]!.startsWith("Z")) continue;
+    // An exiting process that has released its memory has no command line left, only `[name]`.
+    if (row[3] === "0" && row[5]!.startsWith("[")) continue;
     const [pid, parent] = [Number(row[1]), Number(row[2])];
     rows.set(pid, { bytes: Number(row[3]) * 1_024, args: row[5]! });
     children.set(parent, [...(children.get(parent) ?? []), pid]);

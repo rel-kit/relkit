@@ -1,0 +1,896 @@
+{
+  "protocol": "relkit.dev-loop-benchmark",
+  "version": 2,
+  "createdAt": "2026-12-02T05:28:28.545Z",
+  "commit": "2c1156eb6352dbd0c2ac416979e63ec410b22e4e",
+  "subject": "checkout",
+  "host": {
+    "bun": "1.3.10",
+    "platform": "linux",
+    "arch": "x64",
+    "os": "7.0.0-1020-azure",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "memoryBytes": 16760320000,
+    "runner": "github-actions ubuntu24 20261122.23.1"
+  },
+  "container": {
+    "definition": "scripts/dev-loop-benchmark/Dockerfile",
+    "image": "relkit-dev-loop-benchmark:3c60119b2486 (sha256:744adc4f4ab35348d5bac9abe68c5e67dfdd79e4b0ceb8340b398ac45be23ba4)",
+    "engine": {
+      "version": "28.0.4",
+      "os": "Ubuntu 24.04.5 LTS",
+      "kernel": "7.0.0-1020-azure",
+      "cpus": 4,
+      "memoryBytes": 16760320000,
+      "cgroupVersion": "2"
+    },
+    "limits": {
+      "cpus": 4,
+      "cpuset": "0-3",
+      "memoryBytes": 6442450944,
+      "diskBytesPerSecond": 104857600
+    },
+    "device": "/dev/nvme0n1",
+    "maxLoadPerCpu": 0.5
+  },
+  "runs": [
+    {
+      "run": 1,
+      "loadBefore": {
+        "at": "2026-12-02T05:07:15.851Z",
+        "host": {
+          "load1": 1.66,
+          "load5": 2.31,
+          "load15": 1.2,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 1.65,
+          "load5": 2.31,
+          "load15": 1.2,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T05:10:02.197Z",
+        "host": {
+          "load1": 3.25,
+          "load5": 2.75,
+          "load15": 1.55,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 3.25,
+          "load5": 2.74,
+          "load15": 1.54,
+          "cpus": 4
+        }
+      },
+      "activity": {
+        "wallSeconds": 166.203,
+        "machineCpus": 4,
+        "hostCpuSeconds": 415.35,
+        "containerCpuSeconds": 408.312945,
+        "otherCpus": 0.042340120214436616,
+        "swapOutBytes": 0
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 16760320000,
+        "ioMax": [
+          "259:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "259:1",
+        "volumeDisk": "259:0",
+        "cpuUsageSeconds": 408.312945
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "x64",
+        "os": "7.0.0-1020-azure",
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "memoryBytes": 16760320000,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 10,
+          "reload": {
+            "samplesMs": [
+              782.4593349999996,
+              742.670725,
+              646.9847289999998,
+              632.5915179999993,
+              587.2260760000008,
+              544.6886849999992,
+              557.6446739999992,
+              559.9258859999991,
+              564.6402120000002,
+              549.8273740000004,
+              563.1834820000004,
+              580.9363439999997,
+              560.5416969999987,
+              524.6163639999995,
+              498.4761580000013,
+              544.246901999999,
+              528.950969999998,
+              507.0160140000007,
+              513.4477369999986,
+              460.2710640000005
+            ],
+            "medianMs": 558.7852799999991,
+            "p95Ms": 742.670725,
+            "maximumMs": 782.4593349999996,
+            "firstStartMs": 3052.07741
+          },
+          "check": {
+            "peakBytes": 473669632,
+            "durationMs": 2735.458594,
+            "exitCode": 0,
+            "samples": 133,
+            "longestGapMs": 24.927617000000005,
+            "compilerSamples": 15,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 237899776,
+            "durationMs": 318.08240899999964,
+            "exitCode": 0,
+            "samples": 14,
+            "longestGapMs": 26.955291000000216,
+            "compilerSamples": 12,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.991046986105611,
+          "addedBytes": 235769856
+        },
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1647.7227630000016,
+              1291.0679210000017,
+              1166.5302609999999,
+              1155.612814,
+              1293.1268190000046,
+              1249.8908720000036,
+              1180.1061310000005,
+              1099.4818739999973,
+              1121.936772000001,
+              1199.8812229999967,
+              1174.5448340000003,
+              1126.8837060000005,
+              1225.7776339999982,
+              1166.5385700000043,
+              1241.8421799999996,
+              1113.696530000001,
+              1172.7060280000005,
+              1127.262247999999,
+              1184.8690969999952,
+              1127.059709000001
+            ],
+            "medianMs": 1173.6254310000004,
+            "p95Ms": 1293.1268190000046,
+            "maximumMs": 1647.7227630000016,
+            "firstStartMs": 5121.725861999999
+          },
+          "check": {
+            "peakBytes": 538238976,
+            "durationMs": 5119.526929,
+            "exitCode": 0,
+            "samples": 244,
+            "longestGapMs": 35.55951499999719,
+            "compilerSamples": 24,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 324222976,
+            "durationMs": 516.9034859999992,
+            "exitCode": 0,
+            "samples": 22,
+            "longestGapMs": 32.537022000000434,
+            "compilerSamples": 20,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.6600889382990551,
+          "addedBytes": 214016000
+        },
+        {
+          "functions": 500,
+          "reload": {
+            "samplesMs": [
+              5399.987924000001,
+              3970.453747000007,
+              3891.9478919999965,
+              3744.987150999994,
+              3748.2311029999983,
+              3737.1639949999953,
+              3710.0798890000005,
+              3739.891577000002,
+              3620.9569010000123,
+              3598.474271999992,
+              3713.302832000001,
+              3681.2263890000177,
+              3630.060602999991,
+              3610.3205780000135,
+              3624.4249560000026,
+              3619.2273810000042,
+              3464.012155000004,
+              3764.847882000002,
+              3617.1044190000102,
+              3556.5521299999964
+            ],
+            "medianMs": 3695.653139000009,
+            "p95Ms": 3970.453747000007,
+            "maximumMs": 5399.987924000001,
+            "firstStartMs": 13339.459887999998
+          },
+          "check": {
+            "peakBytes": 795123712,
+            "durationMs": 13873.938117000005,
+            "exitCode": 0,
+            "samples": 664,
+            "longestGapMs": 33.73398000000452,
+            "compilerSamples": 71,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 688496640,
+            "durationMs": 1404.1754900000087,
+            "exitCode": 0,
+            "samples": 62,
+            "longestGapMs": 27.684508999998798,
+            "compilerSamples": 58,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.1548694151942411,
+          "addedBytes": 106627072
+        }
+      ],
+      "problems": []
+    },
+    {
+      "run": 2,
+      "loadBefore": {
+        "at": "2026-12-02T05:14:34.118Z",
+        "host": {
+          "load1": 1.78,
+          "load5": 2.63,
+          "load15": 1.82,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 1.78,
+          "load5": 2.62,
+          "load15": 1.82,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T05:17:19.686Z",
+        "host": {
+          "load1": 3.15,
+          "load5": 2.98,
+          "load15": 2.09,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 3.15,
+          "load5": 2.97,
+          "load15": 2.09,
+          "cpus": 4
+        }
+      },
+      "activity": {
+        "wallSeconds": 165.437,
+        "machineCpus": 4,
+        "hostCpuSeconds": 416.58,
+        "containerCpuSeconds": 409.610225,
+        "otherCpus": 0.042129481313128075,
+        "swapOutBytes": 0
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 16760320000,
+        "ioMax": [
+          "259:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "259:1",
+        "volumeDisk": "259:0",
+        "cpuUsageSeconds": 409.610225
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "x64",
+        "os": "7.0.0-1020-azure",
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "memoryBytes": 16760320000,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 10,
+          "reload": {
+            "samplesMs": [
+              725.2074750000002,
+              770.9821309999998,
+              557.965475,
+              632.4630629999992,
+              610.4953219999989,
+              575.9050470000002,
+              495.1277620000001,
+              582.8285219999998,
+              630.027157999999,
+              510.6347399999995,
+              539.1499739999999,
+              482.4155919999994,
+              499.02430900000036,
+              529.3117779999993,
+              511.74366999999984,
+              498.65429199999926,
+              527.8887820000018,
+              559.0085010000003,
+              584.5144309999996,
+              513.4267150000014
+            ],
+            "medianMs": 548.5577245,
+            "p95Ms": 725.2074750000002,
+            "maximumMs": 770.9821309999998,
+            "firstStartMs": 2962.5479179999998
+          },
+          "check": {
+            "peakBytes": 467636224,
+            "durationMs": 2677.214228,
+            "exitCode": 0,
+            "samples": 127,
+            "longestGapMs": 29.196572000000003,
+            "compilerSamples": 14,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 245346304,
+            "durationMs": 336.17965300000014,
+            "exitCode": 0,
+            "samples": 16,
+            "longestGapMs": 26.127153000000362,
+            "compilerSamples": 13,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.9060251423229102,
+          "addedBytes": 222289920
+        },
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1623.354701999997,
+              1193.638211999998,
+              1129.2846609999979,
+              1155.5353069999983,
+              1145.2565820000018,
+              1133.7899899999975,
+              1174.5445220000038,
+              1123.304931999999,
+              1158.8200810000053,
+              1074.676241000001,
+              1137.5117519999985,
+              1147.0577370000028,
+              1214.6523550000056,
+              1138.2289530000053,
+              1090.8881679999977,
+              1062.5500020000036,
+              1111.3964979999946,
+              1094.3269079999955,
+              1171.2468530000042,
+              1210.2670920000019
+            ],
+            "medianMs": 1141.7427675000035,
+            "p95Ms": 1214.6523550000056,
+            "maximumMs": 1623.354701999997,
+            "firstStartMs": 5230.050218
+          },
+          "check": {
+            "peakBytes": 558542848,
+            "durationMs": 5096.556884999998,
+            "exitCode": 0,
+            "samples": 244,
+            "longestGapMs": 26.917131999998674,
+            "compilerSamples": 24,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 337367040,
+            "durationMs": 511.5521989999979,
+            "exitCode": 0,
+            "samples": 22,
+            "longestGapMs": 30.013703000000532,
+            "compilerSamples": 19,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.655594002306805,
+          "addedBytes": 221175808
+        },
+        {
+          "functions": 500,
+          "reload": {
+            "samplesMs": [
+              5291.587604,
+              3813.4889850000036,
+              3711.2754589999968,
+              3894.756745000006,
+              3726.405985000005,
+              3690.422743000003,
+              3885.677264999991,
+              3738.0258690000046,
+              3788.379159999997,
+              3728.5993699999963,
+              3767.739484000005,
+              3731.2195650000067,
+              3709.501180000021,
+              3599.597487000021,
+              3699.5260100000014,
+              3673.9447470000014,
+              3577.7303369999863,
+              3686.18765800001,
+              3708.7067469999893,
+              3713.383547000005
+            ],
+            "medianMs": 3719.894766000005,
+            "p95Ms": 3894.756745000006,
+            "maximumMs": 5291.587604,
+            "firstStartMs": 12861.112214000008
+          },
+          "check": {
+            "peakBytes": 807067648,
+            "durationMs": 13584.249502000006,
+            "exitCode": 0,
+            "samples": 650,
+            "longestGapMs": 30.789048999999068,
+            "compilerSamples": 71,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 685957120,
+            "durationMs": 1453.2339480000082,
+            "exitCode": 0,
+            "samples": 61,
+            "longestGapMs": 33.02623100001074,
+            "compilerSamples": 57,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.1765569952827373,
+          "addedBytes": 121110528
+        }
+      ],
+      "problems": []
+    },
+    {
+      "run": 3,
+      "loadBefore": {
+        "at": "2026-12-02T05:21:42.451Z",
+        "host": {
+          "load1": 1.77,
+          "load5": 2.7,
+          "load15": 2.21,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 1.77,
+          "load5": 2.69,
+          "load15": 2.2,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T05:24:26.824Z",
+        "host": {
+          "load1": 4.33,
+          "load5": 3.4,
+          "load15": 2.56,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 4.32,
+          "load5": 3.39,
+          "load15": 2.55,
+          "cpus": 4
+        }
+      },
+      "activity": {
+        "wallSeconds": 164.248,
+        "machineCpus": 4,
+        "hostCpuSeconds": 409.05,
+        "containerCpuSeconds": 402.397767,
+        "otherCpus": 0.04050115069894321,
+        "swapOutBytes": 0
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 16760320000,
+        "ioMax": [
+          "259:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "259:1",
+        "volumeDisk": "259:0",
+        "cpuUsageSeconds": 402.397767
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "x64",
+        "os": "7.0.0-1020-azure",
+        "cpu": "AMD EPYC 9V74 80-Core Processor",
+        "cpus": 4,
+        "memoryBytes": 16760320000,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 10,
+          "reload": {
+            "samplesMs": [
+              746.6906500000005,
+              791.1214289999998,
+              582.5802280000007,
+              531.3274870000005,
+              614.7657299999992,
+              517.9964280000004,
+              505.4470000000001,
+              527.235322999999,
+              551.8134220000011,
+              576.6138719999999,
+              534.6056059999992,
+              486.5285820000008,
+              468.6523020000004,
+              562.8092369999995,
+              552.6888319999998,
+              527.0326889999997,
+              512.2145869999986,
+              547.2783740000013,
+              574.3155310000002,
+              550.3152389999996
+            ],
+            "medianMs": 548.7968065000005,
+            "p95Ms": 746.6906500000005,
+            "maximumMs": 791.1214289999998,
+            "firstStartMs": 2853.982356
+          },
+          "check": {
+            "peakBytes": 458698752,
+            "durationMs": 2661.26802,
+            "exitCode": 0,
+            "samples": 127,
+            "longestGapMs": 27.773323000000005,
+            "compilerSamples": 16,
+            "overlapSamples": 1
+          },
+          "tsc": {
+            "peakBytes": 234811392,
+            "durationMs": 294.997433,
+            "exitCode": 0,
+            "samples": 14,
+            "longestGapMs": 23.688426999999592,
+            "compilerSamples": 11,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.953477419017217,
+          "addedBytes": 223887360
+        },
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1625.8669790000022,
+              1230.0322309999974,
+              1143.5277519999945,
+              1141.0137629999954,
+              1147.4107409999997,
+              1110.3648919999978,
+              1103.8923280000017,
+              1089.4441619999998,
+              1114.8909730000014,
+              1175.267488999998,
+              1122.935986000004,
+              1146.7730040000024,
+              1176.9990109999999,
+              1048.6149210000003,
+              1016.6333899999954,
+              1062.9875790000006,
+              1080.9048509999993,
+              1085.6904609999983,
+              1091.7838110000012,
+              1169.4447010000004
+            ],
+            "medianMs": 1118.9134795000027,
+            "p95Ms": 1230.0322309999974,
+            "maximumMs": 1625.8669790000022,
+            "firstStartMs": 5369.057223
+          },
+          "check": {
+            "peakBytes": 541978624,
+            "durationMs": 5303.723413,
+            "exitCode": 0,
+            "samples": 255,
+            "longestGapMs": 26.209477000000334,
+            "compilerSamples": 24,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 321626112,
+            "durationMs": 556.7429859999975,
+            "exitCode": 0,
+            "samples": 25,
+            "longestGapMs": 35.92582500000208,
+            "compilerSamples": 22,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.685120093731693,
+          "addedBytes": 220352512
+        },
+        {
+          "functions": 500,
+          "reload": {
+            "samplesMs": [
+              5327.44636799999,
+              4120.593156999996,
+              3974.4318159999966,
+              3914.90140100001,
+              3824.2563840000075,
+              3706.7828500000032,
+              3737.511449999991,
+              3680.083046999993,
+              3581.6330880000023,
+              3593.7818770000013,
+              3522.188538999995,
+              3532.968761000011,
+              3575.177946999989,
+              3640.847523000004,
+              3601.617413,
+              3647.544697000005,
+              3623.8651889999746,
+              3628.5465439999825,
+              3672.91896499999,
+              3657.9743270000035
+            ],
+            "medianMs": 3652.759512000004,
+            "p95Ms": 4120.593156999996,
+            "maximumMs": 5327.44636799999,
+            "firstStartMs": 12572.754195999994
+          },
+          "check": {
+            "peakBytes": 799174656,
+            "durationMs": 13536.736187000002,
+            "exitCode": 0,
+            "samples": 651,
+            "longestGapMs": 33.00747100000444,
+            "compilerSamples": 68,
+            "overlapSamples": 0
+          },
+          "tsc": {
+            "peakBytes": 718188544,
+            "durationMs": 1451.2623719999974,
+            "exitCode": 0,
+            "samples": 62,
+            "longestGapMs": 27.467116999992868,
+            "compilerSamples": 58,
+            "overlapSamples": 0
+          },
+          "memoryRatio": 1.112764416359167,
+          "addedBytes": 80986112
+        }
+      ],
+      "problems": []
+    }
+  ],
+  "sizes": [
+    {
+      "functions": 10,
+      "reload": {
+        "samplesMs": [
+          782.4593349999996,
+          742.670725,
+          646.9847289999998,
+          632.5915179999993,
+          587.2260760000008,
+          544.6886849999992,
+          557.6446739999992,
+          559.9258859999991,
+          564.6402120000002,
+          549.8273740000004,
+          563.1834820000004,
+          580.9363439999997,
+          560.5416969999987,
+          524.6163639999995,
+          498.4761580000013,
+          544.246901999999,
+          528.950969999998,
+          507.0160140000007,
+          513.4477369999986,
+          460.2710640000005
+        ],
+        "medianMs": 548.7968065000005,
+        "p95Ms": 742.670725,
+        "maximumMs": 782.4593349999996,
+        "firstStartMs": 2962.5479179999998
+      },
+      "check": {
+        "peakBytes": 467636224,
+        "durationMs": 2677.214228,
+        "exitCode": 0,
+        "compilerSamples": 16,
+        "overlapSamples": 1
+      },
+      "tsc": {
+        "peakBytes": 237899776,
+        "durationMs": 318.08240899999964,
+        "exitCode": 0
+      },
+      "memoryRatio": 1.953477419017217,
+      "addedBytes": 223887360
+    },
+    {
+      "functions": 100,
+      "reload": {
+        "samplesMs": [
+          1625.8669790000022,
+          1230.0322309999974,
+          1143.5277519999945,
+          1141.0137629999954,
+          1147.4107409999997,
+          1110.3648919999978,
+          1103.8923280000017,
+          1089.4441619999998,
+          1114.8909730000014,
+          1175.267488999998,
+          1122.935986000004,
+          1146.7730040000024,
+          1176.9990109999999,
+          1048.6149210000003,
+          1016.6333899999954,
+          1062.9875790000006,
+          1080.9048509999993,
+          1085.6904609999983,
+          1091.7838110000012,
+          1169.4447010000004
+        ],
+        "medianMs": 1141.7427675000035,
+        "p95Ms": 1230.0322309999974,
+        "maximumMs": 1625.8669790000022,
+        "firstStartMs": 5230.050218
+      },
+      "check": {
+        "peakBytes": 541978624,
+        "durationMs": 5119.526929,
+        "exitCode": 0,
+        "compilerSamples": 24,
+        "overlapSamples": 0
+      },
+      "tsc": {
+        "peakBytes": 324222976,
+        "durationMs": 516.9034859999992,
+        "exitCode": 0
+      },
+      "memoryRatio": 1.6600889382990551,
+      "addedBytes": 220352512
+    },
+    {
+      "functions": 500,
+      "reload": {
+        "samplesMs": [
+          5399.987924000001,
+          3970.453747000007,
+          3891.9478919999965,
+          3744.987150999994,
+          3748.2311029999983,
+          3737.1639949999953,
+          3710.0798890000005,
+          3739.891577000002,
+          3620.9569010000123,
+          3598.474271999992,
+          3713.302832000001,
+          3681.2263890000177,
+          3630.060602999991,
+          3610.3205780000135,
+          3624.4249560000026,
+          3619.2273810000042,
+          3464.012155000004,
+          3764.847882000002,
+          3617.1044190000102,
+          3556.5521299999964
+        ],
+        "medianMs": 3695.653139000009,
+        "p95Ms": 3970.453747000007,
+        "maximumMs": 5327.44636799999,
+        "firstStartMs": 12861.112214000008
+      },
+      "check": {
+        "peakBytes": 799174656,
+        "durationMs": 13584.249502000006,
+        "exitCode": 0,
+        "compilerSamples": 71,
+        "overlapSamples": 0
+      },
+      "tsc": {
+        "peakBytes": 688496640,
+        "durationMs": 1451.2623719999974,
+        "exitCode": 0
+      },
+      "memoryRatio": 1.1548694151942411,
+      "addedBytes": 106627072
+    }
+  ],
+  "budgets": [
+    {
+      "functions": 10,
+      "reloadP95Ms": 300,
+      "memoryAddedMib": 300
+    },
+    {
+      "functions": 100,
+      "reloadP95Ms": 1000,
+      "memoryAddedMib": 300
+    },
+    {
+      "functions": 500,
+      "reloadP95Ms": 2000,
+      "memoryAddedMib": 300
+    }
+  ],
+  "violations": [
+    {
+      "functions": 10,
+      "metric": "reload-p95",
+      "measured": 742.670725,
+      "limit": 300,
+      "blocking": false,
+      "message": "10 functions: reload p95 742.7 ms is not below 300 ms on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 10,
+      "metric": "check-processes",
+      "measured": 1,
+      "limit": 0,
+      "blocking": false,
+      "message": "10 functions: relkit check ran another of its processes beside tsc in 1 of 16 samples on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 100,
+      "metric": "reload-p95",
+      "measured": 1230.0322309999974,
+      "limit": 1000,
+      "blocking": true,
+      "message": "100 functions: reload p95 1230.0 ms is not below 1000 ms on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 500,
+      "metric": "reload-p95",
+      "measured": 3970.453747000007,
+      "limit": 2000,
+      "blocking": false,
+      "message": "500 functions: reload p95 3970.5 ms is not below 2000 ms on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    }
+  ],
+  "passed": false,
+  "valid": true,
+  "problems": []
+}

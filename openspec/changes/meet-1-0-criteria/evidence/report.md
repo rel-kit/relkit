@@ -318,3 +318,86 @@ Two candidates of D4 were checked and are not costs. **The polling requests:** e
 - **The reference machine is rarely quiet enough.** As in phase 2, another project's builds invalidated the measurement. A release step that needs three quiet runs on it (D2) will often wait.
 - **The development server takes 35 to 90 ms to answer a trivial route** in the container (20 ms of it in `server.invocation`). It does not slow the reload measurably, but it is the latency a developer sees on every request.
 - **The dev check worker stamps every indexed source twice per check**, before the check and after it, and records the stamps read after the check. A file saved while a check runs may then be taken as checked, although the evaluation read it before the save; not reproduced, recorded for a later change. Recording the stamps read before the check would halve the `stat` calls and close that window.
+
+## Phase 4: Check memory (2026-12-02)
+
+### 4.1 Every diagnostic is pinned
+
+`tests/compiler/check-diagnostics.test.ts` type-checks one fixture (`check-diagnostics-sources.ts`) through `typecheckProject`, once for a project that installs TypeScript 5.9.3 and once for one on 7.0.2. One test per diagnostic pins the `RELKIT_*` code, file, line, column, message and suggestion recorded in `fixtures/check-diagnostics.json`, and one test per file that nothing else is reported: 180 tests. They cover each message of `RELKIT_ROUTE_MODULE_TYPE` (unsupported name, named, default map, star and namespace exports; missing path input; not a route descriptor; no method) and the three event codes (`invoke` and `asTool`; the four invalid options; results from every kind of handler; the four factories as targets, through aliases, re-exports, casts and shorthand). They passed on the implementation before any change (commit `98b7ef2f9`). Seen to fail: a column moved by one (80 fail), an option left out (4), the event-only test off (50), a changed message (12), unions always accepted (4).
+
+### 4.2 The diagnostics come from the project's `tsc` run
+
+**How.** `packages/cli/src/compiler/check-probes/` finds the authored files with module resolution alone (no program, no declaration file parsed) and generates probes into a directory under `.relkit` that the check removes again. A generated `tsconfig.json` there extends the project's own and lists the same files and the probes.
+
+- **Route modules** are type-level: each export is one line, `export type Probe12 = Report<RouteExport<Route0, "GET", Contract0>>;`, over `typeof import("…/route.js")`. A rejected probe is a compiler error on that line.
+- **Event sources** ask about expressions inside functions, which no declaration file can name. A file with such questions is copied, with probe calls inserted in place and its module specifiers rewritten; the compiler's error at an inserted argument answers the question. Copies are written only when the project, or a package of it that depends on RelKit, mentions event functions at all; the generated benchmark app has none.
+- The error's literal carries what the message needs, such as a target's id. `probe-results.ts` maps it to the diagnostic recorded when the probe was planned; every other error in the probe files is dropped. When the compiler reports an error about the configuration, the check runs it once more on the project's own configuration, so the error keeps its place in `tsconfig.json`.
+
+**Removed.** A check with a compiler builds no TypeScript program. The in-process program is kept for two cases where it is the only one (`project-typecheck-program.ts`): prepared checks, whose input journal must see every file read, and a project that installs no compiler. The opt-in `check.unusedErrors` rule is now syntactic.
+
+**Verified.** The 180 tests of 4.1 pass unchanged on TypeScript 5.9.3 and 7.0.2, on the Mac and on a clean Linux install (run 46813940063); so do `tests/compiler` (345 tests) and the language-service plugin's tests, which still use the program.
+
+**Known differences**, none in a project whose configuration and syntax are valid:
+
+- When `tsc` stops before it checks types (an error in `tsconfig.json`, a missing `types` package, a syntax error in a listed file), it also does not check the probes, so RelKit's type diagnostics appear together with the type errors, after that error is fixed. The check fails either way.
+- A type annotation inside a factory's options that only names an event function (`typeof consumer`) is not reported on its own.
+- `check.unusedErrors` compares names: one error imported under two names counts as unused when the handler uses the other one.
+
+### 4.3 The processes are apart
+
+`relkit check` now starts from a process that loads nothing of the CLI (`check-stages.ts`, bundled into `dist/bin.js`; 24 to 29 MiB on the Mac). It runs three processes one after the other: the CLI discovers, evaluates, normalizes and writes the probes, and exits; the project's compiler runs; the CLI starts again to publish the result. The design estimated a parent of about 200 MiB beside `tsc`; the starter takes about a tenth of that, at the cost of starting the CLI twice. `relkit build` and the deploy commands keep the check in their own process.
+
+- **Test:** `packages/cli/tests/check-stages.test.ts` installs a compiler that records the process tree it runs in: only the starter (under 100 MiB) is alive beside it. The other tests compare the staged output with a check in one process, with and without a type error, and cover a failure before the compiler and an interruption during it.
+- **Benchmark:** the memory sampler now records in how many samples the compiler was alive, and in how many another process of the check was alive beside it (`compilerSamples`, `overlapSamples`); the budget check fails on any overlap. Results in 4.4.
+
+### 4.4 Measured: what `relkit check` adds
+
+**On the reference machine** (`evidence/check-memory/reference-machine.json`, commit `63c5f3e94`, container of 2.1, valid: load 3.0 to 3.9 before each run, other work 0.62 to 0.70 CPUs, nothing swapped out, longest sampling gap 36 ms). Peak of the process tree in MiB, `relkit check` / `tsc` = added:
+
+| Functions | Run 1                 | Run 2                 | Run 3                 | **Median added** | Ratio |
+| --------- | --------------------- | --------------------- | --------------------- | ---------------- | ----- |
+| 10        | 439.3 / 198.1 = 241.2 | 437.3 / 223.1 = 214.1 | 431.4 / 217.5 = 214.0 | **214.1**        | 1.98  |
+| 100       | 523.9 / 316.4 = 207.5 | 513.6 / 301.1 = 212.5 | 525.6 / 300.2 = 225.3 | **212.5**        | 1.71  |
+| 500       | 755.2 / 650.9 = 104.3 | 757.1 / 685.6 = 71.5  | 749.6 / 653.5 = 96.1  | **96.1**         | 1.15  |
+
+**On GitHub runners**, the job's steps beside `v0.10.0` on the same runner, three runs each, every run valid (temporary workflow run 46813940063, removed again; `evidence/check-memory/github-runner/`). Median MiB added, this commit against the release:
+
+| Runner CPU         | 10            | 100           | 500           | Check peak at 100 |
+| ------------------ | ------------- | ------------- | ------------- | ----------------- |
+| Intel Xeon 6975P-C | 232.1 / 425.4 | 222.0 / 457.4 | 93.5 / 561.0  | 534.8 / 763.8     |
+| AMD EPYC 9V74      | 213.5 / 427.1 | 210.1 / 469.2 | 101.7 / 506.4 | 516.9 / 785.1     |
+| Intel Xeon 6975P-C | 226.1 / 424.1 | 224.2 / 465.2 | 113.5 / 558.9 | 529.7 / 773.8     |
+
+At 100 functions the added memory is halved, 210 to 224 MiB against 457 to 469, and the check is also faster (4.3 against 5.7 s on the Xeon, with the CLI started twice). The peak at 10 and 100 functions is now the preparation stage (the CLI and the evaluator), and at 500 functions `tsc` with the starter beside it.
+
+**A first measurement on the reference machine is invalid** and kept as `reference-machine-invalid.json` (run 2: 519 MiB swapped out; run 3: 2.19 CPUs of other work, both from another project's build). It was repeated for that reason only; its valid run 1 added 221.7, 209.0 and 55.0 MiB.
+
+**Processes.** The evaluator, or any CLI process but the starter, was never alive together with `tsc`. The sampler counted 1 sample with a second process in a few runs. Two causes, both in the sampler: `ps` does not read the process table at one instant (fixed by requiring the same two processes in two samples in a row), and an exiting `tsc`, which on Linux shows as `[tsc]` with no memory and no command line while its memory is torn down, was taken for another process. The second was seen in an instrumented container run (process 792, parent 783 the `tsc` launcher, resident 0, command `[tsc]`), and such rows are now left out. The reference report above was taken before that second fix and still counts it once, at 500 functions in run 1.
+
+**The figure.** In the 12 valid runs of the four valid measurements, the 100-function check added 204.1 to 228.2 MiB. The budget is **260 MiB at 100 functions**: 14 percent above the largest single run and 22 percent above the reference median, and 43 percent below what `v0.10.0` adds. At 10 and 500 functions, advisory: 260 and 150 MiB. Decided by the lead under the owner's delegation, 2026-12-02, to revisit (`design.md`, open question 2). Reload in the same reference measurement: p95 at 100 functions 959, 1014 and 984 ms, median 984 ms.
+
+### 4.5 Budgets
+
+`budgets.ts` states the memory budget as `memoryAddedMib`, judged on the median over the runs of `check peak − tsc peak`; the ratio stays in the report, the message and the benchmarks page. Misses at 100 functions block, misses at 10 and 500 are warnings. `check-dev-loop-budgets.ts --advisory <metrics>` makes named metrics warnings. The release-readiness job passes `--advisory reload-p95`: the memory budget blocks there, and the reload budget, which the owner's decision of phase 3 gives to the reference machine, stays a warning on the runner until the runner meets it. Without the option, as for the reference machine's report, both 100-function budgets block.
+
+Tests: `scripts/tests/dev-loop-blocking.test.ts` (a report whose median is 1 MiB over the figure fails with exit 1 under the job's own options, one with a single run over it passes), and `dev-loop-benchmark.test.ts` (only 100 functions block; the overlap rule; reading a process tree). Seen to fail with the blocking size changed (3 tests), the limit doubled (2) and the overlap ignored (1).
+
+### 4.6 The same diagnostics on real projects
+
+The previous implementation (`98b7ef2f9`) and the new one were run on the same projects and every diagnostic compared (code, severity, file, line, column, message, suggestion), as they are and with faults injected: an unsupported export, a non-method, an untyped method and a star export across the route modules, and for every function an `.invoke`, an event function with `.asTool`, and event functions as tool targets; each also with `check.unusedErrors` on.
+
+| Project                                             | Diagnostics as it is | With faults (of these `RELKIT_*`) | Result |
+| --------------------------------------------------- | -------------------- | --------------------------------- | ------ |
+| `examples/commerce`                                 | 0                    | 24 (13)                           | same   |
+| `examples/auth-drizzle`                             | 0                    | 4 (2)                             | same   |
+| `examples/data-model`                               | 0                    | 2 (1)                             | same   |
+| `examples/schema-libraries`                         | 0                    | 9 (5)                             | same   |
+| Template `agent`                                    | 0                    | 5 (3)                             | same   |
+| Template `api`                                      | 0                    | 16 (11)                           | same   |
+| Template `fullstack`                                | 0                    | 4 (3)                             | same   |
+| Template `minimal`                                  | 0                    | 5 (3)                             | same   |
+| Template `tasks`                                    | 0                    | 4 (3)                             | same   |
+| Logistics, plain copy, as it is                     | 0                    | —                                 | same   |
+| Logistics, plain copy, moved to the current package | 203                  | 549 (188)                         | same   |
+
+The logistics application (36 route modules, 63 functions) was copied without its environment files. It still uses `@relkit/app`, so it was compared once as it is and once with its imports renamed to `relkit` and the workspace packages linked; the renaming leaves 203 type errors from older APIs, which both implementations report alike. The type-check step took 2.6 s instead of 4.5 to 5.5 s there, and 0.15 to 0.4 s instead of 1.1 to 2.4 s on the templates and examples.

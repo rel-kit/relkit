@@ -135,6 +135,7 @@ test("a process tree sample finds the compiler and what runs beside it", () => {
     others: [11, 12],
   });
   expect(summarizeTree(10, rows(tsc, "11 10 0 Z (bun)")).others).toEqual([]);
+  expect(summarizeTree(10, rows(tsc, "21 20 0 R [tsc]")).others).toEqual([]);
   const beside = summarizeTree(10, rows(tsc, "11 10 200 S bun bin.js check"));
   const alone = summarizeTree(10, rows(tsc));
   // A sample that caught one exiting and the other starting is no proof; two in a row are.

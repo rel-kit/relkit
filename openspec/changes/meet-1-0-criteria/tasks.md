@@ -27,12 +27,12 @@
 
 ## 4. Check memory
 
-- [ ] 4.1 Write one test per diagnostic of the route-module and event-source checks that pins its `RELKIT_*` code, file, position and message on a fixture; verify they pass on the current implementation.
-- [ ] 4.2 Generate the type assertions and report those diagnostics from the project's `tsc` run; remove the in-process TypeScript program; verify the tests of 4.1 pass unchanged, on TypeScript 5.9 and TypeScript 7.
-- [ ] 4.3 Run discovery, evaluation and normalization in a child that exits before `tsc` starts; verify with the benchmark's process sampling that the evaluator and `tsc` are never alive together.
-- [ ] 4.4 Measure peak memory of `relkit check` and of `tsc` at the three sizes in the container, three runs each; record what `relkit check` adds, and get the owner's approval of the figure for 100 functions.
-- [ ] 4.5 Restate the memory budgets in `budgets.ts` as added memory, keep publishing the ratio, and make the 100-function budgets block the release-readiness job; verify the budget check fails on a report over the figure.
-- [ ] 4.6 Verify `relkit check` reports the same diagnostics as before on the examples, the templates and a plain copy of the logistics application.
+- [x] 4.1 Write one test per diagnostic of the route-module and event-source checks that pins its `RELKIT_*` code, file, position and message on a fixture; verify they pass on the current implementation.
+- [x] 4.2 Generate the type assertions and report those diagnostics from the project's `tsc` run; remove the in-process TypeScript program; verify the tests of 4.1 pass unchanged, on TypeScript 5.9 and TypeScript 7.
+- [x] 4.3 Run discovery, evaluation and normalization in a child that exits before `tsc` starts; verify with the benchmark's process sampling that the evaluator and `tsc` are never alive together.
+- [x] 4.4 Measure peak memory of `relkit check` and of `tsc` at the three sizes in the container, three runs each; record what `relkit check` adds, and get the owner's approval of the figure for 100 functions.
+- [x] 4.5 Restate the memory budgets in `budgets.ts` as added memory, keep publishing the ratio, and make the 100-function budgets block the release-readiness job; verify the budget check fails on a report over the figure.
+- [x] 4.6 Verify `relkit check` reports the same diagnostics as before on the examples, the templates and a plain copy of the logistics application.
 
 ## 5. Core features on every Tier 1 runtime
 
