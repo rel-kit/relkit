@@ -12,6 +12,7 @@ import { benchmarkHost } from "./host.js";
 import { REFERENCE_LIMITS } from "./container-limits.js";
 import { machineLoad, MAX_LOAD_PER_CPU, quietLoad } from "./host-load.js";
 import { measurementReport, runProblems } from "./measurement.js";
+import { hostActivity, hostCounters } from "./host-activity.js";
 import {
   buildImage,
   CONTAINER_DEFINITION,
@@ -37,8 +38,8 @@ export interface ContainerModeOptions {
   readonly root: string;
   readonly runs: number;
   readonly benchmarkArguments: readonly string[];
-  /** A release to measure beside the checkout, with its own arguments. */
-  readonly baseline?: { readonly ref: string; readonly benchmarkArguments: readonly string[] };
+  /** A release to measure beside the checkout, with the same arguments and procedure. */
+  readonly baselineRef?: string;
   readonly loadWaitMs: number;
 }
 
@@ -47,7 +48,6 @@ interface Subject {
   readonly name: string;
   readonly commit: string | undefined;
   readonly volume: string;
-  readonly benchmarkArguments: readonly string[];
   readonly runs: ContainerRun[];
 }
 
@@ -121,16 +121,14 @@ export async function runContainerMode(
       name: dirty ? "checkout with uncommitted changes" : "checkout",
       commit: process.env.GITHUB_SHA ?? head,
       volume: `relkit-dev-loop-checkout-${suffix}`,
-      benchmarkArguments: options.benchmarkArguments,
       runs: [],
     },
   ];
-  if (options.baseline !== undefined)
+  if (options.baselineRef !== undefined)
     subjects.push({
-      name: `release ${options.baseline.ref}, measured with the checkout's benchmark scripts`,
-      commit: run(["git", "rev-parse", `${options.baseline.ref}^{commit}`], { cwd: root }).trim(),
+      name: `release ${options.baselineRef}, measured with the checkout's benchmark scripts`,
+      commit: run(["git", "rev-parse", `${options.baselineRef}^{commit}`], { cwd: root }).trim(),
       volume: `relkit-dev-loop-baseline-${suffix}`,
-      benchmarkArguments: options.baseline.benchmarkArguments,
       runs: [],
     });
   try {
@@ -162,9 +160,11 @@ export async function runContainerMode(
       for (const subject of subjects) {
         const loadBefore = await quietLoad(() => engineLoad(tag), options.loadWaitMs, log);
         log(`Run ${index} of ${subject.name}.`);
+        const before = hostCounters();
         const inner = JSON.parse(
-          runBenchmark(subject.volume, tag, REFERENCE_LIMITS, device, subject.benchmarkArguments),
+          runBenchmark(subject.volume, tag, REFERENCE_LIMITS, device, options.benchmarkArguments),
         ) as InnerReport;
+        const activity = hostActivity(before, hostCounters(), inner.readback.cpuUsageSeconds ?? 0);
         const loadAfter: HostLoad = {
           at: new Date().toISOString(),
           host: machineLoad(),
@@ -174,10 +174,11 @@ export async function runContainerMode(
           run: index,
           loadBefore,
           loadAfter,
+          activity,
           readback: inner.readback,
           containerHost: inner.host,
           sizes: inner.sizes,
-          problems: runProblems({ readback: inner.readback, loadBefore }),
+          problems: runProblems({ readback: inner.readback, loadBefore, activity }),
         });
       }
     const host = benchmarkHost();

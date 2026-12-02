@@ -10,13 +10,14 @@
  * checkout onto a named volume, applies the approved limits and runs the benchmark there
  * `--runs` times, each after the host is quiet. The report keeps every run with the limits
  * read back from its control group and is judged by the median. `--baseline-ref
- * previous-release` (or a tag) measures that release beside the checkout, alternating runs,
- * for the regression check of `check-dev-loop-budgets.ts --previous`.
+ * previous-release` (or a tag) measures that release beside the checkout with the same
+ * arguments, alternating runs, for the regression check of `check-dev-loop-budgets.ts
+ * --previous`.
  *
  * Usage: bun scripts/benchmark-dev-loop.ts [--sizes 10,100,500] [--saves 20]
  *   [--output test-results/dev-loop-benchmark/report.json] [--enforce] [--inject-delay-ms 0]
  *   [--container [--runs 3] [--load-wait-s 600] [--baseline-ref previous-release]
- *   [--baseline-sizes 100] [--baseline-output <dir of --output>/previous-release.json]]
+ *   [--baseline-output <dir of --output>/previous-release.json]]
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -110,19 +111,7 @@ async function containerMain(output: string): Promise<number> {
     runs: Number(option("--runs", "3")),
     benchmarkArguments: forwarded,
     loadWaitMs: Number(option("--load-wait-s", "600")) * 1_000,
-    ...(ref === ""
-      ? {}
-      : {
-          baseline: {
-            ref,
-            benchmarkArguments: [
-              "--sizes",
-              option("--baseline-sizes", "100"),
-              "--saves",
-              option("--saves", "20"),
-            ],
-          },
-        }),
+    ...(ref === "" ? {} : { baselineRef: ref }),
   });
   for (const report of [checkout, baseline]) {
     if (report === undefined) continue;
