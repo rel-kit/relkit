@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { generateBenchmarkApp } from "../dev-loop-benchmark/app-generator.js";
 import { budgetViolations, DEV_LOOP_BUDGETS } from "../dev-loop-benchmark/budgets.js";
-import { summarizeTree } from "../dev-loop-benchmark/memory-measure.js";
+import { overlaps, summarizeTree } from "../dev-loop-benchmark/memory-measure.js";
 import { summarize } from "../dev-loop-benchmark/reload-measure.js";
 import type { BenchmarkHost, SizeMeasurement } from "../dev-loop-benchmark/benchmark.types.js";
 
@@ -126,16 +126,22 @@ test("a process tree sample finds the compiler and what runs beside it", () => {
   const rows = (...lines: string[]) => ["10 1 100 S bun bin.js check", ...lines].join("\n");
   expect(summarizeTree(10, rows(tsc, native, "30 1 5000 R other"))).toEqual({
     bytes: 1_300 * 1_024,
-    compiler: true,
-    others: false,
+    compiler: [20, 21],
+    others: [],
   });
   expect(summarizeTree(10, rows("11 10 200 S bun bin.js check", "12 11 50 S bun run -"))).toEqual({
     bytes: 350 * 1_024,
-    compiler: false,
-    others: true,
+    compiler: [],
+    others: [11, 12],
   });
-  expect(summarizeTree(10, rows(tsc, "11 10 200 S bun bin.js check")).others).toBe(true);
-  expect(summarizeTree(10, rows(tsc, "11 10 0 Z (bun)")).others).toBe(false);
+  expect(summarizeTree(10, rows(tsc, "11 10 0 Z (bun)")).others).toEqual([]);
+  const beside = summarizeTree(10, rows(tsc, "11 10 200 S bun bin.js check"));
+  const alone = summarizeTree(10, rows(tsc));
+  // A sample that caught one exiting and the other starting is no proof; two in a row are.
+  expect(overlaps(undefined, beside)).toBe(false);
+  expect(overlaps(alone, beside)).toBe(false);
+  expect(overlaps(beside, alone)).toBe(false);
+  expect(overlaps(beside, beside)).toBe(true);
 });
 
 test("the advisory gate turns a missed budget into a warning annotation and exits 0", () => {

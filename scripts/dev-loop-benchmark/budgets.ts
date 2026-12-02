@@ -19,9 +19,9 @@ export const BLOCKING_FUNCTIONS = 100;
  * meet-1-0-criteria change.
  */
 export const DEV_LOOP_BUDGETS: readonly SizeBudget[] = Object.freeze([
-  { functions: 10, reloadP95Ms: 300, memoryAddedMib: 300 },
-  { functions: 100, reloadP95Ms: 1_000, memoryAddedMib: 300 },
-  { functions: 500, reloadP95Ms: 2_000, memoryAddedMib: 300 },
+  { functions: 10, reloadP95Ms: 300, memoryAddedMib: 260 },
+  { functions: 100, reloadP95Ms: 1_000, memoryAddedMib: 260 },
+  { functions: 500, reloadP95Ms: 2_000, memoryAddedMib: 150 },
 ]);
 
 /**

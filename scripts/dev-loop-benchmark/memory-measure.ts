@@ -43,6 +43,7 @@ export async function measurePeakMemory(
   let samples = 0;
   let compilerSamples = 0;
   let overlapSamples = 0;
+  let previous: TreeSample | undefined;
   let lastSampleAt = startedAt;
   let longestGapMs = 0;
   const sample = (): void => {
@@ -52,8 +53,9 @@ export async function measurePeakMemory(
     samples += 1;
     const tree = sampleTree(child.pid);
     peakBytes = Math.max(peakBytes, tree.bytes);
-    if (tree.compiler) compilerSamples += 1;
-    if (tree.compiler && tree.others) overlapSamples += 1;
+    if (tree.compiler.length > 0) compilerSamples += 1;
+    if (overlaps(previous, tree)) overlapSamples += 1;
+    previous = tree;
   };
   sample();
   const sampler = setInterval(sample, SAMPLE_INTERVAL_MS);
@@ -77,10 +79,24 @@ export async function measurePeakMemory(
 export interface TreeSample {
   /** Summed resident bytes; zero once the root has exited. */
   readonly bytes: number;
-  /** True when a compiler runs below the root. */
-  readonly compiler: boolean;
-  /** True when a process that is neither the root nor a compiler runs below it. */
-  readonly others: boolean;
+  /** Processes of a compiler below the root. */
+  readonly compiler: readonly number[];
+  /** Processes below the root that are not a compiler's. */
+  readonly others: readonly number[];
+}
+
+/**
+ * Tells whether a compiler and another process were alive together. `ps` does not read the table
+ * at one instant, so one sample can show a process that has exited beside one that started after
+ * it; two processes that are both in two samples were alive together between them.
+ * @param previous - Sample before.
+ * @param current - This sample.
+ * @returns True when the same compiler and the same other process are in both.
+ */
+export function overlaps(previous: TreeSample | undefined, current: TreeSample): boolean {
+  const stayed = (kind: "compiler" | "others") =>
+    current[kind].some((pid) => previous?.[kind].includes(pid) === true);
+  return stayed("compiler") && stayed("others");
 }
 
 /**
@@ -112,8 +128,8 @@ export function summarizeTree(root: number, table: string): TreeSample {
     children.set(parent, [...(children.get(parent) ?? []), pid]);
   }
   let bytes = 0;
-  let compiler = false;
-  let others = false;
+  const compiler: number[] = [];
+  const others: number[] = [];
   const pending = [root];
   const seen = new Set<number>();
   while (pending.length > 0) {
@@ -123,8 +139,7 @@ export function summarizeTree(root: number, table: string): TreeSample {
     seen.add(pid);
     bytes += row.bytes;
     if (pid !== root) {
-      if (COMPILER.test(row.args)) compiler = true;
-      else others = true;
+      (COMPILER.test(row.args) ? compiler : others).push(pid);
     }
     pending.push(...(children.get(pid) ?? []));
   }
