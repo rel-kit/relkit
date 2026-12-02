@@ -482,7 +482,7 @@ Not proven: the schedule and `workflow_dispatch` themselves, which need the file
 
 The first full CI run (46826531218) failed three jobs. The fixture's name `@relkit/core-app` matched the fixed release group `@relkit/*` and has no version, which broke `changeset status` (the versioning and beta rehearsals); it is now `relkit-core-app`. The inspector container's `docker buildx build` failed after 14 s without a message, while the nightly run built the same image from the same commit; the helper dropped Docker's own output and now reports it, so a repeat explains itself. The cause of that one failure is not known; it did not repeat in run 46827718022.
 
-The second full run (46827718022) passed every job but two, with one cause: `apps/docs` type-checks `scripts/release-package-leaves.ts`, whose type had no `node` condition. It is added, and the docs check and tests pass locally; the next run is the proof.
+The second full run (46827718022) passed every job but two, with one cause: `apps/docs` type-checks `scripts/release-package-leaves.ts`, whose type had no `node` condition. It is added, and the docs check and tests pass locally. **Run 46833526236 is green with the CI Gate** on its second attempt; on the first, one Bun leg failed in `bun install --frozen-lockfile` (npm answered that `@orpc/tanstack-query` 1.16.1 does not exist, while the other jobs installed it from the same lockfile).
 
 ### Findings beyond phase 5
 
