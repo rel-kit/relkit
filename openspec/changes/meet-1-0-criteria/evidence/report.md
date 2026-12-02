@@ -401,3 +401,59 @@ The previous implementation (`98b7ef2f9`) and the new one were run on the same p
 | Logistics, plain copy, moved to the current package | 203                  | 549 (188)                         | same   |
 
 The logistics application (36 route modules, 63 functions) was copied without its environment files. It still uses `@relkit/app`, so it was compared once as it is and once with its imports renamed to `relkit` and the workspace packages linked; the renaming leaves 203 type errors from older APIs, which both implementations report alike. The type-check step took 2.6 s instead of 4.5 to 5.5 s there, and 0.15 to 0.4 s instead of 1.1 to 2.4 s on the templates and examples.
+
+## Phase 5: Core features on every Tier 1 runtime (2026-12-02)
+
+Runtimes used locally: Bun 1.3.10, Node 22.23.2, Node 24.22.2 (macOS arm64). CI: Bun 1.3.10, Node 22.23.5, Node 24.22.3.
+
+| Core features (29)    | Bun | Node 22 | Node 24 |
+| --------------------- | --- | ------- | ------- |
+| Tested before (1.4)   | 23  | 19      | 20      |
+| Tested now            | 28  | 26      | 29      |
+| Not offered by target | 1   | 3       | 0       |
+| Without a test        | 0   | 0       | 0       |
+
+Not offered, each with its reason in the table: Docker and Railway on Node 22 (the generated Node image is Node 24), Vercel on Bun and on Node 22. **Railway and Vercel count because their newcomer tests run on a schedule for the listed runtimes; neither has completed a run**, as they are gated on repository variables (1.4). The check proves that a workflow runs them, not that it was ever green; the Railway newcomer test is a 1.0 criterion of its own.
+
+### 5.1 The coverage table and its check
+
+`scripts/maturity-coverage-table.ts` holds the table, `scripts/maturity-coverage.ts` the check (`bun run check`, the static job), `scripts/maturity-workflows.ts` reads what each workflow job runs on which leg. Before the nightly workflow existed the check listed 168 problems; with it, none. Fixtures in `tests/unit/maturity-coverage.test.ts`: no test for a runtime (names the feature and the runtime), a listed file that does not exist, a listed test no workflow runs, a test only a pull-request workflow runs, a runtime left out by something that is not a deploy target, and a row that is not Core. The first version of the reader accepted everything, because `vitest run --config vitest.config.ts` in `upstream-agents.yml` was read as a prefix of every file; the missing nightly workflow showed it, and a test now pins it.
+
+### 5.2 The Core application
+
+`tests/core-app`, built and served by `bun scripts/runtime-http-suite.ts --app core --runtime bun|node [--executable <path>] [--tests <names>|--serve]` (`scripts/runtime-core-app.ts`). The CLI that migrates the database and builds runs on the runtime under test. It builds, starts and passes on the three runtimes locally (15 to 20 s each, Docker services included) and in CI.
+
+### 5.3 Its tests
+
+Eleven files, 17 tests: events, jobs, schedules, cache, buckets, better-auth, telemetry (the gaps of 1.4), and schemas with the OpenAPI document, env-config, agents with tools and graphs, realtime. Each passes on the three runtimes. Each was seen to fail with its feature broken, on Node 24:
+
+| Test        | What was broken                          | Failed                     |
+| ----------- | ---------------------------------------- | -------------------------- |
+| events      | the local event provider's fan-out       | delivery                   |
+| jobs        | the local worker's lease of the next run | both tests                 |
+| schedules   | the Postgres schedule tick               | the interval               |
+| cache       | the Redis client's `get`                 | read back and removed      |
+| buckets     | the S3 provider's `put`                  | stored, listed and removed |
+| better-auth | the route guard                          | 401 without a session      |
+| telemetry   | the server's log writer                  | the log with the trace     |
+| schemas     | the input schema's minimum length        | refused before the handler |
+| env-config  | the configured greeting                  | the override               |
+| agents      | the agent's answer                       | the run's answer           |
+| realtime    | the function's publication               | the subscriber             |
+
+The graph test first accepted a run that was still running (it failed 2 of 4 runs, once by chance with another mutation); it now waits for the idle thread and passed 6 of 6.
+
+**A product bug found and fixed: `context.jobs.<name>.trigger()` failed in every built server, on every runtime.** The generated server keyed the job clients by the graph node id (`job.reports.build-job`) while a dependency names the job by its declared id, so the call ended in `DependencyNotConfiguredError` and a 502. Nothing in CI triggered a job through a served application. Fix: `packages/cli/src/commands/build-server-runtime.ts`; tests: `packages/cli/tests/commands/build-server-job-clients.test.ts` and `tests/core-app/tests/jobs.test.ts`; changeset `context-jobs-built-server`.
+
+### 5.4 Provider conformance
+
+New modules: `packages/testing/tests/conformance/local-providers-conformance.mjs` (events, jobs, cache and buckets of the local providers) and `integrations/packages/s3/tests/conformance/s3-conformance.mjs` (MinIO in Docker). Both pass on the three runtimes. The only skipped cases are those the provider has nothing for: no backend to break (events, cache, buckets), no fault injection (`unknown-acknowledgement` of jobs), no signed URLs (local buckets), nothing to close (S3). Broken on purpose: a local cancel that is not `requested` fails `cancel-race`; an S3 policy that is not enforced fails `policy`. Redis, SQLite, Postgres, local realtime, LangChain and AI SDK already had theirs.
+
+### 5.5 The tools
+
+`--tools` of the same script runs four modules directly on the runtime, with no test runner or loader: `imports.mjs` (the client with its HTTP and server clients, the testing package's fakes and `invokeFunction`), `test-application.mjs` (`createTestApplication`), `create.mjs` (`create-relkit` and `relkit add`) and `relkit-mcp.mjs` (`relkit dev`, `relkit mcp` over standard input, a function invoked through it). All pass on the three runtimes. A renamed MCP tool fails `relkit-mcp.mjs`. Creation, migration, check, dev and the Inspector under Node 22 and 24 with no Bun installed stay with the `node-creation` job; the Inspector on Bun with its container image, whose entry point is Bun.
+
+**Two product bugs found and fixed.**
+
+- **`@relkit/client/server` and `@relkit/client/server/tanstack-query` could not be imported on Node** (`ERR_PACKAGE_PATH_NOT_EXPORTED`): they exported only a `bun` condition, and their code uses nothing of Bun. Both now export `node` too. Changeset `client-server-on-node`; docs pages `ssr` and `transports` updated.
+- **`createTestApplication` worked on Bun only** (it loaded sources with Bun's transpiler, globs and file API). On Node it now uses the CLI's TypeScript hooks, and `@relkit/testing` declares its Node range. Changeset `testing-on-node`. `createTestHttpListener` still needs Bun and now says so.
