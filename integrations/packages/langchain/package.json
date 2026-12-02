@@ -1,6 +1,6 @@
 {
   "name": "@relkit/langchain",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Explicit native LangChain agent execution for RelKit.",
   "license": "MIT",
   "repository": {
