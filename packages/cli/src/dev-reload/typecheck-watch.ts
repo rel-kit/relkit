@@ -10,8 +10,10 @@
  * lower scheduling priority than the reload path. The Scope that acquired it stops the process
  * and everything it started (the project's native compiler runs behind a JavaScript launcher
  * that does not forward signals), and releases the output reader; see `watch-process.ts`.
- * A file saved while the checker's first pass runs would never be checked, so that pass is not
- * reported and the checker is started again; see `typecheck-stale.ts`.
+ * A file saved while the checker's first pass runs may never be checked, so that pass is not
+ * reported. A file saved again after it is checked by the running checker's next pass; for the
+ * others the checker is started again, but only once no pass has run for a quiet interval, so
+ * that its cold pass never competes with the reloads of the first saves; see `typecheck-stale.ts`.
  */
 import { existsSync } from "node:fs";
 import { setPriority } from "node:os";
@@ -23,13 +25,15 @@ import { parseTypecheckLine } from "./typecheck-output.js";
 import type { DevLog } from "../commands/dev.types.js";
 import type { TypecheckDiagnostic } from "./typecheck-output.types.js";
 import { projectCompilerCommand } from "../compiler/typescript-compiler.js";
-import { sourceSavedSince } from "./typecheck-stale.js";
+import { filesSavedSince, savedOnlyBefore } from "./typecheck-stale.js";
 import { spawnWatchProcess, stopWatchProcess } from "./watch-process.js";
 
 /** Diagnostics included in one log record; the count is always complete. */
 const REPORTED_DIAGNOSTICS = 20;
 /** Times the checker is started again because a file was saved during its first pass. */
 const STALE_RESTARTS = 2;
+/** Time without a running pass after which the files saved only during the first pass are checked. */
+const STALE_RECHECK_QUIET_MS = 2_000;
 
 /**
  * Starts the watch process in the caller's Scope.
@@ -88,6 +92,7 @@ function typecheckCommand(projectRoot: string): readonly string[] | undefined {
 function startWatch(projectRoot: string, command: readonly string[], log: DevLog) {
   let restarts = 0;
   let stopped = false;
+  let recheck: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
     const startedAt = Date.now();
     const watch = spawnWatchProcess(command, {
@@ -100,6 +105,23 @@ function startWatch(projectRoot: string, command: readonly string[], log: DevLog
     let first = true;
     let pass: TypecheckDiagnostic[] = [];
     let buffer = "";
+    // Files saved during the first pass, and when that pass ended and the checker watched them.
+    let stale: readonly string[] = [];
+    let watchedAt = 0;
+    const scheduleRecheck = () => {
+      clearTimeout(recheck);
+      recheck = setTimeout(() => {
+        recheck = undefined;
+        const unchecked = savedOnlyBefore(stale, watchedAt);
+        stale = [];
+        if (unchecked.length === 0 || stopped) return;
+        restarts += 1;
+        void stopWatchProcess(watch).then(() => {
+          if (!stopped) current = run();
+        });
+      }, STALE_RECHECK_QUIET_MS);
+      recheck.unref?.();
+    };
     const decoder = new TextDecoder();
     void (async () => {
       for (;;) {
@@ -111,20 +133,22 @@ function startWatch(projectRoot: string, command: readonly string[], log: DevLog
         for (const line of lines) {
           const parsed = parseTypecheckLine(line, projectRoot);
           if (parsed.kind === "diagnostic") pass.push(parsed.diagnostic);
-          if (parsed.kind === "started") pass = [];
+          if (parsed.kind === "started") {
+            pass = [];
+            // A pass is running: the quiet interval starts again when it ends.
+            clearTimeout(recheck);
+          }
           if (parsed.kind !== "finished") continue;
           // The first pass read the project before the checker watched it.
-          const stale =
-            first && restarts < STALE_RESTARTS && sourceSavedSince(projectRoot, startedAt);
+          const saved =
+            first && restarts < STALE_RESTARTS ? filesSavedSince(projectRoot, startedAt) : [];
           first = false;
-          if (stale && !stopped) {
-            restarts += 1;
-            void stopWatchProcess(watch).then(() => {
-              if (!stopped) current = run();
-            });
-            return;
+          if (saved.length > 0) {
+            stale = saved;
+            watchedAt = Date.now();
           }
-          report(log, pass, parsed.errors);
+          if (stale.length > 0) scheduleRecheck();
+          if (saved.length === 0) report(log, pass, parsed.errors);
           pass = [];
         }
       }
@@ -135,6 +159,7 @@ function startWatch(projectRoot: string, command: readonly string[], log: DevLog
   return {
     stop: async (): Promise<void> => {
       stopped = true;
+      clearTimeout(recheck);
       await stopWatchProcess(current);
     },
   };
