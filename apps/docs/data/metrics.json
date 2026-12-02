@@ -1,7 +1,7 @@
 {
   "protocol": "relkit.metrics",
   "version": 1,
-  "createdAt": "2026-12-02T14:23:39.619Z",
+  "createdAt": "2026-12-02T14:28:17.634Z",
   "metrics": [
     {
       "id": "creation-success",
@@ -50,10 +50,12 @@
       "id": "creation-node",
       "name": "Creation success on Node 22 and Node 24",
       "target": "100% of templates on both, checked nightly",
-      "status": "no-data",
-      "value": "no data",
-      "numeric": null,
-      "detail": "No creation canary result on Node was found. Measured by the job `Run <template> on Node <node>` of creation-canary.yml."
+      "status": "met",
+      "value": "5 of 5 templates",
+      "numeric": 100,
+      "detail": "create-relkit@latest, built for and served on Node.",
+      "host": "GitHub Actions runner",
+      "measuredAt": "2026-12-02T14:27:29Z"
     },
     {
       "id": "core-nightly",
