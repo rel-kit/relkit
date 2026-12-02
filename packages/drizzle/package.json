@@ -1,6 +1,6 @@
 {
   "name": "@relkit/drizzle",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Drizzle ORM integration for RelKit functions.",
   "license": "MIT",
   "repository": {

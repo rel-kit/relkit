@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 0.12.0
+
+### New
+
+- `createTestApplication` works on Node 22 and Node 24: it reads, resolves and imports the application's TypeScript sources with the CLI's Node hooks, and the package declares its Node range. `createTestHttpListener` still needs Bun.
+- `relkit check` uses less memory. It no longer builds a TypeScript program of its own: the route-module and event-function checks are type probes that the project's `tsc` (TypeScript 5.9 or 7) evaluates in its own run, with the same `RELKIT_*` codes, positions and messages. The command runs as separate processes, one after another: the project is prepared, the compiler runs, and the result is published, so the memory of evaluation and of `tsc` no longer add up. When `tsc` stops at an error in `tsconfig.json` or at a syntax error, RelKit's type diagnostics appear together with the type errors, once that error is fixed.
+
+### Fixed
+
+- Released with RelKit. A Core feature is tested on Bun, Node 22 and Node 24 for every release; this package has no change of its own.
+- `relkit dev` no longer restarts the type checker while the first saves after start reload. A file saved during the checker's first pass is checked by the running checker when it is saved again; only a file saved during that pass and not since starts the checker again, once no pass has run for two seconds. Since 0.10.0 the checker restarted up to twice right after start, which made the second save after start 20 to 30 percent slower on a 4-CPU machine.
+- `@relkit/client/server` and `@relkit/client/server/tanstack-query` can be imported on Node. Both exported only a `bun` condition, so Node failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`.
+- `context.jobs.<name>.trigger()` works in a built server: the server found a declared job by its graph node id instead of the id the job was declared with, so the call failed with `RELKIT_PROVIDER_FAILURE` on every runtime.
+- A save in `relkit dev` validates the JSON Schema projections of only the schemas that changed. The check reuses its verdict for a schema snapshot whose content hash it has already seen, so unchanged functions skip that work.
+
 ## 0.11.0
 
 ### New

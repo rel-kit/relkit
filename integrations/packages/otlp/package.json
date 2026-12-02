@@ -1,6 +1,6 @@
 {
   "name": "@relkit/otlp",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "OTLP telemetry integration for RelKit.",
   "license": "MIT",
   "repository": {
