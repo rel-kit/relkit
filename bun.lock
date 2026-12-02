@@ -449,6 +449,9 @@
       "dependencies": {
         "relkit": "workspace:*",
       },
+      "devDependencies": {
+        "@relkit/testing": "workspace:*",
+      },
     },
     "integrations/packages/sentry": {
       "name": "@relkit/sentry",
