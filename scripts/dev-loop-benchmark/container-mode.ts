@@ -81,17 +81,14 @@ export function previousRelease(root: string): string {
 }
 
 /**
- * Writes a tar of the checkout's tracked and unignored files, as they are on disk.
+ * Writes a tar of the checkout's tracked files as they are on disk; untracked files are left out.
  * @param root - Repository root.
  * @param scratch - Directory for the file list.
  * @param paths - Limit to these paths.
  * @returns Shell command printing the tar.
  */
 function checkoutTar(root: string, scratch: string, paths: readonly string[] = []): string {
-  const listed = run(
-    ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...paths],
-    { cwd: root },
-  );
+  const listed = run(["git", "ls-files", "-z", "--cached", "--", ...paths], { cwd: root });
   const files = [...new Set(listed.split("\0"))].filter(
     (file) => file !== "" && existsSync(join(root, file)),
   );
@@ -116,7 +113,8 @@ export async function runContainerMode(
   const image = buildImage(root);
   const tag = image.split(" ")[0]!;
   const head = run(["git", "rev-parse", "HEAD"], { cwd: root }).trim();
-  const dirty = run(["git", "status", "--porcelain"], { cwd: root }).trim() !== "";
+  const dirty =
+    run(["git", "status", "--porcelain", "--untracked-files=no"], { cwd: root }).trim() !== "";
   const suffix = `${process.pid}-${Date.now().toString(36)}`;
   const subjects: Subject[] = [
     {
