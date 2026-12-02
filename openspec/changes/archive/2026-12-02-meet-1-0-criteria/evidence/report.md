@@ -605,3 +605,4 @@ rel-kit/relkit#225. Its run 46956417118 at `0d715e63a`:
 
 - **5.6:** the change touches the lockfile and the engine, so the selection chose all 29 features and every suite. The legs took 3 min 33 s (Bun), 5 min 26 s (Node 22) and 5 min 35 s (Node 24), under eight minutes. A pull request that touches one feature is proved by the selection's tests and dry runs (5.6 above), not by this pull request.
 - Earlier runs: 46951305585 failed the changeset coverage (7.1), and 46954978126 CodeQL.
+- **Run 46956417118 is green on attempt 1** with the gate, CodeQL and the creation canary: 58 checks passed, 9 skipped (three cloud deploys and their three sweeps, which need repository variables or secrets, and three that apply to other events). Every other task of this file was verified by it or by its own evidence. The commits after `0d715e63a` change the release tooling (the repeated registry read), data, pages and this record, and the pull request's final run covers them.

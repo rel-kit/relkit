@@ -57,4 +57,4 @@
 - [x] 7.1 Add the changesets; verify `bun run changeset status`.
 - [x] 7.2 Run `bun run prepush`, `bun run test:types`, `bun run test:packages` and `openspec validate --specs`; verify each passes.
 - [x] 7.3 Record the final container measurements from the reference machine and from the GitHub runner in the evidence, with the limits, the hosts and the three runs of each.
-- [ ] 7.4 Review the complete diff, verify every task above on the pull request, then archive the change.
+- [x] 7.4 Review the complete diff, verify every task above on the pull request, then archive the change.
