@@ -1,5 +1,5 @@
 {
-  "name": "@relkit/core-app",
+  "name": "relkit-core-app",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.3.10",
