@@ -21,17 +21,35 @@ export type { CompilerOutputDiagnostic, CompilerRun } from "./typescript-compile
  * from the exported `package.json` instead of resolved as a module.
  */
 export function projectCompilerCommand(projectRoot: string): readonly string[] | undefined {
-  const tsgo = join(projectRoot, "node_modules/.bin/tsgo");
-  if (existsSync(tsgo)) return [tsgo];
-  for (const [name, bin] of [
+  const tsgo = nativeCompiler(projectRoot);
+  return tsgo === undefined ? launchedCompilerCommand(projectRoot) : [tsgo];
+}
+
+/**
+ * Finds the same compiler as a JavaScript launcher that the CLI's own runtime starts.
+ * @param projectRoot - Application root.
+ * @returns The runtime and the launcher, or undefined when the project's compiler has none.
+ */
+export function launchedCompilerCommand(
+  projectRoot: string,
+): readonly [string, string] | undefined {
+  const compilers = [
     ["@typescript/native-preview", "tsgo"],
     ["typescript", "tsc"],
-  ] as const) {
+  ] as const;
+  for (const [name, bin] of compilers) {
     const executable = packageExecutable(projectRoot, name, bin);
-    // Both packages ship JavaScript launchers, which run on the CLI's own runtime.
     if (executable !== undefined) return [process.execPath, executable];
+    // A linked `tsgo` decides the errors; another compiler must not replace it.
+    if (bin === "tsgo" && nativeCompiler(projectRoot) !== undefined) return undefined;
   }
   return undefined;
+}
+
+/** The `tsgo` a package manager linked into the project. */
+function nativeCompiler(projectRoot: string): string | undefined {
+  const tsgo = join(projectRoot, "node_modules/.bin/tsgo");
+  return existsSync(tsgo) ? tsgo : undefined;
 }
 
 /**

@@ -60,9 +60,9 @@ export type CheckStage =
       /**
        * Receives the prepared check instead of running the compiler.
        * @param check - Everything the last stage needs.
-       * @param command - Compiler command to run in the project root.
+       * @param args - Compiler launcher and arguments to run in the project root.
        */
-      readonly pending: (check: PendingCheck, command: readonly string[]) => void;
+      readonly pending: (check: PendingCheck, args: readonly string[]) => void;
     }
   | {
       readonly kind: "finish";

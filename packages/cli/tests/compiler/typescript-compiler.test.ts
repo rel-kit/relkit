@@ -8,7 +8,10 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseCompilerOutput } from "../../src/compiler/typescript-compiler-output.js";
-import { projectCompilerCommand } from "../../src/compiler/typescript-compiler.js";
+import {
+  launchedCompilerCommand,
+  projectCompilerCommand,
+} from "../../src/compiler/typescript-compiler.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -84,9 +87,28 @@ test("the TypeScript 7 executable is read from the package manifest", async () =
   );
   await writeFile(join(typescript, "bin/tsc"), '#!/usr/bin/env node\nimport "../lib/tsc.js";\n');
   expect(projectCompilerCommand(root)).toEqual([process.execPath, join(typescript, "bin/tsc")]);
+  expect(launchedCompilerCommand(root)).toEqual([process.execPath, join(typescript, "bin/tsc")]);
   await mkdir(join(root, "node_modules/.bin"), { recursive: true });
   await writeFile(join(root, "node_modules/.bin/tsgo"), "");
   expect(projectCompilerCommand(root)).toEqual([join(root, "node_modules/.bin/tsgo")]);
+  // A linked tsgo is not replaced by tsc.
+  expect(launchedCompilerCommand(root)).toBeUndefined();
+});
+
+test("a linked tsgo has the launcher of its package", async () => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "relkit-compiler-lookup-")));
+  roots.push(root);
+  await mkdir(join(root, "node_modules/.bin"), { recursive: true });
+  await writeFile(join(root, "node_modules/.bin/tsgo"), "");
+  const preview = join(root, "node_modules/@typescript/native-preview");
+  await mkdir(join(preview, "bin"), { recursive: true });
+  const bin = { tsgo: "bin/tsgo.js" };
+  await writeFile(
+    join(preview, "package.json"),
+    JSON.stringify({ name: "@typescript/native-preview", bin }),
+  );
+  await writeFile(join(preview, "bin/tsgo.js"), "");
+  expect(launchedCompilerCommand(root)).toEqual([process.execPath, join(preview, "bin/tsgo.js")]);
 });
 
 test("a project without TypeScript has no compiler", async () => {

@@ -26,10 +26,10 @@ export function currentCheckStage(
   if (name === "prepare")
     return {
       kind: "prepare",
-      pending: (check, command) => {
+      pending: (check, args) => {
         writeFileSync(file("pending"), JSON.stringify(check));
         const compiler: CheckStageCompiler = {
-          command,
+          args,
           cwd: check.projectRoot,
           ...(check.plan.directory === undefined ? {} : { probes: check.plan.directory }),
         };

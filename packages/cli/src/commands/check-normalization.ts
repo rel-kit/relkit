@@ -154,7 +154,7 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
       planTypecheck(projectRoot, generatedDirectory, rules),
     );
     if (planned !== undefined) {
-      stage.pending({ ...prepared, plan: planned.plan }, planned.command);
+      stage.pending({ ...prepared, plan: planned.plan }, planned.compilerArgs);
       // The last stage publishes the check; nothing reads this result.
       return unpublished(prepared);
     }

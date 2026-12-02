@@ -59,8 +59,8 @@ function observed(stage: CheckStage, handedOn: () => void): CheckStage {
   if (stage.kind === "finish") return stage;
   return {
     kind: "prepare",
-    pending: (check, command) => {
-      stage.pending(check, command);
+    pending: (check, args) => {
+      stage.pending(check, args);
       handedOn();
     },
   };

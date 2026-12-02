@@ -16,7 +16,8 @@ export const CHECK_STAGE_FILES = {
 
 /** The compiler run between the stages. */
 export interface CheckStageCompiler {
-  readonly command: readonly string[];
+  /** Compiler launcher and its arguments; the starter runs them on its own runtime. */
+  readonly args: readonly string[];
   readonly cwd: string;
   /** Generated probe files, removed when the run is interrupted. */
   readonly probes?: string;

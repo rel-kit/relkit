@@ -20,6 +20,7 @@ import type { CheckRules } from "./project-typecheck.types.js";
 import { TypecheckInputs } from "./typecheck-inputs.service.js";
 import {
   compilerArguments,
+  launchedCompilerCommand,
   projectCompilerCommand,
   runProjectCompilerEffect,
   type CompilerRun,
@@ -55,17 +56,18 @@ export const typecheckProjectEffect = Effect.fn("Compiler.typecheckProject")(
  * @param projectRoot - Absolute project root for portable source paths.
  * @param generatedDirectory - Project-relative location of generated route declarations.
  * @param rules - Opt-in check rules from the tooling configuration.
- * @returns The plan and the command that checks it, or undefined when there is nothing to run.
+ * @returns The plan and the arguments with which the CLI's runtime runs the compiler on it, or
+ *   undefined when there is nothing to run or the compiler has no launcher for the runtime.
  */
 export function planTypecheck(
   projectRoot: string,
   generatedDirectory: string,
   rules: CheckRules = {},
-): { readonly plan: CheckProbePlan; readonly command: readonly string[] } | undefined {
-  const compiler = projectCompilerCommand(projectRoot);
-  if (compiler === undefined) return undefined;
+): { readonly plan: CheckProbePlan; readonly compilerArgs: readonly string[] } | undefined {
+  const launched = launchedCompilerCommand(projectRoot);
+  if (launched === undefined) return undefined;
   const plan = planProjectCheck(projectRoot, generatedDirectory, rules);
-  return plan && { plan, command: [...compiler, ...compilerArguments(plan.configPath)] };
+  return plan && { plan, compilerArgs: [launched[1], ...compilerArguments(plan.configPath)] };
 }
 
 /**
