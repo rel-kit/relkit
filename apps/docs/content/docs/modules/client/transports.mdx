@@ -40,7 +40,7 @@ HTTP `Response`.
 `createApi` configures transport; it does not perform the identity handshake. This example first
 loads the current browser identity, validates its scope and session epoch, and sends them with the
 mutation. The React provider manages that handshake for hooks. Server callers must forward the same
-request credentials to both requests; [Bun's server context](/docs/modules/client/ssr) does this for you.
+request credentials to both requests; [the server context](/docs/modules/client/ssr) does this for you.
 If the identity changes between requests, surface the rejection and reconcile the outcome before
 submitting again. Do not bypass the identity headers or automatically retry a write.
 
@@ -68,11 +68,11 @@ separate origins need [matching cookie and CORS configuration](/docs/modules/aut
 | Entry point                            | API                                                                                                | Owner                                                                                   |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `@relkit/client/tanstack-query`        | [`createTanstackQueryUtils`](/docs/api/client#all-exported-apis)                                   | [Query options and cache integration](/docs/modules/client/routes#choose-query-helpers) |
-| `@relkit/client/server`                | [`createServerClient`](/docs/api/client#createserverclient)                                        | [Bun server calls and tracing](/docs/modules/client/ssr)                                |
+| `@relkit/client/server`                | [`createServerClient`](/docs/api/client#createserverclient)                                        | [Server calls and tracing](/docs/modules/client/ssr)                                    |
 | `@relkit/client/server/tanstack-query` | [`createRelkitServerContext`](/docs/api/client#createrelkitservercontext)                          | [Request-scoped hydration](/docs/modules/client/ssr)                                    |
 | `@relkit/client/jobs`                  | [`watchJobRun`](/docs/api/client#watchjobrun), [`watchJobStream`](/docs/api/client#watchjobstream) | [Accepted job runs](/docs/modules/jobs/clients)                                         |
 
-The server leaves are Bun-only exports. Use `createApi` in other server runtimes.
+The server leaves are exported for Bun and Node. Use `createApi` in other server runtimes.
 Query integration is opt-in and has its own [peer installation](/docs/modules/client/routes#choose-query-helpers).
 
 ## Handle errors and resource lifetimes

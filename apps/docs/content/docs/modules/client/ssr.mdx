@@ -16,11 +16,11 @@ Fetch backend data during server rendering, then hydrate the matching frontend c
 ## Select the server entry point
 
 [`createApi`](/docs/api/client#createapi) from `@relkit/client` works in a server runtime with
-`fetch`. For Bun servers, [`createServerClient`](/docs/api/client#createserverclient) from
+`fetch`. On Bun and Node servers, [`createServerClient`](/docs/api/client#createserverclient) from
 `@relkit/client/server` adds operation-time trace propagation, and
 [`createRelkitServerContext`](/docs/api/client#createrelkitservercontext) from
 `@relkit/client/server/tanstack-query` prepares identity-bound query hydration. The two `/server`
-leaves are Bun-only package exports; a Node-based Next.js server should use the base client.
+leaves are exported for Bun and Node only, so a browser bundle cannot include them.
 
 Create clients and caches per incoming request when forwarding user credentials. A browser cookie
 jar is not inherited by server-side fetch, and one user's headers must not be shared with another.
@@ -30,7 +30,7 @@ before a mutation, forwarding the incoming credentials to both requests.
 
 ## Create request scope
 
-In a Bun server, prefetch the same route and input used by the
+In a Bun or Node server, prefetch the same route and input used by the
 [React example](/guides/frontend/connect-react). The hooks key a route's query by its `api` path,
 so `api.hello.greet` uses `"hello.greet"`. The query key also includes the server-derived identity
 scope so it matches the managed hook during hydration:
@@ -43,7 +43,7 @@ framework's response; custom server-side identity bootstrapping must handle that
 <include
   source="apps/docs/examples/frontend/ssr.ts"
   lang="ts"
-  meta='title="server/prefetch-greeting.ts — Bun only"'
+  meta='title="server/prefetch-greeting.ts"'
 >
   /_snippets/source/apps/docs/examples/frontend/ssr.ts
 </include>
