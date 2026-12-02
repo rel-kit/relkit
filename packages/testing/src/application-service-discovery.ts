@@ -1,6 +1,7 @@
 /** Finds native service declarations through the shared, syntax-only layout model. */
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { importSource, sourceFiles } from "./application-source-files.js";
 import { discoverApplicationLayoutEffect } from "@relkit/cli/compiler";
 import {
   isDescriptor,
@@ -20,14 +21,14 @@ import { nativeServiceError } from "./application-errors.js";
 export const loadApplicationServices = Effect.fn("Testing.services.load")(
   function* (root: string) {
     const files = yield* Effect.try({
-      try: () => [...new Bun.Glob("src/**/*.ts").scanSync({ cwd: root, onlyFiles: true })].sort(),
+      try: () => sourceFiles(join(root, "src")).map((file) => `src/${file}`),
       catch: nativeServiceError,
     });
     const modules = yield* Effect.forEach(
       files,
       (fileName) =>
         Effect.tryPromise({
-          try: () => Bun.file(join(root, fileName)).text(),
+          try: () => readFile(join(root, fileName), "utf8"),
           catch: nativeServiceError,
         }).pipe(Effect.map((text) => ({ fileName, text }))),
       { concurrency: 4 },
@@ -40,7 +41,7 @@ export const loadApplicationServices = Effect.fn("Testing.services.load")(
     // Native test fixtures may re-export declarations; inspect their fixed boundaries only.
     for (const file of files.filter((file) => serviceSource(file)?.relative === "service.ts")) {
       const exports = yield* Effect.tryPromise({
-        try: () => import(pathToFileURL(join(root, file)).href),
+        try: () => importSource(join(root, file)),
         catch: nativeServiceError,
       });
       const declarations = Object.values(exports).filter(isService);

@@ -32,7 +32,9 @@ export async function docker(args: readonly string[]): Promise<string> {
     });
     return (args[0] === "logs" ? result.stdout + result.stderr : result.stdout).trim();
   } catch (cause) {
-    throw new Error(`Docker production proof failed: ${args.join(" ")}`, { cause });
+    const { stderr } = cause as { readonly stderr?: string };
+    const detail = stderr === undefined || stderr === "" ? "" : `\n${stderr.slice(-4_000)}`;
+    throw new Error(`Docker production proof failed: ${args.join(" ")}${detail}`, { cause });
   }
 }
 

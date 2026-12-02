@@ -69,8 +69,13 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./server/tanstack-query": {
       types: "./dist/server-context.d.ts",
       bun: "./dist/server-context.js",
+      node: "./dist/server-context.js",
     },
-    "./server": { types: "./dist/server.d.ts", bun: "./dist/server.js" },
+    "./server": {
+      types: "./dist/server.d.ts",
+      bun: "./dist/server.js",
+      node: "./dist/server.js",
+    },
     "./tanstack-query": esm("tanstack-query"),
     "./react": esm("react/index"),
     "./jobs": esm("jobs/index"),

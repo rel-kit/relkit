@@ -1,0 +1,27 @@
+Host: github-actions ubuntu24 20261129.29.1, Intel(R) Xeon(R) 6975P-C (4 cores), linux x64; measured: checkout at cfa857943649c3b2050ce199390c98a5fbf2952a
+Container: relkit-dev-loop-benchmark:3c60119b2486 (sha256:52e87b1a5202578b8fbeccdd729557d4b9646650eebd187be6d4ba96fa28f3f3) on Docker 28.0.4 (Ubuntu 24.04.5 LTS, 4 CPUs); limits 4 CPUs on 0-3, 6144.0 MiB without swap, 100 MiB/s on /dev/dm-0
+Run 1: load before 1.83 on 4 host CPUs, 1.82 on 4 engine CPUs
+  10 functions: reload p95 735.5 ms; check 654.3 MiB vs tsc 226.9 MiB (2.88×)
+  100 functions: reload p95 1405.4 ms; check 765.6 MiB vs tsc 310.9 MiB (2.46×)
+  500 functions: reload p95 4478.2 ms; check 1255.5 MiB vs tsc 667.6 MiB (1.88×)
+Run 2: load before 1.72 on 4 host CPUs, 1.71 on 4 engine CPUs
+  10 functions: reload p95 649.0 ms; check 636.5 MiB vs tsc 227.8 MiB (2.79×)
+  100 functions: reload p95 1407.3 ms; check 761.2 MiB vs tsc 316.5 MiB (2.40×)
+  500 functions: reload p95 4375.6 ms; check 1247.3 MiB vs tsc 700.9 MiB (1.78×)
+Run 3: load before 1.83 on 4 host CPUs, 1.83 on 4 engine CPUs
+  10 functions: reload p95 797.6 ms; check 640.7 MiB vs tsc 220.3 MiB (2.91×)
+  100 functions: reload p95 1311.6 ms; check 801.7 MiB vs tsc 309.4 MiB (2.59×)
+  500 functions: reload p95 4263.6 ms; check 1222.1 MiB vs tsc 663.6 MiB (1.84×)
+Median of 3 runs, 10 functions: reload p95 735.5 ms; check 640.7 MiB vs tsc 226.9 MiB (2.88×)
+Median of 3 runs, 100 functions: reload p95 1405.4 ms; check 765.6 MiB vs tsc 310.9 MiB (2.46×)
+Median of 3 runs, 500 functions: reload p95 4375.6 ms; check 1247.3 MiB vs tsc 667.6 MiB (1.84×)
+::warning::Budget missed: 10 functions: reload p95 735.5 ms is not below 300 ms on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 10 functions: relkit check peak 640.7 MiB is 2.88× tsc (226.9 MiB), above 1× on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 100 functions: reload p95 1405.4 ms is not below 1000 ms on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 100 functions: relkit check peak 765.6 MiB is 2.46× tsc (310.9 MiB), above 1× on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 500 functions: reload p95 4375.6 ms is not below 2000 ms on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 500 functions: relkit check peak 1247.3 MiB is 1.84× tsc (667.6 MiB), above 1.5× on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261129.29.1.
+6 budget(s) missed; advisory mode exits 0.
+100 functions, reload p95: 1405.4 ms at cfa857943649c3b2050ce199390c98a5fbf2952a against 1368.6 ms at release v0.10.0, measured with the checkout's benchmark scripts (+2.7%, limit +15%).
+100 functions, relkit check peak memory: 765.6 MiB at cfa857943649c3b2050ce199390c98a5fbf2952a against 765.0 MiB at release v0.10.0, measured with the checkout's benchmark scripts (+0.1%, limit +15%).
+Within 15 percent of the previous release on the same runner.

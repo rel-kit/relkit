@@ -449,6 +449,9 @@
       "dependencies": {
         "relkit": "workspace:*",
       },
+      "devDependencies": {
+        "@relkit/testing": "workspace:*",
+      },
     },
     "integrations/packages/sentry": {
       "name": "@relkit/sentry",
@@ -738,6 +741,40 @@
         "@relkit/better-auth",
         "@relkit/drizzle",
       ],
+    },
+    "tests/core-app": {
+      "name": "relkit-core-app",
+      "dependencies": {
+        "@langchain/core": "catalog:",
+        "@langchain/langgraph": "catalog:",
+        "@relkit/better-auth": "workspace:*",
+        "@relkit/client": "workspace:*",
+        "@relkit/drizzle": "workspace:*",
+        "@relkit/langchain": "workspace:*",
+        "@relkit/local": "workspace:*",
+        "@relkit/postgres": "workspace:*",
+        "@relkit/redis": "workspace:*",
+        "@relkit/s3": "workspace:*",
+        "better-auth": "catalog:",
+        "drizzle-orm": "catalog:",
+        "langchain": "catalog:",
+        "langsmith": "0.10.8",
+        "relkit": "workspace:*",
+        "zod": "4.6.7",
+      },
+      "devDependencies": {
+        "@cloudflare/workers-types": "4.20250121.0",
+        "@modelcontextprotocol/client": "2.3.0",
+        "@orpc/contract": "catalog:",
+        "@orpc/tanstack-query": "1.16.1",
+        "@relkit/cli": "workspace:*",
+        "@relkit/testing": "workspace:*",
+        "@tanstack/query-core": "5.102.3",
+        "@types/node": "26.6.4",
+        "drizzle-kit": "catalog:",
+        "typescript": "catalog:workspace",
+        "vitest": "catalog:",
+      },
     },
     "tools/typescript-api": {
       "name": "relkit-typescript",
@@ -3892,6 +3929,8 @@
     "rehype-sanitize": ["rehype-sanitize@6.0.0", "", { "dependencies": { "@types/hast": "^3.0.0", "hast-util-sanitize": "^5.0.0" } }, "sha512-CsnhKNsyI8Tub6L4sm5ZFsme4puGfc6pYylvXo1AeqaGbjOYyzNv3qZPwvs0oMJ39eryyeOdmxwUIo94IpEhqg=="],
 
     "relkit": ["relkit@workspace:packages/relkit"],
+
+    "relkit-core-app": ["relkit-core-app@workspace:tests/core-app"],
 
     "relkit-typescript": ["relkit-typescript@workspace:tools/typescript-api"],
 

@@ -3,6 +3,8 @@
  * `relkit.metrics` report the metrics page and the launch checklist read.
  */
 
+import type { ContainerReport } from "../dev-loop-benchmark/container.types.js";
+
 /** Templates the creation canary covers; the nightly workflow matrix lists the same names. */
 export const CANARY_TEMPLATES = ["minimal", "api", "agent", "fullstack", "tasks"] as const;
 
@@ -15,6 +17,26 @@ export interface CreationCanaryResult {
   readonly bun: string;
   /** `published` is `create-relkit@latest` from npm; `candidate` is the creator packed from the branch. */
   readonly source: "published" | "candidate";
+  readonly createdAt: string;
+}
+
+/** One template built for Node and served on it, written by the canary's Node jobs. */
+export interface NodeCanaryResult {
+  readonly protocol: "relkit.node-canary-result";
+  readonly template: string;
+  readonly outcome: "success" | "failure";
+  /** Node major version, `22` or `24`. */
+  readonly node: string;
+  readonly createdAt: string;
+}
+
+/** The latest completed nightly Core run on main, written by `download-inputs.sh`. */
+export interface CoreNightlyResult {
+  readonly protocol: "relkit.core-nightly-result";
+  /** `success` or the run's other conclusion. */
+  readonly outcome: string;
+  readonly commit: string;
+  readonly url: string;
   readonly createdAt: string;
 }
 
@@ -39,6 +61,8 @@ export interface WalkthroughResult {
   readonly steps: readonly { readonly name: string; readonly seconds: number }[];
   /** Why there is no live timing, or what the number includes. */
   readonly note: string;
+  /** Machine the walkthrough ran on; absent in results from before 2026-12-02. */
+  readonly host?: string | undefined;
   readonly createdAt: string;
 }
 
@@ -58,22 +82,15 @@ export interface ContributionsResult {
   readonly createdAt: string;
 }
 
-/** Fields of the dev-loop benchmark report the metrics read (`DevLoopReport`). */
-export interface DevLoopReportFile {
-  readonly protocol: "relkit.dev-loop-benchmark";
-  readonly sizes: readonly {
-    readonly functions: number;
-    readonly reload: { readonly p95Ms: number };
-    readonly memoryRatio: number;
-  }[];
-}
-
 /** Every input found in an inputs directory. */
 export interface MetricInputs {
   readonly canary: readonly CreationCanaryResult[];
   readonly runtimes: readonly RuntimeHttpResult[];
   readonly walkthroughs: readonly WalkthroughResult[];
-  readonly devLoop: DevLoopReportFile | undefined;
+  readonly nodeCanary: readonly NodeCanaryResult[];
+  readonly coreNightly: CoreNightlyResult | undefined;
+  /** The GitHub runner's measurement in the reference container. */
+  readonly devLoop: ContainerReport | undefined;
   readonly agentEvals: AgentEvalSummaryFile | undefined;
   readonly contributions: ContributionsResult | undefined;
 }
@@ -81,12 +98,14 @@ export interface MetricInputs {
 /** `met` and `not-met` compare a value with its target; `no-data` means the CI output is missing. */
 export type MetricStatus = "met" | "not-met" | "no-data";
 
-/** The nine plan metrics. */
+/** The plan's metrics and the two nightly runs the 1.0 criteria name. */
 export type MetricId =
   | "creation-success"
   | "time-to-first-route"
   | "time-to-railway"
   | "runtimes-http"
+  | "creation-node"
+  | "core-nightly"
   | "reload-p95"
   | "check-memory"
   | "agent-eval-pass-rate"
@@ -105,6 +124,10 @@ export interface MetricResult {
   readonly numeric: number | null;
   /** Where the number came from, or why there is none. */
   readonly detail: string;
+  /** Where it was measured; absent without data and in reports from before 2026-12-02. */
+  readonly host?: string | undefined;
+  /** When it was measured. */
+  readonly measuredAt?: string | undefined;
 }
 
 /** The report written as `metrics.json` and rendered on the metrics page. */

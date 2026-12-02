@@ -1,5 +1,5 @@
 /**
- * Adds request-time tracing to the Bun server transport without loading frontend
+ * Adds request-time tracing to the server transport on Bun and Node without loading frontend
  * bindings. TanStack hydration is exposed by @relkit/client/server/tanstack-query
  * and requires that integration's documented frontend peers.
  */
@@ -10,10 +10,10 @@ import { createClient } from "./transport.js";
 import type { CreateClientOptions } from "./index.types.js";
 import type { DefaultContract } from "./index.js";
 
-/** Bun server client with operation-time W3C propagation. Response bodies remain untouched.
+/** Server client for Bun and Node with operation-time W3C propagation. Response bodies remain untouched.
  * @typeParam Contract - Declared Contract type retained by this operation.
  * @param options - Existing public configuration and authority.
- * @returns A typed Bun client with operation-time trace propagation.
+ * @returns A typed server client with operation-time trace propagation.
  */
 export function createServerClient<Contract extends AnyContractRouter = DefaultContract>(
   options: CreateClientOptions,

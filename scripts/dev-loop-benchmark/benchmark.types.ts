@@ -45,6 +45,14 @@ export interface MemoryMeasurement {
   readonly peakBytes: number;
   readonly durationMs: number;
   readonly exitCode: number;
+  /** Process-table samples taken; absent in reports from before 2026-12-02. */
+  readonly samples?: number;
+  /** Longest time between two samples, in milliseconds. */
+  readonly longestGapMs?: number;
+  /** Samples in which the project's compiler was alive; absent before 2026-12-02. */
+  readonly compilerSamples?: number;
+  /** Samples in which the compiler was alive beside a process of the check other than its starter. */
+  readonly overlapSamples?: number;
 }
 
 /** Measurements for one application size. */
@@ -53,8 +61,10 @@ export interface SizeMeasurement {
   readonly reload: ReloadMeasurement;
   readonly check: MemoryMeasurement;
   readonly tsc: MemoryMeasurement;
-  /** `check.peakBytes / tsc.peakBytes`. */
+  /** `check.peakBytes / tsc.peakBytes`, published beside the judged difference. */
   readonly memoryRatio: number;
+  /** `check.peakBytes - tsc.peakBytes`; the median over runs is the median of the differences. */
+  readonly addedBytes?: number;
 }
 
 /** Limits for one application size. */
@@ -62,16 +72,18 @@ export interface SizeBudget {
   readonly functions: number;
   /** Save-to-serving p95 must stay below this. */
   readonly reloadP95Ms: number;
-  /** `relkit check` peak memory may be at most this multiple of `tsc`. */
-  readonly memoryRatio: number;
+  /** MiB `relkit check` may add to the peak of the project's own `tsc`. */
+  readonly memoryAddedMib: number;
 }
 
 /** One budget violation, carrying the measured value. */
 export interface BudgetViolation {
   readonly functions: number;
-  readonly metric: "reload-p95" | "check-memory" | "missing";
+  readonly metric: "reload-p95" | "check-memory" | "check-processes" | "missing";
   readonly measured: number;
   readonly limit: number;
+  /** True when the miss blocks a release: the 100-function budgets. */
+  readonly blocking: boolean;
   readonly message: string;
 }
 

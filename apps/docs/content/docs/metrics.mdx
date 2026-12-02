@@ -5,8 +5,8 @@ sidebar:
   icon: chart-no-axes-combined
 ---
 
-Each RelKit release publishes the same nine metrics. A job in CI builds this page from the outputs
-of the jobs that measure them, so a number here comes from a run, not from an estimate. A metric
+Each RelKit release publishes the same eleven metrics. A job in CI builds this page from the outputs
+of the jobs that measure them and from the reference measurement of the release, so a number here comes from a run, not from an estimate. A metric
 whose CI output is not available to the run shows "no data" instead of a value.
 
 <include>/_snippets/generated/metrics.mdx</include>
@@ -19,7 +19,9 @@ whose CI output is not available to the run shows "no data" instead of a value.
 | Time to a first route                | The [first-route walkthrough](https://github.com/rel-kit/relkit/blob/main/scripts/walkthrough/create-to-first-route.ts): create a project, add a route, and time how long until the dev server answers it.                                                                                |
 | Time to a Railway deploy             | The [Railway walkthrough](https://github.com/rel-kit/relkit/blob/main/scripts/walkthrough/create-to-railway.ts) runs the [Railway newcomer test](https://github.com/rel-kit/relkit/blob/main/scripts/railway-newcomer.ts) and reports the time until the deployed app answers over HTTPS. |
 | Runtimes passing the HTTP suite      | The runtime matrix in CI runs the `api` template's HTTP tests against its production build on Bun and Node.                                                                                                                                                                               |
-| Reload p95 and `relkit check` memory | The [development-loop benchmark](/docs/benchmarks), for an app with 100 functions.                                                                                                                                                                                                        |
+| Reload p95 and `relkit check` memory | The [development-loop benchmark](/docs/benchmarks) in the reference container, for an app with 100 functions. The reference machine decides; the GitHub runner's value is shown beside it.                                                                                                |
+| Creation success on Node 22 and 24   | The canary's Node jobs build all five templates from `create-relkit@latest` for Node and serve them on it.                                                                                                                                                                                |
+| Core features' tests                 | The [nightly Core run](https://github.com/rel-kit/relkit/blob/main/.github/workflows/core-nightly.yml) on `main` runs every Core feature's tests on Bun, Node 22 and Node 24.                                                                                                             |
 | Agent eval pass rate                 | The graded agent evaluation runs. A run passes only when both its semantic review and its technical checks pass.                                                                                                                                                                          |
 | Outside contributions                | Issues and pull requests opened in the last 30 days by people outside the organization. The target applies after launch.                                                                                                                                                                  |
 | Publishable packages                 | The non-private packages in the repository. See [Core and Labs](/docs/maturity).                                                                                                                                                                                                          |

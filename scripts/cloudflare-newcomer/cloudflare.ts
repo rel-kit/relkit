@@ -8,7 +8,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { run } from "../railway-newcomer/project.js";
-import { RUNTIME_SUITE_WRANGLER } from "../runtime-http-suite.js";
+import { RUNTIME_SUITE_WRANGLER } from "../runtime-http-server.js";
 
 /** What the flow needs from Cloudflare. */
 export interface CloudflareDriver {

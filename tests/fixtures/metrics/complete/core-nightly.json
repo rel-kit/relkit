@@ -1,0 +1,7 @@
+{
+  "protocol": "relkit.core-nightly-result",
+  "outcome": "success",
+  "commit": "0000000000000000000000000000000000000000",
+  "url": "https://example.test/run/1",
+  "createdAt": "2026-11-05T02:29:00.000Z"
+}

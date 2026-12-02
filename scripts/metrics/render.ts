@@ -1,8 +1,11 @@
 /**
  * Renders the metrics report as the table on the docs metrics page (`/docs/metrics`) and as the
- * Markdown summary CI writes to a job summary. Pure apart from reading the one report file.
+ * Markdown summary CI writes to a job summary. It is the one module the docs generator reads, so it
+ * also exports the renderers of the 1.0 criteria and of the benchmarks page.
  */
 import { existsSync, readFileSync } from "node:fs";
+export { devLoopBenchmarksSnippet } from "./benchmarks-render.js";
+export { criteriaSnippet } from "./criteria.js";
 import type { MetricsReport, MetricStatus } from "./types.js";
 
 const LABELS: Record<MetricStatus, string> = {

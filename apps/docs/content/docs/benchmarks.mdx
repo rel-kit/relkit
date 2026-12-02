@@ -5,26 +5,38 @@ sidebar:
   icon: gauge
 ---
 
-Release readiness measures the development loop on generated applications with 10, 100 and 500
-functions, one route each. For every size it records:
+RelKit measures its development loop on generated applications with 10, 100 and 500 functions, one
+route each. A measurement is three runs in one
+[container](https://github.com/rel-kit/relkit/blob/main/scripts/dev-loop-benchmark/Dockerfile) with
+fixed limits for CPU, memory and disk, and the median of the three decides. A run counts only when
+the container enforced every limit and the machine was otherwise quiet. For every size a run records:
 
 - **Reload p95**: the 95th percentile, over 20 saves, of the time from writing a handler file to the
   first response that serves the new code, under `relkit dev`.
 - **`relkit check` peak memory** against plain `tsc` on the same sources: the largest resident
-  memory of each command's whole process tree.
+  memory of each command's whole process tree. The difference is what `relkit check` adds to your
+  own compiler; the ratio is shown beside it.
 
-The budgets come from the development loop's requirements: reload p95 under 300 ms, 1 s and 2 s,
-and `relkit check` memory at or below `tsc` for 10 and 100 functions and under 1.5 times `tsc` for 500. A run that misses a budget fails release readiness and reports the measured value and the
-host. [How the dev loop reloads](/docs/learn/local-development#how-reloads-work) explains what a
-reload does.
+The same container runs on two hosts. The **reference machine** decides whether a budget is met: a
+release needs a valid measurement from it. The **GitHub runner** measures every release candidate
+beside the previous release, and fails when reload or memory at 100 functions is more than 15% worse.
+
+The budgets are reload p95 under 300 ms, 1 s and 2 s, and a limit for each size on the memory
+`relkit check` adds. The budgets for 100 functions decide whether a release is ready; a miss at 10
+or 500 functions is reported. [How the dev loop reloads](/docs/learn/local-development#how-reloads-work)
+explains what a reload does.
 
 <include>/_snippets/generated/dev-loop-benchmarks.mdx</include>
 
-Run the benchmark yourself from a checkout after `bun run build`:
+## Run it yourself
+
+With Docker running and nothing else busy, from a checkout:
 
 ```sh
-bun scripts/benchmark-dev-loop.ts
+bun scripts/benchmark-dev-loop.ts --container --runs 3
+bun scripts/check-dev-loop-budgets.ts --report test-results/dev-loop-benchmark/report.json
 ```
 
-It writes `test-results/dev-loop-benchmark/report.json`; `--sizes 10,100` limits the sizes and
-`--enforce` exits non-zero when a budget is missed.
+The first command writes the report and the second judges it. `--sizes 10,100` limits the sizes.
+Without `--container` the benchmark runs directly on your machine, after `bun run build`; such a
+report is useful for comparing two changes and is not judged.

@@ -157,6 +157,26 @@ jobs:
           kill "$server" 2> /dev/null || true
           cat "$RUNNER_TEMP/node.log"
           exit 1
+      - name: Record the result for the metrics report
+        # Nothing was measured on Node when the published CLI cannot build for it.
+        if: ${{ !cancelled() && steps.support.outputs.node != 'false' }}
+        env:
+          OUTCOME: ${{ job.status }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/metrics"
+          jq -n --arg template "$TEMPLATE" --arg outcome "$OUTCOME" --arg node "$NODE_MAJOR" \
+            --arg createdAt "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{protocol: "relkit.node-canary-result", template: $template,
+              outcome: (if $outcome == "success" then "success" else "failure" end),
+              node: $node, createdAt: $createdAt}' \
+            > "$RUNNER_TEMP/metrics/node-canary-$NODE_MAJOR-$TEMPLATE.json"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: ${{ !cancelled() && steps.support.outputs.node != 'false' }}
+        with:
+          name: metrics-node-canary-${{ matrix.node }}-${{ matrix.template }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/metrics/node-canary-${{ matrix.node }}-${{ matrix.template }}.json
+          if-no-files-found: warn
+          retention-days: 90
       - name: Open or update the canary issue
         if: failure() && github.event_name == 'schedule'
         env:

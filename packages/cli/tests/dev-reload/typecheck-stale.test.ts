@@ -6,7 +6,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "bun:test";
-import { sourceSavedSince } from "../../src/dev-reload/typecheck-stale.js";
+import { filesSavedSince } from "../../src/dev-reload/typecheck-stale.js";
 
 let root: string | undefined;
 afterEach(() => {
@@ -25,9 +25,9 @@ test("finds a source file saved after the checker started", () => {
   const started = Date.now();
   file("src/a.ts", new Date(started - 60_000));
   file("src/deep/b.ts", new Date(started - 60_000));
-  expect(sourceSavedSince(root, started)).toBe(false);
+  expect(filesSavedSince(root, started)).toEqual([]);
   file("src/deep/b.ts", new Date(started + 1_000));
-  expect(sourceSavedSince(root, started)).toBe(true);
+  expect(filesSavedSince(root, started)).not.toEqual([]);
 });
 
 test("ignores dependencies, outputs and files outside src", () => {
@@ -37,7 +37,7 @@ test("ignores dependencies, outputs and files outside src", () => {
   file("src/node_modules/x/index.js", new Date(started + 1_000));
   file("src/.relkit/generated/y.ts", new Date(started + 1_000));
   file("notes.md", new Date(started + 1_000));
-  expect(sourceSavedSince(root, started)).toBe(false);
+  expect(filesSavedSince(root, started)).toEqual([]);
 });
 
 test("a project without src is scanned from its root", () => {
@@ -45,7 +45,7 @@ test("a project without src is scanned from its root", () => {
   const started = Date.now();
   file("services/a.ts", new Date(started - 60_000));
   file("node_modules/x/index.js", new Date(started + 1_000));
-  expect(sourceSavedSince(root, started)).toBe(false);
+  expect(filesSavedSince(root, started)).toEqual([]);
   file("services/a.ts", new Date(started + 1_000));
-  expect(sourceSavedSince(root, started)).toBe(true);
+  expect(filesSavedSince(root, started)).not.toEqual([]);
 });

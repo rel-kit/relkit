@@ -15,6 +15,7 @@ import type {
   TestHttpRequestInit,
   TestHttpResponse,
 } from "./http.js";
+import { onBun } from "./application-source-files.js";
 import { toRequestInit } from "./http-request-init.js";
 
 /**
@@ -22,6 +23,7 @@ import { toRequestInit } from "./http-request-init.js";
  * @param app - Native in-memory application request/fetch boundary.
  * @param options - Explicit configuration and native dependencies for this test owner.
  * @returns A native listener handle whose idempotent close releases the server.
+ * @throws Error on Node, where the listener is not available.
  */
 export async function createTestHttpListener(
   app: TestHttpApplication,
@@ -30,6 +32,8 @@ export async function createTestHttpListener(
   const purpose = options.purpose ?? "disconnect";
   const closeTimeoutMs = options.closeTimeoutMs ?? 1_000;
   validateTimeout(closeTimeoutMs);
+  if (!onBun)
+    throw new Error("createTestHttpListener needs Bun; request the application in memory.");
   const server = Bun.serve({
     hostname: options.hostname ?? "127.0.0.1",
     port: options.port ?? 0,

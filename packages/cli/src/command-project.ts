@@ -1,6 +1,8 @@
 /** Runs check/build through the existing project service and stable diagnostic presentation. */
 import { Effect } from "effect";
 import { formatDiagnosticsEffect } from "relkit/diagnostics";
+import { currentCheckStage } from "./commands/check-stage.js";
+import type { CheckStage } from "./commands/check.types.js";
 import { parseProjectArgs } from "./commands/project-args.js";
 import { CliProject } from "./services/project.service.js";
 import { cliValidation } from "./cli-errors.js";
@@ -23,10 +25,15 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
   const options = yield* cliValidation(() => parseProjectArgs(invocation.args, invocation.command));
   const project = yield* CliProject;
   if (invocation.command === "check") {
+    const stage = currentCheckStage();
+    let pending = false;
     const result = yield* project.check({
       ...optionalProjectRoot(options.projectRoot),
       signal: context.signal,
+      ...(stage === undefined ? {} : { stage: observed(stage, () => (pending = true)) }),
     });
+    // The compiler and the last stage follow in other processes.
+    if (pending) return CLI_EXIT_CODES.success;
     let human: string | undefined;
     if (!context.json) human = yield* formatCheckResult(result);
     context.reporter.output(
@@ -46,6 +53,18 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
   context.reporter.output(result, human);
   return result.ok ? CLI_EXIT_CODES.success : CLI_EXIT_CODES.failure;
 });
+
+/** Notes that a stage handed its check on. */
+function observed(stage: CheckStage, handedOn: () => void): CheckStage {
+  if (stage.kind === "finish") return stage;
+  return {
+    kind: "prepare",
+    pending: (check, args) => {
+      stage.pending(check, args);
+      handedOn();
+    },
+  };
+}
 
 /**
  * Formats stable project-check diagnostics.

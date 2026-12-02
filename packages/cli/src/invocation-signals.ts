@@ -4,47 +4,32 @@
  * finally block removes exactly the listeners it acquired.
  */
 
+const EXIT_CODES: Readonly<Record<string, number>> = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 };
+
+/**
+ * Cancels an invocation with the established reason of a stop signal.
+ * @param controller - Executable-owned cancellation authority.
+ * @param signal - `SIGINT`, `SIGTERM` or `SIGHUP`.
+ */
+export function abortInvocation(controller: AbortController, signal: string): void {
+  controller.abort(
+    Object.assign(new Error(`Received ${signal}.`), {
+      code: "RELKIT_INTERRUPTED",
+      exitCode: EXIT_CODES[signal] ?? 1,
+      signal,
+    }),
+  );
+}
+
 /**
  * Owns INT/TERM/HUP listeners for one invocation controller.
  * @param controller - Executable-owned cancellation authority.
  * @returns Exact release callback; native listeners never execute an Effect.
  */
 export function installInvocationSignals(controller: AbortController): () => void {
-  const handlers = [
-    [
-      "SIGINT",
-      () =>
-        controller.abort(
-          Object.assign(new Error("Received SIGINT."), {
-            code: "RELKIT_INTERRUPTED",
-            exitCode: 130,
-            signal: "SIGINT",
-          }),
-        ),
-    ],
-    [
-      "SIGTERM",
-      () =>
-        controller.abort(
-          Object.assign(new Error("Received SIGTERM."), {
-            code: "RELKIT_INTERRUPTED",
-            exitCode: 143,
-            signal: "SIGTERM",
-          }),
-        ),
-    ],
-    [
-      "SIGHUP",
-      () =>
-        controller.abort(
-          Object.assign(new Error("Received SIGHUP."), {
-            code: "RELKIT_INTERRUPTED",
-            exitCode: 129,
-            signal: "SIGHUP",
-          }),
-        ),
-    ],
-  ] as const;
+  const handlers = Object.keys(EXIT_CODES).map(
+    (signal) => [signal, () => abortInvocation(controller, signal)] as const,
+  );
   for (const [signal, handler] of handlers) process.on(signal, handler);
   return () => {
     for (const [signal, handler] of handlers) process.removeListener(signal, handler);

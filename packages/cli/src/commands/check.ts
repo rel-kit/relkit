@@ -5,11 +5,11 @@
  */
 import { join, resolve } from "node:path";
 import { Effect } from "effect";
-import { cliOriginalError } from "../cli-errors.js";
+import { cliOriginalError, cliTry } from "../cli-errors.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { projectCapabilitiesLayer } from "../services/project-capabilities.js";
 import { evaluateCheckSources, readCheckSources } from "./check-evaluation.js";
-import { finishCheckEvaluation } from "./check-normalization.js";
+import { finishCheckEvaluation, finishPendingCheck } from "./check-normalization.js";
 import { emitCheckResultEffect } from "./check-result.js";
 import {
   checkFailureDiagnosticsEffect,
@@ -38,6 +38,10 @@ export const checkProjectEffect = Effect.fn("Project.check")(
     const generatedDirectory = join(projectRoot, ".relkit", "generated");
     const generationId = options.generationId ?? `cli-check-${crypto.randomUUID()}`;
     const work = Effect.gen(function* () {
+      if (options.stage?.kind === "finish") {
+        const { check, run } = yield* cliTry("project.stage", options.stage.read);
+        return yield* finishPendingCheck(check, run);
+      }
       const read = yield* readCheckSources(projectRoot, options, generationId);
       // On Node, evaluation would fail at the top of the importing file; the import is the cause.
       if (read.runtimeImports.length > 0)

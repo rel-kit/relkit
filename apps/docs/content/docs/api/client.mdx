@@ -10056,7 +10056,7 @@ declare const readSse: (reader: ChunkReader) => AsyncIterator<unknown>;
 
 ## `server-context.ts`
 
-Implements the opt-in Bun server query context and identity-bound hydration.
+Implements the opt-in server query context for Bun and Node and identity-bound hydration.
 Install @orpc/tanstack-query@1.16.1 and @tanstack/query-core@^5 alongside
 
 ### CreateRelkitServerContextOptions
@@ -10183,13 +10183,13 @@ export interface RelkitServerHydrationState {
 
 ## `server.ts`
 
-Adds request-time tracing to the Bun server transport without loading frontend
+Adds request-time tracing to the server transport on Bun and Node without loading frontend
 bindings. TanStack hydration is exposed by @relkit/client/server/tanstack-query
 and requires that integration's documented frontend peers.
 
 ### createServerClient
 
-Bun server client with operation-time W3C propagation. Response bodies remain untouched.
+Server client for Bun and Node with operation-time W3C propagation. Response bodies remain untouched.
 
 **Signature**
 

@@ -30,22 +30,57 @@ export function checkConfigPath(
   const listed = parsed.fileNames.some((file) => resolve(file) === routeChecks);
   if (listed && widened === rootDir) return configPath;
   const directory = dirname(routeChecks);
+  const output = resolve(directory, CHECK_CONFIG_FILE);
+  const wrapper = extendedConfig(configPath, parsed, output, [routeChecks]);
+  writeFileSync(output, `${JSON.stringify(wrapper, null, 2)}\n`);
+  return output;
+}
+
+/**
+ * Builds the configuration of a check that lists probe files beside the project's own.
+ * @param configPath - Project `tsconfig.json`.
+ * @param parsed - The project configuration as the private parser reads it.
+ * @param output - Absolute path the configuration is written to.
+ * @param added - Absolute files to check as well.
+ * @returns The configuration; an incremental project keeps its own build information.
+ */
+export function probeConfig(
+  configPath: string,
+  parsed: ts.ParsedCommandLine,
+  output: string,
+  added: readonly string[],
+) {
+  const config = extendedConfig(configPath, parsed, output, added);
+  const incremental = parsed.options.incremental === true || parsed.options.composite === true;
+  if (!incremental) return config;
+  return {
+    ...config,
+    compilerOptions: { ...config.compilerOptions, tsBuildInfoFile: "./tsconfig.tsbuildinfo" },
+  };
+}
+
+/** Extends the project configuration with explicit files and a validation root that holds them. */
+function extendedConfig(
+  configPath: string,
+  parsed: ts.ParsedCommandLine,
+  output: string,
+  added: readonly string[],
+) {
   const path = (file: string) => {
-    const local = relative(directory, file).replaceAll("\\", "/");
+    const local = relative(dirname(output), file).replaceAll("\\", "/");
     return local.startsWith(".") ? local : `./${local}`;
   };
-  const wrapper = {
+  const root = parsed.options.rootDir;
+  const rootDir = root === undefined ? undefined : added.reduce(routeValidationRoot, root);
+  return {
     extends: path(configPath),
-    compilerOptions: widened === undefined ? {} : { rootDir: path(widened) },
-    files: [...new Set([...parsed.fileNames.map((file) => resolve(file)), routeChecks])].map(path),
+    compilerOptions: rootDir === undefined ? {} : { rootDir: path(rootDir) },
+    files: [...new Set([...parsed.fileNames, ...added].map((file) => resolve(file)))].map(path),
     include: [],
     ...(parsed.projectReferences === undefined
       ? {}
       : { references: parsed.projectReferences.map((entry) => ({ path: path(entry.path) })) }),
   };
-  const output = resolve(directory, CHECK_CONFIG_FILE);
-  writeFileSync(output, `${JSON.stringify(wrapper, null, 2)}\n`);
-  return output;
 }
 
 /**

@@ -1,0 +1,100 @@
+{
+  "protocol": "relkit.dev-loop-benchmark",
+  "version": 1,
+  "createdAt": "2026-12-01T21:50:43.817Z",
+  "host": {
+    "bun": "1.3.10",
+    "platform": "linux",
+    "arch": "arm64",
+    "os": "7.0.14-linuxkit",
+    "cpu": "unknown",
+    "cpus": 4,
+    "memoryBytes": 8290996224,
+    "runner": "local"
+  },
+  "sizes": [
+    {
+      "functions": 100,
+      "reload": {
+        "samplesMs": [
+          1000.8056669999996,
+          859.5165419999994,
+          858.6775419999994,
+          828.9941679999993,
+          808.7117080000007,
+          790.970292,
+          809.4164169999985,
+          819.5984589999989,
+          862.1079179999997,
+          787.2702089999984,
+          800.7722920000015,
+          777.2795839999999,
+          765.2640009999996,
+          796.7595839999994,
+          790.8850419999981,
+          778.0871669999979,
+          824.7117079999989,
+          800.1835009999995,
+          800.4765420000003,
+          767.7509590000009
+        ],
+        "medianMs": 800.6244170000009,
+        "p95Ms": 862.1079179999997,
+        "maximumMs": 1000.8056669999996,
+        "firstStartMs": 3166.9825420000006
+      },
+      "check": {
+        "peakBytes": 988311552,
+        "durationMs": 4259.456209999999,
+        "exitCode": 0
+      },
+      "tsc": {
+        "peakBytes": 328556544,
+        "durationMs": 292.97650000000067,
+        "exitCode": 0
+      },
+      "memoryRatio": 3.0080409903508114
+    }
+  ],
+  "budgets": [
+    {
+      "functions": 10,
+      "reloadP95Ms": 300,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 100,
+      "reloadP95Ms": 1000,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 500,
+      "reloadP95Ms": 2000,
+      "memoryRatio": 1.5
+    }
+  ],
+  "violations": [
+    {
+      "functions": 10,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "10 functions: no measurement on linux/arm64, unknown, local."
+    },
+    {
+      "functions": 100,
+      "metric": "check-memory",
+      "measured": 3.0080409903508114,
+      "limit": 1,
+      "message": "100 functions: relkit check peak 942.5 MiB is 3.01× tsc (313.3 MiB), above 1× on linux/arm64, unknown, local."
+    },
+    {
+      "functions": 500,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "500 functions: no measurement on linux/arm64, unknown, local."
+    }
+  ],
+  "passed": false
+}

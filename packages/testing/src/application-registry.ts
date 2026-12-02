@@ -1,9 +1,12 @@
 /** Loads fresh generated modules with their original native import ancestry and guarded SDK resolution. */
 import type { TestApplicationArtifacts } from "./application-registry.types.js";
 export type { TestApplicationArtifacts } from "./application-registry.types.js";
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { isBuiltin } from "node:module";
 import { pathToFileURL } from "node:url";
+import { importSource, onBun, readJson } from "./application-source-files.js";
 import {
   createFunctionRegistry,
   type FunctionRegistryOptions,
@@ -20,16 +23,16 @@ export async function loadTestApplicationArtifacts(
 ): Promise<TestApplicationArtifacts | undefined> {
   const directory = join(root, ".relkit", "generated");
   const manifestPath = join(directory, "runtime.manifest.ts");
-  if (!(await Bun.file(manifestPath).exists())) return undefined;
-  const graph = (await Bun.file(
+  if (!existsSync(manifestPath)) return undefined;
+  const graph = (await readJson(
     join(directory, "application.graph.json"),
-  ).json()) as FunctionRegistryOptions["graph"];
-  const clientContract = (await Bun.file(join(directory, "client-contract.json")).json()) as {
+  )) as FunctionRegistryOptions["graph"];
+  const clientContract = (await readJson(join(directory, "client-contract.json"))) as {
     readonly publicFingerprint?: unknown;
   };
   const manifest = await importGenerated(manifestPath);
   const integrationsPath = join(directory, "runtime-integrations.ts");
-  const integrations = (await Bun.file(integrationsPath).exists())
+  const integrations = existsSync(integrationsPath)
     ? await importGenerated(integrationsPath)
     : undefined;
   const runtimeIntegrationModules = integrations?.runtimeIntegrationModules;
@@ -57,10 +60,12 @@ export async function loadTestApplicationArtifacts(
  * @returns The module exports, preserving original evaluation and resolution failures.
  */
 async function importGenerated(path: string): Promise<Record<string, unknown>> {
+  // Node evaluates a fresh copy of the generated file itself; its hooks resolve as the CLI does.
+  if (!onBun) return importSource(path, true);
   const transformed = new Bun.Transpiler({
     loader: "ts",
     define: { "import.meta.url": JSON.stringify(pathToFileURL(path).href) },
-  }).transformSync(await Bun.file(path).text());
+  }).transformSync(await readFile(path, "utf8"));
   const source = transformed.replace(/from ("(?:[^"\\]|\\.)*")/g, (_match, literal: string) => {
     const specifier = JSON.parse(literal) as string;
     if (isBuiltin(specifier)) return `from ${literal}`;

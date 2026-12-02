@@ -1,5 +1,5 @@
 /**
- * Implements the opt-in Bun server query context and identity-bound hydration.
+ * Implements the opt-in server query context for Bun and Node and identity-bound hydration.
  * Install @orpc/tanstack-query@1.16.1 and @tanstack/query-core@^5 alongside
  * @relkit/client and import @relkit/client/server/tanstack-query to select it.
  */

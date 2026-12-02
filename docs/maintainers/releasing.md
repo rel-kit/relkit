@@ -126,6 +126,25 @@ The pack job also checks public npm registration for every candidate package.
 Missing packages or failed registry lookups block merge. This read-only check
 cannot inspect npm's private trusted-publisher configuration.
 
+Release also requires the nightly Core run (`core-nightly.yml`), which tests every
+Core feature on Bun, Node 22 and Node 24. Before packing, the `core-nightly` job
+reads the latest completed run on `main` at the release commit or an ancestor. It
+refuses the release, and names the run, when there is none, when it failed, or when
+a later commit changed a Core path; the commit that only versions the packages does
+not count. After a refusal, start the run with
+`gh workflow run core-nightly.yml --ref main`, and re-run the failed Release jobs
+when it is green.
+
+Release also requires the development-loop measurements. Before packing, the
+`benchmarks` job reads `apps/docs/data/dev-loop-reference.json` and
+`apps/docs/data/dev-loop-runner.json` at the release commit
+(`scripts/release-benchmarks.ts`). It refuses the release when a report is missing,
+invalid, lacks a size or measured other code than the release contains, and when the
+reference machine missed a 100-function budget. Package sources, the lockfile and the
+benchmark's own files count as code; the commit that only versions the packages, tests
+and prose do not. The "Reference measurement" step of `RELEASE_CHECKLIST.md` writes
+both reports. The reference machine is named in the script.
+
 Publishing validates the complete local packed closure, then saves and publishes
 only the packages in the reviewed batch, in dependency order. First-party
 dependencies retain their own exact versions. Template dependency and optional

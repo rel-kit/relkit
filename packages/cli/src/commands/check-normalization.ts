@@ -7,11 +7,12 @@ import { canonicalJson } from "relkit/contracts";
 import {
   checkConventions,
   extractDescriptors,
+  finishCheckPlanEffect,
   normalizeCompilation,
+  planTypecheck,
   resolvedIdentities,
-  type GeneratedOutputs,
 } from "../compiler/index.js";
-import { sortDiagnostics } from "relkit/diagnostics";
+import { sortDiagnostics, type Diagnostic } from "relkit/diagnostics";
 import { Effect } from "effect";
 import { cliTry } from "../cli-errors.js";
 import { CliCompiler } from "../services/compiler.service.js";
@@ -31,14 +32,16 @@ import { vercelRealtimeDiagnosticsEffect } from "./check-vercel-realtime.js";
 import { workersProviderDiagnosticsEffect } from "./check-workers-providers.js";
 import { deprecatedTaskOptionDiagnostics, taskOptionDiagnostics } from "./task-option-warnings.js";
 import type { evaluateCheckSources } from "./check-evaluation.js";
-import type { CheckOptions } from "./check.types.js";
+import type { CheckOptions, PendingCheck } from "./check.types.js";
+import type { CompilerRun } from "../compiler/typescript-compiler.js";
+import type { CheckResult } from "./check-result.types.js";
 
 /**
- * Produces normalized graph outputs after declaration registries and typechecks.
+ * Produces normalized graph outputs and publishes the declaration registries they name.
  * @param projectRoot - Application and package resolution root.
  * @param input - The same evaluated generation and source facts.
  * @param options - Compilation mode selected by the caller.
- * @returns Normalized outputs, descriptor provenance and type diagnostics.
+ * @returns Normalized outputs and descriptor provenance.
  */
 const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(function* (
   projectRoot: string,
@@ -93,11 +96,7 @@ const normalizeCheckEvaluation = Effect.fn("Project.checkNormalization")(functio
     { concurrency: 2 },
   );
   options.onWatchIndex?.(normalization.watch);
-  const typeDiagnostics =
-    options.typecheck === false
-      ? []
-      : yield* compiler.typecheck(projectRoot, config.generatedDirectory, config.check);
-  return { normalization, extracted, typeDiagnostics };
+  return { normalization, extracted };
 });
 
 /**
@@ -112,17 +111,12 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
   input: Effect.Success<ReturnType<typeof evaluateCheckSources>>,
   options: CheckOptions,
 ) {
-  const { normalization, extracted, typeDiagnostics } = yield* normalizeCheckEvaluation(
-    projectRoot,
-    input,
-    options,
-  );
+  const { normalization, extracted } = yield* normalizeCheckEvaluation(projectRoot, input, options);
   const untested = yield* checkSelectedRequirements(
     projectRoot,
     normalization.outputs.runtimeIntegrations,
   );
-  const diagnostics = sortDiagnostics([
-    ...typeDiagnostics,
+  const diagnostics = [
     ...untested,
     ...normalization.diagnostics,
     ...evaluatorWarningDiagnostics(input.evaluator.warnings),
@@ -139,19 +133,79 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
         exportKind: entry.exportKind,
       }),
     ),
-  ]);
+  ];
   yield* checkSelectedServiceRequirements(projectRoot, normalization.outputs.graph);
-  const outputs = {
-    ...normalization.outputs,
-    diagnostics: `${canonicalJson(diagnostics)}\n`,
-    manifest: normalization.activatable ? normalization.outputs.manifest : "",
-  } satisfies GeneratedOutputs;
-  return yield* emitCheckResultEffect(
+  const prepared = {
     projectRoot,
-    input.outputDirectory,
+    outputDirectory: input.outputDirectory,
     diagnostics,
-    outputs,
-    normalization.graphHash,
-    input.config,
+    outputs: {
+      ...normalization.outputs,
+      manifest: normalization.activatable ? normalization.outputs.manifest : "",
+    },
+    ...(normalization.graphHash === undefined ? {} : { graphHash: normalization.graphHash }),
+    config: input.config,
+  };
+  const { generatedDirectory, check: rules } = input.config;
+  const { stage } = options;
+  if (options.typecheck === false) return yield* publishCheck(prepared, []);
+  if (stage?.kind === "prepare") {
+    const planned = yield* cliTry("project.typecheckPlan", () =>
+      planTypecheck(projectRoot, generatedDirectory, rules),
+    );
+    if (planned !== undefined) {
+      stage.pending({ ...prepared, plan: planned.plan }, planned.compilerArgs);
+      // The last stage publishes the check; nothing reads this result.
+      return unpublished(prepared);
+    }
+  }
+  const compiler = yield* CliCompiler;
+  return yield* publishCheck(
+    prepared,
+    yield* compiler.typecheck(projectRoot, generatedDirectory, rules),
   );
 });
+
+/**
+ * Finishes a prepared check with the outcome of its compiler.
+ * @param check - Check another process prepared.
+ * @param run - Outcome of the compiler.
+ * @returns Content-aware generated artifact results and sorted diagnostics.
+ */
+export const finishPendingCheck = Effect.fn("Project.finishPendingCheck")(function* (
+  check: PendingCheck,
+  run: CompilerRun,
+) {
+  return yield* publishCheck(
+    check,
+    yield* finishCheckPlanEffect(check.projectRoot, check.plan, run),
+  );
+});
+
+/** Publishes the diagnostics and artifacts of a check whose type diagnostics are known. */
+const publishCheck = Effect.fn("Project.publishCheck")(function* (
+  check: Omit<PendingCheck, "plan">,
+  typeDiagnostics: readonly Diagnostic[],
+) {
+  const diagnostics = sortDiagnostics([...typeDiagnostics, ...check.diagnostics]);
+  return yield* emitCheckResultEffect(
+    check.projectRoot,
+    check.outputDirectory,
+    diagnostics,
+    { ...check.outputs, diagnostics: `${canonicalJson(diagnostics)}\n` },
+    check.graphHash,
+    check.config,
+  );
+});
+
+/** The result of a stage that leaves publication to the last one. */
+function unpublished(check: Omit<PendingCheck, "plan">): CheckResult {
+  return {
+    ok: true,
+    activatable: false,
+    projectRoot: check.projectRoot,
+    generatedDirectory: check.outputDirectory,
+    diagnostics: [],
+    outputs: check.outputs,
+  };
+}

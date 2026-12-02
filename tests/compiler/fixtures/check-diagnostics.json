@@ -1,0 +1,447 @@
+[
+  [
+    "src/events/invoke.ts",
+    [
+      [
+        "3:9",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "Event-only function \"consumer\" cannot use .invoke().",
+        "Publish its event, or target a callable defineFunction instead."
+      ],
+      [
+        "4:3",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "Event-only function \"consumer\" cannot use .asTool().",
+        "Publish its event, or target a callable defineFunction instead."
+      ],
+      [
+        "6:3",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "Event-only function \"dynamic\" cannot use .invoke().",
+        "Publish its event, or target a callable defineFunction instead."
+      ],
+      [
+        "7:14",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "Event-only function \"consumer\" cannot use .invoke().",
+        "Publish its event, or target a callable defineFunction instead."
+      ],
+      [
+        "9:21",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "Event-only function \"consumer\" cannot use .asTool().",
+        "Publish its event, or target a callable defineFunction instead."
+      ]
+    ]
+  ],
+  [
+    "src/events/options.ts",
+    [
+      [
+        "3:56",
+        "RELKIT_EVENT_FUNCTION_OPTION_INVALID",
+        "Event function \"bad_options\" cannot declare input.",
+        "Remove the option; input comes from the event and successful output is void."
+      ],
+      [
+        "3:77",
+        "RELKIT_EVENT_FUNCTION_OPTION_INVALID",
+        "Event function \"bad_options\" cannot declare output.",
+        "Remove the option; input comes from the event and successful output is void."
+      ],
+      [
+        "3:93",
+        "RELKIT_EVENT_FUNCTION_OPTION_INVALID",
+        "Event function \"bad_options\" cannot declare tool.",
+        "Remove the option; input comes from the event and successful output is void."
+      ],
+      [
+        "3:106",
+        "RELKIT_EVENT_FUNCTION_OPTION_INVALID",
+        "Event function \"bad_options\" cannot declare trigger.",
+        "Remove the option; input comes from the event and successful output is void."
+      ],
+      [
+        "5:12",
+        "RELKIT_EVENT_FUNCTION_OPTION_INVALID",
+        "Event function defineEventFunction cannot declare input.",
+        "Remove the option; input comes from the event and successful output is void."
+      ]
+    ]
+  ],
+  [
+    "src/events/registry.ts",
+    [
+      [
+        "9:72",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"payload\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ],
+      [
+        "10:70",
+        "RELKIT_EVENT_FUNCTION_OPTION_INVALID",
+        "Event function \"optioned\" cannot declare tool.",
+        "Remove the option; input comes from the event and successful output is void."
+      ]
+    ]
+  ],
+  [
+    "src/events/results.ts",
+    [
+      [
+        "6:65",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"bad_async\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ],
+      [
+        "7:66",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"bad_effect\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ],
+      [
+        "9:65",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"bad_named\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ],
+      [
+        "10:64",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"bad_null\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ],
+      [
+        "11:74",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"bad_payload\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ],
+      [
+        "13:60",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"bad_shorthand\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ],
+      [
+        "14:66",
+        "RELKIT_EVENT_FUNCTION_RESULT_INVALID",
+        "Event function \"bad_branch\" has a non-void successful handler result.",
+        "Return void on success; use declared errors for failures."
+      ]
+    ]
+  ],
+  [
+    "src/events/shadowed.ts",
+    [
+      [
+        "4:37",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineTool \"local\" cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ]
+    ]
+  ],
+  [
+    "src/events/targets.ts",
+    [
+      [
+        "6:42",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineTool \"invalid_tool\" cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "7:22",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineTool defineTool cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "8:30",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineRoute defineRoute cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "9:30",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineService defineService cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "9:47",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineService defineService cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "10:65",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineAgent \"helper\" cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "10:65",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineTool \"inner\" cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "11:50",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineService defineService cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "12:45",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineRoute defineRoute cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "12:53",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineRoute defineRoute cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "12:70",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineRoute defineRoute cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ]
+    ]
+  ],
+  [
+    "src/events/through.ts",
+    [
+      [
+        "3:33",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineTool \"through\" cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "4:31",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineRoute defineRoute cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "5:28",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineService defineService cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ],
+      [
+        "7:30",
+        "RELKIT_EVENT_FUNCTION_TARGET_INVALID",
+        "defineAgent defineAgent cannot target event-only function \"consumer\".",
+        "Target a callable defineFunction instead."
+      ]
+    ]
+  ],
+  [
+    "src/routes/default-map/route.ts",
+    [
+      [
+        "4:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"TRACE\" is not a supported method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/default-value/route.ts",
+    [
+      [
+        "1:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export GET must be a typed route descriptor, not a method table, handler, or untyped value."
+      ],
+      [
+        "1:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"other\" is not a supported method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/empty/route.ts",
+    [
+      [
+        "2:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export at least one named HTTP method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/items/[id]/[part]/route.ts",
+    [
+      [
+        "4:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route GET infers path input \"id\", \"part\", but the target function input schema does not declare it. Add the input field or define an explicit request mapping."
+      ]
+    ]
+  ],
+  [
+    "src/routes/mapped/[id]/route.ts",
+    [
+      [
+        "3:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route GET infers path input \"id\", but the target function input schema does not declare it. Add the input field or define an explicit request mapping."
+      ]
+    ]
+  ],
+  [
+    "src/routes/named/route.ts",
+    [
+      [
+        "6:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"helper\" is not a supported method."
+      ],
+      [
+        "4:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"TRACE\" is not a supported method."
+      ],
+      [
+        "7:10",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"renamed\" is not a supported method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/namespace/route.ts",
+    [
+      [
+        "4:8",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"tools\" is not a supported method."
+      ],
+      [
+        "5:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"Color\" is not a supported method."
+      ],
+      [
+        "6:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"Box\" is not a supported method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/reexported/route.ts",
+    [
+      [
+        "1:10",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export GET must be a typed route descriptor, not a method table, handler, or untyped value."
+      ]
+    ]
+  ],
+  [
+    "src/routes/renamed/route.ts",
+    [
+      [
+        "3:16",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export POST must be a typed route descriptor, not a method table, handler, or untyped value."
+      ]
+    ]
+  ],
+  [
+    "src/routes/script/route.ts",
+    [
+      [
+        "1:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export at least one named HTTP method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/starred/route.ts",
+    [
+      [
+        "2:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"first\" is not a supported method."
+      ],
+      [
+        "2:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export named HTTP methods; \"second\" is not a supported method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/table/route.ts",
+    [
+      [
+        "3:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export GET must be a typed route descriptor, not a method table, handler, or untyped value."
+      ]
+    ]
+  ],
+  [
+    "src/routes/types-only/route.ts",
+    [
+      [
+        "1:1",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route modules must export at least one named HTTP method."
+      ]
+    ]
+  ],
+  [
+    "src/routes/union/route.ts",
+    [
+      [
+        "4:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export GET must be a typed route descriptor, not a method table, handler, or untyped value."
+      ]
+    ]
+  ],
+  [
+    "src/routes/untyped/route.ts",
+    [
+      [
+        "3:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export GET must be a typed route descriptor, not a method table, handler, or untyped value."
+      ],
+      [
+        "4:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export POST must be a typed route descriptor, not a method table, handler, or untyped value."
+      ],
+      [
+        "5:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export PUT must be a typed route descriptor, not a method table, handler, or untyped value."
+      ],
+      [
+        "6:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export ALL must be a typed route descriptor, not a method table, handler, or untyped value."
+      ],
+      [
+        "7:14",
+        "RELKIT_ROUTE_MODULE_TYPE",
+        "Route export PATCH must be a typed route descriptor, not a method table, handler, or untyped value."
+      ]
+    ]
+  ]
+]

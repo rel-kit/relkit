@@ -1,0 +1,108 @@
+{
+  "protocol": "relkit.dev-loop-benchmark",
+  "version": 1,
+  "createdAt": "2026-12-01T21:57:30.061Z",
+  "commit": "675be2f22eae17943fc35deaad9cb7023872000c",
+  "host": {
+    "bun": "1.3.10",
+    "platform": "linux",
+    "arch": "x64",
+    "os": "7.0.0-1018-aws",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "cpus": 4,
+    "memoryBytes": 16464277504,
+    "runner": "github-actions ubuntu24 20261122.23.1"
+  },
+  "sizes": [
+    {
+      "functions": 100,
+      "reload": {
+        "samplesMs": [
+          1354.806826,
+          1046.870354999999,
+          1024.8505819999991,
+          1008.3466059999992,
+          1042.6625660000009,
+          1042.6018230000009,
+          955.8191179999994,
+          998.617427000001,
+          1022.8000049999973,
+          973.6818970000022,
+          1007.1190109999989,
+          966.7170589999987,
+          1027.2387979999985,
+          1047.5781160000006,
+          987.2876890000007,
+          957.5570520000001,
+          1000.5662179999999,
+          986.2555040000007,
+          915.4614790000014,
+          936.3333659999989
+        ],
+        "medianMs": 1003.8426144999994,
+        "p95Ms": 1047.5781160000006,
+        "maximumMs": 1354.806826,
+        "firstStartMs": 4416.207293999999
+      },
+      "check": {
+        "peakBytes": 814497792,
+        "durationMs": 5901.621436,
+        "exitCode": 0
+      },
+      "tsc": {
+        "peakBytes": 332173312,
+        "durationMs": 454.49386700000014,
+        "exitCode": 0
+      },
+      "memoryRatio": 2.452026585447057
+    }
+  ],
+  "budgets": [
+    {
+      "functions": 10,
+      "reloadP95Ms": 300,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 100,
+      "reloadP95Ms": 1000,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 500,
+      "reloadP95Ms": 2000,
+      "memoryRatio": 1.5
+    }
+  ],
+  "violations": [
+    {
+      "functions": 10,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "10 functions: no measurement on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 100,
+      "metric": "reload-p95",
+      "measured": 1047.5781160000006,
+      "limit": 1000,
+      "message": "100 functions: reload p95 1047.6 ms is not below 1000 ms on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 100,
+      "metric": "check-memory",
+      "measured": 2.452026585447057,
+      "limit": 1,
+      "message": "100 functions: relkit check peak 776.8 MiB is 2.45× tsc (316.8 MiB), above 1× on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 500,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "500 functions: no measurement on linux/x64, Intel(R) Xeon(R) 6975P-C, github-actions ubuntu24 20261122.23.1."
+    }
+  ],
+  "passed": false
+}

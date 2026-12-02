@@ -1,28 +1,32 @@
 /**
  * Runs TypeScript and route/event validation after generated declarations exist.
  * Ordinary checks take type errors from the project's own compiler (`tsc` or `tsgo`, TypeScript
- * 5.9 or 7) run as a separate process. RelKit's own source analyses (route modules, event sources,
- * unused errors) read a program built with the CLI's private TypeScript 5.9 parser, never the
- * project's. Prepared checks supply a scoped input journal that observes the declarations that
- * program consumes and its negative resolution probes; because a separate process escapes that
- * journal, their type errors come from the journal-hosted program itself. A project that installs
- * no TypeScript compiler is type-checked by that program too.
+ * 5.9 or 7) run as a separate process. RelKit's rules about types (route modules, event sources)
+ * are type probes in generated files that the same run checks, so the CLI builds no TypeScript
+ * program of its own (`check-probes/`). Prepared checks and projects without a compiler are
+ * checked by one in-process program instead (`project-typecheck-program.ts`).
  */
 import type { Diagnostic } from "relkit/diagnostics";
 import { Effect, Option } from "effect";
-import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import ts from "../typescript-parser.js";
+import { realpathSync, rmSync } from "node:fs";
 import { runCompilerPromise } from "./compatibility.js";
-import { eventSourceDiagnosticsEffect } from "./event-source-diagnostics.js";
-import { unusedErrorDiagnosticsEffect } from "./unused-error-diagnostics.js";
+import { planProjectCheck } from "./check-probes/probe-plan.js";
+import { readProbeResults } from "./check-probes/probe-results.js";
+import type { CheckProbePlan } from "./check-probes/probe.types.js";
 import { observeCompiler } from "./observability.js";
-import { checkConfigPath, routeValidationRoot } from "./project-typecheck-config.js";
-import { ROUTE_MODULE_CHECKS_FILE } from "./route-module-checks.js";
-import { routeModuleDiagnostics } from "./route-module-diagnostics.js";
+import { compilerDiagnostics } from "./project-typecheck-diagnostics.js";
+import { typecheckProgramEffect } from "./project-typecheck-program.js";
+import type { CheckRules } from "./project-typecheck.types.js";
 import { TypecheckInputs } from "./typecheck-inputs.service.js";
-import { runProjectCompilerEffect } from "./typescript-compiler.js";
-import { compilerDiagnostics, programDiagnostic } from "./project-typecheck-diagnostics.js";
+import {
+  compilerArguments,
+  launchedCompilerCommand,
+  projectCompilerCommand,
+  runProjectCompilerEffect,
+  type CompilerRun,
+} from "./typescript-compiler.js";
+export type { CheckRules } from "./project-typecheck.types.js";
+export type { CheckProbePlan } from "./check-probes/probe.types.js";
 
 /**
  * Checks an authored project after generated declarations are available.
@@ -37,57 +41,77 @@ export const typecheckProjectEffect = Effect.fn("Compiler.typecheckProject")(
     generatedDirectory = ".relkit/generated",
     rules: CheckRules = {},
   ) {
-    const configPath = resolve(projectRoot, "tsconfig.json");
-    if (!existsSync(configPath)) return [];
     const journal = yield* Effect.serviceOption(TypecheckInputs);
-    const system = Option.isSome(journal) ? journal.value.system : ts.sys;
-    const physicalRoot = system.realpath?.(projectRoot) ?? projectRoot;
-    const loaded = ts.readConfigFile(configPath, system.readFile);
-    if (Option.isSome(journal) && loaded.error)
-      return [programDiagnostic(loaded.error, projectRoot, physicalRoot)];
-    // The project's compiler reports configuration errors itself, with its own option set.
-    const parsed = ts.parseJsonConfigFileContent(
-      loaded.config ?? {},
-      system,
-      dirname(configPath),
-      { noEmit: true },
-      configPath,
-    );
-    const routeChecks = resolve(projectRoot, generatedDirectory, ROUTE_MODULE_CHECKS_FILE);
-    const hasRouteChecks = existsSync(routeChecks);
-    const compiler = Option.isSome(journal)
-      ? undefined
-      : yield* runProjectCompilerEffect(
-          projectRoot,
-          checkConfigPath(configPath, parsed, hasRouteChecks ? routeChecks : undefined),
-        );
-    const options = { ...parsed.options };
-    if (hasRouteChecks && options.rootDir !== undefined)
-      options.rootDir = routeValidationRoot(options.rootDir, routeChecks);
-    const program = ts.createProgram({
-      rootNames: [...parsed.fileNames, ...(hasRouteChecks ? [routeChecks] : [])],
-      options,
-      ...(Option.isSome(journal) ? { host: journal.value.host(options) } : {}),
-      ...(parsed.projectReferences ? { projectReferences: parsed.projectReferences } : {}),
-    });
-    return [
-      ...program
-        .getSourceFiles()
-        .flatMap((source) => routeModuleDiagnostics(program, source, projectRoot)),
-      ...(yield* eventSourceDiagnosticsEffect(program, projectRoot)),
-      ...(rules.unusedErrors === true
-        ? yield* unusedErrorDiagnosticsEffect(program, projectRoot)
-        : []),
-      ...(compiler === undefined || compiler.kind === "unavailable"
-        ? [...parsed.errors, ...ts.getPreEmitDiagnostics(program)].map((diagnostic) =>
-            programDiagnostic(diagnostic, projectRoot, physicalRoot),
-          )
-        : compilerDiagnostics(compiler, projectRoot, physicalRoot)),
-    ];
+    if (Option.isSome(journal) || projectCompilerCommand(projectRoot) === undefined)
+      return yield* typecheckProgramEffect(projectRoot, generatedDirectory, rules);
+    const plan = yield* Effect.sync(() => planProjectCheck(projectRoot, generatedDirectory, rules));
+    return plan === undefined ? [] : yield* runCheckPlanEffect(projectRoot, plan);
   },
   (effect, projectRoot, _generatedDirectory = ".relkit/generated", _rules: CheckRules = {}) =>
     observeCompiler("configuration", "typecheckProject", effect, () => ({})),
 );
+
+/**
+ * Plans a check for a compiler that runs in another process.
+ * @param projectRoot - Absolute project root for portable source paths.
+ * @param generatedDirectory - Project-relative location of generated route declarations.
+ * @param rules - Opt-in check rules from the tooling configuration.
+ * @returns The plan and the arguments with which the CLI's runtime runs the compiler on it, or
+ *   undefined when there is nothing to run or the compiler has no launcher for the runtime.
+ */
+export function planTypecheck(
+  projectRoot: string,
+  generatedDirectory: string,
+  rules: CheckRules = {},
+): { readonly plan: CheckProbePlan; readonly compilerArgs: readonly string[] } | undefined {
+  const launched = launchedCompilerCommand(projectRoot);
+  if (launched === undefined) return undefined;
+  const plan = planProjectCheck(projectRoot, generatedDirectory, rules);
+  return plan && { plan, compilerArgs: [launched[1], ...compilerArguments(plan.configPath)] };
+}
+
+/**
+ * Runs the project's compiler on a planned check and removes the plan's probe files.
+ * @param projectRoot - Absolute project root and working directory of the compiler.
+ * @param plan - Plan whose files are on disk.
+ * @returns Ordered RelKit and TypeScript diagnostics converted to compiler evidence.
+ */
+export const runCheckPlanEffect = Effect.fn("Compiler.runCheckPlan")(function* (
+  projectRoot: string,
+  plan: CheckProbePlan,
+) {
+  return yield* runProjectCompilerEffect(projectRoot, plan.configPath).pipe(
+    Effect.flatMap((run) => finishCheckPlanEffect(projectRoot, plan, run)),
+    Effect.ensuring(
+      Effect.sync(() => {
+        if (plan.directory !== undefined) rmSync(plan.directory, { recursive: true, force: true });
+      }),
+    ),
+  );
+});
+
+/**
+ * Reads a finished compiler run of a planned check whose probe files are still on disk.
+ * @param projectRoot - Absolute project root and working directory of the compiler.
+ * @param plan - The plan it checked.
+ * @param checked - Its outcome.
+ * @returns Ordered RelKit and TypeScript diagnostics converted to compiler evidence.
+ */
+export const finishCheckPlanEffect = Effect.fn("Compiler.finishCheckPlan")(function* (
+  projectRoot: string,
+  plan: CheckProbePlan,
+  checked: CompilerRun,
+) {
+  const results = yield* Effect.sync(() => readProbeResults(plan, checked, projectRoot));
+  // An error about the configuration is located in the project's own file, not in the one that
+  // lists the probes, so the compiler reports it again from there.
+  const run =
+    results.unlocated && plan.directory !== undefined
+      ? yield* runProjectCompilerEffect(projectRoot, plan.projectConfigPath)
+      : results.run;
+  const physicalRoot = yield* Effect.sync(() => realpathSync(projectRoot));
+  return [...results.diagnostics, ...compilerDiagnostics(run, projectRoot, physicalRoot)];
+});
 
 /**
  * Checks an authored project after generated declarations are available.
@@ -102,9 +126,4 @@ export function typecheckProject(
   rules: CheckRules = {},
 ): Promise<readonly Diagnostic[]> {
   return runCompilerPromise(typecheckProjectEffect(projectRoot, generatedDirectory, rules));
-}
-
-/** Opt-in check rules; every rule is off unless set. */
-export interface CheckRules {
-  readonly unusedErrors?: boolean;
 }

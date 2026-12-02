@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Downloads the CI outputs the metrics report is built from into one directory: the checks.yml
-# artifacts of a main CI run, the latest nightly creation canary, and the latest walkthrough timings.
+# artifacts of a main CI run, the latest nightly creation canary, the latest walkthrough timings, and
+# the outcome of the latest nightly Core run on main.
 # A missing run or artifact leaves its metric at "no data"; it never fails the download.
 #
 #   bash scripts/metrics/download-inputs.sh <directory> [<checks.yml run id>]
@@ -35,7 +36,19 @@ if test -z "$checks_run"; then checks_run="$(latest_run checks.yml --branch main
 download checks.yml "$checks_run" --pattern 'metrics-runtime-http-*' \
   --pattern 'dev-loop-benchmark-*' --pattern 'agent-evals-*'
 download creation-canary.yml "$(latest_run creation-canary.yml --branch main)" \
-  --pattern 'metrics-creation-canary-*'
+  --pattern 'metrics-creation-canary-*' --pattern 'metrics-node-canary-*'
 for workflow in walkthrough.yml railway-newcomer.yml; do
   download "$workflow" "$(latest_run "$workflow")" --pattern 'metrics-walkthrough-*'
 done
+
+# The run's conclusion is the result, so nothing is downloaded. The release gate reads the same runs.
+nightly="$(gh run list --workflow core-nightly.yml --branch main --status completed --limit 20 \
+  --json databaseId,conclusion,createdAt,headSha,url,event --jq '
+    [.[] | select(.event == "schedule" or .event == "workflow_dispatch")][0] // empty
+    | {protocol: "relkit.core-nightly-result", outcome: .conclusion, commit: .headSha, url, createdAt}
+  ' || true)"
+if test -n "$nightly"; then
+  printf '%s\n' "$nightly" > "$directory/core-nightly.json"
+else
+  echo "::notice::No completed run of core-nightly.yml on main."
+fi

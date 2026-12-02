@@ -1,0 +1,40 @@
+GitHub Actions job 143008632296 (run 46749574691), ubuntu-24.04
+CPU: Intel(R) Xeon(R) 6975P-C
+== host
+Linux 7.0.0-1018-aws x86_64
+docker 28.0.4, Ubuntu 24.04.5 LTS, kernel 7.0.0-1018-aws, cgroup v2, driver systemd, 4 CPUs, 16464273408 bytes
+1.36 0.42 0.15 1/294 2281
+docker data device: /dev/dm-0
+
+== control group of a container with --cpus 4 --cpuset-cpus 0-3 --memory 8g --memory-swap 8g, 100 MB/s on /dev/dm-0
+cpu.max                  400000 100000 
+cpuset.cpus.effective    0-3 
+memory.max               8589934592 
+memory.swap.max          0 
+memory.high              max 
+io.max                   252:0 rbps=104857600 wbps=104857600 riops=max wiops=max 
+nproc                    4
+MemTotal                 16078392 kB
+
+== CPU: 8 busy loops for 5 s; effective CPUs = usage / wall
+effective CPUs 3.96
+
+== memory: allocate 1.5 times the limit in a container limited to 512 MiB
+Killed
+exit code 137 (137 = killed by the OOM killer, so the limit is enforced)
+control at 0.75 times the limit: exit code 0
+
+== disk on the named volume, 100 MB/s limit, 400 MiB each
+write, direct:  419430400 bytes (419 MB, 400 MiB) copied, 3.85928 s, 109 MB/s
+write, fsync:   419430400 bytes (419 MB, 400 MiB) copied, 4.00793 s, 105 MB/s
+read, direct:   419430400 bytes (419 MB, 400 MiB) copied, 3.91536 s, 107 MB/s
+-- the same without a rate limit
+write, direct:  419430400 bytes (419 MB, 400 MiB) copied, 0.810394 s, 518 MB/s
+write, fsync:   419430400 bytes (419 MB, 400 MiB) copied, 4.0199 s, 104 MB/s
+read, direct:   419430400 bytes (419 MB, 400 MiB) copied, 0.0997042 s, 4.2 GB/s
+
+== in-memory volume: --tmpfs /work:size=1g inside --memory 2g
+tmpfs           1.0G     0  1.0G   0% /work
+write:  419430400 bytes (419 MB, 400 MiB) copied, 0.0850167 s, 4.9 GB/s
+charged to the container as shmem: 400 MiB
+past the size: 654311424 bytes (654 MB, 624 MiB) copied, 0.134431 s, 4.9 GB/s

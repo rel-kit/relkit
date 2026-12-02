@@ -12,41 +12,59 @@ import { UNWATCHED_PROJECT_DIRECTORIES } from "../commands/dev-watch-tree.js";
 const SCAN_ENTRY_LIMIT = 20_000;
 
 /**
- * Looks for a file saved after a moment, in the tree the development watcher watches.
+ * Lists the files saved after a moment, in the tree the development watcher watches.
  * @param projectRoot - Application root; its `src` directory when there is one, else the root
  *   without dependencies and outputs.
  * @param sinceMs - Epoch milliseconds, the moment the checker was started.
- * @returns Whether any file's modification time is later than that moment.
+ * @returns Absolute paths of the files whose modification time is later than that moment.
  */
-export function sourceSavedSince(projectRoot: string, sinceMs: number): boolean {
+export function filesSavedSince(projectRoot: string, sinceMs: number): string[] {
   let remaining = SCAN_ENTRY_LIMIT;
-  const scan = (directory: string): boolean => {
+  const saved: string[] = [];
+  const scan = (directory: string): void => {
     let entries;
     try {
       entries = readdirSync(directory, { withFileTypes: true });
     } catch {
-      return false;
+      return;
     }
     for (const entry of entries) {
-      if (remaining <= 0) return false;
+      if (remaining <= 0) return;
       remaining -= 1;
       const path = join(directory, entry.name);
       if (entry.isDirectory()) {
-        if (!UNWATCHED_PROJECT_DIRECTORIES.has(entry.name) && scan(path)) return true;
+        if (!UNWATCHED_PROJECT_DIRECTORIES.has(entry.name)) scan(path);
         continue;
       }
       try {
-        if (statSync(path).mtimeMs > sinceMs) return true;
+        if (statSync(path).mtimeMs > sinceMs) saved.push(path);
       } catch {
         // Removed while scanning: nothing to check again.
       }
     }
-    return false;
   };
   const source = join(projectRoot, "src");
   try {
-    return scan(statSync(source).isDirectory() ? source : projectRoot);
+    scan(statSync(source).isDirectory() ? source : projectRoot);
   } catch {
-    return scan(projectRoot);
+    scan(projectRoot);
   }
+  return saved;
+}
+
+/**
+ * Keeps the files that were not saved again after a moment. A file saved again once the checker
+ * watches it is checked by the checker's next pass, so only the others need a new checker.
+ * @param paths - Files saved during the checker's first pass.
+ * @param sinceMs - Epoch milliseconds, the end of that pass.
+ * @returns The files still unchecked; a removed file is not among them.
+ */
+export function savedOnlyBefore(paths: readonly string[], sinceMs: number): string[] {
+  return paths.filter((path) => {
+    try {
+      return statSync(path).mtimeMs <= sinceMs;
+    } catch {
+      return false;
+    }
+  });
 }

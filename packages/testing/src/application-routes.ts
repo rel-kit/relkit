@@ -6,7 +6,7 @@ import type {
 } from "./application-routes.types.js";
 export type { TestFunctionRoute, TestRawRoute, TestRoute } from "./application-routes.types.js";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { importSource, sourceFiles } from "./application-source-files.js";
 import {
   compareRouteFilePaths,
   parseRouteFilePath,
@@ -26,14 +26,12 @@ const queryMethods = new Set(["GET", "HEAD", "DELETE", "OPTIONS"]);
  */
 export async function loadTestRoutes(root: string): Promise<readonly TestRoute[]> {
   const directory = join(root, "src", "routes");
-  const files = [...new Bun.Glob("**/route.ts").scanSync({ cwd: directory, onlyFiles: true })];
+  const files = sourceFiles(directory).filter((file) => /(?:^|\/)route\.ts$/u.test(file));
   const loaded: { route: TestRoute; parsed: ParsedRouteFilePath }[] = [];
-  for (const file of files.sort()) {
-    const sourcePath = `src/routes/${file.replaceAll("\\", "/")}`;
+  for (const file of files) {
+    const sourcePath = `src/routes/${file}`;
     const parsed = parseRouteFilePath(sourcePath);
-    const module = (await import(pathToFileURL(join(directory, file)).href)) as Readonly<
-      Record<string, unknown>
-    >;
+    const module = await importSource(join(directory, file));
     // A default export is a `defineServiceRoutes` map; named exports take precedence over it.
     const map = module.default as Readonly<Record<string, unknown>> | undefined;
     for (const method of methods) {

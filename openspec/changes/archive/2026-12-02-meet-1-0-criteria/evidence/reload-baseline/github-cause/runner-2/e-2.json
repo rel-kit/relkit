@@ -1,0 +1,108 @@
+{
+  "protocol": "relkit.dev-loop-benchmark",
+  "version": 1,
+  "createdAt": "2026-12-01T23:11:48.371Z",
+  "commit": "4d359d8cdd8af66922343c621bf7661c4c69f633",
+  "host": {
+    "bun": "1.3.10",
+    "platform": "linux",
+    "arch": "x64",
+    "os": "7.0.0-1020-azure",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "memoryBytes": 16760324096,
+    "runner": "github-actions ubuntu24 20261122.23.1"
+  },
+  "sizes": [
+    {
+      "functions": 100,
+      "reload": {
+        "samplesMs": [
+          2033.708256,
+          1569.188709,
+          1267.9894700000004,
+          1140.576376000001,
+          1102.7359749999996,
+          1125.1410480000013,
+          1152.5652010000013,
+          1152.1335190000027,
+          1179.6146259999987,
+          1134.2904170000002,
+          1126.9529660000007,
+          1117.5500350000002,
+          1177.3488139999972,
+          1141.9469649999992,
+          1170.0635709999988,
+          1100.0011190000005,
+          1155.105177999998,
+          1098.18232,
+          1106.4995009999984,
+          1130.8473689999955
+        ],
+        "medianMs": 1141.2616705,
+        "p95Ms": 1569.188709,
+        "maximumMs": 2033.708256,
+        "firstStartMs": 5048.152444
+      },
+      "check": {
+        "peakBytes": 825237504,
+        "durationMs": 6831.868576000001,
+        "exitCode": 0
+      },
+      "tsc": {
+        "peakBytes": 338825216,
+        "durationMs": 507.8814709999997,
+        "exitCode": 0
+      },
+      "memoryRatio": 2.435584676200723
+    }
+  ],
+  "budgets": [
+    {
+      "functions": 10,
+      "reloadP95Ms": 300,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 100,
+      "reloadP95Ms": 1000,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 500,
+      "reloadP95Ms": 2000,
+      "memoryRatio": 1.5
+    }
+  ],
+  "violations": [
+    {
+      "functions": 10,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "10 functions: no measurement on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 100,
+      "metric": "reload-p95",
+      "measured": 1569.188709,
+      "limit": 1000,
+      "message": "100 functions: reload p95 1569.2 ms is not below 1000 ms on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 100,
+      "metric": "check-memory",
+      "measured": 2.435584676200723,
+      "limit": 1,
+      "message": "100 functions: relkit check peak 787.0 MiB is 2.44× tsc (323.1 MiB), above 1× on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 500,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "500 functions: no measurement on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261122.23.1."
+    }
+  ],
+  "passed": false
+}

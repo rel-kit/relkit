@@ -125,23 +125,15 @@ function snapshotResult(value: SchemaSnapshot, direction: SchemaDirection): Sche
   const output = value.outputJsonSchema ?? legacy;
   const selected =
     direction === "input" ? input : direction === "output" ? output : (legacy ?? output ?? input);
-  // The directions usually share one schema object; each distinct value is serialized once.
-  const checked = new Map<unknown, boolean>();
-  const isJson = (candidate: unknown): candidate is JsonValue => {
-    const known = checked.get(candidate);
-    if (known !== undefined) return known;
-    const result = json(candidate);
-    checked.set(candidate, result);
-    return result;
-  };
-  if (!isJson(selected)) {
+  const verdict = snapshotVerdict(value, direction, selected, input, output);
+  if (!verdict.selected) {
     return { ok: false, reason: "schema snapshot has no JSON Schema projection" };
   }
-  const inputSchema = isJson(input) ? input : undefined;
-  const outputSchema = isJson(output) ? output : undefined;
+  const inputSchema = verdict.input ? (input as JsonValue) : undefined;
+  const outputSchema = verdict.output ? (output as JsonValue) : undefined;
   return {
     ok: true,
-    schema: selected,
+    schema: selected as JsonValue,
     ...(inputSchema === undefined ? {} : { inputSchema }),
     ...(outputSchema === undefined ? {} : { outputSchema }),
     contractHash:
@@ -156,6 +148,73 @@ function snapshotResult(value: SchemaSnapshot, direction: SchemaDirection): Sche
     ...(value.refined === true ? { refined: true } : {}),
     ...(value.library === undefined ? {} : { library: value.library }),
   };
+}
+
+/** Whether each projection a snapshot offers for one direction is JSON. */
+interface SnapshotVerdict {
+  readonly selected: boolean;
+  readonly input: boolean;
+  readonly output: boolean;
+}
+
+/**
+ * Verdicts by the evaluator's content hash and the direction. The evaluator hashes the serialized
+ * projections it sends (`snapshotSchemaEffect`), so an equal hash means equal projections, and a
+ * save re-validates only the schemas that changed. The cache lives as long as the process: one
+ * `relkit check`, or the warm checker of one `relkit dev` session.
+ */
+const snapshotVerdicts = new Map<string, SnapshotVerdict>();
+/** Most verdicts kept; the cache starts again empty beyond it. */
+const SNAPSHOT_VERDICT_LIMIT = 10_000;
+const snapshotVerdictStats = { hits: 0, misses: 0 };
+
+/**
+ * Validates a snapshot's projections, or reuses the verdict for the same content.
+ * @param value - Evaluator snapshot.
+ * @param direction - Selected wire direction.
+ * @param selected - Projection selected for the direction.
+ * @param input - Input projection.
+ * @param output - Output projection.
+ * @returns Whether each projection is JSON.
+ */
+function snapshotVerdict(
+  value: SchemaSnapshot,
+  direction: SchemaDirection,
+  selected: unknown,
+  input: unknown,
+  output: unknown,
+): SnapshotVerdict {
+  const key =
+    typeof value.contractHash === "string" ? `${value.contractHash}\0${direction}` : undefined;
+  const known = key === undefined ? undefined : snapshotVerdicts.get(key);
+  if (known !== undefined) {
+    snapshotVerdictStats.hits += 1;
+    return known;
+  }
+  snapshotVerdictStats.misses += 1;
+  // The directions usually share one schema object; each distinct value is validated once.
+  const checked = new Map<unknown, boolean>();
+  const isJson = (candidate: unknown): boolean => {
+    const cached = checked.get(candidate);
+    if (cached !== undefined) return cached;
+    const result = json(candidate);
+    checked.set(candidate, result);
+    return result;
+  };
+  const verdict = { selected: isJson(selected), input: isJson(input), output: isJson(output) };
+  if (key !== undefined) {
+    if (snapshotVerdicts.size >= SNAPSHOT_VERDICT_LIMIT) snapshotVerdicts.clear();
+    snapshotVerdicts.set(key, verdict);
+  }
+  return verdict;
+}
+
+/**
+ * Counts reuses of snapshot verdicts, for tests.
+ * @returns Hits and misses since the process started.
+ */
+export function schemaSnapshotVerdictStats(): { readonly hits: number; readonly misses: number } {
+  return { ...snapshotVerdictStats };
 }
 
 /**

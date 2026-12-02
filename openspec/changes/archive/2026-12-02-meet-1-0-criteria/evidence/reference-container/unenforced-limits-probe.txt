@@ -1,0 +1,11 @@
+# Live readback of two containers started with other limits than the approved ones (reference machine, Docker Desktop 29.8.2, 2026-12-02).
+# Each container runs readLimitReadback and limitProblems from scripts/dev-loop-benchmark/container-limits.ts at 86bbcda50 and prints the problems.
+== docker run --memory 8g --memory-swap 8g --cpus 4 --cpuset-cpus 0-3
+Memory: memory.max is 8589934592, not 6442450944.
+Disk: io.max has no line for the checkout's disk 254:0, not rbps=104857600 wbps=104857600.
+== docker run --memory 6g --memory-swap 12g --cpus 2 --cpuset-cpus 0-1 --device-write-bps /dev/vda:52428800
+CPU: cpu.max is 200000 100000, not 400000 100000.
+CPU: cpuset.cpus.effective is 0-1, not 0-3.
+CPU: the container can run on 2 CPUs, not 4.
+Memory: memory.swap.max is 6442450944, not 0.
+Disk: io.max has "254:0 rbps=max wbps=52428800 riops=max wiops=max" for the checkout's disk 254:0, not rbps=104857600 wbps=104857600.

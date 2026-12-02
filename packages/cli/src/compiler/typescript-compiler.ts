@@ -21,17 +21,35 @@ export type { CompilerOutputDiagnostic, CompilerRun } from "./typescript-compile
  * from the exported `package.json` instead of resolved as a module.
  */
 export function projectCompilerCommand(projectRoot: string): readonly string[] | undefined {
-  const tsgo = join(projectRoot, "node_modules/.bin/tsgo");
-  if (existsSync(tsgo)) return [tsgo];
-  for (const [name, bin] of [
+  const tsgo = nativeCompiler(projectRoot);
+  return tsgo === undefined ? launchedCompilerCommand(projectRoot) : [tsgo];
+}
+
+/**
+ * Finds the same compiler as a JavaScript launcher that the CLI's own runtime starts.
+ * @param projectRoot - Application root.
+ * @returns The runtime and the launcher, or undefined when the project's compiler has none.
+ */
+export function launchedCompilerCommand(
+  projectRoot: string,
+): readonly [string, string] | undefined {
+  const compilers = [
     ["@typescript/native-preview", "tsgo"],
     ["typescript", "tsc"],
-  ] as const) {
+  ] as const;
+  for (const [name, bin] of compilers) {
     const executable = packageExecutable(projectRoot, name, bin);
-    // Both packages ship JavaScript launchers, which run on the CLI's own runtime.
     if (executable !== undefined) return [process.execPath, executable];
+    // A linked `tsgo` decides the errors; another compiler must not replace it.
+    if (bin === "tsgo" && nativeCompiler(projectRoot) !== undefined) return undefined;
   }
   return undefined;
+}
+
+/** The `tsgo` a package manager linked into the project. */
+function nativeCompiler(projectRoot: string): string | undefined {
+  const tsgo = join(projectRoot, "node_modules/.bin/tsgo");
+  return existsSync(tsgo) ? tsgo : undefined;
 }
 
 /**
@@ -70,28 +88,45 @@ export const runProjectCompilerEffect = Effect.fn("Compiler.runProjectCompiler")
   if (command === undefined) return { kind: "unavailable" } satisfies CompilerRun;
   return yield* Effect.promise(async (): Promise<CompilerRun> => {
     try {
-      const child = runtime.processes.spawn(
-        [...command, "-p", configPath, "--noEmit", "--pretty", "false"],
-        {
-          cwd: projectRoot,
-          stdin: "ignore",
-          stdout: "pipe",
-          stderr: "pipe",
-          env: { ...process.env, NO_COLOR: "1" },
-        },
-      );
+      const child = runtime.processes.spawn([...command, ...compilerArguments(configPath)], {
+        cwd: projectRoot,
+        stdin: "ignore",
+        stdout: "pipe",
+        stderr: "pipe",
+        env: { ...process.env, NO_COLOR: "1" },
+      });
       const [stdout, stderr, exitCode] = await Promise.all([
         new Response(child.stdout).text(),
         new Response(child.stderr).text(),
         child.exited,
       ]);
-      const diagnostics = parseCompilerOutput(stdout);
-      // tsc exits 1 or 2 when it reported diagnostics; anything else is a failure to run.
-      if (exitCode !== 0 && diagnostics.length === 0)
-        return { kind: "failed", exitCode, output: `${stdout}${stderr}`.trim() };
-      return { kind: "checked", diagnostics };
+      return compilerRun(stdout, stderr, exitCode);
     } catch (cause) {
       return { kind: "failed", exitCode: -1, output: String(cause) };
     }
   });
 });
+
+/**
+ * Arguments that type-check one configuration and print one line per diagnostic.
+ * @param configPath - Configuration passed with `-p`.
+ * @returns Compiler arguments.
+ */
+export function compilerArguments(configPath: string): readonly string[] {
+  return ["-p", configPath, "--noEmit", "--pretty", "false"];
+}
+
+/**
+ * Reads the outcome of a finished compiler process.
+ * @param stdout - Complete standard output.
+ * @param stderr - Complete standard error.
+ * @param exitCode - Exit status.
+ * @returns The compiler's diagnostics, or why it could not run.
+ */
+export function compilerRun(stdout: string, stderr: string, exitCode: number): CompilerRun {
+  const diagnostics = parseCompilerOutput(stdout);
+  // tsc exits 1 or 2 when it reported diagnostics; anything else is a failure to run.
+  if (exitCode !== 0 && diagnostics.length === 0)
+    return { kind: "failed", exitCode, output: `${stdout}${stderr}`.trim() };
+  return { kind: "checked", diagnostics };
+}

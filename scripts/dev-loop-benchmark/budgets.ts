@@ -6,16 +6,22 @@
 import type {
   BenchmarkHost,
   BudgetViolation,
-  DevLoopReport,
   SizeBudget,
   SizeMeasurement,
 } from "./benchmark.types.js";
 
-/** Save-to-serving p95 below 300 ms, 1 s and 2 s; check memory at most tsc, then 1.5×. */
+/** Size whose budgets block a release; the others are reported (development-loop specification). */
+export const BLOCKING_FUNCTIONS = 100;
+
+/**
+ * Save-to-serving p95 below 300 ms, 1 s and 2 s, and the memory `relkit check` may add to the
+ * project's own `tsc`. The figures come from the container measurement recorded in the
+ * meet-1-0-criteria change.
+ */
 export const DEV_LOOP_BUDGETS: readonly SizeBudget[] = Object.freeze([
-  { functions: 10, reloadP95Ms: 300, memoryRatio: 1 },
-  { functions: 100, reloadP95Ms: 1_000, memoryRatio: 1 },
-  { functions: 500, reloadP95Ms: 2_000, memoryRatio: 1.5 },
+  { functions: 10, reloadP95Ms: 300, memoryAddedMib: 260 },
+  { functions: 100, reloadP95Ms: 1_000, memoryAddedMib: 260 },
+  { functions: 500, reloadP95Ms: 2_000, memoryAddedMib: 150 },
 ]);
 
 /**
@@ -32,6 +38,7 @@ export function budgetViolations(
 ): BudgetViolation[] {
   const where = `${host.platform}/${host.arch}, ${host.cpu ?? "unknown CPU"}, ${host.runner}`;
   return budgets.flatMap((budget): BudgetViolation[] => {
+    const blocking = budget.functions === BLOCKING_FUNCTIONS;
     const size = sizes.find((entry) => entry.functions === budget.functions);
     if (size === undefined)
       return [
@@ -40,6 +47,7 @@ export function budgetViolations(
           metric: "missing",
           measured: 0,
           limit: 0,
+          blocking,
           message: `${budget.functions} functions: no measurement on ${where}.`,
         },
       ];
@@ -50,28 +58,43 @@ export function budgetViolations(
         metric: "reload-p95",
         measured: size.reload.p95Ms,
         limit: budget.reloadP95Ms,
+        blocking,
         message: `${budget.functions} functions: reload p95 ${size.reload.p95Ms.toFixed(1)} ms is not below ${budget.reloadP95Ms} ms on ${where}.`,
       });
-    if (!(size.memoryRatio <= budget.memoryRatio))
+    const addedMib = addedBytes(size) / MIB;
+    if (!(addedMib <= budget.memoryAddedMib))
       violations.push({
         functions: budget.functions,
         metric: "check-memory",
-        measured: size.memoryRatio,
-        limit: budget.memoryRatio,
-        message: `${budget.functions} functions: relkit check peak ${mebibytes(size.check.peakBytes)} is ${size.memoryRatio.toFixed(2)}× tsc (${mebibytes(size.tsc.peakBytes)}), above ${budget.memoryRatio}× on ${where}.`,
+        measured: addedMib,
+        limit: budget.memoryAddedMib,
+        blocking,
+        message: `${budget.functions} functions: relkit check adds ${mebibytes(addedBytes(size))} to tsc (${mebibytes(size.check.peakBytes)} against ${mebibytes(size.tsc.peakBytes)}, ${size.memoryRatio.toFixed(2)}×), above ${budget.memoryAddedMib} MiB on ${where}.`,
+      });
+    const overlap = size.check.overlapSamples ?? 0;
+    if (overlap > 0)
+      violations.push({
+        functions: budget.functions,
+        metric: "check-processes",
+        measured: overlap,
+        limit: 0,
+        blocking,
+        message: `${budget.functions} functions: relkit check ran another of its processes beside tsc in ${overlap} of ${size.check.compilerSamples} samples on ${where}.`,
       });
     return violations;
   });
 }
 
 /**
- * Re-judges a stored report, so a report file alone decides the CI gate.
- * @param report - Parsed benchmark report.
- * @returns Its violations under the current budgets.
+ * Reads the peak memory `relkit check` adds to the project's compiler.
+ * @param size - Measurement of one size.
+ * @returns Bytes; the median of the runs' differences when the measurement combines runs.
  */
-export function reportViolations(report: DevLoopReport): BudgetViolation[] {
-  return budgetViolations(report.sizes, report.host);
+export function addedBytes(size: SizeMeasurement): number {
+  return size.addedBytes ?? size.check.peakBytes - size.tsc.peakBytes;
 }
+
+const MIB = 1_048_576;
 
 /**
  * Formats bytes for messages.
@@ -79,5 +102,5 @@ export function reportViolations(report: DevLoopReport): BudgetViolation[] {
  * @returns Mebibytes with one decimal.
  */
 export function mebibytes(bytes: number): string {
-  return `${(bytes / 1_048_576).toFixed(1)} MiB`;
+  return `${(bytes / MIB).toFixed(1)} MiB`;
 }

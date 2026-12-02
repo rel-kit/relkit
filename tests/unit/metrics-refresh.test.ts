@@ -9,6 +9,7 @@ import {
 } from "../../scripts/metrics/compare.ts";
 import {
   applyRefresh,
+  CRITERIA_FILE,
   DATA_FILE,
   METRICS_BRANCH,
   refreshPlan,
@@ -116,7 +117,10 @@ test("an unchanged report writes nothing and runs nothing", async () => {
 function recorder(open: string): { run: Run; calls: { line: string; input?: string }[] } {
   const calls: { line: string; input?: string }[] = [];
   const run: Run = async (command, args, input) => {
-    calls.push({ line: [command, ...args].join(" "), input });
+    calls.push({
+      line: [command, ...args].join(" "),
+      ...(input === undefined ? {} : { input }),
+    });
     if (args[1] === "list") return open;
     return args[1] === "create" ? "https://github.com/rel-kit/relkit/pull/321\n" : "";
   };
@@ -126,14 +130,14 @@ function recorder(open: string): { run: Run; calls: { line: string; input?: stri
 test("a changed report opens one pull request with the data file and the generated page", async () => {
   const next = report([metric("reload-p95", { status: "met", value: "900 ms", numeric: 900 })]);
   const plan = await refreshPlan(page, next, undefined);
-  expect(plan.files.map((file) => file.path)).toEqual([DATA_FILE, SNIPPET_FILE]);
+  expect(plan.files.map((file) => file.path)).toEqual([DATA_FILE, SNIPPET_FILE, CRITERIA_FILE]);
   expect(JSON.parse(plan.files[0]!.content)).toEqual(next);
   expect(plan.files[1]!.content).toContain("| 900 ms");
   const written: string[] = [];
   const { run, calls } = recorder("");
   const outcome = await applyRefresh(plan, run, async (path) => void written.push(path), "origin");
   expect(outcome).toEqual({ action: "opened", pullRequest: 321 });
-  expect(written).toEqual([DATA_FILE, SNIPPET_FILE]);
+  expect(written).toEqual([DATA_FILE, SNIPPET_FILE, CRITERIA_FILE]);
   expect(calls.map((call) => call.line.split(" ").slice(0, 3).join(" "))).toEqual([
     "git switch --force-create",
     "git add apps/docs/data/metrics.json",
@@ -162,6 +166,7 @@ test("the generated page matches what the docs generator writes for the checked-
   const changed = report([]);
   const plan = await refreshPlan(changed, data, undefined);
   expect(plan.files[1]!.content).toBe(await readFile(resolve(root, SNIPPET_FILE), "utf8"));
+  expect(plan.files[2]!.content).toBe(await readFile(resolve(root, CRITERIA_FILE), "utf8"));
 });
 
 test("the weekly metrics run proposes the refreshed page with the release app's token", async () => {
