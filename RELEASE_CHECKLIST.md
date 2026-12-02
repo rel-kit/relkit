@@ -16,6 +16,28 @@ test:all` passes every local layer, including all seven Playwright tests. Gate
       `metrics/refresh` when a metric's status changes or its value moves by more than 10%, so
       the release publishes current numbers on the metrics page. When no metrics pull request is
       open, the page is current.
+- [ ] Reference measurement. On the reference machine, with Docker running and no other building or
+      testing job, measure the commit to release, with all three sizes:
+
+  ```bash
+  bun scripts/benchmark-dev-loop.ts --container --runs 3 --output apps/docs/data/dev-loop-reference.json
+  bun scripts/check-dev-loop-budgets.ts --report apps/docs/data/dev-loop-reference.json
+  ```
+
+  The second command has to pass. It refuses a measurement whose limits were not enforced or whose
+  host was busy, and fails when a budget for 100 functions is missed: in both cases the release does
+  not continue. Copy the GitHub runner's report of the same commit beside it, from the artifact
+  `dev-loop-benchmark-<run>-<attempt>` of the commit's CI run, and generate the pages:
+
+  ```bash
+  gh run download <run> --name dev-loop-benchmark-<run>-<attempt> --dir test-results/runner
+  cp test-results/runner/report.json apps/docs/data/dev-loop-runner.json
+  bun --cwd=apps/docs run generate
+  ```
+
+  Commit `apps/docs/data/dev-loop-reference.json`, `apps/docs/data/dev-loop-runner.json` and the
+  generated pages in a pull request, and merge it right before the version pull request, so that
+  only data and versions change after the measured commit.
 
 ## Candidate record
 
