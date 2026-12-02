@@ -26,6 +26,8 @@ test("a change to the engine, the compiler or a runtime adapter selects everythi
     "packages/relkit/src/engine/context.ts",
     "packages/cli/src/compiler/normalize.ts",
     "packages/relkit/src/runtime/node/index.ts",
+    "packages/relkit/src/launcher/index.ts",
+    "packages/relkit/src/diagnostics/index.ts",
     "bun.lock",
   ]) {
     const selection = selectCore(root, [path]);
@@ -47,6 +49,18 @@ test("a change outside the Core features selects nothing, and a Labs provider it
   ]);
   expect(isCorePath("README.md")).toBe(false);
   expect(isCorePath("packages/drizzle/src/index.ts")).toBe(true);
+});
+
+test("every source of the Core package is a Core path", () => {
+  const files = Bun.spawnSync(["git", "ls-files", "packages/relkit/src", "packages/cli/src"], {
+    cwd: root,
+  });
+  const sources = files.stdout
+    .toString()
+    .split("\n")
+    .filter((path) => path.endsWith(".ts"));
+  expect(sources.length).toBeGreaterThan(500);
+  expect(sources.filter((path) => !isCorePath(path))).toEqual([]);
 });
 
 test("every suite is a step of the features job, and every step a suite", () => {
