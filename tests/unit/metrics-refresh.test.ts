@@ -117,7 +117,10 @@ test("an unchanged report writes nothing and runs nothing", async () => {
 function recorder(open: string): { run: Run; calls: { line: string; input?: string }[] } {
   const calls: { line: string; input?: string }[] = [];
   const run: Run = async (command, args, input) => {
-    calls.push({ line: [command, ...args].join(" "), input });
+    calls.push({
+      line: [command, ...args].join(" "),
+      ...(input === undefined ? {} : { input }),
+    });
     if (args[1] === "list") return open;
     return args[1] === "create" ? "https://github.com/rel-kit/relkit/pull/321\n" : "";
   };

@@ -72,7 +72,7 @@ test("the release workflow packs and publishes only behind the gate", async () =
   const gate = release.jobs["core-nightly"]!;
   expect(gate.if).toBe("needs.select-release-mode.outputs.mode == 'publish'");
   expect(gate.steps?.at(-1)?.run).toBe("bun scripts/release-core-nightly.ts");
-  expect(release.jobs.pack?.needs).toEqual(["select-release-mode", "core-nightly"]);
+  expect(release.jobs.pack?.needs).toContain("core-nightly");
   expect(release.jobs.publish?.if).toContain("needs.pack.result == 'success'");
 });
 

@@ -25,6 +25,18 @@ export const VERSION_DERIVED_PATHS: readonly RegExp[] = [
   /^apps\/docs\/content\/docs\/api\/cli\.mdx$/u,
 ];
 
+/**
+ * Tells the commit that only versions the packages from one that updates a dependency.
+ * @param paths - Every path the commit changes.
+ * @returns Whether it writes the release plan and nothing versioning does not derive.
+ */
+export function versionsPackages(paths: readonly string[]): boolean {
+  return (
+    paths.includes(".changeset/release.json") &&
+    paths.every((path) => VERSION_DERIVED_PATHS.some((pattern) => pattern.test(path)))
+  );
+}
+
 /** What CI knows about a pull request before it chooses the suite. */
 export interface ReleasePullRequest {
   /** Head branch name. */

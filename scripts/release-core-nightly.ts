@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { isCorePath } from "./core-selection.js";
-import { VERSION_DERIVED_PATHS } from "./release-pr-scope.js";
+import { versionsPackages } from "./release-pr-scope.js";
 
 /** Workflow whose runs the gate reads. */
 export const CORE_NIGHTLY_WORKFLOW = "core-nightly.yml";
@@ -40,14 +40,6 @@ export interface NightlyDecision {
   readonly reason: string;
 }
 
-/** @returns Whether the commit only writes what `bun run version:packages` writes. */
-function versionsPackages(commit: CommitPaths): boolean {
-  return (
-    commit.paths.includes(".changeset/release.json") &&
-    commit.paths.every((path) => VERSION_DERIVED_PATHS.some((pattern) => pattern.test(path)))
-  );
-}
-
 /**
  * Decides whether the nightly runs cover a release commit.
  * @param sha - Release commit. @param runs - Completed runs on main, newest first.
@@ -63,7 +55,7 @@ export function coreNightlyDecision(
   if (run.conclusion !== "success")
     return refuse(`the latest run ${run.id} ended with ${run.conclusion}: ${run.url}`);
   for (const commit of history.commitsBetween(run.headSha, sha)) {
-    if (versionsPackages(commit)) continue;
+    if (versionsPackages(commit.paths)) continue;
     const changed = commit.paths.find(isCorePath);
     if (changed !== undefined)
       return refuse(

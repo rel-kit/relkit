@@ -135,6 +135,16 @@ not count. After a refusal, start the run with
 `gh workflow run core-nightly.yml --ref main`, and re-run the failed Release jobs
 when it is green.
 
+Release also requires the development-loop measurements. Before packing, the
+`benchmarks` job reads `apps/docs/data/dev-loop-reference.json` and
+`apps/docs/data/dev-loop-runner.json` at the release commit
+(`scripts/release-benchmarks.ts`). It refuses the release when a report is missing,
+invalid, lacks a size or measured other code than the release contains, and when the
+reference machine missed a 100-function budget. Package sources, the lockfile and the
+benchmark's own files count as code; the commit that only versions the packages, tests
+and prose do not. The "Reference measurement" step of `RELEASE_CHECKLIST.md` writes
+both reports. The reference machine is named in the script.
+
 Publishing validates the complete local packed closure, then saves and publishes
 only the packages in the reviewed batch, in dependency order. First-party
 dependencies retain their own exact versions. Template dependency and optional
