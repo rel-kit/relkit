@@ -1,0 +1,439 @@
+{
+  "protocol": "relkit.dev-loop-benchmark",
+  "version": 2,
+  "createdAt": "2026-12-02T00:20:21.835Z",
+  "commit": "6a9d3e2bc5db55497ff4e85c76adbcf705fa6cab",
+  "subject": "release v0.10.0, measured with the checkout's benchmark scripts",
+  "host": {
+    "bun": "1.3.10",
+    "platform": "linux",
+    "arch": "x64",
+    "os": "7.0.0-1020-azure",
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "cpus": 4,
+    "memoryBytes": 16760320000,
+    "runner": "github-actions ubuntu24 20261122.23.1"
+  },
+  "container": {
+    "definition": "scripts/dev-loop-benchmark/Dockerfile",
+    "image": "relkit-dev-loop-benchmark:abde116e7dce (sha256:9dfed078516372128819f9d54736755758abca9651af7f23187e4a5a814a599f)",
+    "engine": {
+      "version": "28.0.4",
+      "os": "Ubuntu 24.04.5 LTS",
+      "kernel": "7.0.0-1020-azure",
+      "cpus": 4,
+      "memoryBytes": 16760320000,
+      "cgroupVersion": "2"
+    },
+    "limits": {
+      "cpus": 4,
+      "cpuset": "0-3",
+      "memoryBytes": 6442450944,
+      "diskBytesPerSecond": 104857600
+    },
+    "device": "/dev/nvme0n1",
+    "maxLoadPerCpu": 0.5
+  },
+  "runs": [
+    {
+      "run": 1,
+      "loadBefore": {
+        "at": "2026-12-02T00:08:40.003Z",
+        "host": {
+          "load1": 1.68,
+          "load5": 2.56,
+          "load15": 1.45,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 1.68,
+          "load5": 2.55,
+          "load15": 1.44,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T00:09:16.416Z",
+        "host": {
+          "load1": 2.51,
+          "load5": 2.7,
+          "load15": 1.55,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 2.5,
+          "load5": 2.69,
+          "load15": 1.54,
+          "cpus": 4
+        }
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 16760320000,
+        "ioMax": [
+          "259:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "259:1",
+        "volumeDisk": "259:0"
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "x64",
+        "os": "7.0.0-1020-azure",
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "memoryBytes": 16760320000,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1690.483193,
+              1402.7362809999995,
+              1124.3150590000005,
+              1085.3330859999987,
+              1102.8240159999987,
+              1091.7075369999984,
+              1135.8574879999978,
+              1055.6283189999995,
+              1050.856416999999,
+              1168.2729709999985,
+              992.6388189999998,
+              999.9278410000006,
+              1031.739120000002,
+              1019.4126319999996,
+              969.8793949999999,
+              988.6610760000003,
+              1049.7352310000024,
+              1003.3534069999951,
+              1068.9575780000014,
+              1016.8933780000007
+            ],
+            "medianMs": 1053.2423679999993,
+            "p95Ms": 1402.7362809999995,
+            "maximumMs": 1690.483193,
+            "firstStartMs": 4249.788617
+          },
+          "check": {
+            "peakBytes": 935137280,
+            "durationMs": 6075.327581,
+            "exitCode": 0
+          },
+          "tsc": {
+            "peakBytes": 335126528,
+            "durationMs": 453.5766300000005,
+            "exitCode": 0
+          },
+          "memoryRatio": 2.7904006453347674
+        }
+      ],
+      "problems": []
+    },
+    {
+      "run": 2,
+      "loadBefore": {
+        "at": "2026-12-02T00:12:55.574Z",
+        "host": {
+          "load1": 1.58,
+          "load5": 2.54,
+          "load15": 1.76,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 1.57,
+          "load5": 2.54,
+          "load15": 1.75,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T00:13:30.168Z",
+        "host": {
+          "load1": 2.82,
+          "load5": 2.75,
+          "load15": 1.85,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 2.81,
+          "load5": 2.74,
+          "load15": 1.84,
+          "cpus": 4
+        }
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 16760320000,
+        "ioMax": [
+          "259:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "259:1",
+        "volumeDisk": "259:0"
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "x64",
+        "os": "7.0.0-1020-azure",
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "memoryBytes": 16760320000,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1626.664069999999,
+              1273.323864,
+              997.064491000001,
+              943.2309189999996,
+              1058.8838689999993,
+              965.6859489999988,
+              981.954268999998,
+              924.8957659999978,
+              1041.5080839999973,
+              948.0536979999997,
+              1000.1317940000008,
+              1066.9398140000012,
+              986.3017870000003,
+              942.2872439999992,
+              970.0435449999968,
+              952.1004990000001,
+              909.7691999999988,
+              964.1878649999999,
+              1029.0334809999986,
+              965.6429209999988
+            ],
+            "medianMs": 975.9989069999974,
+            "p95Ms": 1273.323864,
+            "maximumMs": 1626.664069999999,
+            "firstStartMs": 4067.3823219999995
+          },
+          "check": {
+            "peakBytes": 944922624,
+            "durationMs": 6040.957803,
+            "exitCode": 0
+          },
+          "tsc": {
+            "peakBytes": 338178048,
+            "durationMs": 393.89318600000024,
+            "exitCode": 0
+          },
+          "memoryRatio": 2.79415718905563
+        }
+      ],
+      "problems": []
+    },
+    {
+      "run": 3,
+      "loadBefore": {
+        "at": "2026-12-02T00:19:46.057Z",
+        "host": {
+          "load1": 1.86,
+          "load5": 2.2,
+          "load15": 1.9,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 1.86,
+          "load5": 2.2,
+          "load15": 1.9,
+          "cpus": 4
+        }
+      },
+      "loadAfter": {
+        "at": "2026-12-02T00:20:21.713Z",
+        "host": {
+          "load1": 2.46,
+          "load5": 2.31,
+          "load15": 1.95,
+          "cpus": 4
+        },
+        "engine": {
+          "load1": 2.45,
+          "load5": 2.3,
+          "load15": 1.94,
+          "cpus": 4
+        }
+      },
+      "readback": {
+        "cgroupV2": true,
+        "cpuMax": "400000 100000",
+        "cpusetEffective": "0-3",
+        "onlineCpus": 4,
+        "memoryMax": "6442450944",
+        "memorySwapMax": "0",
+        "kernelMemoryBytes": 16760320000,
+        "ioMax": [
+          "259:0 rbps=104857600 wbps=104857600 riops=max wiops=max"
+        ],
+        "volumeDevice": "259:1",
+        "volumeDisk": "259:0"
+      },
+      "containerHost": {
+        "bun": "1.3.10",
+        "platform": "linux",
+        "arch": "x64",
+        "os": "7.0.0-1020-azure",
+        "cpu": "AMD EPYC 9V45 96-Core Processor",
+        "cpus": 4,
+        "memoryBytes": 16760320000,
+        "runner": "local"
+      },
+      "sizes": [
+        {
+          "functions": 100,
+          "reload": {
+            "samplesMs": [
+              1642.7145939999991,
+              1082.9722739999997,
+              1063.923444,
+              1054.9012070000008,
+              1005.5980220000001,
+              1027.912633,
+              1011.9124200000006,
+              1041.3834889999998,
+              1086.0213919999987,
+              1089.1308409999983,
+              1141.3511959999996,
+              1078.1692970000004,
+              1003.2980339999995,
+              1027.4892610000024,
+              1025.961453,
+              1081.2497700000022,
+              1067.7752929999988,
+              1036.153879999998,
+              1086.8249290000022,
+              1058.3986619999996
+            ],
+            "medianMs": 1061.1610529999998,
+            "p95Ms": 1141.3511959999996,
+            "maximumMs": 1642.7145939999991,
+            "firstStartMs": 4085.8426719999998
+          },
+          "check": {
+            "peakBytes": 936124416,
+            "durationMs": 5893.188048,
+            "exitCode": 0
+          },
+          "tsc": {
+            "peakBytes": 330809344,
+            "durationMs": 450.117158,
+            "exitCode": 0
+          },
+          "memoryRatio": 2.829800406121539
+        }
+      ],
+      "problems": []
+    }
+  ],
+  "sizes": [
+    {
+      "functions": 100,
+      "reload": {
+        "samplesMs": [
+          1626.664069999999,
+          1273.323864,
+          997.064491000001,
+          943.2309189999996,
+          1058.8838689999993,
+          965.6859489999988,
+          981.954268999998,
+          924.8957659999978,
+          1041.5080839999973,
+          948.0536979999997,
+          1000.1317940000008,
+          1066.9398140000012,
+          986.3017870000003,
+          942.2872439999992,
+          970.0435449999968,
+          952.1004990000001,
+          909.7691999999988,
+          964.1878649999999,
+          1029.0334809999986,
+          965.6429209999988
+        ],
+        "medianMs": 1053.2423679999993,
+        "p95Ms": 1273.323864,
+        "maximumMs": 1642.7145939999991,
+        "firstStartMs": 4085.8426719999998
+      },
+      "check": {
+        "peakBytes": 936124416,
+        "durationMs": 6040.957803,
+        "exitCode": 0
+      },
+      "tsc": {
+        "peakBytes": 335126528,
+        "durationMs": 450.117158,
+        "exitCode": 0
+      },
+      "memoryRatio": 2.79415718905563
+    }
+  ],
+  "budgets": [
+    {
+      "functions": 10,
+      "reloadP95Ms": 300,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 100,
+      "reloadP95Ms": 1000,
+      "memoryRatio": 1
+    },
+    {
+      "functions": 500,
+      "reloadP95Ms": 2000,
+      "memoryRatio": 1.5
+    }
+  ],
+  "violations": [
+    {
+      "functions": 10,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "10 functions: no measurement on linux/x64, AMD EPYC 9V45 96-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 100,
+      "metric": "reload-p95",
+      "measured": 1273.323864,
+      "limit": 1000,
+      "message": "100 functions: reload p95 1273.3 ms is not below 1000 ms on linux/x64, AMD EPYC 9V45 96-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 100,
+      "metric": "check-memory",
+      "measured": 2.79415718905563,
+      "limit": 1,
+      "message": "100 functions: relkit check peak 892.8 MiB is 2.79× tsc (319.6 MiB), above 1× on linux/x64, AMD EPYC 9V45 96-Core Processor, github-actions ubuntu24 20261122.23.1."
+    },
+    {
+      "functions": 500,
+      "metric": "missing",
+      "measured": 0,
+      "limit": 0,
+      "message": "500 functions: no measurement on linux/x64, AMD EPYC 9V45 96-Core Processor, github-actions ubuntu24 20261122.23.1."
+    }
+  ],
+  "passed": false,
+  "valid": true,
+  "problems": []
+}

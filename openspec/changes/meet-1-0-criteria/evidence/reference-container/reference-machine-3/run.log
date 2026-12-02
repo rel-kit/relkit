@@ -1,0 +1,119 @@
+Preparing checkout on volume relkit-dev-loop-checkout-43255-mx5hicbt.
+Waiting for a quiet host: Load: the host's 1-minute load was 11.75 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 2.62 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 11.00 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 2.40 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 9.23 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.85 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.19 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 6.03 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 5.05 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Run 1 of checkout.
+10 functions: reload p95 532.3 ms (median 388.2 ms, first start 1856 ms); check 642.6 MiB vs tsc 199.4 MiB (3.22×)
+100 functions: reload p95 1656.9 ms (median 837.8 ms, first start 3430 ms); check 767.4 MiB vs tsc 303.8 MiB (2.53×)
+500 functions: reload p95 3342.8 ms (median 2767.8 ms, first start 9027 ms); check 1207.7 MiB vs tsc 690.8 MiB (1.75×)
+Report: /bench/relkit/test-results/dev-loop-benchmark/run.json
+10 functions: reload p95 532.3 ms is not below 300 ms on linux/arm64, unknown, local.
+10 functions: relkit check peak 642.6 MiB is 3.22× tsc (199.4 MiB), above 1× on linux/arm64, unknown, local.
+100 functions: reload p95 1656.9 ms is not below 1000 ms on linux/arm64, unknown, local.
+100 functions: relkit check peak 767.4 MiB is 2.53× tsc (303.8 MiB), above 1× on linux/arm64, unknown, local.
+500 functions: reload p95 3342.8 ms is not below 2000 ms on linux/arm64, unknown, local.
+500 functions: relkit check peak 1207.7 MiB is 1.75× tsc (690.8 MiB), above 1.5× on linux/arm64, unknown, local.
+Waiting for a quiet host: Load: the container engine's 1-minute load was 2.98 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the container engine's 1-minute load was 2.32 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.08 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 8.57 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 8.57 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.48 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 6.71 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 9.14 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.54 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.36 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 6.50 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 6.34 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 5.52 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 5.35 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 5.15 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Run 2 of checkout.
+10 functions: reload p95 570.2 ms (median 418.1 ms, first start 2460 ms); check 641.2 MiB vs tsc 203.1 MiB (3.16×)
+100 functions: reload p95 1362.7 ms (median 903.9 ms, first start 4392 ms); check 771.3 MiB vs tsc 301.9 MiB (2.56×)
+500 functions: reload p95 9469.8 ms (median 4335.9 ms, first start 10273 ms); check 1280.9 MiB vs tsc 664.6 MiB (1.93×)
+Report: /bench/relkit/test-results/dev-loop-benchmark/run.json
+10 functions: reload p95 570.2 ms is not below 300 ms on linux/arm64, unknown, local.
+10 functions: relkit check peak 641.2 MiB is 3.16× tsc (203.1 MiB), above 1× on linux/arm64, unknown, local.
+100 functions: reload p95 1362.7 ms is not below 1000 ms on linux/arm64, unknown, local.
+100 functions: relkit check peak 771.3 MiB is 2.56× tsc (301.9 MiB), above 1× on linux/arm64, unknown, local.
+500 functions: reload p95 9469.8 ms is not below 2000 ms on linux/arm64, unknown, local.
+500 functions: relkit check peak 1280.9 MiB is 1.93× tsc (664.6 MiB), above 1.5× on linux/arm64, unknown, local.
+Waiting for a quiet host: Load: the host's 1-minute load was 15.90 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 2.98 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 13.19 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 2.21 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 10.94 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 9.37 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 13.18 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 12.71 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 11.42 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 10.35 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 9.39 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 8.74 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.33 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 6.47 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 7.92 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 12.07 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 12.37 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 15.05 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 15.31 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 18.23 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 18.81 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 19.54 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 22.12 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 24.24 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 26.19 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 33.62 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 43.69 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 39.13 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 35.87 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 31.99 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 31.87 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 31.26 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 28.18 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 24.83 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 22.37 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 18.47 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 16.09 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 13.13 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 11.64 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 10.48 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 8.67 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Run 3 of checkout.
+10 functions: reload p95 953.4 ms (median 726.4 ms, first start 2655 ms); check 652.3 MiB vs tsc 229.2 MiB (2.85×)
+100 functions: reload p95 1773.2 ms (median 1672.9 ms, first start 6521 ms); check 763.0 MiB vs tsc 301.9 MiB (2.53×)
+500 functions: reload p95 3074.6 ms (median 2749.1 ms, first start 9642 ms); check 1217.3 MiB vs tsc 690.5 MiB (1.76×)
+Report: /bench/relkit/test-results/dev-loop-benchmark/run.json
+10 functions: reload p95 953.4 ms is not below 300 ms on linux/arm64, unknown, local.
+10 functions: relkit check peak 652.3 MiB is 2.85× tsc (229.2 MiB), above 1× on linux/arm64, unknown, local.
+100 functions: reload p95 1773.2 ms is not below 1000 ms on linux/arm64, unknown, local.
+100 functions: relkit check peak 763.0 MiB is 2.53× tsc (301.9 MiB), above 1× on linux/arm64, unknown, local.
+500 functions: reload p95 3074.6 ms is not below 2000 ms on linux/arm64, unknown, local.
+500 functions: relkit check peak 1217.3 MiB is 1.76× tsc (690.5 MiB), above 1.5× on linux/arm64, unknown, local.
+checkout, run 1: 10 functions: reload p95 532.3 ms (median 388.2 ms, first start 1856 ms); check 642.6 MiB vs tsc 199.4 MiB (3.22×)
+checkout, run 1: 100 functions: reload p95 1656.9 ms (median 837.8 ms, first start 3430 ms); check 767.4 MiB vs tsc 303.8 MiB (2.53×)
+checkout, run 1: 500 functions: reload p95 3342.8 ms (median 2767.8 ms, first start 9027 ms); check 1207.7 MiB vs tsc 690.8 MiB (1.75×)
+checkout, run 2: 10 functions: reload p95 570.2 ms (median 418.1 ms, first start 2460 ms); check 641.2 MiB vs tsc 203.1 MiB (3.16×)
+checkout, run 2: 100 functions: reload p95 1362.7 ms (median 903.9 ms, first start 4392 ms); check 771.3 MiB vs tsc 301.9 MiB (2.56×)
+checkout, run 2: 500 functions: reload p95 9469.8 ms (median 4335.9 ms, first start 10273 ms); check 1280.9 MiB vs tsc 664.6 MiB (1.93×)
+checkout, run 3: 10 functions: reload p95 953.4 ms (median 726.4 ms, first start 2655 ms); check 652.3 MiB vs tsc 229.2 MiB (2.85×)
+checkout, run 3: 100 functions: reload p95 1773.2 ms (median 1672.9 ms, first start 6521 ms); check 763.0 MiB vs tsc 301.9 MiB (2.53×)
+checkout, run 3: 500 functions: reload p95 3074.6 ms (median 2749.1 ms, first start 9642 ms); check 1217.3 MiB vs tsc 690.5 MiB (1.76×)
+checkout, median: 10 functions: reload p95 570.2 ms (median 418.1 ms, first start 2460 ms); check 642.6 MiB vs tsc 203.1 MiB (3.16×)
+checkout, median: 100 functions: reload p95 1656.9 ms (median 903.9 ms, first start 4392 ms); check 767.4 MiB vs tsc 301.9 MiB (2.53×)
+checkout, median: 500 functions: reload p95 3342.8 ms (median 2767.8 ms, first start 9642 ms); check 1217.3 MiB vs tsc 690.5 MiB (1.76×)
+Invalid: Run 2: Load: other work used 3.94 CPUs on average during the run, above 0.2 per CPU (2.00 of 10).
+Invalid: Run 2: Memory: the host swapped out 1588 MiB during the run, above 256 MiB.
+Invalid: Run 3: Load: the host's 1-minute load was 9.02 on 10 CPUs before the run, above 0.5 per CPU (5.00).
+Invalid: Run 3: Load: other work used 3.04 CPUs on average during the run, above 0.2 per CPU (2.00 of 10).
+Report: <repo>/openspec/changes/meet-1-0-criteria/evidence/reference-container/reference-machine/report.json
+10 functions: reload p95 570.2 ms is not below 300 ms on darwin/arm64, Apple M1 Pro, local.
+10 functions: relkit check peak 642.6 MiB is 3.16× tsc (203.1 MiB), above 1× on darwin/arm64, Apple M1 Pro, local.
+100 functions: reload p95 1656.9 ms is not below 1000 ms on darwin/arm64, Apple M1 Pro, local.
+100 functions: relkit check peak 767.4 MiB is 2.53× tsc (301.9 MiB), above 1× on darwin/arm64, Apple M1 Pro, local.
+500 functions: reload p95 3342.8 ms is not below 2000 ms on darwin/arm64, Apple M1 Pro, local.
+500 functions: relkit check peak 1217.3 MiB is 1.76× tsc (690.5 MiB), above 1.5× on darwin/arm64, Apple M1 Pro, local.
+exit 1

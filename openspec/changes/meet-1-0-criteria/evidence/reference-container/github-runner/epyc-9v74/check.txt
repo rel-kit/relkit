@@ -1,0 +1,27 @@
+Host: github-actions ubuntu24 20261129.29.1, AMD EPYC 9V74 80-Core Processor (4 cores), linux x64; measured: checkout at cfa857943649c3b2050ce199390c98a5fbf2952a
+Container: relkit-dev-loop-benchmark:3c60119b2486 (sha256:a70567b9b2a9efb9861f8f14dbd19886008b004c4eacfea3bdd810387008668d) on Docker 28.0.4 (Ubuntu 24.04.5 LTS, 4 CPUs); limits 4 CPUs on 0-3, 6144.0 MiB without swap, 100 MiB/s on /dev/sda
+Run 1: load before 1.59 on 4 host CPUs, 1.59 on 4 engine CPUs
+  10 functions: reload p95 969.6 ms; check 636.3 MiB vs tsc 226.5 MiB (2.81×)
+  100 functions: reload p95 2004.7 ms; check 770.4 MiB vs tsc 304.2 MiB (2.53×)
+  500 functions: reload p95 6749.9 ms; check 1246.2 MiB vs tsc 691.9 MiB (1.80×)
+Run 2: load before 1.72 on 4 host CPUs, 1.71 on 4 engine CPUs
+  10 functions: reload p95 1021.6 ms; check 639.3 MiB vs tsc 233.7 MiB (2.74×)
+  100 functions: reload p95 1917.2 ms; check 769.1 MiB vs tsc 314.4 MiB (2.45×)
+  500 functions: reload p95 6909.7 ms; check 1185.2 MiB vs tsc 693.6 MiB (1.71×)
+Run 3: load before 2.00 on 4 host CPUs, 2.00 on 4 engine CPUs
+  10 functions: reload p95 953.4 ms; check 642.6 MiB vs tsc 224.0 MiB (2.87×)
+  100 functions: reload p95 1978.6 ms; check 759.1 MiB vs tsc 319.0 MiB (2.38×)
+  500 functions: reload p95 6678.5 ms; check 1240.7 MiB vs tsc 688.8 MiB (1.80×)
+Median of 3 runs, 10 functions: reload p95 969.6 ms; check 639.3 MiB vs tsc 226.5 MiB (2.81×)
+Median of 3 runs, 100 functions: reload p95 1978.6 ms; check 769.1 MiB vs tsc 314.4 MiB (2.45×)
+Median of 3 runs, 500 functions: reload p95 6749.9 ms; check 1240.7 MiB vs tsc 691.9 MiB (1.80×)
+::warning::Budget missed: 10 functions: reload p95 969.6 ms is not below 300 ms on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 10 functions: relkit check peak 639.3 MiB is 2.81× tsc (226.5 MiB), above 1× on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 100 functions: reload p95 1978.6 ms is not below 1000 ms on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 100 functions: relkit check peak 769.1 MiB is 2.45× tsc (314.4 MiB), above 1× on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 500 functions: reload p95 6749.9 ms is not below 2000 ms on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261129.29.1.
+::warning::Budget missed: 500 functions: relkit check peak 1240.7 MiB is 1.80× tsc (691.9 MiB), above 1.5× on linux/x64, AMD EPYC 9V74 80-Core Processor, github-actions ubuntu24 20261129.29.1.
+6 budget(s) missed; advisory mode exits 0.
+100 functions, reload p95: 1978.6 ms at cfa857943649c3b2050ce199390c98a5fbf2952a against 2072.0 ms at release v0.10.0, measured with the checkout's benchmark scripts (-4.5%, limit +15%).
+100 functions, relkit check peak memory: 769.1 MiB at cfa857943649c3b2050ce199390c98a5fbf2952a against 802.8 MiB at release v0.10.0, measured with the checkout's benchmark scripts (-4.2%, limit +15%).
+Within 15 percent of the previous release on the same runner.

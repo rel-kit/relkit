@@ -12,11 +12,11 @@
 
 ## 2. The reference container
 
-- [ ] 2.1 Add the container definition and a `--container` mode to `scripts/benchmark-dev-loop.ts` that builds the image, creates the volume, applies the approved limits and runs the benchmark inside; verify the report holds the limits as read from the control group.
-- [ ] 2.2 Make a run invalid when a limit was not enforced or the host's load is above the stated value, and make the budget check refuse an invalid report; verify with fixtures for both cases.
-- [ ] 2.3 Measure three runs and judge the median p95; verify with a fixture of three reports that the median decides and all three are kept.
-- [ ] 2.4 Run the same container in the release-readiness job; verify the uploaded report names the GitHub host and the enforced limits.
-- [ ] 2.5 Add the comparison with the previous release's value from the same runner, failing above 15 percent; verify it fails on a fixture with an injected delay and passes on the spread recorded in 1.1.
+- [x] 2.1 Add the container definition and a `--container` mode to `scripts/benchmark-dev-loop.ts` that builds the image, creates the volume, applies the approved limits and runs the benchmark inside; verify the report holds the limits as read from the control group.
+- [x] 2.2 Make a run invalid when a limit was not enforced or the host's load is above the stated value, and make the budget check refuse an invalid report; verify with fixtures for both cases.
+- [x] 2.3 Measure three runs and judge the median p95; verify with a fixture of three reports that the median decides and all three are kept.
+- [x] 2.4 Run the same container in the release-readiness job; verify the uploaded report names the GitHub host and the enforced limits.
+- [x] 2.5 Add the comparison with the previous release's value from the same runner, failing above 15 percent; verify it fails on a fixture with an injected delay and passes on the spread recorded in 1.1.
 
 ## 3. Reload at 100 functions
 

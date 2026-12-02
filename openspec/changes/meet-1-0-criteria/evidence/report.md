@@ -155,3 +155,83 @@ From the push run of CI on `main` at `80562cb41` (run 46748144519, 2026-12-01); 
 | `release-readiness / creation-capability` | 353 to 670 s per template |            |            |
 
 Every leg of the two three-runtime jobs stays far under the eight-minute limit of D8; the largest single suite is the LangChain and AI SDK adapters at 59 s on Node 22. The longest jobs are the contributor quickstart (32 min) and the documentation installations (15 min), neither of which runs per runtime.
+
+## Phase 2: The reference container (2026-12-02)
+
+Reports and logs are in `evidence/reference-container/`. Every directory holds the measurement reports as the container mode wrote them; `check-dev-loop-budgets.ts --report <report.json>` reprints and re-judges each.
+
+### 2.1 The container definition and `--container`
+
+`scripts/dev-loop-benchmark/Dockerfile` (Node 24.11.1 on Debian bookworm, pinned by the digest of its multi-platform index, Bun 1.3.10) and `bun scripts/benchmark-dev-loop.ts --container` (`container-mode.ts`, `container-docker.ts`, `container-limits.ts`): it builds the image, copies the checkout's tracked files onto a named volume, installs, builds and warms the caches there, finds the disk under the volume from inside a container, and runs each measurement with `--cpus 4 --cpuset-cpus 0-3 --memory 6 GiB --memory-swap 6 GiB` and 100 MiB/s reads and writes on that disk. Inside, the benchmark reads its limits back from its own control group and writes them into its report.
+
+Read back on every host that ran it (each report's `runs[].readback`):
+
+| Host                                    | Disk found     | `cpu.max`       | `cpuset.cpus.effective` | `memory.max` | Kernel `MemTotal` | `memory.swap.max` | `io.max` on that disk        |
+| --------------------------------------- | -------------- | --------------- | ----------------------- | ------------ | ----------------- | ----------------- | ---------------------------- |
+| Reference machine (Docker Desktop's VM) | `/dev/vda`     | `400000 100000` | `0-3`                   | 6442450944   | 7.72 GiB          | 0                 | `254:0` rbps, wbps 100 MiB/s |
+| GitHub, AWS, Intel Xeon 6975P-C         | `/dev/dm-0`    | `400000 100000` | `0-3`                   | 6442450944   | 15.3 GiB          | 0                 | `252:0` rbps, wbps 100 MiB/s |
+| GitHub, Azure, AMD EPYC 7763 and 9V74   | `/dev/sda`     | `400000 100000` | `0-3`                   | 6442450944   | 15.6 GiB          | 0                 | `8:0` rbps, wbps 100 MiB/s   |
+| GitHub, Azure, AMD EPYC 9V45            | `/dev/nvme0n1` | `400000 100000` | `0-3`                   | 6442450944   | 15.6 GiB          | 0                 | rbps, wbps 100 MiB/s         |
+
+The volume sits on a partition on Docker Desktop (`254:1`), and `io.max` names the whole disk (`254:0`); the mode resolves the partition to its disk, so it found the right device on four kinds of disk without a privileged container. `unenforced-limits-probe.txt` starts two containers with other limits on the reference machine and shows that the readback names each limit that was not applied (8 GiB, 2 CPUs on `0-1`, swap allowed, the disk limit missing or at another rate).
+
+### 2.2 Invalid runs, and the budget check that refuses them
+
+A run is invalid, and the budget check (`check-dev-loop-budgets.ts`) refuses the whole measurement, also with `--advisory`, when:
+
+- a limit was not read back as enforced, including a memory limit at or above the kernel's own memory (the 8 GiB case of 1.3);
+- the 1-minute load per CPU was above 0.5 before the run, on the machine or on Docker's VM; the run first waits up to 10 minutes for it to fall;
+- during the run, other work used more than 0.2 CPUs per CPU of the machine on average, or the machine swapped out more than 256 MiB;
+- the memory sampler paused for more than 1 second;
+- the measurement has fewer than three runs, or is not a container measurement at all.
+
+The check recomputes all of this from the raw runs and does not trust a stored verdict. Fixtures and tests: `scripts/tests/dev-loop-container-limits.test.ts` (each limit, the disk resolution, both load rules) and `scripts/tests/dev-loop-container.test.ts` (refusal of an unenforced limit, a busy start, other work during a run, a paused sampler, a native report and two runs). The refusal, the median and the comparison were each broken on purpose once, and their tests failed.
+
+Three rules were added after measurements showed the first version was not enough:
+
+- **Other work during a run.** On the reference machine, another project's Rust build (`cargo nextest`, `rustc`) started during run 3 of a measurement whose start was quiet: that run's 100-function p95 was 2201 ms against 640 and 1051 ms, and the host swapped out 945 MiB during it. The run now records the machine's busy CPU time minus the container's own (`cpu.stat`) and the machine's swap-outs.
+- **The memory sampler paused.** In 33 of the 264 native release-readiness measurements since 2026-11-06 (11 at 100 functions, 22 at 500) and in 6 of the first 27 container runs, `relkit check` was recorded as taking 150 to 340 seconds instead of 5 to 15. The process list during one such stall showed that `relkit check` had exited after 12 s and no process held its output; a trace of the benchmark showed `child.exited` resolving on time while the sampler's `await Bun.sleep(20)` did not wake for 155 s, as other timers kept firing. The sampler, which called `spawnSync("ps")` and then awaited `Bun.sleep`, now runs on an interval timer and records its longest gap: in 21 checks after the change the longest gap was 69 ms and no check stalled, against one stall in every two or three sequences before. The judged values were not affected by the stall (it came after the measured command had exited), only the recorded duration of `relkit check`.
+- **Warm caches.** Bun's runtime transpiler cache lived in each container's own filesystem, so the first `relkit check` in every container transpiled the CLI again and peaked 140 MiB higher (905 against 765 MiB at 100 functions; with the cache switched off, every check peaked near 900 MiB). The cache, and Node's compile cache, now live on the volume and are warmed by one short run while the volume is prepared. The 10-function check, which came first in each run, fell from about 780 to about 645 MiB.
+
+### 2.3 Three runs, judged by the median
+
+`scripts/tests/dev-loop-container.test.ts` builds a measurement of three runs with p95 940, 1210 and 960 ms at 100 functions: the budget holds on the median 960 ms, the check prints all three runs, and it recomputes the median from the runs when the stored one is removed; with 940, 1210 and 1005 ms it reports 1005 ms as missed.
+
+**On the reference machine no valid measurement could be taken on 2026-12-02**, because another project was building on it all evening, and the rules above did what they are for:
+
+| Measurement (`evidence/reference-container/`) | Run 1 p95 10 / 100 / 500 | Run 2             | Run 3             | Verdict                                                              |
+| --------------------------------------------- | ------------------------ | ----------------- | ----------------- | -------------------------------------------------------------------- |
+| `reference-machine-1-before-fixes`            | 579 / 916 / 3146         | 574 / 925 / 3023  | 993 / 2212 / 3755 | before the activity rule; run 3 is the Rust build of 2.2             |
+| `reference-machine-2`                         | 510 / 988 / 3149         | 496 / 994 / 3212  | 444 / 982 / 4379  | invalid: other work used 3.11 CPUs during run 3                      |
+| `reference-machine-3`                         | 532 / 1657 / 3343        | 570 / 1363 / 9470 | 953 / 1773 / 3075 | invalid: runs 2 and 3 (3.94 and 3.04 CPUs, 1588 MiB swapped, load 9) |
+
+The quiet runs agree with each other and with 1.2: 916, 925, 988 and 994 ms at 100 functions, against 931 and 935 ms in 1.2. Their median is **956 ms**, under the 1000 ms budget, but it is not a valid measurement of three runs and is not recorded as one; phase 3 (3.2) measures on a quiet reference machine.
+
+**On GitHub runners the measurement is valid**: the job's own steps (2.4) on three runners, each run started under 0.5 load per CPU, other work at 0.02 to 0.05 CPUs, no swap-out, the longest sampling gap 42 ms (`evidence/reference-container/github-runner/`):
+
+| Runner CPU         | p95 at 100 functions, three runs | **Median** | `relkit check` at 100, median | 10 / 500 functions, median |
+| ------------------ | -------------------------------- | ---------- | ----------------------------- | -------------------------- |
+| Intel Xeon 6975P-C | 1374, 1110, 1379                 | **1375**   | 780 MiB (2.47 × `tsc`)        | 734 / 4441                 |
+| Intel Xeon 6975P-C | 1405, 1407, 1311                 | **1405**   | 766 MiB (2.46 × `tsc`)        | 736 / 4376                 |
+| AMD EPYC 9V74      | 2004, 1917, 1978                 | **1979**   | 769 MiB (2.45 × `tsc`)        | 970 / 6750                 |
+
+The 100-function budget is missed on every runner, which is advisory, as before. The runner's median is 1.4 to 2.1 times the reference machine's quiet runs, as the CPU models of 1.1 predict.
+
+### 2.4 The release-readiness job
+
+The `dev-loop-benchmark` job of `release-readiness.yml` now tests the judging, measures this commit and the previous release in the container on one runner (three runs each, alternating), uploads both reports and the page, and runs `check-dev-loop-budgets.ts --advisory --report … --previous …`: the budgets stay advisory, and an invalid measurement or a regression fails the job. The job was verified with a temporary workflow that ran its steps on three runners and failed unless they were identical to the job's (runs 46774903540, 46782910559 and 46791004978; removed again). Each uploaded report names the runner image (`github-actions ubuntu24 20261129.29.1`), the CPU model, the Docker engine (28.0.4), the image ID built on that runner, and in every run the limits read back from the control group (the table in 2.1), and the gate printed them from the report. The page artifact was built from the same report.
+
+### 2.5 The regression check against the previous release
+
+`release-comparison.ts`: the median 100-function reload p95 and the median `relkit check` peak of this commit are compared with the previous release's from the same job; more than 15 percent above fails, and reports from different CPUs are refused. Tests (`dev-loop-container.test.ts`): it fails on the same-runner runs of 1.2 with 250 ms injected into every save (+19.8 %), on the stale-restart regression of 1.2 (+24.1 %) and on a 920 MiB check; it passes on the same-runner spread of identical code that 1.2 measured (+4.0 % between `183dcab9c` and `80562cb41` on one Xeon 6975P-C runner; one run of three 12 % above the release's median on an EPYC 9V45 runner), and it refuses to compare the two runners of 1.1 that measured the same code at 2010 and 1017 ms.
+
+The spread recorded in 1.1 is between runners, up to a factor of 1.98 for the same code; measuring both commits in one job on one runner removes it. Measured on GitHub: on six runners in runs 46782910559 and 46791004978, this commit against `v0.10.0` changed the median 100-function reload by −4.5, −1.1, +0.5, +0.5, +2.7 and +7.9 percent and the median check peak by −4.2 to +2.3 percent, all within the 15 percent (run 46782910559 predates the sampler fix, so its reports are refused for having no sampling gaps; the comparison itself is the same).
+
+The first version measured the release at 100 functions only, so its `relkit check` was the first in its container while this commit's came after the 10-function size; that put the release 120 MiB higher (about 900 against 775 MiB) and would have hidden a memory regression of that size. Both now run the same sizes in the same order.
+
+### Findings for phase 3
+
+- **The reference machine must be quiet.** On 2026-12-02 another project's builds made two of three measurements invalid. Run 1 of `reference-machine-3` passed every rule (1.70 CPUs of other work, limit 2.0) and still measured 1657 ms at 100 functions against 916 to 994 ms in quiet runs, so the average over a run misses short bursts on a 10-core machine whose four vCPUs compete with them. Phase 3 should measure with nothing else running and consider a lower limit for the reference machine (quiet runs used 0.66 to 1.42 CPUs of other work).
+- **Docker Desktop's resource saver** stopped its VM at 00:00:04 UTC and started it again for the next command; a measurement after an idle period starts on a cold VM. The warm-up run while the volume is prepared covers the caches on the volume, not the VM's page cache.
+- **The 100-function p95 on GitHub runners** is 1.1 to 2.4 s in the container depending on the CPU model and the neighbours, as in 1.1; the comparison is made on one runner because of this.
+- **A prepared volume takes 3.5 GB** of Docker's disk; two at once (this commit and the release) need 7 GB. On the reference machine a full Docker disk made one preparation fail with `ENOSPC` after test volumes had accumulated; failures now show the command's output.

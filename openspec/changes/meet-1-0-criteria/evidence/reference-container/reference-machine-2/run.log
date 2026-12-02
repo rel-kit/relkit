@@ -1,0 +1,59 @@
+Preparing checkout on volume relkit-dev-loop-checkout-37273-mx5h4d63.
+Waiting for a quiet host: Load: the host's 1-minute load was 8.40 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 4.23 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 6.91 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 3.43 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 6.72 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 2.67 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the host's 1-minute load was 5.40 on 10 CPUs before the run, above 0.5 per CPU (5.00). Load: the container engine's 1-minute load was 2.08 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Run 1 of checkout.
+10 functions: reload p95 509.9 ms (median 381.1 ms, first start 1838 ms); check 647.6 MiB vs tsc 228.7 MiB (2.83×)
+100 functions: reload p95 988.2 ms (median 822.3 ms, first start 3258 ms); check 774.0 MiB vs tsc 320.9 MiB (2.41×)
+500 functions: reload p95 3149.1 ms (median 2707.7 ms, first start 9654 ms); check 1233.5 MiB vs tsc 653.5 MiB (1.89×)
+Report: /bench/relkit/test-results/dev-loop-benchmark/run.json
+10 functions: reload p95 509.9 ms is not below 300 ms on linux/arm64, unknown, local.
+10 functions: relkit check peak 647.6 MiB is 2.83× tsc (228.7 MiB), above 1× on linux/arm64, unknown, local.
+100 functions: relkit check peak 774.0 MiB is 2.41× tsc (320.9 MiB), above 1× on linux/arm64, unknown, local.
+500 functions: reload p95 3149.1 ms is not below 2000 ms on linux/arm64, unknown, local.
+500 functions: relkit check peak 1233.5 MiB is 1.89× tsc (653.5 MiB), above 1.5× on linux/arm64, unknown, local.
+Waiting for a quiet host: Load: the container engine's 1-minute load was 2.82 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the container engine's 1-minute load was 2.19 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Run 2 of checkout.
+10 functions: reload p95 495.5 ms (median 390.4 ms, first start 1871 ms); check 705.3 MiB vs tsc 207.5 MiB (3.40×)
+100 functions: reload p95 993.9 ms (median 795.9 ms, first start 3362 ms); check 789.0 MiB vs tsc 316.8 MiB (2.49×)
+500 functions: reload p95 3211.9 ms (median 2593.3 ms, first start 9031 ms); check 1173.7 MiB vs tsc 695.1 MiB (1.69×)
+Report: /bench/relkit/test-results/dev-loop-benchmark/run.json
+10 functions: reload p95 495.5 ms is not below 300 ms on linux/arm64, unknown, local.
+10 functions: relkit check peak 705.3 MiB is 3.40× tsc (207.5 MiB), above 1× on linux/arm64, unknown, local.
+100 functions: relkit check peak 789.0 MiB is 2.49× tsc (316.8 MiB), above 1× on linux/arm64, unknown, local.
+500 functions: reload p95 3211.9 ms is not below 2000 ms on linux/arm64, unknown, local.
+500 functions: relkit check peak 1173.7 MiB is 1.69× tsc (695.1 MiB), above 1.5× on linux/arm64, unknown, local.
+Waiting for a quiet host: Load: the container engine's 1-minute load was 2.90 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Waiting for a quiet host: Load: the container engine's 1-minute load was 2.26 on 4 CPUs before the run, above 0.5 per CPU (2.00).
+Run 3 of checkout.
+10 functions: reload p95 444.2 ms (median 409.9 ms, first start 1971 ms); check 649.5 MiB vs tsc 227.3 MiB (2.86×)
+100 functions: reload p95 982.0 ms (median 841.2 ms, first start 11053 ms); check 768.0 MiB vs tsc 320.2 MiB (2.40×)
+500 functions: reload p95 4379.2 ms (median 2795.0 ms, first start 9994 ms); check 1168.0 MiB vs tsc 693.8 MiB (1.68×)
+Report: /bench/relkit/test-results/dev-loop-benchmark/run.json
+10 functions: reload p95 444.2 ms is not below 300 ms on linux/arm64, unknown, local.
+10 functions: relkit check peak 649.5 MiB is 2.86× tsc (227.3 MiB), above 1× on linux/arm64, unknown, local.
+100 functions: relkit check peak 768.0 MiB is 2.40× tsc (320.2 MiB), above 1× on linux/arm64, unknown, local.
+500 functions: reload p95 4379.2 ms is not below 2000 ms on linux/arm64, unknown, local.
+500 functions: relkit check peak 1168.0 MiB is 1.68× tsc (693.8 MiB), above 1.5× on linux/arm64, unknown, local.
+checkout, run 1: 10 functions: reload p95 509.9 ms (median 381.1 ms, first start 1838 ms); check 647.6 MiB vs tsc 228.7 MiB (2.83×)
+checkout, run 1: 100 functions: reload p95 988.2 ms (median 822.3 ms, first start 3258 ms); check 774.0 MiB vs tsc 320.9 MiB (2.41×)
+checkout, run 1: 500 functions: reload p95 3149.1 ms (median 2707.7 ms, first start 9654 ms); check 1233.5 MiB vs tsc 653.5 MiB (1.89×)
+checkout, run 2: 10 functions: reload p95 495.5 ms (median 390.4 ms, first start 1871 ms); check 705.3 MiB vs tsc 207.5 MiB (3.40×)
+checkout, run 2: 100 functions: reload p95 993.9 ms (median 795.9 ms, first start 3362 ms); check 789.0 MiB vs tsc 316.8 MiB (2.49×)
+checkout, run 2: 500 functions: reload p95 3211.9 ms (median 2593.3 ms, first start 9031 ms); check 1173.7 MiB vs tsc 695.1 MiB (1.69×)
+checkout, run 3: 10 functions: reload p95 444.2 ms (median 409.9 ms, first start 1971 ms); check 649.5 MiB vs tsc 227.3 MiB (2.86×)
+checkout, run 3: 100 functions: reload p95 982.0 ms (median 841.2 ms, first start 11053 ms); check 768.0 MiB vs tsc 320.2 MiB (2.40×)
+checkout, run 3: 500 functions: reload p95 4379.2 ms (median 2795.0 ms, first start 9994 ms); check 1168.0 MiB vs tsc 693.8 MiB (1.68×)
+checkout, median: 10 functions: reload p95 495.5 ms (median 390.4 ms, first start 1871 ms); check 649.5 MiB vs tsc 227.3 MiB (2.86×)
+checkout, median: 100 functions: reload p95 988.2 ms (median 822.3 ms, first start 3362 ms); check 774.0 MiB vs tsc 320.2 MiB (2.41×)
+checkout, median: 500 functions: reload p95 3211.9 ms (median 2707.7 ms, first start 9654 ms); check 1173.7 MiB vs tsc 693.8 MiB (1.69×)
+Invalid: Run 3: Load: other work used 3.11 CPUs on average during the run, above 0.2 per CPU (2.00 of 10).
+Report: <repo>/openspec/changes/meet-1-0-criteria/evidence/reference-container/reference-machine/report.json
+10 functions: reload p95 495.5 ms is not below 300 ms on darwin/arm64, Apple M1 Pro, local.
+10 functions: relkit check peak 649.5 MiB is 2.86× tsc (227.3 MiB), above 1× on darwin/arm64, Apple M1 Pro, local.
+100 functions: relkit check peak 774.0 MiB is 2.41× tsc (320.2 MiB), above 1× on darwin/arm64, Apple M1 Pro, local.
+500 functions: reload p95 3211.9 ms is not below 2000 ms on darwin/arm64, Apple M1 Pro, local.
+500 functions: relkit check peak 1173.7 MiB is 1.69× tsc (693.8 MiB), above 1.5× on darwin/arm64, Apple M1 Pro, local.
+exit 1
