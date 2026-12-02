@@ -35,9 +35,9 @@ export function run(
     stderr: options.stream === true ? "inherit" : "pipe",
   });
   if (result.exitCode === 0) return result.stdout.toString();
-  const stderr = result.stderr?.toString() ?? "";
+  const output = `${result.stdout.toString()}${result.stderr?.toString() ?? ""}`;
   throw new Error(
-    `${command.slice(0, 4).join(" ")} exited ${result.exitCode}: ${stderr.slice(-3_000)}`,
+    `${command.slice(0, 4).join(" ")} exited ${result.exitCode}: ${output.slice(-3_000)}`,
   );
 }
 
