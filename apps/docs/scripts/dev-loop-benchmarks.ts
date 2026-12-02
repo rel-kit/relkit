@@ -1,101 +1,115 @@
 /**
- * Renders the benchmarks page's tables from a development-loop benchmark report. The
- * report is the file named by `RELKIT_DEV_LOOP_REPORT` when it exists, which release
- * readiness sets to the report its pull request run just produced; otherwise the
- * checked-in `data/dev-loop-benchmarks.json`, a local run kept as the fallback. Pure apart
- * from reading that one file.
+ * Renders the benchmarks page's tables from the two measurements in the reference container: the
+ * reference machine's, which decides, and the GitHub runner's. Verdicts are computed from the raw
+ * runs and the current budgets; a report that is not a valid container measurement is not shown.
  */
-import { existsSync, readFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { resolve } from "node:path";
+import { refusals } from "../../../scripts/check-dev-loop-budgets.js";
+import { addedBytes, DEV_LOOP_BUDGETS } from "../../../scripts/dev-loop-benchmark/budgets.js";
+import type { SizeMeasurement } from "../../../scripts/dev-loop-benchmark/benchmark.types.js";
+import type { ContainerReport } from "../../../scripts/dev-loop-benchmark/container.types.js";
+import { medianSizes } from "../../../scripts/dev-loop-benchmark/measurement.js";
+import {
+  readDevLoopReports,
+  type DevLoopReports,
+} from "../../../scripts/metrics/criteria-inputs.js";
 
-/** Fields of the report (`scripts/dev-loop-benchmark/benchmark.types.ts`) the page shows. */
-interface Report {
-  readonly createdAt: string;
-  readonly commit?: string;
-  readonly host: {
-    readonly bun: string;
-    readonly platform: string;
-    readonly arch: string;
-    readonly os: string;
-    readonly cpu?: string;
-    readonly cpus: number;
-    readonly memoryBytes: number;
-    readonly runner: string;
-  };
-  readonly sizes: readonly {
-    readonly functions: number;
-    readonly reload: {
-      readonly p95Ms: number;
-      readonly medianMs: number;
-      readonly firstStartMs: number;
-    };
-    readonly check: { readonly peakBytes: number };
-    readonly tsc: { readonly peakBytes: number };
-    readonly memoryRatio: number;
-    /** Absent in reports from before 2026-12-02. */
-    readonly addedBytes?: number;
-  }[];
-  readonly budgets: readonly {
-    readonly functions: number;
-    readonly reloadP95Ms: number;
-    /** Absent in reports from before 2026-12-02, whose budget was a ratio. */
-    readonly memoryAddedMib?: number;
-  }[];
-  readonly passed: boolean;
+const MIB = 1_048_576;
+const mib = (bytes: number, digits = 0): string => `${(bytes / MIB).toFixed(digits)} MiB`;
+const milliseconds = (value: number): string => `${value.toFixed(0)} ms`;
+const verdict = (held: boolean): string => (held ? "met" : "not met");
+
+/**
+ * Renders one size's medians.
+ * @param size - Median measurement.
+ * @returns One table row.
+ */
+function sizeRow(size: SizeMeasurement): string {
+  const budget = DEV_LOOP_BUDGETS.find(({ functions }) => functions === size.functions);
+  const added = addedBytes(size);
+  const reload =
+    budget === undefined
+      ? "—"
+      : `under ${budget.reloadP95Ms} ms: ${verdict(size.reload.p95Ms < budget.reloadP95Ms)}`;
+  const memory =
+    budget === undefined
+      ? "—"
+      : `at most ${budget.memoryAddedMib} MiB: ${verdict(added / MIB <= budget.memoryAddedMib)}`;
+  return `| ${size.functions} | ${milliseconds(size.reload.p95Ms)} | ${reload} | ${mib(size.check.peakBytes)} | ${mib(size.tsc.peakBytes)} | ${size.memoryRatio.toFixed(2)}× | ${mib(added, 1)} | ${memory} |`;
 }
 
 /**
- * Selects the report the docs build renders. The CI report is read only from inside the
- * repository (release readiness writes it under the workspace), so the variable cannot name
- * a file elsewhere.
- * @param docsRoot - `apps/docs`.
- * @param environment - Process environment.
- * @returns Report path and whether it is the CI report.
+ * Renders every run of a measurement.
+ * @param report - Valid container report.
+ * @returns One table row per run and size.
  */
-export function benchmarkReportPath(
-  docsRoot: string,
-  environment: Readonly<Record<string, string | undefined>> = process.env,
-): { readonly path: string; readonly source: "ci" | "fallback" } {
-  const ci = ciReportPath(resolve(docsRoot, "..", ".."), environment.RELKIT_DEV_LOOP_REPORT);
-  if (ci !== undefined) return { path: ci, source: "ci" };
-  return { path: resolve(docsRoot, "data/dev-loop-benchmarks.json"), source: "fallback" };
+function runRows(report: ContainerReport): string[] {
+  return report.runs.flatMap((run) =>
+    run.sizes.map(
+      (size) =>
+        `| ${run.run} | ${size.functions} | ${milliseconds(size.reload.p95Ms)} | ${mib(addedBytes(size), 1)} | ${run.activity.otherCpus.toFixed(2)} of ${run.activity.machineCpus} CPUs |`,
+    ),
+  );
 }
 
 /**
- * Resolves the CI report path when it names an existing file inside the repository.
- * @param repositoryRoot - Absolute repository root.
- * @param value - `RELKIT_DEV_LOOP_REPORT`.
- * @returns The absolute path, or undefined when unset, outside the repository or missing.
+ * Renders one host's section.
+ * @param title - Section heading.
+ * @param report - The host's report.
+ * @param job - What measures it, named when there is no valid report.
+ * @returns Markdown.
  */
-function ciReportPath(repositoryRoot: string, value: string | undefined): string | undefined {
-  if (value === undefined || value === "") return undefined;
-  const candidate = resolve(repositoryRoot, value);
-  if (!candidate.startsWith(repositoryRoot + sep)) return undefined;
-  return existsSync(candidate) ? candidate : undefined;
+function section(title: string, report: ContainerReport | undefined, job: string): string {
+  if (report === undefined) return `## ${title}\n\nNo data. Measured by ${job}.`;
+  const refused = refusals(report);
+  if (refused.length > 0)
+    return `## ${title}\n\nNo data: the latest report is not a valid measurement. ${refused.join(" ")} Measured by ${job}.`;
+  const { host, container } = report;
+  const { limits } = container;
+  const commit = report.commit === undefined ? "" : ` at commit \`${report.commit.slice(0, 12)}\``;
+  const machine = host.runner === "local" ? "" : `${host.runner}, `;
+  return `## ${title}
+
+Measured ${report.createdAt.slice(0, 10)}${commit} on ${machine}${host.cpu ?? "unknown CPU"} (${host.cpus} cores, ${mib(host.memoryBytes)}), ${host.platform} ${host.os} ${host.arch}, Docker ${container.engine.version} on ${container.engine.os}.
+
+Every run read these limits back from its own control group: ${limits.cpus} CPUs on cores ${limits.cpuset}, ${mib(limits.memoryBytes)} of memory without swap, and ${mib(limits.diskBytesPerSecond)}/s for reads and for writes on \`${container.device}\`.
+
+The median of ${report.runs.length} runs:
+
+| Functions | Reload p95 | Budget | \`relkit check\` peak | \`tsc\` peak | Ratio | Added | Budget |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+${medianSizes(report.runs).map(sizeRow).join("\n")}
+
+Each run:
+
+| Run | Functions | Reload p95 | Added memory | Other work on the host |
+| --- | --- | --- | --- | --- |
+${runRows(report).join("\n")}`;
 }
 
 /**
- * Renders the tables.
+ * Renders both hosts' sections.
+ * @param reports - Reference machine's and GitHub runner's reports.
+ * @returns MDX, before formatting.
+ */
+export function devLoopBenchmarksFor(reports: DevLoopReports): string {
+  const runnerOrigin =
+    reports.runnerSource === "ci"
+      ? "the release-readiness benchmark report"
+      : "data/dev-loop-runner.json";
+  return `{/* Generated by apps/docs/scripts/generate.ts from data/dev-loop-reference.json and ${runnerOrigin}. Do not edit. */}
+
+${section("Reference machine", reports.reference, "the release step `Reference measurement` of RELEASE_CHECKLIST.md")}
+
+${section("GitHub runner", reports.runner, "the job `Benchmark the development loop` of release-readiness.yml")}
+`;
+}
+
+/**
+ * Renders the page's tables.
  * @param docsRoot - `apps/docs`.
  * @returns MDX for `_snippets/generated/dev-loop-benchmarks.mdx`.
  */
 export function devLoopBenchmarks(docsRoot: string): string {
-  const { path, source } = benchmarkReportPath(docsRoot);
-  const report = JSON.parse(readFileSync(path, "utf8")) as Report;
-  const mib = (bytes: number) => `${(bytes / 1_048_576).toFixed(0)} MiB`;
-  const rows = report.sizes.map((size) => {
-    const budget = report.budgets.find((entry) => entry.functions === size.functions);
-    return `| ${size.functions} | ${size.reload.p95Ms.toFixed(0)} ms | ${budget ? `< ${budget.reloadP95Ms} ms` : "—"} | ${mib(size.check.peakBytes)} | ${mib(size.tsc.peakBytes)} | ${size.memoryRatio.toFixed(2)}× | ${mib(size.addedBytes ?? size.check.peakBytes - size.tsc.peakBytes)} | ${budget?.memoryAddedMib === undefined ? "—" : `≤ ${budget.memoryAddedMib} MiB`} |`;
-  });
-  const host = report.host;
-  return `{/* Generated by apps/docs/scripts/generate.ts from ${source === "ci" ? "the release-readiness benchmark report" : "data/dev-loop-benchmarks.json"}. Do not edit. */}
-
-| Functions | Reload p95 | Budget | \`relkit check\` peak | \`tsc\` peak | Ratio | Added | Budget |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-${rows.join("\n")}
-
-Measured ${report.createdAt.slice(0, 10)}${report.commit ? ` at commit \`${report.commit.slice(0, 12)}\`` : ""} on ${host.runner === "local" ? "a local machine" : host.runner}:
-${host.cpu ?? "unknown CPU"} (${host.cpus} cores, ${mib(host.memoryBytes)}), ${host.platform} ${host.os} ${host.arch}, Bun ${host.bun}.
-${report.passed ? "Every budget held on this run." : "This run missed at least one budget."}
-`;
+  return devLoopBenchmarksFor(readDevLoopReports(resolve(docsRoot, "../..")));
 }

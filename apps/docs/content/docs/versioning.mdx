@@ -69,11 +69,21 @@ RelKit reaches 1.0 when Core reaches 1.0, and not before all of these are true:
   from the guide, in under 15 minutes.
 - **The metrics targets are met.** `create` succeeds 100% of the time on the latest Bun for all
   templates; a newcomer reaches a first route in under 5 minutes; the HTTP test suite passes on Bun
-  and Node; a save is serving again in under 1 second at p95 for a 100-function app; and
-  `relkit check` peak memory is at or below `tsc` ([benchmarks](/docs/benchmarks)).
+  and Node; and the two [development-loop budgets](/docs/benchmarks) hold for a 100-function app in
+  the reference container on the reference machine, judged by the median of three runs: a save is
+  serving again in under 1 second at p95, and `relkit check` adds at most 260 MiB to the peak memory
+  of the project's own `tsc`.
 
 Until Core reaches 1.0, RelKit adds no new feature areas: bug fixes and hardening continue in both
 Core and Labs.
+
+### Where each criterion stands
+
+The reference machine decides the two development-loop criteria. The GitHub runner measures in the
+same container on every release candidate and guards against regressions; its values are shown for
+comparison.
+
+<include>/_snippets/generated/criteria.mdx</include>
 
 ## Target date
 

@@ -30,5 +30,6 @@
       "seconds": 90
     }
   ],
-  "note": "bunx create-relkit 10 s, npx create-relkit 90 s (the slower is the figure): the minimal template from the packed candidate on a local registry with fresh caches, one route added, run dev answering it; packing is excluded."
+  "note": "bunx create-relkit 10 s, npx create-relkit 90 s (the slower is the figure): the minimal template from the packed candidate on a local registry with fresh caches, one route added, run dev answering it; packing is excluded.",
+  "host": "Apple silicon Mac"
 }
