@@ -548,7 +548,7 @@ With the report of 3.2 (`reload-100/reference-machine-quiet-schema-cache.json`) 
 The specification says about a release: "a valid measurement from the reference machine at the release commit shows the 100-function reload and memory budgets met, and the release is refused without it". Nothing refused it (finding of phase 6). `scripts/release-benchmarks.ts` and the `benchmarks` job of `ci.yml`, which `pack` needs, now do; the rules are in `design.md`, decisions of phase 7.
 
 - **Tests:** `tests/unit/release-benchmarks.test.ts`, 7 tests: missing, unreadable, invalid, incomplete, uncommitted, stale and valid reports, a missed budget, another machine, the runner's report, and the workflow. Each of 8 mutations of the gate (a missing report accepted; validity, coverage, budgets, sizes, uncommitted changes, CPU and core count ignored) fails a test.
-- **Dry runs with the real history:** `origin/main` (f2d644135), refused: both reports missing. This branch before the measurement, refused: the report of 4.4 measured `63c5f3e94`, and `bun.lock` differs. The branch with the final reports: accepted (below).
+- **Dry runs with the real history:** `origin/main` (f2d644135), refused: both reports missing. This branch before the measurement, refused: the report of 4.4 measured `63c5f3e94`, and `bun.lock` differs. The branch with the final reports: accepted. Simulated commits on `origin/main`: the branch squashed, accepted; a version commit after it, accepted; a later change to `packages/cli/src/bin.ts`, refused and named. A fresh clone of `main` fetched the measured branch commit by its SHA.
 
 Every other requirement of the three delta specifications was read against the code. Two did not hold and are fixed:
 
