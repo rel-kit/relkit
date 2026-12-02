@@ -42,7 +42,7 @@ jobs:
       - id: select
         run: bun scripts/core-selection.ts --all | tee -a "$GITHUB_OUTPUT"
       - name: Fail on purpose for the failing fixture
-        if: inputs.failing_fixture
+        if: inputs.failing_fixture || github.event_name == 'push'
         run: |
           echo "::error::The failing fixture was requested; no suite runs."
           exit 1
@@ -60,7 +60,7 @@ jobs:
   report:
     name: Open or update the issue
     needs: [select, core]
-    if: ${{ failure() && github.ref == 'refs/heads/main' }}
+    if: ${{ failure() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -76,7 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           # The fixture proves the run and the text; it never writes an issue.
-          DRY_RUN: ${{ inputs.failing_fixture && '1' || '' }}
+          DRY_RUN: "1"
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           jobs="$(gh run view "$GITHUB_RUN_ID" --json jobs \
