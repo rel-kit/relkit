@@ -480,7 +480,9 @@ Not proven: the schedule and `workflow_dispatch` themselves, which need the file
 
 ### CI on the branch
 
-The first full CI run (46826531218) failed three jobs. The fixture's name `@relkit/core-app` matched the fixed release group `@relkit/*` and has no version, which broke `changeset status` (the versioning and beta rehearsals); it is now `relkit-core-app`. The inspector container's `docker buildx build` failed after 14 s without a message, while the nightly run built the same image from the same commit; the helper dropped Docker's own output and now reports it, so a repeat explains itself. The cause of that one failure is not known.
+The first full CI run (46826531218) failed three jobs. The fixture's name `@relkit/core-app` matched the fixed release group `@relkit/*` and has no version, which broke `changeset status` (the versioning and beta rehearsals); it is now `relkit-core-app`. The inspector container's `docker buildx build` failed after 14 s without a message, while the nightly run built the same image from the same commit; the helper dropped Docker's own output and now reports it, so a repeat explains itself. The cause of that one failure is not known; it did not repeat in run 46827718022.
+
+The second full run (46827718022) passed every job but two, with one cause: `apps/docs` type-checks `scripts/release-package-leaves.ts`, whose type had no `node` condition. It is added, and the docs check and tests pass locally; the next run is the proof.
 
 ### Findings beyond phase 5
 

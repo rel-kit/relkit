@@ -11,6 +11,7 @@ export interface ReleaseExportConditions {
   readonly default?: string;
   readonly require?: string;
   readonly bun?: string;
+  readonly node?: string;
 }
 
 /** Exact subpath-to-condition mapping compared with each packed manifest. */
