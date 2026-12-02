@@ -55,14 +55,15 @@ export async function createBuilder(owner: DockerOwner) {
     "--driver",
     "docker-container",
     "--driver-opt",
-    "memory=768m,cpu-period=100000,cpu-quota=100000,restart-policy=no",
+    // Resolving the image's dependencies without a lockfile takes about 630 MiB beside BuildKit itself.
+    "memory=1536m,cpu-period=100000,cpu-quota=100000,restart-policy=no",
   ]);
   owner.builderCreated = true;
   await docker(["buildx", "inspect", "--bootstrap", name]);
   const [builder] = Schema.decodeUnknownSync(Inspection)(
     JSON.parse(await docker(["inspect", `buildx_buildkit_${name}0`])),
   );
-  assert.equal(builder?.HostConfig.Memory, 805306368);
+  assert.equal(builder?.HostConfig.Memory, 1610612736);
   assert.equal(builder?.HostConfig.CpuQuota, 100000);
   assert.equal(builder?.HostConfig.CpuPeriod, 100000);
 }

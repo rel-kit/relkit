@@ -49,7 +49,7 @@ export async function exerciseDockerImage(
         signupSessionSignoutSignin: true,
         jobsAlongsideAuth: { doubled: 42 },
         shutdown: 0,
-        builderMemory: 805306368,
+        builderMemory: 1610612736,
         builderCpu: 1,
         runtimeMemory: 536870912,
         runtimeCpu: 1,
