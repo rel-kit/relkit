@@ -3,16 +3,12 @@
  * reference machine's, which decides, and the GitHub runner's. Verdicts are computed from the raw
  * runs and the current budgets; a report that is not a valid container measurement is not shown.
  */
-import { resolve } from "node:path";
-import { refusals } from "../../../scripts/check-dev-loop-budgets.js";
-import { addedBytes, DEV_LOOP_BUDGETS } from "../../../scripts/dev-loop-benchmark/budgets.js";
-import type { SizeMeasurement } from "../../../scripts/dev-loop-benchmark/benchmark.types.js";
-import type { ContainerReport } from "../../../scripts/dev-loop-benchmark/container.types.js";
-import { medianSizes } from "../../../scripts/dev-loop-benchmark/measurement.js";
-import {
-  readDevLoopReports,
-  type DevLoopReports,
-} from "../../../scripts/metrics/criteria-inputs.js";
+import { refusals } from "../check-dev-loop-budgets.js";
+import { addedBytes, DEV_LOOP_BUDGETS } from "../dev-loop-benchmark/budgets.js";
+import type { SizeMeasurement } from "../dev-loop-benchmark/benchmark.types.js";
+import type { ContainerReport } from "../dev-loop-benchmark/container.types.js";
+import { medianSizes } from "../dev-loop-benchmark/measurement.js";
+import { readDevLoopReports, type DevLoopReports } from "./criteria-inputs.js";
 
 const MIB = 1_048_576;
 const mib = (bytes: number, digits = 0): string => `${(bytes / MIB).toFixed(digits)} MiB`;
@@ -106,10 +102,10 @@ ${section("GitHub runner", reports.runner, "the job `Benchmark the development l
 }
 
 /**
- * Renders the page's tables.
- * @param docsRoot - `apps/docs`.
+ * Renders the page's tables for a checkout.
+ * @param root - Repository root.
  * @returns MDX for `_snippets/generated/dev-loop-benchmarks.mdx`.
  */
-export function devLoopBenchmarks(docsRoot: string): string {
-  return devLoopBenchmarksFor(readDevLoopReports(resolve(docsRoot, "../..")));
+export function devLoopBenchmarksSnippet(root: string): string {
+  return devLoopBenchmarksFor(readDevLoopReports(root));
 }

@@ -16,9 +16,7 @@ import { generateGuides } from "./generate-guides.js";
 import { generateInstallations } from "./generate-installations.js";
 import { contentFiles, pruneGenerated } from "./generation-files.js";
 import { labsRoutes, maturityTables, roadmapStatus } from "./maturity-table.js";
-import { devLoopBenchmarks } from "./dev-loop-benchmarks.js";
-import { criteriaPage } from "./criteria-page.js";
-import { metricsPage } from "./metrics-page.js";
+import { criteriaPage, devLoopBenchmarks, metricsPage } from "./metrics-page.js";
 import { generateSourceSnippets } from "./source-snippets.js";
 import { referenceOverview } from "./api-related.js";
 import {

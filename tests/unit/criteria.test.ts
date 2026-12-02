@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { devLoopBenchmarksFor } from "../../apps/docs/scripts/dev-loop-benchmarks.ts";
+import { devLoopBenchmarksFor } from "../../scripts/metrics/benchmarks-render.ts";
 import { buildMetricsReport } from "../../scripts/metrics.ts";
 import { readDevLoopReports, type DevLoopReports } from "../../scripts/metrics/criteria-inputs.ts";
 import { criteriaRows, criteriaSnippetFor } from "../../scripts/metrics/criteria.ts";
