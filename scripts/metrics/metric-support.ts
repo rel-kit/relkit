@@ -30,7 +30,7 @@ export const MEASURED_BY: Record<MetricResult["id"], string> = {
   "time-to-first-route": "the job `Create to first route` of walkthrough.yml",
   "time-to-railway":
     "the job `Deploy the api template to Railway on the <runtime> image` of railway-newcomer.yml",
-  "runtimes-http": "the job `Runtime HTTP suite` of checks.yml",
+  "runtimes-http": "the job `Runtime HTTP suite` of core-runtimes.yml",
   "reload-p95": "the job `Benchmark the development loop` of release-readiness.yml",
   "check-memory": "the job `Benchmark the development loop` of release-readiness.yml",
   "agent-eval-pass-rate": "the job `Agent evaluations` of release-readiness.yml",
