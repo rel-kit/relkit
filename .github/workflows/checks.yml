@@ -145,7 +145,7 @@ jobs:
     # Release accepts a merged pull request's run only when this record names the main commit's tree.
     # A pull request that left jobs out records nothing, so its merge waits for the full main run.
     needs: scope
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.complete == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -176,6 +176,8 @@ jobs:
       contents: read
     outputs:
       full: ${{ steps.select.outputs.full }}
+      benchmark: ${{ steps.select.outputs.benchmark }}
+      complete: ${{ steps.select.outputs.complete }}
       version_only: ${{ steps.select.outputs.version_only }}
       docs: ${{ steps.select.outputs.docs }}
       packaging: ${{ steps.select.outputs.packaging }}
@@ -463,6 +465,7 @@ jobs:
     with:
       version_only: ${{ needs.scope.outputs.version_only == 'true' }}
       packaging_only: ${{ needs.scope.outputs.full != 'true' }}
+      benchmark: ${{ needs.scope.outputs.benchmark == 'true' }}
     permissions:
       contents: read
 
@@ -599,6 +602,7 @@ jobs:
       TESTED_TREE_RESULT: ${{ needs.tested-tree.result }}
       SCOPE_RESULT: ${{ needs.scope.result }}
       FULL: ${{ needs.scope.outputs.full }}
+      COMPLETE: ${{ needs.scope.outputs.complete }}
       DOCS: ${{ needs.scope.outputs.docs }}
       PACKAGING: ${{ needs.scope.outputs.packaging }}
       POSTGRES: ${{ needs.scope.outputs.postgres }}
@@ -636,7 +640,7 @@ jobs:
           test "$STATIC_RESULT" = success
           test "$TYPES_RESULT" = success
           test "$WORKSPACE_TYPECHECK_RESULT" = success
-          selected "$FULL" "$TESTED_TREE_RESULT"
+          selected "$COMPLETE" "$TESTED_TREE_RESULT"
           selected "$FULL" "$METRICS_RESULT"
           selected "$POSTGRES" "$POSTGRES_RESULT"
           # Every leg of every runtime job: a called workflow fails when one of its jobs fails.

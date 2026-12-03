@@ -168,13 +168,13 @@ test("a merge releases on its pull request run only through the recorded tree", 
   const jobs = Bun.YAML.parse(checks).jobs;
   const record = jobs["tested-tree"];
   // A run that left jobs out must not vouch for a release.
-  expect(record.if).toBe("needs.scope.outputs.full == 'true'");
+  expect(record.if).toBe("needs.scope.outputs.complete == 'true'");
   expect(record.permissions).toEqual({ contents: "read" });
   expect(JSON.stringify(record.steps)).toContain("git rev-parse 'HEAD^{tree}'");
   expect(record.steps.at(-1).with.name).toBe("tested-tree-${{ steps.tree.outputs.tree }}");
   expect(authority).toContain('TESTED_TREE_PREFIX = "tested-tree-"');
   expect(jobs["ci-gate"].needs).toContain("tested-tree");
-  expect(jobs["ci-gate"].steps[0].run).toContain('selected "$FULL" "$TESTED_TREE_RESULT"');
+  expect(jobs["ci-gate"].steps[0].run).toContain('selected "$COMPLETE" "$TESTED_TREE_RESULT"');
   const workflow = Bun.YAML.parse(release);
   expect(workflow.on.push).toEqual({ branches: ["main"] });
   expect(workflow.on.workflow_run).toEqual({
@@ -211,6 +211,7 @@ test("only a version-only release pull request skips the slow measurements", asy
   expect(jobs["release-readiness"].with).toEqual({
     version_only: "${{ needs.scope.outputs.version_only == 'true' }}",
     packaging_only: "${{ needs.scope.outputs.full != 'true' }}",
+    benchmark: "${{ needs.scope.outputs.benchmark == 'true' }}",
   });
   expect(jobs["docs-installations"].if).toBe("needs.scope.outputs.docs == 'true'");
   expect(jobs["contributor-quickstart"].if).toBe("needs.scope.outputs.quickstart == 'true'");

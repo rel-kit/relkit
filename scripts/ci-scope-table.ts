@@ -41,6 +41,16 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
   ],
 ];
 
+/**
+ * Paths that need every other job but cannot change what the development-loop benchmark measures: it
+ * runs scripts/dev-loop-benchmark on the built packages. The benchmark takes as long as all other jobs.
+ */
+export const NOT_MEASURED_PATHS: readonly RegExp[] = [
+  /^scripts\/(auto-changeset|certify|ci-local|ci-scope|cloudflare-newcomer|contributor-quickstart|core-selection|creation-canary|fresh-clone|launch\/|maturity|newcomer|node-creation|openspec-progress|pr-automation|publish-release|railway-newcomer|rehearse|release-|runtime-|select-release|upstream|vercel-newcomer|walkthrough|workflow-lint)/u,
+  /^\.github\/workflows\/(?!checks\.yml$|release-readiness\.yml$)/u,
+  /^(apps\/inspector|tests)\//u,
+];
+
 /** Files the workflow checks read. */
 export const WORKFLOW_PATHS =
   /^(\.github\/(workflows\/|actions\/|actionlint\.yaml$)|scripts\/workflow-lint\.ts$)/u;

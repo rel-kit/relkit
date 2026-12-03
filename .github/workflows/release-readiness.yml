@@ -15,6 +15,12 @@ on:
           rehearsal, the measurements, the evaluations and the MCP check run.
         type: boolean
         default: false
+      benchmark:
+        description: >-
+          Measure the development loop. A pull request whose paths cannot change it leaves it out; the
+          run on main always measures.
+        type: boolean
+        default: true
     outputs:
       agent-eval-pass-rate:
         description: Percentage of graded agent evaluation runs that passed
@@ -167,7 +173,7 @@ jobs:
 
   dev-loop-benchmark:
     name: Benchmark the development loop
-    if: ${{ !inputs.version_only && !inputs.packaging_only }}
+    if: ${{ !inputs.version_only && !inputs.packaging_only && inputs.benchmark }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:

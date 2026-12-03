@@ -1,9 +1,9 @@
 /** A pull request runs what its paths can affect, and the gate accepts exactly that selection. */
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { ciScope, outputLines, type CiScope } from "../../scripts/ci-scope.ts";
-import { CI_GROUPS, CI_GROUPS_BY_PATH } from "../../scripts/ci-scope-table.ts";
+import { dirname, join, resolve } from "node:path";
+import { baseScope, ciScope, outputLines, type CiScope } from "../../scripts/ci-scope.ts";
+import { CI_GROUPS, CI_GROUPS_BY_PATH, NOT_MEASURED_PATHS } from "../../scripts/ci-scope-table.ts";
 import { suiteNames } from "../../scripts/maturity-workflows.ts";
 import { RELEASE_BRANCH } from "../../scripts/release-pr-scope.ts";
 
@@ -91,6 +91,62 @@ test("any other path selects every job", () => {
     expect(groups(selection)).toEqual([...CI_GROUPS]);
     expect(selection.core).toBe(true);
   }
+});
+
+test("a change that cannot affect the development loop leaves out only its benchmark", () => {
+  for (const path of [
+    "scripts/release-core-nightly.ts",
+    "scripts/ci-scope-table.ts",
+    "tests/container/production-image.test.ts",
+    ".github/workflows/ci.yml",
+  ])
+    expect(scope(path)).toMatchObject({ full: true, benchmark: false, complete: false });
+  for (const path of [
+    "packages/relkit/src/index.ts",
+    "packages/client/src/index.ts",
+    "templates/default/v1/api/package.json",
+    "examples/commerce/package.json",
+    "scripts/build.ts",
+    "scripts/ci-install.ts",
+    "bun.lock",
+    "new-folder/a.md",
+  ])
+    expect(scope("scripts/release-check.ts", path)).toMatchObject({
+      full: true,
+      benchmark: true,
+      complete: true,
+    });
+  expect(scope()).toMatchObject({ benchmark: true, complete: true });
+  expect(ciScope(root, undefined)).toMatchObject({ benchmark: true, complete: true });
+  expect(scope("AGENTS.md")).toMatchObject({ benchmark: false, complete: false });
+});
+
+test("no file the benchmark imports is listed as unable to change it", () => {
+  const pending = [
+    "scripts/benchmark-dev-loop.ts",
+    "scripts/check-dev-loop-budgets.ts",
+    "scripts/tests/dev-loop-benchmark.test.ts",
+    "scripts/tests/dev-loop-container.test.ts",
+    "scripts/tests/dev-loop-container-limits.test.ts",
+    "scripts/tests/dev-loop-blocking.test.ts",
+  ];
+  const seen = new Set<string>();
+  while (pending.length > 0) {
+    const file = pending.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const [, target] of read(file).matchAll(/(?:from|import) ?\(?"(\.[^"]+)"/gu))
+      pending.push(join(dirname(file), target!.replace(/\.js$/u, ".ts")));
+  }
+  expect(seen.size).toBeGreaterThan(15);
+  expect([...seen].filter((file) => NOT_MEASURED_PATHS.some((rule) => rule.test(file)))).toEqual(
+    [],
+  );
+});
+
+test("a quick local run keeps only the jobs that always run and the workflow checks", () => {
+  const base = baseScope(scope(".github/workflows/checks.yml", "packages/cli/src/a.ts"));
+  expect(outputLines(base).filter((line) => line.endsWith("=true"))).toEqual(["workflows=true"]);
 });
 
 test("an empty diff and every run that is not a pull request select every job", () => {

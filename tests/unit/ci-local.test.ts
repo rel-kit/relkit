@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { everyJob, localCheckouts, localJobs } from "../../scripts/ci-local.js";
+import { localCheckouts, localJobs, selectJobs } from "../../scripts/ci-local.js";
 
 const root = resolve(import.meta.dir, "../..");
 const source = await readFile(join(root, ".github/workflows/checks.yml"), "utf8");
@@ -14,11 +14,14 @@ test("the local workflow checks out no commit that GitHub does not have, and cha
   expect(source.split("\n").length - local.split("\n").length).toBe(2);
 });
 
-test("--all makes the scope job select every job and changes nothing else", () => {
-  const all = everyJob(source);
-  expect(all).not.toContain('bun scripts/ci-scope.ts < "$RUNNER_TEMP/changed-paths"');
+test("the local run makes the scope job select other jobs and changes nothing else", () => {
+  const all = selectJobs(source, "all");
+  expect(all).not.toContain('< "$RUNNER_TEMP/changed-paths"');
   expect(all.match(/bun scripts\/ci-scope\.ts --all/gu)).toHaveLength(2);
   expect(all.split("\n").length).toBe(source.split("\n").length);
+  const base = selectJobs(source, "base");
+  expect(base).toContain('bun scripts/ci-scope.ts --base < "$RUNNER_TEMP/changed-paths"');
+  expect(base.replace("ci-scope.ts --base", "ci-scope.ts")).toBe(source);
 });
 
 test("matrix legs run one at a time, and the jobs left to GitHub are skipped", async () => {

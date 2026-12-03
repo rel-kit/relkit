@@ -105,9 +105,10 @@ passes on that commit (advisory). It runs the pull request workflow
 (`.github/workflows/checks.yml`) with [act](https://nektosact.com) in Docker, one job at a
 time, on a clone of `HEAD`, without secrets. Install act with `brew install act`.
 
-- `bun scripts/ci-local.ts` runs the jobs the pull request would run: those the changed paths
-  need (`scripts/ci-scope-table.ts`). A path in no row of that table selects every job.
-- `bun scripts/ci-local.ts --all` runs every job.
+- `bun scripts/ci-local.ts` runs the jobs every pull request runs, in minutes. GitHub runs
+  the rest in parallel, so do not repeat them here without a reason.
+- `bun scripts/ci-local.ts --full` runs the jobs this pull request runs: those the changed
+  paths need (`scripts/ci-scope-table.ts`). It can take over an hour; `--all` runs every job.
 - `bun scripts/ci-local.ts <job>...` runs the named jobs, and `--list` names them. Use it to
   repeat a failed job after a fix.
 

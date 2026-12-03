@@ -2,8 +2,9 @@
  * Runs the pull request workflow (checks.yml) on this machine with act (https://nektosact.com), on the
  * committed HEAD. It works on a clone of HEAD, so uncommitted and ignored files cannot make it pass.
  *
- *   bun scripts/ci-local.ts              the jobs the pull request would run, one at a time
- *   bun scripts/ci-local.ts --all        every job, as on main
+ *   bun scripts/ci-local.ts              the jobs every pull request runs; minutes, not an hour
+ *   bun scripts/ci-local.ts --full       the jobs this pull request runs, one at a time
+ *   bun scripts/ci-local.ts --all        every job, as on main, one at a time
  *   bun scripts/ci-local.ts static       the named jobs (and the jobs they need)
  *   bun scripts/ci-local.ts --list       the jobs
  *
@@ -18,10 +19,15 @@ import { join, resolve } from "node:path";
 
 const WORKFLOW = ".github/workflows/checks.yml";
 const IMAGE = "ghcr.io/catthehacker/ubuntu:act-24.04";
-/** Port of act's artifact server, which the job containers reach through Docker's host name. */
-const ARTIFACT_PORT = "34567";
 /** Upload action act's artifact server understands; it rejects a field the workflows' newer one sends. */
 const UPLOAD = { tag: "v4.6.2", commit: "ea165f8d65b6e75b540449e92b4886f43607fa02" };
+/** Docker volume with the packages Bun downloaded. */
+const BUN_CACHE = "relkit-ci-local-bun-cache";
+const JOBS = {
+  base: "those every pull request runs; --full adds those the changed paths need",
+  full: "those the changed paths need",
+  all: "every job",
+} as const;
 const CACHE = join(homedir(), ".cache", "act");
 const root = resolve(import.meta.dir, "..");
 
@@ -58,12 +64,15 @@ export function localCheckouts(workflow: string): string {
 }
 
 /**
- * Makes the scope job select every job. @param workflow - Workflow source. @returns The copy.
+ * Makes the scope job select other jobs.
+ * @param workflow - Workflow source. @param mode - Every job, or only those that always run.
+ * @returns The copy.
  */
-export function everyJob(workflow: string): string {
+export function selectJobs(workflow: string, mode: "all" | "base"): string {
+  const command = "bun scripts/ci-scope.ts";
   return workflow.replace(
-    'bun scripts/ci-scope.ts < "$RUNNER_TEMP/changed-paths"',
-    "bun scripts/ci-scope.ts --all",
+    `${command} < "$RUNNER_TEMP/changed-paths"`,
+    mode === "all" ? `${command} --all` : `${command} --base < "$RUNNER_TEMP/changed-paths"`,
   );
 }
 
@@ -110,6 +119,13 @@ async function changeWorkflows(clone: string): Promise<void> {
   }
   const author = ["-c", "user.name=ci-local", "-c", "user.email=ci-local@localhost"];
   output(["git", ...author, "commit", "--quiet", "--all", "--message", "ci: local run"], clone);
+}
+
+/** @returns A free port for act's artifact server, which the jobs reach through Docker's host name. */
+function freePort(): string {
+  const server = Bun.listen({ hostname: "127.0.0.1", port: 0, socket: { data() {} } });
+  server.stop(true);
+  return String(server.port);
 }
 
 /** Runs a command and returns its trimmed output; throws with its error output when it fails. */
@@ -162,9 +178,16 @@ async function main(args: readonly string[]): Promise<number> {
     return list.exited;
   }
   output(["docker", "info"], root);
-  warnAboutDisk();
   const dirty = output(["git", "status", "--porcelain", "--untracked-files=no"], root);
   if (dirty !== "") console.warn("Uncommitted changes are not part of this run.");
+  const named = args.filter((arg) => !arg.startsWith("--"));
+  // A named job may be any job.
+  const mode = args.includes("--all")
+    ? "all"
+    : args.includes("--full") || named.length > 0
+      ? "full"
+      : "base";
+  if (mode !== "base") warnAboutDisk();
   const work = await mkdtemp(join(tmpdir(), "relkit-ci-local-"));
   try {
     const clone = join(work, "relkit");
@@ -174,28 +197,33 @@ async function main(args: readonly string[]): Promise<number> {
     await writeFile(event, JSON.stringify(pullRequestEvent(base, head, branch)));
     const workflow = join(work, "checks.yml");
     const source = await readFile(join(clone, WORKFLOW), "utf8");
-    const all = args.includes("--all");
-    await writeFile(workflow, localCheckouts(all ? everyJob(source) : source));
+    await writeFile(workflow, localCheckouts(mode === "full" ? source : selectJobs(source, mode)));
     const empty = join(work, "empty");
     await writeFile(empty, "");
     // The artifact server fails to list the artifacts of a run (act's run ID is 1) without a directory.
     await mkdir(join(work, "artifacts", "1"), { recursive: true });
-    const named = args.filter((arg) => !arg.startsWith("--"));
     const jobs = named.length === 0 ? [[]] : named.map((job) => ["--job", job]);
+    const port = freePort();
     const failed: string[] = [];
-    console.log(
-      `Jobs: ${named.length > 0 ? named.join(", ") : all ? "every job" : "those the changed paths need"}`,
-    );
+    console.log(`Jobs: ${named.length > 0 ? named.join(", ") : JOBS[mode]}`);
     for (const job of jobs) {
       const run = Bun.spawn(
         [
           ...["act", "pull_request", "-W", workflow, "--eventpath", event, ...job],
-          ...["-P", `ubuntu-24.04=${IMAGE}`, "--pull=false", "--concurrent-jobs", "1", "--rm"],
-          // The container's first process reaps stopped processes, as a runner's does.
-          ...["--container-options", "--init"],
+          ...[
+            "-P",
+            `ubuntu-24.04=${IMAGE}`,
+            "--pull=false",
+            "--concurrent-jobs",
+            mode === "base" ? "2" : "1",
+            "--rm",
+          ],
+          // The container's first process reaps stopped processes, as a runner's does. The jobs share
+          // Bun's download cache; every install still resolves and links from the lockfile.
+          ...["--container-options", `--init -v ${BUN_CACHE}:/root/.bun/install/cache`],
           ...["--env-file", empty, "--secret-file", empty, "--var-file", empty],
           ...["--artifact-server-path", join(work, "artifacts"), "--no-cache-server"],
-          ...["--artifact-server-addr", "127.0.0.1", "--artifact-server-port", ARTIFACT_PORT],
+          ...["--artifact-server-addr", "127.0.0.1", "--artifact-server-port", port],
           ...["--action-cache-path", CACHE, "--local-repository", uploadAction(source)],
         ],
         {
@@ -203,7 +231,7 @@ async function main(args: readonly string[]): Promise<number> {
           stdio: ["ignore", "inherit", "inherit"],
           env: {
             ...process.env,
-            ACTIONS_RUNTIME_URL: `http://host.docker.internal:${ARTIFACT_PORT}/`,
+            ACTIONS_RUNTIME_URL: `http://host.docker.internal:${port}/`,
           },
         },
       );

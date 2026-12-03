@@ -84,7 +84,8 @@ Three rules keep the chain short without publishing anything CI did not test.
    a main commit only when all of these hold: the pull request was merged as that
    exact commit, its head belongs to this repository, the run of `checks.yml` on
    that head succeeded, and the run recorded the commit's tree hash. A pull request
-   whose paths left jobs out (`scripts/ci-scope-table.ts`) records no tree. Otherwise
+   whose paths left jobs out, the benchmark included (`scripts/ci-scope-table.ts`),
+   records no tree. Otherwise
    Release does nothing and the later successful main CI starts it, as before.
    A merge from a fork, or of a pull request that left jobs out, always takes that
    slower path.
