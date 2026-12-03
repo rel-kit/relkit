@@ -52,7 +52,7 @@ export const buildInspectorImage = Effect.fn("InspectorImage.build")(function* (
   const identity = yield* scaffoldNative("image.identity", () =>
     docker(["image", "inspect", "--format", "{{.Id}} {{.Architecture}} {{.Config.User}}", image]),
   );
-  console.log(JSON.stringify({ image, identity, builderCpu: 1, builderMemory: 805306368 }));
+  console.log(JSON.stringify({ image, identity, builderCpu: 1, builderMemory: 1610612736 }));
 });
 
 if (import.meta.main)
