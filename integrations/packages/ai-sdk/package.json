@@ -1,6 +1,6 @@
 {
   "name": "@relkit/ai-sdk",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Optional Vercel AI SDK agent adapter for RelKit.",
   "license": "MIT",
   "repository": {

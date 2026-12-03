@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.12.1
+
+### Fixed
+
+- `relkit dev` starts when `RELKIT_INTERNAL_ENDPOINT_TOKEN` is set. It refused its own version before.
+- Fix `trigger()` on a job or task in a raw route handler, which failed with `RELKIT_JOBS_RUNTIME_UNBOUND` in every built server.
+- `relkit check` on Bun reports the error and the file of a module that throws while it is loaded when several files import it, instead of `RELKIT_EVALUATOR_PROTOCOL_INVALID`.
+
 ## 0.12.0
 
 ### New
