@@ -7,6 +7,9 @@ import { ownedNativePromise } from "./owned-promise.js";
 import { CliDevEnvironment, devEnvironmentLayer } from "./dev-environment.service.js";
 import type { DevSupervisorOperations } from "./dev-supervisor.types.js";
 
+/** Variable that protects a server's internal endpoints with a bearer token. */
+const INTERNAL_TOKEN = "RELKIT_INTERNAL_ENDPOINT_TOKEN";
+
 /** Explicit SDK authority for development generations and their stable proxy. */
 export class CliDevSupervisor extends Context.Service<CliDevSupervisor, DevSupervisorOperations>()(
   "relkit/cli/DevSupervisor",
@@ -27,6 +30,7 @@ export const devSupervisorLayer = Layer.effect(
   CliDevSupervisor,
   Effect.gen(function* () {
     const environment = yield* CliDevEnvironment;
+    const probeTokens = new WeakMap<object, string>();
     return CliDevSupervisor.of({
       ...supervisorMutations(),
       start: (options) =>
@@ -37,9 +41,10 @@ export const devSupervisorLayer = Layer.effect(
             .pipe(
               Effect.flatMap((values) =>
                 ownedNativePromise("dev.candidate.start", (signal) =>
-                  startAcquiredCandidate(
+                  startWithProbeToken(
                     { ...options, environment: { ...values, ...options.environment } },
                     signal,
+                    probeTokens,
                   ),
                 ),
               ),
@@ -51,6 +56,7 @@ export const devSupervisorLayer = Layer.effect(
           ownedNativePromise("dev.candidate.verify", (signal) =>
             verifyCandidate({
               ...options,
+              ...probeFetch(options.fetch, probeTokens.get(options.candidate)),
               signal: options.signal ? AbortSignal.any([signal, options.signal]) : signal,
             }),
           ).pipe(Effect.asVoid),
@@ -58,6 +64,36 @@ export const devSupervisorLayer = Layer.effect(
     } satisfies DevSupervisorOperations);
   }),
 ).pipe(Layer.provide(devEnvironmentLayer));
+
+/**
+ * Starts a candidate and keeps the token its internal endpoints require.
+ * @param options - Candidate options with the resolved environment.
+ * @param signal - Cancellation of the start.
+ * @param tokens - Token of each started candidate.
+ * @returns The started candidate.
+ */
+async function startWithProbeToken(
+  options: CandidateOptions,
+  signal: AbortSignal,
+  tokens: WeakMap<object, string>,
+) {
+  const candidate = await startAcquiredCandidate(options, signal);
+  const token = options.environment?.[INTERNAL_TOKEN];
+  if (token !== undefined) tokens.set(candidate, token);
+  return candidate;
+}
+
+/**
+ * Sends a candidate's own token with its verification probes, which go only to that candidate.
+ * @param base - Session transport, when it has one. @param token - Token the candidate requires.
+ * @returns The probe transport, or nothing without a token.
+ */
+function probeFetch(base: typeof fetch = fetch, token?: string): { fetch?: typeof fetch } {
+  if (token === undefined) return base === fetch ? {} : { fetch: base };
+  const authorized = (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+    base(input, { ...init, headers: { ...init?.headers, authorization: `Bearer ${token}` } });
+  return { fetch: authorized as typeof fetch };
+}
 
 /** Keeps listener admission and physical cleanup owned by this supervisor instance. */
 function supervisorMutations(): Pick<

@@ -7,7 +7,7 @@ import { acquireEvaluatorDetectors } from "./evaluator-detectors.js";
 import { acquireDiagnosticsReporter } from "./evaluator-diagnostics-reporter.js";
 import { sideEffectFailureEffect, snapshotModuleEffect } from "./evaluator-child-utils.js";
 import { EvaluatorChildBoundaryError } from "./evaluator-child-errors.js";
-import { discardUnparsedModules } from "./evaluator-unparsed-modules.js";
+import { discardFailedModules, registeredFiles } from "./evaluator-failed-modules.js";
 import {
   candidateUrl,
   evaluatorResponse,
@@ -147,6 +147,7 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
           networkAllowlist: request.networkAllowlist,
         });
         const reported = yield* acquireDiagnosticsReporter(candidate.file);
+        const before = registeredFiles();
         const imported = yield* importCandidate(normalized.success, request.generationId).pipe(
           Effect.result,
         );
@@ -162,8 +163,13 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
           });
         }
         if (Result.isFailure(imported)) {
-          // Bun keeps a module that did not parse in its loader; a later import of it would hang.
-          discardUnparsedModules(imported.failure.cause, normalized.success, request.projectRoot);
+          // Bun keeps a failed module in its loader; a later import of it would hang or load half.
+          discardFailedModules(
+            imported.failure.cause,
+            normalized.success,
+            request.projectRoot,
+            before,
+          );
           return CandidateResultSchema.make({
             module: undefined,
             failure: yield* importFailure(imported.failure.cause, candidate.file, request),

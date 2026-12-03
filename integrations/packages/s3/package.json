@@ -1,6 +1,6 @@
 {
   "name": "@relkit/s3",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "S3-compatible storage integration for RelKit.",
   "license": "MIT",
   "repository": {

@@ -1,6 +1,6 @@
 {
   "name": "@relkit/cloudflare",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Cloudflare integration for RelKit.",
   "license": "MIT",
   "repository": {
