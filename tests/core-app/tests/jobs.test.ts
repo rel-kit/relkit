@@ -17,6 +17,19 @@ test("an accepted run is executed after the answer", async () => {
   ).toEqual({ attempts: 1, counted: 2 });
 });
 
+test("a raw route handler triggers the job itself", async () => {
+  const name = unique("direct");
+  const accepted = await call("POST", "/reports/direct", { name, lines: ["a"], flaky: false });
+  expect(accepted.status).toBe(202);
+  expect(typeof accepted.body.runId).toBe("string");
+  expect(
+    await eventually(
+      () => report(name),
+      (value) => value.counted !== null,
+    ),
+  ).toEqual({ attempts: 1, counted: 1 });
+});
+
 test("a failed attempt is retried", async () => {
   const name = unique("flaky");
   await call("POST", "/reports", { name, lines: ["a"], flaky: true });

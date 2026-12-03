@@ -5,6 +5,12 @@ function jobsRuntimeForInvocation() {
   return preferred === undefined ? undefined : nativeJobsRuntimes.get(preferred.profile);
 }
 
+/** Binds the jobs runtime a job's or task's own \`trigger\` submits through. */
+function inJobsRuntime(run) {
+  const jobsRuntime = jobsRuntimeForInvocation();
+  return jobsRuntime === undefined ? run() : runInJobsRuntime(jobsRuntime, run);
+}
+
 async function invokeHttp(request) {
   const providerRegistry = await providerStartup;
   if (providerRegistry === undefined) throw new Error("Provider registry unavailable.");
@@ -48,8 +54,7 @@ async function invokeHttp(request) {
         context: (context) => invocationContext(context, invocationSpanId),
       },
     });
-    const jobsRuntime = jobsRuntimeForInvocation();
-    return jobsRuntime === undefined ? run() : runInJobsRuntime(jobsRuntime, run);
+    return inJobsRuntime(run);
   };
   const task = request.auth === undefined
     ? execute()

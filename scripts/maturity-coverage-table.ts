@@ -47,7 +47,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       core("events"),
     ],
   },
-  "Jobs and schedules with local and Postgres backends": {
+  "Jobs with local and Postgres backends, schedules with Postgres": {
     kind: "runtime",
     tests: everywhere(core("jobs"), core("schedules"), LOCAL, POSTGRES),
     paths: [
