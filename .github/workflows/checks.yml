@@ -42,7 +42,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       - id: identity
         name: Read the candidate version
         run: |
@@ -207,7 +207,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       - name: Format, lint, and boundaries
         run: |
           bun x prettier --check AGENTS.md README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md RELEASE_NOTES.md package.json turbo.json tsconfig.base.json tsconfig.json .prettierrc.json eslint.config.mjs playwright.config.ts .changeset .github apps examples integrations packages scripts templates tests docs/testing.md
@@ -232,7 +232,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       - name: Compile TypeScript projects
         run: |
           # The catalog depends on the excluded providers, and the root build includes them.
@@ -277,7 +277,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       - name: Require TypeScript 7 as the workspace compiler
         run: node_modules/.bin/tsc --version | grep -E '^Version 7\.'
       - name: Build the packages with TypeScript 7
@@ -314,7 +314,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       - name: Build the backend and its test dependencies
         run: bun x turbo run build --filter=@relkit/postgres... --output-logs=errors-only
       - name: Run the Postgres jobs, events and schedule suites
@@ -388,7 +388,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       - name: Verify fresh packed installations and native documented behavior
         run: |
           bun x --bun vitest run packages/inspector/tests/platform-cohort.test.ts
@@ -544,7 +544,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       - name: Build the packages the packed candidate needs
         run: >-
           bun x turbo run build --filter=./packages/* --filter=./integrations/*
@@ -571,7 +571,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
           bun-version: "1.3.10"
-      - run: bun install --frozen-lockfile
+      - run: bun scripts/ci-install.ts
       # Each pattern matches nothing when its job was skipped, which leaves that metric at "no data".
       - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         continue-on-error: true
