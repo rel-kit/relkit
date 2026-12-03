@@ -114,7 +114,7 @@ time, on a clone of `HEAD`, without secrets. Install act with `brew install act`
 
 When Docker or act is unavailable, run `bun run prepush` and say that the local CI run
 was skipped. Local runs use arm64 on Apple silicon, so CI stays the authority: report
-what differs. Dependency review, the development-loop benchmark, the inspector container, CodeQL, releases, newcomer deploys and scheduled
+what differs. Dependency review, the development-loop benchmark, the runtime feature suites, the inspector container, CodeQL, releases, newcomer deploys and scheduled
 workflows run only on GitHub; real AWS acceptance is opt-in locally and is not run by CI.
 Run `bun run prepush:full` for full local acceptance beyond CI.
 

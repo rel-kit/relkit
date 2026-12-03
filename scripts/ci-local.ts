@@ -9,8 +9,9 @@
  *   bun scripts/ci-local.ts --list       the jobs
  *
  * No secret, token or .env file reaches the jobs, and no job publishes anything. Left to GitHub:
- * dependency review, the development-loop benchmark (it measures a quiet runner) and the inspector
- * container (its containers cannot mount the job container's files). Needs Docker and act.
+ * dependency review, the development-loop benchmark (it measures a quiet runner), and the feature
+ * suites and the inspector container (a job container reaches neither the ports nor the files of the
+ * containers it starts with Docker Desktop). Needs Docker and act.
  */
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -76,12 +77,11 @@ export function selectJobs(workflow: string, mode: "all" | "base"): string {
   );
 }
 
-/** Reusable workflows the local run changes, with the jobs it leaves to GitHub. */
-const LEFT_OUT: Readonly<Record<string, readonly [string, string]>> = {
-  ".github/workflows/core-runtimes.yml": ["if: inputs.container", "if: false && inputs.container"],
+/** Conditions of the jobs the local run leaves to GitHub, by reusable workflow. */
+const LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
+  ".github/workflows/core-runtimes.yml": ["if: inputs.suites != '[]'", "if: inputs.container"],
   ".github/workflows/release-readiness.yml": [
-    "name: Benchmark the development loop\n    if: ${{ ",
-    "name: Benchmark the development loop\n    if: ${{ false && ",
+    "if: ${{ !inputs.version_only && !inputs.packaging_only && inputs.benchmark }}",
   ],
 };
 
@@ -95,11 +95,13 @@ export function localJobs(workflow: string, path: string): string {
     /^( +)fail-fast: false\n(?! +max-parallel: )/gmu,
     "$1fail-fast: false\n$1max-parallel: 1\n",
   );
-  const change = LEFT_OUT[path];
   // The tests of this file run inside the local run too, on the changed workflows.
-  if (change === undefined || copy.includes(change[1])) return copy;
-  if (!copy.includes(change[0])) throw new Error(`${path} has no "${change[0]}"`);
-  return copy.replace(change[0], change[1]);
+  return (LEFT_OUT[path] ?? []).reduce((text, condition) => {
+    const skipped = condition.replace(/^if: (\$\{\{ )?/u, "$&false && ");
+    if (text.includes(skipped)) return text;
+    if (!text.includes(condition)) throw new Error(`${path} has no "${condition}"`);
+    return text.replace(condition, skipped);
+  }, copy);
 }
 
 /** Warns when the jobs, which install the workspace many times, may fill Docker's disk. */

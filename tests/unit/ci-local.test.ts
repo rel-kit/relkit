@@ -27,6 +27,7 @@ test("the local run makes the scope job select other jobs and changes nothing el
 test("matrix legs run one at a time, and the jobs left to GitHub are skipped", async () => {
   for (const [name, job] of [
     ["core-runtimes", "container"],
+    ["core-runtimes", "features"],
     ["release-readiness", "dev-loop-benchmark"],
   ] as const) {
     const path = `.github/workflows/${name}.yml`;
