@@ -7,8 +7,9 @@
  *   bun scripts/ci-local.ts static       the named jobs (and the jobs they need)
  *   bun scripts/ci-local.ts --list       the jobs
  *
- * No secret, token or .env file reaches the jobs, and no job publishes anything. Dependency review
- * needs GitHub and is skipped. Needs Docker and act.
+ * No secret, token or .env file reaches the jobs, and no job publishes anything. Left to GitHub:
+ * dependency review, the development-loop benchmark (it measures a quiet runner) and the inspector
+ * container (its containers cannot mount the job container's files). Needs Docker and act.
  */
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -66,6 +67,50 @@ export function everyJob(workflow: string): string {
   );
 }
 
+/** Reusable workflows the local run changes, with the jobs it leaves to GitHub. */
+const LEFT_OUT: Readonly<Record<string, readonly [string, string]>> = {
+  ".github/workflows/core-runtimes.yml": ["if: inputs.container", "if: false && inputs.container"],
+  ".github/workflows/release-readiness.yml": [
+    "name: Benchmark the development loop\n    if: ${{ ",
+    "name: Benchmark the development loop\n    if: ${{ false && ",
+  ],
+};
+
+/**
+ * Runs the legs of every matrix one after another, which `--concurrent-jobs` does not do, and leaves
+ * out the jobs a machine like this cannot run. @param workflow - Source. @param path - Its path.
+ * @returns The copy.
+ */
+export function localJobs(workflow: string, path: string): string {
+  const copy = workflow.replace(
+    /^( +)fail-fast: false$/gmu,
+    "$1fail-fast: false\n$1max-parallel: 1",
+  );
+  const change = LEFT_OUT[path];
+  if (change === undefined) return copy;
+  if (!copy.includes(change[0])) throw new Error(`${path} has no "${change[0]}"`);
+  return copy.replace(change[0], change[1]);
+}
+
+/** Warns when the jobs, which install the workspace many times, may fill Docker's disk. */
+function warnAboutDisk(): void {
+  const df = ["docker", "run", "--rm", "--entrypoint", "df", IMAGE, "--output=avail", "-BG", "/"];
+  const free = Number(/(\d+)G/u.exec(output(df, root))?.[1]);
+  if (free < 15)
+    console.warn(`Docker has ${free} GB free; a run of every job needs about 15 GB to succeed.`);
+}
+
+/** Commits the local form of the reusable workflows to the clone. */
+async function changeWorkflows(clone: string): Promise<void> {
+  const list = output(["git", "ls-files", ".github/workflows/*.yml"], clone).split("\n");
+  for (const path of list) {
+    const file = join(clone, path);
+    await writeFile(file, localJobs(await readFile(file, "utf8"), path));
+  }
+  const author = ["-c", "user.name=ci-local", "-c", "user.email=ci-local@localhost"];
+  output(["git", ...author, "commit", "--quiet", "--all", "--message", "ci: local run"], clone);
+}
+
 /** Runs a command and returns its trimmed output; throws with its error output when it fails. */
 function output(command: readonly string[], cwd: string): string {
   const result = Bun.spawnSync([...command], { cwd });
@@ -116,12 +161,14 @@ async function main(args: readonly string[]): Promise<number> {
     return list.exited;
   }
   output(["docker", "info"], root);
+  warnAboutDisk();
   const dirty = output(["git", "status", "--porcelain", "--untracked-files=no"], root);
   if (dirty !== "") console.warn("Uncommitted changes are not part of this run.");
   const work = await mkdtemp(join(tmpdir(), "relkit-ci-local-"));
   try {
     const clone = join(work, "relkit");
     const { base, head, branch } = cloneHead(clone);
+    await changeWorkflows(clone);
     const event = join(work, "event.json");
     await writeFile(event, JSON.stringify(pullRequestEvent(base, head, branch)));
     const workflow = join(work, "checks.yml");

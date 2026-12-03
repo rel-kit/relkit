@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { everyJob, localCheckouts } from "../../scripts/ci-local.js";
+import { everyJob, localCheckouts, localJobs } from "../../scripts/ci-local.js";
 
 const root = resolve(import.meta.dir, "../..");
 const source = await readFile(join(root, ".github/workflows/checks.yml"), "utf8");
@@ -19,4 +19,19 @@ test("--all makes the scope job select every job and changes nothing else", () =
   expect(all).not.toContain('bun scripts/ci-scope.ts < "$RUNNER_TEMP/changed-paths"');
   expect(all.match(/bun scripts\/ci-scope\.ts --all/gu)).toHaveLength(2);
   expect(all.split("\n").length).toBe(source.split("\n").length);
+});
+
+test("matrix legs run one at a time, and the jobs left to GitHub are skipped", async () => {
+  for (const [name, job] of [
+    ["core-runtimes", "container"],
+    ["release-readiness", "dev-loop-benchmark"],
+  ] as const) {
+    const path = `.github/workflows/${name}.yml`;
+    const local = Bun.YAML.parse(localJobs(await readFile(join(root, path), "utf8"), path)) as {
+      jobs: Record<string, { if?: string; strategy?: Record<string, unknown> }>;
+    };
+    expect(local.jobs[job]!.if).toContain("false && ");
+    for (const { strategy } of Object.values(local.jobs))
+      if (strategy !== undefined) expect(strategy["max-parallel"]).toBe(1);
+  }
 });
