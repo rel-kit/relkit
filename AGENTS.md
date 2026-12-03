@@ -4,6 +4,16 @@ This is the working guide for agents in the RelKit repository. User instructions
 take precedence; a more-specific `AGENTS.md` in a subtree takes precedence
 over this file. Read it before editing.
 
+## Replies
+
+- **Advisory:** Use the `/caveman:caveman` skill for every reply to the user. If
+  it is not installed, follow the rules below.
+- **Advisory:** Keep replies short and to the point: result first, then only what
+  the user must know or decide. Use plain words; skip recaps, background, and
+  details nobody asked for. Never drop failures, risks, or unverified work.
+- **Advisory:** This covers chat replies only. Write code, documentation, commits,
+  and pull requests normally.
+
 ## Repository
 
 RelKit is experimental until Core reaches 1.0: interfaces may change, and
