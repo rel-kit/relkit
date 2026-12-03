@@ -1,7 +1,9 @@
 /**
  * Refuses a release whose commit the nightly Core run does not cover: the latest completed run of
- * core-nightly.yml on main at the release commit or an ancestor has to be green, and no commit after
- * it may change a Core path. The commit that only versions the packages is not such a change.
+ * core-nightly.yml on main that tested its Core code has to be green. A run at the release commit or
+ * an ancestor counts, and no commit after it may change a Core path; the commit that only versions the
+ * packages is not such a change. A run at a later commit counts when no commit between the release
+ * and it changes a Core path, so that a fix outside Core after the version commit can be tested.
  *
  *   GH_TOKEN=... GITHUB_REPOSITORY=owner/name RELEASE_SHA=<sha> bun scripts/release-core-nightly.ts
  */
@@ -50,10 +52,15 @@ export function coreNightlyDecision(
   runs: readonly NightlyRun[],
   history: ReleaseHistory,
 ): NightlyDecision {
-  const run = runs.find((candidate) => history.reaches(candidate.headSha, sha));
+  const run = runs.find(
+    (candidate) =>
+      history.reaches(candidate.headSha, sha) ||
+      (history.reaches(sha, candidate.headSha) && !changesCore(sha, candidate.headSha, history)),
+  );
   if (run === undefined) return refuse(`no completed ${CORE_NIGHTLY_WORKFLOW} run covers ${sha}`);
   if (run.conclusion !== "success")
     return refuse(`the latest run ${run.id} ended with ${run.conclusion}: ${run.url}`);
+  // Empty for a later run, whose commits were checked above.
   for (const commit of history.commitsBetween(run.headSha, sha)) {
     if (versionsPackages(commit.paths)) continue;
     const changed = commit.paths.find(isCorePath);
@@ -63,6 +70,14 @@ export function coreNightlyDecision(
       );
   }
   return { accepted: true, reason: `Core nightly run ${run.id} covers ${sha}: ${run.url}` };
+}
+
+/**
+ * @returns Whether a commit after `from`, up to `to`, changes a Core path. A commit that versions the
+ * packages counts here: it starts another release.
+ */
+function changesCore(from: string, to: string, history: ReleaseHistory): boolean {
+  return history.commitsBetween(from, to).some(({ paths }) => paths.some(isCorePath));
 }
 
 function refuse(cause: string): NightlyDecision {
