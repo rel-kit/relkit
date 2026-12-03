@@ -17,7 +17,7 @@ test("CI gates merges and only verified main commits start releases", async () =
   expect(checks).toContain("name: Static checks");
   expect(checks).toContain("name: Types and focused tests");
   expect(checks).toContain("uses: ./.github/workflows/release-readiness.yml");
-  expect(checks).toContain('test "$RELEASE_READINESS_RESULT" = success');
+  expect(checks).toContain('selected "$PACKAGING" "$RELEASE_READINESS_RESULT"');
   expect(checks).toContain("bun x turbo run typecheck");
   expect(checks).not.toContain('gh workflow run checks.yml --ref "$HEAD_REF"');
   expect(checks).not.toContain("dispatched-branch-status:");
@@ -167,13 +167,14 @@ test("a merge releases on its pull request run only through the recorded tree", 
   ]);
   const jobs = Bun.YAML.parse(checks).jobs;
   const record = jobs["tested-tree"];
-  expect(record.if).toBeUndefined();
+  // A run that left jobs out must not vouch for a release.
+  expect(record.if).toBe("needs.scope.outputs.full == 'true'");
   expect(record.permissions).toEqual({ contents: "read" });
   expect(JSON.stringify(record.steps)).toContain("git rev-parse 'HEAD^{tree}'");
   expect(record.steps.at(-1).with.name).toBe("tested-tree-${{ steps.tree.outputs.tree }}");
   expect(authority).toContain('TESTED_TREE_PREFIX = "tested-tree-"');
   expect(jobs["ci-gate"].needs).toContain("tested-tree");
-  expect(jobs["ci-gate"].steps[0].run).toContain('test "$TESTED_TREE_RESULT" = success');
+  expect(jobs["ci-gate"].steps[0].run).toContain('selected "$FULL" "$TESTED_TREE_RESULT"');
   const workflow = Bun.YAML.parse(release);
   expect(workflow.on.push).toEqual({ branches: ["main"] });
   expect(workflow.on.workflow_run).toEqual({
@@ -207,25 +208,12 @@ test("only a version-only release pull request skips the slow measurements", asy
     ),
   );
   const jobs = checks.jobs;
-  const versionOnly = "needs.release-scope.outputs.version_only";
-  expect(jobs["release-scope"].if).toBe("github.event_name == 'pull_request'");
-  expect(jobs["release-scope"].permissions).toEqual({ contents: "read" });
-  expect(JSON.stringify(jobs["release-scope"].steps)).toContain("scripts/release-pr-scope.ts");
-  expect(jobs["docs-installations"].needs).toBe("release-scope");
-  expect(jobs["docs-installations"].if).toBe(`\${{ !cancelled() && ${versionOnly} != 'true' }}`);
-  expect(jobs["contributor-quickstart"].needs).toEqual(["quickstart-changes", "release-scope"]);
-  // Main always runs the quickstart; a pull request runs it unless it is the version-only release.
-  expect(jobs["contributor-quickstart"].if).toContain("github.event_name != 'pull_request' ||");
-  expect(jobs["contributor-quickstart"].if).toContain(`${versionOnly} != 'true'`);
   expect(jobs["release-readiness"].with).toEqual({
-    version_only: `\${{ ${versionOnly} == 'true' }}`,
+    version_only: "${{ needs.scope.outputs.version_only == 'true' }}",
+    packaging_only: "${{ needs.scope.outputs.full != 'true' }}",
   });
-  const gate = jobs["ci-gate"];
-  expect(gate.needs).toContain("release-scope");
-  expect(gate.env.VERSION_ONLY).toBe(`\${{ ${versionOnly} }}`);
-  expect(gate.steps[0].run).toContain(
-    'if test "$VERSION_ONLY" = true; then\n  test "$DOCS_INSTALLATIONS_RESULT" = skipped\nelse\n  test "$DOCS_INSTALLATIONS_RESULT" = success\nfi',
-  );
+  expect(jobs["docs-installations"].if).toBe("needs.scope.outputs.docs == 'true'");
+  expect(jobs["contributor-quickstart"].if).toBe("needs.scope.outputs.quickstart == 'true'");
   expect(readiness.on.workflow_call.inputs.version_only).toMatchObject({
     type: "boolean",
     default: false,
@@ -234,7 +222,8 @@ test("only a version-only release pull request skips the slow measurements", asy
   for (const [name, job] of Object.entries<{ if?: string }>(readiness.jobs)) {
     if (skipped.includes(name) || name === "release-evidence")
       expect(job.if).toContain("!inputs.version_only");
-    // Versioning, packaging, the beta rehearsal, agent evaluations and MCP always run.
-    else expect(job.if).toBeUndefined();
+    // Versioning and packaging always run; a reduced pull request leaves the rest out.
+    else if (name === "version" || name === "pack") expect(job.if).toBeUndefined();
+    else expect(job.if).toBe("${{ !inputs.packaging_only }}");
   }
 });

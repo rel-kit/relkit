@@ -80,6 +80,13 @@ cost and provides an isolated environment.
 Pre-release and patched dependencies are listed with an owner and an exit plan in the
 [dependency policy](docs/dependencies.md).
 
+## What CI runs
+
+A pull request runs the jobs its paths can affect, and `main` runs every job.
+`scripts/ci-scope-table.ts` maps paths to jobs; a path in no row selects every job. Add a row only
+when nothing a left-out job runs reads the path, and a job only with its condition on the scope.
+`bun run ci:local` runs the same selection on your machine.
+
 ## Rules and their checks
 
 Every mandatory rule in this file and in `AGENTS.md` is enforced by a check that `bun run prepush`

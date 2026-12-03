@@ -80,5 +80,5 @@ test("container image acceptance is required by CI without publication authority
     true,
   );
   expect(checks.jobs["ci-gate"].needs).toContain("core-runtimes");
-  expect(checks.jobs["ci-gate"].steps[0].run).toContain('test "$CORE_RUNTIMES_RESULT" = success');
+  expect(checks.jobs["ci-gate"].steps[0].run).toContain('selected "$CORE" "$CORE_RUNTIMES_RESULT"');
 });

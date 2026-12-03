@@ -100,10 +100,22 @@ The repository guardrail suite is `bun test tests/phase0.test.ts`.
 `test:all` is fail-fast and local by default. Cloud acceptance requires
 explicit `RELKIT_TEST_ALL_CLOUD=1`, `RELKIT_AWS_INTEGRATION_REGION`, and
 `RELKIT_AWS_INTEGRATION_IMAGE`; do not incur cloud cost without authorization (advisory).
-Before any authorized push, run `bun run prepush`, which mirrors the focused
-merge-blocking CI checks and needs no Docker daemon. Run `bun run prepush:full`
-with Docker available for full local acceptance. Dependency review is CI-only;
-real AWS acceptance is opt-in locally and is not run by CI.
+Before any authorized push, commit, then run `bun run ci:local` and push only when it
+passes on that commit (advisory). It runs the pull request workflow
+(`.github/workflows/checks.yml`) with [act](https://nektosact.com) in Docker, one job at a
+time, on a clone of `HEAD`, without secrets. Install act with `brew install act`.
+
+- `bun run ci:local` runs the jobs the pull request would run: those the changed paths
+  need (`scripts/ci-scope-table.ts`). A path in no row of that table selects every job.
+- `bun run ci:local --all` runs every job.
+- `bun run ci:local <job>...` runs the named jobs, and `--list` names them. Use it to
+  repeat a failed job after a fix.
+
+When Docker or act is unavailable, run `bun run prepush` and say that the local CI run
+was skipped. Local runs use arm64 on Apple silicon, so CI stays the authority: report
+what differs. Dependency review, CodeQL, releases, newcomer deploys and scheduled
+workflows run only on GitHub; real AWS acceptance is opt-in locally and is not run by CI.
+Run `bun run prepush:full` for full local acceptance beyond CI.
 
 Generated-project commands are `bun run dev`, `bun run test`, `bun run check`,
 `bun run typecheck`, `bun run build`, and `bun run start`. Cloud and deployment

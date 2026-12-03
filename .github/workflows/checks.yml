@@ -143,6 +143,9 @@ jobs:
   tested-tree:
     name: Record the tested tree
     # Release accepts a merged pull request's run only when this record names the main commit's tree.
+    # A pull request that left jobs out records nothing, so its merge waits for the full main run.
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -165,34 +168,49 @@ jobs:
           overwrite: true
           retention-days: 30
 
-  release-scope:
-    name: Detect a version-only release pull request
-    if: github.event_name == 'pull_request'
+  scope:
+    name: Select the jobs this run needs
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       contents: read
     outputs:
-      version_only: ${{ steps.scope.outputs.version_only }}
+      full: ${{ steps.select.outputs.full }}
+      version_only: ${{ steps.select.outputs.version_only }}
+      docs: ${{ steps.select.outputs.docs }}
+      packaging: ${{ steps.select.outputs.packaging }}
+      postgres: ${{ steps.select.outputs.postgres }}
+      container: ${{ steps.select.outputs.container }}
+      core: ${{ steps.select.outputs.core }}
+      suites: ${{ steps.select.outputs.suites }}
+      core_tests: ${{ steps.select.outputs.core_tests }}
+      creation: ${{ steps.select.outputs.creation }}
+      quickstart: ${{ steps.select.outputs.quickstart }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
-          node-version: "24"
-      - id: scope
-        name: Check whether the release branch changes only files that versioning derives
+          bun-version: "1.3.10"
+      - id: select
+        # A pull request runs what its paths can affect (scripts/ci-scope-table.ts); any other run is
+        # full. A path filter on the workflow would leave the required CI Gate without a result.
         env:
+          EVENT: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
-          node --experimental-strip-types scripts/release-pr-scope.ts \
-            < "$RUNNER_TEMP/changed-paths" >> "$GITHUB_OUTPUT"
+          if test "$EVENT" = pull_request; then
+            git diff --name-only --no-renames "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
+            bun scripts/ci-scope.ts < "$RUNNER_TEMP/changed-paths" > "$RUNNER_TEMP/scope"
+          else
+            bun scripts/ci-scope.ts --all > "$RUNNER_TEMP/scope"
+          fi
+          tee -a "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/scope"
 
   static:
     name: Static checks
@@ -218,6 +236,9 @@ jobs:
           bun test ./tests/phase0-docs-imports.ts
           bun run konsistent -- validate
           bun run scripts/check-observability-sinks.ts
+          # Also in the docs jobs, which a change to a root guide or below docs/ leaves out.
+          bun apps/docs/scripts/check-repository-links.ts
+          bun test ./apps/docs/tests/repository-links.test.ts ./apps/docs/tests/repository-markdown-links.test.ts
 
   types-and-tests:
     name: Types and focused tests
@@ -289,6 +310,8 @@ jobs:
 
   postgres-backend:
     name: Postgres durable backend
+    needs: scope
+    if: needs.scope.outputs.postgres == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -320,55 +343,27 @@ jobs:
       - name: Run the Postgres jobs, events and schedule suites
         run: bun run test:postgres
 
-  core-runtimes-changes:
-    name: Select the Core features this run tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      suites: ${{ steps.select.outputs.suites }}
-      core_tests: ${{ steps.select.outputs.core_tests }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version: "1.3.10"
-      - id: select
-        # A pull request tests the features whose paths it changes; any other run tests all of them.
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if test "$EVENT" = pull_request; then
-            git diff --name-only "$BASE_SHA" "$HEAD_SHA" > "$RUNNER_TEMP/changed-paths"
-            bun scripts/core-selection.ts < "$RUNNER_TEMP/changed-paths" | tee -a "$GITHUB_OUTPUT"
-          else
-            bun scripts/core-selection.ts --all | tee -a "$GITHUB_OUTPUT"
-          fi
-
   # The same jobs the nightly run uses (core-nightly.yml): the feature suites and the HTTP suite on
   # Bun, Node 22 and Node 24, creation on Node without Bun, and the container images.
   core-runtimes:
     name: Core
-    needs: core-runtimes-changes
+    needs: scope
+    if: needs.scope.outputs.core == 'true'
     uses: ./.github/workflows/core-runtimes.yml
     with:
-      suites: ${{ needs.core-runtimes-changes.outputs.suites }}
-      core_tests: ${{ needs.core-runtimes-changes.outputs.core_tests }}
+      suites: ${{ needs.scope.outputs.suites }}
+      core_tests: ${{ needs.scope.outputs.core_tests }}
+      http: ${{ needs.scope.outputs.full == 'true' }}
+      container: ${{ needs.scope.outputs.container == 'true' }}
     permissions:
       actions: read
       contents: read
 
   docs-installations:
     name: Documentation installation journeys
-    needs: release-scope
+    needs: scope
     # The commit a release is versioned from already ran these; main CI repeats them after the merge.
-    if: ${{ !cancelled() && needs.release-scope.outputs.version_only != 'true' }}
+    if: needs.scope.outputs.docs == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -398,41 +393,10 @@ jobs:
           bun run test:docs
           bun --cwd=apps/docs run build
 
-  quickstart-changes:
-    name: Detect quickstart changes
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      changed: ${{ steps.diff.outputs.changed }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: diff
-        name: Check whether the quickstart or what it runs changed
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          pattern='^(CONTRIBUTING\.md|package\.json|bun\.lock|turbo\.json|scripts/(build|contributor-quickstart)\.ts|\.github/workflows/checks\.yml)$'
-          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qE "$pattern"; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
-
   contributor-quickstart:
     name: Contributor quickstart
-    needs: [quickstart-changes, release-scope]
-    if: >-
-      !cancelled() &&
-      (github.event_name != 'pull_request' ||
-       (needs.quickstart-changes.outputs.changed == 'true' &&
-        needs.release-scope.outputs.version_only != 'true'))
+    needs: scope
+    if: needs.scope.outputs.quickstart == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -472,55 +436,29 @@ jobs:
 
   release-readiness:
     name: Release readiness
-    needs: [auto-changeset, release-scope]
+    needs: [auto-changeset, scope]
     if: >-
-      !cancelled() &&
+      !cancelled() && needs.scope.outputs.packaging == 'true' &&
       (needs.auto-changeset.result == 'success' || needs.auto-changeset.result == 'skipped')
     uses: ./.github/workflows/release-readiness.yml
     with:
-      version_only: ${{ needs.release-scope.outputs.version_only == 'true' }}
+      version_only: ${{ needs.scope.outputs.version_only == 'true' }}
+      packaging_only: ${{ needs.scope.outputs.full != 'true' }}
     permissions:
       contents: read
-
-  creation-changes:
-    name: Detect creation changes
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    outputs:
-      changed: ${{ steps.diff.outputs.changed }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: diff
-        name: Check whether creation, templates or the canary changed
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          pattern='^(packages/create-relkit/|packages/cli/|templates/|scripts/creation-canary\.ts$|scripts/fresh-clone-typecheck\.ts$|\.github/workflows/(creation-canary|checks))'
-          if git diff --name-only "$BASE_SHA" "$HEAD_SHA" | grep -qE "$pattern"; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          fi
 
   creation-canary:
     name: Creation canary
-    needs: creation-changes
-    if: needs.creation-changes.outputs.changed == 'true'
+    needs: scope
+    if: needs.scope.outputs.creation == 'true'
     uses: ./.github/workflows/creation-canary-candidate.yml
     permissions:
       contents: read
 
   fresh-clone-typecheck:
     name: Fresh clone type-checks (${{ matrix.template }}, TypeScript ${{ matrix.typescript }})
-    needs: creation-changes
-    if: needs.creation-changes.outputs.changed == 'true'
+    needs: scope
+    if: needs.scope.outputs.creation == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -556,8 +494,8 @@ jobs:
 
   metrics:
     name: Plan metrics
-    needs: [core-runtimes, release-readiness, creation-canary]
-    if: ${{ !cancelled() }}
+    needs: [scope, core-runtimes, release-readiness, creation-canary]
+    if: ${{ !cancelled() && needs.scope.outputs.full == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -620,21 +558,18 @@ jobs:
         auto-changeset,
         dependency-update,
         tested-tree,
-        release-scope,
+        scope,
         static,
         types-and-tests,
         workspace-typecheck,
         postgres-backend,
-        core-runtimes-changes,
         core-runtimes,
         docs-installations,
         dependency-review,
         release-readiness,
-        creation-changes,
         creation-canary,
         metrics,
         fresh-clone-typecheck,
-        quickstart-changes,
         contributor-quickstart,
       ]
     runs-on: ubuntu-24.04
@@ -642,53 +577,56 @@ jobs:
     permissions: {}
     env:
       TESTED_TREE_RESULT: ${{ needs.tested-tree.result }}
-      RELEASE_SCOPE_RESULT: ${{ needs.release-scope.result }}
-      VERSION_ONLY: ${{ needs.release-scope.outputs.version_only }}
+      SCOPE_RESULT: ${{ needs.scope.result }}
+      FULL: ${{ needs.scope.outputs.full }}
+      DOCS: ${{ needs.scope.outputs.docs }}
+      PACKAGING: ${{ needs.scope.outputs.packaging }}
+      POSTGRES: ${{ needs.scope.outputs.postgres }}
+      CORE: ${{ needs.scope.outputs.core }}
+      CREATION: ${{ needs.scope.outputs.creation }}
+      QUICKSTART: ${{ needs.scope.outputs.quickstart }}
       STATIC_RESULT: ${{ needs.static.result }}
       TYPES_RESULT: ${{ needs.types-and-tests.result }}
       WORKSPACE_TYPECHECK_RESULT: ${{ needs.workspace-typecheck.result }}
       POSTGRES_RESULT: ${{ needs.postgres-backend.result }}
-      CORE_RUNTIMES_CHANGES_RESULT: ${{ needs.core-runtimes-changes.result }}
       CORE_RUNTIMES_RESULT: ${{ needs.core-runtimes.result }}
       DOCS_INSTALLATIONS_RESULT: ${{ needs.docs-installations.result }}
       DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
       AUTO_CHANGESET_RESULT: ${{ needs.auto-changeset.result }}
       RELEASE_READINESS_RESULT: ${{ needs.release-readiness.result }}
       DEPENDENCY_UPDATE_RESULT: ${{ needs.dependency-update.result }}
-      CREATION_CHANGES_RESULT: ${{ needs.creation-changes.result }}
       CREATION_CANARY_RESULT: ${{ needs.creation-canary.result }}
       METRICS_RESULT: ${{ needs.metrics.result }}
       FRESH_CLONE_RESULT: ${{ needs.fresh-clone-typecheck.result }}
-      QUICKSTART_CHANGES_RESULT: ${{ needs.quickstart-changes.result }}
       CONTRIBUTOR_QUICKSTART_RESULT: ${{ needs.contributor-quickstart.result }}
     steps:
       - name: Require fast safety jobs
         run: |
-          test "$TESTED_TREE_RESULT" = success
-          test "$RELEASE_SCOPE_RESULT" = success || test "$RELEASE_SCOPE_RESULT" = skipped
+          test "$SCOPE_RESULT" = success
+          # A job the scope selects must succeed, and a job it leaves out must not have run.
+          selected() {
+            case "$1" in
+              true) test "$2" = success ;;
+              false) test "$2" = skipped ;;
+              *) false ;;
+            esac
+          }
           test "$STATIC_RESULT" = success
           test "$TYPES_RESULT" = success
           test "$WORKSPACE_TYPECHECK_RESULT" = success
-          test "$POSTGRES_RESULT" = success
-          test "$CORE_RUNTIMES_CHANGES_RESULT" = success
+          selected "$FULL" "$TESTED_TREE_RESULT"
+          selected "$FULL" "$METRICS_RESULT"
+          selected "$POSTGRES" "$POSTGRES_RESULT"
           # Every leg of every runtime job: a called workflow fails when one of its jobs fails.
-          test "$CORE_RUNTIMES_RESULT" = success
-          # A version-only release pull request skips the journeys; every other run requires them.
-          if test "$VERSION_ONLY" = true; then
-            test "$DOCS_INSTALLATIONS_RESULT" = skipped
-          else
-            test "$DOCS_INSTALLATIONS_RESULT" = success
-          fi
+          selected "$CORE" "$CORE_RUNTIMES_RESULT"
+          selected "$DOCS" "$DOCS_INSTALLATIONS_RESULT"
+          selected "$PACKAGING" "$RELEASE_READINESS_RESULT"
+          selected "$CREATION" "$CREATION_CANARY_RESULT"
+          selected "$CREATION" "$FRESH_CLONE_RESULT"
+          selected "$QUICKSTART" "$CONTRIBUTOR_QUICKSTART_RESULT"
           test "$DEPENDENCY_REVIEW_RESULT" = success || test "$DEPENDENCY_REVIEW_RESULT" = skipped
           test "$AUTO_CHANGESET_RESULT" = success || test "$AUTO_CHANGESET_RESULT" = skipped
-          test "$RELEASE_READINESS_RESULT" = success
           test "$DEPENDENCY_UPDATE_RESULT" = success -o "$DEPENDENCY_UPDATE_RESULT" = skipped
-          test "$CREATION_CHANGES_RESULT" = success || test "$CREATION_CHANGES_RESULT" = skipped
-          test "$CREATION_CANARY_RESULT" = success || test "$CREATION_CANARY_RESULT" = skipped
-          test "$METRICS_RESULT" = success
-          test "$FRESH_CLONE_RESULT" = success || test "$FRESH_CLONE_RESULT" = skipped
-          test "$QUICKSTART_CHANGES_RESULT" = success || test "$QUICKSTART_CHANGES_RESULT" = skipped
-          test "$CONTRIBUTOR_QUICKSTART_RESULT" = success || test "$CONTRIBUTOR_QUICKSTART_RESULT" = skipped
 
   dispatch-release:
     name: Dispatch release after manual main CI

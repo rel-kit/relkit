@@ -60,6 +60,11 @@ test("a successful run of the merged pull request verifies the commit only with 
   expect(await pullRequestReleaseCi(repository, sha, tree, expired)).toBeUndefined();
 });
 
+test("a run that left jobs out recorded no tree, so it verifies no commit and main CI decides", async () => {
+  const reduced = github([pull], () => [run], []);
+  expect(await pullRequestReleaseCi(repository, sha, tree, reduced)).toBeUndefined();
+});
+
 test("another pull request, base, repository, workflow or conclusion cannot verify the commit", async () => {
   for (const pulls of [
     [],
