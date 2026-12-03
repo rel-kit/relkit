@@ -6,7 +6,7 @@
  * `location: { file, line, column }` (one-based line, zero-based column). Both are mapped to
  * {@link EvaluatorBuildError} with project-relative files, so the evaluator's import failure names
  * the parse error's own location and message instead of line 1 and "2 errors building <absolute
- * path>". `evaluator-unparsed-modules.ts` uses the same evidence to tell a parse failure apart.
+ * path>". `evaluator-failed-modules.ts` uses the same evidence to tell a parse failure apart.
  */
 import { isAbsolute, relative } from "node:path";
 import type { EvaluatorBuildError } from "./evaluator-protocol.types.js";

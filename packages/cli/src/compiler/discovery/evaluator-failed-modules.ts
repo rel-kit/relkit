@@ -1,12 +1,15 @@
 /**
- * Clears what a candidate import that failed to parse left in the runtime's module registry. After
+ * Clears what a failed candidate import left in the runtime's module registry. After
  * a parse error Bun keeps the module that did not parse, and every project module the failed
  * import reached on the way to it, in its loader without listing them in the registry keys, and a
  * later import of any of them never settles: `relkit check` on Bun then waited for the evaluator's
  * 10 s timeout as soon as a second candidate imported the broken file. The one-shot evaluator child
  * calls this after each failed candidate; it walks the candidate's project imports (outside
  * `node_modules` and `.relkit`), and drops by path every reached file the registry does not list
- * as loaded, so the next import parses it again and fails with the same located errors. Runtimes
+ * as loaded, so the next import parses it again and fails with the same located errors. A module
+ * that throws while it is evaluated stays listed, and Bun resolves a later import of its importers
+ * as if they had loaded, with uninitialized exports; the files the failed import loaded are dropped
+ * too, so every candidate that reaches the module reports its error, as on Node. Runtimes
  * without an evictable registry (Node) settle such imports on their own. The warm evaluator of
  * `relkit dev` does the same through its module reloader.
  */
@@ -29,23 +32,32 @@ const LOADERS: Readonly<Record<string, RuntimeSourceLoader>> = {
 };
 
 /**
- * Drops the modules a candidate import that did not parse left unusable.
+ * Lists the files in the module registry; read before an import, it tells what the import loaded.
+ * @returns Absolute paths without query strings; none on a runtime without a registry.
+ */
+export function registeredFiles(): ReadonlySet<string> {
+  return new Set(runtime.modules.registry?.keys().map((key) => key.split("?", 1)[0] ?? key));
+}
+
+/**
+ * Drops the modules a failed candidate import left unusable.
  * @param error - Native import rejection of the candidate.
  * @param candidate - Absolute candidate file.
  * @param projectRoot - Absolute project root.
- * @returns The absolute files dropped, sorted; none when the rejection is not a parse error.
+ * @param before - Files registered before the import.
+ * @returns The absolute files dropped, sorted.
  */
-export function discardUnparsedModules(
+export function discardFailedModules(
   error: unknown,
   candidate: string,
   projectRoot: string,
+  before: ReadonlySet<string>,
 ): readonly string[] {
   const registry = runtime.modules.registry;
   if (registry === undefined) return [];
   const { files } = importBuildErrors(error, projectRoot);
-  if (files.length === 0) return [];
   const root = resolve(projectRoot);
-  const loaded = new Set(registry.keys().map((key) => key.split("?", 1)[0] ?? key));
+  const loaded = files.length === 0 ? before : registeredFiles();
   const dropped = new Set(files);
   const pending = [candidate];
   const seen = new Set<string>();
