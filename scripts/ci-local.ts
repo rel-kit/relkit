@@ -22,8 +22,6 @@ const WORKFLOW = ".github/workflows/checks.yml";
 const IMAGE = "ghcr.io/catthehacker/ubuntu:act-24.04";
 /** Upload action act's artifact server understands; it rejects a field the workflows' newer one sends. */
 const UPLOAD = { tag: "v4.6.2", commit: "ea165f8d65b6e75b540449e92b4886f43607fa02" };
-/** Docker volume with the packages Bun downloaded. */
-const BUN_CACHE = "relkit-ci-local-bun-cache";
 const JOBS = {
   base: "those every pull request runs; --full adds those the changed paths need",
   full: "those the changed paths need",
@@ -220,9 +218,8 @@ async function main(args: readonly string[]): Promise<number> {
             mode === "base" ? "2" : "1",
             "--rm",
           ],
-          // The container's first process reaps stopped processes, as a runner's does. The jobs share
-          // Bun's download cache; every install still resolves and links from the lockfile.
-          ...["--container-options", `--init -v ${BUN_CACHE}:/root/.bun/install/cache`],
+          // The container's first process reaps stopped processes, as a runner's does.
+          ...["--container-options", "--init"],
           ...["--env-file", empty, "--secret-file", empty, "--var-file", empty],
           ...["--artifact-server-path", join(work, "artifacts"), "--no-cache-server"],
           ...["--artifact-server-addr", "127.0.0.1", "--artifact-server-port", port],
