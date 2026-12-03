@@ -1,6 +1,6 @@
 {
   "name": "@relkit/effect-mq",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Effect MQ retryable-jobs integration for RelKit.",
   "license": "MIT",
   "repository": {
