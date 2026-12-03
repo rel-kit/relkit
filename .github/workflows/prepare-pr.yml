@@ -1,7 +1,8 @@
 name: Prepare pull request
 
 on:
-  workflow_run:
+  # The job checks out main and reads the pull request only as data.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     types: [completed]
 

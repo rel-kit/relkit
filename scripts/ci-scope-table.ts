@@ -26,7 +26,7 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
     /^\.github\/(ISSUE_TEMPLATE\/|CODEOWNERS$|OPEN_SOURCE_LAUNCH\.md$|pull_request_template\.md$)/u,
     [],
   ],
-  [/^\.github\/(codeql\/|dependabot\.yml$)/u, []],
+  [/^\.github\/(codeql\/|dependabot\.yml$|actionlint\.yaml$)/u, []],
   [
     /^\.github\/workflows\/(cloudflare-newcomer|codeql|metrics|performance|railway-newcomer|upstream-agents|vercel-newcomer|walkthrough|workers-runtime)\.yml$/u,
     [],
@@ -40,6 +40,10 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
     ["docs", "packaging"],
   ],
 ];
+
+/** Files the workflow checks read. */
+export const WORKFLOW_PATHS =
+  /^(\.github\/(workflows\/|actions\/|actionlint\.yaml$)|scripts\/workflow-lint\.ts$)/u;
 
 /** Paths that can change what a created project is; they add the creation jobs to the run. */
 export const CREATION_PATHS =

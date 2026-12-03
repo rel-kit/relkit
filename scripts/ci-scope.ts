@@ -13,6 +13,7 @@ import {
   CI_GROUPS_BY_PATH,
   CREATION_PATHS,
   QUICKSTART_PATHS,
+  WORKFLOW_PATHS,
   type CiGroup,
 } from "./ci-scope-table.js";
 import { selectCore } from "./core-selection.js";
@@ -31,6 +32,8 @@ export interface CiScope {
   readonly coreTests: readonly string[];
   readonly creation: boolean;
   readonly quickstart: boolean;
+  /** actionlint and zizmor. */
+  readonly workflows: boolean;
 }
 
 /** What a pull request run knows; undefined for every other run. */
@@ -71,6 +74,8 @@ export function ciScope(root: string, pull: PullRequest | undefined): CiScope {
     coreTests: selection.coreTests,
     // Main and manual runs leave creation to the nightly canary.
     creation: pull !== undefined && paths.some((path) => CREATION_PATHS.test(path)),
+    workflows:
+      pull === undefined || paths.length === 0 || paths.some((path) => WORKFLOW_PATHS.test(path)),
     quickstart:
       pull === undefined ||
       paths.length === 0 ||
@@ -89,6 +94,7 @@ export function outputLines(scope: CiScope): readonly string[] {
     `core_tests=${scope.coreTests.join(",")}`,
     `creation=${scope.creation}`,
     `quickstart=${scope.quickstart}`,
+    `workflows=${scope.workflows}`,
   ];
 }
 

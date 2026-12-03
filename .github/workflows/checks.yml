@@ -181,6 +181,7 @@ jobs:
       packaging: ${{ steps.select.outputs.packaging }}
       postgres: ${{ steps.select.outputs.postgres }}
       container: ${{ steps.select.outputs.container }}
+      workflows: ${{ steps.select.outputs.workflows }}
       core: ${{ steps.select.outputs.core }}
       suites: ${{ steps.select.outputs.suites }}
       core_tests: ${{ steps.select.outputs.core_tests }}
@@ -239,6 +240,24 @@ jobs:
           # Also in the docs jobs, which a change to a root guide or below docs/ leaves out.
           bun apps/docs/scripts/check-repository-links.ts
           bun test ./apps/docs/tests/repository-links.test.ts ./apps/docs/tests/repository-markdown-links.test.ts
+
+  workflow-lint:
+    name: Workflow checks
+    needs: scope
+    if: needs.scope.outputs.workflows == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - name: Run the pinned actionlint and zizmor
+        run: bun scripts/workflow-lint.ts
 
   types-and-tests:
     name: Types and focused tests
@@ -559,6 +578,7 @@ jobs:
         dependency-update,
         tested-tree,
         scope,
+        workflow-lint,
         static,
         types-and-tests,
         workspace-typecheck,
@@ -585,6 +605,8 @@ jobs:
       CORE: ${{ needs.scope.outputs.core }}
       CREATION: ${{ needs.scope.outputs.creation }}
       QUICKSTART: ${{ needs.scope.outputs.quickstart }}
+      WORKFLOWS: ${{ needs.scope.outputs.workflows }}
+      WORKFLOW_LINT_RESULT: ${{ needs.workflow-lint.result }}
       STATIC_RESULT: ${{ needs.static.result }}
       TYPES_RESULT: ${{ needs.types-and-tests.result }}
       WORKSPACE_TYPECHECK_RESULT: ${{ needs.workspace-typecheck.result }}
@@ -623,6 +645,7 @@ jobs:
           selected "$PACKAGING" "$RELEASE_READINESS_RESULT"
           selected "$CREATION" "$CREATION_CANARY_RESULT"
           selected "$CREATION" "$FRESH_CLONE_RESULT"
+          selected "$WORKFLOWS" "$WORKFLOW_LINT_RESULT"
           selected "$QUICKSTART" "$CONTRIBUTOR_QUICKSTART_RESULT"
           test "$DEPENDENCY_REVIEW_RESULT" = success || test "$DEPENDENCY_REVIEW_RESULT" = skipped
           test "$AUTO_CHANGESET_RESULT" = success || test "$AUTO_CHANGESET_RESULT" = skipped

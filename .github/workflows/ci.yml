@@ -6,7 +6,8 @@ on:
   push:
     branches: [main]
   # Fallback for a commit without such a run, for example a merge from a fork.
-  workflow_run:
+  # Only successful same-repository runs on main pass select-release-mode.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     branches: [main]
     types: [completed]
@@ -425,6 +426,8 @@ jobs:
           assets=()
           while IFS= read -r file; do assets+=("$file"); done <<< "$list"
           gh release upload "$tag" "${assets[@]}" --clobber
+          # The single quotes keep GraphQL variables from the shell.
+          # shellcheck disable=SC2016
           latest="$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f repo="${GITHUB_REPOSITORY#*/}" -f query='query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { latestRelease { tagName } } }' --jq '.data.repository.latestRelease.tagName // ""')"
           latest="${latest#v}"
           make_latest=true

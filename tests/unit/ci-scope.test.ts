@@ -103,6 +103,14 @@ test("an empty diff and every run that is not a pull request select every job", 
   expect(ciScope(root, undefined).creation).toBe(false);
 });
 
+test("a workflow change runs the workflow checks, with or without the other jobs", () => {
+  for (const path of [".github/workflows/metrics.yml", ".github/workflows/checks.yml"])
+    expect(scope(path).workflows).toBe(true);
+  expect(scope("scripts/workflow-lint.ts").workflows).toBe(true);
+  expect(scope("packages/relkit/src/index.ts").workflows).toBe(false);
+  expect(ciScope(root, undefined).workflows).toBe(true);
+});
+
 test("creation runs for the paths that decide what a created project is", () => {
   for (const path of ["packages/cli/src/a.ts", "templates/a", "packages/create-relkit/src/a.ts"])
     expect(scope(path).creation).toBe(true);
