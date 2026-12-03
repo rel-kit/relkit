@@ -85,7 +85,7 @@ Pre-release and patched dependencies are listed with an owner and an exit plan i
 A pull request runs the jobs its paths can affect, and `main` runs every job.
 `scripts/ci-scope-table.ts` maps paths to jobs; a path in no row selects every job. Add a row only
 when nothing a left-out job runs reads the path, and a job only with its condition on the scope.
-`bun run ci:local` runs the same selection on your machine.
+`bun scripts/ci-local.ts` runs the same selection on your machine.
 
 ## Rules and their checks
 

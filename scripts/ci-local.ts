@@ -83,11 +83,12 @@ const LEFT_OUT: Readonly<Record<string, readonly [string, string]>> = {
  */
 export function localJobs(workflow: string, path: string): string {
   const copy = workflow.replace(
-    /^( +)fail-fast: false$/gmu,
-    "$1fail-fast: false\n$1max-parallel: 1",
+    /^( +)fail-fast: false\n(?! +max-parallel: )/gmu,
+    "$1fail-fast: false\n$1max-parallel: 1\n",
   );
   const change = LEFT_OUT[path];
-  if (change === undefined) return copy;
+  // The tests of this file run inside the local run too, on the changed workflows.
+  if (change === undefined || copy.includes(change[1])) return copy;
   if (!copy.includes(change[0])) throw new Error(`${path} has no "${change[0]}"`);
   return copy.replace(change[0], change[1]);
 }

@@ -27,7 +27,9 @@ test("matrix legs run one at a time, and the jobs left to GitHub are skipped", a
     ["release-readiness", "dev-loop-benchmark"],
   ] as const) {
     const path = `.github/workflows/${name}.yml`;
-    const local = Bun.YAML.parse(localJobs(await readFile(join(root, path), "utf8"), path)) as {
+    const copy = localJobs(await readFile(join(root, path), "utf8"), path);
+    expect(localJobs(copy, path)).toBe(copy);
+    const local = Bun.YAML.parse(copy) as {
       jobs: Record<string, { if?: string; strategy?: Record<string, unknown> }>;
     };
     expect(local.jobs[job]!.if).toContain("false && ");

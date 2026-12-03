@@ -100,15 +100,15 @@ The repository guardrail suite is `bun test tests/phase0.test.ts`.
 `test:all` is fail-fast and local by default. Cloud acceptance requires
 explicit `RELKIT_TEST_ALL_CLOUD=1`, `RELKIT_AWS_INTEGRATION_REGION`, and
 `RELKIT_AWS_INTEGRATION_IMAGE`; do not incur cloud cost without authorization (advisory).
-Before any authorized push, commit, then run `bun run ci:local` and push only when it
+Before any authorized push, commit, then run `bun scripts/ci-local.ts` and push only when it
 passes on that commit (advisory). It runs the pull request workflow
 (`.github/workflows/checks.yml`) with [act](https://nektosact.com) in Docker, one job at a
 time, on a clone of `HEAD`, without secrets. Install act with `brew install act`.
 
-- `bun run ci:local` runs the jobs the pull request would run: those the changed paths
+- `bun scripts/ci-local.ts` runs the jobs the pull request would run: those the changed paths
   need (`scripts/ci-scope-table.ts`). A path in no row of that table selects every job.
-- `bun run ci:local --all` runs every job.
-- `bun run ci:local <job>...` runs the named jobs, and `--list` names them. Use it to
+- `bun scripts/ci-local.ts --all` runs every job.
+- `bun scripts/ci-local.ts <job>...` runs the named jobs, and `--list` names them. Use it to
   repeat a failed job after a fix.
 
 When Docker or act is unavailable, run `bun run prepush` and say that the local CI run
