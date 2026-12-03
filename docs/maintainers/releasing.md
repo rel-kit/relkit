@@ -128,10 +128,12 @@ cannot inspect npm's private trusted-publisher configuration.
 
 Release also requires the nightly Core run (`core-nightly.yml`), which tests every
 Core feature on Bun, Node 22 and Node 24. Before packing, the `core-nightly` job
-reads the latest completed run on `main` at the release commit or an ancestor. It
-refuses the release, and names the run, when there is none, when it failed, or when
-a later commit changed a Core path; the commit that only versions the packages does
-not count. After a refusal, start the run with
+reads the latest completed run on `main` at the release commit or an ancestor, or at
+a later commit when no commit after the release changed a Core path. It refuses the
+release, and names the run, when there is none, when it failed, or when a commit
+between the run and the release changed a Core path; the commit that only versions
+the packages does not count. A failure can therefore be fixed outside the Core paths
+after the version commit: run the nightly on the fix. After a refusal, start the run with
 `gh workflow run core-nightly.yml --ref main`, and re-run the failed Release jobs
 when it is green.
 

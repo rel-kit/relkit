@@ -1,4 +1,4 @@
-/** A release needs a green nightly Core run at its commit or at an ancestor no Core change follows. */
+/** A release needs a green nightly Core run that tested its Core code. */
 import { afterAll, expect, test } from "bun:test";
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,11 +18,19 @@ const run = (headSha: string, conclusion = "success", id = 1): NightlyRun => ({
   ...{ id, headSha, conclusion },
   url: `https://github.test/runs/${id}`,
 });
-const decide = (runs: readonly NightlyRun[], commits: readonly CommitPaths[] = []) =>
+/** Commits before the release commit are `commits`; those after it are `after`. */
+const decide = (
+  runs: readonly NightlyRun[],
+  commits: readonly CommitPaths[] = [],
+  after: readonly CommitPaths[] = [],
+) =>
   coreNightlyDecision("release", runs, {
     reaches: (ancestor, commit) => order.indexOf(ancestor) <= order.indexOf(commit),
-    commitsBetween: () => commits,
+    commitsBetween: (from, to) =>
+      order.indexOf(from) >= order.indexOf(to) ? [] : from === "release" ? after : commits,
   });
+const core: CommitPaths = { sha: "abc", paths: ["packages/relkit/src/engine/context.ts"] };
+const tooling: CommitPaths = { sha: "fix", paths: ["scripts/build-inspector-image.ts"] };
 const versioned: CommitPaths = {
   sha: "release",
   paths: [".changeset/release.json", "packages/relkit/package.json", "bun.lock", "CHANGELOG.md"],
@@ -35,13 +43,44 @@ test("a green run at the commit, or before a version-only or docs commit, is acc
   });
   expect(decide([run("tested")], [versioned]).accepted).toBe(true);
   expect(decide([run("tested")], [{ sha: "d", paths: ["README.md"] }]).accepted).toBe(true);
-  // A run on a newer commit says nothing about the release commit.
-  expect(decide([run("later", "failure", 2), run("release")]).accepted).toBe(true);
+});
+
+test("a later run counts when no Core path changed after the release commit", () => {
+  const runs = [run("later", "success", 9), run("release", "failure", 8)];
+  expect(decide(runs, [], [tooling])).toEqual({
+    accepted: true,
+    reason: "Core nightly run 9 covers release: https://github.test/runs/9",
+  });
+  // It tested the same Core code, so its failure decides too.
+  expect(decide([run("later", "failure", 9), run("release")], [], [tooling]).reason).toContain(
+    "the latest run 9 ended with failure",
+  );
+});
+
+test("a later run after a Core change says nothing about the release commit", () => {
+  expect(decide([run("later", "failure", 9), run("release")], [], [tooling, core]).accepted).toBe(
+    true,
+  );
+  expect(decide([run("later"), run("release", "failure", 8)], [], [core]).reason).toContain(
+    "the latest run 8 ended with failure",
+  );
+  // The next release's version commit is a change too.
+  expect(decide([run("later"), run("release", "failure", 8)], [], [versioned]).accepted).toBe(
+    false,
+  );
+});
+
+test("a run on a commit that is neither before nor after the release is ignored", () => {
+  const decision = coreNightlyDecision("release", [run("elsewhere")], {
+    reaches: () => false,
+    commitsBetween: () => [],
+  });
+  expect(decision.accepted).toBe(false);
 });
 
 test("a commit without a run is refused", () => {
   for (const runs of [[], [run("later")]]) {
-    const decision = decide(runs);
+    const decision = decide(runs, [], [core]);
     expect(decision.accepted).toBe(false);
     expect(decision.reason).toContain("no completed core-nightly.yml run covers release");
   }
