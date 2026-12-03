@@ -50,16 +50,15 @@ when the plan does.
 
 AWS hosting stays in Labs until it meets the [criteria on its page](/docs/modules/deployment/aws).
 
-### 1.0 targets not met
+### 1.0 criteria
 
-Three [1.0 criteria](/docs/versioning) are not met yet. The [metrics page](/docs/metrics) tracks
-each target.
+The [versioning page](/docs/versioning#where-each-criterion-stands) lists the status of every 1.0
+criterion, generated from the latest measurements. Two things to know when you read it:
 
-- **Reload time.** In CI on 2026-11-28, a save in a 100-function app was serving again after
-  1046 ms at p95. The target is under 1 second.
-- **`relkit check` memory.** In the same run, its peak memory was 2.36 times that of `tsc`. The
-  target is at or below `tsc`.
-- **The Railway newcomer test.** It has not run in CI yet, as the launch section says.
+- **Reload time.** The target is met on the reference machine. The GitHub runner is slower, is over
+  the limit, and does not decide.
+- **The Railway newcomer test.** The value comes from a run on a developer's machine. The test has
+  not run in CI yet, as the launch section says.
 
 ## What RelKit will not do before 1.0
 

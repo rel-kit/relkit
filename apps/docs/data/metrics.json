@@ -1,7 +1,7 @@
 {
   "protocol": "relkit.metrics",
   "version": 1,
-  "createdAt": "2026-12-02T20:27:35.791Z",
+  "createdAt": "2026-12-03T02:52:41.631Z",
   "metrics": [
     {
       "id": "creation-success",
@@ -62,10 +62,12 @@
       "id": "core-nightly",
       "name": "Core features' tests on every Tier 1 runtime",
       "target": "The latest nightly run passes",
-      "status": "no-data",
-      "value": "no data",
-      "numeric": null,
-      "detail": "No completed nightly Core run on main was found. Measured by the job `Core` of core-nightly.yml."
+      "status": "met",
+      "value": "passed",
+      "numeric": 1,
+      "detail": "[Nightly run](https://github.com/rel-kit/relkit/actions/runs/47009503347) at commit `d9bd4cefc34b` (success).",
+      "host": "GitHub Actions runner",
+      "measuredAt": "2026-12-03T01:11:43Z"
     },
     {
       "id": "reload-p95",
