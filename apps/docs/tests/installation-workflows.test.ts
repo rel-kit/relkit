@@ -129,5 +129,5 @@ test("packed journeys build before imports and block both CI and the local merge
     "utf8",
   );
   expect(workflow).toContain("DOCS_INSTALLATIONS_RESULT: ${{ needs.docs-installations.result }}");
-  expect(workflow).toContain('test "$DOCS_INSTALLATIONS_RESULT" = success');
+  expect(workflow).toContain('selected "$DOCS" "$DOCS_INSTALLATIONS_RESULT"');
 });

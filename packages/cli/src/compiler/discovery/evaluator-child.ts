@@ -7,7 +7,7 @@ import { acquireEvaluatorDetectors } from "./evaluator-detectors.js";
 import { acquireDiagnosticsReporter } from "./evaluator-diagnostics-reporter.js";
 import { sideEffectFailureEffect, snapshotModuleEffect } from "./evaluator-child-utils.js";
 import { EvaluatorChildBoundaryError } from "./evaluator-child-errors.js";
-import { discardFailedModules, registeredFiles } from "./evaluator-failed-modules.js";
+import { discardFailedModules } from "./evaluator-failed-modules.js";
 import {
   candidateUrl,
   evaluatorResponse,
@@ -90,8 +90,9 @@ const validateRoot = Effect.fn("Discovery.validateEvaluatorChildRoot")(function*
  */
 export const evaluateCandidates = Effect.fn("Discovery.evaluateCandidates")(
   function* (request: EvaluatorRequest) {
+    const succeeded: string[] = [];
     const results = yield* Effect.forEach(request.candidates, (candidate) =>
-      evaluateCandidate(candidate, request),
+      evaluateCandidate(candidate, request, succeeded),
     );
     const modules: Module[] = [];
     const failures: Failure[] = [];
@@ -122,12 +123,13 @@ export const evaluateCandidates = Effect.fn("Discovery.evaluateCandidates")(
  * Imports one candidate under scoped native hooks and snapshots accepted descriptors.
  * @param candidate - Source candidate within the requested project root.
  * @param request - Accepted evaluator configuration and generation.
+ * @param succeeded - Files imported so far in a one-shot evaluation, extended on success.
  * @returns A lazy effect yielding success or an expected framed candidate failure.
  * @remarks Escaped paths fail before acquiring hooks. Import rejections are expected native
  * boundary failures; snapshot defects, acquisition defects and interruption remain visible.
  */
 export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
-  function* (candidate: EvaluatorCandidate, request: EvaluatorRequest) {
+  function* (candidate: EvaluatorCandidate, request: EvaluatorRequest, succeeded?: string[]) {
     const normalized = yield* normalizeCandidate(candidate.file, request.projectRoot).pipe(
       Effect.result,
     );
@@ -147,7 +149,6 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
           networkAllowlist: request.networkAllowlist,
         });
         const reported = yield* acquireDiagnosticsReporter(candidate.file);
-        const before = registeredFiles();
         const imported = yield* importCandidate(normalized.success, request.generationId).pipe(
           Effect.result,
         );
@@ -168,7 +169,7 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
             imported.failure.cause,
             normalized.success,
             request.projectRoot,
-            before,
+            succeeded,
           );
           return CandidateResultSchema.make({
             module: undefined,
@@ -178,6 +179,7 @@ export const evaluateCandidate = Effect.fn("Discovery.evaluateCandidate")(
             ...warnings,
           });
         }
+        succeeded?.push(normalized.success);
         return CandidateResultSchema.make({
           module: yield* snapshotModuleEffect(imported.success, candidate, request),
           failure: undefined,

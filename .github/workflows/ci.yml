@@ -6,7 +6,8 @@ on:
   push:
     branches: [main]
   # Fallback for a commit without such a run, for example a merge from a fork.
-  workflow_run:
+  # Only successful same-repository runs on main pass select-release-mode.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows: [CI]
     branches: [main]
     types: [completed]
@@ -99,10 +100,10 @@ jobs:
           APP_ID: ${{ vars.RELEASE_APP_CLIENT_ID }}
           APP_KEY: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
         run: |
-          test -n "$APP_ID" && test -n "$APP_KEY" || {
+          if test -z "$APP_ID" || test -z "$APP_KEY"; then
             echo "::error::Configure RELEASE_APP_CLIENT_ID and RELEASE_APP_PRIVATE_KEY; see docs/maintainers/releasing.md"
             exit 1
-          }
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -425,6 +426,8 @@ jobs:
           assets=()
           while IFS= read -r file; do assets+=("$file"); done <<< "$list"
           gh release upload "$tag" "${assets[@]}" --clobber
+          # The single quotes keep GraphQL variables from the shell.
+          # shellcheck disable=SC2016
           latest="$(gh api graphql -f owner="${GITHUB_REPOSITORY%/*}" -f repo="${GITHUB_REPOSITORY#*/}" -f query='query($owner: String!, $repo: String!) { repository(owner: $owner, name: $repo) { latestRelease { tagName } } }' --jq '.data.repository.latestRelease.tagName // ""')"
           latest="${latest#v}"
           make_latest=true

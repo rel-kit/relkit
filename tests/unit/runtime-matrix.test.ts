@@ -48,9 +48,11 @@ test("a failing Node leg fails the CI Gate", async () => {
   expect(gate.needs).toContain("core-runtimes");
   expect(gate.env?.CORE_RUNTIMES_RESULT).toBe("${{ needs.core-runtimes.result }}");
   const script = gate.steps?.find((step) => step.name === "Require fast safety jobs")?.run;
-  expect(script).toContain('test "$CORE_RUNTIMES_RESULT" = success');
+  expect(script).toContain('selected "$CORE" "$CORE_RUNTIMES_RESULT"');
   const results = Object.fromEntries(
-    Object.keys(gate.env ?? {}).map((name) => [name, "success"] as const),
+    Object.keys(gate.env ?? {}).map(
+      (name) => [name, name.endsWith("_RESULT") ? "success" : "true"] as const,
+    ),
   );
   const run = (overrides: Record<string, string>) =>
     Bun.spawnSync(["bash", "-e", "-c", script!], {

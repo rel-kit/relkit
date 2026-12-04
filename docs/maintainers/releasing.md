@@ -83,11 +83,14 @@ Three rules keep the chain short without publishing anything CI did not test.
    artifact named `tested-tree-<tree hash>`. Release accepts a pull request run for
    a main commit only when all of these hold: the pull request was merged as that
    exact commit, its head belongs to this repository, the run of `checks.yml` on
-   that head succeeded, and the run recorded the commit's tree hash. Otherwise
+   that head succeeded, and the run recorded the commit's tree hash. A pull request
+   whose paths left jobs out, the benchmark included (`scripts/ci-scope-table.ts`),
+   records no tree. Otherwise
    Release does nothing and the later successful main CI starts it, as before.
-   A merge from a fork always takes that slower path.
+   A merge from a fork, or of a pull request that left jobs out, always takes that
+   slower path.
 2. **A version-only release pull request skips the contributor quickstart.** The
-   **Detect a version-only release pull request** job compares the changed paths
+   **Select the jobs this run needs** job compares the changed paths
    with the list in `scripts/release-pr-scope.ts`, which names every file
    `bun run version:packages` writes. Only `changeset-release/main` with such a
    diff is version-only. Any other changed path keeps the full suite.
@@ -96,9 +99,10 @@ Three rules keep the chain short without publishing anything CI did not test.
    development loop benchmark. The commit the batch was versioned from ran all of
    them, and versioning itself certified the generator.
 
-Main CI still runs the full suite, quickstart included, after every merge. It no
-longer delays a release, so a failure there shows up after the publish and needs a
-follow-up fix.
+Main CI still runs the full suite, quickstart included, after every merge. It does not
+delay the release of a merge whose pull request ran every job, so a failure there shows
+up after the publish and needs a follow-up fix. A release after a reduced pull request
+waits for it, about 30 minutes more.
 
 The merge and its later main CI both start Release. The second run does nothing:
 a published batch is complete, and a main commit that an open release pull request
