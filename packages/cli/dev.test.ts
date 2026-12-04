@@ -3,6 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { expect, test } from "bun:test";
+import { Effect } from "effect";
 
 import { startDev, type DevOptions } from "./src/commands/dev.js";
 
@@ -66,11 +67,11 @@ test("owns a stable proxy, dynamic backend, candidate, and clean stop", async ()
   const root = await makeRoot();
   const graphHash = "sha256:dev-test";
   const logs: Parameters<NonNullable<DevOptions["onLog"]>>[0][] = [];
-  let localCloses = 0;
+  let compilerCloses = 0;
   const session = await startDev({
     ...options(root, graphHash),
     onLog: (event) => logs.push(event),
-    localServices: { close: async () => void (localCloses += 1) },
+    compilerCloseEffect: Effect.sync(() => void (compilerCloses += 1)),
   });
   await adoptSession(session);
 
@@ -93,6 +94,6 @@ test("owns a stable proxy, dynamic backend, candidate, and clean stop", async ()
   const candidate = session.active;
   await session.stop();
   await candidate?.process.exited;
-  expect(localCloses).toBe(1);
+  expect(compilerCloses).toBe(1);
   await expect(fetch(`http://127.0.0.1:${session.backendPort}/hello`)).rejects.toThrow();
 });

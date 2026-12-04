@@ -7,12 +7,9 @@ import { defineAgent } from "relkit/agents";
 import { defineBucket } from "relkit/buckets";
 import { defineCache } from "relkit/cache";
 import {
-  defineInfrastructureProviderSource,
   defineConnectionContract,
   defineIntegrationReference,
-  defineLocalRecipeReference,
   defineProviderAdapter,
-  defineProviderAccess,
   defineProviderBehavior,
   defineProviderCapability,
 } from "relkit/provider";
@@ -185,22 +182,11 @@ describe("compiler semantic validation", () => {
     expect(result.diagnostics).toEqual([]);
   });
 
-  test("projects provider sources, integrations, named values, recipes, and provider roles", () => {
-    // The integrations ship no local recipe now; an infrastructure source still names one.
-    const s3WithRecipe = Object.freeze({
-      ...s3(),
-      localRecipe: defineLocalRecipeReference(defineIntegrationReference("s3"), "minio-docker", 1),
-    });
-    const infrastructure = defineInfrastructureProviderSource(
-      s3WithRecipe,
-      defineIntegrationReference("aws"),
-      { versioning: true },
-      defineProviderAccess({ actions: ["s3:GetObject"] }),
-    );
+  test("projects provider sources, integrations and named values", () => {
     const app = defineApp({
       id: "app",
       env: defineEnv({}),
-      storage: { assets: infrastructure },
+      storage: { assets: connectedS3() },
       cache: { requests: redis({ url: env.secret("CACHE_URL") }) },
     });
     const bucket = defineBucket({ id: "assets", connection: "assets", visibility: "private" });
@@ -221,28 +207,12 @@ describe("compiler semantic validation", () => {
         protocolVersion: 1,
         features: ["signedReadUrl", "signedWriteUrl"],
       },
-      providerSource: {
-        kind: "infrastructure",
-        integrationId: "aws",
-        options: { versioning: true },
-      },
-      local: { integrationId: "s3", recipeId: "minio-docker", recipeVersion: 1 },
-      access: { actions: ["s3:GetObject"] },
-      deploymentRoles: [
-        {
-          role: "infrastructure",
-          integrationId: "aws",
-          protocolVersion: 1,
-          configuration: { versioning: true },
-        },
-        {
-          role: "access",
-          integrationId: "aws",
-          protocolVersion: 1,
-          configuration: { actions: ["s3:GetObject"] },
-        },
-      ],
+      providerSource: { kind: "connected" },
+      deploymentRoles: [],
     });
+    expect(
+      result.graph?.nodes.find((node) => node.id === "provider.bucket.assets"),
+    ).not.toHaveProperty("local");
     expect(result.graph?.nodes.find((node) => node.id === "provider.cache.requests")).toMatchObject(
       {
         providerSource: { kind: "connected" },

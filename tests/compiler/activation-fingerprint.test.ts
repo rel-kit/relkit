@@ -5,7 +5,6 @@ const input = {
   graphHash: "sha256:graph",
   manifestSource: "export const manifest = {};\n",
   runtimeIntegrationsPlanSource: '{"version":1}\n',
-  localServicesPlanSource: '{"services":[]}\n',
 } as const;
 
 test("activation fingerprints bind every selected cohort artifact deterministically", () => {
@@ -15,8 +14,12 @@ test("activation fingerprints bind every selected cohort artifact deterministica
     graphHash: input.graphHash,
     manifestHash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
     runtimeIntegrationsPlanHash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
-    localServicesPlanHash: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
   });
+  expect(Object.keys(first).sort()).toEqual([
+    "graphHash",
+    "manifestHash",
+    "runtimeIntegrationsPlanHash",
+  ]);
   expect(
     createRuntimeActivationFingerprint({ ...input, manifestSource: `${input.manifestSource} ` })
       .manifestHash,
@@ -27,13 +30,6 @@ test("activation fingerprints bind every selected cohort artifact deterministica
       runtimeIntegrationsPlanSource: `${input.runtimeIntegrationsPlanSource} `,
     }).runtimeIntegrationsPlanHash,
   ).not.toBe(first.runtimeIntegrationsPlanHash);
-  expect(
-    createRuntimeActivationFingerprint({
-      ...input,
-      localServicesPlanSource: undefined,
-      providerOverridesGeneration: "override-1",
-    }),
-  ).toMatchObject({ providerOverridesGeneration: "override-1" });
 });
 
 test("schema library versions join the fingerprint, and a version change changes it", () => {

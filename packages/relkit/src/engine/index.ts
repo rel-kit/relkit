@@ -3,7 +3,6 @@ export * from "./concurrency.js";
 export * from "./context.js";
 export * from "./dependencies.js";
 export * from "./execution.service.js";
-export * from "./infrastructure-binding-values.js";
 export * from "./invoke.js";
 export * from "./lifecycle.js";
 export * from "./materialize-events.js";

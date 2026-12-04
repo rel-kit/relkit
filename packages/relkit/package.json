@@ -235,10 +235,6 @@
       "types": "./dist/jobs/server.d.ts",
       "import": "./dist/jobs/server.js"
     },
-    "./local-service": {
-      "types": "./dist/local-service/index.d.ts",
-      "import": "./dist/local-service/index.js"
-    },
     "./observability": {
       "types": "./dist/observability/index.d.ts",
       "import": "./dist/observability/index.js"

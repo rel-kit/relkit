@@ -58,9 +58,9 @@ Generated projects run a backend on `PORT=3000`. Inspection defaults to disabled
 `inspector: { enabled: true }` starts only an authenticated bridge on `127.0.0.1:0`.
 The separately installed `@relkit/inspector` owns the Next UI (default `3210`) and
 DuckDB history. `.relkit/generated` contains graph and manifest outputs;
-`.relkit/build` contains server and deployment build output; `.relkit/state` and
-`.relkit/observability` contain local runtime data. Preserve user-owned output
-and dirty worktree changes.
+`.relkit/build` contains the server build output that `relkit start` and the
+`relkit docker` image run; `.relkit/state` and `.relkit/observability` contain
+local runtime data. Preserve user-owned output and dirty worktree changes.
 
 New applications group generic, database, and auth boundaries at
 `src/services/<name>/service.ts`, with their descriptors, schemas, helpers, and

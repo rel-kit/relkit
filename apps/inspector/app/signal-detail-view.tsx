@@ -126,7 +126,7 @@ export function SignalDetailView(props: SignalDetailViewProps) {
       )}
       {!isRequest && props.requests.length > 0 && <RequestsPanel items={props.requests} />}
       <LogsPanel items={props.logs} />
-      <RuntimeStatus telemetryOnly />
+      <RuntimeStatus />
     </DetailLayout>
   );
 }

@@ -51,7 +51,6 @@ export const resolveRootMenuEffect = Effect.fn("Cli.rootMenu")(
               { value: "dev", label: "Start development" },
               { value: "check", label: "Check the project" },
               { value: "build", label: "Build the project" },
-              { value: "local", label: "Manage local services" },
               { value: "doctor", label: "Run doctor" },
               { value: "create", label: "Create another app" },
               { value: "help", label: "Show help" },
@@ -64,7 +63,7 @@ export const resolveRootMenuEffect = Effect.fn("Cli.rootMenu")(
       context.signal,
     );
     if (action === "help") return ["--help"];
-    return action === "local" ? ["local", "status"] : [action];
+    return [action];
   },
   (effect) => observeCli("root.menu", effect),
 );

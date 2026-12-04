@@ -63,7 +63,6 @@ export function defineProviderAdapterEffect<
         connection: options.connection,
         behavior: options.behavior,
         features,
-        ...(options.localRecipe === undefined ? {} : { localRecipe: options.localRecipe }),
         ...(options.roles === undefined ? {} : { roles: options.roles }),
         ...(options.variables === undefined ? {} : { variables: options.variables }),
       }) as unknown as BuiltProviderAdapter<Capability, AdapterId, Connection, Behavior>;

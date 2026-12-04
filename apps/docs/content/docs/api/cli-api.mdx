@@ -461,24 +461,6 @@ type DevActivationFingerprint =
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L33)
 
-### DevLocalServices
-
-Existing manually owned local service compatibility boundary.
-
-**Signature**
-
-```ts
-export interface DevLocalServices {
-  /**
-   * Joins native local resource cleanup before session shutdown completes.
-   * @returns Shared local owner release completion.
-   */
-  readonly close: () => Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
-
 ### DevLog
 
 Synchronous native logging callback; failures cannot change session lifecycle.
@@ -615,9 +597,8 @@ export interface DevOptions {
     readonly columns?: number;
   };
   readonly observability?: Omit<SupervisorObservabilityOptions, "activationFingerprint">;
-  readonly localServices?: DevLocalServices;
-  /** Native orchestration hook; acquired local owners close in the same session graph. */
-  readonly localServicesEffect?: Effect.Effect<void>;
+  /** Closes the session's compiler during shutdown, in the same session graph. */
+  readonly compilerCloseEffect?: Effect.Effect<void>;
   /**
    * Native invalidation hook, captured by the owning compiler/cache service.
    * @param files - Admitted changed paths.
@@ -627,7 +608,7 @@ export interface DevOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
 
 ### DevSession
 
@@ -637,7 +618,7 @@ export interface DevOptions {
 declare const DevSession: typeof DevSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L8)
 
 ### acquireDevSessionEffect
 
@@ -661,7 +642,7 @@ declare const acquireDevSessionEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L15)
 
 ### runDev
 
@@ -673,7 +654,7 @@ Runs development until the session's scoped shutdown completes.
 declare const runDev: (options: DevOptions) => Promise<void>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L36)
 
 ### startDev
 
@@ -685,7 +666,7 @@ Starts and returns the manually owned public development session.
 declare const startDev: (options: DevOptions) => Promise<DevSession>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L29)
 
 ## `dev.types.ts`
 
@@ -706,24 +687,6 @@ type DevActivationFingerprint =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L33)
-
-### DevLocalServices (interface)
-
-Existing manually owned local service compatibility boundary.
-
-**Signature**
-
-```ts
-export interface DevLocalServices {
-  /**
-   * Joins native local resource cleanup before session shutdown completes.
-   * @returns Shared local owner release completion.
-   */
-  readonly close: () => Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
 
 ### DevLog (type alias)
 
@@ -861,9 +824,8 @@ export interface DevOptions {
     readonly columns?: number;
   };
   readonly observability?: Omit<SupervisorObservabilityOptions, "activationFingerprint">;
-  readonly localServices?: DevLocalServices;
-  /** Native orchestration hook; acquired local owners close in the same session graph. */
-  readonly localServicesEffect?: Effect.Effect<void>;
+  /** Closes the session's compiler during shutdown, in the same session graph. */
+  readonly compilerCloseEffect?: Effect.Effect<void>;
   /**
    * Native invalidation hook, captured by the owning compiler/cache service.
    * @param files - Admitted changed paths.
@@ -873,7 +835,7 @@ export interface DevOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
 
 ## `editor.ts`
 
@@ -1100,7 +1062,7 @@ Re-exports all named exports from the "./jobs/build-id.js" module.
 export * from "./jobs/build-id.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L42)
 
 ### "./jobs/diagnostics.js" (namespace export)
 
@@ -1112,7 +1074,7 @@ Re-exports all named exports from the "./jobs/diagnostics.js" module.
 export * from "./jobs/diagnostics.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L39)
 
 ### "./jobs/discover.js" (namespace export)
 
@@ -1124,7 +1086,7 @@ Re-exports all named exports from the "./jobs/discover.js" module.
 export * from "./jobs/discover.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L37)
 
 ### "./jobs/manifest.js" (namespace export)
 
@@ -1136,7 +1098,7 @@ Re-exports all named exports from the "./jobs/manifest.js" module.
 export * from "./jobs/manifest.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L44)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L43)
 
 ### "./jobs/names.js" (namespace export)
 
@@ -1148,7 +1110,7 @@ Re-exports all named exports from the "./jobs/names.js" module.
 export * from "./jobs/names.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L38)
 
 ### "./jobs/provider-requirements.js" (namespace export)
 
@@ -1160,7 +1122,7 @@ Re-exports all named exports from the "./jobs/provider-requirements.js" module.
 export * from "./jobs/provider-requirements.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L40)
 
 ### "./jobs/replay-diagnostics.js" (namespace export)
 
@@ -1172,7 +1134,7 @@ Re-exports all named exports from the "./jobs/replay-diagnostics.js" module.
 export * from "./jobs/replay-diagnostics.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L41)
 
 ### "./jobs/worker-entries.js" (namespace export)
 
@@ -1184,7 +1146,7 @@ Re-exports all named exports from the "./jobs/worker-entries.js" module.
 export * from "./jobs/worker-entries.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L46)
 
 ### "./layout-contract.js" (namespace export)
 
@@ -1198,18 +1160,6 @@ export * from "./layout-contract.js";
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L15)
 
-### "./local-service-plan.js" (namespace export)
-
-Re-exports all named exports from the "./local-service-plan.js" module.
-
-**Signature**
-
-```ts
-export * from "./local-service-plan.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L27)
-
 ### "./normalize.js" (namespace export)
 
 Re-exports all named exports from the "./normalize.js" module.
@@ -1220,7 +1170,7 @@ Re-exports all named exports from the "./normalize.js" module.
 export * from "./normalize.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L27)
 
 ### "./project-typecheck.js" (namespace export)
 
@@ -1232,7 +1182,7 @@ Re-exports all named exports from the "./project-typecheck.js" module.
 export * from "./project-typecheck.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L28)
 
 ### "./route-file.js" (namespace export)
 
@@ -1244,7 +1194,7 @@ Re-exports all named exports from the "./route-file.js" module.
 export * from "./route-file.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L33)
 
 ### "./route-module-checks.js" (namespace export)
 
@@ -1256,7 +1206,7 @@ Re-exports all named exports from the "./route-module-checks.js" module.
 export * from "./route-module-checks.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L32)
 
 ### "./runtime-integration-imports.js" (namespace export)
 
@@ -1268,7 +1218,7 @@ Re-exports all named exports from the "./runtime-integration-imports.js" module.
 export * from "./runtime-integration-imports.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L35)
 
 ### "./runtime-integration-plan.js" (namespace export)
 
@@ -1280,7 +1230,7 @@ Re-exports all named exports from the "./runtime-integration-plan.js" module.
 export * from "./runtime-integration-plan.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L34)
 
 ### "./source-resolution.service.js" (namespace export)
 
@@ -1316,7 +1266,7 @@ Re-exports all named exports from the "./watch.js" module.
 export * from "./watch.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L36)
 
 ### AuthoredSourceInspectionError
 
@@ -1394,7 +1344,7 @@ declare const JobsManifestSchema: Struct<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L44)
 
 ### LoadedToolingConfigSchema
 
@@ -1428,7 +1378,7 @@ declare const LoadedToolingConfigSchema: Struct<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L45)
 
 ### SourceResolutionError
 
@@ -1448,7 +1398,7 @@ declare const SourceResolutionError: typeof SourceResolutionError;
 declare const TypecheckInputError: typeof TypecheckInputError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L30)
 
 ### TypecheckInputOperations
 
@@ -1458,7 +1408,7 @@ declare const TypecheckInputError: typeof TypecheckInputError;
 declare const TypecheckInputOperations: TypecheckInputOperations;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L31)
 
 ### TypecheckInputWitness
 
@@ -1468,7 +1418,7 @@ declare const TypecheckInputOperations: TypecheckInputOperations;
 declare const TypecheckInputWitness: TypecheckInputWitness;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L31)
 
 ### TypecheckInputs
 
@@ -1478,7 +1428,7 @@ declare const TypecheckInputWitness: TypecheckInputWitness;
 declare const TypecheckInputs: typeof TypecheckInputs;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L29)
 
 ### retainParsedSources
 
@@ -1500,7 +1450,7 @@ declare const typecheckInputsLayer: (
 ) => Layer<TypecheckInputs, TypecheckInputError, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L29)
 
 ## `editor.ts`
 

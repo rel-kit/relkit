@@ -3,7 +3,6 @@
  * the Node image.
  */
 import { expect, test } from "bun:test";
-import { dockerfile } from "../src/commands/build-container.ts";
 import { serverImportsSource } from "../src/commands/build-server-imports.ts";
 import { serverSource } from "../src/commands/build-server.ts";
 import { parseProjectArgs } from "../src/commands/project-args.ts";
@@ -30,9 +29,7 @@ test("the server imports the selected adapter and finds its entry point on Node 
     serverImportsSource({
       agentSource: { imports: "", startup: "", registration: "", release: "" },
       options: {
-        providerOverridesImport: "",
         specializedImports: "",
-        localServicesImport: "",
         jobsManifestImport: "",
       },
       configuration: runtime === undefined ? {} : { runtime },
@@ -67,17 +64,4 @@ test("the server listens and serves static files from disk on every runtime", ()
   expect(bun).toContain('new URL("../public", import.meta.url)');
   expect(bun).toContain("server = await relkitRuntime.serve(");
   expect(bun).not.toContain("functionHost");
-});
-
-test("the Node image installs with Bun and runs the server with Node", () => {
-  const image = dockerfile(true, true, "node");
-  expect(image).toMatch(/^FROM oven\/bun:1\.3\.10@sha256:[0-9a-f]{64} AS dependencies\n/);
-  expect(image).toContain("COPY patches/ ./patches/\nRUN bun install --production");
-  expect(image).toMatch(/\nFROM node:24\.22\.0-bookworm-slim@sha256:[0-9a-f]{64}\n/);
-  expect(image).toContain("COPY --from=dependencies /app/node_modules ./node_modules");
-  expect(image).toContain("COPY jobs/ ./jobs/");
-  expect(image).toContain("USER node");
-  expect(image).toContain('CMD ["node", "server/index.js"]');
-  expect(dockerfile()).toBe(dockerfile(false, false, "bun"));
-  expect(dockerfile()).not.toContain("node:24");
 });

@@ -62,9 +62,8 @@ bun run build
 bun run start
 ```
 
-For a graph mismatch, run `bun run relkit graph check --hash <expected-hash>` after `check`. For local-service
-state, stop the owning process before using `local reset --yes`; reset removes this project's containers,
-volumes, and local override state.
+For a graph mismatch, run `bun run relkit graph check --hash <expected-hash>` after `check`. If `relkit start`
+says a built version is unsupported, the build is from another RelKit release: run `bun run build` again.
 
 ## Ask for help safely
 

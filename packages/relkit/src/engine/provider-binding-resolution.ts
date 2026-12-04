@@ -12,7 +12,6 @@ import { engineTry, runEngineSync } from "./engine-runtime.js";
 import type {
   ProviderBindingValueSources,
   ResolvedProviderBindingConfiguration,
-  ScopedValues,
 } from "./provider-binding-resolution.types.js";
 export type {
   ProviderBindingValueSources,
@@ -33,7 +32,7 @@ export function resolveProviderBindingConfiguration(
 
 /** Resolve and freeze explicit provider connection values synchronously.
  * @param binding - Provider binding with declared connection fields.
- * @param sources - Explicit deployment/local/named values; application environment is not a fallback.
+ * @param sources - Explicit named values; application environment is not a fallback.
  * @returns A lazy Effect yielding frozen provider configuration or the native connection validation error.
  */
 export const resolveProviderBindingConfigurationEffect = Effect.fn(
@@ -65,33 +64,12 @@ export const resolveProviderBindingConfigurationEffect = Effect.fn(
           bindingId: binding.id,
           profile: binding.profile,
           ...(sources.values === undefined ? {} : { values: sources.values }),
-          ...scoped("local", binding.id, sources.local),
-          ...scoped("infrastructure", binding.id, sources.infrastructure),
         },
       );
       return frozen({ behavior: binding.adapter.behavior, connection: resolved });
     }),
   ),
 );
-
-/** Select connection values belonging to one exact binding identity.
- * @typeParam Name - Selected connection-value source name.
- * @returns The selected binding's explicit values, or an empty object.
- * @param name - Declared operation, dependency or field name.
- * @param bindingId - Exact binding identifier whose values may be exposed.
- * @param source - Explicit native source or source collection.
- */
-function scoped<Name extends "local" | "infrastructure">(
-  name: Name,
-  bindingId: string,
-  source: ScopedValues | undefined,
-): { readonly [Key in Name]?: Readonly<Record<string, JsonValue>> } {
-  return source !== undefined && Object.hasOwn(source, bindingId)
-    ? ({ [name]: source[bindingId] } as {
-        readonly [Key in Name]: Readonly<Record<string, JsonValue>>;
-      })
-    : {};
-}
 
 /** Clone validated JSON configuration and recursively freeze it.
  * @typeParam Value - Configuration value preserved by freezing.

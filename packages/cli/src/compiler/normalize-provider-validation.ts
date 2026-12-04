@@ -10,11 +10,6 @@ import {
 } from "./normalize-types.js";
 import { isRecord } from "./normalize-utils.js";
 
-export {
-  validateProviderReleaseSources,
-  validateProviderReleaseSourcesEffect,
-} from "./normalize-provider-release.js";
-
 /**
  * Checks singleton provider declarations across the application.
  * @param work - Invocation-owned descriptors, indexes, and diagnostics.

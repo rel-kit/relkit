@@ -531,15 +531,15 @@ test("the Providers page words the source as provenance and shows the reported h
     payload.items = [
       binding("bucket", "connected"),
       binding("cache", "connected"),
-      binding("database", "local-only"),
+      binding("database", "connected"),
     ];
     delete payload.nextCursor;
   });
   await page.goto("/providers");
-  await expect(page.getByText("2 of 3 have a release source")).toBeVisible();
+  await expect(page.getByText("3 bindings")).toBeVisible();
   await expect(page.getByText(/\d+\/\d+ connected/)).toHaveCount(0);
   const database = page.getByRole("listitem").filter({ hasText: "provider.database.default" });
-  await expect(database.getByText("local only")).toBeVisible();
+  await expect(database.getByText("connected", { exact: true })).toBeVisible();
   await expect(database.getByText("health not reported")).toBeVisible();
   const bucket = page.getByRole("listitem").filter({ hasText: "provider.bucket.default" });
   await expect(bucket.getByText("ready", { exact: true })).toBeVisible();

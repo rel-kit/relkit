@@ -79,7 +79,6 @@ const graph = {
       },
       providerSource: { kind: "connected" },
       namedValues: [{ field: "url", name: "CACHE_URL", type: "secret-string", sensitive: true }],
-      local: { integrationId: "redis", recipeId: "redis-docker", recipeVersion: 1 },
       deploymentRoles: [],
     },
   ],
@@ -102,8 +101,6 @@ function generation(id: string, hash: string) {
       graphHash: hash,
       manifestHash: `${hash}:manifest`,
       runtimeIntegrationsPlanHash: `${hash}:runtime-integrations`,
-      localServicesPlanHash: `${hash}:local-services`,
-      providerOverridesGeneration: `${hash}:overrides`,
     },
     graph,
     integrations: {
@@ -118,29 +115,6 @@ function generation(id: string, hash: string) {
           exportName: "./runtime",
         },
       ],
-    },
-    localServices: {
-      plan: {
-        services: [
-          {
-            bindingId: "provider.cache.default",
-            capability: "cache",
-            profile: "default",
-            materializerId: "docker",
-            recipe: { integrationId: "redis", recipeId: "redis-docker", recipeVersion: 1 },
-            configuration: { password: "must-not-cross" },
-            requiredBy: ["cache.sessions"],
-          },
-        ],
-      },
-      runtime: {
-        lease: { mode: "detached", status: "adopted", sessionId: "must-not-cross" },
-        state: {
-          applicationId: "test-app",
-          planHash: `${hash}:local-services`,
-          services: [{ bindingId: "provider.cache.default", phase: "healthy" }],
-        },
-      },
     },
     telemetry: () => ({
       sampling: { traceRate: 0.25, minimumLogLevel: "warn", token: "must-not-cross" },
@@ -233,7 +207,6 @@ describe("versioned inspector router", () => {
         adapter: { integrationId: "redis", adapterId: "redis", features: ["atomicIncrement"] },
         providerSource: { kind: "connected" },
         namedValues: [{ name: "CACHE_URL", sensitive: true }],
-        local: { recipeId: "redis-docker" },
       },
     ]);
 
@@ -241,11 +214,6 @@ describe("versioned inspector router", () => {
       await app.request(`${API_BASE_PATH}/runtime`),
     );
     expect(runtimeMetadata).toMatchObject({
-      localServices: {
-        planHash: "sha256:one:local-services",
-        lease: { mode: "detached", status: "adopted" },
-        items: [{ bindingId: "provider.cache.default", phase: "healthy" }],
-      },
       telemetry: {
         sampling: {
           traceRate: 0.25,

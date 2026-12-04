@@ -22,8 +22,7 @@ describe("runtime artifact contracts", () => {
         isRuntimeActivationFingerprintEffect({
           ...fingerprint,
           jobsManifestHash: "jobs-1",
-          localServicesPlanHash: "services-1",
-          providerOverridesGeneration: "overrides-1",
+          schemaLibrariesHash: "libraries-1",
         }),
       ),
     ).toBe(true);
@@ -35,8 +34,7 @@ describe("runtime artifact contracts", () => {
     {},
     { ...fingerprint, graphHash: " " },
     { ...fingerprint, jobsManifestHash: "" },
-    { ...fingerprint, localServicesPlanHash: 1 },
-    { ...fingerprint, providerOverridesGeneration: " " },
+    { ...fingerprint, schemaLibrariesHash: 1 },
   ])("rejects an invalid activation fingerprint: %j", (candidate) => {
     expect(isRuntimeActivationFingerprint(candidate)).toBe(false);
     expect(Effect.runSync(isRuntimeActivationFingerprintEffect(candidate))).toBe(false);

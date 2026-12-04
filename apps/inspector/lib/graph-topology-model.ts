@@ -2,8 +2,6 @@ export interface ActivationFingerprint {
   readonly graphHash: string;
   readonly manifestHash: string;
   readonly runtimeIntegrationsPlanHash: string;
-  readonly localServicesPlanHash?: string;
-  readonly providerOverridesGeneration?: string;
 }
 
 export interface IntegrationProvenance {
@@ -26,15 +24,7 @@ export function readActivationFingerprint(value: unknown): ActivationFingerprint
     runtimeIntegrationsPlanHash === undefined
   )
     return undefined;
-  const localServicesPlanHash = text(item?.localServicesPlanHash);
-  const providerOverridesGeneration = text(item?.providerOverridesGeneration);
-  return {
-    graphHash,
-    manifestHash,
-    runtimeIntegrationsPlanHash,
-    ...(localServicesPlanHash === undefined ? {} : { localServicesPlanHash }),
-    ...(providerOverridesGeneration === undefined ? {} : { providerOverridesGeneration }),
-  };
+  return { graphHash, manifestHash, runtimeIntegrationsPlanHash };
 }
 
 export function readIntegrationProvenance(value: unknown): readonly IntegrationProvenance[] {

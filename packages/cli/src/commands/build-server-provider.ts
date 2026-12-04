@@ -28,7 +28,7 @@ function reportUnsupportedTaskOptions() {
   for (const entry of unsupportedTaskOptions) writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.jobs", message: entry.message, fields: { code: "RELKIT_JOB_TASK_OPTION_UNSUPPORTED", task: entry.taskId, option: entry.option, backend: entry.backend, profile: entry.profile }, generationId, graphHash, source: "job" }));
 }
 const providerStartup = runtimeOwner.resource("provider", (signal) => environmentResolution.error === undefined && storeError === undefined
-  ? createProviderRegistry({ generationId, graph, runtimeIntegrationModules, bindingValues: storeValues, localBindingValues, infrastructureBindingValues, signal })
+  ? createProviderRegistry({ generationId, graph, runtimeIntegrationModules, bindingValues: storeValues, signal })
   : Promise.reject(environmentResolution.error ?? storeError), (value) => value.dispose(), async (value) => {
   if ((plan.channels ?? []).length > 0) setActiveRealtimeDispatcher(createProviderRealtimeDispatcher({ applicationId: graph.appId, environment, generationId, publicFingerprint, provider: (profile) => provider(value, "realtime", profile) }));
   // An embedded handle starts no event consumers or job workers.

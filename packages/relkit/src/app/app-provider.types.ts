@@ -1,5 +1,4 @@
 import type {
-  InfrastructureProviderSource,
   NormalizedProviderProfiles,
   ProviderAdapter,
   ProviderRole,
@@ -20,7 +19,7 @@ export type AppEntryMap = Readonly<Record<string, AppEntry>>;
 /** One entry: a connection, such as `redis()`. A `docker()` source is not an entry.
  * @example const entry: AppEntry = redis();
  */
-export type AppEntry = ProviderAdapter | InfrastructureProviderSource;
+export type AppEntry = ProviderAdapter;
 
 /** What an entry key accepts while inferring: named entries, or one connection, which
  * {@link AppEntryCheck} turns into an error that shows the named form.

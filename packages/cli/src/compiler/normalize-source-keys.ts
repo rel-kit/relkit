@@ -32,8 +32,8 @@ const ENTRY_STORES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
- * Locates a provider binding entry: the profile key inside the capability's object literal, such
- * as `local` in `bucket: { local: docker(s3()) }`.
+ * Locates a provider binding entry: the entry key inside the store's object literal, such as
+ * `files` in `storage: { files: s3() }`.
  * @param sources - Application files.
  * @param preferredFile - File of the application descriptor, searched first.
  * @param capability - Provider capability key.

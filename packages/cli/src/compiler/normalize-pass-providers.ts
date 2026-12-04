@@ -5,7 +5,6 @@ import { providerProfiles } from "./normalize-compat.js";
 import { requestedProviderProfile, selectedProviderProfile } from "./normalize-graph-app.js";
 import {
   validateProviderSingletonsEffect,
-  validateProviderReleaseSourcesEffect,
   validateProviderProfileEffect,
 } from "./normalize-provider-validation.js";
 import { add } from "./normalize-pass-utils.js";
@@ -18,15 +17,14 @@ import {
 import { isRecord } from "./normalize-utils.js";
 
 /**
- * Checks provider profiles, ownership, and release sources.
+ * Checks provider profiles and ownership.
  * @param work - Invocation-owned normalization state, indexes, and diagnostics.
- * @returns A lazy effect that checks provider profiles, ownership, and release sources; unexpected access failures remain defects.
+ * @returns A lazy effect that checks provider profiles and ownership; unexpected access failures remain defects.
  * @see {@link normalizeCompilationEffect} for shared lazy composition and the execution boundary.
  */
 export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
   function* (work: NormalizationWork) {
     yield* validateProviderSingletonsEffect(work);
-    yield* validateProviderReleaseSourcesEffect(work);
     if (!work.descriptors.some((entry) => entry.kind === "app")) return;
     const profiles = providerProfiles({
       ...work.input,
@@ -100,7 +98,7 @@ export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
 );
 
 /**
- * Checks provider profiles, ownership, and release sources.
+ * Checks provider profiles and ownership.
  * @param work - Invocation-owned normalization state, indexes, and diagnostics.
  * @returns Nothing; updates only the supplied diagnostics, indexes, or accumulators.
  */

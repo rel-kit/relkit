@@ -51,7 +51,7 @@ function host(options: { edges: readonly Edge[]; registry?: object; ready?: bool
     const runtimeManifest = { functions: {}, targets: {}, services: {} };
     const generationId = "test", graphHash = "sha256:test", activationFingerprint = undefined;
     const environment = "development", internalEndpointsEnabled = true;
-    const runtimeIntegrationsPlan = {}, localServicesInspector = {};
+    const runtimeIntegrationsPlan = {};
     const telemetryConfiguration = {}, telemetry = { exportCounters: () => ({}), exporterStats: () => [] };
     const nativeJobsRuntimes = new Map(), registry = {}, values = {}, authRuntime = undefined;
     const shutdownController = new AbortController();

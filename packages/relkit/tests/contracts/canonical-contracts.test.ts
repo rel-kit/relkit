@@ -41,7 +41,7 @@ describe("canonical contracts", () => {
       manifest: MANIFEST_VERSION,
       api: API_VERSION,
       protocol: PROTOCOL_VERSION,
-    }).toEqual({ contract: 7, generator: 7, graph: 10, manifest: 10, api: 1, protocol: 1 });
+    }).toEqual({ contract: 7, generator: 7, graph: 10, manifest: 11, api: 1, protocol: 1 });
     expect(API_BASE_PATH).toBe("/_relkit/v1");
     expect(JOBS_WIRE_VERSION).toBe(1);
   });

@@ -7,7 +7,6 @@ import {
 import { PROVIDER_CAPABILITIES, type DeploymentRole } from "./provider-nodes.js";
 import {
   validateAdapter,
-  validateLocal,
   validateNamedValues,
   validateProviderSource,
   validateRoleConsistency,
@@ -103,7 +102,6 @@ function validateProviderNodeUnsafe(
   validateAdapter(value.adapter, index, fail);
   validateProviderSource(value.providerSource, index, fail);
   validateNamedValues(value, index, fail);
-  validateLocal(value.local, index, fail);
   validateDeploymentRoles(value.deploymentRoles, index, "provider", fail);
   validateRoleConsistency(value, index, fail);
 }

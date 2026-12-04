@@ -45,7 +45,6 @@ export const relkitAreas = [
   "inspector-api",
   "invocation",
   "jobs",
-  "local-service",
   "observability",
   "openapi",
   "provider",

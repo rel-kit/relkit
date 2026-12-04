@@ -64,8 +64,6 @@ function normalizeProviderBindingCore(
     profile: selection.profile,
     adapter: projectAdapter(adapter),
     source: selection.binding.source,
-    ...(selection.binding.local === undefined ? {} : { local: selection.binding.local }),
-    ...(selection.binding.access === undefined ? {} : { access: selection.binding.access }),
   }) as NormalizedProviderBinding;
 }
 function projectAdapter(adapter: ProviderAdapter): NormalizedProviderBinding["adapter"] {

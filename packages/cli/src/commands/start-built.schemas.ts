@@ -13,12 +13,10 @@ export const builtManifestSchema = Schema.Struct({
   graphHash: Schema.String,
   activationFingerprint: builtActivationSchema,
   entrypoint: Schema.String,
-  containerEntrypoint: Schema.String,
   runtimeManifestFile: Schema.String,
   jobsManifestFile: Schema.optionalKey(Schema.String),
   runtimeActivationFile: Schema.String,
   runtimeIntegrationsPlanFile: Schema.String,
-  localServicesPlanFile: Schema.optionalKey(Schema.String),
   server: Schema.optionalKey(Schema.Struct({ port: Schema.optionalKey(Schema.Number) })),
   /** Runtime the server was built for; absent for Bun builds. */
   runtime: Schema.optionalKey(Schema.Literals(["bun", "node"])),

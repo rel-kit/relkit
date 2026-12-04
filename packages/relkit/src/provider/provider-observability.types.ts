@@ -18,16 +18,12 @@ export type ProviderOperation =
   | "binding.normalize"
   | "profile.normalize"
   | "profile.select"
-  | "source.local"
-  | "source.infrastructure"
   | "source.normalize"
   | "capability.define"
   | "feature.define"
   | "connection.define"
   | "behavior.define"
-  | "access.define"
   | "integration.define"
-  | "recipe.define"
   | "adapter.define";
 /** Expected tagged failures from provider operations. */
 export type ProviderError =

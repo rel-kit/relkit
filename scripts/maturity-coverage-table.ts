@@ -51,7 +51,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     kind: "runtime",
     tests: everywhere(core("jobs"), core("schedules"), LOCAL, POSTGRES),
     paths: [
-      ...relkit("jobs", "providers-local", "local-service"),
+      ...relkit("jobs", "providers-local"),
       ...app("services/reports"),
       core("jobs"),
       core("schedules"),

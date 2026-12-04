@@ -41,14 +41,7 @@ export interface ProviderAdapterProjection {
  * @remarks This is metadata only; live provider clients and secrets stay outside the graph.
  * @example const inspect = (value: ProviderSourceProjection): void => { console.log(value); };
  */
-export type ProviderSourceProjection =
-  | Readonly<{ kind: "connected" }>
-  | Readonly<{ kind: "local-only" }>
-  | Readonly<{
-      kind: "infrastructure";
-      integrationId: string;
-      options: JsonValue;
-    }>;
+export type ProviderSourceProjection = Readonly<{ kind: "connected" }>;
 
 /**
  * Reference to a named provider connection value.
@@ -62,17 +55,6 @@ export interface ProviderNamedValueProjection {
   readonly sensitive: boolean;
   /** The name read when `name` is unset, for an entry whose key prefixes its variables. */
   readonly fallback?: string;
-}
-
-/**
- * Local recipe that can materialize a provider.
- * @remarks This is metadata only; live provider clients and secrets stay outside the graph.
- * @example const inspect = (value: ProviderLocalRecipeProjection): void => { console.log(value); };
- */
-export interface ProviderLocalRecipeProjection {
-  readonly integrationId: string;
-  readonly recipeId: string;
-  readonly recipeVersion: number;
 }
 
 /**
@@ -105,7 +87,5 @@ export interface ProviderBindingNode extends GraphNodeBase<"provider"> {
   readonly adapter: ProviderAdapterProjection;
   readonly providerSource: ProviderSourceProjection;
   readonly namedValues: readonly ProviderNamedValueProjection[];
-  readonly local?: ProviderLocalRecipeProjection;
-  readonly access?: JsonValue;
   readonly deploymentRoles: readonly DeploymentRoleProjection[];
 }

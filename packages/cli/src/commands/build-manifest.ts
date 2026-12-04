@@ -31,12 +31,7 @@ export function buildManifest(input: BuildManifestInputs): string {
     runtimeManifestFile: "server/runtime.manifest.ts",
     runtimeActivationFile: `server/${RUNTIME_ACTIVATION_FILE}`,
     runtimeIntegrationsPlanFile: `server/${RUNTIME_INTEGRATION_PLAN_FILE}`,
-    ...(input.hasLocalServices
-      ? { localServicesPlanFile: `server/${GENERATED_ARTIFACT_FILES.localServices}` }
-      : {}),
     entrypoint: "server/index.js",
-    containerEntrypoint: "server/index.js",
-    contextIgnoreFile: ".dockerignore",
     server: input.tooling.server,
     inspector: input.tooling.inspector,
   })}\n`;
@@ -70,18 +65,11 @@ export function buildProductionManifest(
 /**
  * Lists the published cohort's stable public artifact paths.
  * @param hasJobs - Whether an immutable jobs manifest and worker history were staged.
- * @param hasLocalServices - Whether the cohort includes selected local resources.
  * @param hasRepairs - Whether selected native patch assets belong to the artifact allowlist.
  * @returns Frozen paths in the established public order.
  */
-export function buildArtifacts(
-  hasJobs: boolean,
-  hasLocalServices: boolean,
-  hasRepairs = false,
-): readonly string[] {
+export function buildArtifacts(hasJobs: boolean, hasRepairs = false): readonly string[] {
   return Object.freeze([
-    ".dockerignore",
-    "Dockerfile",
     "application.graph.json",
     ...(hasJobs ? [GENERATED_ARTIFACT_FILES.jobsManifest, "jobs/"] : []),
     "manifest.json",
@@ -96,6 +84,5 @@ export function buildArtifacts(
     `server/${RUNTIME_INTEGRATION_PLAN_FILE}`,
     `server/${GENERATED_ARTIFACT_FILES.runtimeIntegrationImports}`,
     "server/runtime.manifest.ts",
-    ...(hasLocalServices ? [`server/${GENERATED_ARTIFACT_FILES.localServices}`] : []),
   ]);
 }

@@ -12,7 +12,6 @@ export type {
   ProviderRegistryOptions,
   ProviderReplacements,
   ProviderRequirement,
-  ProviderScopedValues,
 } from "./provider-registry.types.js";
 
 /** Compatibility error containing redacted provider startup, lookup or release issues. */

@@ -18,20 +18,13 @@ function message(value: Record<string, unknown>): string {
   return error.message;
 }
 describe("provider projection validation", () => {
-  test("accepts safe connected, named, and infrastructure providers", () => {
+  test("accepts safe connected and named providers", () => {
     expect(Effect.runSync(validateProviderNodeEffect(base, 0, failValidation))).toBeUndefined();
     const named = providerNode({
       adapter: { ...adapter, connectionContract: { url: sensitive } },
       namedValues: [namedValue],
     });
     expect(Effect.runSync(validateProviderNodeEffect(named, 0, failValidation))).toBeUndefined();
-    const infrastructure = providerNode({
-      providerSource: { kind: "infrastructure", integrationId: "aws", options: {} },
-      deploymentRoles: [
-        { role: "infrastructure", integrationId: "aws", protocolVersion: 1, configuration: {} },
-      ],
-    });
-    expect(() => validateProviderNode(infrastructure, 0, failValidation)).not.toThrow();
   });
   test.each([
     [providerNode({ capability: "unknown" }), "provider metadata is invalid"],
@@ -66,9 +59,12 @@ describe("provider projection validation", () => {
     ],
     [providerNode({ providerSource: { kind: "mystery" } }), ".providerSource is invalid"],
     [
-      providerNode({ providerSource: { kind: "infrastructure", integrationId: "aws" } }),
+      providerNode({
+        providerSource: { kind: "infrastructure", integrationId: "aws", options: {} },
+      }),
       ".providerSource is invalid",
     ],
+    [providerNode({ providerSource: { kind: "local-only" } }), ".providerSource is invalid"],
     [
       providerNode({
         adapter: { ...adapter, connectionContract: { url: sensitive } },
@@ -91,16 +87,13 @@ describe("provider projection validation", () => {
       "does not match its contract",
     ],
     [
-      providerNode({ local: { integrationId: "docker", recipeId: "redis", recipeVersion: 0 } }),
-      ".local is invalid",
-    ],
-    [
       providerNode({
-        providerSource: { kind: "infrastructure", integrationId: "aws", options: {} },
+        deploymentRoles: [
+          { role: "infrastructure", integrationId: "aws", protocolVersion: 1, configuration: {} },
+        ],
       }),
       "roles do not match",
     ],
-    [providerNode({ access: {} }), "roles do not match"],
   ])("rejects unsafe provider projection %#", (value, expected) => {
     expect(message(value)).toContain(expected);
     expect(() => validateProviderNode(value, 0, failValidation)).toThrow(TypeError);

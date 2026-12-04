@@ -59,7 +59,7 @@ const acquireCommandSession = Effect.fn("Dev.acquireCommandSession")(function* (
     inspector: ports.inspector,
     compile: compiler.compile,
     reload: compiler.reloadEffect,
-    localServicesEffect: compiler.closeEffect,
+    compilerCloseEffect: compiler.closeEffect,
     sourceChangedEffect: () => compiler.invalidateEffect,
     candidateStopTimeoutMs: 30_000,
     logger,

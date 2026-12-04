@@ -15,8 +15,6 @@ export const ARTIFACTS = [
   "server/runtime.manifest.ts",
   "server/start.js",
 ] as const;
-/** Container files `relkit build` still writes until task 6.7 of docker-only-deploy-and-local-defaults. */
-export const BUILD_CONTAINER_FILES = [".dockerignore", "Dockerfile"] as const;
 export const roots: string[] = [];
 
 /** @returns A fixture-owned copy of the minimal application with its existing workspace links. */

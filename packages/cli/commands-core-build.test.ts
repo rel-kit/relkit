@@ -1,8 +1,9 @@
 /** Verifies native CLI build contracts, deterministic artifacts, current activation fences and configured HTTP settings. */
 import { expect, test } from "bun:test";
+import { existsSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { GRAPH_VERSION } from "relkit/contracts";
+import { GRAPH_VERSION, MANIFEST_VERSION } from "relkit/contracts";
 import { buildProject } from "./src/commands/build.js";
 import { checkProject } from "./src/commands/check.js";
 
@@ -50,9 +51,12 @@ test("build succeeds from a checked graph and reports failed checks", async () =
     graphHash: built.graphHash,
     activationFingerprint: built.activationFingerprint,
     entrypoint: "server/index.js",
-    containerEntrypoint: "server/index.js",
-    contextIgnoreFile: ".dockerignore",
   });
+  expect(manifest).not.toHaveProperty("containerEntrypoint");
+  // The image comes from the Dockerfile `relkit docker` writes; the build writes none.
+  expect(built.artifacts).not.toContain("Dockerfile");
+  expect(existsSync(join(built.buildDirectory, "Dockerfile"))).toBe(false);
+  expect(existsSync(join(built.buildDirectory, ".dockerignore"))).toBe(false);
   const readArtifacts = () => readBuildArtifacts(built.buildDirectory);
   const firstArtifacts = await readArtifacts();
   assertBuildArtifacts(firstArtifacts);
@@ -77,6 +81,27 @@ test("build succeeds from a checked graph and reports failed checks", async () =
   await writeFile(graphPath, JSON.stringify({ ...staleGraph, contractVersion: GRAPH_VERSION - 1 }));
   await expect(readBuilt(rebuilt.buildDirectory)).rejects.toThrow(
     `Built graph contract version ${GRAPH_VERSION - 1} is unsupported; expected ${GRAPH_VERSION}. Rebuild with \`relkit build\`.`,
+  );
+  await writeFile(graphPath, JSON.stringify(staleGraph));
+  // A build from the previous release: its manifest still names the container entrypoint and
+  // the build's .dockerignore, and its activation fingerprint carries the local-service hashes.
+  const manifestPath = join(rebuilt.buildDirectory, "manifest.json");
+  const current = JSON.parse(await readFile(manifestPath, "utf8"));
+  await writeFile(
+    manifestPath,
+    JSON.stringify({
+      ...current,
+      manifestVersion: MANIFEST_VERSION - 1,
+      containerEntrypoint: "server/index.js",
+      contextIgnoreFile: ".dockerignore",
+      activationFingerprint: {
+        ...current.activationFingerprint,
+        localServicesPlanHash: "sha256:local-services",
+      },
+    }),
+  );
+  await expect(readBuilt(rebuilt.buildDirectory)).rejects.toThrow(
+    `Built runtime manifest version ${MANIFEST_VERSION - 1} is unsupported; expected ${MANIFEST_VERSION}. Rebuild with \`relkit build\`.`,
   );
 
   const invalidRoot = await copyProject("tests/compiler/fixtures/error-route-collision");

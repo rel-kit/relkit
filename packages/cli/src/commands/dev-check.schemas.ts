@@ -32,7 +32,6 @@ const outputs = Schema.Struct({
   runtimeActivation: Schema.String,
   runtimeIntegrations: Schema.String,
   runtimeIntegrationImports: Schema.String,
-  localServices: Schema.String,
   diagnostics: Schema.String,
   jobsManifest: Schema.optionalKey(Schema.String),
   openapi: Schema.String,

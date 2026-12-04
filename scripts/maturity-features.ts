@@ -52,7 +52,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Events", ["relkit/events"], ["/docs/modules/events"]),
   core(
     "Jobs with local and Postgres backends, schedules with Postgres",
-    ["relkit/jobs", "relkit/providers-local", "relkit/local-service"],
+    ["relkit/jobs", "relkit/providers-local"],
     ["/docs/modules/jobs"],
   ),
   core(

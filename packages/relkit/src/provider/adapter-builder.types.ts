@@ -6,7 +6,6 @@ import type {
   ProviderConnectionContract,
   ProviderConnectionValues,
   ProviderFeature,
-  ProviderLocalRecipeReference,
   ProviderRole,
   ProviderVariable,
 } from "./protocol.types.js";
@@ -24,7 +23,6 @@ export interface DefineProviderAdapterOptions<
   readonly connection: Connection;
   readonly behavior: Behavior;
   readonly features?: readonly ProviderFeature<Capability["id"]>[];
-  readonly localRecipe?: ProviderLocalRecipeReference;
   /** Further capabilities the adapter serves, each under its own adapter id. */
   readonly roles?: readonly ProviderRole[];
   /** Variables read, by connection field, when the field has no authored value. */

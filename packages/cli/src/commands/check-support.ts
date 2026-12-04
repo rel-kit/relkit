@@ -151,7 +151,6 @@ export function emptyCheckOutputs(diagnostics: readonly Diagnostic[]): Generated
     runtimeActivation: "",
     runtimeIntegrations: "",
     runtimeIntegrationImports: "",
-    localServices: "",
     diagnostics: `${canonicalJson(diagnostics)}\n`,
     openapi: "",
     client: "",

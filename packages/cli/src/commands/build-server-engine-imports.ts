@@ -27,7 +27,6 @@ export function serverEngineImports(graph: ApplicationGraph) {
     ...(hasJobs ? ["createTaskExecutor"] : []),
     "invoke",
     ...(hasEvents ? ["materializeEvents"] : []),
-    "parseInfrastructureBindingValues",
     "runWithRelkit",
     "sessionPrincipalSource",
     "storeEnvironmentError",

@@ -4,13 +4,7 @@ import { observeCli } from "../cli-runtime.js";
 import { makeDevSessionEngineEffect } from "./dev-session-engine.js";
 import { DevSession } from "./dev-session.js";
 import type { DevOptions } from "./dev.types.js";
-export type {
-  DevActivationFingerprint,
-  DevLog,
-  DevLogEvent,
-  DevLocalServices,
-  DevOptions,
-} from "./dev.types.js";
+export type { DevActivationFingerprint, DevLog, DevLogEvent, DevOptions } from "./dev.types.js";
 export { DevSession } from "./dev-session.js";
 
 /**

@@ -26,7 +26,6 @@ installInspectorEndpoints(app, {
     diagnostics: [],
     observedEdges: () => [...observedEdges.values()],
     integrations: runtimeIntegrationsPlan,
-    localServices: localServicesInspector,
     telemetry: () => ({
       sampling: telemetryConfiguration?.exportSampling ?? {},
       counters: telemetry.exportCounters(),

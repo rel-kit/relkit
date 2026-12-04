@@ -93,14 +93,15 @@ server's own, as a browser on your app would send. Members that need the in-proc
 ## Build a Node container image
 
 ```sh title="Terminal — application root"
-bun run relkit build --runtime node
-docker build -t my-app:node .relkit/build
+bun run relkit docker --runtime node
+docker build -t my-app:node .
 docker run --rm -p 127.0.0.1:3000:3000 my-app:node
 ```
 
-The Dockerfile has two stages: the pinned Bun image installs the production dependencies, and the
-pinned `node:24` image runs `node server/index.js` as the `node` user. Bun does the install
-because it applies the dependency patches RelKit selects, which npm does not support.
+`relkit docker --runtime node` writes a `Dockerfile` that builds the server for Node inside the
+image, and its last stage, the pinned `node:24` image, runs `node server/start.js` as the `node`
+user. A Bun project still installs with Bun, which applies the dependency patches RelKit selects.
+[Docker deployment](/docs/modules/deployment/docker) explains every file `relkit docker` writes.
 
 ## Integrations on Node
 

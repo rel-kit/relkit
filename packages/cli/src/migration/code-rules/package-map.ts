@@ -22,7 +22,6 @@ const relkitAreas = new Set([
   "inspector-api",
   "invocation",
   "jobs",
-  "local-service",
   "observability",
   "openapi",
   "provider",
@@ -51,6 +50,8 @@ const removed: Readonly<Record<string, string>> = {
     "@relkit/deploy-pulumi was removed with relkit deploy; run relkit docker for the image files.",
   "cloud-aws":
     "@relkit/cloud-aws was removed with relkit deploy; run relkit docker for the image files.",
+  "local-service":
+    "@relkit/local-service was removed with relkit local; run relkit docker, then docker compose up -d.",
   "providers-standard": "@relkit/providers-standard was removed; it exported nothing.",
   integrations: "@relkit/integrations was removed; create-relkit and relkit add carry the catalog.",
 };

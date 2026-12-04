@@ -33,20 +33,6 @@ export function assertConnected(adapter: ProviderAdapter): void {
       `${label(adapter)} is missing connection fields: ${missing.join(", ")}`,
     );
 }
-/** Test whether an adapter has all required authored values.
- * @param adapter - Adapter to inspect.
- * @returns True if all required values are available.
- * @example isConfigured(adapter);
- */
-export function isConfigured(adapter: ProviderAdapter): boolean {
-  try {
-    assertConnected(adapter);
-    return true;
-  } catch (cause) {
-    if (cause instanceof ProviderInputError) return false;
-    throw cause;
-  }
-}
 /** Test a descriptor's protocol marker.
  * @param value - Candidate descriptor.
  * @returns True for a current provider adapter.

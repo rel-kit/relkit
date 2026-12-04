@@ -103,7 +103,8 @@ describe("inspector redesign contracts", () => {
     ]);
     expect(provider).toContain("BINDING TOPOLOGY");
     expect(provider).toContain("Package");
-    expect(provider).toContain("LOCAL LIFECYCLE");
+    expect(provider).not.toContain("LOCAL LIFECYCLE");
+    expect(runtime).not.toContain("LOCAL LIFECYCLE");
     expect(provider).not.toContain("node.configuration");
     expect(runtime).toContain("APPLICATION EXPORT STATUS");
     expect(runtime).toContain("LiveHistoryStatus");

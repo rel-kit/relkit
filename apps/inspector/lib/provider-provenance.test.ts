@@ -1,33 +1,23 @@
 import { describe, expect, test } from "bun:test";
-import { providerHealth, provenance, releaseSourceSummary } from "./provider-provenance";
+import { bindingCount, providerHealth, provenance } from "./provider-provenance";
 
 describe("where a provider binding comes from", () => {
-  test("says a local-only binding has no release source", () => {
-    expect(provenance("local-only")).toEqual({
-      label: "local only",
-      text: "Local only: no release source.",
-      hasReleaseSource: false,
-    });
-  });
-
-  test("says a connected or provisioned binding has one", () => {
-    expect(provenance("connected")).toMatchObject({ label: "connected", hasReleaseSource: true });
-    expect(provenance("infrastructure")).toMatchObject({
-      label: "infrastructure",
-      hasReleaseSource: true,
+  test("says a connected binding reads its values from the environment", () => {
+    expect(provenance("connected")).toEqual({
+      label: "connected",
+      text: "Connected: its values come from the environment.",
     });
   });
 
   test("reads an unknown kind as it was reported", () => {
-    expect(provenance("hosted")).toMatchObject({ label: "hosted", hasReleaseSource: true });
+    expect(provenance("hosted")).toMatchObject({ label: "hosted" });
     expect(provenance(undefined)).toMatchObject({ label: "not reported" });
   });
 
-  test("summarises the list as provenance, never as health", () => {
-    expect(releaseSourceSummary(["connected", "connected", "local-only"])).toBe(
-      "2 of 3 have a release source",
-    );
-    expect(releaseSourceSummary([])).toBe("0 of 0 have a release source");
+  test("counts the bindings, never their health", () => {
+    expect(bindingCount(3)).toBe("3 bindings");
+    expect(bindingCount(1)).toBe("1 binding");
+    expect(bindingCount(0)).toBe("0 bindings");
   });
 });
 

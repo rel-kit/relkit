@@ -6,7 +6,6 @@ import { buildProject } from "../../packages/cli/src/commands/build.ts";
 import { startProject } from "../../packages/cli/src/commands/start.ts";
 import {
   ARTIFACTS,
-  BUILD_CONTAINER_FILES,
   roots,
   copyProject,
   readArtifacts,
@@ -42,9 +41,7 @@ test("builds reproducible production context without local env or state", async 
   const firstBytes = await readArtifacts(first.buildDirectory);
   const secondBytes = await readArtifacts(second.buildDirectory);
   expect(secondBytes).toEqual(firstBytes);
-  expect(await filesIn(first.buildDirectory)).toEqual(
-    [...ARTIFACTS, ...BUILD_CONTAINER_FILES].sort(),
-  );
+  expect(await filesIn(first.buildDirectory)).toEqual([...ARTIFACTS].sort());
   // The image's own properties and its context without `.env` are proven in image.test.ts.
   expect(firstBytes.get("server/start.js")).toContain("activateRelkitApplication()");
   expect([...firstBytes.values()].join("\n")).not.toContain("container-secret");

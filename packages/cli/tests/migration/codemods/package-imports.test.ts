@@ -46,7 +46,7 @@ describe("package-imports", () => {
     expect(packageTarget("relkit/runtime-hono/bun")).toMatchObject({
       specifier: "relkit/runtime/bun",
     });
-    for (const name of ["deploy", "deploy-pulumi", "cloud-aws"])
+    for (const name of ["deploy", "deploy-pulumi", "cloud-aws", "local-service"])
       expect(packageTarget(`@relkit/${name}`)).toMatchObject({
         kind: "removed",
         reason: expect.stringContaining("run relkit docker"),
@@ -74,7 +74,6 @@ describe("package-imports", () => {
       "inspector-api",
       "invocation",
       "jobs",
-      "local-service",
       "observability",
       "openapi",
       "provider",

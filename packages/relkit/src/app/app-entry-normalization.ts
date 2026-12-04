@@ -95,9 +95,9 @@ function entryRoles(
     throw new TypeError(
       `${where}: docker() is removed. Write ${store}: { ${key}: ${example(store)} }, then run \`relkit docker\` and \`docker compose up -d\`.`,
     );
-  const adapter = (entry.kind === "provider-adapter" ? entry : entry.adapter) as ProviderAdapter;
-  if (!isRecord(adapter) || adapter.kind !== "provider-adapter")
+  if (entry.kind !== "provider-adapter")
     throw new TypeError(`${where} must be a connection, such as ${example(store)}.`);
+  const adapter = entry as unknown as ProviderAdapter;
   if (adapter.integration.integrationId === "local")
     throw new TypeError(
       `${where}: local providers are removed. Use ${example(store)}, and \`relkit docker\` for development services.`,
@@ -107,27 +107,22 @@ function entryRoles(
     throw new TypeError(
       `${where} is a ${capability} connection; ${capability} connections go in ${storeOf(capability)}.`,
     );
-  const connection =
-    entry.kind === "provider-adapter" ? withVariables(store, key, adapter) : adapter.connection;
+  const connection = withVariables(store, key, adapter);
   const { roles = [], variables: _variables, ...base } = adapter;
   const own = { ...base, connection } as ProviderAdapter;
-  const wrap = (value: ProviderAdapter): ProviderSourceInput =>
-    entry.kind === "provider-adapter"
-      ? value
-      : ({ ...entry, adapter: value } as unknown as ProviderSourceInput);
   return [
-    [capability, wrap(own)],
+    [capability, own],
     ...roles.map(
       (role) =>
         [
           role.capability.id,
-          wrap({
+          {
             ...own,
             capability: role.capability,
             adapterId: role.adapterId,
             behavior: role.behavior,
             features: role.features,
-          } as ProviderAdapter),
+          } as ProviderAdapter,
         ] as const,
     ),
   ];

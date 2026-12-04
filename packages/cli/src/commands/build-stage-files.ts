@@ -1,6 +1,6 @@
 /**
  * Materializes a validated build cohort inside the caller's owned stage. It
- * writes graph/server/container bytes without publishing; only an absent public
+ * writes graph and server bytes without publishing; only an absent public
  * directory is optional, and mixed failure Causes remain intact for rollback.
  */
 import { dirname, join } from "node:path";
@@ -15,12 +15,7 @@ import { cliOriginalError, cliTry, type CliAdapterError } from "../cli-errors.js
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { stageJobsEffect } from "./build-jobs.js";
 import { serverSource } from "./build-server.js";
-import {
-  dockerfile,
-  dockerignore,
-  START_ENTRY_FILE,
-  START_ENTRY_SOURCE,
-} from "./build-container.js";
+import { START_ENTRY_FILE, START_ENTRY_SOURCE } from "./build-container.js";
 import { buildManifest, buildProductionManifest } from "./build-manifest.js";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
@@ -97,9 +92,6 @@ export const writeBuildServer = Effect.fn("Project.buildServer")(function* (
     [RUNTIME_ACTIVATION_FILE, `${canonicalJson(cohort.activationFingerprint)}\n`],
     [RUNTIME_INTEGRATION_PLAN_FILE, outputs.runtimeIntegrations],
     [GENERATED_ARTIFACT_FILES.runtimeIntegrationImports, outputs.runtimeIntegrationImports],
-    ...(cohort.localServicesPlanSource === undefined
-      ? []
-      : [[GENERATED_ARTIFACT_FILES.localServices, cohort.localServicesPlanSource] as const]),
     ["index.ts", entrypoint],
   ];
   yield* Effect.forEach(
@@ -110,7 +102,7 @@ export const writeBuildServer = Effect.fn("Project.buildServer")(function* (
 });
 
 /**
- * Records production manifest/container metadata after a successful bundle.
+ * Records the production manifest and start entry after a successful bundle.
  * @param input - Caller-owned stage.
  * @param cohort - Accepted activation identity and deployment projections.
  * @returns Lazy metadata writes; publication remains owned by the calling workflow.
@@ -137,7 +129,6 @@ export const writeBuildMetadata = Effect.fn("Project.buildMetadata")(function* (
       graphHash: cohort.graphHash,
       activationFingerprint: cohort.activationFingerprint,
       hasJobs: cohort.jobsManifest !== undefined,
-      hasLocalServices: cohort.localServicesPlanSource !== undefined,
       ...((input.options.runtime ?? defaultBuildRuntime()) === "bun"
         ? {}
         : { runtime: input.options.runtime ?? defaultBuildRuntime() }),
@@ -145,18 +136,6 @@ export const writeBuildMetadata = Effect.fn("Project.buildMetadata")(function* (
     }),
   );
   yield* files.writeText(join(cohort.serverDirectory, START_ENTRY_FILE), START_ENTRY_SOURCE);
-  yield* files.writeText(
-    join(input.stage, "Dockerfile"),
-    dockerfile(
-      cohort.jobsManifest !== undefined,
-      cohort.productionRepairs.assets.length > 0,
-      input.options.runtime ?? defaultBuildRuntime(),
-    ),
-  );
-  yield* files.writeText(
-    join(input.stage, ".dockerignore"),
-    dockerignore(cohort.jobsManifest !== undefined, cohort.productionRepairs.assets.length > 0),
-  );
 });
 
 /**

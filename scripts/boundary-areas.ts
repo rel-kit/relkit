@@ -9,7 +9,6 @@ const protocolAreas: ReadonlySet<string> = new Set([
   "config",
   "contracts",
   "jobs",
-  "local-service",
   "observability",
   "provider",
   "realtime",

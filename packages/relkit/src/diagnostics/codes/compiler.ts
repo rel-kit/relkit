@@ -624,13 +624,6 @@ export const compilerCodes = [
     fix: "Check the logs for the provider that failed. Open connections may need to be closed by the service itself.",
   },
   {
-    code: "RELKIT_PROVIDER_RELEASE_SOURCE_REQUIRED",
-    title: "Provider works only locally",
-    happened:
-      "A provider binding is set up for local use only, but this build targets a real deployment.",
-    fix: 'At the binding the error points at, give the adapter inside `docker(…)` its binding values, for example `docker(s3({ endpoint: env.url("S3_ENDPOINT"), … }))`, so release builds resolve them.',
-  },
-  {
     code: "RELKIT_PROVIDER_RUNTIME_INVALID",
     title: "Provider does not fit the job type",
     happened:

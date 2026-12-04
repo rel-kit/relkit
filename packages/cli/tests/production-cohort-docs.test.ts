@@ -79,7 +79,6 @@ test.each([
               clientManifest: "{}",
               graph: JSON.stringify(graph),
               runtimeIntegrations: JSON.stringify({ version: 1, graphHash, integrations: [] }),
-              localServices: JSON.stringify({ version: 1, graphHash, services: [] }),
             },
           },
         }).pipe(Effect.provide(authorities)),

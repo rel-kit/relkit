@@ -56,8 +56,6 @@ function resolveProviderConnectionCore(
 ): Readonly<Record<string, JsonValue>> {
   const bindingId =
     options.bindingId ?? `${adapter.capability.id}.${providerNormalizeId(options.profile)}`;
-  assertDeclaredOutputs(bindingId, adapter, "local", options.local);
-  assertDeclaredOutputs(bindingId, adapter, "infrastructure", options.infrastructure);
   const result: Record<string, JsonValue> = {};
   for (const [name, field] of Object.entries(adapter.connectionContract.fields)) {
     const resolved = resolveField(bindingId, name, field, adapter, options);
@@ -72,19 +70,7 @@ function resolveField(
   adapter: ProviderConnectionDescriptor,
   options: ResolveProviderConnectionOptions,
 ): JsonValue | undefined {
-  const local = own(options.local, name);
-  const infrastructure = own(options.infrastructure, name);
-  const authored = own(adapter.connection, name);
-  if ((local || infrastructure) && authored && field.authoredValue === "fixed")
-    throw new ProviderBindingResolutionError(
-      "CONFLICTING_CONNECTION_VALUE",
-      bindingId,
-      name,
-      `conflicts with ${local ? "local" : "infrastructure"} output`,
-    );
-  if (local) return options.local![name];
-  if (infrastructure) return options.infrastructure![name];
-  if (authored) {
+  if (own(adapter.connection, name)) {
     const value = adapter.connection[name];
     if (!isBindingValueRefCore(value)) return value;
     if (own(options.values, value.name)) return options.values![value.name];
@@ -111,22 +97,6 @@ function resolveField(
       "is required",
     );
   return undefined;
-}
-function assertDeclaredOutputs(
-  bindingId: string,
-  adapter: ProviderConnectionDescriptor,
-  source: "local" | "infrastructure",
-  outputs: Readonly<Record<string, JsonValue>> | undefined,
-): void {
-  if (outputs === undefined) return;
-  for (const name of Object.keys(outputs))
-    if (!own(adapter.connectionContract.fields, name))
-      throw new ProviderBindingResolutionError(
-        "UNKNOWN_CONNECTION_OUTPUT",
-        bindingId,
-        name,
-        `is not declared for ${source} output`,
-      );
 }
 function own(value: object | undefined, key: PropertyKey): boolean {
   return value !== undefined && Object.prototype.hasOwnProperty.call(value, key);

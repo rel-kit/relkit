@@ -103,7 +103,7 @@ describe.serial("Phase 2 descriptor cohort", () => {
     const bucket = defineBucket({
       id: "orders.assets",
       visibility: "private",
-      profile: "default",
+      connection: "default",
     });
     const cache = defineCache({
       id: "orders.prices",
@@ -247,14 +247,16 @@ describe.serial("Phase 2 descriptor cohort", () => {
     const cacheUrl = env.secret("CACHE_URL");
     const app = defineApp({
       env: definition,
-      cache: defineProviderAdapter({
-        integration: defineIntegrationReference("redis"),
-        capability: defineProviderCapability("cache"),
-        adapterId: "redis",
-        connectionContract: defineConnectionContract({ url: { sensitive: true } }),
-        connection: { url: cacheUrl },
-        behavior: defineProviderBehavior({}),
-      }),
+      cache: {
+        default: defineProviderAdapter({
+          integration: defineIntegrationReference("redis"),
+          capability: defineProviderCapability("cache"),
+          adapterId: "redis",
+          connectionContract: defineConnectionContract({ url: { sensitive: true } }),
+          connection: { url: cacheUrl },
+          behavior: defineProviderBehavior({}),
+        }),
+      },
     });
 
     expect(isEnvRef(definition.AWS_REGION)).toBe(true);
@@ -271,13 +273,13 @@ describe.serial("Phase 2 descriptor cohort", () => {
     const bucket = defineBucket({
       id: "orders.assets",
       visibility: "public",
-      profile: "archive",
+      connection: "archive",
       maxObjectBytes: 10_000,
       allowedContentTypes: ["image/*", "application/json"],
     });
     const cache = defineCache({
       id: "orders.lookup-cache",
-      profile: "default",
+      connection: "default",
       key: z.object({ sku: z.string() }),
       value: z.object({ price: z.number() }),
       defaultTtlMs: 1_000,

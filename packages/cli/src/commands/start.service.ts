@@ -86,7 +86,7 @@ function makeStartLive(defaults: StartOptions) {
             const owned = yield* processes.spawn({
               command: builtServerCommand(
                 artifacts.manifest.runtime === "node" ? "node" : "bun",
-                join(buildDirectory, artifacts.manifest.containerEntrypoint),
+                join(buildDirectory, artifacts.manifest.entrypoint),
               ),
               cwd: projectRoot,
               environment: {

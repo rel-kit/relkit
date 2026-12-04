@@ -30,7 +30,6 @@ const INTERNAL_RELKIT_AREAS = new Set([
   "graph",
   "inspector-api",
   "invocation",
-  "local-service",
   "observability",
   "openapi",
   "runtime",

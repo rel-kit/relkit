@@ -3,10 +3,6 @@ import { readFileSync } from "node:fs";
 import {
   defineConnectionContract,
   defineIntegrationReference,
-  defineInfrastructureProviderSource,
-  defineLocalProviderSource,
-  defineLocalRecipeReference,
-  defineProviderAccess,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -31,7 +27,6 @@ test("creates detached immutable provider protocol descriptors", () => {
     behavior: defineProviderBehavior(options),
     features: [atomicIncrement],
   });
-  const access = defineProviderAccess({ actions: ["cache:read"] });
 
   options.keyPrefix = "changed";
   expect(adapter).toMatchObject({
@@ -41,7 +36,6 @@ test("creates detached immutable provider protocol descriptors", () => {
     behavior: { value: { keyPrefix: "commerce" } },
     features: [{ capability: "cache", id: "atomicIncrement" }],
   });
-  expect(access).toEqual({ kind: "provider-access", value: { actions: ["cache:read"] } });
   expect(Object.isFrozen(adapter)).toBe(true);
   expect(Object.isFrozen(adapter.connection)).toBe(true);
   expect(Object.isFrozen(adapter.connectionContract.fields.timeoutMs?.default)).toBe(true);
@@ -67,71 +61,39 @@ test("rejects invalid adapter fields and duplicate features", () => {
   ).toThrow("Duplicate provider feature");
 });
 
-test("normalizes connected, local-only, local-overlay, and infrastructure sources", () => {
+test("normalizes a configured adapter as a connected source", () => {
   const redis = defineIntegrationReference("redis");
-  const cache = defineProviderCapability("cache");
-  const connectionContract = defineConnectionContract({ url: { sensitive: true } });
-  const localRecipe = defineLocalRecipeReference(redis, "redis-docker", 1);
-  const adapter = (connection: Readonly<Record<string, string>>) =>
-    defineProviderAdapter({
-      integration: redis,
-      capability: cache,
-      adapterId: "redis",
-      connectionContract,
-      connection,
-      behavior: defineProviderBehavior({}),
-      localRecipe,
-    });
-  const configured = adapter({ url: "redis://cache.example" });
-  const deferred = adapter({});
+  const configured = defineProviderAdapter({
+    integration: redis,
+    capability: defineProviderCapability("cache"),
+    adapterId: "redis",
+    connectionContract: defineConnectionContract({ url: { sensitive: true } }),
+    connection: { url: "redis://cache.example" },
+    behavior: defineProviderBehavior({}),
+  });
 
-  expect(normalizeProviderSource(configured)).toMatchObject({ source: { kind: "connected" } });
-  expect(normalizeProviderSource(defineLocalProviderSource(deferred))).toMatchObject({
-    source: { kind: "local-only" },
-    local: localRecipe,
-  });
-  expect(normalizeProviderSource(defineLocalProviderSource(configured))).toMatchObject({
-    source: { kind: "connected" },
-    local: localRecipe,
-  });
-  const infrastructure = defineInfrastructureProviderSource(
-    deferred,
-    defineIntegrationReference("aws"),
-    { versioning: true },
-    defineProviderAccess({ actions: ["s3:GetObject"] }),
-  );
-  const normalized = normalizeProviderSource(infrastructure);
-  expect(normalized).toMatchObject({
-    source: { kind: "infrastructure", integrationId: "aws", options: { versioning: true } },
-    local: localRecipe,
-    access: { actions: ["s3:GetObject"] },
-  });
+  const normalized = normalizeProviderSource(configured);
+  expect(normalized).toMatchObject({ source: { kind: "connected" } });
   expect(Object.isFrozen(normalized)).toBe(true);
   expect(Object.isFrozen(normalized.source)).toBe(true);
 });
 
-test("rejects unconfigured plain adapters and nested source wrappers", () => {
-  const redis = defineIntegrationReference("redis");
+test("rejects unconfigured plain adapters and source wrappers", () => {
   const deferred = defineProviderAdapter({
-    integration: redis,
+    integration: defineIntegrationReference("redis"),
     capability: defineProviderCapability("cache"),
     adapterId: "redis",
     connectionContract: defineConnectionContract({ url: {} }),
     connection: {},
     behavior: defineProviderBehavior({}),
-    localRecipe: defineLocalRecipeReference(redis, "redis-docker", 1),
   });
-  const infrastructure = defineInfrastructureProviderSource(
-    deferred,
-    defineIntegrationReference("aws"),
-    {},
-  );
-  const unsafeLocal = defineLocalProviderSource as (value: unknown) => unknown;
 
   expect(() => normalizeProviderSource(deferred)).toThrow(
     "cache.redis is missing connection fields: url",
   );
-  expect(() => unsafeLocal(infrastructure)).toThrow("Provider source wrappers cannot be nested");
+  expect(() =>
+    normalizeProviderSource({ kind: "provider-local-source", adapter: deferred } as never),
+  ).toThrow("Invalid provider source descriptor");
 });
 
 test("rejects a previous provider protocol without adapting it", () => {

@@ -546,7 +546,7 @@ export interface AppEntries<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L34)
 
 ### AppEntry (type alias)
 
@@ -561,10 +561,10 @@ const entry: AppEntry = redis();
 **Signature**
 
 ```ts
-type AppEntry = ProviderAdapter | InfrastructureProviderSource;
+type AppEntry = ProviderAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L22)
 
 ### AppEntryCheck (type alias)
 
@@ -586,7 +586,7 @@ type AppEntryCheck<Map, Store extends string, Example extends string> = Map exte
   : unknown;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L57)
 
 ### AppEntryInput (type alias)
 
@@ -605,7 +605,7 @@ const cache: AppEntryInput = { default: redis() };
 type AppEntryInput = AppEntryMap | ProviderSourceInput;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L28)
 
 ### AppEntryMap (type alias)
 
@@ -623,7 +623,7 @@ const cache: AppEntryMap = { default: redis() };
 type AppEntryMap = Readonly<Record<string, AppEntry>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L17)
 
 ### AppProviderCapability (type alias)
 
@@ -641,7 +641,7 @@ const capability: AppProviderCapability = "cache";
 type AppProviderCapability = (typeof APP_PROVIDER_CAPABILITIES)[number];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L12)
 
 ### ApplicationConnectionsOf (type alias)
 
@@ -665,7 +665,7 @@ type ApplicationConnectionsOf<Application> = Application extends {
   : {};
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L110)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L109)
 
 ### ConnectionNamesOf (type alias)
 
@@ -692,7 +692,7 @@ type ConnectionNamesOf<Entries extends AppEntries> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L94)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L93)
 
 ### EntryRoles (type alias)
 
@@ -713,7 +713,7 @@ type EntryRoles<Entry> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L74)
 
 ### NamedEntriesRequired (type alias)
 
@@ -734,7 +734,7 @@ type NamedEntriesRequired<Store extends string, Example extends string> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L50)
 
 ### NormalizedAppProviderDefaults (type alias)
 
@@ -746,7 +746,7 @@ The profile a feature that names none uses, per capability, by the selection rul
 type NormalizedAppProviderDefaults = Readonly<Partial<Record<AppProviderCapability, string>>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L122)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L121)
 
 ### NormalizedProviders (type alias)
 
@@ -760,7 +760,7 @@ type NormalizedProviders = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L117)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L116)
 
 ## `app-runtime-metadata.ts`
 
@@ -1770,7 +1770,7 @@ export interface AppEntries<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L34)
 
 ### AppEntry
 
@@ -1785,10 +1785,10 @@ const entry: AppEntry = redis();
 **Signature**
 
 ```ts
-type AppEntry = ProviderAdapter | InfrastructureProviderSource;
+type AppEntry = ProviderAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L22)
 
 ### AppEntryCheck
 
@@ -1810,7 +1810,7 @@ type AppEntryCheck<Map, Store extends string, Example extends string> = Map exte
   : unknown;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L57)
 
 ### AppEntryInput
 
@@ -1829,7 +1829,7 @@ const cache: AppEntryInput = { default: redis() };
 type AppEntryInput = AppEntryMap | ProviderSourceInput;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L28)
 
 ### AppEntryMap
 
@@ -1905,7 +1905,7 @@ type ApplicationConnectionsOf<Application> = Application extends {
   : {};
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L110)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L109)
 
 ### ApplicationDescriptor (type alias)
 
@@ -1968,7 +1968,7 @@ type ConnectionNamesOf<Entries extends AppEntries> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L94)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L93)
 
 ### DefineAppOptions (type alias)
 
@@ -2059,7 +2059,7 @@ type EntryRoles<Entry> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L74)
 
 ### InspectorConfig
 
@@ -2105,7 +2105,7 @@ type NamedEntriesRequired<Store extends string, Example extends string> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L50)
 
 ### NormalizedAppProviderDefaults
 
@@ -2136,7 +2136,7 @@ type NormalizedProviders = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L117)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L116)
 
 ### ServerConfig
 

@@ -386,18 +386,6 @@ export const jobsCodes = [
     fix: "Point the state root at a project folder you own, such as the default `.relkit/state`, and check that it is a normal writable folder.",
   },
   {
-    code: "RELKIT_LOCAL_SERVICE_PLAN_VERSION_UNSUPPORTED",
-    title: "Local service plan is from another version",
-    happened: "The generated local service plan was written by a different RelKit version.",
-    fix: "Run `relkit check` to generate the plan again.",
-  },
-  {
-    code: "RELKIT_LOCAL_SERVICE_STATE_VERSION_UNSUPPORTED",
-    title: "Local service state is from another version",
-    happened: "The saved local service state was written by a different RelKit version.",
-    fix: "Run `relkit local up` to write the state again.",
-  },
-  {
     code: "RELKIT_LOCAL_TASK_SLEEP",
     title: "Task paused for a durable sleep",
     happened:
@@ -443,12 +431,6 @@ export const jobsCodes = [
     happened:
       "A live stream request has a bad cursor, conflicting cursors or a size limit out of range.",
     fix: "Check the message for the field that failed. Send one cursor taken unchanged from the stream, and use positive limits.",
-  },
-  {
-    code: "RELKIT_PROVIDER_OVERRIDE_STATE_VERSION_UNSUPPORTED",
-    title: "Provider override state is from another version",
-    happened: "The saved provider override state was written by a different RelKit version.",
-    fix: "Run `relkit local up` to write the state again.",
   },
   {
     code: "RELKIT_TASK_BLOCKING_WAIT_UNSUPPORTED",

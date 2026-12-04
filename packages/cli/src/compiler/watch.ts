@@ -19,7 +19,6 @@ export const WATCH_ARTIFACTS = Object.freeze([
   "runtime-activation.json",
   "runtime-integrations.plan.json",
   "runtime-integrations.ts",
-  "local-services.plan.json",
   "diagnostics.json",
 ] as const);
 

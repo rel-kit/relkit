@@ -5,11 +5,7 @@ import {
   ProviderValidationError,
   createBindingValueRefEffect,
   defineConnectionContractEffect,
-  defineInfrastructureProviderSourceEffect,
   defineIntegrationReferenceEffect,
-  defineLocalProviderSourceEffect,
-  defineLocalRecipeReferenceEffect,
-  defineProviderAccessEffect,
   defineProviderAdapterEffect,
   defineProviderBehaviorEffect,
   defineProviderCapabilityEffect,
@@ -22,9 +18,9 @@ import {
   selectProviderProfileEffect,
   providerCalculation,
   runProvider,
+  createBindingValueRef,
   defineConnectionContract,
   defineIntegrationReference,
-  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -36,7 +32,6 @@ const cache = defineProviderCapability("cache");
 const redis = defineIntegrationReference("redis");
 const contract = defineConnectionContract({ url: {} });
 const behavior = defineProviderBehavior({});
-const recipe = defineLocalRecipeReference(redis, "redis-docker", 1);
 const adapter = defineProviderAdapter({
   integration: redis,
   capability: cache,
@@ -44,7 +39,6 @@ const adapter = defineProviderAdapter({
   connectionContract: contract,
   connection: { url: "redis://local" },
   behavior,
-  localRecipe: recipe,
 });
 const selection = selectProviderProfile(normalizeProviderProfiles(cache, adapter), {
   descriptorId: "cart",
@@ -64,9 +58,7 @@ test("all executable public operations use a substitutable telemetry Layer", () 
     defineProviderFeatureEffect(cache, "atomic"),
     defineConnectionContractEffect({ url: {} }),
     defineProviderBehaviorEffect({}),
-    defineProviderAccessEffect({}),
     defineIntegrationReferenceEffect("redis"),
-    defineLocalRecipeReferenceEffect(redis, "docker", 1),
     defineProviderAdapterEffect({
       integration: redis,
       capability: cache,
@@ -75,8 +67,6 @@ test("all executable public operations use a substitutable telemetry Layer", () 
       connection: { url: "redis://local" },
       behavior,
     }),
-    defineLocalProviderSourceEffect(adapter),
-    defineInfrastructureProviderSourceEffect(adapter, redis, {}),
     normalizeProviderSourceEffect(adapter),
     normalizeProviderProfilesEffect(cache, adapter),
     selectProviderProfileEffect(normalizeProviderProfiles(cache, adapter), {
@@ -93,12 +83,8 @@ test("all executable public operations use a substitutable telemetry Layer", () 
     "feature.define",
     "connection.define",
     "behavior.define",
-    "access.define",
     "integration.define",
-    "recipe.define",
     "adapter.define",
-    "source.local",
-    "source.infrastructure",
     "source.normalize",
     "profile.normalize",
     "profile.select",
@@ -144,15 +130,22 @@ test("Effect failures have recoverable stable tags", () => {
   expect(
     Effect.runSync(
       Effect.catchTag(
-        resolveProviderConnectionEffect(adapter, {
-          profile: "default",
-          local: { url: "redis://other" },
-        }),
+        resolveProviderConnectionEffect(
+          defineProviderAdapter({
+            integration: redis,
+            capability: cache,
+            adapterId: "redis",
+            connectionContract: contract,
+            connection: { url: createBindingValueRef("CACHE_URL", "string") },
+            behavior,
+          }),
+          { profile: "default" },
+        ),
         "ProviderBindingResolutionError",
         (error) => Effect.succeed(error.code),
       ),
     ),
-  ).toBe("CONFLICTING_CONNECTION_VALUE");
+  ).toBe("MISSING_CONNECTION_VALUE");
 });
 test("unexpected exceptions remain defects instead of becoming domain errors", () => {
   const unexpected = new Error("unexpected implementation failure");

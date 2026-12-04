@@ -937,6 +937,37 @@ purpose. An application can no longer select it.
   portability and maturity lists now. The "Docker deploy" maturity row lists `@relkit/cli`, and
   the jobs row drops `@relkit/local`; renaming both rows stays for task 6.10.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.7):
+
+- Nothing produces an `infrastructure` provider source any more: `defineInfrastructureProviderSource`
+  required an adapter's local recipe, and AWS was its only user. So the provider protocol loses the
+  recipe reference (`localRecipe`, `defineLocalRecipeReference`), the `local-only` and
+  `infrastructure` source kinds with their wrappers and `defineProviderAccess`, and the `local` and
+  `infrastructure` connection values of binding resolution (with the `RELKIT_INFRASTRUCTURE_BINDINGS`
+  variable and `parseInfrastructureBindingValues`). A provider's source is always `connected`; a
+  `defineApp` entry is an adapter. The graph keeps `deploymentRoles` (6.5): an app's and a
+  provider's are now always empty, and graph validation rejects a provider with any.
+- `RELKIT_PROVIDER_RELEASE_SOURCE_REQUIRED` and its compiler check are removed: only a `docker()`
+  source made a `local-only` binding, and `defineApp` rejects one.
+- `relkit build` also stops writing `.relkit/build/.dockerignore`, which only the removed Dockerfile
+  used; the build manifest drops `containerEntrypoint` and `contextIgnoreFile`, and `relkit start`
+  runs `entrypoint`.
+- The build format changes, so `MANIFEST_VERSION` goes from 10 to 11 and `GRAPH_VERSION` stays 10
+  (the graph only lost optional fields and source kinds nothing wrote). `relkit start` now checks
+  the graph's and the manifest's versions before it validates either, so a build from 0.12 fails
+  with ``Built runtime manifest version 10 is unsupported; expected 11. Rebuild with `relkit build`.``
+- The 0.9 `relkit migrate` entry `local-service` becomes a removal message ahead of 6.9, because
+  the migrate test requires every moved target to resolve to a published export.
+- `relkit dev`'s `localServicesEffect` hook, which closed the session's compiler, is renamed
+  `compilerCloseEffect`; the root menu no longer offers "Manage local services".
+- The Inspector's provider list counts bindings instead of "N of M have a release source", since
+  every binding is connected; the provider page drops the service recipe panel and the runtime
+  panel drops local services.
+- Left for later tasks: `docs/architecture.md` and `docs/troubleshooting.md` (6.11), the maturity
+  row "Jobs with local and Postgres backends" (6.10), the effect-mq page's `relkit local` steps
+  (6.13). The dated blog post `introducing-relkit.mdx` and the Inspector's logistics graph fixture
+  are history and stay.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

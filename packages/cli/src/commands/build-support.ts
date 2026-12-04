@@ -16,8 +16,6 @@ import { DependencySource, DependencySourceLive } from "relkit/provider/dependen
 import { linkRuntimeModules } from "../services/runtime-module-links.js";
 import type { RuntimeAdapterName } from "relkit/runtime";
 
-export { dockerfile, dockerignore } from "./build-container.js";
-
 /**
  * Bundles one staged server with a scoped process group and temporary module link.
  * @param serverDirectory - Owned staging directory containing the emitted entrypoint.
