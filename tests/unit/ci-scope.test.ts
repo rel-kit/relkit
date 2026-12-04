@@ -98,7 +98,7 @@ test("a change that cannot affect the development loop leaves out only its bench
   for (const path of [
     "scripts/release-source.ts",
     "scripts/ci-scope-table.ts",
-    "tests/container/image-api.test.ts",
+    "tests/container/image.test.ts",
     ".github/workflows/ci.yml",
   ])
     expect(scope(path)).toMatchObject({ full: true, benchmark: false, complete: false });

@@ -45,7 +45,7 @@ test("builds reproducible production context without local env or state", async 
   expect(await filesIn(first.buildDirectory)).toEqual(
     [...ARTIFACTS, ...BUILD_CONTAINER_FILES].sort(),
   );
-  // The image's own properties and its context without `.env` are proven in image-api.test.ts.
+  // The image's own properties and its context without `.env` are proven in image.test.ts.
   expect(firstBytes.get("server/start.js")).toContain("activateRelkitApplication()");
   expect([...firstBytes.values()].join("\n")).not.toContain("container-secret");
   for (const root of [firstRoot, secondRoot]) successful.add(root);

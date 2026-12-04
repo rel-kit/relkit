@@ -211,9 +211,9 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   "Docker deploy": {
     kind: "deploy",
     tests: {
-      bun: ["tests/container/image-api.test.ts"],
+      bun: ["tests/container/image.test.ts"],
       node22: { notOffered: NODE_24_IMAGE },
-      node24: ["tests/container/image-api.test.ts"],
+      node24: ["tests/container/image.test.ts"],
     },
     paths: ["integrations/packages/docker/", ...relkit("deploy"), "tests/container/"],
   },

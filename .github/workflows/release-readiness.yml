@@ -194,11 +194,11 @@ jobs:
       - name: Build the packages the image packs
         run: >-
           bun x turbo run build --filter=@relkit/cli... --filter=@relkit/testing...
-          --filter=create-relkit... --output-logs=errors-only
-      - name: Build, start and stop the image from the relkit docker files
+          --filter=create-relkit... --filter=@relkit/postgres... --output-logs=errors-only
+      - name: Build the image from the relkit docker files and run its work on Postgres
         env:
           RELKIT_IMAGE_MANAGERS: pnpm
-        run: bun test tests/container/image-api.test.ts
+        run: bun test tests/container/image.test.ts
 
   dev-loop-benchmark:
     name: Benchmark the development loop
