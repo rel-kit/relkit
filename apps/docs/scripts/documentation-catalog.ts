@@ -36,6 +36,13 @@ export const apiPackageDefinitions = [
   apiPackage("functions", "Functions", "relkit/functions", "packages/relkit/src/functions", "core"),
   apiPackage("services", "Services", "relkit/services", "packages/relkit/src/services", "core"),
   apiPackage("drizzle", "Drizzle", "@relkit/drizzle", "packages/drizzle", "core"),
+  apiPackage(
+    "database",
+    "Database entries",
+    "relkit/database",
+    "packages/relkit/src/database",
+    "core",
+  ),
   apiPackage("better-auth", "Better Auth", "@relkit/better-auth", "packages/better-auth", "core"),
   apiPackage("routes", "Routes", "relkit/routes", "packages/relkit/src/routes", "core"),
   apiPackage("events", "Events", "relkit/events", "packages/relkit/src/events", "core"),

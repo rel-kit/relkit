@@ -54,7 +54,7 @@ export const databaseGuideRelations = [
   },
   {
     path: "docs/modules/database/define",
-    api: ["drizzle", "config"],
+    api: ["drizzle", "config", "database"],
     examples: ["examples/data-model/src/services/database/service.ts"],
   },
   {

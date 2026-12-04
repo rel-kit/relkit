@@ -412,6 +412,25 @@ declare const cleanup: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-cleanup.ts#L5)
 
+## `application-database-entry.ts`
+
+Resolves the `database` entry a test application's database service opens from.
+
+### entryConnection
+
+Picks the entry of a database service without a client, as the generated server does.
+
+**Signature**
+
+```ts
+declare const entryConnection: (
+  declaration: unknown,
+  entries: TestServiceEntries | undefined,
+) => { readonly connection?: DatabaseConnection };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-entry.ts#L11)
+
 ## `application-drizzle-services.ts`
 
 Selected database-only test acquisition; authentication SDKs are never imported.
@@ -426,7 +445,7 @@ Acquires the sole database and releases it exactly once with the returned owner.
 declare const activateDrizzleTestServices: TestServiceActivator;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L24)
 
 ## `application-errors.ts`
 
@@ -1019,7 +1038,7 @@ Database and authentication authorities whose lifetime follows their Layer.
 declare class TestServices
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L45)
 
 ### TestServicesPlatform (class)
 
@@ -1031,7 +1050,7 @@ Native activation dependencies acquired once per application owner.
 declare class TestServicesPlatform
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L27)
 
 ### TestServicesPlatformLive
 
@@ -1043,7 +1062,7 @@ Live native adapters; no database or auth client is acquired by this Layer.
 declare const TestServicesPlatformLive: Layer.Layer<TestServicesPlatform, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L91)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L106)
 
 ### activateTestServices
 
@@ -1056,10 +1075,11 @@ declare const activateTestServices: (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Promise<TestApplicationServices>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L118)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L136)
 
 ### testServicesLayer
 
@@ -1072,10 +1092,11 @@ declare const testServicesLayer: (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Layer.Layer<TestServices, Error, TestServicesPlatform>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L119)
 
 ## `application-services.types.ts`
 
@@ -1123,10 +1144,26 @@ type TestServiceActivator = (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Promise<TestApplicationServices>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.types.ts#L20)
+
+### TestServiceEntries (interface)
+
+The application and variable values a database service without a client opens from.
+
+**Signature**
+
+```ts
+export interface TestServiceEntries {
+  readonly application: unknown;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.types.ts#L28)
 
 ## `application-source-files.ts`
 
@@ -3748,6 +3785,52 @@ export interface TestEventTriggerOptions<Output = unknown> {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/events.types.ts#L25)
+
+## `fake-durable-providers.ts`
+
+In-process stand-ins for the event, job, realtime and agent-state bindings of a test application
+that runs with `resourceProviders: "fake"`, so its tests need no Postgres or Redis. They are the
+local providers of `relkit/providers-local`, kept under one temporary root per binding and
+removed when the application closes. An application cannot select them outside tests.
+
+### DURABLE_FAKE_CAPABILITIES
+
+The capabilities whose bindings get an in-process stand-in.
+
+**Signature**
+
+```ts
+declare const DURABLE_FAKE_CAPABILITIES: readonly ["event", "job", "realtime", "agent-state"];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L18)
+
+### DurableFakeCapability (type alias)
+
+One of `DURABLE_FAKE_CAPABILITIES`.
+
+**Signature**
+
+```ts
+type DurableFakeCapability = (typeof DURABLE_FAKE_CAPABILITIES)[number];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L21)
+
+### createDurableFake
+
+Creates the stand-in of one binding.
+
+**Signature**
+
+```ts
+declare const createDurableFake: (
+  capability: DurableFakeCapability,
+  profile: string,
+) => Promise<{ readonly provider: unknown; readonly close: () => Promise<void> }>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L29)
 
 ## `fake-utils.ts`
 
@@ -6652,7 +6735,7 @@ declare const activateTestProviders: (
 ) => Promise<ProviderRegistry | undefined>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L55)
 
 ### copyTestProviderReplacements
 
@@ -6666,7 +6749,7 @@ declare const copyTestProviderReplacements: (
 ) => TestProviderReplacements;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L26)
 
 ## `provider-replacements.types.ts`
 

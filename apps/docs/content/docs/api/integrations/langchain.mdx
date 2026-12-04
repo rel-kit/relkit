@@ -7961,8 +7961,8 @@ declare const langchainModelRegistration: RuntimeProviderRegistration;
 
 ## `model-profile.ts`
 
-Binds a model profile in `relkit.config.ts` to a LangChain model name. Agents reference the
-profile (`model: "default"`), so rebinding it changes their model without code changes.
+Binds a model entry of `providers` in `relkit.config.ts` to a LangChain model name. Agents name
+the entry (`model: "default"`), so rebinding it changes their model without code changes.
 
 ### langchainModel
 

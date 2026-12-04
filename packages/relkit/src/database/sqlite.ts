@@ -32,9 +32,9 @@ export type SqliteAdapter = ProviderAdapter<typeof database, "sqlite">;
  * @throws TypeError for an unknown option or an empty path.
  * @example
  * ```ts
- * import { defineApp, defineEnv } from "relkit/config";
  * import { sqlite } from "relkit/database";
- * export default defineApp({ env: defineEnv({}), database: { default: sqlite() } });
+ * // In relkit.config.ts: defineApp({ env, database: { default: sqlite() } })
+ * const database = { default: sqlite() };
  * ```
  * @category Database
  * @since 0.13.0
