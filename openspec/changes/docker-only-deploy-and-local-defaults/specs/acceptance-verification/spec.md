@@ -2,6 +2,46 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Every supported creation combination passes every measured start
+
+Release readiness SHALL measure every valid runtime-affecting combination on every Tier 1 runtime with
+20 fresh-installed starts and 20 unchanged restarts, requiring exact complete responses, clean
+shutdown and the 30-second terminal deadline. A template that ships a `compose.yaml` SHALL have its
+services started with `docker compose up -d --wait` from that file before its first start, and
+stopped with their volumes after its last; the service start SHALL NOT count toward the measured
+start. Reports SHALL keep every attempt, the host, identities, median, p95 and maximum. One-second
+performance results SHALL be reported separately and SHALL NOT alone block readiness. Results SHALL
+set which combinations creation reports as tested.
+
+#### Scenario: One combination has a slow run
+
+- **WHEN** one required run is at or above 1,000 ms despite a passing median or p95
+- **THEN** strict performance certification fails and the slow attempt remains recorded; release
+  readiness passes only if all functional requirements pass
+
+#### Scenario: A template with services is measured
+
+- **WHEN** the `agent`, `fullstack` or `tasks` template is measured
+- **THEN** the creation check starts the services of the template's `compose.yaml` first, and the
+  project starts with the connection values that file's services serve
+
+#### Scenario: Default combination fails
+
+- **WHEN** default minimal creation lacks current passing evidence on any Tier 1 runtime
+- **THEN** the release is blocked and another template cannot replace the default acceptance gate
+
+#### Scenario: An offered combination is unmeasured
+
+- **WHEN** a valid combination has no current evidence
+- **THEN** creation offers it with an untested warning and release readiness lists it as unmeasured
+
+#### Scenario: Tool or template identity changes
+
+- **WHEN** relevant tool, runtime, package, template, configuration, or protocol identity changes
+  after measurement
+- **THEN** affected evidence is stale and creation reports the combination as untested until it is
+  measured again
+
 ### Requirement: Plan verification matrices join release readiness
 
 Release readiness SHALL include the Tier 1 runtime matrix, the TypeScript 5.9 and 7 matrix, the

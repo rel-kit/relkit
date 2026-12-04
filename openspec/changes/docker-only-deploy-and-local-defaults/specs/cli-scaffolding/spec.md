@@ -27,6 +27,105 @@ The CLI SHALL provide jobs list, runs list/get/watch, trigger, cancel, retry, ca
 
 ## MODIFIED Requirements
 
+### Requirement: Supported non-interactive options
+
+The generator SHALL resolve template `minimal|api|agent|fullstack|tasks`, cloud `aws|none`, deploy
+`pulumi|none`, install, Git, examples, directory, empty-directory override, `--strict` and JSON
+flags, and SHALL expose no persistence, identity or jobs provider flags. `--jobs` and its Docker
+choices SHALL NOT exist; a job service is added after creation with `relkit add`. `--cloud` and
+`--deploy` are removed by the change's task 6.1. Every valid combination SHALL be offered. A
+combination without current CI readiness evidence for the running tool and runtime SHALL produce a
+coded warning and continue, or, with `--strict`, SHALL be rejected before any file is written.
+
+#### Scenario: Agent template without install is selected
+
+- **WHEN** a caller uses `--template agent --no-install --json`
+- **THEN** deterministic files are generated, installation is skipped, and the machine-readable
+  result reports installation, checking and development next steps
+
+#### Scenario: A removed jobs choice is passed
+
+- **WHEN** a caller passes `--jobs inngest-docker`, `--jobs effect-mq-docker` or `--jobs trigger-docker`
+- **THEN** creation stops with a usage error before any file is written
+
+#### Scenario: A combination misses the readiness gate
+
+- **WHEN** a valid combination has failed, missing or stale CI readiness evidence for the running
+  Bun or Node version
+- **THEN** creation continues and prints a coded warning that names the combination and links to its
+  docs page
+
+#### Scenario: Strict mode refuses an untested combination
+
+- **WHEN** `--strict` is set and the requested combination is untested
+- **THEN** creation stops before writing any file, with a coded error that lists the tested
+  combinations
+
+#### Scenario: Interactive partial choices would permit a rejected tuple
+
+- **WHEN** the developer has made some runtime-affecting choices interactively
+- **THEN** later choices still offer every valid combination and mark untested ones, and only
+  `--strict` limits them to tested combinations
+
+#### Scenario: Default combination fails in CI
+
+- **WHEN** the default minimal combination fails release readiness on any Tier 1 runtime
+- **THEN** the release is blocked
+
+### Requirement: Default generated projects are cloud free
+
+Both creation entry points SHALL default to no cloud host and no deployment engine, SHALL omit AWS and
+Pulumi packages and configuration, and SHALL start the default route without Docker or cloud
+credentials. The `minimal` and `api` templates SHALL declare no store and SHALL install, check, test,
+build and run without Docker. The `agent` and `fullstack` templates SHALL declare
+`cache: { default: redis() }`, the `tasks` template SHALL declare `database: { default: postgres() }`,
+and each of the three SHALL ship a `compose.yaml` with only those services; their first `relkit dev`
+needs those services running, and their tests need none. No template SHALL write `docker()`, `jobs`,
+`defaults` or a local provider. Explicit cloud and deployment options SHALL add only their selected
+integration packages and declarations.
+
+#### Scenario: Default API project is generated
+
+- **WHEN** a developer accepts all defaults
+- **THEN** the project can install, check, test, build, and run locally without Docker, AWS, Pulumi, or cloud environment values
+
+#### Scenario: A template with stores is generated
+
+- **WHEN** a developer creates the `agent`, `fullstack` or `tasks` template
+- **THEN** its config names one entry per store it uses, its `compose.yaml` holds the matching service,
+  its README runs `docker compose up -d` before `relkit dev`, and its tests pass with no service running
+
+#### Scenario: AWS and Pulumi are selected
+
+- **WHEN** generation receives `--cloud aws --deploy pulumi`
+- **THEN** the project imports `@relkit/aws` and `@relkit/pulumi` and includes their deployment declaration
+
+### Requirement: Shared project creation workflow
+
+`create-relkit` and `relkit create` SHALL resolve the same name, destination, template, cloud, deployment, examples, install, and Git choices and SHALL invoke the same staged generator. Interactive creation SHALL ask for a missing project name and choices for starter template and destination when their flags are omitted, then ask for final confirmation. It SHALL NOT ask for a jobs service. Defaults SHALL remain minimal with cloud and deployment disabled and Git initialization enabled without a Git question. Explicit supported flags SHALL override defaults and bypass their corresponding questions. Further artifact customization SHALL use the existing add commands after creation.
+
+#### Scenario: Equivalent create entrypoints are used
+
+- **WHEN** both entrypoints receive equivalent choices
+- **THEN** their normalized generated projects are byte-identical
+
+#### Scenario: Headless customization is needed
+
+- **WHEN** automation creates a project non-interactively
+- **THEN** it can perform customization through subsequent `relkit add` commands without an encoded recipe format
+
+#### Scenario: Interactive defaults are accepted
+
+- **WHEN** a developer creates a project interactively without advanced flags
+- **THEN** creation asks for a missing name, offers the starter template and destination, then asks for final confirmation
+- **AND** accepting defaults creates the minimal project without jobs, initializes Git without a Git question, and does not offer repeated staged additions
+
+#### Scenario: Explicit creation choices are supplied
+
+- **WHEN** a developer provides `--template` and `--directory` interactively
+- **THEN** creation honors those values without asking their corresponding questions
+- **AND** `--no-git` disables Git initialization without adding a Git question
+
 ### Requirement: Add covers backends and exporters
 
 `relkit add` SHALL add the entry a new feature needs (in `database`, `cache`, `storage` or `providers`) and
