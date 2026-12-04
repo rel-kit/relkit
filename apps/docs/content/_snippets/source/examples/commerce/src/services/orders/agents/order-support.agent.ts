@@ -26,7 +26,7 @@ const orderSupport = defineAgent({
   tools: [lookupOrder, cancelOrder],
   // Bound both tool use and total execution time.
   limits: { maxSteps: 4, maxToolCalls: 4, timeoutMs: 60_000 },
-  stateProfile: "agents",
+  state: "agents",
   client: { public: true, state: ["todos"] },
   chat: { input: "message", output: "answer" },
   controls: ["steer", "follow-up", "stop", "approve"],

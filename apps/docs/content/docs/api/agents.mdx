@@ -3008,7 +3008,7 @@ assertAgentDescriptor(candidate);
 declare const assertAgentDescriptor: (value: unknown) => asserts value is AgentAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L74)
 
 ### assertAgentDescriptorEffect
 
@@ -3028,7 +3028,7 @@ declare const assertAgentDescriptorEffect: (
 ) => Effect.Effect<void, AgentDefinitionFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L57)
 
 ### isAgentDescriptor
 
@@ -3086,7 +3086,7 @@ const model = normalizeAgentModel("openai:gpt");
 declare const normalizeAgentModel: (value: string | undefined) => string | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L104)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L103)
 
 ### normalizeAgentModelEffect
 
@@ -3106,7 +3106,7 @@ declare const normalizeAgentModelEffect: (
 ) => Effect.Effect<string | undefined, AgentDefinitionFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L88)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent-validation.ts#L87)
 
 ## `define-agent.ts`
 
@@ -3296,7 +3296,7 @@ type AgentDefinition<
   AgentRuntimeNativeFields<Runtime>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L100)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L110)
 
 ### AgentDescriptor (interface)
 
@@ -3331,7 +3331,7 @@ export interface AgentDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L50)
 
 ### AgentInstructions (type alias)
 
@@ -3341,7 +3341,7 @@ export interface AgentDescriptor<
 type AgentInstructions = string | PromptTemplate | PromptInstructions;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L35)
 
 ### AgentLimits (interface)
 
@@ -3357,7 +3357,7 @@ export interface AgentLimits {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L38)
 
 ### AgentToolReferences (type alias)
 
@@ -3371,7 +3371,7 @@ type AgentToolReferences<Tools extends readonly ToolRefAny[]> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L45)
 
 ### DefineAgentOptions (interface)
 
@@ -3392,12 +3392,17 @@ export interface DefineAgentOptions<
   readonly output: OutputSchema;
   /** Adapter that executes the agent, such as `langchain()` from `@relkit/langchain`. */
   readonly runtime: Runtime;
-  /** Model profile bound in `relkit.config.ts`; omitted uses the `default` profile. */
-  readonly model?: string;
+  /** The model entry of `providers` that runs the agent, optionally with a model override
+   * (`gpt:gpt-5`): the entry `default`, or the only model, when omitted. */
+  readonly model?: ConnectionName<"model"> | `${ConnectionName<"model">}:${string}`;
   readonly instructions: AgentInstructions;
   readonly tools: Tools;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the agent's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed agent always keeps them. */
+  readonly state?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `state`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "state">;
   readonly client?: AgentClientPolicy<
     NonNullable<AgentClientPolicy["authorize"]>,
     AgentRuntimeStateKey<Runtime>
@@ -3407,7 +3412,7 @@ export interface DefineAgentOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L76)
 
 ### PromptInstructions (interface)
 
@@ -3422,7 +3427,7 @@ export interface PromptInstructions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L28)
 
 ### PromptTemplate (interface)
 
@@ -3435,7 +3440,7 @@ export interface PromptTemplate {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agents/define-agent.types.ts#L23)
 
 ## `generated-function-error.ts`
 

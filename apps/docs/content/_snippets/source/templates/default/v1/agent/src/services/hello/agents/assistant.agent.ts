@@ -40,7 +40,7 @@ export default defineAgent({
   output: z.object({ answer: z.string() }),
   instructions: "Answer greeting questions with the available tools.",
   tools: [lookup],
-  stateProfile: "default",
+  state: "default",
   client: {
     public: true,
     state: ["todos"],

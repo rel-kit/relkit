@@ -34,14 +34,13 @@ async function projectWithChannel(wrangler: string | undefined): Promise<string>
   await writeFile(
     join(root, "relkit.config.ts"),
     `import { defineApp, defineEnv, env as envFactory } from "relkit";
-import { localRealtime } from "@relkit/local";
+import { redis } from "@relkit/redis";
 
 const env = defineEnv({ SERVICE_PORT: envFactory.port().default(3000) });
 export default defineApp({
   id: "minimal-app",
   env,
-  realtime: { default: localRealtime() },
-  defaults: { realtime: "default" },
+  cache: { default: redis() },
 });
 `,
   );
@@ -74,14 +73,14 @@ function check(projectRoot: string) {
   );
 }
 
-test("a channel on the local provider fails the check in a Workers project", async () => {
+test("a channel on a Redis cache entry fails the check in a Workers project", async () => {
   const result = await check(await projectWithChannel("wrangler.jsonc"));
   expect(result.ok).toBe(false);
   const reported = result.diagnostics.filter(({ code }) => code === WORKERS_PROVIDER_CODE);
   expect(reported).toHaveLength(1);
   expect(reported[0]).toMatchObject({ severity: "error", file: "relkit.config.ts" });
   expect(reported[0]!.message).toContain(
-    "The realtime profile default (1 channel) uses the local provider",
+    "The realtime profile default (1 channel) uses the redis provider",
   );
   expect(reported[0]!.suggestion).toContain("durableObjectRealtime()");
 });

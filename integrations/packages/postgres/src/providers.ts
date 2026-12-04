@@ -66,7 +66,12 @@ export const postgresConnectionContract = connectionContract;
  * @param options - Connection and table settings, and the timing of jobs and events.
  * @returns The `database` entry.
  * @throws TypeError for unknown options or an invalid URL, identifier or duration.
- * @example export default defineApp({ env, database: { default: postgres() } });
+ * @example
+ * ```ts
+ * import { defineApp, defineEnv } from "relkit/config";
+ * import { postgres } from "@relkit/postgres";
+ * export default defineApp({ env: defineEnv({}), database: { default: postgres() } });
+ * ```
  */
 export function postgres(options: PostgresOptions = {}): PostgresAdapter {
   assertRecord(options, "postgres");

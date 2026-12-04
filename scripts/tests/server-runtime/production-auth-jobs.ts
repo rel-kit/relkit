@@ -5,7 +5,7 @@ import { join, resolve } from "node:path";
 import * as ts from "relkit-typescript";
 
 /**
- * Keeps the original auth environment while selecting and copying the real local task.
+ * Keeps the original auth environment while selecting Postgres jobs and copying the real task.
  * @param root - Private auth developer fixture, before its candidate installation and build.
  * @returns After copying unchanged probe descriptors and adding the explicit jobs selection.
  */
@@ -31,16 +31,15 @@ export async function prepareAuthJobs(root: string): Promise<void> {
   assert(
     !options.properties.some(
       (property) =>
-        ts.isPropertyAssignment(property) &&
-        ["jobs", "defaults"].includes(property.name.getText(parsed)),
+        ts.isPropertyAssignment(property) && property.name.getText(parsed) === "database",
     ),
   );
   const start = options.getStart(parsed) + 1;
   await writeFile(
     path,
-    'import { localJob } from "@relkit/local";\n' +
+    'import { postgres } from "@relkit/postgres";\n' +
       config.slice(0, start) +
-      '\n  jobs: { default: localJob() },\n  defaults: { jobs: "default" },' +
+      "\n  database: { default: postgres() }," +
       config.slice(start),
   );
 }

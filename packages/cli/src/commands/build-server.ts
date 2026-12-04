@@ -15,6 +15,7 @@ import { serverApplicationSource } from "./build-server-application.js";
 import { serverProviderSource } from "./build-server-provider.js";
 import { localDurableProfiles } from "./build-durable-warnings.js";
 import { unsupportedTaskOptions } from "./task-option-warnings.js";
+import { jobRoutingNote } from "./job-routing-note.js";
 import { serverTailSource } from "./build-server-tail.js";
 
 /** Opens the activation function; `createRelkit` calls it with `{ embedded: true }`. */
@@ -81,6 +82,7 @@ export function serverSource(
     serverProviderSource(
       localDurableProfiles(JSON.stringify(graph)),
       unsupportedTaskOptions(JSON.stringify(graph)),
+      jobRoutingNote(JSON.stringify(graph)),
     ),
     serverTailSource(input),
     configuration.runtime === "workers" ? WORKERS_ACTIVATION_END : EMBEDDED_ACTIVATION_END,

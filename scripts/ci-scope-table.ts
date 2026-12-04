@@ -33,10 +33,9 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
   ],
   [/^apps\/docs\//u, ["docs", "packaging"]],
   [/^tests\/(compiler|contracts|security|types|unit)\//u, ["docs"]],
-  [/^integrations\/packages\/postgres\//u, ["docs", "packaging", "postgres"]],
   [/^integrations\/packages\/docker\//u, ["docs", "packaging", "container"]],
   [
-    /^integrations\/packages\/(ai-sdk|aws|cloudflare|effect-mq|inngest|otlp|redis|s3|sentry|trigger)\//u,
+    /^integrations\/packages\/(ai-sdk|aws|cloudflare|effect-mq|inngest|otlp|s3|sentry|trigger)\//u,
     ["docs", "packaging"],
   ],
 ];
@@ -55,9 +54,11 @@ export const NOT_MEASURED_PATHS: readonly RegExp[] = [
 export const WORKFLOW_PATHS =
   /^(\.github\/(workflows\/|actions\/|actionlint\.yaml$)|scripts\/workflow-lint\.ts$)/u;
 
-/** Paths that can change what a created project is; they add the creation jobs to the run. */
+/** Paths that can change what a created project is; they add the creation jobs to the run. The
+ * tasks template depends on `@relkit/postgres`, and the agent and fullstack templates on
+ * `@relkit/redis`. */
 export const CREATION_PATHS =
-  /^(packages\/create-relkit\/|packages\/cli\/|templates\/|scripts\/creation-canary\.ts$|scripts\/fresh-clone-typecheck\.ts$|\.github\/workflows\/(creation-canary|checks))/u;
+  /^(packages\/create-relkit\/|packages\/cli\/|integrations\/packages\/(postgres|redis)\/|templates\/|scripts\/creation-canary\.ts$|scripts\/fresh-clone-typecheck\.ts$|\.github\/workflows\/(creation-canary|checks))/u;
 
 /** Paths the contributor quickstart runs or reads; they add it to the run. */
 export const QUICKSTART_PATHS =

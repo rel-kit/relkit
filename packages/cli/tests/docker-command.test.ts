@@ -130,7 +130,11 @@ test("refuses projects without exactly one supported lockfile beside package.jso
     [await project({}), [], "has no lockfile"],
     [await project({ "yarn.lock": "" }), [], "yarn.lock, which relkit docker does not support"],
     [await project({ "bun.lock": "", "package-lock.json": "" }), [], "more than one lockfile"],
-    [await project({ "package-lock.json": "" }), ["--runtime", "bun"], "--runtime bun needs bun.lock"],
+    [
+      await project({ "package-lock.json": "" }),
+      ["--runtime", "bun"],
+      "--runtime bun needs bun.lock",
+    ],
     [join(workspace, "apps", "api"), [], "in a workspace root above it"],
   ] as const;
   for (const [root, args, message] of refusals) {

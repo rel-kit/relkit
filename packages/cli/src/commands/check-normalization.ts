@@ -31,6 +31,7 @@ import { conventionDescriptor, evaluatorWarningDiagnostics } from "./check-suppo
 import { vercelRealtimeDiagnosticsEffect } from "./check-vercel-realtime.js";
 import { workersProviderDiagnosticsEffect } from "./check-workers-providers.js";
 import { deprecatedTaskOptionDiagnostics, taskOptionDiagnostics } from "./task-option-warnings.js";
+import { jobRoutingDiagnostics } from "./job-routing-note.js";
 import type { evaluateCheckSources } from "./check-evaluation.js";
 import type { CheckOptions, PendingCheck } from "./check.types.js";
 import type { CompilerRun } from "../compiler/typescript-compiler.js";
@@ -123,6 +124,7 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...(yield* vercelRealtimeDiagnosticsEffect(projectRoot, normalization.outputs.graph)),
     ...(yield* workersProviderDiagnosticsEffect(projectRoot, normalization.outputs.graph)),
     ...taskOptionDiagnostics(normalization.outputs.graph),
+    ...jobRoutingDiagnostics(normalization.outputs.graph),
     ...deprecatedTaskOptionDiagnostics(normalization.outputs.graph),
     ...extracted.flatMap((entry) =>
       checkConventions({

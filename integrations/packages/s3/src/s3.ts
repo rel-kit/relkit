@@ -82,8 +82,9 @@ export type S3Adapter = ProviderAdapter<
  *
  * @example
  * ```ts
+ * import { defineApp, defineEnv } from "relkit/config";
  * import { s3 } from "@relkit/s3";
- * export default defineApp({ env, storage: { default: s3() } });
+ * export default defineApp({ env: defineEnv({}), storage: { default: s3() } });
  * ```
  * @category Integrations
  * @since 0.2.0

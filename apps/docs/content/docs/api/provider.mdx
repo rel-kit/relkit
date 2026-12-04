@@ -36,10 +36,14 @@ export interface DefineProviderAdapterOptions<
   readonly behavior: Behavior;
   readonly features?: readonly ProviderFeature<Capability["id"]>[];
   readonly localRecipe?: ProviderLocalRecipeReference;
+  /** Further capabilities the adapter serves, each under its own adapter id. */
+  readonly roles?: readonly ProviderRole[];
+  /** Variables read, by connection field, when the field has no authored value. */
+  readonly variables?: Readonly<Record<string, ProviderVariable>>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.types.ts#L12)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.types.ts#L14)
 
 ### defineProviderAdapter
 
@@ -68,7 +72,7 @@ declare const defineProviderAdapter: <
 ) => BuiltProviderAdapter<Capability, AdapterId, Connection, Behavior>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.ts#L79)
 
 ### defineProviderAdapterEffect
 
@@ -115,7 +119,7 @@ type BuiltProviderAdapter<
 > = ProviderAdapter<Capability, AdapterId, Connection, Behavior>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.types.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.types.ts#L34)
 
 ### DefineProviderAdapterOptions (interface)
 
@@ -138,10 +142,14 @@ export interface DefineProviderAdapterOptions<
   readonly behavior: Behavior;
   readonly features?: readonly ProviderFeature<Capability["id"]>[];
   readonly localRecipe?: ProviderLocalRecipeReference;
+  /** Further capabilities the adapter serves, each under its own adapter id. */
+  readonly roles?: readonly ProviderRole[];
+  /** Variables read, by connection field, when the field has no authored value. */
+  readonly variables?: Readonly<Record<string, ProviderVariable>>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.types.ts#L12)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/adapter-builder.types.ts#L14)
 
 ## `binding-normalization.ts`
 
@@ -393,7 +401,7 @@ TypeError for an invalid name.
 **Example**
 
 ```ts
-createBindingValueRef("CACHE_URL", "secret-string");
+createBindingValueRef("LIVE_REDIS_URL", "secret-string", "REDIS_URL");
 ```
 
 **Signature**
@@ -406,10 +414,11 @@ declare const createBindingValueRef: <
 >(
   name: Name,
   type: Type,
+  fallback?: string,
 ) => BindingValueRef<Name, Value, Type>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L50)
 
 ### createBindingValueRefEffect
 
@@ -431,6 +440,7 @@ declare const createBindingValueRefEffect: <
 >(
   name: Name,
   type: Type,
+  fallback?: string,
 ) => Effect.Effect<BindingValueRef<Name, Value, Type>, ProviderError>;
 ```
 
@@ -452,7 +462,7 @@ isBindingValueRef(value);
 declare const isBindingValueRef: (value: unknown) => value is BindingValueRef;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L81)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L87)
 
 ### isBindingValueRefCore
 
@@ -470,7 +480,7 @@ isBindingValueRefCore({ kind: "binding-value-ref", name: "URL", type: "string", 
 declare const isBindingValueRefCore: (value: unknown) => value is BindingValueRef;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L89)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L95)
 
 ### isBindingValueRefEffect
 
@@ -488,7 +498,7 @@ Effect.runSync(isBindingValueRefEffect(value));
 declare const isBindingValueRefEffect: (value: unknown) => Effect.Effect<boolean, ProviderError>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/binding-values.ts#L76)
 
 ## `dependency-preflight.service.ts`
 
@@ -986,6 +996,7 @@ declare const createBindingValueRef: <
 >(
   name: Name,
   type: Type,
+  fallback?: string,
 ) => BindingValueRef<Name, Value, Type>;
 ```
 
@@ -1003,6 +1014,7 @@ declare const createBindingValueRefEffect: <
 >(
   name: Name,
   type: Type,
+  fallback?: string,
 ) => Effect<BindingValueRef<Name, Value, Type>, ProviderError>;
 ```
 
@@ -1406,6 +1418,8 @@ type BindingValueRef<
   name: Name;
   type: Type;
   sensitive: Type extends "secret-string" ? true : false;
+  /** A second name read when `name` is unset, such as `REDIS_URL` behind `LIVE_REDIS_URL`. */
+  fallback?: string;
   __value?: Value;
 }> &
   ProviderProtocolType<"binding-value-ref">;
@@ -1442,7 +1456,7 @@ type InfrastructureProviderSource<Adapter extends ProviderAdapter = ProviderAdap
   ProviderProtocolType<"infrastructure-source">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L134)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L157)
 
 ### IntegrationReference (type alias)
 
@@ -1458,7 +1472,7 @@ type IntegrationReference<Id extends string = string> = Readonly<{
   ProviderProtocolType<"integration-reference">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L95)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L97)
 
 ### LocalProviderSource (type alias)
 
@@ -1474,7 +1488,7 @@ type LocalProviderSource<Adapter extends ProviderAdapter = ProviderAdapter> = Re
   ProviderProtocolType<"local-source">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L127)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L150)
 
 ### NormalizedProviderAdapter (interface)
 
@@ -1494,7 +1508,7 @@ export interface NormalizedProviderAdapter {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L176)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L199)
 
 ### NormalizedProviderBinding (type alias)
 
@@ -1515,7 +1529,7 @@ type NormalizedProviderBinding = Readonly<{
   ProviderProtocolType<"normalized-binding">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L187)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L210)
 
 ### NormalizedProviderSource (type alias)
 
@@ -1534,7 +1548,7 @@ type NormalizedProviderSource<Adapter extends ProviderAdapter = ProviderAdapter>
   ProviderProtocolType<"normalized-source">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L166)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L189)
 
 ### ProviderAccess (type alias)
 
@@ -1550,7 +1564,7 @@ type ProviderAccess<Value extends JsonValue = JsonValue> = Readonly<{
   ProviderProtocolType<"access">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L88)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L90)
 
 ### ProviderAdapter (type alias)
 
@@ -1564,6 +1578,7 @@ type ProviderAdapter<
   AdapterId extends string = string,
   Connection extends ProviderConnectionValues = ProviderConnectionValues,
   Behavior extends ProviderBehavior = ProviderBehavior,
+  Roles extends string = string,
 > = Readonly<{
   kind: "provider-adapter";
   protocolVersion: ProviderProtocolVersion;
@@ -1575,11 +1590,16 @@ type ProviderAdapter<
   behavior: Behavior;
   features: readonly ProviderFeature<Capability["id"]>[];
   localRecipe?: ProviderLocalRecipeReference;
+  /** Further capabilities the adapter serves; absent for an adapter with one capability. */
+  roles?: readonly ProviderRole<Roles>[];
+  /** Variables read, by connection field, when the field has no authored value. The entry key
+   * prefixes them in `defineApp`. */
+  variables?: Readonly<Record<string, ProviderVariable>>;
 }> &
   ProviderProtocolType<"adapter">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L107)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L124)
 
 ### ProviderBehavior (type alias)
 
@@ -1595,7 +1615,7 @@ type ProviderBehavior<Value extends JsonValue = JsonValue> = Readonly<{
   ProviderProtocolType<"behavior">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L81)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L83)
 
 ### ProviderBindingSource (type alias)
 
@@ -1614,7 +1634,7 @@ type ProviderBindingSource =
     }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L149)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L172)
 
 ### ProviderCapability (type alias)
 
@@ -1630,7 +1650,7 @@ type ProviderCapability<Id extends string = string> = Readonly<{
   ProviderProtocolType<"capability">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L34)
 
 ### ProviderConnectionContract (type alias)
 
@@ -1648,7 +1668,7 @@ type ProviderConnectionContract<
   ProviderProtocolType<"connection-contract">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L72)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L74)
 
 ### ProviderConnectionField (interface)
 
@@ -1665,7 +1685,7 @@ export interface ProviderConnectionField {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L63)
 
 ### ProviderConnectionFieldInput (interface)
 
@@ -1682,7 +1702,7 @@ export interface ProviderConnectionFieldInput {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L55)
 
 ### ProviderConnectionFields (type alias)
 
@@ -1694,7 +1714,7 @@ Named connection fields in an adapter contract.
 type ProviderConnectionFields = Readonly<Record<string, ProviderConnectionField>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L71)
 
 ### ProviderConnectionValue (type alias)
 
@@ -1706,7 +1726,7 @@ Literal JSON or a named binding value reference.
 type ProviderConnectionValue = JsonValue | BindingValueRef;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L102)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L104)
 
 ### ProviderConnectionValueMode (type alias)
 
@@ -1718,7 +1738,7 @@ Whether authored connection values are fixed or allow outputs to replace them.
 type ProviderConnectionValueMode = "fixed" | "fallback";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L52)
 
 ### ProviderConnectionValues (type alias)
 
@@ -1730,7 +1750,7 @@ Authored connection field values.
 type ProviderConnectionValues = Readonly<Record<string, ProviderConnectionValue>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L104)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L106)
 
 ### ProviderFeature (type alias)
 
@@ -1747,7 +1767,7 @@ type ProviderFeature<Capability extends string = string, Id extends string = str
   ProviderProtocolType<"feature">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L41)
 
 ### ProviderLocalRecipeReference (interface)
 
@@ -1763,7 +1783,7 @@ export interface ProviderLocalRecipeReference {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L159)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L182)
 
 ### ProviderProtocolVersion (type alias)
 
@@ -1777,6 +1797,24 @@ type ProviderProtocolVersion = typeof PROVIDER_PROTOCOL_VERSION;
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L11)
 
+### ProviderRole (type alias)
+
+Another capability one adapter serves under its own adapter id, such as Redis serving
+realtime channels beside caches. `defineApp` turns each role into its own binding.
+
+**Signature**
+
+```ts
+type ProviderRole<Capability extends string = string> = Readonly<{
+  capability: ProviderCapability<Capability>;
+  adapterId: string;
+  behavior: ProviderBehavior;
+  features: readonly ProviderFeature<Capability>[];
+}>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L110)
+
 ### ProviderSourceInput (type alias)
 
 Direct adapter or one source wrapper.
@@ -1788,7 +1826,22 @@ type ProviderSourceInput<Adapter extends ProviderAdapter = ProviderAdapter> =
   Adapter | LocalProviderSource<Adapter> | InfrastructureProviderSource<Adapter>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L145)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L168)
+
+### ProviderVariable (type alias)
+
+The variable an entry reads for one connection field that no option gives.
+
+**Signature**
+
+```ts
+type ProviderVariable = Readonly<{
+  name: string;
+  type: BindingValueType;
+}>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/provider/protocol.types.ts#L118)
 
 ## `provider-compat-errors.ts`
 

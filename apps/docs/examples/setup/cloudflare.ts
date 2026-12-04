@@ -4,7 +4,7 @@ import { kv, r2 } from "@relkit/cloudflare";
 
 export default defineApp({
   env: defineEnv({}),
-  bucket: {
+  storage: {
     assets: r2({
       accountId: binding.string("CLOUDFLARE_ACCOUNT_ID"),
       bucketName: binding.string("R2_BUCKET_NAME"),
@@ -21,5 +21,4 @@ export default defineApp({
       apiToken: binding.secret("CLOUDFLARE_API_TOKEN"),
     }),
   },
-  defaults: { bucket: "assets", cache: "requests" },
 });

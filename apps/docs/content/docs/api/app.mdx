@@ -42,30 +42,19 @@ const app = defineApp({ env: defineEnv({}), server: { port: 3000 } });
 ```ts
 declare const defineApp: <
   const Shape extends EnvShape,
-  const Bucket extends AppProviderBindings["bucket"] = undefined,
-  const Cache extends AppProviderBindings["cache"] = undefined,
-  const Jobs extends AppProviderBindings["jobs"] = undefined,
-  const Event extends AppProviderBindings["event"] = undefined,
-  const Model extends AppProviderBindings["model"] = undefined,
-  const Realtime extends AppProviderBindings["realtime"] = undefined,
-  const AgentState extends AppProviderBindings["agent-state"] = undefined,
+  const Database extends AppEntryInput | undefined = undefined,
+  const Cache extends AppEntryInput | undefined = undefined,
+  const Storage extends AppEntryInput | undefined = undefined,
+  const Providers extends AppEntryInput | undefined = undefined,
   const Exporters extends TelemetryExporterMap = Readonly<
     Record<string, TelemetryExporterDescriptor<string, string, object>>
   >,
 >(
-  options: DefineAppOptions<
-    Shape,
-    DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-    Exporters
-  >,
-) => ApplicationDescriptor<
-  Shape,
-  DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-  Exporters
->;
+  options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
+) => ApplicationDescriptor<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L121)
 
 Since v0.2.0
 
@@ -178,6 +167,188 @@ export interface ServerConfig {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-config.types.ts#L22)
+
+## `app-entry-checks.ts`
+
+Conflicts between `defineApp` entries that `relkit check` reports.
+
+### entryKeyConflicts
+
+Rejects two keys of one store that read the same variables.
+
+**Throws**
+
+TypeError coded `RELKIT_APP_ENTRY_NAME_CONFLICT` naming both keys.
+
+**Signature**
+
+```ts
+declare const entryKeyConflicts: (store: string, keys: readonly string[]) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-checks.ts#L12)
+
+### jobEntryConflicts
+
+Rejects a job service of `providers` that shares its key with a database entry that runs jobs,
+because `connection` on a job names either one.
+
+**Throws**
+
+TypeError coded `RELKIT_APP_ENTRY_NAME_CONFLICT` naming both entries.
+
+**Signature**
+
+```ts
+declare const jobEntryConflicts: (
+  entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>,
+) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-checks.ts#L32)
+
+### sharedVariableConflicts
+
+Rejects two `providers` entries of one function that read the same variables, because
+neither has an option that names its own.
+
+**Throws**
+
+TypeError naming both entries.
+
+**Signature**
+
+```ts
+declare const sharedVariableConflicts: (providers: unknown) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-checks.ts#L48)
+
+## `app-entry-normalization.ts`
+
+Turns the `database`, `cache`, `storage` and `providers` entries of `defineApp` into the
+capability profiles the graph and the provider runtimes use, with the entry key as the profile
+name. An adapter serves its own capability and each of its roles; a connection field that no
+option gives reads a variable named from the key. The selection rule becomes `defaults`.
+
+### assertNoRemovedAppKeys
+
+Rejects a removed key with the key that replaces it.
+
+**Throws**
+
+TypeError naming the replacement.
+
+**Signature**
+
+```ts
+declare const assertNoRemovedAppKeys: (options: Readonly<Record<string, unknown>>) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-normalization.ts#L37)
+
+### normalizeAppEntries
+
+Normalizes the four entry keys into capability profiles and default selections.
+
+**Throws**
+
+TypeError for a bare connection, a removed source, a misplaced adapter or a conflict.
+
+**Signature**
+
+```ts
+declare const normalizeAppEntries: (
+  options: Readonly<Record<string, unknown>>,
+) => NormalizedAppEntries;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-normalization.ts#L49)
+
+## `app-entry-stores.ts`
+
+The entry keys of `defineApp`, the capabilities each holds, and the keys they replace.
+
+### APP_ENTRY_STORES
+
+The keys of `defineApp` that hold named entries, in normalization order.
+
+**Signature**
+
+```ts
+declare const APP_ENTRY_STORES: readonly ["database", "cache", "storage", "providers"];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L5)
+
+### AppEntryStore (type alias)
+
+One key of `defineApp` that holds named entries.
+
+**Signature**
+
+```ts
+type AppEntryStore = (typeof APP_ENTRY_STORES)[number];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L8)
+
+### NormalizedAppEntries (interface)
+
+The result of normalizing the entry keys of `defineApp`.
+
+**Signature**
+
+```ts
+export interface NormalizedAppEntries {
+  /** Normalized profiles by capability, with each entry key as a profile name. */
+  readonly profiles: Readonly<Partial<Record<string, NormalizedProviderProfiles>>>;
+  /** The capabilities each entry serves, by store and key. */
+  readonly entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+  /** The profile a feature that names none uses, per capability. */
+  readonly defaults: Readonly<Record<string, string>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L31)
+
+### REMOVED_APP_KEYS
+
+Each removed `defineApp` key, with the sentence that names its replacement.
+
+**Signature**
+
+```ts
+declare const REMOVED_APP_KEYS: Readonly<Record<string, string>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L19)
+
+### STORE_CAPABILITIES
+
+The capabilities whose adapters each entry key accepts. Roles of an adapter follow it.
+
+**Signature**
+
+```ts
+declare const STORE_CAPABILITIES: Readonly<
+  Record<"database" | "cache" | "storage" | "providers", ReadonlyArray<string>>
+>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L11)
+
+### upperSnake
+
+Upper-cases an entry key and turns every other character into `_`.
+
+**Signature**
+
+```ts
+declare const upperSnake: (key: string) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L45)
 
 ## `app-observability.ts`
 
@@ -301,11 +472,13 @@ export interface AppTelemetryService {
 
 ## `app-provider-capabilities.ts`
 
-Provider capabilities accepted by application descriptors.
+Provider capabilities the entries of an application normalize into. `database` holds the
+connection of each `database` entry; the others are the capabilities features bind to.
 
 ### APP_PROVIDER_CAPABILITIES
 
-Provider capabilities accepted by application descriptors.
+Provider capabilities the entries of an application normalize into. `database` holds the
+connection of each `database` entry; the others are the capabilities features bind to.
 
 **Signature**
 
@@ -313,6 +486,7 @@ Provider capabilities accepted by application descriptors.
 declare const APP_PROVIDER_CAPABILITIES: readonly [
   "bucket",
   "cache",
+  "database",
   "job",
   "event",
   "model",
@@ -321,7 +495,7 @@ declare const APP_PROVIDER_CAPABILITIES: readonly [
 ];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider-capabilities.ts#L2)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider-capabilities.ts#L3)
 
 ## `app-provider-normalization.ts`
 
@@ -343,119 +517,119 @@ declare const copyEffect: <Value>(
 ) => Effect.Effect<Value, AppValidationFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider-normalization.ts#L77)
-
-### normalizeDefaultsEffect
-
-Checks default profile selections and returns an immutable copy.
-
-**Example**
-
-```ts
-Effect.runSync(normalizeDefaultsEffect({}, undefined));
-```
-
-**Signature**
-
-```ts
-declare const normalizeDefaultsEffect: <Providers extends AppProviderBindings>(
-  providers: Partial<
-    Record<
-      "bucket" | "cache" | "job" | "event" | "model" | "realtime" | "agent-state",
-      NormalizedProviderProfiles<ProviderAdapter>
-    >
-  >,
-  defaults: AppProviderDefaults<Providers> | undefined,
-) => Effect.Effect<
-  Readonly<{
-    bucket?: ProfileFor<Providers, "bucket">;
-    cache?: ProfileFor<Providers, "cache">;
-    job?: ProfileFor<Providers, "job">;
-    event?: ProfileFor<Providers, "event">;
-    model?: ProfileFor<Providers, "model">;
-    realtime?: ProfileFor<Providers, "realtime">;
-    "agent-state"?: ProfileFor<Providers, "agent-state">;
-  }>,
-  AppValidationFailure,
-  never
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider-normalization.ts#L45)
-
-### normalizeProvidersEffect
-
-Normalizes configured provider profiles in capability order.
-
-**Example**
-
-```ts
-Effect.runSync(normalizeProvidersEffect({}));
-```
-
-**Signature**
-
-```ts
-declare const normalizeProvidersEffect: (
-  options: AppProviderBindings,
-) => Effect.Effect<
-  Partial<
-    Record<
-      "bucket" | "cache" | "job" | "event" | "model" | "realtime" | "agent-state",
-      NormalizedProviderProfiles<ProviderAdapter>
-    >
-  >,
-  AppValidationFailure,
-  never
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider-normalization.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider-normalization.ts#L10)
 
 ## `app-provider.types.ts`
 
-### AppProviderBinding (type alias)
+### AppEntries (interface)
 
-The binding of one capability among the bindings of a `defineApp` call, or `undefined`.
+The entries of one `defineApp` call, as it infers them; a key the call leaves out is
+`undefined`.
 
 **Example**
 
 ```ts
-type Cache = AppProviderBinding<{ cache: typeof redisAdapter }, "cache">;
+type Entries = AppEntries<undefined, { default: RedisAdapter }>;
 ```
 
 **Signature**
 
 ```ts
-type AppProviderBinding<Providers, Key> = Key extends keyof Providers ? Providers[Key] : undefined;
+export interface AppEntries<
+  Database extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Cache extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Storage extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Providers extends AppEntryInput | undefined = AppEntryInput | undefined,
+> {
+  readonly database: Database;
+  readonly cache: Cache;
+  readonly storage: Storage;
+  readonly providers: Providers;
+}
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L35)
 
-### AppProviderBindings (type alias)
+### AppEntry (type alias)
 
-Provider bindings as one `defineApp` call infers them: a capability the call leaves out is
-`undefined`, which is how a default for it is told apart from a default for a bound one.
+One entry: a connection, such as `redis()`. A `docker()` source is not an entry.
 
 **Example**
 
 ```ts
-const bindings: AppProviderBindings = { cache: redisAdapter, bucket: undefined };
+const entry: AppEntry = redis();
 ```
 
 **Signature**
 
 ```ts
-type AppProviderBindings = {
-  readonly [Key in keyof AppProviderInputs]?: AppProviderInputs[Key] | undefined;
-};
+type AppEntry = ProviderAdapter | InfrastructureProviderSource;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L23)
+
+### AppEntryCheck (type alias)
+
+Checks that an entry key holds named entries, not one connection.
+
+**Example**
+
+```ts
+type Check = AppEntryCheck<typeof cache, "cache", "redis()">;
+```
+
+**Signature**
+
+```ts
+type AppEntryCheck<Map, Store extends string, Example extends string> = Map extends {
+  readonly kind: string;
+}
+  ? NamedEntriesRequired<Store, Example>
+  : unknown;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L58)
+
+### AppEntryInput (type alias)
+
+What an entry key accepts while inferring: named entries, or one connection, which
+`AppEntryCheck` turns into an error that shows the named form.
+
+**Example**
+
+```ts
+const cache: AppEntryInput = { default: redis() };
+```
+
+**Signature**
+
+```ts
+type AppEntryInput = AppEntryMap | ProviderSourceInput;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L29)
+
+### AppEntryMap (type alias)
+
+Named entries of one `defineApp` key: the key of an entry is its name.
+
+**Example**
+
+```ts
+const cache: AppEntryMap = { default: redis() };
+```
+
+**Signature**
+
+```ts
+type AppEntryMap = Readonly<Record<string, AppEntry>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L18)
 
 ### AppProviderCapability (type alias)
 
-Provider capabilities accepted by the application descriptor.
+Provider capabilities the application's entries normalize into.
 
 **Example**
 
@@ -471,172 +645,124 @@ type AppProviderCapability = (typeof APP_PROVIDER_CAPABILITIES)[number];
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L13)
 
-### AppProviderDefaults (type alias)
+### ApplicationConnectionsOf (type alias)
 
-Default profile per capability, named as the options are (`jobs`, not `job`). Each entry
-accepts the profile names of that capability's binding, or `"default"` for a single adapter.
+The entry names of an application per kind of feature, from the type of its descriptor. The
+generated context registry uses it to type `connection` on features, and `model` and `state`
+on agents. A kind without entries has no names.
 
 **Example**
 
 ```ts
-const defaults: AppProviderDefaults<typeof providers> = { cache: "default" };
+interface ApplicationConnections extends ApplicationConnectionsOf<typeof app> {}
 ```
 
 **Signature**
 
 ```ts
-type AppProviderDefaults<Providers extends AppProviderBindings> = {
-  // NoInfer: a default never decides what a binding is; it is only checked against it.
-  readonly [Key in keyof AppProviderInputs]?: NoInfer<
-    DefaultProfile<AppProviderBinding<Providers, Key>, Key>
-  >;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L97)
-
-### AppProviderInputs (interface)
-
-Optional provider bindings for every supported capability.
-
-**Example**
-
-```ts
-const providers: AppProviderInputs = { cache: redisAdapter };
-```
-
-**Signature**
-
-```ts
-export interface AppProviderInputs {
-  /** Object storage for buckets: one adapter, or a map of named profiles. */
-  readonly bucket?: CapabilityInput<"bucket">;
-  /** Key-value storage for caches: one adapter, or a map of named profiles. */
-  readonly cache?: CapabilityInput<"cache">;
-  /** The backend that runs jobs and tasks: one adapter, or a map of named profiles. */
-  readonly jobs?: CapabilityInput<"job">;
-  /** The transport that delivers events: one adapter, or a map of named profiles. */
-  readonly event?: CapabilityInput<"event">;
-  /** Language models for agents: one adapter, or a map of named profiles. */
-  readonly model?: CapabilityInput<"model">;
-  /** The transport of realtime channels: one adapter, or a map of named profiles. */
-  readonly realtime?: CapabilityInput<"realtime">;
-  /** Storage for agent threads and runs: one adapter, or a map of named profiles. */
-  readonly "agent-state"?: CapabilityInput<"agent-state">;
+type ApplicationConnectionsOf<Application> = Application extends {
+  readonly "~connections"?: infer Names;
 }
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L22)
-
-### AppProviderOptions (type alias)
-
-The provider options of `defineApp`, one property per capability so that each binding is
-inferred from its own property.
-
-**Example**
-
-```ts
-const options: AppProviderOptions<{ cache: typeof redisAdapter }> = { cache: redisAdapter };
-```
-
-**Signature**
-
-```ts
-type AppProviderOptions<Providers extends AppProviderBindings> = {
-  readonly [Key in keyof AppProviderInputs]?: AppProviderBinding<Providers, Key>;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L89)
-
-### ApplicationProfilesOf (type alias)
-
-The profile names of an application per capability, from the type of its descriptor. The
-generated context registry uses it to type `profile` in buckets, caches, events and channels.
-A capability without a provider has no names.
-
-**Example**
-
-```ts
-interface ApplicationProfiles extends ApplicationProfilesOf<typeof app> {}
-```
-
-**Signature**
-
-```ts
-type ApplicationProfilesOf<Application> = Application extends {
-  readonly defaults: infer Defaults;
-}
-  ? { readonly [Capability in keyof Defaults]-?: NonNullable<Defaults[Capability]> }
+  ? NonNullable<Names>
   : {};
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L116)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L110)
 
-### NoProviderConfigured (interface)
+### ConnectionNamesOf (type alias)
 
-The type a `defaults` entry has when the application binds no provider to its capability, so
-the type error on that entry names the capability.
+The entry names that can serve each kind of feature, from the entries of an application.
 
 **Example**
 
 ```ts
-const missing: NoProviderConfigured<"cache"> = { capability: "cache" };
+type Names = ConnectionNamesOf<AppEntries<undefined, { default: RedisAdapter }>>;
 ```
 
 **Signature**
 
 ```ts
-export interface NoProviderConfigured<Capability extends string> {
-  readonly capability: Capability;
-}
+type ConnectionNamesOf<Entries extends AppEntries> = {
+  readonly bucket: NamesFor<Entries["storage"], "bucket">;
+  readonly cache: NamesFor<Entries["cache"], "cache">;
+  readonly realtime: NamesFor<Entries["cache"], "realtime">;
+  readonly "agent-state": NamesFor<Entries["cache"], "agent-state">;
+  readonly event: NamesFor<Entries["database"], "event">;
+  readonly job: NamesFor<Entries["providers"], "job"> | NamesFor<Entries["database"], "job">;
+  readonly model: NamesFor<Entries["providers"], "model">;
+  readonly database: NamesFor<Entries["database"], "database">;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L94)
+
+### EntryRoles (type alias)
+
+The capabilities one entry serves: its adapter's own and those of its roles.
+
+**Example**
+
+```ts
+type Roles = EntryRoles<RedisAdapter>; // "cache" | "realtime" | "agent-state"
+```
+
+**Signature**
+
+```ts
+type EntryRoles<Entry> =
+  AdapterOf<Entry> extends ProviderAdapter
+    ? AdapterOf<Entry>["capability"]["id"] | RoleNames<AdapterOf<Entry>>
+    : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L75)
+
+### NamedEntriesRequired (type alias)
+
+The type an entry key gets when its value is one connection instead of named entries: its
+one property is the message, so the error shows the form to write.
+
+**Example**
+
+```ts
+type Required = NamedEntriesRequired<"cache", "redis()">;
+```
+
+**Signature**
+
+```ts
+type NamedEntriesRequired<Store extends string, Example extends string> = {
+  readonly [Message in `${Store} takes named entries: ${Store}: { default: ${Example} }`]: never;
+};
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L51)
 
 ### NormalizedAppProviderDefaults (type alias)
 
-Validated default profiles keyed by normalized capability names.
-
-**Example**
-
-```ts
-const defaults: NormalizedAppProviderDefaults<typeof providers> = { cache: "default" };
-```
+The profile a feature that names none uses, per capability, by the selection rule.
 
 **Signature**
 
 ```ts
-type NormalizedAppProviderDefaults<Providers extends AppProviderBindings> = Readonly<{
-  [Capability in AppProviderCapability]?: ProfileFor<Providers, Capability>;
-}>;
+type NormalizedAppProviderDefaults = Readonly<Partial<Record<AppProviderCapability, string>>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L107)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L122)
 
 ### NormalizedProviders (type alias)
 
-Provider profiles inferred from the authored provider bindings.
-
-**Example**
-
-```ts
-type Profiles = NormalizedProviders<typeof providers>;
-```
+Normalized provider profiles by capability, with each entry key as a profile name.
 
 **Signature**
 
 ```ts
-type NormalizedProviders<Providers extends AppProviderBindings> = {
-  readonly [
-    Capability in AppProviderCapability as [ProviderInputFor<Providers, Capability>] extends [never]
-      ? never
-      : Capability
-  ]: NormalizedProviderProfiles<AdapterOf<ProviderInputFor<Providers, Capability>>>;
+type NormalizedProviders = {
+  readonly [Capability in AppProviderCapability]?: NormalizedProviderProfiles;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L117)
 
 ## `app-runtime-metadata.ts`
 
@@ -652,7 +778,8 @@ Normalizes immutable runtime policy without starting its selected features.
 
 ```ts
 declare const normalizeAppRuntimeMetadataEffect: (
-  options: Pick<ApplicationDescriptor, "server" | "inspector" | "deployment" | "check">,
+  options: Pick<ApplicationDescriptor, "server" | "deployment" | "check"> &
+    Pick<DefineAppOptions<never, never>, "inspector">,
 ) => Effect.Effect<
   {
     server:
@@ -1527,6 +1654,7 @@ export * from "./define-app.types.js";
 declare const APP_PROVIDER_CAPABILITIES: readonly [
   "bucket",
   "cache",
+  "database",
   "job",
   "event",
   "model",
@@ -1552,34 +1680,23 @@ Effect.runSync(defineAppEffect({ env: defineEnv({}) }));
 ```ts
 declare const defineAppEffect: <
   const Shape extends EnvShape,
-  const Bucket extends AppProviderBindings["bucket"] = undefined,
-  const Cache extends AppProviderBindings["cache"] = undefined,
-  const Jobs extends AppProviderBindings["jobs"] = undefined,
-  const Event extends AppProviderBindings["event"] = undefined,
-  const Model extends AppProviderBindings["model"] = undefined,
-  const Realtime extends AppProviderBindings["realtime"] = undefined,
-  const AgentState extends AppProviderBindings["agent-state"] = undefined,
+  const Database extends AppEntryInput | undefined = undefined,
+  const Cache extends AppEntryInput | undefined = undefined,
+  const Storage extends AppEntryInput | undefined = undefined,
+  const Providers extends AppEntryInput | undefined = undefined,
   const Exporters extends TelemetryExporterMap = Readonly<
     Record<string, TelemetryExporterDescriptor<string, string, object>>
   >,
 >(
-  options: DefineAppOptions<
-    Shape,
-    DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-    Exporters
-  >,
+  options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
 ) => Effect.Effect<
-  ApplicationDescriptor<
-    Shape,
-    DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-    Exporters
-  >,
+  ApplicationDescriptor<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
   AppValidationFailure,
   never
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L48)
 
 ## `define-app.types.ts`
 
@@ -1627,7 +1744,7 @@ export interface AppCheckConfig {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L52)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L55)
 
 ### AppDeploymentConfig (type alias)
 
@@ -1645,46 +1762,105 @@ const deployment: AppDeploymentConfig = { engine: "pulumi" };
 type AppDeploymentConfig = Readonly<Record<string, JsonValue>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L50)
 
-### AppProviderBinding
+### AppEntries
 
-The binding of one capability among the bindings of a `defineApp` call, or `undefined`.
+The entries of one `defineApp` call, as it infers them; a key the call leaves out is
+`undefined`.
 
 **Example**
 
 ```ts
-type Cache = AppProviderBinding<{ cache: typeof redisAdapter }, "cache">;
+type Entries = AppEntries<undefined, { default: RedisAdapter }>;
 ```
 
 **Signature**
 
 ```ts
-type AppProviderBinding<Providers, Key> = Key extends keyof Providers ? Providers[Key] : undefined;
+export interface AppEntries<
+  Database extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Cache extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Storage extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Providers extends AppEntryInput | undefined = AppEntryInput | undefined,
+> {
+  readonly database: Database;
+  readonly cache: Cache;
+  readonly storage: Storage;
+  readonly providers: Providers;
+}
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L35)
 
-### AppProviderBindings
+### AppEntry
 
-Provider bindings as one `defineApp` call infers them: a capability the call leaves out is
-`undefined`, which is how a default for it is told apart from a default for a bound one.
+One entry: a connection, such as `redis()`. A `docker()` source is not an entry.
 
 **Example**
 
 ```ts
-const bindings: AppProviderBindings = { cache: redisAdapter, bucket: undefined };
+const entry: AppEntry = redis();
 ```
 
 **Signature**
 
 ```ts
-type AppProviderBindings = {
-  readonly [Key in keyof AppProviderInputs]?: AppProviderInputs[Key] | undefined;
-};
+type AppEntry = ProviderAdapter | InfrastructureProviderSource;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L23)
+
+### AppEntryCheck
+
+Checks that an entry key holds named entries, not one connection.
+
+**Example**
+
+```ts
+type Check = AppEntryCheck<typeof cache, "cache", "redis()">;
+```
+
+**Signature**
+
+```ts
+type AppEntryCheck<Map, Store extends string, Example extends string> = Map extends {
+  readonly kind: string;
+}
+  ? NamedEntriesRequired<Store, Example>
+  : unknown;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L58)
+
+### AppEntryInput
+
+What an entry key accepts while inferring: named entries, or one connection, which
+`AppEntryCheck` turns into an error that shows the named form.
+
+**Example**
+
+```ts
+const cache: AppEntryInput = { default: redis() };
+```
+
+**Signature**
+
+```ts
+type AppEntryInput = AppEntryMap | ProviderSourceInput;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L29)
+
+### AppEntryMap
+
+**Signature**
+
+```ts
+declare const AppEntryMap: Readonly<Record<string, AppEntry>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L20)
 
 ### AppProviderCapability
 
@@ -1692,88 +1868,10 @@ type AppProviderBindings = {
 
 ```ts
 declare const AppProviderCapability:
-  "bucket" | "cache" | "job" | "event" | "model" | "realtime" | "agent-state";
+  "database" | "cache" | "bucket" | "job" | "event" | "model" | "realtime" | "agent-state";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L18)
-
-### AppProviderDefaults
-
-Default profile per capability, named as the options are (`jobs`, not `job`). Each entry
-accepts the profile names of that capability's binding, or `"default"` for a single adapter.
-
-**Example**
-
-```ts
-const defaults: AppProviderDefaults<typeof providers> = { cache: "default" };
-```
-
-**Signature**
-
-```ts
-type AppProviderDefaults<Providers extends AppProviderBindings> = {
-  // NoInfer: a default never decides what a binding is; it is only checked against it.
-  readonly [Key in keyof AppProviderInputs]?: NoInfer<
-    DefaultProfile<AppProviderBinding<Providers, Key>, Key>
-  >;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L97)
-
-### AppProviderInputs
-
-Optional provider bindings for every supported capability.
-
-**Example**
-
-```ts
-const providers: AppProviderInputs = { cache: redisAdapter };
-```
-
-**Signature**
-
-```ts
-export interface AppProviderInputs {
-  /** Object storage for buckets: one adapter, or a map of named profiles. */
-  readonly bucket?: CapabilityInput<"bucket">;
-  /** Key-value storage for caches: one adapter, or a map of named profiles. */
-  readonly cache?: CapabilityInput<"cache">;
-  /** The backend that runs jobs and tasks: one adapter, or a map of named profiles. */
-  readonly jobs?: CapabilityInput<"job">;
-  /** The transport that delivers events: one adapter, or a map of named profiles. */
-  readonly event?: CapabilityInput<"event">;
-  /** Language models for agents: one adapter, or a map of named profiles. */
-  readonly model?: CapabilityInput<"model">;
-  /** The transport of realtime channels: one adapter, or a map of named profiles. */
-  readonly realtime?: CapabilityInput<"realtime">;
-  /** Storage for agent threads and runs: one adapter, or a map of named profiles. */
-  readonly "agent-state"?: CapabilityInput<"agent-state">;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L22)
-
-### AppProviderOptions
-
-The provider options of `defineApp`, one property per capability so that each binding is
-inferred from its own property.
-
-**Example**
-
-```ts
-const options: AppProviderOptions<{ cache: typeof redisAdapter }> = { cache: redisAdapter };
-```
-
-**Signature**
-
-```ts
-type AppProviderOptions<Providers extends AppProviderBindings> = {
-  readonly [Key in keyof AppProviderInputs]?: AppProviderBinding<Providers, Key>;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L89)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L21)
 
 ### AppTelemetryConfig (interface)
 
@@ -1804,11 +1902,36 @@ export interface AppTelemetryConfig<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L32)
+
+### ApplicationConnectionsOf
+
+The entry names of an application per kind of feature, from the type of its descriptor. The
+generated context registry uses it to type `connection` on features, and `model` and `state`
+on agents. A kind without entries has no names.
+
+**Example**
+
+```ts
+interface ApplicationConnections extends ApplicationConnectionsOf<typeof app> {}
+```
+
+**Signature**
+
+```ts
+type ApplicationConnectionsOf<Application> = Application extends {
+  readonly "~connections"?: infer Names;
+}
+  ? NonNullable<Names>
+  : {};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L110)
 
 ### ApplicationDescriptor (type alias)
 
-Immutable normalized application descriptor returned by `defineApp`.
+Immutable normalized application descriptor returned by `defineApp`. The entries are
+normalized into capability profiles named by their keys.
 
 **Example**
 
@@ -1821,79 +1944,53 @@ const descriptor: ApplicationDescriptor = defineApp({ env: defineEnv({}) });
 ```ts
 type ApplicationDescriptor<
   Shape extends EnvShape = EnvShape,
-  Providers extends AppProviderBindings = AppProviderBindings,
+  Entries extends AppEntries = AppEntries,
   Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 > = DescriptorBase<"app", string> &
-  NormalizedProviders<Providers> & {
+  NormalizedProviders & {
     readonly env: EnvDefinition<Shape>;
-    readonly defaults: NormalizedAppProviderDefaults<Providers>;
+    /** The profile a feature that names none uses, per capability. */
+    readonly defaults: NormalizedAppProviderDefaults;
+    /** The capabilities each entry serves, by `defineApp` key and entry key. */
+    readonly entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
     readonly telemetry?: AppTelemetryConfig<Exporters>;
     readonly server?: ServerConfig;
     readonly inspector?: InspectorConfig;
     readonly deployment?: AppDeploymentConfig;
     readonly check?: AppCheckConfig;
+    /** Type only: the entry names per kind of feature, for the generated registry. */
+    readonly "~connections"?: ConnectionNamesOf<Entries>;
   };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L121)
 
-### ApplicationProfilesOf
+### ConnectionNamesOf
 
-The profile names of an application per capability, from the type of its descriptor. The
-generated context registry uses it to type `profile` in buckets, caches, events and channels.
-A capability without a provider has no names.
+The entry names that can serve each kind of feature, from the entries of an application.
 
 **Example**
 
 ```ts
-interface ApplicationProfiles extends ApplicationProfilesOf<typeof app> {}
+type Names = ConnectionNamesOf<AppEntries<undefined, { default: RedisAdapter }>>;
 ```
 
 **Signature**
 
 ```ts
-type ApplicationProfilesOf<Application> = Application extends {
-  readonly defaults: infer Defaults;
-}
-  ? { readonly [Capability in keyof Defaults]-?: NonNullable<Defaults[Capability]> }
-  : {};
+type ConnectionNamesOf<Entries extends AppEntries> = {
+  readonly bucket: NamesFor<Entries["storage"], "bucket">;
+  readonly cache: NamesFor<Entries["cache"], "cache">;
+  readonly realtime: NamesFor<Entries["cache"], "realtime">;
+  readonly "agent-state": NamesFor<Entries["cache"], "agent-state">;
+  readonly event: NamesFor<Entries["database"], "event">;
+  readonly job: NamesFor<Entries["providers"], "job"> | NamesFor<Entries["database"], "job">;
+  readonly model: NamesFor<Entries["providers"], "model">;
+  readonly database: NamesFor<Entries["database"], "database">;
+};
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L116)
-
-### DefineAppBindings (interface)
-
-The bindings of one `defineApp` call, from its one type parameter per capability.
-
-**Example**
-
-```ts
-type Bindings = DefineAppBindings<typeof s3Adapter>;
-```
-
-**Signature**
-
-```ts
-export interface DefineAppBindings<
-  Bucket = undefined,
-  Cache = undefined,
-  Jobs = undefined,
-  Event = undefined,
-  Model = undefined,
-  Realtime = undefined,
-  AgentState = undefined,
-> {
-  readonly bucket: Bucket;
-  readonly cache: Cache;
-  readonly jobs: Jobs;
-  readonly event: Event;
-  readonly model: Model;
-  readonly realtime: Realtime;
-  readonly "agent-state": AgentState;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L100)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L94)
 
 ### DefineAppOptions (type alias)
 
@@ -1902,7 +1999,7 @@ Authored application topology and runtime settings.
 **Example**
 
 ```ts
-const options: DefineAppOptions<{}, {}> = { env: defineEnv({}) };
+const options: DefineAppOptions<{}, AppEntries> = { env: defineEnv({}) };
 ```
 
 **Signature**
@@ -1910,35 +2007,52 @@ const options: DefineAppOptions<{}, {}> = { env: defineEnv({}) };
 ```ts
 type DefineAppOptions<
   Shape extends EnvShape,
-  Providers extends AppProviderBindings,
+  Entries extends AppEntries,
   Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 > = DescriptorMetadata & {
   /** Stable name of the application in graphs, telemetry and deployment. */
   readonly id?: string;
   /** The environment contract from `defineEnv`; handlers read it as `context.env`. */
   readonly env: EnvDefinition<Shape>;
-  /** Object storage for buckets: one adapter, or a map of named profiles. */
-  readonly bucket?: AppProviderBinding<Providers, "bucket">;
-  /** Key-value storage for caches: one adapter, or a map of named profiles. */
-  readonly cache?: AppProviderBinding<Providers, "cache">;
-  /** The backend that runs jobs and tasks: one adapter, or a map of named profiles. */
-  readonly jobs?: AppProviderBinding<Providers, "jobs">;
-  /** The transport that delivers events: one adapter, or a map of named profiles. */
-  readonly event?: AppProviderBinding<Providers, "event">;
-  /** Language models for agents: one adapter, or a map of named profiles. */
-  readonly model?: AppProviderBinding<Providers, "model">;
-  /** The transport of realtime channels: one adapter, or a map of named profiles. */
-  readonly realtime?: AppProviderBinding<Providers, "realtime">;
-  /** Storage for agent threads and runs: one adapter, or a map of named profiles. */
-  readonly "agent-state"?: AppProviderBinding<Providers, "agent-state">;
-  /** The profile a descriptor uses when it names none, per capability. */
-  readonly defaults?: AppProviderDefaults<Providers>;
+  /** Databases by name: `postgres()` also runs jobs, schedules and durable events. The entry
+   * `default` reads `DATABASE_URL`; another key reads `<KEY>_DATABASE_URL`, then `DATABASE_URL`.
+   * The key is the name RelKit stores jobs and events under. */
+  readonly database?: Entries["database"] &
+    AppEntryCheck<Entries["database"], "database", "postgres()">;
+  /** Redis by name: caches, realtime channels and agent state. The entry `default` reads
+   * `REDIS_URL`; another key reads `<KEY>_REDIS_URL`, then `REDIS_URL`. */
+  readonly cache?: Entries["cache"] & AppEntryCheck<Entries["cache"], "cache", "redis()">;
+  /** Object storage by name, for buckets. The entry `default` reads `S3_*`; another key reads
+   * `<KEY>_S3_*`, then `S3_*`. */
+  readonly storage?: Entries["storage"] & AppEntryCheck<Entries["storage"], "storage", "s3()">;
+  /** Job services, such as `inngest()`, and models, such as `langchainModel()`, by name. They read
+   * their own variable names, with no key prefix. */
+  readonly providers?: Entries["providers"] &
+    AppEntryCheck<Entries["providers"], "providers", "inngest()">;
+  /** Removed: buckets use `storage`. */
+  readonly bucket?: RemovedOption<"bucket", "storage: { default: s3() }">;
+  /** Removed: jobs use a Postgres `database` entry or a job service in `providers`. */
+  readonly jobs?: RemovedOption<
+    "jobs",
+    "database: { default: postgres() }, or a job service in providers"
+  >;
+  /** Removed: events use a Postgres `database` entry. */
+  readonly event?: RemovedOption<"event", "database: { default: postgres() }">;
+  /** Removed: channels use `cache`. */
+  readonly realtime?: RemovedOption<"realtime", "cache: { default: redis() }">;
+  /** Removed: agent state uses `cache`. */
+  readonly "agent-state"?: RemovedOption<"agent-state", "cache: { default: redis() }">;
+  /** Removed: models are entries of `providers`. */
+  readonly model?: RemovedOption<"model", "providers: { default: langchainModel({ … }) }">;
+  /** Removed: a feature uses the entry `default`, or the only one; name another with `connection`. */
+  readonly defaults?: RemovedOption<"defaults", "the entry default, or connection on the feature">;
   /** Redaction, local retention, sampling and exporters of telemetry. */
   readonly telemetry?: AppTelemetryConfig<Exporters>;
   /** The HTTP server: port, body limit, API reference, MCP and startup hook. */
   readonly server?: ServerConfig;
-  /** The development Inspector's bridge; off unless `enabled` is `true`. */
-  readonly inspector?: InspectorConfig;
+  /** The development Inspector's bridge; off unless `enabled` is `true`. `true` equals
+   * `{ enabled: true }`. */
+  readonly inspector?: InspectorConfig | true;
   /** JSON metadata for the deployment engine, such as `{ engine: "pulumi" }`. */
   readonly deployment?: AppDeploymentConfig;
   /** Opt-in rules of `relkit check`. */
@@ -1946,7 +2060,28 @@ type DefineAppOptions<
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L63)
+
+### EntryRoles
+
+The capabilities one entry serves: its adapter's own and those of its roles.
+
+**Example**
+
+```ts
+type Roles = EntryRoles<RedisAdapter>; // "cache" | "realtime" | "agent-state"
+```
+
+**Signature**
+
+```ts
+type EntryRoles<Entry> =
+  AdapterOf<Entry> extends ProviderAdapter
+    ? AdapterOf<Entry>["capability"]["id"] | RoleNames<AdapterOf<Entry>>
+    : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L75)
 
 ### InspectorConfig
 
@@ -1973,23 +2108,23 @@ export interface InspectorConfig extends InspectorConfigurationInput {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-config.types.ts#L45)
 
-### NoProviderConfigured
+### NamedEntriesRequired
 
-The type a `defaults` entry has when the application binds no provider to its capability, so
-the type error on that entry names the capability.
+The type an entry key gets when its value is one connection instead of named entries: its
+one property is the message, so the error shows the form to write.
 
 **Example**
 
 ```ts
-const missing: NoProviderConfigured<"cache"> = { capability: "cache" };
+type Required = NamedEntriesRequired<"cache", "redis()">;
 ```
 
 **Signature**
 
 ```ts
-export interface NoProviderConfigured<Capability extends string> {
-  readonly capability: Capability;
-}
+type NamedEntriesRequired<Store extends string, Example extends string> = {
+  readonly [Message in `${Store} takes named entries: ${Store}: { default: ${Example} }`]: never;
+};
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L51)
@@ -1999,18 +2134,31 @@ export interface NoProviderConfigured<Capability extends string> {
 **Signature**
 
 ```ts
-declare const NormalizedAppProviderDefaults: Readonly<{
-  bucket?: ProfileFor<Providers, "bucket">;
-  cache?: ProfileFor<Providers, "cache">;
-  job?: ProfileFor<Providers, "job">;
-  event?: ProfileFor<Providers, "event">;
-  model?: ProfileFor<Providers, "model">;
-  realtime?: ProfileFor<Providers, "realtime">;
-  "agent-state"?: ProfileFor<Providers, "agent-state">;
-}>;
+declare const NormalizedAppProviderDefaults: Readonly<
+  Partial<
+    Record<
+      "database" | "cache" | "bucket" | "job" | "event" | "model" | "realtime" | "agent-state",
+      string
+    >
+  >
+>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L26)
+
+### NormalizedProviders
+
+Normalized provider profiles by capability, with each entry key as a profile name.
+
+**Signature**
+
+```ts
+type NormalizedProviders = {
+  readonly [Capability in AppProviderCapability]?: NormalizedProviderProfiles;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-provider.types.ts#L117)
 
 ### ServerConfig
 
@@ -2581,28 +2729,17 @@ declare const defineAgentEffect: <
 ```ts
 declare const defineAppEffect: <
   const Shape extends EnvShape,
-  const Bucket extends AppProviderBindings["bucket"] = undefined,
-  const Cache extends AppProviderBindings["cache"] = undefined,
-  const Jobs extends AppProviderBindings["jobs"] = undefined,
-  const Event extends AppProviderBindings["event"] = undefined,
-  const Model extends AppProviderBindings["model"] = undefined,
-  const Realtime extends AppProviderBindings["realtime"] = undefined,
-  const AgentState extends AppProviderBindings["agent-state"] = undefined,
+  const Database extends AppEntryInput | undefined = undefined,
+  const Cache extends AppEntryInput | undefined = undefined,
+  const Storage extends AppEntryInput | undefined = undefined,
+  const Providers extends AppEntryInput | undefined = undefined,
   const Exporters extends TelemetryExporterMap = Readonly<
     Record<string, TelemetryExporterDescriptor<string, string, object>>
   >,
 >(
-  options: DefineAppOptions<
-    Shape,
-    DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-    Exporters
-  >,
+  options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
 ) => Effect<
-  ApplicationDescriptor<
-    Shape,
-    DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-    Exporters
-  >,
+  ApplicationDescriptor<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
   AppValidationFailure,
   never
 >;

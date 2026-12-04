@@ -1,4 +1,4 @@
-/** Exercises published setup descriptors, local profile selection, and required secret validation. */
+/** Exercises published setup descriptors, entry selection, and required secret validation. */
 import { expect, test } from "bun:test";
 import { resolveEnv } from "relkit/config";
 import storage from "../examples/setup/storage.js";
@@ -14,7 +14,7 @@ import connected from "../examples/setup/connected.js";
 import cloudflare from "../examples/setup/cloudflare.js";
 import deployment from "../examples/setup/deployment.js";
 
-test("local setup descriptors select the profiles used by their module examples", () => {
+test("setup descriptors select the entries used by their module examples", () => {
   for (const [app, capability, profile, adapter] of [
     [storage, "bucket", "assets", "s3"],
     [caching, "cache", "requests", "redis"],
@@ -24,7 +24,7 @@ test("local setup descriptors select the profiles used by their module examples"
     expect(app).toMatchObject({
       [capability]: {
         profiles: {
-          [profile]: { source: { kind: "local-only" }, adapter: { adapterId: adapter } },
+          [profile]: { source: { kind: "connected" }, adapter: { adapterId: adapter } },
         },
       },
       defaults: { [capability]: profile },

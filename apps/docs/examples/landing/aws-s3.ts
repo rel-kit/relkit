@@ -5,7 +5,6 @@ import { s3 } from "@relkit/s3";
 
 export default defineApp({
   env: defineEnv({}),
-  bucket: { receipts: aws(s3(), { versioning: true }) },
-  defaults: { bucket: "receipts" },
+  storage: { receipts: aws(s3(), { versioning: true }) },
   deployment: { engine: "pulumi", host: "aws" },
 });

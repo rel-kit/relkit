@@ -201,6 +201,24 @@ describe("the selection rule", () => {
   });
 });
 
+describe("a job service needs its address", () => {
+  test("a start without INNGEST_BASE_URL, or with only the old override, names it", () => {
+    const application = app({ providers: { jobs: inngest() } });
+    expect(() => resolve(application, "job", "jobs", {})).toThrow("INNGEST_BASE_URL");
+    expect(() =>
+      resolve(application, "job", "jobs", { RELKIT_INNGEST_BASE_URL: "http://127.0.0.1:8288" }),
+    ).toThrow('requires binding value "INNGEST_BASE_URL"');
+    expect(
+      resolve(application, "job", "jobs", { INNGEST_BASE_URL: "http://inngest:8288" }),
+    ).toMatchObject({ baseUrl: "http://inngest:8288" });
+  });
+
+  test("a start without TRIGGER_API_URL names it", () => {
+    const application = app({ providers: { jobs: trigger() } });
+    expect(() => resolve(application, "job", "jobs", {})).toThrow("TRIGGER_API_URL");
+  });
+});
+
 describe("removed keys and sources name the replacement", () => {
   for (const [key, replacement] of [
     ["bucket", "storage: { default: s3() }"],

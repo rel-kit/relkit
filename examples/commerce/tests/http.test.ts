@@ -17,9 +17,10 @@ const stateRoot = await mkdtemp(resolve(tmpdir(), "relkit-commerce-providers-"))
 const application = await createTestApplication(config, {
   projectRoot: resolve(import.meta.dir, ".."),
   env: { DATABASE_PATH: resolve(stateRoot, "commerce.sqlite") },
+  // The Inngest job service needs its address to start; no test triggers a job.
+  bindingValues: { INNGEST_BASE_URL: "http://127.0.0.1:8288" },
   providers: {
     bucket: {
-      "agent-workspace": createTestBucketFake({ bucketId: "agent-workspace" }),
       assets,
       receipts: createTestBucketFake({ bucketId: "receipts" }),
     },

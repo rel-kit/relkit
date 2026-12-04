@@ -110,8 +110,8 @@ async function prepareCoreApp(port: number): Promise<CoreAppRun> {
 }
 
 /**
- * The commands that migrate and build the application and test it on one runtime. The state of the
- * local providers lives in `.relkit/state`, so a run starts by removing it.
+ * The commands that migrate and build the application and test it on one runtime. Its services
+ * start fresh in Docker for each run; a run also removes what earlier runs left in `.relkit/state`.
  * @param runtime - Runtime under test. @param executable - Its executable.
  * @param tests - Feature tests to run; all of them when empty.
  * @returns Commands in order, the last being the tests.
@@ -145,7 +145,7 @@ function coreAppCommands(
   };
 }
 
-/** Removes what earlier runs left in the application's local providers. */
+/** Removes what earlier runs left in the application's `.relkit/state`. */
 async function resetCoreApp(): Promise<void> {
   await rm(join(CORE_APP, ".relkit/state"), { recursive: true, force: true });
 }

@@ -126,6 +126,9 @@ export interface TriggerOptions extends JobsServiceOptions {
 
 ### trigger
 
+Defines a Trigger.dev job service for `providers`. Without options it reads `TRIGGER_API_URL`,
+`TRIGGER_PROJECT_REF` and `TRIGGER_SECRET_KEY`; the address has no default. @experimental
+
 **Signature**
 
 ```ts
@@ -134,7 +137,7 @@ declare const trigger: <const Options extends TriggerOptions = TriggerOptions>(
 ) => TriggerAdapter<Options>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L71)
 
 ### triggerConnectionContract
 
@@ -165,6 +168,23 @@ declare const triggerLocalRecipe: ProviderLocalRecipeReference;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L59)
+
+### triggerVariables
+
+The variables an entry of `providers` reads for the fields no option gives, with no key
+prefix. `TRIGGER_API_URL` is required. @experimental
+
+**Signature**
+
+```ts
+declare const triggerVariables: {
+  readonly baseUrl: { readonly name: "TRIGGER_API_URL"; readonly type: "string" };
+  readonly projectRef: { readonly name: "TRIGGER_PROJECT_REF"; readonly type: "string" };
+  readonly secretKey: { readonly name: "TRIGGER_SECRET_KEY"; readonly type: "secret-string" };
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L63)
 
 ## `index.ts`
 

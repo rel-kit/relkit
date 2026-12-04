@@ -20,7 +20,7 @@ registerCommandCleanup();
 const CODE = "RELKIT_VERCEL_REALTIME_PROVIDER_REQUIRED";
 
 /**
- * Copies the minimal application and adds a public channel on the local realtime provider.
+ * Copies the minimal application and adds a public channel on a Redis `cache` entry.
  * @param vercel - Whether the project targets Vercel.
  * @returns The project root.
  */
@@ -32,14 +32,13 @@ async function projectWithChannel(vercel: boolean): Promise<string> {
   await writeFile(
     join(root, "relkit.config.ts"),
     `import { defineApp, defineEnv, env as envFactory } from "relkit";
-import { localRealtime } from "@relkit/local";
+import { redis } from "@relkit/redis";
 
 const env = defineEnv({ SERVICE_PORT: envFactory.port().default(3000) });
 export default defineApp({
   id: "minimal-app",
   env,
-  realtime: { default: localRealtime() },
-  defaults: { realtime: "default" },
+  cache: { default: redis() },
 });
 `,
   );
@@ -72,16 +71,10 @@ function check(projectRoot: string) {
   );
 }
 
-test("a public channel on the local provider fails the check in a Vercel project", async () => {
+test("a public channel on a Redis cache entry passes the check in a Vercel project", async () => {
+  // An application can no longer select the local realtime provider, so only Redis is reachable.
   const result = await check(await projectWithChannel(true));
-  expect(result.ok).toBe(false);
-  const reported = result.diagnostics.filter((diagnostic) => diagnostic.code === CODE);
-  expect(reported).toHaveLength(1);
-  expect(reported[0]).toMatchObject({
-    severity: "error",
-    file: "src/hello/channels/feed.channel.ts",
-  });
-  expect(reported[0]!.message).toContain("Channel hello.updates uses realtime profile default");
+  expect(result.diagnostics.map(({ code }) => code)).not.toContain(CODE);
 });
 
 test("the same project passes without vercel.json", async () => {

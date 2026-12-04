@@ -1,5 +1,5 @@
 /**
- * Runs the AI SDK guide's agent offline, as the generated server runs it: the profile's model ID
+ * Runs the AI SDK guide's agent offline, as the generated server runs it: the entry's model ID
  * resolves to a mock model through the AI SDK's global provider, the refund waits for an approval,
  * and the answer streams to the run's content sink as the model produces it.
  */
@@ -8,7 +8,7 @@ import { createAiSdkModelRegistry, invokeAgentFunction } from "@relkit/ai-sdk/ru
 import { customProvider } from "ai";
 import { MockLanguageModelV4, convertArrayToReadableStream } from "ai/test";
 import type { BrowserMessage } from "relkit/contracts";
-import { model } from "./models.js";
+import { providers } from "./models.js";
 import refundOrder, { refunded } from "./refund-order.function.js";
 import refundTool from "./refund-order.tool.js";
 import support from "./support.agent.js";
@@ -50,7 +50,7 @@ const scripted = new MockLanguageModelV4({
     },
   ],
 });
-// Every model ID the app's profiles bind resolves to the scripted model; nothing leaves the process.
+// Every model ID the app's entries bind resolves to the scripted model; nothing leaves the process.
 globalThis.AI_SDK_DEFAULT_PROVIDER = customProvider({
   languageModels: { "openai/gpt-5": scripted },
 });
@@ -67,7 +67,7 @@ test("the guide's agent refunds after approval and streams its answer, offline",
     agent: support,
     input: { message: "Please refund order o1." },
     modelRegistry: createAiSdkModelRegistry({
-      connection: { model: String(model.default.connection.model) },
+      connection: { model: String(providers.default.connection.model) },
       profile: "default",
     }),
     tools: [refundTool],

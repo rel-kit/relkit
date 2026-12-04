@@ -127,7 +127,9 @@ export interface InngestOptions extends JobsServiceOptions {
 
 ### inngest
 
-Defines a native Inngest durable-jobs adapter without importing the SDK. @experimental
+Defines an Inngest job service for `providers` without importing the SDK. Without options it
+reads `INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` and `INNGEST_SERVE_ORIGIN`;
+the address has no default. @experimental
 
 **Signature**
 
@@ -137,7 +139,7 @@ declare const inngest: <const Options extends InngestOptions = InngestOptions>(
 ) => InngestAdapter<Options>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L82)
 
 ### inngestConnectionContract
 
@@ -168,6 +170,24 @@ declare const inngestLocalRecipe: ProviderLocalRecipeReference;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L68)
+
+### inngestVariables
+
+The variables an entry of `providers` reads for the fields no option gives, with no key
+prefix. `INNGEST_BASE_URL` is required. @experimental
+
+**Signature**
+
+```ts
+declare const inngestVariables: {
+  readonly baseUrl: { readonly name: "INNGEST_BASE_URL"; readonly type: "string" };
+  readonly eventKey: { readonly name: "INNGEST_EVENT_KEY"; readonly type: "secret-string" };
+  readonly signingKey: { readonly name: "INNGEST_SIGNING_KEY"; readonly type: "secret-string" };
+  readonly serveOrigin: { readonly name: "INNGEST_SERVE_ORIGIN"; readonly type: "string" };
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L72)
 
 ## `local-readiness.ts`
 
@@ -433,7 +453,7 @@ Re-exports all named exports from the "./observe.js" module.
 export * from "./observe.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L194)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L192)
 
 ### "./runs.js" (namespace export)
 
@@ -445,7 +465,7 @@ Re-exports all named exports from the "./runs.js" module.
 export * from "./runs.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L195)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L193)
 
 ### "./task-binding.js" (namespace export)
 
@@ -457,7 +477,7 @@ Re-exports all named exports from the "./task-binding.js" module.
 export * from "./task-binding.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L196)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L194)
 
 ### InngestRuntime (interface)
 

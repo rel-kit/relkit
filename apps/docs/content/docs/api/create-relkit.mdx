@@ -414,7 +414,7 @@ Provider a `relkit add jobs` or `relkit add events` request selects.
 **Signature**
 
 ```ts
-type DurableProvider = "postgres" | "local";
+type DurableProvider = "postgres";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L33)
@@ -684,7 +684,7 @@ export interface CreateCapabilityEvidence extends CreateCapabilityTuple {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L34)
 
 ### CreateCapabilityIdentity
 
@@ -709,11 +709,11 @@ export interface CreateCapabilityIdentity {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L18)
 
 ### CreateCapabilityTuple
 
-Complete public creation combination; absence of jobs preserves the native no-jobs option.
+Complete public creation combination.
 
 **Signature**
 
@@ -725,8 +725,6 @@ export interface CreateCapabilityTuple {
   readonly cloud: CreateOptions["cloud"];
   /** Explicit deployment engine selection. */
   readonly deploy: CreateOptions["deploy"];
-  /** Optional durable-job integration selection. */
-  readonly jobs?: CreateOptions["jobs"];
   /** Whether the starter's example sources are retained. */
   readonly examples: boolean;
 }
@@ -751,7 +749,7 @@ export interface CreateCapabilityWarning {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L58)
 
 ### CreateUntestedError (class)
 
@@ -799,7 +797,7 @@ Refuses a combination without current evidence, as strict creation does.
 
 ```ts
 declare const assertCreateCapability: (
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "examples">,
   identity?: CreateCapabilityIdentity,
 ) => void;
 ```
@@ -818,7 +816,7 @@ CreateUntestedError when strict mode is set and the combination is untested.
 
 ```ts
 declare const checkCreateCapability: (
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "examples">,
   settings?: { readonly strict?: boolean; readonly identity?: CreateCapabilityIdentity },
 ) => CreateCapabilityWarning | undefined;
 ```
@@ -847,7 +845,7 @@ Checks every field of a complete tuple against evidence for the running tool.
 
 ```ts
 declare const supported: (
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "examples">,
   identity?: CreateCapabilityIdentity,
 ) => boolean;
 ```
@@ -892,7 +890,7 @@ export interface CreateCapabilityEvidence extends CreateCapabilityTuple {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L34)
 
 ### CreateCapabilityIdentity (interface)
 
@@ -917,11 +915,11 @@ export interface CreateCapabilityIdentity {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L18)
 
 ### CreateCapabilityTuple (interface)
 
-Complete public creation combination; absence of jobs preserves the native no-jobs option.
+Complete public creation combination.
 
 **Signature**
 
@@ -933,8 +931,6 @@ export interface CreateCapabilityTuple {
   readonly cloud: CreateOptions["cloud"];
   /** Explicit deployment engine selection. */
   readonly deploy: CreateOptions["deploy"];
-  /** Optional durable-job integration selection. */
-  readonly jobs?: CreateOptions["jobs"];
   /** Whether the starter's example sources are retained. */
   readonly examples: boolean;
 }
@@ -959,7 +955,7 @@ export interface CreateCapabilityWarning {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L58)
 
 ### PartialCreateCapability (type alias)
 
@@ -975,14 +971,12 @@ type PartialCreateCapability = Readonly<{
   cloud?: string;
   /** Optional deployment choice. */
   deploy?: string;
-  /** Optional job choice; undefined retains the native prompt semantics. */
-  jobs?: string | undefined;
   /** Optional example choice. */
   examples?: boolean;
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L46)
 
 ## `create-help.ts`
 
@@ -1010,7 +1004,7 @@ Formats one coded creation warning for standard error.
 declare const formatCreateWarning: (warning: CreateCapabilityWarning) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-help.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-help.ts#L37)
 
 ## `create-preview.ts`
 
@@ -1044,7 +1038,7 @@ Formats an immutable preview as the existing human-readable terminal output.
 declare const formatCreatePlan: (plan: CreateScaffoldPlan) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L90)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L87)
 
 ### planCreate
 
@@ -1059,7 +1053,7 @@ declare const planCreate: (
 ) => Promise<CreateScaffoldPlan>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L75)
 
 ### planCreateEffect
 
@@ -1084,7 +1078,7 @@ declare const planCreateEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L31)
 
 ## `create-preview.types.ts`
 
@@ -1159,7 +1153,7 @@ declare const resolveCreateOptions: (
 ) => Promise<CreateOptions>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L122)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L113)
 
 ### resolveCreateOptionsDetails
 
@@ -1174,11 +1168,11 @@ declare const resolveCreateOptionsDetails: (
 ) => Promise<ResolvedCreateOptions>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L135)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L126)
 
 ### resolveCreateOptionsDetailsEffect
 
-Resolves explicit flags and prompts for missing name, template, jobs and destination choices.
+Resolves explicit flags and prompts for missing name, template and destination choices.
 
 **Signature**
 
@@ -1193,7 +1187,7 @@ declare const resolveCreateOptionsDetailsEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L32)
 
 ## `create-resolver.types.ts`
 
@@ -2943,18 +2937,6 @@ declare const CREATE_DEPLOYMENTS: readonly ["pulumi", "none"];
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L14)
 
-### CREATE_JOBS
-
-Supported explicit local job-provider selections.
-
-**Signature**
-
-```ts
-declare const CREATE_JOBS: readonly ["inngest-docker", "effect-mq-docker", "trigger-docker"];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L18)
-
 ### CREATE_OPTION_DEFAULTS
 
 Minimal local defaults applied before explicit create flags are parsed.
@@ -2966,7 +2948,6 @@ declare const CREATE_OPTION_DEFAULTS: Readonly<{
   template: CreateTemplate;
   cloud: CreateCloud;
   deploy: CreateDeployment;
-  jobs: CreateJobs | undefined;
   install: boolean;
   git: boolean;
   examples: boolean;
@@ -2976,19 +2957,7 @@ declare const CREATE_OPTION_DEFAULTS: Readonly<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L24)
-
-### CREATE_TASKS_DEFAULT_JOBS
-
-Job provider used by the tasks template when --jobs is omitted.
-
-**Signature**
-
-```ts
-declare const CREATE_TASKS_DEFAULT_JOBS: "inngest-docker" | "effect-mq-docker" | "trigger-docker";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L18)
 
 ### CREATE_TEMPLATES
 
@@ -3026,21 +2995,9 @@ type CreateDeployment = (typeof CREATE_DEPLOYMENTS)[number];
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L16)
 
-### CreateJobs (type alias)
-
-Supported local job provider selected by an explicit creation flag.
-
-**Signature**
-
-```ts
-type CreateJobs = (typeof CREATE_JOBS)[number];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L20)
-
 ### CreateOptions (interface)
 
-Normalized creation flags preserving omitted directory and job-provider fields.
+Normalized creation flags preserving an omitted directory field.
 
 **Signature**
 
@@ -3050,7 +3007,6 @@ export interface CreateOptions {
   readonly template: CreateTemplate;
   readonly cloud: CreateCloud;
   readonly deploy: CreateDeployment;
-  readonly jobs?: CreateJobs;
   readonly install: boolean;
   readonly git: boolean;
   readonly examples: boolean;
@@ -3067,7 +3023,7 @@ export interface CreateOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L30)
 
 ### CreateOptionsContext (interface)
 
@@ -3081,7 +3037,7 @@ export interface CreateOptionsContext {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L50)
 
 ### CreateOptionsError (class)
 
@@ -3095,7 +3051,7 @@ declare class CreateOptionsError {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L54)
 
 ### code (property)
 
@@ -3107,7 +3063,7 @@ Stable usage code reported by CreateOptionsError.
 readonly code: "RELKIT_CREATE_USAGE"
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L58)
 
 ### CreateTemplate (type alias)
 
@@ -3134,7 +3090,7 @@ declare const normalizeCreateOptions: (
 ) => CreateOptions;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L83)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L75)
 
 ## `package-manager.ts`
 
@@ -4081,7 +4037,6 @@ declare const validateCreateOptionsEffect: (
     template: CreateTemplate;
     cloud: CreateCloud;
     deploy: CreateDeployment;
-    jobs?: CreateJobs;
     install: boolean;
     git: boolean;
     examples: boolean;

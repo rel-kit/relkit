@@ -39,7 +39,7 @@ Resolves a command path in the static tree without executing the command.
 declare const findCliHelp: (path: readonly string[]) => CliHelpCommand | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L198)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L191)
 
 ### getCliHelpModel
 
@@ -51,7 +51,7 @@ Returns a frozen static help tree without acquiring command services.
 declare const getCliHelpModel: (version: string) => CliHelpModel;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L190)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L183)
 
 ## `cli-help-model.types.ts`
 
@@ -3083,7 +3083,7 @@ Static provider capability, name, adapter/model identity and default selection.
 
 ```ts
 export interface DiscoveredProfile {
-  readonly capability: "bucket" | "cache" | "job" | "event" | "model";
+  readonly capability: "bucket" | "cache" | "job" | "event" | "model" | "database";
   readonly name: string;
   readonly adapter?: string;
   readonly modelId?: string;

@@ -62,7 +62,7 @@ export function taskOptionDiagnostics(graphText: string): readonly Diagnostic[] 
       code: TASK_OPTION_UNSUPPORTED_CODE,
       severity: "warning",
       message: entry.message,
-      suggestion: `Enforce the limit in the task's handler, or remove ${entry.option}. The local backend from \`@relkit/local\` enforces it.`,
+      suggestion: `Enforce the limit in the task's handler, for example with the \`signal\` and a timer, or remove ${entry.option}.`,
       ...(task.source?.file === undefined ? {} : { file: task.source.file }),
       ...(task.source?.line === undefined ? {} : { line: task.source.line }),
       ...(task.source?.column === undefined ? {} : { column: task.source.column }),

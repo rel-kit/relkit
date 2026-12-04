@@ -17,18 +17,6 @@ For a complete workflow, follow [cache product prices](/guides/caching/cache-pro
 
 ## `index.ts`
 
-### "./realtime.js" (namespace export)
-
-Re-exports all named exports from the "./realtime.js" module.
-
-**Signature**
-
-```ts
-export * from "./realtime.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/index.ts#L2)
-
 ### "./redis.js" (namespace export)
 
 Re-exports all named exports from the "./redis.js" module.
@@ -73,78 +61,20 @@ declare const localRecipe: Readonly<{
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/local-recipe/index.ts#L10)
 
-## `realtime.ts`
-
-### RedisAgentStateAdapter (type alias)
-
-**Signature**
-
-```ts
-type RedisAgentStateAdapter<Options extends RedisOptions = RedisOptions> = ProviderAdapter<
-  typeof agentState,
-  "redis-agent-state",
-  RedisConnection<Options>,
-  ProviderBehavior<RedisBehavior<Options>>
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/realtime.ts#L28)
-
-### RedisRealtimeAdapter (type alias)
-
-**Signature**
-
-```ts
-type RedisRealtimeAdapter<Options extends RedisOptions = RedisOptions> = ProviderAdapter<
-  typeof realtime,
-  "redis-realtime",
-  RedisConnection<Options>,
-  ProviderBehavior<RedisBehavior<Options>>
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/realtime.ts#L21)
-
-### redisAgentState
-
-**Signature**
-
-```ts
-declare const redisAgentState: <
-  const Options extends RedisOptions = RedisOptions<RedisUrlReference<string> | undefined>,
->(
-  options?: Options,
-) => RedisAgentStateAdapter<Options>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/realtime.ts#L41)
-
-### redisRealtime
-
-**Signature**
-
-```ts
-declare const redisRealtime: <
-  const Options extends RedisOptions = RedisOptions<RedisUrlReference<string> | undefined>,
->(
-  options?: Options,
-) => RedisRealtimeAdapter<Options>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/realtime.ts#L35)
-
 ## `redis.ts`
 
 ### redis
 
-Defines a Redis-compatible cache adapter. Omit `url` for a deferred local or infrastructure source.
+Defines a Redis connection for a `cache` entry of `defineApp`. It serves caches, realtime
+channels and agent state. Without `url` the entry `default` reads `REDIS_URL`, and another key
+reads `<KEY>_REDIS_URL`, then `REDIS_URL`.
 
 **Example**
 
 ```ts
-import { env } from "relkit/config";
+import { defineApp, defineEnv } from "relkit/config";
 import { redis } from "@relkit/redis";
-const cache = redis({ url: env.secret("CACHE_URL") });
+export default defineApp({ env: defineEnv({}), cache: { default: redis() } });
 ```
 
 **Signature**
@@ -157,7 +87,7 @@ declare const redis: <
 ) => RedisAdapter<Options>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L67)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L72)
 
 Since v0.2.0
 
@@ -170,11 +100,12 @@ type RedisAdapter<Options extends RedisOptions = RedisOptions> = ProviderAdapter
   typeof cache,
   "redis",
   RedisConnection<Options>,
-  ProviderBehavior<RedisBehavior<Options>>
+  ProviderBehavior<RedisBehavior<Options>>,
+  "realtime" | "agent-state"
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L50)
 
 ### RedisBehavior (type alias)
 
@@ -188,7 +119,7 @@ type RedisBehavior<Options extends RedisOptions> = Options extends {
   : Readonly<Record<never, never>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L44)
 
 ### RedisConnection (type alias)
 
@@ -202,7 +133,7 @@ type RedisConnection<Options extends RedisOptions> = Options extends {
   : Readonly<Record<never, never>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L38)
 
 ### RedisOptions (interface)
 
@@ -217,7 +148,7 @@ export interface RedisOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L31)
 
 ### RedisUrlReference (type alias)
 
@@ -231,7 +162,7 @@ type RedisUrlReference<Name extends string = string> = BindingValueRef<
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L25)
 
 ### assertRedisOptions
 
@@ -241,7 +172,7 @@ type RedisUrlReference<Name extends string = string> = BindingValueRef<
 declare const assertRedisOptions: (options: RedisOptions) => void;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L88)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L104)
 
 ### redisConnectionContract
 
@@ -251,7 +182,7 @@ declare const assertRedisOptions: (options: RedisOptions) => void;
 declare const redisConnectionContract: ProviderConnectionContract;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L20)
 
 ### redisIntegration
 
@@ -261,7 +192,7 @@ declare const redisConnectionContract: ProviderConnectionContract;
 declare const redisIntegration: IntegrationReference<"redis">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L18)
 
 ### redisLocalRecipe
 
@@ -271,7 +202,7 @@ declare const redisIntegration: IntegrationReference<"redis">;
 declare const redisLocalRecipe: ProviderLocalRecipeReference;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/redis.ts#L23)
 
 ## `agent-state-call.ts`
 

@@ -69,12 +69,11 @@ test("the model profile provider is a runtime registration and validates its mod
   expect(() => langchainModel({ model: "gpt-5" })).toThrow("provider-qualified");
 });
 
-test("relkit.config.ts binds model profiles through defineApp", async () => {
+test("relkit.config.ts binds a model as an entry of providers", async () => {
   const { defineApp, defineEnv } = await import("relkit/config");
   const app = defineApp({
     env: defineEnv({}),
-    model: { default: langchainModel({ model: "openai:gpt-5" }) },
-    defaults: { model: "default" },
+    providers: { default: langchainModel({ model: "openai:gpt-5" }) },
   });
   expect(JSON.stringify(app)).toContain("langchain-model");
 });

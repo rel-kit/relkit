@@ -1,9 +1,8 @@
-/** Application events use the supported filesystem provider, which has no Docker recipe. */
+/** Durable application events are stored in the Postgres database entry, which reads DATABASE_URL. */
 import { defineApp, defineEnv } from "relkit/config";
-import { localEvent } from "@relkit/local";
+import { postgres } from "@relkit/postgres";
 
 export default defineApp({
   env: defineEnv({}),
-  event: localEvent(),
-  defaults: { event: "default" },
+  database: { default: postgres() },
 });

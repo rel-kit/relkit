@@ -1,7 +1,6 @@
-/** Declares task application defaults with inspection disabled until selected. */
-import { defineApp } from "relkit/config";
+/** Declares the EffectMQ job service with inspection disabled until selected. */
+import { defineApp, env as binding } from "relkit/config";
 import env from "@app/platform/env.js";
-import { docker } from "@relkit/docker";
 import { effectMq } from "@relkit/effect-mq";
 
 export default defineApp({
@@ -9,6 +8,5 @@ export default defineApp({
   env,
   server: { port: 3000, maxBodyBytes: 1_048_576, apiDocs: { ui: "scalar" } },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },
-  jobs: { default: docker(effectMq()) },
-  defaults: { jobs: "default" },
+  providers: { "effect-mq": effectMq({ postgresUrl: binding.secret("DATABASE_URL") }) },
 });

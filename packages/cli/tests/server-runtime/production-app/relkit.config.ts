@@ -1,11 +1,10 @@
-/** Selects local durable jobs and production Scalar rendering for canonical JavaScript closure acceptance. */
+/** Runs durable jobs on a Postgres database entry and renders Scalar in production, for the closure acceptance. */
 import { defineApp, defineEnv } from "relkit/config";
-import { localJob } from "@relkit/local";
+import { postgres } from "@relkit/postgres";
 
 export default defineApp({
   id: "production-closure",
   env: defineEnv({}),
-  jobs: { default: localJob() },
-  defaults: { jobs: "default" },
+  database: { default: postgres() },
   server: { apiDocs: { ui: "scalar", enabledInProduction: true } },
 });
