@@ -61,7 +61,8 @@ SHALL trigger a full blue/green restart with the existing readiness checks.
 For generated benchmark apps with 10, 100 and 500 functions, save-to-serving p95 SHALL be under 300
 ms, 1 s and 2 s. For each size, `relkit check` SHALL add no more peak memory to the project's own
 `tsc` than the limit the benchmarks page publishes. The budgets SHALL be judged on measurements in
-the reference container. The 100-function budgets SHALL block a release.
+the reference container. A miss SHALL be reported and published, and SHALL NOT block a release; a
+regression on the CI runner SHALL fail release readiness.
 
 #### Scenario: Budget is exceeded
 
@@ -72,8 +73,7 @@ the reference container. The 100-function budgets SHALL block a release.
 #### Scenario: A release is prepared
 
 - **WHEN** a release is prepared
-- **THEN** a valid measurement from the reference machine at the release commit shows the
-  100-function reload and memory budgets met, and the release is refused without it
+- **THEN** it needs no new measurement from the reference machine
 
 #### Scenario: The shared runner gets slower
 

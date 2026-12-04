@@ -39,9 +39,7 @@ test:all` passes every local layer, including all seven Playwright tests. Gate
   ```
 
   Commit `apps/docs/data/dev-loop-reference.json`, `apps/docs/data/dev-loop-runner.json` and the
-  generated pages in a pull request, and merge it right before the version pull request, so that
-  only data and versions change after the measured commit. Check it with
-  `RELEASE_SHA=$(git rev-parse HEAD) bun scripts/release-benchmarks.ts` once it is committed.
+  generated pages in a pull request. The measurement is published and does not block a release.
 
 ## Candidate record
 

@@ -95,7 +95,7 @@ test("any other path selects every job", () => {
 
 test("a change that cannot affect the development loop leaves out only its benchmark", () => {
   for (const path of [
-    "scripts/release-core-nightly.ts",
+    "scripts/release-source.ts",
     "scripts/ci-scope-table.ts",
     "tests/container/production-image.test.ts",
     ".github/workflows/ci.yml",
