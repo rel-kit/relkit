@@ -109,10 +109,10 @@ fails. Tier 2 SHALL run nightly once its deploy target ships.
 - **WHEN** a pull request changes the engine, the compiler or a runtime adapter
 - **THEN** the tests of every Core feature run on the three runtimes
 
-#### Scenario: A release without a green nightly run
+#### Scenario: A failed nightly run
 
-- **WHEN** a release is started at a commit whose latest nightly run failed or does not exist
-- **THEN** the release workflow refuses it and names the run
+- **WHEN** the nightly run fails
+- **THEN** an issue reports it, and a release of a commit whose CI ran every job is not blocked
 
 ### Requirement: Environment files on Node
 

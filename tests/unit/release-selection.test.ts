@@ -178,3 +178,27 @@ test(
     }),
   30_000,
 );
+
+test(
+  "a skipped version is never published, and the next batch is versioned from main",
+  () =>
+    withReleaseFixture(async (f) => {
+      const source = await f.plan("0.12.1");
+      expect((await f.run()).output).toBe(`mode=none\nsha=${source}\n`);
+      await f.change();
+      const main = f.commit();
+      expect((await f.run({ mainSha: main, ciSha: main })).output).toBe(
+        `mode=version\nsha=${main}\n`,
+      );
+      const next = await f.plan("0.12.2");
+      expect((await f.run()).output).toBe(`mode=publish\nsha=${next}\nci_run_id=900\n`);
+    }),
+  30_000,
+);
+
+test("nothing but the verified commit decides a release", async () => {
+  const release = Bun.YAML.parse(
+    await readFile(join(import.meta.dir, "../../.github/workflows/ci.yml"), "utf8"),
+  ) as { jobs: Record<string, { needs?: string }> };
+  expect(release.jobs.pack?.needs).toBe("select-release-mode");
+});

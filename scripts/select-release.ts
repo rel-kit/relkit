@@ -18,6 +18,11 @@ import {
 } from "./release-source.js";
 import type { ReleaseApi, ReleaseAuthority, ReleaseDecision } from "./release-automation.types.js";
 
+/** Versions that are never published, with the reason beside each; the next batch replaces them. */
+const SKIPPED_VERSIONS: ReadonlySet<string> = new Set([
+  "0.12.1", // Evaluating a large application was about three times slower than in 0.12.0.
+]);
+
 /**
  * Converts admitted original archives into the fixed workflow output contract.
  * @param original - Verified immutable archive identity.
@@ -85,7 +90,8 @@ async function selectRelease(
     return recoveryDecision(original);
   }
   const plan = await readReleasePlan(root);
-  if (plan && !(await releaseComplete(root, repository, plan.version, signal))) {
+  const pending = plan !== undefined && !SKIPPED_VERSIONS.has(plan.version);
+  if (pending && !(await releaseComplete(root, repository, plan.version, signal))) {
     const sha = await releaseSource(root, plan, signal);
     const ci = await releaseAuthority(root, repository, sha, read, signal);
     if (!ci) return { mode: "none", sha: head };
