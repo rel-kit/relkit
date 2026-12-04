@@ -38,7 +38,8 @@ default yet; otherwise the command warns and leaves the existing default in plac
   /_snippets/source/apps/docs/examples/postgres/config.ts
 </include>
 
-`RELKIT_POSTGRES_URL` overrides the authored URL at runtime. A production `relkit build` warns
+The entry `default` reads `DATABASE_URL`, and another key reads `<KEY>_DATABASE_URL`, then
+`DATABASE_URL`; no other variable stands in for it. A production `relkit build` warns
 with `RELKIT_BUILD_LOCAL_DURABLE_PROVIDER` while jobs, schedules or events still use the local
 filesystem provider.
 

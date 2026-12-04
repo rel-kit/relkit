@@ -30,6 +30,7 @@ export function serverEngineImports(graph: ApplicationGraph) {
     "parseInfrastructureBindingValues",
     "runWithRelkit",
     "sessionPrincipalSource",
+    "storeEnvironmentError",
   ].join(", ");
   const stubs = `${hasJobs ? "" : "const createTaskExecutor = () => undefined;"}
 ${hasEvents ? "" : "const materializeEvents = async () => undefined;"}`;

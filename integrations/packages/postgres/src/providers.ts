@@ -35,7 +35,7 @@ const retryable = defineProviderFeature(job, "retryable");
 const scheduling = defineProviderFeature(job, "native-scheduling");
 const integration = defineIntegrationReference("postgres");
 const connectionContract = defineConnectionContract({
-  url: { required: false, sensitive: true, authoredValue: "fallback" },
+  url: { required: true, sensitive: true, authoredValue: "fallback" },
   schema: { required: false, authoredValue: "fallback", default: "public" },
   tablePrefix: { required: false, authoredValue: "fallback", default: "relkit" },
 });

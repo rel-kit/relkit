@@ -128,6 +128,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CREATE_TEMPLATE_MISSING`](/docs/errors/relkit-create-template-missing)                                               | Project template not found                                           |
 | [`RELKIT_CREATE_UNTESTED`](/docs/modules/cli/relkit-create-untested)                                                          | Project combination has not been tested                              |
 | [`RELKIT_CREATE_USAGE`](/docs/errors/relkit-create-usage)                                                                     | Invalid create arguments                                             |
+| [`RELKIT_DATABASE_SHARED`](/docs/errors/relkit-database-shared)                                                               | Two database services use one database                               |
 | [`RELKIT_DB_CONFIG`](/docs/errors/relkit-db-config)                                                                           | Invalid database migration configuration                             |
 | [`RELKIT_DB_DEPENDENCY`](/docs/errors/relkit-db-dependency)                                                                   | Drizzle is not installed                                             |
 | [`RELKIT_DB_HISTORY`](/docs/errors/relkit-db-history)                                                                         | Migration history is missing or incompatible                         |
@@ -429,6 +430,8 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PROVIDER_ABORTED`](/docs/errors/relkit-provider-aborted)                                                             | Provider startup was cancelled                                       |
 | [`RELKIT_PROVIDER_CONFIGURATION_INVALID`](/docs/errors/relkit-provider-configuration-invalid)                                 | Provider connection settings are invalid                             |
 | [`RELKIT_PROVIDER_CONSTRUCTION_FAILED`](/docs/errors/relkit-provider-construction-failed)                                     | Provider failed to start                                             |
+| [`RELKIT_PROVIDER_ENV_INCOMPLETE`](/docs/errors/relkit-provider-env-incomplete)                                               | A store has only some of its variables                               |
+| [`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing)                                                     | A store has none of its variables                                    |
 | [`RELKIT_PROVIDER_FAILURE`](/docs/errors/relkit-provider-failure)                                                             | Provider operation failed                                            |
 | [`RELKIT_PROVIDER_INTEGRATION_INVALID`](/docs/errors/relkit-provider-integration-invalid)                                     | Provider integration is invalid                                      |
 | [`RELKIT_PROVIDER_INTEGRATION_MISSING`](/docs/errors/relkit-provider-integration-missing)                                     | No integration for a provider                                        |
@@ -467,6 +470,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_SOURCE_RESOLUTION`](/docs/errors/relkit-source-resolution)                                                           | Import cannot be resolved                                            |
 | [`RELKIT_START_BUILD_MISSING`](/docs/errors/relkit-start-build-missing)                                                       | No build to start                                                    |
 | [`RELKIT_START_USAGE`](/docs/errors/relkit-start-usage)                                                                       | Invalid relkit start arguments                                       |
+| [`RELKIT_STORAGE_SHARED_BUCKET`](/docs/errors/relkit-storage-shared-bucket)                                                   | Two storage entries use one bucket                                   |
 | [`RELKIT_STREAM_ALREADY_CONSUMED`](/docs/errors/relkit-stream-already-consumed)                                               | Stream was already read                                              |
 | [`RELKIT_STREAM_CONSUMER_IDLE`](/docs/errors/relkit-stream-consumer-idle)                                                     | Stream was not read in time                                          |
 | [`RELKIT_STREAM_FAILED`](/docs/errors/relkit-stream-failed)                                                                   | Stream ended with an error                                           |

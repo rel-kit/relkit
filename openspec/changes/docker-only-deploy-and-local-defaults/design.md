@@ -667,6 +667,29 @@ AWS_ACCESS_KEY_ID=dev AWS_SECRET_ACCESS_KEY=dev-password aws --endpoint-url http
   network). Linux/amd64 runs in the `container` job of `core-runtimes.yml` on GitHub:
   `tests/container/compose-services.test.ts` is in `tests/container`.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 4, task 4.3):
+
+- The generated server checks the store variables once, before the provider registry and the
+  database services open anything (`storeEnvironmentError` in `relkit/engine`). It covers each
+  provider binding a feature uses and each `database` entry a database service opens from, and lists
+  them under the `defineApp` key: realtime and agent state under `cache`, buckets under `storage`,
+  Postgres jobs and events under `database`. Lines are sorted by entry. An empty or blank value counts
+  as unset, and is also left out of what the providers and the database service resolve.
+- A field counts when its contract marks it required and gives no default; `postgres()` now marks
+  `url` required, since `RELKIT_POSTGRES_URL` no longer supplies it. S3 credentials stay optional,
+  as a host may provide them, so `S3_ENDPOINT` alone is incomplete without `S3_BUCKET` and `S3_REGION`.
+- When any store has none of its variables the code is `RELKIT_PROVIDER_ENV_MISSING`, and the lines of
+  incomplete stores follow; otherwise `RELKIT_PROVIDER_ENV_INCOMPLETE`. `relkit dev` is told apart by
+  the generation token its supervisor sets, and only it gets the line naming the two commands.
+- Sharing is checked only after the variables pass. Buckets compare endpoint and bucket; databases
+  compare host, port and database name of the URL, or the normalized file path. Two services on the
+  same entry are reported too, since their tables would mix the same way. The message names the
+  variable of the entry that fell back to the plain name.
+- The failure stops the provider startup and every database service, so both log it; the server stays
+  not ready with `/healthz` 503, and `relkit dev` exits 1 after printing it.
+- Only one documentation page still named `RELKIT_POSTGRES_URL` (`modules/jobs/providers/postgres`);
+  it now names `DATABASE_URL`.
+
 ### 6. Job services and models
 
 Both are entries of `providers`. A job service takes the jobs; everything else stays where it is.

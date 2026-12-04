@@ -142,9 +142,11 @@ function createDatabaseRegistration(node, services, env) {
   const service = services?.[node.id];
   if (service === undefined) return Promise.reject(new Error("Drizzle service is unavailable."));
   // A service without a client opens from its database entry, with the entry's variables.
+  // The provider startup reports a missing or shared store; the service only stays closed.
+  if (storeError !== undefined) return Promise.reject(storeError);
   let connection;
   try {
-    connection = node.capability.opensFrom === "database" ? databaseEntryConnection(application, node.capability.connection, sourceValues) : undefined;
+    connection = node.capability.opensFrom === "database" ? databaseEntryConnection(application, node.capability.connection, storeValues) : undefined;
   } catch (error) {
     return Promise.reject(error);
   }

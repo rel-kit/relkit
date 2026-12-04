@@ -34,9 +34,9 @@ function reportUnsupportedTaskOptions() {
 const localDurableStateError = localDurableProfiles.length > 0 && process.env.RELKIT_DURABLE_STATE === "external" && process.env.RELKIT_ALLOW_LOCAL_DURABLE_STATE !== "1"
   ? Object.assign(new Error("RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER: " + localDurableProfiles.join(", ") + " use the local filesystem provider, which keeps jobs, schedules and events on this container's disk. Use @relkit/postgres (relkit add jobs --provider postgres; relkit add events --provider postgres), or mount a volume at .relkit/state and set RELKIT_ALLOW_LOCAL_DURABLE_STATE=1 for a single instance."), { code: "RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER" })
   : undefined;
-const providerStartup = runtimeOwner.resource("provider", (signal) => environmentResolution.error === undefined && localDurableStateError === undefined
-  ? createProviderRegistry({ generationId, graph, runtimeIntegrationModules, bindingValues: sourceValues, localBindingValues, infrastructureBindingValues, signal })
-  : Promise.reject(environmentResolution.error ?? localDurableStateError), (value) => value.dispose(), async (value) => {
+const providerStartup = runtimeOwner.resource("provider", (signal) => environmentResolution.error === undefined && storeError === undefined && localDurableStateError === undefined
+  ? createProviderRegistry({ generationId, graph, runtimeIntegrationModules, bindingValues: storeValues, localBindingValues, infrastructureBindingValues, signal })
+  : Promise.reject(environmentResolution.error ?? storeError ?? localDurableStateError), (value) => value.dispose(), async (value) => {
   if ((plan.channels ?? []).length > 0) setActiveRealtimeDispatcher(createProviderRealtimeDispatcher({ applicationId: graph.appId, environment, generationId, publicFingerprint, provider: (profile) => provider(value, "realtime", profile) }));
   // An embedded handle starts no event consumers or job workers.
   if (relkitMode.embedded !== true) await materializeEvents({ plan, providerRegistry: value, engine: { invoke: invokeHttp } });

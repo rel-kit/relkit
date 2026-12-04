@@ -10,6 +10,7 @@ export * from "./materialize-events.js";
 export * from "./observability.js";
 export * from "./provider-binding-resolution.js";
 export * from "./provider-registry.js";
+export * from "./store-environment.js";
 export * from "./recursion.js";
 export * from "./registry.js";
 export * from "./registry.service.js";
