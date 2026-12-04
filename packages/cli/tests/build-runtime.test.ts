@@ -18,8 +18,8 @@ test("build accepts --runtime bun, node or workers and rejects other values and 
   expect(() => parseProjectArgs(["--runtime", "deno"], "build")).toThrow(
     "--runtime must be bun, node or workers.",
   );
-  expect(() => parseProjectArgs(["--runtime", "workers", "--target", "vercel"], "build")).toThrow(
-    "--target vercel builds the Node server",
+  expect(() => parseProjectArgs(["--target", "vercel"], "build")).toThrow(
+    "Unknown build option: --target",
   );
   expect(() => parseProjectArgs(["--runtime", "node"], "check")).toThrow(
     "Unknown check option: --runtime",

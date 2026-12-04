@@ -823,5 +823,10 @@
     "from": "/docs/modules/deployment/local-docker",
     "to": "/docs/modules/deployment/docker",
     "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/vercel",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
   }
 ]

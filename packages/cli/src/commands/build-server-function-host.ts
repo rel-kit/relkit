@@ -1,11 +1,11 @@
 /**
- * Emits the function-host drain of the generated server. A function host (the Vercel function entry)
+ * Emits the function-host drain of the generated server. A function host (the Workers entry)
  * activates the server with `{ functionHost: true }`: no listener, no signal handlers, and in the
  * `api` worker role no background worker or scheduler loop, because the instance is frozen between
- * invocations. Instead the host calls `drain` from Vercel Cron and after requests: it reconciles the
- * persisted schedules once per instance, runs one scheduler pass (the backend claims each occurrence
- * once, unique on schedule and occurrence time), then runs due job attempts and event deliveries
- * until none is left or the time budget is spent.
+ * invocations. Instead the host calls `drain` from its queue and Cron Trigger handlers: it
+ * reconciles the persisted schedules once per instance, runs one scheduler pass (the backend claims
+ * each occurrence once, unique on schedule and occurrence time), then runs due job attempts and
+ * event deliveries until none is left or the time budget is spent.
  */
 
 /** Generated source of `drainFunctionHost` and its readiness wait. */

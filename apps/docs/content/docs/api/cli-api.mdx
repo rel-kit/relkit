@@ -39,7 +39,7 @@ Resolves a command path in the static tree without executing the command.
 declare const findCliHelp: (path: readonly string[]) => CliHelpCommand | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L189)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L184)
 
 ### getCliHelpModel
 
@@ -51,7 +51,7 @@ Returns a frozen static help tree without acquiring command services.
 declare const getCliHelpModel: (version: string) => CliHelpModel;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L181)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L176)
 
 ## `cli-help-model.types.ts`
 
@@ -295,7 +295,7 @@ export interface DeployTargetPlan {
 ## `deploy-targets.ts`
 
 The first-party deploy targets, each an implementation of the public `DeployTarget` contract:
-Railway (Docker image on Bun or Node), Vercel (Node functions) and Cloudflare (Workers). Every
+Railway (Docker image on Bun or Node) and Cloudflare (Workers). Every
 target passes the shared suite in `@relkit/testing/deploy-target-conformance`.
 
 ### "./deploy-target.types.js" (namespace export)
@@ -308,7 +308,7 @@ Re-exports all named exports from the "./deploy-target.types.js" module.
 export * from "./deploy-target.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L13)
 
 ### DEPLOY_TARGETS
 
@@ -320,7 +320,7 @@ Every platform target `relkit deploy init` accepts, in documentation order.
 declare const DEPLOY_TARGETS: ReadonlyArray<DeployTarget>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L88)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L52)
 
 ### cloudflareDeployTarget
 
@@ -332,7 +332,7 @@ Cloudflare: `wrangler.jsonc` with bindings derived from the graph and a deploy w
 declare const cloudflareDeployTarget: DeployTarget;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L72)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L36)
 
 ### railwayDeployTarget
 
@@ -344,19 +344,7 @@ Railway: a source Dockerfile, `railway.json` and a deploy workflow.
 declare const railwayDeployTarget: DeployTarget;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L21)
-
-### vercelDeployTarget
-
-Vercel: `vercel.json` with crons from the graph's schedules, the function entry and a workflow.
-
-**Signature**
-
-```ts
-declare const vercelDeployTarget: DeployTarget;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L19)
 
 ## `dev-session.ts`
 

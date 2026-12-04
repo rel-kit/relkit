@@ -63,7 +63,7 @@ Until Core reaches 1.0, review rejects a change that:
 - commits raw evidence or bug-fix report files; attach full reports to CI runs and releases, keep a
   short summary under `docs/evidence`, and link the GitHub issue;
 - adds a fast path that only one example application uses; make the general path fast instead; or
-- presents AWS as the lead deploy target; lead with Railway, then Vercel and Cloudflare, and keep AWS
+- presents AWS as the lead deploy target; lead with Railway, then Cloudflare, and keep AWS
   in Labs.
 
 Bug fixes and hardening remain welcome in both Core and Labs. The pull request template repeats these

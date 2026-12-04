@@ -1,14 +1,12 @@
 /**
  * The first-party deploy targets, each an implementation of the public `DeployTarget` contract:
- * Railway (Docker image on Bun or Node), Vercel (Node functions) and Cloudflare (Workers). Every
+ * Railway (Docker image on Bun or Node) and Cloudflare (Workers). Every
  * target passes the shared suite in `@relkit/testing/deploy-target-conformance`.
  */
 import { Cause, Effect, Exit } from "effect";
 import type { RuntimeName } from "relkit/runtime";
 import { cloudflareTarget } from "./deploy-init-cloudflare-target.js";
 import { railwayFiles } from "./deploy-init-railway.js";
-import { vercelCronPlan } from "./deploy-init-vercel-crons.js";
-import { vercelFiles } from "./deploy-init-vercel.js";
 import { DeployCommandError } from "./deploy-support.js";
 import type { DeployTarget, DeployTargetInput } from "./deploy-target.types.js";
 
@@ -34,40 +32,6 @@ export const railwayDeployTarget: DeployTarget = Object.freeze({
   }),
 });
 
-/** Vercel: `vercel.json` with crons from the graph's schedules, the function entry and a workflow. */
-export const vercelDeployTarget: DeployTarget = Object.freeze({
-  id: "vercel",
-  label: "Vercel",
-  runtimes: Object.freeze(["node"] as const),
-  defaultRuntime: "node",
-  needsGraph: true,
-  plan: async ({ graph }: DeployTargetInput) => {
-    let cron: ReturnType<typeof vercelCronPlan>;
-    try {
-      cron = vercelCronPlan(requiredGraph(graph, "vercel"));
-    } catch (error) {
-      if (error instanceof DeployCommandError) throw error;
-      throw new DeployCommandError(
-        "RELKIT_DEPLOY_USAGE",
-        `${GRAPH_FILE} is not valid JSON; run relkit check again.`,
-      );
-    }
-    return {
-      files: vercelFiles(cron),
-      nextSteps: [
-        "Create a Postgres database the functions can reach (Vercel Marketplace or any provider) and select it for jobs and events: relkit add jobs --provider postgres, relkit add events --provider postgres.",
-        "Run vercel link, then set DATABASE_URL and CRON_SECRET (16 characters or more) with vercel env add, and deploy with vercel deploy --prod.",
-        "For CI, add the VERCEL_TOKEN secret and the VERCEL_ORG_ID and VERCEL_PROJECT_ID variables in GitHub; the workflow deploys every push to main.",
-        ...cron.fallbacks.map(
-          (fallback) =>
-            `Schedule ${fallback.job}/${fallback.schedule} (${fallback.reason}) wakes the deployment every minute, which needs a Vercel plan with per-minute cron jobs.`,
-        ),
-        "Rerun relkit deploy init vercel after changing schedules; relkit build --target vercel fails while vercel.json's crons are out of date.",
-      ],
-    };
-  },
-});
-
 /** Cloudflare: `wrangler.jsonc` with bindings derived from the graph and a deploy workflow. */
 export const cloudflareDeployTarget: DeployTarget = Object.freeze({
   id: "cloudflare",
@@ -87,7 +51,6 @@ export const cloudflareDeployTarget: DeployTarget = Object.freeze({
 /** Every platform target `relkit deploy init` accepts, in documentation order. */
 export const DEPLOY_TARGETS: readonly DeployTarget[] = Object.freeze([
   railwayDeployTarget,
-  vercelDeployTarget,
   cloudflareDeployTarget,
 ]);
 

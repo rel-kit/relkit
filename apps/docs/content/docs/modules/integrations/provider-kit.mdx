@@ -111,7 +111,7 @@ Runtime, deploy-target and agent adapters work the same way: a public interface 
 | Adapter       | Interface                                                                   | Suite                                       | First-party adapters          |
 | ------------- | --------------------------------------------------------------------------- | ------------------------------------------- | ----------------------------- |
 | Runtime       | `RuntimeAdapter` from `relkit/runtime`                                      | `@relkit/testing/runtime-conformance`       | Bun, Node, Cloudflare Workers |
-| Deploy target | `DeployTarget` from `@relkit/cli/deploy-targets`                            | `@relkit/testing/deploy-target-conformance` | Railway, Vercel, Cloudflare   |
+| Deploy target | `DeployTarget` from `@relkit/cli/deploy-targets`                            | `@relkit/testing/deploy-target-conformance` | Railway, Cloudflare           |
 | Agent         | `AgentAdapterRuntime` and `defineAgentRuntime` from `relkit/agent-adapters` | `@relkit/testing/agents-conformance`        | LangChain, AI SDK             |
 
 - **Runtime adapters** run the suite inside the runtime they adapt. Pass `kind: "process"` for a

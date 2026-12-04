@@ -605,15 +605,12 @@ Build the checked graph, manifest, OpenAPI, and client
 | -------------- | ------------------ | ---------------------------------------------------------------------------------------------------------- |
 | --project-root | string             | Application directory (defaults to cwd)                                                                    |
 | --runtime      | bun, node, workers | Runtime the production server runs on (default: node when relkit runs on Node.js, bun when it runs on Bun) |
-| --target       | vercel             | Deploy target whose build rules apply                                                                      |
 
 #### Examples
 
 `relkit build` — Build the application for the runtime that runs relkit
 
 `relkit build --runtime node` — Build a Node.js server, whichever runtime runs relkit
-
-`relkit build --target vercel` — Build for Vercel, which runs the Node.js server
 
 ### `relkit start`
 
@@ -1126,20 +1123,20 @@ Manage deployments
 
 Write a deploy target's files, or initialize the Pulumi stack
 
-| Argument | Value    | Description                                                             |
-| -------- | -------- | ----------------------------------------------------------------------- |
-| target   | optional | railway, vercel, cloudflare, or aws for the Pulumi stack (default: aws) |
+| Argument | Value    | Description                                                     |
+| -------- | -------- | --------------------------------------------------------------- |
+| target   | optional | railway, cloudflare, or aws for the Pulumi stack (default: aws) |
 
-| Option                    | Value              | Description                                                              |
-| ------------------------- | ------------------ | ------------------------------------------------------------------------ |
-| --project-root            | string             | Application directory (defaults to cwd)                                  |
-| --stack                   | string             | Pulumi stack name (default: development)                                 |
-| --backend                 | string             | cloud, local, or object-storage URL                                      |
-| --config                  | key=value          | Set a non-secret Pulumi value; repeatable                                |
-| --config-secret           | key=value          | Set a secret Pulumi value; repeatable                                    |
-| --non-interactive / --yes | boolean            | Approve protected operations                                             |
-| --runtime                 | bun, node, workers | Server runtime (railway: bun or node; vercel: node; cloudflare: workers) |
-| --force                   | boolean            | Replace existing deploy files that differ (railway, vercel, cloudflare)  |
+| Option                    | Value              | Description                                                     |
+| ------------------------- | ------------------ | --------------------------------------------------------------- |
+| --project-root            | string             | Application directory (defaults to cwd)                         |
+| --stack                   | string             | Pulumi stack name (default: development)                        |
+| --backend                 | string             | cloud, local, or object-storage URL                             |
+| --config                  | key=value          | Set a non-secret Pulumi value; repeatable                       |
+| --config-secret           | key=value          | Set a secret Pulumi value; repeatable                           |
+| --non-interactive / --yes | boolean            | Approve protected operations                                    |
+| --runtime                 | bun, node, workers | Server runtime (railway: bun or node; cloudflare: workers)      |
+| --force                   | boolean            | Replace existing deploy files that differ (railway, cloudflare) |
 
 ##### Examples
 

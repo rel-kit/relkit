@@ -28,7 +28,6 @@ import { writeEventRegistryEffect } from "./check-event-registry.js";
 import { packageApplicationIdEffect } from "./check-input.js";
 import { emitCheckResultEffect } from "./check-result.js";
 import { conventionDescriptor, evaluatorWarningDiagnostics } from "./check-support.js";
-import { vercelRealtimeDiagnosticsEffect } from "./check-vercel-realtime.js";
 import { workersProviderDiagnosticsEffect } from "./check-workers-providers.js";
 import { deprecatedTaskOptionDiagnostics, taskOptionDiagnostics } from "./task-option-warnings.js";
 import { jobRoutingDiagnostics } from "./job-routing-note.js";
@@ -121,7 +120,6 @@ export const finishCheckEvaluation = Effect.fn("Project.finishCheck")(function* 
     ...untested,
     ...normalization.diagnostics,
     ...evaluatorWarningDiagnostics(input.evaluator.warnings),
-    ...(yield* vercelRealtimeDiagnosticsEffect(projectRoot, normalization.outputs.graph)),
     ...(yield* workersProviderDiagnosticsEffect(projectRoot, normalization.outputs.graph)),
     ...taskOptionDiagnostics(normalization.outputs.graph),
     ...jobRoutingDiagnostics(normalization.outputs.graph),

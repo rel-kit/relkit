@@ -826,6 +826,20 @@ purpose. An application can no longer select it.
 - The Gate 16 record in `RELEASE_CHECKLIST.md` names `test:deployment` and the AWS variables as
   history and stays unchanged.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.3):
+
+- `relkit build --target` had one choice, `vercel`, so the option is removed: passing it is the
+  unknown-option usage error (`RELKIT_CLI_USAGE`, exit 2), and `relkit deploy init vercel` is an
+  unknown deploy target (`RELKIT_DEPLOY_USAGE`).
+- The function-host mode of the generated server (`{ functionHost: true }`, `drain`) stays: the
+  Workers entry uses it too, and task 6.4 removes it with the Workers runtime. Its comments now
+  name the Workers entry.
+- The maturity check fails on a row whose docs page is gone, so the "Vercel deploy" rows of
+  `scripts/maturity-features.ts` and `scripts/maturity-coverage-table.ts` are deleted here, ahead
+  of task 6.10; the generated maturity, roadmap and criteria snippets follow.
+- The Docker page keeps "Vercel containers" as an example of a function-style container host: it
+  names a host product, not the removed target.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

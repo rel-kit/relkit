@@ -1,5 +1,5 @@
 /**
- * Shared deploy-target conformance suite. The Railway, Vercel and Cloudflare targets of
+ * Shared deploy-target conformance suite. The Railway and Cloudflare targets of
  * `relkit deploy init` run these cases, and a new target runs the same ones.
  */
 import type { DeployTarget, DeployTargetPlan } from "@relkit/cli/deploy-targets";

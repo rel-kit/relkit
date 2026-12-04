@@ -1,6 +1,6 @@
 /**
- * The Railway, Vercel and Cloudflare targets of `relkit deploy init` pass the published
- * deploy-target suite. Vercel and Cloudflare read a graph with a schedule, a cache, a bucket,
+ * The Railway and Cloudflare targets of `relkit deploy init` pass the published
+ * deploy-target suite. Cloudflare reads a graph with a schedule, a cache, a bucket,
  * realtime and durable jobs; Railway reads none, so its `graph-required` case is skipped.
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -61,7 +61,6 @@ test.each(DEPLOY_TARGETS.map((target) => [target.id, target] as const))(
 test("the targets are the ones relkit deploy init accepts", () => {
   expect(DEPLOY_TARGETS.map((target) => [target.id, target.runtimes])).toEqual([
     ["railway", ["bun", "node"]],
-    ["vercel", ["node"]],
     ["cloudflare", ["workers"]],
   ]);
 });

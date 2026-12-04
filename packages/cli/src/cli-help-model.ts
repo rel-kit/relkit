@@ -112,10 +112,6 @@ const root = withExamples(
             "relkit build --runtime node",
             "Build a Node.js server, whichever runtime runs relkit",
           ),
-          example(
-            "relkit build --target vercel",
-            "Build for Vercel, which runs the Node.js server",
-          ),
         ],
         options: [
           projectRoot,
@@ -126,7 +122,6 @@ const root = withExamples(
             [],
             ["bun", "node", "workers"],
           ),
-          option("target", "choice", "Deploy target whose build rules apply", [], ["vercel"]),
         ],
       }),
       command("start", "Start the built application; run `relkit build` first", "relkit start", {

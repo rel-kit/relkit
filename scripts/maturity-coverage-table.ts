@@ -228,17 +228,4 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     },
     paths: ["packages/cli/src/commands/deploy-"],
   },
-  "Vercel deploy": {
-    kind: "deploy",
-    tests: {
-      bun: {
-        notOffered: "Vercel functions run Node; the target offers node only (deploy-targets.ts).",
-      },
-      node22: {
-        notOffered: "RelKit does not choose the Node version; Vercel serves its project default.",
-      },
-      node24: { notOffered: NEWCOMER_TEST_REMOVED },
-    },
-    paths: ["packages/cli/src/commands/deploy-"],
-  },
 };

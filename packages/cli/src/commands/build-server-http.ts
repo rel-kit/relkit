@@ -75,7 +75,7 @@ ${serverHttpOptionsSource(configuration)}${applicationSource}${FORWARDED_REQUEST
 if (relkitMode.embedded === true) return { handle: await relkitHandle(), close: closeEmbedded };
 const onStart = application.server?.onStart;
 if (typeof onStart === "function") await runWithRelkit(await relkitHandle(), () => onStart());
-// A function host (the Vercel function entry) takes this handler instead of a listener.
+// A function host (the Workers entry) takes this handler instead of a listener.
 const relkitFetch = (request, bindings) => instrumentHttpRequest(forwardedRequest(request), httpMiddlewareOptions, async (request) => {
     const path = new URL(request.url).pathname;
     if (path === "/_relkit/v1/health/live") return healthResponse("ok");

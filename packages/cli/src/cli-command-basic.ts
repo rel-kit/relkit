@@ -99,9 +99,7 @@ function projectCommand(
         projectRoot: optionalString(path, "project-root"),
         ...(port ? { port: optionalInteger(path, "port", true) } : {}),
         ...(inspectorPort ? { inspectorPort: optionalInteger(path, "inspector-port") } : {}),
-        ...(name === "build"
-          ? { runtime: optionalChoice(path, "runtime"), target: optionalChoice(path, "target") }
-          : {}),
+        ...(name === "build" ? { runtime: optionalChoice(path, "runtime") } : {}),
         ...(name === "check" ? { includeOutputs: booleanFlag(path, "include-outputs") } : {}),
         ...(name === "dev"
           ? {
@@ -122,7 +120,6 @@ function projectCommand(
               ? optionArgs("inspector-port", value.inspectorPort)
               : []),
             ...(value && "runtime" in value ? optionArgs("runtime", value.runtime) : []),
-            ...(value && "target" in value ? optionArgs("target", value.target) : []),
             ...("includeOutputs" in value
               ? booleanArgs("include-outputs", value.includeOutputs)
               : []),

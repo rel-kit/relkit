@@ -130,14 +130,9 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/ai/graphs-persistence"],
     "With the checkpoint and memory drivers the guide lists as supported",
   ),
-  core(
-    "Docker deploy",
-    ["@relkit/docker", "relkit/deploy"],
-    ["/docs/modules/deployment/docker"],
-  ),
+  core("Docker deploy", ["@relkit/docker", "relkit/deploy"], ["/docs/modules/deployment/docker"]),
 
   core("Railway deploy", [], ["/docs/modules/deployment/railway"]),
-  core("Vercel deploy", [], ["/docs/modules/deployment/vercel"]),
   labs("Cloudflare deploy", [], ["/docs/modules/deployment/cloudflare"]),
   labs("Cloudflare Workers runtime", [], ["/docs/modules/deployment/cloudflare"]),
   labs(
