@@ -6,9 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { defineApp, defineEnv, env } from "relkit/config";
 import { resolveProviderConnection } from "relkit/provider";
 // The integrations are read from their own packages, which declare `relkit`.
-import { docker } from "../../integrations/packages/docker/src/index.ts";
 import { inngest } from "../../integrations/packages/inngest/src/index.ts";
-import { localJob } from "../../integrations/packages/local/src/index.ts";
 import { postgres } from "../../integrations/packages/postgres/src/index.ts";
 import { redis } from "../../integrations/packages/redis/src/index.ts";
 import { s3 } from "../../integrations/packages/s3/src/index.ts";
@@ -241,11 +239,13 @@ describe("removed keys and sources name the replacement", () => {
     );
   });
 
-  test("docker() and local providers are not entries", () => {
-    expect(() => app({ cache: { default: docker(redis()) } })).toThrow(
+  test("a docker() source and a local provider, from an older release, are not entries", () => {
+    const source = { kind: "provider-local-source", adapter: redis() };
+    expect(() => app({ cache: { default: source } })).toThrow(
       "cache.default: docker() is removed.",
     );
-    expect(() => app({ providers: { default: localJob() } })).toThrow(
+    const local = { ...postgres(), integration: { integrationId: "local" } };
+    expect(() => app({ providers: { default: local } })).toThrow(
       "providers.default: local providers are removed.",
     );
   });

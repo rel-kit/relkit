@@ -9,8 +9,8 @@ sidebar:
 Test tasks with fixed inputs, explicit provider replacements, and controlled time. Assert input/output schemas, retry classification, idempotency, progress limits, and cancellation behavior.
 
 The focused repository suites are `test:jobs:unit`, `test:jobs:types`, `test:jobs:contracts`,
-`test:jobs:restart`, `test:jobs:client`, and `test:jobs:inspector`; Docker and native provider suites are
-explicitly gated by `test:jobs:docker` and `test:jobs:providers`.
+`test:jobs:restart`, `test:jobs:client`, and `test:jobs:inspector`; the native provider suites are
+explicitly gated by `test:jobs:providers`.
 
 Use provider conformance tests for submission, read, list, observation, cancel, retry, schedules, and durable sleep only when the provider advertises each capability. Test the local rollout path for readiness, rollback, old-build retention, and unsafe retirement.
 

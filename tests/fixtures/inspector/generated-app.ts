@@ -109,7 +109,7 @@ export async function generatedAppFixture(inspected = true, options: GeneratedAp
   };
   try {
     const projectRoot = await generatedProject(root, inspected, options);
-    compiler = createDevLocalCompiler(projectRoot, false);
+    compiler = createDevLocalCompiler(projectRoot);
     const capture = await Effect.runPromise(
       CliDevCapture.use((service) => service.acquire(inspected, {})).pipe(
         Scope.provide(scope),

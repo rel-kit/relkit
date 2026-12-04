@@ -19,13 +19,13 @@ Add a product-price lookup to your application. You'll load a price, reuse it fo
 
 ## 1. Configure caching [#configure-caching]
 
-Install the local Redis integration from your app root:
+Install the Redis integration from your app root:
 
 <include>/_snippets/generated/installations/redis.mdx</include>
 
-In `relkit.config.ts`, import `redis` from `@relkit/redis`, `docker` from `@relkit/docker`, and
-`env as binding` from `relkit/config`. Create a `cache` object inside `defineApp()` if the
-app has none, then add this `requests` entry. It is the only cache profile needed here:
+In `relkit.config.ts`, import `redis` from `@relkit/redis`. Create a `cache` object inside
+`defineApp()` if the app has none, then add this `requests` entry. It is the only cache entry
+needed here:
 
 <include
   source="examples/commerce/relkit.config.ts#cache-local-profile"
@@ -36,7 +36,7 @@ app has none, then add this `requests` entry. It is the only cache profile neede
 </include>
 
 The excerpt is from the larger commerce example, which also has a `timeline` profile. Do not add
-that second profile here. `requests` starts a Docker Redis recipe during local development;
+that second profile here. `requests` connects to the Redis that `REDIS_URL` names;
 `orders.prices` selects it explicitly. Connected or cloud-owned profiles are covered in
 [Define a cache](/docs/modules/caching/define).
 
@@ -98,7 +98,12 @@ export default defineServiceRoutes(orders, {
 
 ## 5. Try a miss and a hit [#try-a-miss-and-a-hit]
 
-Check and start the app:
+Write the development services, start them, then check the app:
+
+```sh
+bun x relkit docker
+docker compose up -d
+```
 
 ```sh
 bun run check
@@ -108,8 +113,9 @@ bun run check
 bun run dev
 ```
 
-Docker is contacted only after the checked plan exists. To prove there is no hidden fallback, use
-`bun run dev --local=off`; startup then requires the named connected/infrastructure values.
+`relkit docker` writes a `compose.yaml` with one Redis and puts `REDIS_URL` in `.env.local`; RelKit
+starts no container itself. Without `REDIS_URL`, `bun run dev` stops and names the variable and the
+two commands above. See [Development services](/docs/modules/integrations/local-docker).
 
 In a second terminal, send the same request twice:
 

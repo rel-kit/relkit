@@ -52,7 +52,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Events", ["relkit/events"], ["/docs/modules/events"]),
   core(
     "Jobs with local and Postgres backends, schedules with Postgres",
-    ["relkit/jobs", "@relkit/local", "relkit/providers-local", "relkit/local-service"],
+    ["relkit/jobs", "relkit/providers-local", "relkit/local-service"],
     ["/docs/modules/jobs"],
   ),
   core(
@@ -130,7 +130,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/ai/graphs-persistence"],
     "With the checkpoint and memory drivers the guide lists as supported",
   ),
-  core("Docker deploy", ["@relkit/docker"], ["/docs/modules/deployment/docker"]),
+  core("Docker deploy", ["@relkit/cli"], ["/docs/modules/deployment/docker"]),
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],

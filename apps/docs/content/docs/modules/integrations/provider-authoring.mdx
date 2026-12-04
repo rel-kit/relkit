@@ -37,7 +37,7 @@ for an existing implementation of these separate responsibilities.
 
 Declare the authoring import in `relkit.integration.exports.authoring`, as explained in
 [integration registration](/docs/modules/integrations#declare-authoring-entrypoints).
-Expose runtime and local-recipe entrypoints only for the roles your integration implements.
+Expose runtime entrypoints only for the roles your integration implements.
 Application configuration imports the authoring descriptor; runtime acquisition remains
 outside descriptor construction.
 

@@ -37,7 +37,7 @@ export async function recoveryFixture(
       name: "reload-recovery-fixture",
       type: "module",
       scripts: {
-        dev: `bun ${cli} dev --port ${backendPort} --local off --no-color --verbose`,
+        dev: `bun ${cli} dev --port ${backendPort} --no-color --verbose`,
       },
     }),
   );

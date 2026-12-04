@@ -16,7 +16,6 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
   let projectRoot: string | undefined;
   let port: number | undefined;
   let inspectorPort: number | undefined;
-  let local: "on" | "off" | undefined;
   let logLevel: MinimumLogLevel | undefined;
   let verbose = false;
   let noColor = false;
@@ -30,12 +29,7 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
       port = portValue(value(args, ++index, argument, command), command);
     else if (argument === "--inspector-port")
       inspectorPort = portValue(value(args, ++index, argument, command), command);
-    else if (argument === "--local" && command === "dev") {
-      const selected = value(args, ++index, argument, command);
-      if (selected !== "on" && selected !== "off")
-        throw fail("RELKIT_DEV_USAGE", "--local must be on or off.", 2);
-      local = selected;
-    } else if (argument === "--verbose" && command === "dev") verbose = true;
+    else if (argument === "--verbose" && command === "dev") verbose = true;
     else if (argument === "--no-color" && command === "dev") noColor = true;
     else if (argument === "--prepare" && command === "dev") prepare = true;
     else if (argument === "--include-outputs" && command === "check") includeOutputs = true;
@@ -60,7 +54,6 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
     ...(projectRoot === undefined ? {} : { projectRoot }),
     ...(port === undefined ? {} : { port }),
     ...(inspectorPort === undefined ? {} : { inspectorPort }),
-    ...(local === undefined ? {} : { local }),
     ...(logLevel === undefined ? {} : { logLevel }),
     verbose,
     noColor,

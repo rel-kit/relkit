@@ -162,7 +162,7 @@ Create an event contract
 | --create-service | string  | Create and use a new generic service for a domain artifact or service route                      |
 | --no-install     | boolean | Do not install newly required packages                                                           |
 | --internal       | boolean | Keep the artifact out of the public service API                                                  |
-| --profile        | string  | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
+| --profile        | string  | Compatible profile name; otherwise reuse a default/unique profile or add a default entry         |
 
 ##### Examples
 
@@ -184,7 +184,7 @@ Create an event-only function
 | --no-install     | boolean            | Do not install newly required packages                                                           |
 | --event          | string             | Event ID, binding, or filename                                                                   |
 | --delivery       | transient, durable | Delivery mode (default: durable)                                                                 |
-| --profile        | string             | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
+| --profile        | string             | Compatible profile name; otherwise reuse a default/unique profile or add a default entry         |
 
 ##### Examples
 
@@ -205,7 +205,7 @@ Create an unscheduled single-attempt job
 | --create-service | string  | Create and use a new generic service for a domain artifact or service route                      |
 | --no-install     | boolean | Do not install newly required packages                                                           |
 | --target         | string  | Task ID; legacy callable function targets remain readable                                        |
-| --profile        | string  | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
+| --profile        | string  | Compatible profile name; otherwise reuse a default/unique profile or add a default entry         |
 
 ##### Examples
 
@@ -219,15 +219,14 @@ Create a cache descriptor and compatible profile
 | -------- | -------- | ----------- |
 | name     | optional | Cache name  |
 
-| Option           | Value             | Description                                                                                      |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
-| --project-root   | string            | Application directory (defaults to cwd)                                                          |
-| --service        | string            | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
-| --create-service | string            | Create and use a new generic service for a domain artifact or service route                      |
-| --no-install     | boolean           | Do not install newly required packages                                                           |
-| --profile        | string            | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
-| --provider       | redis             | Cache provider                                                                                   |
-| --source         | docker, connected | Provider source                                                                                  |
+| Option           | Value   | Description                                                                                      |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| --project-root   | string  | Application directory (defaults to cwd)                                                          |
+| --service        | string  | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
+| --create-service | string  | Create and use a new generic service for a domain artifact or service route                      |
+| --no-install     | boolean | Do not install newly required packages                                                           |
+| --profile        | string  | Compatible profile name; otherwise reuse a default/unique profile or add a default entry         |
+| --provider       | redis   | Cache provider                                                                                   |
 
 ##### Examples
 
@@ -241,15 +240,14 @@ Create a bucket descriptor and compatible profile
 | -------- | -------- | ----------- |
 | name     | optional | Bucket name |
 
-| Option           | Value             | Description                                                                                      |
-| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
-| --project-root   | string            | Application directory (defaults to cwd)                                                          |
-| --service        | string            | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
-| --create-service | string            | Create and use a new generic service for a domain artifact or service route                      |
-| --no-install     | boolean           | Do not install newly required packages                                                           |
-| --profile        | string            | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
-| --provider       | s3                | Bucket provider                                                                                  |
-| --source         | docker, connected | Provider source                                                                                  |
+| Option           | Value   | Description                                                                                      |
+| ---------------- | ------- | ------------------------------------------------------------------------------------------------ |
+| --project-root   | string  | Application directory (defaults to cwd)                                                          |
+| --service        | string  | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
+| --create-service | string  | Create and use a new generic service for a domain artifact or service route                      |
+| --no-install     | boolean | Do not install newly required packages                                                           |
+| --profile        | string  | Compatible profile name; otherwise reuse a default/unique profile or add a default entry         |
+| --provider       | s3      | Bucket provider                                                                                  |
 
 ##### Examples
 
@@ -439,12 +437,12 @@ Create Better Auth and its catch-all route
 
 Add a jobs provider profile
 
-| Option         | Value           | Description                               |
-| -------------- | --------------- | ----------------------------------------- |
-| --project-root | string          | Application directory (defaults to cwd)   |
-| --no-install   | boolean         | Do not install newly required packages    |
-| --provider     | postgres, local | Provider (default: local)                 |
-| --profile      | string          | Profile name (default: the provider name) |
+| Option         | Value    | Description                               |
+| -------------- | -------- | ----------------------------------------- |
+| --project-root | string   | Application directory (defaults to cwd)   |
+| --no-install   | boolean  | Do not install newly required packages    |
+| --provider     | postgres | Provider (default: postgres)              |
+| --profile      | string   | Profile name (default: the provider name) |
 
 ##### Examples
 
@@ -454,12 +452,12 @@ Add a jobs provider profile
 
 Add an events provider profile
 
-| Option         | Value           | Description                               |
-| -------------- | --------------- | ----------------------------------------- |
-| --project-root | string          | Application directory (defaults to cwd)   |
-| --no-install   | boolean         | Do not install newly required packages    |
-| --provider     | postgres, local | Provider (default: local)                 |
-| --profile      | string          | Profile name (default: the provider name) |
+| Option         | Value    | Description                               |
+| -------------- | -------- | ----------------------------------------- |
+| --project-root | string   | Application directory (defaults to cwd)   |
+| --no-install   | boolean  | Do not install newly required packages    |
+| --provider     | postgres | Provider (default: postgres)              |
+| --profile      | string   | Profile name (default: the provider name) |
 
 ##### Examples
 
@@ -539,7 +537,6 @@ Run the app and its selected development features
 | --prepare        | boolean                                           | Check the project and exit without starting a server                         |
 | --port           | integer                                           | Application port                                                             |
 | --inspector-port | integer                                           | Retired; configure inspector.connection.port, or run relkit inspector --port |
-| --local          | on, off                                           | Start required local services                                                |
 | --log-level      | all, trace, debug, info, warn, error, fatal, none | Minimum terminal severity (default: info)                                    |
 | --verbose        | boolean                                           | Show debug events and full retained diagnostics                              |
 | --no-color       | boolean                                           | Disable terminal colors                                                      |
@@ -758,77 +755,6 @@ Render or write a safe .env example
 ##### Examples
 
 `relkit env example` — Render or write a safe .env example
-
-### `relkit local <command>`
-
-Manage project-scoped local services
-
-#### Examples
-
-`relkit local up` — Start the local services the application declares
-
-`relkit local status` — Show which local services run and who holds them
-
-`relkit local reset --dry-run` — List what a reset would remove, and remove nothing
-
-#### `relkit local up`
-
-Start all declared local services
-
-| Option                | Value   | Description                             |
-| --------------------- | ------- | --------------------------------------- |
-| --project-root        | string  | Application directory (defaults to cwd) |
-| --environment / --env | string  | Provider environment configuration      |
-| --service             | string  | Limit to one service binding            |
-| --detach              | boolean | Keep services running after exit        |
-
-##### Examples
-
-`relkit local up` — Start all declared local services
-
-#### `relkit local status`
-
-Show local service and lease status
-
-| Option                | Value  | Description                             |
-| --------------------- | ------ | --------------------------------------- |
-| --project-root        | string | Application directory (defaults to cwd) |
-| --environment / --env | string | Provider environment configuration      |
-| --service             | string | Limit to one service binding            |
-
-##### Examples
-
-`relkit local status` — Show local service and lease status
-
-#### `relkit local stop`
-
-Stop project local containers and preserve volumes
-
-| Option                | Value  | Description                             |
-| --------------------- | ------ | --------------------------------------- |
-| --project-root        | string | Application directory (defaults to cwd) |
-| --environment / --env | string | Provider environment configuration      |
-| --service             | string | Limit to one service binding            |
-
-##### Examples
-
-`relkit local stop` — Stop project local containers and preserve volumes
-
-#### `relkit local reset`
-
-Remove project local containers, volumes, and state
-
-| Option                | Value   | Description                                |
-| --------------------- | ------- | ------------------------------------------ |
-| --project-root        | string  | Application directory (defaults to cwd)    |
-| --environment / --env | string  | Provider environment configuration         |
-| --service             | string  | Limit to one service binding               |
-| --yes                 | boolean | Confirm reset without prompting            |
-| --dry-run             | boolean | Show owned resources without removing them |
-
-##### Examples
-
-`relkit local reset` — Remove project local containers, volumes, and state
 
 ### `relkit jobs <command>`
 

@@ -44,7 +44,7 @@ The main product topology is:
 | `apps/docs`             | Searchable Blume/Astro Learn, Modules, Guides, and generated API/CLI reference, normally served on port `3001`.                 |
 | `apps/inspector`        | Next.js inspector app, normally served on port `3210`.                                                                          |
 | `examples/commerce`     | Canonical executable example and cross-feature acceptance application.                                                          |
-| `integrations/packages` | Independently publishable Redis, S3, Docker, local, and telemetry integrations.                                                 |
+| `integrations/packages` | Independently publishable Postgres, Redis, S3, job-service, AI and telemetry integrations.                                      |
 | `packages/`             | Authoring APIs, compiler/graph, engine, runtimes, providers, CLI, and generator.                                                |
 | `templates/default/v1`  | Generated `minimal`, `api`, and `agent` projects.                                                                               |
 | `tools/typescript-api`  | Private `relkit-typescript` package: the TypeScript 5.9 API for tooling while the workspace compiles with TypeScript 7.         |
@@ -97,7 +97,7 @@ bun run prepush:full
 Use focused scripts such as `bun run test:packages`, `bun run test:compiler`,
 `bun run test:integration`, `bun run test:inspector`,
 `bun run test:generator`, `bun run test:examples`, and `bun run test:docs` while
-iterating. Use `bun run test:local-docker` for the opt-in Redis/MinIO Docker lifecycle.
+iterating.
 The repository guardrail suite is `bun test tests/phase0.test.ts`.
 `test:all` is fail-fast and local. Do not incur cloud cost without authorization (advisory).
 Before any authorized push, commit, then run `bun scripts/ci-local.ts` and push only when it

@@ -83,20 +83,6 @@ export const apiPackageDefinitions = [
     "core",
   ),
   apiPackage(
-    "integrations/docker",
-    "Docker",
-    "@relkit/docker",
-    "integrations/packages/docker",
-    "integrations",
-  ),
-  apiPackage(
-    "integrations/local",
-    "Local",
-    "@relkit/local",
-    "integrations/packages/local",
-    "integrations",
-  ),
-  apiPackage(
     "integrations/otlp",
     "OTLP",
     "@relkit/otlp",

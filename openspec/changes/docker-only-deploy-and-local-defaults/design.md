@@ -899,6 +899,44 @@ purpose. An application can no longer select it.
   pull request checklist line about AWS and Railway leading are removed. The landing page's stack
   strip shows Docker instead of Pulumi, AWS and Railway.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.6):
+
+- `@relkit/docker` held only `docker()` and the Docker materializer of the local-service
+  reconciler; `relkit docker` uses nothing from it, so the package is deleted whole and nothing
+  moves into `@relkit/cli`.
+- `relkit local` joins the removed commands: ``Unknown command "local". Run `relkit docker`, then
+`docker compose up -d`.`` (`RELKIT_UNKNOWN_COMMAND`, exit 2). `relkit dev --local` is the
+  unknown-option usage error (`RELKIT_DEV_USAGE`).
+- `relkit add --source` is removed: `docker` was already a usage error and `connected` is what
+  every entry is, so passing it is an unknown option (`RELKIT_ADD_USAGE`). `relkit add jobs` and
+  `add events` list only `--provider postgres`, and the `--profile` help no longer says it
+  scaffolds a local profile.
+- What compiler output, build, start and the Inspector still carry of local services stays for
+  task 6.7: `relkit/local-service`, the local-service plan, the activation fields
+  `localServicesPlanHash` and `providerOverridesGeneration`, the generated server's
+  provider-override reading (`RELKIT_PROVIDER_OVERRIDES_FILE`, `localBindingValues`), the
+  provider protocol's recipe reference and local and infrastructure sources, the Inspector's
+  local-service state, the `RELKIT_LOCAL_SERVICE_*` and
+  `RELKIT_PROVIDER_OVERRIDE_STATE_VERSION_UNSUPPORTED` codes and the `docker(…)` text of
+  `RELKIT_PROVIDER_RELEASE_SOURCE_REQUIRED`. Nothing writes an override file now; the generated
+  server test expects `bindingValues: storeValues, localBindingValues`. `relkit/local-service`
+  has no API page until then: it was documented on the `@relkit/local` page.
+- With the image guard gone, `productionPolicy` no longer writes `ENV RELKIT_DURABLE_STATE=external`,
+  which only the guard read; the `relkit docker` golden files follow.
+- The opt-in Docker tests that started their stores through the reconciler (S3 bucket conformance,
+  the S3 conformance script, the Core application run and the packed Redis probe) start the
+  pinned images of the generated `compose.yaml` directly. The storage-outage test ran only under
+  `test:local-docker` on the reconciler and is deleted with it.
+- `defineApp` still rejects a `docker()` source and an adapter of the `local` integration made by
+  an older release, with the messages that name the replacement.
+- The agent install recipes of the docs install `@relkit/redis` in place of `@relkit/local`:
+  channels and agent threads use a Redis `cache` entry.
+- The packed scaffold smoke no longer exercises Docker consent after `relkit add` (there is none)
+  and expects the production build to succeed, since no entry is local-only now.
+- As in 6.4 and 6.5, the deleted packages leave the release, boundary, catalog, CI scope,
+  portability and maturity lists now. The "Docker deploy" maturity row lists `@relkit/cli`, and
+  the jobs row drops `@relkit/local`; renaming both rows stays for task 6.10.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

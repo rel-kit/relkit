@@ -19,7 +19,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     version: buildCatalogProvider("@relkit/better-auth"),
     section: "dependencies",
   },
-  "@relkit/docker": { version: buildCatalogProvider("@relkit/docker"), section: "dependencies" },
   "@relkit/effect-mq": {
     version: buildCatalogProvider("@relkit/effect-mq"),
     section: "dependencies",
@@ -30,7 +29,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
   },
   "@relkit/inngest": { version: buildCatalogProvider("@relkit/inngest"), section: "dependencies" },
   "@relkit/drizzle": { version: buildCatalogProvider("@relkit/drizzle"), section: "dependencies" },
-  "@relkit/local": { version: buildCatalogProvider("@relkit/local"), section: "dependencies" },
   "@relkit/langchain": {
     version: buildCatalogProvider("@relkit/langchain"),
     section: "dependencies",

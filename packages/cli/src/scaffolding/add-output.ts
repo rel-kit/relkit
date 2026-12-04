@@ -31,9 +31,7 @@ export function formatScaffoldPlan(plan: ScaffoldPlan): string {
     ),
     ...section(
       "Warnings",
-      plan.warnings
-        .filter((warning) => warning.code !== "docker-required")
-        .map((warning) => warning.message),
+      plan.warnings.map((warning) => warning.message),
     ),
   ].join("\n");
 }

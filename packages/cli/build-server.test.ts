@@ -31,7 +31,7 @@ test("generated runtime carries and verifies its activation fingerprint", () => 
   expect(source).toContain('from "./runtime-integrations.ts"');
   expect(source).not.toContain("awsProviderFactories");
   expect(source).toContain(
-    "runtimeIntegrationModules, bindingValues: sourceValues, localBindingValues",
+    "runtimeIntegrationModules, bindingValues: storeValues, localBindingValues",
   );
   expect(source).not.toContain("environmentMetadata:");
   expect(source).not.toContain("providers: { buckets:");

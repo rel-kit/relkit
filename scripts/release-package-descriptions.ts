@@ -13,8 +13,6 @@ export const descriptions: Record<string, string> = {
   "@relkit/langchain": "Explicit native LangChain agent execution for RelKit.",
   "@relkit/ai-sdk": "Optional Vercel AI SDK agent adapter for RelKit.",
   "@relkit/testing": "Testing utilities and local providers for RelKit applications.",
-  "@relkit/docker": "Docker local-service integration for RelKit.",
-  "@relkit/local": "Local-service orchestration integration for RelKit.",
   "@relkit/otlp": "OTLP telemetry integration for RelKit.",
   "@relkit/redis": "Redis integration for RelKit.",
   "@relkit/s3": "S3-compatible storage integration for RelKit.",

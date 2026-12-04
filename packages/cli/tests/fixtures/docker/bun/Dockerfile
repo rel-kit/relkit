@@ -21,7 +21,6 @@ COPY --from=dependencies /src/node_modules ./node_modules
 RUN mkdir -p .relkit/state .relkit/observability && chown -R bun:bun .relkit
 USER bun
 ENV NODE_ENV=production
-ENV RELKIT_DURABLE_STATE=external
 EXPOSE 3000
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 CMD ["bun", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT??3000)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]

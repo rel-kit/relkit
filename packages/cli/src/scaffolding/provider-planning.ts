@@ -38,7 +38,7 @@ export const ensureProviderProfileEffect = Effect.fn("Scaffold.ensureProviderPro
   ): Effect.fn.Return<string, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem> {
     const configCapability = STORE[capability];
     const profiles = builder.profiles.filter((item) => item.capability === capability);
-    const explicitSource = options.provider !== undefined || options.source !== undefined;
+    const explicitSource = options.provider !== undefined;
     if (options.requested) {
       const existing = profiles.find((item) => item.name === options.requested);
       if (existing && !explicitSource) return yield* reuseProfileEffect(builder, existing);

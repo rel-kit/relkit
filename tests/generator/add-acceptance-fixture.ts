@@ -16,7 +16,7 @@ import { AddFixtureFailure } from "./add-acceptance-fixture.errors.js";
 
 const repository = resolve(import.meta.dir, "../..");
 const templateRoot = join(repository, "templates/default/v1");
-export const releaseVersion = SCAFFOLD_DEPENDENCIES["@relkit/local"].version;
+export const releaseVersion = SCAFFOLD_DEPENDENCIES["@relkit/postgres"].version;
 
 /** The test-runner owner captures one scope; every requested app root registers its finalizer there. */
 class AddFixture extends Context.Service<AddFixture>()("relkit.tests.AddFixture", {

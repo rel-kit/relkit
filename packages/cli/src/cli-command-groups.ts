@@ -9,7 +9,6 @@ import {
   stringArgument,
   type SelectInvocation,
 } from "./cli-command-shared.js";
-import { localCommand } from "./cli-command-local.js";
 import { clientCommand } from "./cli-command-client.js";
 import { jobsCommand } from "./cli-command-jobs.js";
 
@@ -17,14 +16,13 @@ import { jobsCommand } from "./cli-command-jobs.js";
  *
  * @param select - Invocation recorder.
  *
- * @returns Graph, env, client, local and jobs in root help order.
+ * @returns Graph, env, client and jobs in root help order.
  */
 export function groupCommands(select: SelectInvocation) {
   return [
     graphCommand(select),
     envCommand(select),
     clientCommand(select),
-    localCommand(select),
     jobsCommand(select),
   ] as const;
 }

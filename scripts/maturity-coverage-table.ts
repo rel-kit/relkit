@@ -53,7 +53,6 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     paths: [
       ...relkit("jobs", "providers-local", "local-service"),
       ...app("services/reports"),
-      "integrations/packages/local/",
       core("jobs"),
       core("schedules"),
       LOCAL,
@@ -215,6 +214,6 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       node22: { notOffered: NODE_24_IMAGE },
       node24: ["tests/container/image.test.ts"],
     },
-    paths: ["integrations/packages/docker/", "tests/container/"],
+    paths: ["packages/cli/src/commands/docker", "tests/container/"],
   },
 };

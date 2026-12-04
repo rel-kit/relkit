@@ -237,42 +237,6 @@ test("routine Inspector output is verbose-only and never persisted", () => {
   expect(visible.join("\n")).toContain("graph 500");
 });
 
-test("verbose lease failures stay actionable without duplicated internals", () => {
-  const message = [
-    "Local services are already in use by another dev session.",
-    "",
-    "  Owner    PID 6900",
-    "  Session  attached-example",
-    "",
-    "Stop that session with Ctrl-C, then try again.",
-  ].join("\n");
-  const output = formatDevLog(
-    {
-      version: 2,
-      signal: "log",
-      timestamp: new Date().toISOString(),
-      level: "error",
-      component: "cli.dev",
-      message: "dev.generation.failed",
-      fields: {
-        message,
-        previousActive: false,
-        error: {
-          name: "LocalProjectLeaseError",
-          code: "RELKIT_LOCAL_LEASE_HELD",
-          message,
-          stack: "Error\n    at statusFor (/workspace/lease.ts:1:1)",
-        },
-      },
-    },
-    { verbose: true },
-  );
-
-  expect(output.match(/Local services are already in use/g)).toHaveLength(1);
-  expect(output).not.toContain("lease.ts");
-  expect(output).not.toContain('"error"');
-});
-
 test("truncated runtime presentation copies are never persisted a second time", async () => {
   const stored: LogRecord[] = [];
   const shown: LogRecord[] = [];

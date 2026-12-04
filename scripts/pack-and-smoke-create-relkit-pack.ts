@@ -57,8 +57,6 @@ export async function packPackages(
       "@relkit/cli",
       "@relkit/testing",
       "create-relkit",
-      "@relkit/local",
-      "@relkit/docker",
       "@relkit/inngest",
       "@relkit/effect-mq",
       "@relkit/trigger",

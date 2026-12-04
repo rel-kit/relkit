@@ -29,8 +29,8 @@ const PROBE =
   "fetch('http://127.0.0.1:'+(process.env.PORT??3000)+'/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))";
 
 /**
- * Renders the production policy shared by both runtimes: the non-root user, durable state kept
- * outside the container, and a Docker health check on `/healthz`.
+ * Renders the production policy shared by both runtimes: the non-root user, production mode, and
+ * a Docker health check on `/healthz`.
  * @param user - Non-root user of the base image.
  * @param executable - Runtime executable that runs the probe.
  * @returns Dockerfile instructions that follow the copied artifacts.
@@ -39,7 +39,6 @@ export function productionPolicy(user: "bun" | "node", executable: "bun" | "node
   return `RUN mkdir -p .relkit/state .relkit/observability && chown -R ${user}:${user} .relkit
 USER ${user}
 ENV NODE_ENV=production
-ENV RELKIT_DURABLE_STATE=external
 EXPOSE 3000
 STOPSIGNAL SIGTERM
 HEALTHCHECK --interval=10s --timeout=3s --start-period=30s --retries=3 CMD ["${executable}", "-e", "${PROBE}"]

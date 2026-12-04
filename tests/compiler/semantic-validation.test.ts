@@ -10,6 +10,7 @@ import {
   defineInfrastructureProviderSource,
   defineConnectionContract,
   defineIntegrationReference,
+  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderAccess,
   defineProviderBehavior,
@@ -21,7 +22,6 @@ import {
   NORMALIZE_CODES,
   normalizeCompilation as normalize,
 } from "../../packages/cli/src/compiler/index.ts";
-import { docker } from "../../integrations/packages/docker/src/index.ts";
 import { redis } from "../../integrations/packages/redis/src/index.ts";
 import { s3 } from "../../integrations/packages/s3/src/index.ts";
 
@@ -186,8 +186,13 @@ describe("compiler semantic validation", () => {
   });
 
   test("projects provider sources, integrations, named values, recipes, and provider roles", () => {
+    // The integrations ship no local recipe now; an infrastructure source still names one.
+    const s3WithRecipe = Object.freeze({
+      ...s3(),
+      localRecipe: defineLocalRecipeReference(defineIntegrationReference("s3"), "minio-docker", 1),
+    });
     const infrastructure = defineInfrastructureProviderSource(
-      s3(),
+      s3WithRecipe,
       defineIntegrationReference("aws"),
       { versioning: true },
       defineProviderAccess({ actions: ["s3:GetObject"] }),
@@ -253,9 +258,10 @@ describe("compiler semantic validation", () => {
     expect(JSON.stringify(result.graph)).not.toContain("ownership");
   });
 
-  test("does not accept a docker() source as an entry", () => {
+  test("does not accept a docker() source from an older release as an entry", () => {
+    const source = { kind: "provider-local-source", adapter: redis() };
     expect(() =>
-      defineApp({ id: "app", env: defineEnv({}), cache: { default: docker(redis()) } as never }),
+      defineApp({ id: "app", env: defineEnv({}), cache: { default: source } as never }),
     ).toThrow("cache.default: docker() is removed.");
   });
 });

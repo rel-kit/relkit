@@ -26,14 +26,6 @@ export async function case2Provenance() {
     expect(
       resolveIntegrationPackageRole({
         projectRoot,
-        packageName: "@relkit/redis",
-        integrationId: "redis",
-        role: "localRecipe",
-      }),
-    ).toMatchObject({ packageName: "@relkit/redis", exportName: "./local-recipe" });
-    expect(
-      resolveIntegrationPackageRole({
-        projectRoot,
         packageName: "@relkit/inngest",
         integrationId: "inngest",
         role: "engine",

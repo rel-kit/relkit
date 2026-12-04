@@ -168,26 +168,3 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     .press("Enter");
   await expect(page).toHaveURL(/\/docs\/modules\/storage\/read-delete$/);
 });
-
-test("realtime setup alternatives retain keyboard access and both Markdown recipes", async ({
-  page,
-  request,
-}) => {
-  await page.goto("/docs/modules/realtime/providers#configure-the-application");
-  const local = page.getByRole("tab", { name: "Local filesystem", exact: true });
-  const redis = page.getByRole("tab", { name: "Connected Redis", exact: true });
-  await expect(local).toHaveAttribute("aria-selected", "true");
-  await local.press("ArrowRight");
-  await expect(redis).toBeFocused();
-  await expect(page.getByRole("tabpanel", { name: "Connected Redis", exact: true })).toContainText(
-    "@relkit/redis",
-  );
-  await redis.press("Home");
-  await expect(page.getByRole("tabpanel", { name: "Local filesystem", exact: true })).toContainText(
-    "@relkit/local",
-  );
-  const markdown = await (await request.get("/docs/modules/realtime/providers.md")).text();
-  for (const text of ["Local filesystem", "Connected Redis", "@relkit/local", "@relkit/redis"])
-    expect(markdown).toContain(text);
-  expect(markdown).not.toContain("<include");
-});

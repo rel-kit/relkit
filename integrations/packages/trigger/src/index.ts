@@ -1,7 +1,6 @@
 import {
   defineConnectionContract,
   defineIntegrationReference,
-  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -23,7 +22,6 @@ const job = defineProviderCapability("job");
 const durable = defineProviderFeature(job, "durable");
 const retryable = defineProviderFeature(job, "retryable");
 const integration = defineIntegrationReference("trigger");
-const localRecipe = defineLocalRecipeReference(integration, "trigger-docker", 2);
 const connectionContract = defineConnectionContract({
   projectRef: { required: false, authoredValue: "fallback" },
   secretKey: { required: false, sensitive: true, authoredValue: "fallback" },
@@ -56,7 +54,6 @@ export const triggerIntegration = integration;
 /** @experimental */
 export const triggerConnectionContract = connectionContract;
 /** @experimental */
-export const triggerLocalRecipe = localRecipe;
 
 /** The variables an entry of `providers` reads for the fields no option gives, with no key
  * prefix. `TRIGGER_API_URL` is required. @experimental */
@@ -84,7 +81,6 @@ export function trigger<const Options extends TriggerOptions = TriggerOptions>(
     },
     behavior: defineProviderBehavior(serializeJobsServiceOptions(options, options.native)),
     features: [durable, retryable],
-    localRecipe,
     variables: triggerVariables,
   }) as TriggerAdapter<Options>;
 }

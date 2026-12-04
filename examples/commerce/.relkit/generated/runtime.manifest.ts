@@ -188,7 +188,7 @@ __relkit_bindDescriptorIdentity(__relkit_module_54["default"]["databaseUsers"], 
 
 export const manifestContractVersion = 10 as const;
 export const manifestGeneratorVersion = 7 as const;
-export const manifestGraphHash = "sha256:ba9f3e9b1da08aa67bb7aea4f1414804fa58f1900daa1d5cfb3c5e2bdc5452ec" as const;
+export const manifestGraphHash = "sha256:cc4e90d6b54cba0336b115ca8d3e261f3a256f8bb002578647e3d5890ecd212d" as const;
 export const runtimeIntegrationsPlanReference = { version: 1, fileName: "runtime-integrations.plan.json", graphHash: manifestGraphHash } as const;
 export const runtimeManifest = {
   contractVersion: manifestContractVersion,

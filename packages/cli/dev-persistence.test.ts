@@ -33,8 +33,6 @@ test("JSON dev reports native request logs and joined shutdown without starting 
         "--no-color",
         "--project-root",
         f.projectRoot,
-        "--local",
-        "off",
         "--port",
         String(number),
       ],

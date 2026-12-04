@@ -15,7 +15,7 @@ export interface DevLocalCompiler {
    */
   readonly compile: CandidateCompile;
   /**
-   * Closes admission and joins all accepted work and local owners.
+   * Closes admission and joins all accepted work.
    * @returns Shared physical shutdown completion.
    */
   readonly close: () => Promise<void>;
@@ -38,7 +38,7 @@ export interface EffectDevLocalCompiler {
   ) => Effect.Effect<Awaited<ReturnType<CandidateCompile>>, CliAdapterError>;
   /** Offers one save to the in-place handler swap before the blue/green path. */
   readonly reloadEffect: DevReload;
-  /** Advances import epochs and replaces this session's success-only recipe cache. */
+  /** Discards the reusable initial check after a source edit. */
   readonly invalidateEffect: Effect.Effect<void>;
   /** Interrupts workers, joins native resource cleanup and closes admission exactly once. */
   readonly closeEffect: Effect.Effect<void>;
@@ -50,7 +50,6 @@ export interface DevCompilerOptions {
   readonly initialCheck?: Effect.Effect<CheckResult | undefined, CliAdapterError>;
   /** Releases the initial input watch when an edit invalidates reuse before consumption. */
   readonly discardInitialCheck?: Effect.Effect<void>;
-  readonly localEnabled?: boolean;
   /**
    * Applies accepted generation telemetry policy through captured native authority.
    * @param configuration - Owner-validated policy from the accepted graph.

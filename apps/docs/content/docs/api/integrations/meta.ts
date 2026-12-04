@@ -6,8 +6,6 @@ export default defineMeta({
   pages: [
     "langchain",
     "ai-sdk",
-    "docker",
-    "local",
     "otlp",
     "redis",
     "s3",

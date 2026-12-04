@@ -1,7 +1,6 @@
 import {
   defineConnectionContract,
   defineIntegrationReference,
-  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -20,7 +19,6 @@ const atomicIncrement = defineProviderFeature(cache, "atomicIncrement");
 export const redisConnectionContract = defineConnectionContract({
   url: { sensitive: true, authoredValue: "fallback" },
 });
-export const redisLocalRecipe = defineLocalRecipeReference(redisIntegration, "redis-docker", 1);
 
 export type RedisUrlReference<Name extends string = string> = BindingValueRef<
   Name,
@@ -87,7 +85,6 @@ export function redis<const Options extends RedisOptions = RedisOptions>(
     connection,
     behavior: defineProviderBehavior(behavior),
     features: [atomicIncrement],
-    localRecipe: redisLocalRecipe,
     roles: [
       { capability: realtime, adapterId: "redis-realtime", behavior: roleBehavior, features: [] },
       {

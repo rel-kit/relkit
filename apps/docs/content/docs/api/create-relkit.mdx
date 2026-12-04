@@ -184,7 +184,7 @@ declare const ADD_FAILURE_CODES: Readonly<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L175)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L173)
 
 ### ADD_KINDS
 
@@ -230,7 +230,7 @@ Stable public diagnostic category of AddScaffoldError.
 type AddFailureCode = (typeof ADD_FAILURE_CODES)[keyof typeof ADD_FAILURE_CODES];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L185)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L183)
 
 ### AddKind (type alias)
 
@@ -267,7 +267,6 @@ type AddRequest =
       {
         profile?: string;
         provider?: "redis";
-        source?: "docker" | "connected";
       }
     >
   | NamedRequest<
@@ -275,7 +274,6 @@ type AddRequest =
       {
         profile?: string;
         provider?: "s3";
-        source?: "docker" | "connected";
       }
     >
   | NamedRequest<
@@ -368,7 +366,7 @@ export interface AddResult {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L162)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L160)
 
 ### AddScaffoldError (class)
 
@@ -383,7 +381,7 @@ declare class AddScaffoldError { constructor(
   ) }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L187)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L185)
 
 ### exitCode (property)
 
@@ -393,7 +391,7 @@ declare class AddScaffoldError { constructor(
 readonly exitCode: 1 | 2 | 130
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L188)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L186)
 
 ### DatabaseDialect (type alias)
 
@@ -446,7 +444,7 @@ export interface ScaffoldFileOperation {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L135)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L133)
 
 ### ScaffoldPlan (interface)
 
@@ -472,7 +470,7 @@ export interface ScaffoldPlan {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L142)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L140)
 
 ### ScaffoldVerification (type alias)
 
@@ -486,7 +484,7 @@ type ScaffoldVerification =
   | { readonly status: "skipped"; readonly reason: string; readonly command: string };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L158)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L156)
 
 ### ScaffoldWarning (interface)
 
@@ -501,7 +499,7 @@ export interface ScaffoldWarning {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L130)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L128)
 
 ### ServiceInclude (type alias)
 
@@ -3547,12 +3545,10 @@ Versions copied into generated projects from each package's own release metadata
 declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@cloudflare/workers-types": { version: string; section: "devDependencies" };
   "@relkit/better-auth": { version: string; section: "dependencies" };
-  "@relkit/docker": { version: string; section: "dependencies" };
   "@relkit/effect-mq": { version: string; section: "dependencies" };
   "@relkit/inspector": { version: string; section: "devDependencies" };
   "@relkit/inngest": { version: string; section: "dependencies" };
   "@relkit/drizzle": { version: string; section: "dependencies" };
-  "@relkit/local": { version: string; section: "dependencies" };
   "@relkit/langchain": { version: string; section: "dependencies" };
   "@relkit/postgres": { version: string; section: "dependencies" };
   "@relkit/ai-sdk": { version: string; section: "dependencies" };
@@ -3597,13 +3593,11 @@ declare const ScaffoldDependencyName:
   | "@relkit/ai-sdk"
   | "better-auth"
   | "@relkit/better-auth"
-  | "@relkit/docker"
   | "@relkit/drizzle"
   | "@relkit/effect-mq"
   | "@relkit/inngest"
   | "langchain"
   | "@relkit/langchain"
-  | "@relkit/local"
   | "@relkit/postgres"
   | "@relkit/redis"
   | "@relkit/s3"
@@ -3651,7 +3645,7 @@ Selects one supported dependency from the release's portable scaffold catalog.
 declare const scaffoldDependency: (name: ScaffoldDependencyName) => ScaffoldDependency;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L68)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L66)
 
 ## `scaffold-catalog.types.ts`
 

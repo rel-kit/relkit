@@ -20,7 +20,7 @@ import type { ProjectDiscovery } from "./project-discovery-types.js";
  * @param state - Invocation-owned state or a read-only planning snapshot.
  * @param discovery - Declaration-only project facts.
  * @param capability - Requested provider capability.
- * @returns Completion after the cache/bucket provider and infrastructure source are recorded.
+ * @returns Completion after the cache/bucket provider or existing entry is recorded.
  */
 export const providerSourceEffect = Effect.fn("AddResolution.providerSource")(
   function* (
@@ -32,7 +32,7 @@ export const providerSourceEffect = Effect.fn("AddResolution.providerSource")(
     GeneratorDomainError | GeneratorIoError | GeneratorPromptError,
     GeneratorPrompt | GeneratorFileSystem
   > {
-    if (state.has("profile") || state.has("provider") || state.has("source")) return;
+    if (state.has("profile") || state.has("provider")) return;
     // Several buckets may share one storage entry, so an existing entry is always offered.
     const existing = profiles(discovery, capability);
     const entry = capability === "cache" ? "redis" : "s3";
@@ -51,11 +51,7 @@ export const providerSourceEffect = Effect.fn("AddResolution.providerSource")(
     );
     if (!value) return;
     if (value.startsWith("profile:")) yield* state.optionEffect("profile", value.slice(8));
-    else {
-      const [provider, source] = value.split(":");
-      yield* state.optionEffect("provider", provider!);
-      if (source !== undefined) yield* state.optionEffect("source", source);
-    }
+    else yield* state.optionEffect("provider", value);
   },
   (effect) => observeExecution("generator", "add.resolve.providerSource", scaffoldErrors(effect)),
 );

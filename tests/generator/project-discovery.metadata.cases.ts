@@ -94,14 +94,12 @@ async function assertSelectedProfiles(root: string) {
     ]),
   );
   expect(explicit.profiles).toEqual([{ capability: "cache", name: "sessions" }]);
-  await expect(
-    planAdd(
-      normalizeAddRequest([
-        ...["cache", "Docker Sessions", "--project-root", root, "--service", "orders"],
-        ...["--provider", "redis", "--source", "docker", "--no-install"],
-      ]),
-    ),
-  ).rejects.toMatchObject({ code: "RELKIT_ADD_USAGE" });
+  expect(() =>
+    normalizeAddRequest([
+      ...["cache", "Docker Sessions", "--project-root", root, "--service", "orders"],
+      ...["--provider", "redis", "--source", "docker", "--no-install"],
+    ]),
+  ).toThrow(expect.objectContaining({ code: "RELKIT_ADD_USAGE" }));
   const full = await planAdd(
     normalizeAddRequest(["service", "Billing", "--full", "--project-root", root, "--no-install"]),
   );

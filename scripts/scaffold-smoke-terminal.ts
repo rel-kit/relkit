@@ -1,4 +1,4 @@
-/** Exercises packed CLI cancellation and Docker consent through scope-owned native terminal invocations. */
+/** Exercises packed CLI cancellation through scope-owned native terminal invocations. */
 import { strict as assert } from "node:assert";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -33,39 +33,22 @@ function terminal(
   return scaffoldTerminal({ command, cwd, answers, env });
 }
 
-/** Verifies packed artifact cancellation and the separate Docker startup consent.
+/** Verifies packed artifact cancellation, and that adding a cache asks nothing about Docker.
  * @param root - Installed standalone application with the billing service.
  * @param cli - Actual packed CLI executable.
- * @returns After cancellation, declined consent, failed startup, and successful startup assertions.
+ * @returns After the cancellation and cache assertions.
  */
 const verifyTerminal = Effect.fn("ScaffoldTerminal.verify")(function* (root: string, cli: string) {
   const cancelled = yield* terminal([cli, "add", "service"], root, [["service name", "\x03"]]);
   assert.equal(cancelled.code, 130, cancelled.output);
-  const declined = yield* terminal(
-    [cli, "add", "cache", "terminal-cache", "--service", "billing", "--profile", "local"],
+  const added = yield* terminal(
+    [cli, "add", "cache", "terminal-cache", "--service", "billing"],
     root,
-    [["Start local Docker services now?", "n\r"]],
+    [],
   );
-  assert.equal(declined.code, 0, declined.output);
+  assert.equal(added.code, 0, added.output);
   assert.ok(existsSync(join(root, "src/services/billing/cache/terminal-cache.cache.ts")));
-  assert.ok(declined.output.includes("Run `relkit local up`"));
-  assert.ok(!declined.output.includes("Descriptors"));
-  for (const unavailable of [true, false]) {
-    const name = unavailable ? "docker-unavailable" : "docker-approved";
-    const result = yield* terminal(
-      [cli, "add", "cache", name, "--service", "billing", "--profile", "local"],
-      root,
-      [["Start local Docker services now?", "y\r"]],
-      unavailable ? { DOCKER_HOST: `unix://${join(root, "missing-docker.sock")}` } : {},
-    );
-    assert.equal(result.code, unavailable ? 1 : 0, result.output);
-    assert.ok(existsSync(join(root, `src/services/billing/cache/${name}.cache.ts`)));
-    assert.equal(
-      result.output.includes("Scaffold saved, but local services could not start"),
-      unavailable,
-    );
-    if (!unavailable) assert.ok(!result.output.includes("Run `relkit local up`"), result.output);
-  }
+  assert.ok(!added.output.includes("relkit local"), added.output);
 });
 
 /**
@@ -90,7 +73,7 @@ export function runScaffoldTerminal(
 }
 
 /**
- * Verifies cancellation, declined consent and unavailable/available local Docker.
+ * Verifies cancellation and a cache addition without Docker prompts.
  * @param root - Installed application with a grouped Billing service.
  * @param cli - Packed CLI executable.
  * @returns Completion after all native terminal children have closed.

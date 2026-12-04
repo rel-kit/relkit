@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createBindingValueRef } from "relkit/provider";
 import { s3 } from "./src/index.ts";
-import { localRecipe } from "./src/local-recipe/index.ts";
 import { createS3BucketProvider } from "./src/runtime/index.ts";
 
 const credentials = {
@@ -35,7 +34,6 @@ describe("S3 integration authoring", () => {
       },
       behavior: { value: { forcePathStyle: true, signedUrlTtlSeconds: 600 } },
       features: [{ id: "signedReadUrl" }, { id: "signedWriteUrl" }],
-      localRecipe: { integrationId: "s3", recipeId: "minio-docker", recipeVersion: 1 },
     });
   });
 
@@ -53,61 +51,6 @@ describe("S3 integration authoring", () => {
       }),
     ).toThrow("S3 credentials.accessKeyId must be a named secret binding value");
   });
-});
-
-test("owns a pinned MinIO recipe with generated credentials and path-style outputs", async () => {
-  expect(Object.isFrozen(localRecipe)).toBe(true);
-  expect(localRecipe).toMatchObject({
-    integrationId: "s3",
-    recipeId: "minio-docker",
-    image:
-      "ghcr.io/teableio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e",
-    command: ["server", "/data", "--console-address", ":9001"],
-    ports: { api: 9000, console: 9001 },
-    volume: { mountPath: "/data" },
-    health: { command: expect.arrayContaining(["http://127.0.0.1:9000/minio/health/ready"]) },
-    generatedSecrets: { accessKeyId: { bytes: 12 }, secretAccessKey: { bytes: 24 } },
-    environment: {
-      MINIO_ROOT_USER: { secret: "accessKeyId" },
-      MINIO_ROOT_PASSWORD: { secret: "secretAccessKey" },
-    },
-  });
-  const context = {
-    ports: { api: 49_154, console: 49_155 },
-    secrets: { accessKeyId: "local-access", secretAccessKey: "local-secret" },
-  };
-  expect(localRecipe.outputs(context)).toEqual({
-    endpoint: "http://127.0.0.1:49154",
-    bucketName: "relkit",
-    region: "us-east-1",
-    accessKeyId: "local-access",
-    secretAccessKey: "local-secret",
-  });
-  let request: { url: string; init?: RequestInit } | undefined;
-  await localRecipe.initialize({
-    ...context,
-    fetch: (async (input, init) => {
-      request = { url: String(input), init };
-      return new Response(null, { status: 200 });
-    }) as typeof fetch,
-  });
-  expect(request?.url).toBe("http://127.0.0.1:49154/relkit");
-  expect(request?.init?.method).toBe("PUT");
-  expect(new Headers(request?.init?.headers).get("authorization")).toStartWith("AWS4-HMAC-SHA256");
-  expect(request?.url).not.toContain("local-secret");
-});
-
-test("retries MinIO bucket initialization while the service is starting", async () => {
-  let attempts = 0;
-  await localRecipe.initialize({
-    ports: { api: 49_154, console: 49_155 },
-    secrets: { accessKeyId: "local-access", secretAccessKey: "local-secret" },
-    fetch: (async () => {
-      attempts += 1;
-      return new Response(null, { status: attempts === 1 ? 503 : 200 });
-    }) as typeof fetch,
-  });
-  expect(attempts).toBe(2);
 });
 
 describe("S3-compatible runtime", () => {

@@ -118,7 +118,7 @@ type EffectMqAdapter<Options extends EffectMqOptions = EffectMqOptions> = Provid
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L47)
 
 ### EffectMqBehavior (type alias)
 
@@ -128,7 +128,7 @@ type EffectMqAdapter<Options extends EffectMqOptions = EffectMqOptions> = Provid
 type EffectMqBehavior = JobsServiceBehavior;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L45)
 
 ### EffectMqOptions (interface)
 
@@ -144,7 +144,7 @@ export interface EffectMqOptions extends JobsServiceOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L36)
 
 ### effectMq
 
@@ -156,7 +156,7 @@ declare const effectMq: <const Options extends EffectMqOptions = EffectMqOptions
 ) => EffectMqAdapter<Options>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L64)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L61)
 
 ### effectMqConnectionContract
 
@@ -166,7 +166,7 @@ declare const effectMq: <const Options extends EffectMqOptions = EffectMqOptions
 declare const effectMqConnectionContract: ProviderConnectionContract;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L57)
 
 ### effectMqIntegration
 
@@ -176,17 +176,7 @@ declare const effectMqConnectionContract: ProviderConnectionContract;
 declare const effectMqIntegration: IntegrationReference<"effect-mq">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L57)
-
-### effectMqLocalRecipe
-
-**Signature**
-
-```ts
-declare const effectMqLocalRecipe: ProviderLocalRecipeReference;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/index.ts#L55)
 
 ## `job.ts`
 
@@ -252,186 +242,6 @@ declare const createEffectMqWorkerLayer: (
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/job.ts#L58)
-
-## `index.ts`
-
-### localRecipe
-
-**Signature**
-
-```ts
-declare const localRecipe: Readonly<{
-  kind: "local-service-recipe";
-  protocolVersion: 2;
-  integrationId: "effect-mq";
-  recipeId: "effect-mq-docker";
-  recipeVersion: 2;
-  materializerId: "docker";
-  containers: ReadonlyArray<
-    Readonly<{
-      id: "postgres";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      ports: Readonly<{ postgres: 5432 }>;
-      volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-      environment: Readonly<{
-        POSTGRES_DB: Readonly<{ value: "relkit" }>;
-        POSTGRES_USER: Readonly<{ value: "relkit" }>;
-        POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-      }>;
-      health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-      networkAliases: ReadonlyArray<string>;
-    }>
-  >;
-  init: ReadonlyArray<
-    Readonly<{
-      id: "postgres-ready";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      dependsOn: ReadonlyArray<string>;
-      command: ReadonlyArray<string>;
-      environment: Readonly<{ POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }> }>;
-    }>
-  >;
-  workers: ReadonlyArray<
-    Readonly<{
-      id: "worker";
-      image: "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
-      command: ReadonlyArray<string>;
-      dependsOn: ReadonlyArray<string>;
-      ports: Readonly<{ api: 3000 }>;
-      health: Readonly<{ command: Array<string>; intervalMs: 500; timeoutMs: 2000; retries: 120 }>;
-      networkAliases: ReadonlyArray<string>;
-      hostAliases: Readonly<{ "host.docker.internal": "host-gateway" }>;
-      environment: Readonly<{
-        POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        RELKIT_EFFECT_MQ_MIGRATIONS: Readonly<{ value: "owned-by-jobs-service" }>;
-      }>;
-    }>
-  >;
-  volumes: Readonly<{
-    postgres: Readonly<{ mountPath: "/var/lib/postgresql/data"; persistent: true }>;
-  }>;
-  generatedSecrets: Readonly<{ postgresPassword: Readonly<{ bytes: 24; encoding: "hex" }> }>;
-  network: Readonly<{ internal: false }>;
-  ownership: Readonly<{ scope: "project"; retainVolumes: true }>;
-  outputs: ({
-    ports,
-    secrets,
-  }: LocalServiceRecipeOutputContext) => Readonly<{ postgresUrl: string }>;
-}>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/local-recipe/index.ts#L1)
-
-## `local-support.ts`
-
-### BUN_IMAGE
-
-**Signature**
-
-```ts
-declare const BUN_IMAGE: "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/local-support.ts#L3)
-
-### POSTGRES_IMAGE
-
-**Signature**
-
-```ts
-declare const POSTGRES_IMAGE: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/local-support.ts#L1)
-
-### number
-
-**Signature**
-
-```ts
-declare const number: (value: unknown, name: string) => number;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/local-support.ts#L11)
-
-### text
-
-**Signature**
-
-```ts
-declare const text: (value: unknown, name: string) => string;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/local-support.ts#L6)
-
-## `local.ts`
-
-### localRecipe
-
-**Signature**
-
-```ts
-declare const localRecipe: Readonly<{
-  kind: "local-service-recipe";
-  protocolVersion: 2;
-  integrationId: "effect-mq";
-  recipeId: "effect-mq-docker";
-  recipeVersion: 2;
-  materializerId: "docker";
-  containers: ReadonlyArray<
-    Readonly<{
-      id: "postgres";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      ports: Readonly<{ postgres: 5432 }>;
-      volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-      environment: Readonly<{
-        POSTGRES_DB: Readonly<{ value: "relkit" }>;
-        POSTGRES_USER: Readonly<{ value: "relkit" }>;
-        POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-      }>;
-      health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-      networkAliases: ReadonlyArray<string>;
-    }>
-  >;
-  init: ReadonlyArray<
-    Readonly<{
-      id: "postgres-ready";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      dependsOn: ReadonlyArray<string>;
-      command: ReadonlyArray<string>;
-      environment: Readonly<{ POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }> }>;
-    }>
-  >;
-  workers: ReadonlyArray<
-    Readonly<{
-      id: "worker";
-      image: "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
-      command: ReadonlyArray<string>;
-      dependsOn: ReadonlyArray<string>;
-      ports: Readonly<{ api: 3000 }>;
-      health: Readonly<{ command: Array<string>; intervalMs: 500; timeoutMs: 2000; retries: 120 }>;
-      networkAliases: ReadonlyArray<string>;
-      hostAliases: Readonly<{ "host.docker.internal": "host-gateway" }>;
-      environment: Readonly<{
-        POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        RELKIT_EFFECT_MQ_MIGRATIONS: Readonly<{ value: "owned-by-jobs-service" }>;
-      }>;
-    }>
-  >;
-  volumes: Readonly<{
-    postgres: Readonly<{ mountPath: "/var/lib/postgresql/data"; persistent: true }>;
-  }>;
-  generatedSecrets: Readonly<{ postgresPassword: Readonly<{ bytes: 24; encoding: "hex" }> }>;
-  network: Readonly<{ internal: false }>;
-  ownership: Readonly<{ scope: "project"; retainVolumes: true }>;
-  outputs: ({
-    ports,
-    secrets,
-  }: LocalServiceRecipeOutputContext) => Readonly<{ postgresUrl: string }>;
-}>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/effect-mq/src/local.ts#L109)
 
 ## `postgres.ts`
 

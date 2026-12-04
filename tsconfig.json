@@ -3,13 +3,11 @@
   "files": [],
   "references": [
     { "path": "./apps/inspector" },
-    { "path": "./integrations/packages/docker" },
     { "path": "./integrations/packages/inngest" },
     { "path": "./integrations/packages/ai-sdk" },
     { "path": "./integrations/packages/langchain" },
     { "path": "./integrations/packages/trigger" },
     { "path": "./integrations/packages/effect-mq" },
-    { "path": "./integrations/packages/local" },
     { "path": "./integrations/packages/otlp" },
     { "path": "./integrations/packages/postgres" },
     { "path": "./integrations/packages/redis" },

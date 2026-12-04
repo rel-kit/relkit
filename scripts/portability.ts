@@ -24,12 +24,8 @@ export type PortabilityBaselineEntry = Partial<Record<PortabilityKind, number>> 
   readonly guard?: string;
 };
 
-/**
- * Packages that only run as tools on Bun or Node, where `node:` imports are portable. The Docker
- * integration runs local services for the CLI and never inside an application server.
- */
+/** Packages that only run as tools on Bun or Node, where `node:` imports are portable. */
 export const TOOLING_PACKAGES: ReadonlySet<string> = new Set([
-  "integrations/packages/docker",
   "packages/cli",
   "packages/create-relkit",
   "packages/inspector",

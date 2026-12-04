@@ -39,9 +39,7 @@ default yet; otherwise the command warns and leaves the existing default in plac
 </include>
 
 The entry `default` reads `DATABASE_URL`, and another key reads `<KEY>_DATABASE_URL`, then
-`DATABASE_URL`; no other variable stands in for it. A production `relkit build` warns
-with `RELKIT_BUILD_LOCAL_DURABLE_PROVIDER` while jobs, schedules or events still use the local
-filesystem provider.
+`DATABASE_URL`; no other variable stands in for it.
 
 ## Delivery is at least once
 

@@ -128,6 +128,7 @@ export function cliErrorMessage(error: CliError.CliError): string {
 /** Removed commands, with the step that replaces each; they stay unknown to the parser. */
 const REMOVED_COMMANDS: Readonly<Record<string, string>> = {
   deploy: "Run `relkit docker`.",
+  local: "Run `relkit docker`, then `docker compose up -d`.",
 };
 
 /** Recognizes unknown-command parser failures for public presentation.

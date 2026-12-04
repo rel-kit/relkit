@@ -61,7 +61,6 @@ test("a path selects its own jobs", () => {
   expect(groups(postgres)).toEqual([...CI_GROUPS]);
   expect(postgres.suites).toContain("postgres-conformance");
   expect(postgres.core).toBe(true);
-  expect(groups(scope("integrations/packages/docker/src/index.ts"))).toContain("container");
   expect(scope("CONTRIBUTING.md").quickstart).toBe(true);
   expect(groups(scope("AGENTS.md", "apps/docs/a.ts"))).toEqual(["docs", "packaging"]);
 });
@@ -231,7 +230,7 @@ test("the listed integrations are no dependency of a template, RelKit or another
     .stdout.toString()
     .split("\n")
     .filter((path) => path !== "" && CI_GROUPS_BY_PATH.some(([pattern]) => pattern.test(path)));
-  expect(listed.length).toBe(8);
+  expect(listed.length).toBe(7);
   expect(
     listed.filter((path) => names.has((JSON.parse(read(path)) as { name: string }).name)),
   ).toEqual([]);

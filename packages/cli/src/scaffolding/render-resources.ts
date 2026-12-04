@@ -38,7 +38,6 @@ export const renderCacheEffect = Effect.fn("Scaffold.renderCache")(
     const profile = yield* ensureProviderProfileEffect(builder, "cache", {
       requested: request.profile,
       provider: request.provider,
-      source: request.source,
     });
     yield* builder.createEffect(artifact.path, cacheSource(artifact, profile));
     yield* registerEffect(builder, target, "cache", artifact);
@@ -70,7 +69,6 @@ export const renderBucketEffect = Effect.fn("Scaffold.renderBucket")(
     const profile = yield* ensureProviderProfileEffect(builder, "bucket", {
       requested: request.profile,
       provider: request.provider,
-      source: request.source,
     });
     yield* builder.createEffect(artifact.path, bucketSource(artifact, profile));
     yield* registerEffect(builder, target, "bucket", artifact);

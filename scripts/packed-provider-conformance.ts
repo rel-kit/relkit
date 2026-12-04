@@ -112,7 +112,7 @@ const reports = [
     deliver: (provider) => provider.deliverDue(),
     failing: () => createPostgresEventProvider({ url: "postgres://relkit@127.0.0.1:1/relkit", profile: "failing", consumers: false, maxConnections: 1 }),
   })],
-  ["relkit local buckets", createBucketsConformanceHarness({
+  ["relkit/providers-local buckets", createBucketsConformanceHarness({
     create: () => createLocalBucketProvider({ root }),
   })],
 ];

@@ -6,8 +6,9 @@
 import type { InstallationRecipe } from "./installation-catalog.types.js";
 
 const database = { name: "@relkit/drizzle", capabilities: ["drizzle"] } as const;
-const local = { name: "@relkit/local" } as const;
 const nativeAgent = { name: "@relkit/langchain", capabilities: ["agent-execution"] } as const;
+// Channels and agent threads use a Redis `cache` entry.
+const agentState = { name: "@relkit/redis" } as const;
 const client = { name: "@relkit/client", peers: [] } as const;
 
 export const installationRecipes = {
@@ -35,16 +36,19 @@ export const installationRecipes = {
     ],
     betterFetch: true,
   },
-  agent: { title: "Native agent", selections: [nativeAgent, local] },
+  agent: { title: "Native agent", selections: [nativeAgent, agentState] },
   "ai-sdk-agent": {
     title: "AI SDK agent",
-    selections: [{ name: "@relkit/ai-sdk", capabilities: ["agent-execution", "model"] }, local],
+    selections: [
+      { name: "@relkit/ai-sdk", capabilities: ["agent-execution", "model"] },
+      agentState,
+    ],
   },
   "deep-agent": {
     title: "Native deep agent",
     selections: [
       { name: "@relkit/langchain", capabilities: ["agent-execution", "agent-deep"] },
-      local,
+      agentState,
     ],
   },
   tools: { title: "Function tools", selections: [{ name: "relkit" }] },
@@ -108,19 +112,13 @@ export const installationRecipes = {
     selections: [{ name: "@relkit/s3" }],
   },
   "s3-connected": { title: "Connected S3", selections: [{ name: "@relkit/s3" }] },
-  local: { title: "Local runtime", selections: [local] },
-  docker: { title: "Docker resources", selections: [{ name: "@relkit/docker" }] },
   inngest: {
     title: "Inngest jobs",
     selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],
   },
   "effect-mq": {
     title: "Effect MQ jobs",
-    selections: [
-      { name: "@relkit/effect-mq", capabilities: ["job"] },
-      { name: "@relkit/docker" },
-      local,
-    ],
+    selections: [{ name: "@relkit/effect-mq", capabilities: ["job"] }],
     drizzlePatch: true,
   },
   trigger: {

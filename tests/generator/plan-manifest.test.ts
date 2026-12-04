@@ -23,7 +23,7 @@ for (const name of Object.keys(SCAFFOLD_DEPENDENCIES) as ScaffoldDependencyName[
 }
 
 test("scaffold still rejects conflicting versions and links to another package", () => {
-  for (const name of ["@relkit/local", "langchain"] as const) {
+  for (const name of ["@relkit/postgres", "langchain"] as const) {
     for (const current of ["0.0.0", "link:another-package"]) {
       expect(() =>
         mergeScaffoldManifest(

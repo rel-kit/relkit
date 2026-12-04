@@ -103,7 +103,6 @@ function projectCommand(
         ...(name === "check" ? { includeOutputs: booleanFlag(path, "include-outputs") } : {}),
         ...(name === "dev"
           ? {
-              local: optionalChoice(path, "local"),
               logLevel: optionalChoice(path, "log-level"),
               verbose: booleanFlag(path, "verbose"),
               noColor: booleanFlag(path, "no-color"),
@@ -123,7 +122,6 @@ function projectCommand(
             ...("includeOutputs" in value
               ? booleanArgs("include-outputs", value.includeOutputs)
               : []),
-            ...(value && "local" in value ? optionArgs("local", value.local) : []),
             ...("logLevel" in value ? optionArgs("log-level", value.logLevel) : []),
             ...("verbose" in value ? booleanArgs("verbose", value.verbose) : []),
             ...("noColor" in value ? booleanArgs("no-color", value.noColor) : []),

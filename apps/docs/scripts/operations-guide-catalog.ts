@@ -4,16 +4,13 @@ import { relation } from "./guide-catalog-helpers.js";
 export const operationsGuideRelations = [
   relation(
     "docs/modules/integrations/index",
-    ["integrations/docker", "integrations/redis", "integrations/s3", "integrations/local"],
+    ["integrations/redis", "integrations/s3"],
     ["apps/docs/examples/landing/catalog.ts"],
   ),
   relation(
     "docs/modules/integrations/local-docker",
-    ["integrations/docker", "integrations/redis", "integrations/s3"],
-    [
-      "integrations/packages/redis/src/local-recipe/index.ts",
-      "integrations/packages/s3/src/local-recipe/index.ts",
-    ],
+    ["integrations/redis", "integrations/s3"],
+    ["packages/cli/src/commands/docker-compose-files.ts"],
   ),
   relation(
     "docs/modules/operations/index",
@@ -65,7 +62,7 @@ export const operationsGuideRelations = [
   ),
   relation(
     "docs/modules/integrations/local-providers",
-    ["providers-local", "integrations/local"],
+    ["providers-local"],
     ["apps/docs/examples/public-api/local.ts"],
   ),
   relation(

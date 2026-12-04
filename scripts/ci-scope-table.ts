@@ -13,8 +13,8 @@ export type CiGroup = (typeof CI_GROUPS)[number];
  *   positioning.ts, release-evidence.ts).
  * - The generated API pages link to the first test that uses a symbol (public-api-examples.ts), so a
  *   test change can make them stale.
- * - The listed integrations are not a dependency of a template, the CLI or RelKit. `langchain` and
- *   `local` are, so they have no row.
+ * - The listed integrations are not a dependency of a template, the CLI or RelKit. `langchain` is,
+ *   so it has no row.
  */
 export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])[] = [
   [/^(README|CHANGELOG|RELEASE_NOTES|RELEASE_CHECKLIST)\.md$/u, ["packaging"]],
@@ -30,7 +30,6 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
   [/^\.github\/workflows\/(codeql|metrics|performance|upstream-agents|walkthrough)\.yml$/u, []],
   [/^apps\/docs\//u, ["docs", "packaging"]],
   [/^tests\/(compiler|contracts|security|types|unit)\//u, ["docs"]],
-  [/^integrations\/packages\/docker\//u, ["docs", "packaging", "container"]],
   [
     /^integrations\/packages\/(ai-sdk|effect-mq|inngest|otlp|s3|sentry|trigger)\//u,
     ["docs", "packaging"],

@@ -65,8 +65,8 @@ test("container copies the complete bundled server output with selected worker a
 
 test("production installation declares only exact selected normal dependencies", () => {
   const manifest = JSON.parse(
-    buildProductionManifest({ "@relkit/local": "0.7.10", inngest: "4.20.0" }),
+    buildProductionManifest({ "@relkit/postgres": "0.7.10", inngest: "4.20.0" }),
   );
-  expect(manifest.dependencies).toEqual({ "@relkit/local": "0.7.10", inngest: "4.20.0" });
+  expect(manifest.dependencies).toEqual({ "@relkit/postgres": "0.7.10", inngest: "4.20.0" });
   expect(manifest.devDependencies).toBeUndefined();
 });

@@ -19,7 +19,6 @@ const protocolAreas: ReadonlySet<string> = new Set([
 
 /** Further areas a named integration may use because it implements them. */
 const integrationAreas: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-  ["@relkit/local", new Set(["providers-local"])],
   ["@relkit/redis", new Set(["providers-local"])],
   // The Postgres backend implements the event provider and reuses the local retry classification.
   ["@relkit/postgres", new Set(["events", "providers-local"])],

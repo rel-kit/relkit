@@ -217,8 +217,6 @@
       }
     },
     "providerVersions": {
-      "@relkit/docker": "0.12.2",
-      "@relkit/local": "0.12.2",
       "@relkit/langchain": "0.12.2",
       "@relkit/ai-sdk": "0.12.2",
       "@relkit/inngest": "0.12.2",
@@ -243,11 +241,6 @@
         "maturity": "core"
       },
       {
-        "id": "docker",
-        "package": "@relkit/docker",
-        "maturity": "core"
-      },
-      {
         "id": "drizzle",
         "package": "@relkit/drizzle",
         "maturity": "core"
@@ -265,11 +258,6 @@
       {
         "id": "langchain",
         "package": "@relkit/langchain",
-        "maturity": "core"
-      },
-      {
-        "id": "local",
-        "package": "@relkit/local",
         "maturity": "core"
       },
       {

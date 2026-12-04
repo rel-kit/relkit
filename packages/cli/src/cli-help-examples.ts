@@ -61,11 +61,6 @@ const EXAMPLES: Readonly<Record<string, CliHelpCommand["examples"]>> = {
     ),
     example("relkit jobs runs list", "List the runs the jobs service accepted"),
   ],
-  local: [
-    example("relkit local up", "Start the local services the application declares"),
-    example("relkit local status", "Show which local services run and who holds them"),
-    example("relkit local reset --dry-run", "List what a reset would remove, and remove nothing"),
-  ],
 };
 
 /**

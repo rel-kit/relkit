@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 import { effectMq } from "./src/index.ts";
 import { createEffectMqJob } from "./src/job.ts";
-import { localRecipe } from "./src/local.ts";
 import { deploymentProfile } from "./src/deployment/index.ts";
 import {
   createEffectMqRuntime,
@@ -9,31 +8,10 @@ import {
   type EffectMqNativeClient,
 } from "./src/runtime/index.ts";
 
-test("declares the pinned PostgreSQL native adapter and account-free recipe", () => {
+test("declares the pinned PostgreSQL native adapter", () => {
   const adapter = effectMq({ postgresUrl: "postgres://localhost/relkit" });
   expect(adapter.adapterId).toBe("effect-mq");
-  expect(adapter.localRecipe).toEqual({
-    integrationId: "effect-mq",
-    recipeId: "effect-mq-docker",
-    recipeVersion: 2,
-  });
-  expect(localRecipe.containers?.map((unit) => unit.id)).toEqual(["postgres"]);
-  expect(localRecipe.workers?.map((unit) => unit.id)).toEqual(["worker"]);
-  expect(localRecipe.workers?.[0]?.hostAliases).toEqual({
-    "host.docker.internal": "host-gateway",
-  });
-  expect(localRecipe.workers?.[0]?.environment?.POSTGRES_PASSWORD).toEqual({
-    secret: "postgresPassword",
-  });
-  expect(localRecipe.workers?.[0]?.command?.join(" ")).toContain(
-    'RELKIT_EFFECT_MQ_DATABASE_URL="postgres://relkit:$POSTGRES_PASSWORD@postgres:5432/relkit"',
-  );
-  expect(localRecipe.containers?.[0]?.ports).toEqual({ postgres: 5432 });
-  expect(localRecipe.volumes.postgres.persistent).toBe(true);
-  expect(localRecipe.init?.[0]?.command?.some((part) => /[\r\n]/u.test(part))).toBe(false);
-  expect(
-    localRecipe.outputs({ ports: { postgres: 45_432 }, secrets: { postgresPassword: "password" } }),
-  ).toEqual({ postgresUrl: "postgres://relkit:password@127.0.0.1:45432/relkit" });
+  expect(adapter).not.toHaveProperty("localRecipe");
   expect(deploymentProfile.sdk).toBe("effect-mq@0.7.0");
   expect(() => effectMq({ postgresUrl: "redis://localhost" })).toThrow();
   expect(() => effectMq({ observation: { readTimeout: "11 seconds" } })).toThrow();

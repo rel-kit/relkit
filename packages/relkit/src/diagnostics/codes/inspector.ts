@@ -379,38 +379,6 @@ export const inspectorCodes = [
     fix: "Make sure the job provider is running and reachable, then refresh the Inspector.",
   },
   {
-    code: "RELKIT_LOCAL_LEASE_BUSY",
-    title: "Local project is busy",
-    happened: "Another RelKit process is changing this project's local state right now.",
-    fix: "Wait a few seconds and try again. If no other RelKit command is running, check `relkit local status`.",
-  },
-  {
-    code: "RELKIT_LOCAL_LEASE_INVALID",
-    title: "Local project lock is damaged",
-    happened:
-      "The lock file RelKit uses for this project's local services is missing data or is not valid.",
-    fix: "Stop local services with `relkit local stop`, then run `relkit local reset` if the problem stays.",
-  },
-  {
-    code: "RELKIT_LOCAL_OVERRIDE_INVALID",
-    title: "Local provider settings are invalid",
-    happened: "The saved local provider settings for this project are damaged or not valid.",
-    fix: "Run `relkit local reset` to clear local state, then start your local services again.",
-  },
-  {
-    code: "RELKIT_LOCAL_OVERRIDE_STALE",
-    title: "Local provider settings are out of date",
-    happened: "The saved local provider settings were made for a different build of the app.",
-    fix: "Restart local services with `relkit dev` so the settings are written for the current build.",
-  },
-  {
-    code: "RELKIT_LOCAL_STATE_INVALID",
-    title: "Local state is invalid",
-    happened:
-      "A file in the project's `.relkit/state` folder is in the wrong place, too large or not valid.",
-    fix: "Run `relkit local reset` to clear local state. Do not link or move files inside `.relkit/state` by hand.",
-  },
-  {
     code: "RELKIT_OBSERVABILITY_INTERNAL",
     title: "Observability endpoint error",
     happened: "An observability endpoint used by the Inspector failed with an unexpected error.",

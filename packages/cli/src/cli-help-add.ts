@@ -19,7 +19,7 @@ const common = [
 const profile = option(
   "profile",
   "string",
-  "Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile",
+  "Compatible profile name; otherwise reuse a default/unique profile or add a default entry",
 );
 const internal = option("internal", "boolean", "Keep the artifact out of the public service API");
 /** Builds a named artifact's static help with the common add flags.
@@ -49,7 +49,7 @@ const durableProvider = (name: "jobs" | "events", description: string) =>
     options: [
       projectRoot,
       option("no-install", "boolean", "Do not install newly required packages"),
-      option("provider", "choice", "Provider (default: local)", [], ["postgres", "local"]),
+      option("provider", "choice", "Provider (default: postgres)", [], ["postgres"]),
       option("profile", "string", "Profile name (default: the provider name)"),
     ],
   });
@@ -117,12 +117,10 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
     named("cache", "Create a cache descriptor and compatible profile", [
       profile,
       option("provider", "choice", "Cache provider", [], ["redis"]),
-      option("source", "choice", "Provider source", [], ["docker", "connected"]),
     ]),
     named("bucket", "Create a bucket descriptor and compatible profile", [
       profile,
       option("provider", "choice", "Bucket provider", [], ["s3"]),
-      option("source", "choice", "Provider source", [], ["docker", "connected"]),
     ]),
     named("tool", "Expose a callable function as an agent tool", [
       option("target", "string", "Existing callable function; exclusive with --create-function"),

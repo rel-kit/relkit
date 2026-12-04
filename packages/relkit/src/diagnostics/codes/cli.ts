@@ -144,7 +144,7 @@ export const cliCodes = [
     title: "Reloaded app services are not ready",
     happened:
       "During `relkit dev`, the reloaded app started but reported that a provider it depends on, such as a database, is not ready.",
-    fix: "Check the logs above for the provider that failed, make sure its local service is running with `relkit local status`, then save a file to reload.",
+    fix: "Check the logs above for the provider that failed, make sure its service is running (`docker compose ps` lists the ones in `compose.yaml`), then save a file to reload.",
   },
   {
     code: "RELKIT_CANDIDATE_RESPONSE_INVALID",
@@ -653,45 +653,6 @@ export const cliCodes = [
     happened:
       "`relkit migrate` received an unknown subcommand or option, an option without its value, or both `--write` and `--rollback`.",
     fix: "Run `relkit migrate layout` with `--write` or `--rollback <path>`, not both.",
-  },
-  {
-    code: "RELKIT_LOCAL_CHECK_FAILED",
-    title: "Project check failed before starting local services",
-    happened: "`relkit local` checks your project first, and the check failed.",
-    fix: "Run `relkit check`, fix the errors it reports, then run the `relkit local` command again.",
-  },
-  {
-    code: "RELKIT_LOCAL_FAILED",
-    title: "relkit local could not finish",
-    happened:
-      "`relkit local` stopped because of an unexpected error while managing local services.",
-    fix: "Read the message above, make sure Docker is running if your services use it, then try again.",
-  },
-  {
-    code: "RELKIT_LOCAL_INVALID",
-    title: "Local services setup is invalid",
-    happened:
-      "Your app's local service setup is inconsistent: the app ID is invalid or services need more than one local runner.",
-    fix: "Check your app's ID and local integrations in `relkit.config.ts`, then run `relkit check` and try again.",
-  },
-  {
-    code: "RELKIT_LOCAL_LEASE_HELD",
-    title: "Local services are in use by another session",
-    happened: "Another `relkit dev` session is already using this project's local services.",
-    fix: "Stop that session with Ctrl-C (its process ID is in the message), then try again.",
-  },
-  {
-    code: "RELKIT_LOCAL_SERVICE_NOT_FOUND",
-    title: "Local service is not declared",
-    happened: "The service you passed to `--service` is not declared by this project.",
-    fix: "Run `relkit local status` to see the declared services, then try again with one of those names.",
-  },
-  {
-    code: "RELKIT_LOCAL_USAGE",
-    title: "Invalid relkit local arguments",
-    happened:
-      "`relkit local` received an unknown subcommand or option, an option without its value, or `reset` without confirmation.",
-    fix: "Run `relkit local up|status|stop|reset [options]`, and pass `--yes` to `reset` when not running interactively.",
   },
   {
     code: "RELKIT_RUNTIME_INTEGRATION_PLAN_VERSION_UNSUPPORTED",

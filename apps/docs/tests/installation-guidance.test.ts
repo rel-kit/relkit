@@ -34,7 +34,7 @@ test("native agents install the execution owner and full SDK cohort without deep
   const source = fragment("agent");
   for (const name of [
     "@relkit/langchain@",
-    "@relkit/local@",
+    "@relkit/redis@",
     "@langchain/core@",
     "@langchain/langgraph@",
     "langchain@",

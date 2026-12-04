@@ -20,10 +20,6 @@ export function definitionFor(
   capability: ProviderCapability,
   options: EnsureProfileOptions,
 ): ProviderDefinition {
-  if (options.source === "docker")
-    usage(
-      "docker() is removed: the entry connects to your services; run `relkit docker` for development services.",
-    );
   if (capability === "event" || capability === "job") {
     if (options.provider !== undefined && options.provider !== "postgres")
       usage(

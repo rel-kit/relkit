@@ -114,8 +114,8 @@
       "name": "Publishable packages",
       "target": "6 first-party plus integrations",
       "status": "met",
-      "value": "6 first-party plus 15 integrations and tools",
-      "numeric": 21,
+      "value": "6 first-party plus 13 integrations and tools",
+      "numeric": 19,
       "detail": "Non-private manifests under packages/ and integrations/packages/."
     }
   ]

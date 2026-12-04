@@ -1,7 +1,6 @@
 import {
   defineConnectionContract,
   defineIntegrationReference,
-  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -23,7 +22,6 @@ const job = defineProviderCapability("job");
 const retryable = defineProviderFeature(job, "retryable");
 const schedules = defineProviderFeature(job, "native-scheduling");
 const integration = defineIntegrationReference("effect-mq");
-const localRecipe = defineLocalRecipeReference(integration, "effect-mq-docker", 2);
 const connectionContract = defineConnectionContract({
   postgresUrl: { required: false, sensitive: true, authoredValue: "fallback" },
   schema: { required: false, authoredValue: "fallback", default: "public" },
@@ -58,7 +56,6 @@ export const effectMqIntegration = integration;
 /** @experimental */
 export const effectMqConnectionContract = connectionContract;
 /** @experimental */
-export const effectMqLocalRecipe = localRecipe;
 
 /** @experimental */
 export function effectMq<const Options extends EffectMqOptions = EffectMqOptions>(
@@ -78,7 +75,6 @@ export function effectMq<const Options extends EffectMqOptions = EffectMqOptions
     },
     behavior: defineProviderBehavior(serializeJobsServiceOptions(options, options.native)),
     features: [retryable, schedules],
-    localRecipe,
   }) as EffectMqAdapter<Options>;
 }
 

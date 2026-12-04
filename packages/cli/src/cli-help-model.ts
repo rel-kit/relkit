@@ -5,7 +5,7 @@ import type { CliHelpCommand, CliHelpModel } from "./cli-help-model.types.js";
 import { addHelp } from "./cli-help-add.js";
 import { withExamples } from "./cli-help-examples.js";
 import { clientHelp } from "./cli-help-client.js";
-import { env, graph, local } from "./cli-help-system.js";
+import { env, graph } from "./cli-help-system.js";
 import { jobs } from "./cli-help-jobs.js";
 import { projectRoot } from "./cli-help-options.js";
 import { migrateHelp } from "./cli-help-migrate.js";
@@ -73,7 +73,6 @@ const root = withExamples(
             "integer",
             "Retired; configure inspector.connection.port, or run relkit inspector --port",
           ),
-          option("local", "choice", "Start required local services", [], ["on", "off"]),
           ...devLogOptions,
         ],
       }),
@@ -140,7 +139,6 @@ const root = withExamples(
       }),
       graph,
       env,
-      local,
       jobs,
       command("doctor", "Check local prerequisites and ports", "relkit doctor", {
         examples: [

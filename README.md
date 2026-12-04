@@ -99,8 +99,7 @@ security, and browser layers. Run the local fail-fast sequence with:
 bun run test:all
 ```
 
-`test:all` runs locally and creates no cloud resource. `bun run test:local-docker`
-runs the Redis/MinIO lifecycle acceptance against a local Docker daemon. `bun run
+`test:all` runs locally and creates no cloud resource. `bun run
 build` builds the workspace and `bun run verify` checks package tests,
 boundaries, scope, declarations, generated artifacts, and release invariants.
 

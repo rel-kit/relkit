@@ -12,7 +12,7 @@ import { registerAddCleanup, addTest as test } from "./add-acceptance-fixture.js
 
 registerAddCleanup();
 
-test("reused entries keep the configuration and docker() is refused", async () => {
+test("reused entries keep the configuration and --source is unknown", async () => {
   const root = await project("minimal");
   await add(root, ["service", "Orders", "--full"]);
   for (const args of [
@@ -25,22 +25,12 @@ test("reused entries keep the configuration and docker() is refused", async () =
     expect(plan.warnings.some((warning) => warning.code === "docker-required")).toBe(false);
     expect(plan.operations.some((operation) => operation.path === "relkit.config.ts")).toBe(false);
   }
-  await expect(
-    planAdd(
-      normalizeAddRequest([
-        "cache",
-        "Remote",
-        "--service",
-        "orders",
-        "--provider",
-        "redis",
-        "--source",
-        "docker",
-        "--project-root",
-        root,
-      ]),
-    ),
-  ).rejects.toMatchObject({ code: ADD_FAILURE_CODES.usage });
+  expect(() =>
+    normalizeAddRequest([
+      ...["cache", "Remote", "--service", "orders", "--provider", "redis"],
+      ...["--source", "docker", "--project-root", root],
+    ]),
+  ).toThrow(expect.objectContaining({ code: ADD_FAILURE_CODES.usage }));
   await add(root, ["service", "Billing", "--full"]);
   await linkDependencies(root);
   expect((await checkProject({ projectRoot: root })).diagnostics).toEqual([]);

@@ -41,7 +41,7 @@ test("a changed owner release and SDK pin flow into commands without changing ne
   });
   const source = renderInstallation(installationRecipes.agent, { ...catalog, packages });
   expect(source).toContain(
-    `bun add @relkit/langchain@9.8.7 @relkit/local@${packages.get("@relkit/local")?.version} langchain@1.5.11\n`,
+    `bun add @relkit/langchain@9.8.7 @relkit/redis@${packages.get("@relkit/redis")?.version} langchain@1.5.11\n`,
   );
 });
 

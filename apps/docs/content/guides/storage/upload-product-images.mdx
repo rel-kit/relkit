@@ -19,14 +19,13 @@ Create the four files below. If your app already has an Assets service or an upl
 
 ## 1. Configure storage [#configure-storage]
 
-This local S3-compatible selection uses MinIO and requires a running Docker daemon. Install its
-adapter and Docker materializer from your app root:
+In development the S3-compatible storage is a MinIO in Docker. Install the S3 integration from your
+app root:
 
 <include>/_snippets/generated/installations/s3.mdx</include>
 
-In `relkit.config.ts`, import `s3` from `@relkit/s3`, `docker` from `@relkit/docker`, and
-`env as binding` from `relkit/config`. Create a `bucket` object inside `defineApp()` if the
-app has none, then add this `assets` entry:
+In `relkit.config.ts`, import `s3` from `@relkit/s3`. Create a `storage` object inside
+`defineApp()` if the app has none, then add this `assets` entry:
 
 <include
   source="examples/commerce/relkit.config.ts#storage-local-profile"
@@ -36,7 +35,7 @@ app has none, then add this `assets` entry:
   /_snippets/source/examples/commerce/relkit.config--storage-local-profile.ts
 </include>
 
-`assets` starts a local MinIO recipe in development. The complete commerce application also has
+`assets` connects to the storage that the `S3_*` variables name. The complete commerce application also has
 other bucket profiles; this first upload needs only `assets`. Connected and cloud ownership
 choices are described in [Define a bucket](/docs/modules/storage/define).
 
@@ -102,6 +101,13 @@ Connect it to `POST /uploads`:
 
 Check and start the app:
 
+Write the development services and start them, then check the app:
+
+```sh
+bun x relkit docker
+docker compose up -d
+```
+
 ```sh
 bun run check
 ```
@@ -110,9 +116,8 @@ bun run check
 bun run dev
 ```
 
-The local MinIO recipe supplies generated binding-only credentials and loopback ports. Keep the app running
-and open a second terminal in the app's root. `bun run dev --local=off` disables recipes and requires the
-named connected/infrastructure values instead.
+`relkit docker` writes a `compose.yaml` with one MinIO and puts its `S3_*` values in `.env.local`;
+RelKit starts no container itself. Keep the app running and open a second terminal in the app's root.
 
 Place two small PNG images named `cover.png` and `detail.png` there. Keep their combined size below 1 MB for this request, then send:
 

@@ -139,9 +139,6 @@ async function startContainer(name: string, image: string, state: string, port: 
     `BETTER_AUTH_SECRET=${PRODUCTION_AUTH_SECRET}`,
     "--env",
     "DATABASE_PATH=/app/.relkit/state/auth.sqlite",
-    // The jobs keep their local state on the mounted volume, which a single instance opts into.
-    "--env",
-    "RELKIT_ALLOW_LOCAL_DURABLE_STATE=1",
     image,
   ]);
 }

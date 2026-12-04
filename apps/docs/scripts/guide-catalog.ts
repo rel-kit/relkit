@@ -133,7 +133,7 @@ const relations = [
   frontendGuideRelation,
   relation(
     "guides/caching/cache-product-prices",
-    ["cache", "functions", "testing", "integrations/redis", "integrations/docker"],
+    ["cache", "functions", "testing", "integrations/redis"],
     ["examples/commerce/tests/fixtures/get-price.function.ts"],
   ),
   relation(

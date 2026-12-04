@@ -13,7 +13,6 @@ import { serverIdentitySource } from "./build-server-identity.js";
 import { SERVER_TELEMETRY_SOURCE } from "./build-server-telemetry.js";
 import { serverApplicationSource } from "./build-server-application.js";
 import { serverProviderSource } from "./build-server-provider.js";
-import { localDurableProfiles } from "./build-durable-warnings.js";
 import { unsupportedTaskOptions } from "./task-option-warnings.js";
 import { jobRoutingNote } from "./job-routing-note.js";
 import { entryVariables } from "./entry-variables.js";
@@ -74,7 +73,6 @@ export function serverSource(
     SERVER_TELEMETRY_SOURCE,
     serverApplicationSource(input),
     serverProviderSource(
-      localDurableProfiles(JSON.stringify(graph)),
       unsupportedTaskOptions(JSON.stringify(graph)),
       jobRoutingNote(JSON.stringify(graph)),
       entryVariables(JSON.stringify(graph)),

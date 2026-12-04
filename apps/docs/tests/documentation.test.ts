@@ -52,7 +52,7 @@ test("leads with the five product concepts and separates guides from API referen
   });
   expect((await import("../content/docs/api/integrations/meta.js")).default).toMatchObject({
     title: "Integrations",
-    pages: expect.arrayContaining(["docker", "redis", "s3", "sentry", "otlp"]),
+    pages: expect.arrayContaining(["redis", "s3", "sentry", "otlp"]),
   });
 });
 
@@ -112,21 +112,20 @@ test("keeps Core concepts near Start and retires the duplicate Async section", a
   }
 });
 
-test("documents current Docker-backed service versions from integration source", async () => {
+test("documents the pinned images of the generated compose.yaml", async () => {
   const guide = await readFile(
     resolve(content, "docs/modules/integrations/local-docker.mdx"),
     "utf8",
   );
-  for (const source of [
-    "integrations/packages/redis/src/local-recipe/index.ts",
-    "integrations/packages/s3/src/local-recipe/index.ts",
-  ]) {
-    const recipe = await readFile(resolve(import.meta.dir, "../../..", source), "utf8");
-    const image = recipe.match(/"([^\"]+@sha256:[a-f0-9]{64})"/)?.[1];
-    expect(image).toBeDefined();
-    if (!image) throw new Error("Recipe has no pinned image");
-    const [tag, digest] = image.split("@");
-    if (!tag || !digest) throw new Error("Recipe has an invalid image");
+  const compose = await readFile(
+    resolve(import.meta.dir, "../../..", "packages/cli/src/commands/docker-compose-files.ts"),
+    "utf8",
+  );
+  const images = [...compose.matchAll(/"([^"]+@sha256:[a-f0-9]{64})"/g)].map((match) => match[1]);
+  expect(images).toHaveLength(3);
+  for (const image of images) {
+    const [tag, digest] = image!.split("@");
+    if (!tag || !digest) throw new Error("Compose image is invalid");
     expect(guide).toContain(tag);
     expect(guide).toContain(digest);
   }

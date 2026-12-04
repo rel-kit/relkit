@@ -62,7 +62,6 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_BUCKET_PROVIDER_UNAVAILABLE`](/docs/errors/relkit-bucket-provider-unavailable)                                       | Bucket provider is missing an operation                              |
 | [`RELKIT_BUCKET_STATE_INVALID`](/docs/errors/relkit-bucket-state-invalid)                                                     | Local bucket storage is not usable                                   |
 | [`RELKIT_BUILD_FAILED`](/docs/errors/relkit-build-failed)                                                                     | Build failed                                                         |
-| [`RELKIT_BUILD_LOCAL_DURABLE_PROVIDER`](/docs/errors/relkit-build-local-durable-provider)                                     | Production build uses the local provider for durable work            |
 | [`RELKIT_BUILD_USAGE`](/docs/errors/relkit-build-usage)                                                                       | Invalid relkit build arguments                                       |
 | [`RELKIT_CACHE_CAPABILITY_UNSUPPORTED`](/docs/errors/relkit-cache-capability-unsupported)                                     | Cache provider does not support this operation                       |
 | [`RELKIT_CACHE_DEPENDENCY_UNDECLARED`](/docs/errors/relkit-cache-dependency-undeclared)                                       | Cache is not declared on this function                               |
@@ -332,22 +331,10 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_LAYOUT_RECOVERY_CONFLICT`](/docs/errors/relkit-layout-recovery-conflict)                                             | Rollback kept a later edit                                           |
 | [`RELKIT_LAYOUT_TYPECHECK_FAILED`](/docs/errors/relkit-layout-typecheck-failed)                                               | Type check failed during layout migration                            |
 | [`RELKIT_LAYOUT_USAGE`](/docs/errors/relkit-layout-usage)                                                                     | Invalid relkit migrate arguments                                     |
-| [`RELKIT_LOCAL_CHECK_FAILED`](/docs/errors/relkit-local-check-failed)                                                         | Project check failed before starting local services                  |
-| [`RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`](/docs/errors/relkit-local-durable-state-in-container)                             | Production image refused the local provider for durable work         |
-| [`RELKIT_LOCAL_FAILED`](/docs/errors/relkit-local-failed)                                                                     | relkit local could not finish                                        |
-| [`RELKIT_LOCAL_INVALID`](/docs/errors/relkit-local-invalid)                                                                   | Local services setup is invalid                                      |
-| [`RELKIT_LOCAL_LEASE_BUSY`](/docs/errors/relkit-local-lease-busy)                                                             | Local project is busy                                                |
-| [`RELKIT_LOCAL_LEASE_HELD`](/docs/errors/relkit-local-lease-held)                                                             | Local services are in use by another session                         |
-| [`RELKIT_LOCAL_LEASE_INVALID`](/docs/errors/relkit-local-lease-invalid)                                                       | Local project lock is damaged                                        |
-| [`RELKIT_LOCAL_OVERRIDE_INVALID`](/docs/errors/relkit-local-override-invalid)                                                 | Local provider settings are invalid                                  |
-| [`RELKIT_LOCAL_OVERRIDE_STALE`](/docs/errors/relkit-local-override-stale)                                                     | Local provider settings are out of date                              |
 | [`RELKIT_LOCAL_PROVIDER_STATE_INVALID`](/docs/errors/relkit-local-provider-state-invalid)                                     | Local state folder is not usable                                     |
-| [`RELKIT_LOCAL_SERVICE_NOT_FOUND`](/docs/errors/relkit-local-service-not-found)                                               | Local service is not declared                                        |
 | [`RELKIT_LOCAL_SERVICE_PLAN_VERSION_UNSUPPORTED`](/docs/errors/relkit-local-service-plan-version-unsupported)                 | Local service plan is from another version                           |
 | [`RELKIT_LOCAL_SERVICE_STATE_VERSION_UNSUPPORTED`](/docs/errors/relkit-local-service-state-version-unsupported)               | Local service state is from another version                          |
-| [`RELKIT_LOCAL_STATE_INVALID`](/docs/errors/relkit-local-state-invalid)                                                       | Local state is invalid                                               |
 | [`RELKIT_LOCAL_TASK_SLEEP`](/docs/errors/relkit-local-task-sleep)                                                             | Task paused for a durable sleep                                      |
-| [`RELKIT_LOCAL_USAGE`](/docs/errors/relkit-local-usage)                                                                       | Invalid relkit local arguments                                       |
 | [`RELKIT_MANIFEST_GENERATOR_UNSUPPORTED`](/docs/errors/relkit-manifest-generator-unsupported)                                 | Build was made by another RelKit version                             |
 | [`RELKIT_MANIFEST_HANDLER_DUPLICATE`](/docs/errors/relkit-manifest-handler-duplicate)                                         | Function is registered twice in the build                            |
 | [`RELKIT_MANIFEST_HANDLER_EXTRA`](/docs/errors/relkit-manifest-handler-extra)                                                 | Build registers an unknown function                                  |

@@ -64,7 +64,7 @@ test("surfaces configuration symbols before readers enter the generated source s
   expect(referenceLinks("config")).toContain("[defineEnv](/docs/api/config#defineenv)");
   expect(referenceLinks("app")).not.toContain("/docs/api/app#docker");
   expect(referenceLinks("app")).not.toContain("[index]");
-  expect(referenceLinks("integrations/docker")).toContain("/docs/api/integrations/docker#docker");
+  expect(referenceLinks("integrations/redis")).toContain("/docs/api/integrations/redis#redis");
 });
 
 test("connects backend declarations to their frontend usage without inventing browser APIs", () => {

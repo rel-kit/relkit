@@ -27,13 +27,12 @@ export const features = [
   feature(
     "providers",
     "Provider bindings",
-    "Choose connected, local, or infrastructure-owned adapters without changing handlers.",
+    "Choose the entries each feature connects to without changing handlers.",
     "docs/modules/integrations/index",
     "app",
     [
-      ["integrations/packages/docker/src/index.ts", "docker"],
-      ["integrations/packages/local/src/providers.ts", "localEvent"],
-      ["integrations/packages/local/src/providers.ts", "localJob"],
+      ["integrations/packages/redis/src/redis.ts", "redis"],
+      ["integrations/packages/s3/src/s3.ts", "s3"],
     ],
     ["examples/commerce/relkit.config.ts"],
   ),

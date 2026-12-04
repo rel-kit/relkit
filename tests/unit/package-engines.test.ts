@@ -55,7 +55,7 @@ function unexplainedBunSites(entries: Record<string, BaselineEntry>): string[] {
 }
 
 test("each published manifest declares the engines its package supports", () => {
-  expect(published.length).toBeGreaterThan(20);
+  expect(published.length).toBeGreaterThan(15);
   for (const { manifest } of published)
     expect({ [manifest.name]: manifest.engines }).toEqual({
       [manifest.name]: packageEngines(manifest.name),

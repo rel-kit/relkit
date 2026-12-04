@@ -36,7 +36,7 @@ async function close(owner: InspectionOwner) {
 export async function openProductInspection(projectRoot: string) {
   const owner: InspectionOwner = {
     scope: Effect.runSync(Scope.make()),
-    compiler: createDevLocalCompiler(projectRoot, false),
+    compiler: createDevLocalCompiler(projectRoot),
   };
   try {
     const capture = await Effect.runPromise(

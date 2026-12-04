@@ -1,7 +1,6 @@
 import * as appExports from "relkit";
 import { type ApplicationConnectionsOf, defineApp, defineEnv, env } from "relkit/config";
 import type { ConnectionName } from "relkit/contracts";
-import { docker } from "@relkit/docker";
 import {
   defineConnectionContract,
   defineIntegrationReference,
@@ -82,12 +81,6 @@ void [wrongCache, wrongJob];
 // Without names in the registry, as in a library, `connection` is any string.
 const freeConnection: string extends ConnectionName<"bucket"> ? true : false = true;
 void freeConnection;
-
-defineApp({
-  env: defineEnv({}),
-  // @ts-expect-error docker() is not an entry: write cache: { default: redis() }
-  cache: { default: docker(redis()) },
-});
 
 defineApp({
   env: defineEnv({}),

@@ -41,7 +41,8 @@ test("teaches caching in an existing app with a tested lookup and local Inspecto
   expect(tutorial).not.toContain("create-relkit");
   expect(tutorial).toContain("relkit.config.ts#cache-local-profile");
   expect(tutorial).toContain("examples/commerce/tests/fixtures/get-price.function.ts");
-  expect(tutorial).toContain("bun run dev --local=off");
+  expect(tutorial).toContain("docker compose up -d");
+  expect(tutorial).not.toContain("--local");
   expect(tutorial).toContain("explicit replacement for the `requests` profile");
   expect(tutorial).toContain("http://localhost:3000/prices\\?sku=book-demo");
   expect(tutorial).toContain("Inspect expiration");

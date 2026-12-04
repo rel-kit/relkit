@@ -22,13 +22,12 @@
     {
       "id": "providers",
       "title": "Provider bindings",
-      "summary": "Choose connected, local, or infrastructure-owned adapters without changing handlers.",
+      "summary": "Choose the entries each feature connects to without changing handlers.",
       "guide": "docs/modules/integrations/index",
       "apiPackage": "app",
       "entrypoints": [
-        { "source": "integrations/packages/docker/src/index.ts", "name": "docker" },
-        { "source": "integrations/packages/local/src/providers.ts", "name": "localEvent" },
-        { "source": "integrations/packages/local/src/providers.ts", "name": "localJob" }
+        { "source": "integrations/packages/redis/src/redis.ts", "name": "redis" },
+        { "source": "integrations/packages/s3/src/s3.ts", "name": "s3" }
       ],
       "examples": ["examples/commerce/relkit.config.ts"]
     },
@@ -300,8 +299,7 @@
         "schema",
         "routes",
         "services",
-        "integrations/s3",
-        "integrations/docker"
+        "integrations/s3"
       ],
       "examples": ["examples/commerce/src/services/assets/functions/upload-assets.function.ts"]
     },
@@ -317,7 +315,7 @@
     },
     {
       "path": "guides/caching/cache-product-prices",
-      "api": ["cache", "functions", "testing", "integrations/redis", "integrations/docker"],
+      "api": ["cache", "functions", "testing", "integrations/redis"],
       "examples": ["examples/commerce/tests/fixtures/get-price.function.ts"]
     },
     {
@@ -598,7 +596,7 @@
     },
     {
       "path": "docs/modules/jobs/bindings",
-      "api": ["app", "jobs", "integrations/docker", "integrations/inngest"],
+      "api": ["app", "jobs", "integrations/inngest"],
       "examples": [
         "examples/commerce/relkit.config.ts",
         "examples/commerce/src/services/orders/jobs/export-orders.job.ts"
@@ -656,7 +654,7 @@
       "api": [
         "app",
         "jobs",
-        "integrations/docker",
+        "integrations/postgres",
         "integrations/inngest",
         "integrations/trigger",
         "integrations/effect-mq"
@@ -1170,16 +1168,13 @@
     },
     {
       "path": "docs/modules/integrations/index",
-      "api": ["integrations/docker", "integrations/redis", "integrations/s3", "integrations/local"],
+      "api": ["integrations/redis", "integrations/s3"],
       "examples": ["apps/docs/examples/landing/catalog.ts"]
     },
     {
       "path": "docs/modules/integrations/local-docker",
-      "api": ["integrations/docker", "integrations/redis", "integrations/s3"],
-      "examples": [
-        "integrations/packages/redis/src/local-recipe/index.ts",
-        "integrations/packages/s3/src/local-recipe/index.ts"
-      ]
+      "api": ["integrations/redis", "integrations/s3"],
+      "examples": ["packages/cli/src/commands/docker-compose-files.ts"]
     },
     {
       "path": "docs/modules/operations/index",
@@ -1231,7 +1226,7 @@
     },
     {
       "path": "docs/modules/integrations/local-providers",
-      "api": ["providers-local", "integrations/local"],
+      "api": ["providers-local"],
       "examples": ["apps/docs/examples/public-api/local.ts"]
     },
     {

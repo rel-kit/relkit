@@ -111,7 +111,6 @@ From the RelKit repository root, the shipped focused commands are:
 | Documentation and doctests       | `bun run test:docs`             |
 | Browser E2E                      | `bun run test:e2e`              |
 | Container lifecycle              | `bun run test:container`        |
-| Redis/MinIO Docker lifecycle     | `bun run test:local-docker`     |
 | Redaction and security           | `bun run test:security`         |
 | All local test layers            | `bun run test:all`              |
 | Build                            | `bun run build`                 |

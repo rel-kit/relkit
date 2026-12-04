@@ -49,7 +49,7 @@ export const jobsGuideRelations = [
   },
   {
     path: "docs/modules/jobs/bindings",
-    api: ["app", "jobs", "integrations/docker", "integrations/inngest"],
+    api: ["app", "jobs", "integrations/inngest"],
     examples: [
       "examples/commerce/relkit.config.ts",
       "examples/commerce/src/services/orders/jobs/export-orders.job.ts",
@@ -107,7 +107,7 @@ export const jobsGuideRelations = [
     api: [
       "app",
       "jobs",
-      "integrations/docker",
+      "integrations/postgres",
       "integrations/inngest",
       "integrations/trigger",
       "integrations/effect-mq",

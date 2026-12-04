@@ -18,7 +18,7 @@ Set `maxDuration` or `maxElapsed` on the task. `maxDuration` is the longest acti
 time asleep or waiting to retry does not count. `maxElapsed` is the longest total time from the
 acceptance of a run, with delays, sleep and retries.
 
-The local backend from `@relkit/local` enforces both. An attempt that reaches `maxDuration` fails with
+The local backend of `relkit/providers-local`, which the `@relkit/testing` fakes use, enforces both. An attempt that reaches `maxDuration` fails with
 `RELKIT_TIMEOUT` and is retried while the task's `retry` allows it. A run that reaches `maxElapsed` is
 not retried. A run stopped by either limit ends with the status `timed-out`.
 

@@ -863,5 +863,15 @@
     "from": "/docs/api/integrations/pulumi",
     "to": "/docs/modules/deployment/docker",
     "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/docker",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/local",
+    "to": "/docs/modules/integrations/local-docker",
+    "status": 301
   }
 ]

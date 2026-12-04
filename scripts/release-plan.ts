@@ -11,8 +11,6 @@ export type ReleasePlan = {
 
 /** Optional packages embedded in the generator, outside its runtime dependency graph. */
 export const generatorProviders = [
-  "@relkit/docker",
-  "@relkit/local",
   "@relkit/langchain",
   "@relkit/ai-sdk",
   "@relkit/inngest",

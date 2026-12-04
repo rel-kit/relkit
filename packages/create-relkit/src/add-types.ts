@@ -67,7 +67,6 @@ export type AddRequest =
       {
         profile?: string;
         provider?: "redis";
-        source?: "docker" | "connected";
       }
     >
   | NamedRequest<
@@ -75,7 +74,6 @@ export type AddRequest =
       {
         profile?: string;
         provider?: "s3";
-        source?: "docker" | "connected";
       }
     >
   | NamedRequest<

@@ -7,7 +7,6 @@ import { checkProject } from "./src/commands/check.js";
 import { runDoctor } from "./src/commands/doctor.js";
 import { runEnv } from "./src/commands/env.js";
 import { runGraph } from "./src/commands/graph.js";
-import { runLocal } from "./src/commands/local.js";
 import { linkWorkspacePackages } from "./test-workspace.js";
 
 const roots: string[] = [];
@@ -167,39 +166,6 @@ test("env and doctor cover safe success, failure, and usage paths", async () => 
   const doctorUsage = capture();
   expect(await runDoctor(["--unknown"], doctorUsage.context)).toBe(2);
   expect(doctorUsage.errors[0]).toMatchObject({ code: "RELKIT_DOCTOR_USAGE" });
-});
-
-test("local up is Docker-free without declarations and reset requires confirmation", async () => {
-  const root = await copyProject("tests/compiler/fixtures/valid-minimal");
-  const up = capture();
-  expect(
-    await runLocal(["up", "--detach", "--project-root", root], {
-      ...up.context,
-      signal: new AbortController().signal,
-      tty: false,
-    }),
-  ).toBe(0);
-  expect(up.outputs[0]).toEqual({ ok: true, command: "up", detached: true, services: [] });
-
-  const unconfirmed = capture();
-  expect(
-    await runLocal(["reset", "--project-root", root], {
-      ...unconfirmed.context,
-      signal: new AbortController().signal,
-      tty: false,
-    }),
-  ).toBe(2);
-  expect(unconfirmed.errors[0]).toMatchObject({ code: "RELKIT_LOCAL_USAGE" });
-
-  const declined = capture();
-  expect(
-    await runLocal(
-      ["reset", "--project-root", root],
-      { ...declined.context, signal: new AbortController().signal, tty: true },
-      { confirm: async () => false },
-    ),
-  ).toBe(0);
-  expect(declined.outputs[0]).toEqual({ ok: true, command: "reset", cancelled: true });
 });
 
 async function copyProject(relativePath: string): Promise<string> {

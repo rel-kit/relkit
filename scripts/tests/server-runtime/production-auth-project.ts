@@ -100,7 +100,7 @@ export async function preparePackedAuth(
   await prepareAuthJobs(developer);
   const repair = await packedRepair(tarballs);
   const dependencies = Object.fromEntries(
-    ["relkit", "@relkit/better-auth", "@relkit/drizzle", "@relkit/client", "@relkit/local"].map(
+    ["relkit", "@relkit/better-auth", "@relkit/drizzle", "@relkit/client", "@relkit/postgres"].map(
       (name) => [name, manifests.get(name)!.manifest.version],
     ),
   );

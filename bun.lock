@@ -70,12 +70,10 @@
         "@relkit/ai-sdk": "workspace:*",
         "@relkit/better-auth": "workspace:*",
         "@relkit/client": "workspace:*",
-        "@relkit/docker": "workspace:*",
         "@relkit/drizzle": "workspace:*",
         "@relkit/effect-mq": "workspace:*",
         "@relkit/inngest": "workspace:*",
         "@relkit/langchain": "workspace:*",
-        "@relkit/local": "workspace:*",
         "@relkit/otlp": "workspace:*",
         "@relkit/postgres": "workspace:*",
         "@relkit/redis": "workspace:*",
@@ -251,13 +249,6 @@
         "ai": "catalog:peer",
       },
     },
-    "integrations/packages/docker": {
-      "name": "@relkit/docker",
-      "version": "0.12.2",
-      "dependencies": {
-        "relkit": "workspace:*",
-      },
-    },
     "integrations/packages/effect-mq": {
       "name": "@relkit/effect-mq",
       "version": "0.12.2",
@@ -345,13 +336,6 @@
         "langchain",
         "langsmith",
       ],
-    },
-    "integrations/packages/local": {
-      "name": "@relkit/local",
-      "version": "0.12.2",
-      "dependencies": {
-        "relkit": "workspace:*",
-      },
     },
     "integrations/packages/otlp": {
       "name": "@relkit/otlp",
@@ -494,7 +478,6 @@
         "@effect/vitest": "catalog:",
         "@modelcontextprotocol/client": "2.3.0",
         "@modelcontextprotocol/server": "2.3.0",
-        "@relkit/local": "workspace:*",
         "@types/ws": "8.18.1",
         "relkit-typescript": "workspace:*",
         "vitest": "catalog:",
@@ -1858,8 +1841,6 @@
 
     "@relkit/client": ["@relkit/client@workspace:packages/client"],
 
-    "@relkit/docker": ["@relkit/docker@workspace:integrations/packages/docker"],
-
     "@relkit/docs": ["@relkit/docs@workspace:apps/docs"],
 
     "@relkit/drizzle": ["@relkit/drizzle@workspace:packages/drizzle"],
@@ -1883,8 +1864,6 @@
     "@relkit/inspector-ui": ["@relkit/inspector-ui@workspace:apps/inspector"],
 
     "@relkit/langchain": ["@relkit/langchain@workspace:integrations/packages/langchain"],
-
-    "@relkit/local": ["@relkit/local@workspace:integrations/packages/local"],
 
     "@relkit/otlp": ["@relkit/otlp@workspace:integrations/packages/otlp"],
 

@@ -1,7 +1,6 @@
 import {
   defineConnectionContract,
   defineIntegrationReference,
-  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -25,7 +24,6 @@ const connectionContract = defineConnectionContract({
   secretAccessKey: { required: false, sensitive: true, authoredValue: "fallback" },
   sessionToken: { required: false, sensitive: true, authoredValue: "fallback" },
 });
-const localRecipe = defineLocalRecipeReference(integration, "minio-docker", 1);
 /** The variables an entry reads for the connection fields no option gives. */
 export const s3Variables = {
   endpoint: { name: "S3_ENDPOINT", type: "string" },
@@ -102,7 +100,6 @@ export function s3(options: S3Options = {}): S3Adapter {
       signedUrlTtlSeconds: options.signedUrlTtlSeconds ?? 900,
     }),
     features: [signedReadUrl, signedWriteUrl],
-    localRecipe,
     variables: s3Variables,
   });
 }
