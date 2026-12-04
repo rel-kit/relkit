@@ -33,5 +33,19 @@ export interface DockerFile {
 /** What happened to one file. */
 export interface DockerFileReport {
   readonly path: string;
-  readonly status: "created" | "replaced" | "unchanged";
+  /** `kept`: a `compose.yaml` that differs is left as it is; `updated`: names added to `.env.local`. */
+  readonly status: "created" | "replaced" | "unchanged" | "kept" | "updated";
+}
+
+/** What the development services part wrote, and what a kept `compose.yaml` lacks. */
+export interface DockerComposeResult {
+  readonly files: readonly DockerFileReport[];
+  /** Why no `compose.yaml` was considered, when the config could not be read. */
+  readonly note?: string;
+  readonly missing?: {
+    /** Service blocks to paste under `services:`. */
+    readonly services: string;
+    /** `NAME=value` lines to add to `.env.local`. */
+    readonly variables: readonly string[];
+  };
 }

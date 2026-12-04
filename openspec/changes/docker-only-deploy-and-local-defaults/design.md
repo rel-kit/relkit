@@ -643,6 +643,30 @@ aws --endpoint-url http://127.0.0.1:<port> s3 sync s3://relkit ./uploads
 AWS_ACCESS_KEY_ID=dev AWS_SECRET_ACCESS_KEY=dev-password aws --endpoint-url http://127.0.0.1:9000 s3 sync ./uploads s3://app
 ```
 
+**Decided under the owner's delegation, 2026-12-04** (phase 4, tasks 4.1 and 4.2):
+
+- `relkit docker` reads the stores from the source of `relkit.config.ts`, as `relkit add` does, without
+  running it: a `database` entry `postgres()`, a `cache` entry `redis()`, a `storage` entry `s3()`. A
+  `sqlite()` database is a file and gets no service. An entry whose options rename its variables still
+  gets the plain names in `.env.local`; the developer renames them there. A config without a readable
+  `defineApp` call gets no `compose.yaml` and a note.
+- Each service has a healthcheck, so `docker compose up -d --wait` returns only when the store takes
+  connections: `pg_isready` over TCP (the init server listens only on the socket), `redis-cli ping`, and
+  MinIO's `/minio/health/ready` read with bash's `/dev/tcp`, because the image has no curl. The checks
+  are written in block style, which Prettier leaves as it is.
+- The first `storage` entry, `default` if there is one, uses the folder `app` and the plain `S3_*`
+  names; every other entry gets a folder named after its key (lower case, other characters `-`) and
+  `<KEY>_S3_BUCKET`. Task 4.2 proved a folder is a usable bucket right after `--wait`, so there is no
+  init service.
+- A `compose.yaml` that differs is kept even with `--force`, which replaces only the Dockerfile and
+  `.dockerignore`. Its ports are the developer's, so `.env.local` is then not written either; the command
+  prints the service blocks the file lacks and their variables.
+- A new `.env.local` starts with the line the templates ship; names added to an existing one follow a
+  comment saying `relkit docker` added them.
+- 4.2 is proven locally on Linux/arm64 (a Bun Alpine container with the Docker CLI on the host
+  network). Linux/amd64 runs in the `container` job of `core-runtimes.yml` on GitHub:
+  `tests/container/compose-services.test.ts` is in `tests/container`.
+
 ### 6. Job services and models
 
 Both are entries of `providers`. A job service takes the jobs; everything else stays where it is.

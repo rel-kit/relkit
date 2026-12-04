@@ -2,6 +2,7 @@
  * Runs `relkit docker`: detects the project's lockfile, renders the `Dockerfile` and
  * `.dockerignore`, and writes them. A file that differs stops the command before anything is
  * written, unless `--force`; identical files are left alone. The files are the user's afterwards.
+ * It then writes the development services of the application's stores (docker-compose.ts).
  */
 import { join, resolve } from "node:path";
 import { Effect, Option } from "effect";
@@ -10,9 +11,10 @@ import { cliValidation } from "../cli-errors.js";
 import { observeCli } from "../cli-runtime.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
+import { writeDevelopmentServices } from "./docker-compose.js";
 import { dockerFiles } from "./docker-files.js";
 import { detectDockerPlan } from "./docker-project.js";
-import type { DockerFileReport, DockerInvocation } from "./docker.types.js";
+import type { DockerComposeResult, DockerFileReport, DockerInvocation } from "./docker.types.js";
 
 /**
  * Writes the Docker files for one project and reports each file's status.
@@ -51,12 +53,15 @@ export const runDockerEffect = Effect.fn("Cli.docker")(
       yield* files.writeText(join(invocation.projectRoot, file.path), file.content);
       report.push({ path: file.path, status: Option.isSome(before) ? "replaced" : "created" });
     }
+    const services: DockerComposeResult = yield* writeDevelopmentServices(invocation.projectRoot);
     const value = {
       ok: true,
       runtime: plan.runtime,
       packageManager: plan.manager,
       lockfile: plan.lockfile,
-      files: report,
+      files: [...report, ...services.files],
+      ...(services.note === undefined ? {} : { note: services.note }),
+      ...(services.missing === undefined ? {} : { missing: services.missing }),
     };
     yield* Effect.sync(() => context.reporter.output(value, human(value)));
     return CLI_EXIT_CODES.success;
@@ -96,17 +101,29 @@ function dockerInvocation(args: readonly string[], cwd: string): DockerInvocatio
 /**
  * Renders the terminal report.
  * @param value - Machine-readable result.
- * @returns Lines naming each file's status and the next commands.
+ * @returns Lines naming each file's status, what a kept `compose.yaml` lacks, and the next commands.
  */
-function human(value: {
-  readonly runtime: RuntimeName;
-  readonly lockfile: string;
-  readonly files: readonly DockerFileReport[];
-}): string {
+function human(
+  value: {
+    readonly runtime: RuntimeName;
+    readonly lockfile: string;
+  } & DockerComposeResult,
+): string {
+  const services = value.files.some((file) => file.path === "compose.yaml");
   return [
     `Docker files for the ${value.runtime} runtime, installed from ${value.lockfile}:`,
     ...value.files.map((file) => `  ${file.status.padEnd(9)} ${file.path}`),
+    ...(value.note === undefined ? [] : [value.note]),
+    ...(value.missing === undefined
+      ? []
+      : [
+          "compose.yaml differs from the generated file, so it was left as it is. Add under services:",
+          value.missing.services.trimEnd(),
+          "and to .env.local, with the ports you publish:",
+          ...value.missing.variables.map((line) => `  ${line}`),
+        ]),
     "Next:",
+    ...(services ? ["  docker compose up -d", "  relkit dev"] : []),
     "  docker build -t my-app .",
     "  docker run --rm -p 3000:3000 my-app",
   ].join("\n");

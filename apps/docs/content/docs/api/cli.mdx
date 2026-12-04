@@ -1234,13 +1234,13 @@ Destroy the Pulumi stack
 
 ### `relkit docker`
 
-Write the Dockerfile and .dockerignore that build the application's image
+Write the Dockerfile and .dockerignore that build the application's image, and a compose.yaml with the services its stores need
 
 | Option         | Value     | Description                                                                                        |
 | -------------- | --------- | -------------------------------------------------------------------------------------------------- |
 | --project-root | string    | Application directory (defaults to cwd)                                                            |
 | --runtime      | bun, node | Runtime the image runs (default: bun with bun.lock, node with package-lock.json or pnpm-lock.yaml) |
-| --force        | boolean   | Replace a Dockerfile or .dockerignore that differs                                                 |
+| --force        | boolean   | Replace a Dockerfile or .dockerignore that differs; a compose.yaml that differs is never replaced  |
 
 #### Examples
 
@@ -1249,6 +1249,8 @@ Write the Dockerfile and .dockerignore that build the application's image
 `relkit docker --runtime node` — Run the image on Node.js, even with a bun.lock
 
 `relkit docker --force` — Replace a Dockerfile or .dockerignore that differs
+
+`relkit docker && docker compose up -d` — Start Postgres, Redis or MinIO for the database, cache and storage entries
 
 ### `relkit client <command>`
 
