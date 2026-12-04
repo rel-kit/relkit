@@ -13,7 +13,7 @@ import { runScaffoldTerminal } from "../../scripts/scaffold-smoke-terminal.ts";
 const roots: string[] = [];
 const successful = new Set<string>();
 
-test("local create installs workspace links after jobs and final confirmation", async () => {
+test("local create installs workspace links after the final confirmation", async () => {
   const parent = await mkdtemp(join(tmpdir(), "relkit-local-create-terminal-"));
   roots.push(parent);
   const result = await runScaffoldTerminal(
@@ -33,10 +33,7 @@ test("local create installs workspace links after jobs and final confirmation", 
       "--examples",
     ],
     parent,
-    [
-      ["Jobs service", "\r"],
-      ["Create this project?", "\r"],
-    ],
+    [["Create this project?", "\r"]],
   );
   expect(result.code, result.output).toBe(0);
   expect(result.output).not.toContain("Add an artifact before finishing?");
@@ -128,8 +125,10 @@ test("local add installs workspace integration exports for a full service bundle
   expect(output).toMatchObject({ ok: true, verification: { status: "passed" } });
   expect(code).toBe(0);
   const manifest = JSON.parse(await readFile(join(project, "package.json"), "utf8"));
-  expect(manifest.dependencies["@relkit/local"]).toBe("link:@relkit/local");
-  expect(output.warnings).toContainEqual(expect.objectContaining({ code: "docker-required" }));
+  expect(manifest.dependencies["@relkit/postgres"]).toBe("link:@relkit/postgres");
+  expect(manifest.dependencies["@relkit/redis"]).toBe("link:@relkit/redis");
+  expect(manifest.dependencies["@relkit/s3"]).toBe("link:@relkit/s3");
+  expect(output.warnings).not.toContainEqual(expect.objectContaining({ code: "docker-required" }));
   successful.add(parent);
 }, 60_000);
 

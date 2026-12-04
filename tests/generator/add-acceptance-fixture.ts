@@ -139,7 +139,7 @@ const linkInstalledDependencies = Effect.fn("AddFixture.dependencies")(function*
   const relkit = join(root, "node_modules/@relkit");
   for (const name of ["app", "testing", "drizzle", "better-auth"])
     yield* link(join(repository, "packages", name), join(relkit, name));
-  for (const name of ["docker", "local", "redis", "s3", "langchain"])
+  for (const name of ["docker", "local", "postgres", "redis", "s3", "langchain"])
     yield* link(join(repository, "integrations/packages", name), join(relkit, name));
   const aliases = [
     ["packages/relkit", "relkit"],

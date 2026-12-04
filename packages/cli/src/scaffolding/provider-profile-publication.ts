@@ -70,12 +70,16 @@ export const configureProviderProfile = Effect.fn("Scaffold.configureProviderPro
   });
   if (definition.warning)
     yield* builder.warningEffect(definition.warning.code, definition.warning.message);
-  yield* builder.registerProfileEffect({
-    capability,
-    name,
-    adapter: definition.adapter,
-    isDefault: name === "default" || profiles.length === 0,
-  });
+  // A Postgres entry serves the database service, jobs and events, so a later request reuses it.
+  const served =
+    definition.adapter === "postgres" ? (["database", "job", "event"] as const) : [capability];
+  for (const kind of served)
+    yield* builder.registerProfileEffect({
+      capability: kind,
+      name,
+      adapter: definition.adapter,
+      isDefault: name === "default" || profiles.length === 0,
+    });
 });
 
 /**

@@ -85,6 +85,7 @@
     "@relkit/cli": "workspace:*",
     "@relkit/client": "workspace:*",
     "@relkit/langchain": "workspace:*",
+    "@relkit/postgres": "workspace:*",
     "@stryker-mutator/core": "10.0.0",
     "@stryker-mutator/typescript-checker": "10.0.0",
     "@stryker-mutator/vitest-runner": "10.0.0",

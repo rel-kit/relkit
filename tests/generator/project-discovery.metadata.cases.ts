@@ -79,7 +79,7 @@ async function seedDiscoveryProject(root: string) {
     `import { definePrompt } from "relkit";\nexport default definePrompt("Help");\n`,
   );
 }
-/** Checks explicit and inherited provider planning against the same project. */
+/** Checks explicit and inherited entry planning against the same project. */
 async function assertSelectedProfiles(root: string) {
   const explicit = await planAdd(
     normalizeAddRequest([
@@ -89,19 +89,25 @@ async function assertSelectedProfiles(root: string) {
       root,
       "--service",
       "orders",
-      "--provider",
-      "redis",
-      "--source",
-      "docker",
+      "--profile",
+      "sessions",
       "--no-install",
     ]),
   );
-  expect(explicit.profiles).toEqual([{ capability: "cache", name: "local" }]);
+  expect(explicit.profiles).toEqual([{ capability: "cache", name: "sessions" }]);
+  await expect(
+    planAdd(
+      normalizeAddRequest([
+        ...["cache", "Docker Sessions", "--project-root", root, "--service", "orders"],
+        ...["--provider", "redis", "--source", "docker", "--no-install"],
+      ]),
+    ),
+  ).rejects.toMatchObject({ code: "RELKIT_ADD_USAGE" });
   const full = await planAdd(
     normalizeAddRequest(["service", "Billing", "--full", "--project-root", root, "--no-install"]),
   );
-  expect(full.profiles).not.toContainEqual({ capability: "cache", name: "local" });
+  expect(full.profiles).not.toContainEqual({ capability: "cache", name: "sessions" });
   expect(
     full.operations.find((operation) => operation.path.endsWith("example.cache.ts"))?.content,
-  ).toContain('profile: "shared"');
+  ).toContain('connection: "shared"');
 }

@@ -12,10 +12,10 @@ import relkitManifest from "../../packages/relkit/package.json" with { type: "js
 import cliManifest from "../../packages/cli/package.json" with { type: "json" };
 import clientManifest from "../../packages/client/package.json" with { type: "json" };
 import testingManifest from "../../packages/testing/package.json" with { type: "json" };
-import localManifest from "../../integrations/packages/local/package.json" with { type: "json" };
+import postgresManifest from "../../integrations/packages/postgres/package.json" with { type: "json" };
+import redisManifest from "../../integrations/packages/redis/package.json" with { type: "json" };
 import nativeManifest from "../../integrations/packages/langchain/package.json" with { type: "json" };
 import workspaceManifest from "../../package.json" with { type: "json" };
-import creatorManifest from "../../packages/create-relkit/package.json" with { type: "json" };
 import { createOptions, contextFor, templateRoot } from "./option-matrix-fixture.js";
 import { GeneratedManifest, GeneratedTsconfig } from "./option-matrix.schemas.js";
 import { scanGeneratedProject } from "./option-matrix-scan.js";
@@ -98,7 +98,7 @@ function verifyGeneratedManifest(
           "@relkit/langchain": nativeManifest.version,
           "@langchain/core": workspaceManifest.catalog["@langchain/core"],
           "@langchain/langgraph": workspaceManifest.catalog["@langchain/langgraph"],
-          "@relkit/local": localManifest.version,
+          "@relkit/redis": redisManifest.version,
           langchain: workspaceManifest.catalog.langchain,
           langsmith: workspaceManifest.catalog.langsmith,
         }
@@ -108,10 +108,7 @@ function verifyGeneratedManifest(
     zod: "4.6.7",
     ...(template === "tasks"
       ? {
-          "@relkit/docker": creatorManifest.relkit.providerVersions["@relkit/docker"],
-          "@relkit/inngest": creatorManifest.relkit.providerVersions["@relkit/inngest"],
-          "@relkit/local": creatorManifest.relkit.providerVersions["@relkit/local"],
-          inngest: workspaceManifest.catalog.inngest,
+          "@relkit/postgres": postgresManifest.version,
         }
       : {}),
     ...(template === "fullstack"

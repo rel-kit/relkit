@@ -10,10 +10,7 @@ import * as ts from "relkit-typescript";
  * @returns After copying unchanged probe descriptors and adding the explicit jobs selection.
  */
 export async function prepareAuthJobs(root: string): Promise<void> {
-  const source = resolve(
-    import.meta.dirname,
-    "../../../packages/cli/tests/server-runtime/production-app/src",
-  );
+  const source = resolve(import.meta.dirname, "production-app/src");
   for (const relativePath of ["services/probe", "routes/run"]) {
     await cp(join(source, relativePath), join(root, "src", relativePath), {
       recursive: true,

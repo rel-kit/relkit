@@ -33,7 +33,7 @@ export async function case5Creation() {
     interactive: true,
     promptDriver: prompt,
   });
-  expect(questions).toEqual(["Project name", "Starter template", "Jobs service", "Destination"]);
+  expect(questions).toEqual(["Project name", "Starter template", "Destination"]);
   expect(resolved).toEqual({
     prompted: true,
     options: {
@@ -99,7 +99,7 @@ export async function case7Creation() {
   const resolved = await resolveCreateOptionsDetails(["sample-app"], {
     interactive: true,
     promptDriver: driver({
-      select: { "Starter template": "minimal", "Jobs service": "none" },
+      select: { "Starter template": "minimal" },
       text: { Destination: "apps/sample-api" },
     }),
   });
