@@ -33,7 +33,7 @@
 ## 3. Events and missing stores
 
 - [x] 3.1 Deliver ephemeral event functions with no event provider; verify an app with no `database` publishes and runs its function, that an event with no durable function needs no store, and that a durable function is not downgraded.
-- [ ] 3.2 Fail `relkit check` with `RELKIT_APP_STORE_REQUIRED` for each feature without its store; verify one case per row of the table in design section 2, and that `relkit dev` and `relkit build` stop on it.
+- [x] 3.2 Fail `relkit check` with `RELKIT_APP_STORE_REQUIRED` for each feature without its store; verify one case per row of the table in design section 2, and that `relkit dev` and `relkit build` stop on it.
 
 ## 4. Development services
 

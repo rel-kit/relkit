@@ -1,14 +1,18 @@
 /**
  * An application with no `database` publishes events and runs their ephemeral functions in process;
- * an event with no durable function needs no store; a durable function is never downgraded.
+ * an event with no durable function needs no store; a durable function is never downgraded, and
+ * `relkit check`, `relkit build` and `relkit dev` stop with `RELKIT_APP_STORE_REQUIRED`.
  */
 import { afterEach, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
 import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { buildProject } from "../../packages/cli/src/commands/build.ts";
 import { startProject } from "../../packages/cli/src/commands/start.ts";
 import { roots, waitForFile } from "../container/lifecycle.fixture.ts";
 import { eventProject } from "./events-without-store.fixture.ts";
+
+const CLI = join(import.meta.dir, "../../packages/cli/src/bin.ts");
 
 afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
@@ -66,11 +70,22 @@ test("an event with no durable function needs no store", async () => {
   expect((await placeOrder(root, false)).body).toEqual({ accepted: true });
 }, 120_000);
 
-test("a durable function without a Postgres database is not run as ephemeral", async () => {
+test("a durable function without a Postgres database stops check, build and dev", async () => {
   const root = await eventProject("durable");
   const built = await buildProject({ projectRoot: root });
   expect(built.ok).toBe(false);
-  expect(built.diagnostics.map((diagnostic) => diagnostic.message).join("\n")).toContain(
-    "orders.record",
+  expect(built.diagnostics).toContainEqual(
+    expect.objectContaining({
+      code: "RELKIT_APP_STORE_REQUIRED",
+      message: expect.stringContaining('event function "orders.record" is durable'),
+    }),
   );
-}, 120_000);
+  for (const command of ["check", "dev"]) {
+    const result = spawnSync(process.execPath, [CLI, command, "--project-root", root], {
+      encoding: "utf8",
+      timeout: 60_000,
+    });
+    expect(result.status).toBe(1);
+    expect(result.stdout + result.stderr).toContain("RELKIT_APP_STORE_REQUIRED");
+  }
+}, 180_000);

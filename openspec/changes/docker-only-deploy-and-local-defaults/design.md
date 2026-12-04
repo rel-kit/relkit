@@ -539,6 +539,23 @@ DATABASE_URL=
 REDIS_URL=
 ```
 
+**Decided under the owner's delegation, 2026-12-04** (phase 3, tasks 3.1 and 3.2):
+
+- The graph does not change. An event without an event entry keeps the profile `default` and gets no
+  provider binding; the provider registry skips the binding requirement of such an event and of an
+  ephemeral event trigger, and gives the profile an in-process provider (adapter id
+  `in-process-events`). It keeps nothing: a publication runs each ephemeral function of its event once
+  in the process, without waiting, as the Postgres provider runs ephemeral triggers. The registry
+  still requires a binding for a durable trigger, and the in-process provider refuses one, so a
+  durable function is never run as ephemeral even if the check was skipped.
+- `RELKIT_APP_STORE_REQUIRED` is reported when the feature names no connection and no entry of the
+  application serves it. A named entry that does not exist, or several entries and none `default`,
+  stay `RELKIT_PROVIDER_PROFILE_UNKNOWN`, which lists the names. An event with a durable function is
+  not reported itself; its function is.
+- Channels now go through the selection rule at check time; before, a channel without a `cache`
+  passed the check and failed at start. A database service without `client` is checked the same
+  way (no entry, a missing named entry, an ambiguous choice), instead of a `TypeError` at start.
+
 ### 5. Development services
 
 Before: `docker(redis())` in the config and `relkit local up`, with containers that RelKit starts, tracks and

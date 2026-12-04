@@ -10,6 +10,13 @@ export const appConfigCodes = [
     fix: "Rename one of the two entries the message names, or pass the variable names of one as options. A job service and a Postgres entry need different keys, for example `providers: { inngest: inngest() }` beside `database: { default: postgres() }`.",
   },
   {
+    code: "RELKIT_APP_STORE_REQUIRED",
+    title: "A feature needs a store the application does not declare",
+    happened:
+      'A feature uses a store that no `defineApp` entry provides: a cache, channel or agent state needs `cache`, a bucket needs `storage`, a durable event function or a job needs a Postgres `database` (a job may use a job service in `providers` instead), a database service without `client` needs `database`, and an agent without its own model needs a model in `providers`. No local provider stands in for a missing store, so `relkit dev` and `relkit build` stop too. An event with no durable function and an ephemeral event function need no store.',
+    fix: 'Add the entry the message names, such as `cache: { default: redis() }` or `database: { default: postgres() }`. For an event function that may lose deliveries, `delivery: "ephemeral"` needs no store.',
+  },
+  {
     code: "RELKIT_JOBS_SERVICE_SELECTED",
     title: "Jobs run on a job service, not on the Postgres database",
     happened:
