@@ -51,8 +51,8 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Env and config", ["relkit/config"], ["/docs/learn/concepts/environment"]),
   core("Events", ["relkit/events"], ["/docs/modules/events"]),
   core(
-    "Jobs with local and Postgres backends, schedules with Postgres",
-    ["relkit/jobs", "relkit/providers-local"],
+    "Jobs and schedules with Postgres",
+    ["relkit/jobs", "@relkit/postgres"],
     ["/docs/modules/jobs"],
   ),
   core(
@@ -70,7 +70,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/operations/observability"],
   ),
   core("Typed client", ["@relkit/client"], ["/docs/modules/client"]),
-  core("Testing", ["@relkit/testing"], ["/docs/modules/operations/testing"]),
+  core(
+    "Testing",
+    ["@relkit/testing", "relkit/providers-local"],
+    ["/docs/modules/operations/testing"],
+  ),
   core("CLI", ["relkit", "@relkit/cli", "create-relkit"], ["/docs/modules/cli"]),
   core(
     "Inspector",
@@ -108,7 +112,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/modules/realtime/providers",
       "/docs/api/realtime",
     ],
-    "The local and Redis providers, on Bun and Node",
+    "The Redis provider, on Bun and Node",
   ),
   core(
     "Agent adapters (LangChain, DeepAgents and AI SDK)",
@@ -130,7 +134,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/ai/graphs-persistence"],
     "With the checkpoint and memory drivers the guide lists as supported",
   ),
-  core("Docker deploy", ["@relkit/cli"], ["/docs/modules/deployment/docker"]),
+  core("Docker image of relkit docker", ["@relkit/cli"], ["/docs/modules/deployment/docker"]),
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],

@@ -40,22 +40,23 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Events: {
     kind: "runtime",
-    tests: everywhere(core("events"), LOCAL, POSTGRES),
+    tests: everywhere(core("events"), POSTGRES),
     paths: [
-      ...relkit("events", "providers-local/events"),
+      ...relkit("events"),
       ...app("services/orders", "services/notifications"),
+      "integrations/packages/postgres/",
       core("events"),
     ],
   },
-  "Jobs with local and Postgres backends, schedules with Postgres": {
+  "Jobs and schedules with Postgres": {
     kind: "runtime",
-    tests: everywhere(core("jobs"), core("schedules"), LOCAL, POSTGRES),
+    tests: everywhere(core("jobs"), core("schedules"), POSTGRES),
     paths: [
-      ...relkit("jobs", "providers-local"),
+      ...relkit("jobs"),
       ...app("services/reports"),
+      "integrations/packages/postgres/",
       core("jobs"),
       core("schedules"),
-      LOCAL,
     ],
   },
   "Postgres durable backend": {
@@ -65,7 +66,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Cache: {
     kind: "runtime",
-    tests: everywhere(core("cache"), REDIS, LOCAL),
+    tests: everywhere(core("cache"), REDIS),
     paths: [
       ...relkit("cache"),
       ...app("services/catalog"),
@@ -75,9 +76,9 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Buckets: {
     kind: "runtime",
-    tests: everywhere(core("buckets"), S3, LOCAL),
+    tests: everywhere(core("buckets"), S3),
     paths: [
-      ...relkit("buckets", "providers-local/buckets"),
+      ...relkit("buckets"),
       ...app("services/documents"),
       "integrations/packages/s3/",
       core("buckets"),
@@ -175,10 +176,11 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Realtime: {
     kind: "runtime",
-    tests: everywhere(core("realtime"), LOCAL_REALTIME, REDIS),
+    tests: everywhere(core("realtime"), REDIS),
     suites: ["relkit-realtime", "client-realtime", "runtime-rpc-realtime"],
     paths: [
-      ...relkit("realtime", "providers-local/realtime"),
+      ...relkit("realtime"),
+      "integrations/packages/redis/",
       ...app("services/announcements"),
       "packages/client/src/react/",
       "tests/runtime-rpc/runtime-hono/realtime-",
@@ -207,7 +209,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       "tests/restart/agent-graph",
     ],
   },
-  "Docker deploy": {
+  "Docker image of relkit docker": {
     kind: "deploy",
     tests: {
       bun: ["tests/container/image.test.ts"],
