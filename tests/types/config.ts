@@ -118,6 +118,10 @@ defineApp({
 });
 
 s3({ signedUrlTtlSeconds: 900 });
+// @ts-expect-error a wrong option of an entry function is a type error
+redis({ urll: env.secret("REDIS_URL") });
+// @ts-expect-error a wrong option of an entry function is a type error
+postgres({ connectionString: "postgres://localhost/app" });
 
 s3({
   credentials: {

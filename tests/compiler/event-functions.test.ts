@@ -192,3 +192,15 @@ test("a connection named on the event function is kept and checked", () => {
     expect.stringContaining('No entry "missing" serves event'),
   ]);
 });
+
+test("an event function that cannot choose among entries lists their names", () => {
+  const application = defineApp({
+    id: "ambiguous-event-entries",
+    env: defineEnv({}),
+    database: { audit: postgres(), work: postgres() },
+  });
+  const result = compileWithPostgres([application, event, consumer]);
+  expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toContainEqual(
+    expect.stringContaining('needs a connection: "audit", "work" can serve it'),
+  );
+});
