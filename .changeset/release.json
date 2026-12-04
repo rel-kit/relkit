@@ -23,10 +23,6 @@
       "version": "0.12.2"
     },
     {
-      "name": "@relkit/cloudflare",
-      "version": "0.12.2"
-    },
-    {
       "name": "@relkit/docker",
       "version": "0.12.2"
     },

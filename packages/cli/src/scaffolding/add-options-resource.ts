@@ -21,7 +21,7 @@ export function resourceRequest(
   const provider = choice(
     one(values, "provider"),
     "provider",
-    kind === "cache" ? ["redis", "cloudflare-kv"] : ["s3", "cloudflare-r2"],
+    kind === "cache" ? ["redis"] : ["s3"],
   );
   const source = choice(one(values, "source"), "source", ["docker", "connected", "aws"]);
   if (profile && (provider || source)) {

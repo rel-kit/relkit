@@ -7,7 +7,7 @@ sidebar:
 ---
 
 Choose runtime resources independently from the application host. An AWS-hosted app can use an
-existing Redis service or Cloudflare R2; selecting those adapters does not make the deployment
+existing Redis service or S3-compatible bucket; selecting those adapters does not make the deployment
 stack own their lifecycle.
 
 ## Pre-setup
@@ -23,9 +23,6 @@ connections; they are not extra `context.env` fields. Keep your existing environ
 server settings, and application identity when merging either example.
 
 ## Buckets and caches
-
-<Tabs sync={false} hash={false}>
-<Tab title="S3 and Redis" icon="database">
 
 The same entries serve development and production; only their variables change. This complete
 example names every variable explicitly; without options, each entry reads names derived from its key.
@@ -48,33 +45,6 @@ production resources.
 For stack-owned resources, use [AWS wrappers](/docs/modules/deployment/aws#understand-resource-ownership)
 and review their [options](/docs/api/integrations/aws). AWS can own supported S3 and Redis/Valkey
 resources; a direct connected adapter never requests that lifecycle.
-
-</Tab>
-<Tab title="Cloudflare R2 and KV" icon="cloud">
-
-Cloudflare has no development service. Keep MinIO/Redis for ordinary local development,
-then explicitly select this configuration when testing or releasing against existing R2/KV resources:
-
-<include>/_snippets/generated/installations/cloudflare.mdx</include>
-
-<include
-  source="apps/docs/examples/setup/cloudflare.ts"
-  lang="ts"
-  meta='title="relkit.config.ts — connected Cloudflare alternative"'
->
-  /_snippets/source/apps/docs/examples/setup/cloudflare.ts
-</include>
-
-Supply the account ID, bucket name, namespace ID, and three credential values named in the example.
-Use credentials scoped to the intended resources. R2 supports signed URLs; KV requires a TTL
-of at least 60 seconds and does not support atomic increment. Do not reuse a Redis counter/rate-limit
-cache without checking those limits. See [R2 and KV reference](/docs/api/integrations/cloudflare).
-
-This connects REST/S3-compatible runtime APIs from the Bun server. It does not deploy the application
-to Cloudflare Workers or create the bucket/namespace.
-
-</Tab>
-</Tabs>
 
 ## Realtime and agent checkpoints
 

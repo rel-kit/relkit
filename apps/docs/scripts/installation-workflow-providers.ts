@@ -32,7 +32,6 @@ const setupConfigurations = Effect.fn("DocsInstallation.setup-configurations")(f
     "http",
     "telemetry",
     "connected",
-    "cloudflare",
   ]) {
     yield* copyWorkflowSource(
       context,
@@ -70,7 +69,7 @@ export const providersWorkflow = Effect.fn("DocsInstallation.providers")(functio
     { concurrency: 1 },
   );
   yield* Effect.forEach(
-    ["redis", "s3", "cloudflare", "otlp", "sentry", "deployment", "scalar"] as const,
+    ["redis", "s3", "otlp", "sentry", "deployment", "scalar"] as const,
     (name) => installWorkflowGuide(context, app, name),
     { concurrency: 1 },
   );
@@ -78,7 +77,6 @@ export const providersWorkflow = Effect.fn("DocsInstallation.providers")(functio
   yield* workflowCommand(context, app, ["run", "check"]);
   yield* workflowCommand(context, app, ["run", "typecheck"]);
   yield* workflowCommand(context, app, ["run", "build"]);
-  yield* workflowCommand(context, app, ["--eval", 'await import("@relkit/cloudflare");']);
   yield* setupConfigurations(context, app);
   yield* verifyWorkflowClosure(
     context,

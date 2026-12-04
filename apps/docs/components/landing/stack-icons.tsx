@@ -1,13 +1,5 @@
 import { Cloud } from "lucide-react";
-import {
-  siBun,
-  siCloudflare,
-  siEffect,
-  siHono,
-  siPulumi,
-  siRailway,
-  siTypescript,
-} from "simple-icons";
+import { siBun, siEffect, siHono, siPulumi, siRailway, siTypescript } from "simple-icons";
 import type { SimpleIcon } from "simple-icons";
 
 export const landingStack = [
@@ -21,7 +13,6 @@ export const landingStack = [
 
 export const landingCommunityStack = [
   ...landingStack,
-  { name: "Cloudflare", icon: siCloudflare },
   { name: "AWS", icon: undefined },
   { name: "Railway", icon: siRailway },
 ] as const;

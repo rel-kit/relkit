@@ -34,11 +34,11 @@
     {
       "id": "runtimes-http",
       "name": "Runtimes passing the HTTP suite",
-      "target": "Bun and Node, then Workers",
+      "target": "Bun and Node",
       "status": "met",
       "value": "Bun 1.3.10, Node 22, Node 24",
       "numeric": 3,
-      "detail": "Workers joins the matrix with its Tier 2 target."
+      "detail": "Both Tier 1 runtimes pass."
     },
     {
       "id": "reload-p95",

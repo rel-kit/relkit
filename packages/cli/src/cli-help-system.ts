@@ -76,25 +76,11 @@ export const deploy = command("deploy", "Manage deployments", "relkit deploy <co
       {
         options: [
           ...deployOptions,
-          option(
-            "runtime",
-            "choice",
-            "Server runtime (railway: bun or node; cloudflare: workers)",
-            [],
-            ["bun", "node", "workers"],
-          ),
-          option(
-            "force",
-            "boolean",
-            "Replace existing deploy files that differ (railway, cloudflare)",
-          ),
+          option("runtime", "choice", "Server runtime (railway: bun or node)", [], ["bun", "node"]),
+          option("force", "boolean", "Replace existing deploy files that differ (railway)"),
         ],
         arguments: [
-          argument(
-            "target",
-            false,
-            "railway, cloudflare, or aws for the Pulumi stack (default: aws)",
-          ),
+          argument("target", false, "railway, or aws for the Pulumi stack (default: aws)"),
         ],
       },
     ),

@@ -1,7 +1,6 @@
 import * as appExports from "relkit";
 import { type ApplicationConnectionsOf, defineApp, defineEnv, env } from "relkit/config";
 import type { ConnectionName } from "relkit/contracts";
-import { kv, r2 } from "@relkit/cloudflare";
 import { docker } from "@relkit/docker";
 import {
   defineConnectionContract,
@@ -94,27 +93,6 @@ defineApp({
   env: defineEnv({}),
   // @ts-expect-error cache takes named entries: cache: { default: redis() }
   cache: redis(),
-});
-
-defineApp({
-  env: defineEnv({}),
-  cache: {
-    default: kv({
-      accountId: env.string("CLOUDFLARE_ACCOUNT_ID"),
-      namespaceId: env.string("CLOUDFLARE_KV_NAMESPACE_ID"),
-      apiToken: env.secret("CLOUDFLARE_API_TOKEN"),
-    }),
-  },
-  storage: {
-    default: r2({
-      accountId: env.string("CLOUDFLARE_ACCOUNT_ID"),
-      bucketName: "assets",
-      credentials: {
-        accessKeyId: env.secret("R2_ACCESS_KEY_ID"),
-        secretAccessKey: env.secret("R2_SECRET_ACCESS_KEY"),
-      },
-    }),
-  },
 });
 
 s3({ signedUrlTtlSeconds: 900 });

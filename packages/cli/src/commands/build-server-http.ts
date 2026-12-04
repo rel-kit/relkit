@@ -75,7 +75,6 @@ ${serverHttpOptionsSource(configuration)}${applicationSource}${FORWARDED_REQUEST
 if (relkitMode.embedded === true) return { handle: await relkitHandle(), close: closeEmbedded };
 const onStart = application.server?.onStart;
 if (typeof onStart === "function") await runWithRelkit(await relkitHandle(), () => onStart());
-// A function host (the Workers entry) takes this handler instead of a listener.
 const relkitFetch = (request, bindings) => instrumentHttpRequest(forwardedRequest(request), httpMiddlewareOptions, async (request) => {
     const path = new URL(request.url).pathname;
     if (path === "/_relkit/v1/health/live") return healthResponse("ok");
@@ -95,7 +94,6 @@ const relkitFetch = (request, bindings) => instrumentHttpRequest(forwardedReques
     }
   });
 // The development supervisor names its loopback host; built servers and containers keep all interfaces.
-if (relkitMode.functionHost !== true)
-  server = await relkitRuntime.serve({ hostname: process.env.RELKIT_HOSTNAME || "0.0.0.0", port: Number(process.env.PORT ?? 3000), fetch: relkitFetch });
+server = await relkitRuntime.serve({ hostname: process.env.RELKIT_HOSTNAME || "0.0.0.0", port: Number(process.env.PORT ?? 3000), fetch: relkitFetch });
 runtimeOwner.setReady("server", true);`;
 }

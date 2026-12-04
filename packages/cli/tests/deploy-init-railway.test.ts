@@ -90,7 +90,8 @@ test("keeps identical files, refuses differing ones and replaces them with --for
 test("rejects unknown targets, wrong runtimes and platform options on the Pulumi path", async () => {
   const root = await project();
   for (const [args, message] of [
-    [["deploy", "init", "cloudflare", "--runtime", "node"], "--runtime workers"],
+    [["deploy", "init", "railway", "--runtime", "workers"], "Invalid value for flag --runtime"],
+    [["deploy", "init", "cloudflare"], "Unknown deploy target: cloudflare. Use railway or aws."],
     [["deploy", "init", "heroku"], "Unknown deploy target"],
     [["deploy", "init", "aws", "--runtime", "node"], "--runtime applies to platform targets"],
   ] as const) {

@@ -14,7 +14,6 @@ export const descriptions: Record<string, string> = {
   "@relkit/ai-sdk": "Optional Vercel AI SDK agent adapter for RelKit.",
   "@relkit/testing": "Testing utilities and local providers for RelKit applications.",
   "@relkit/aws": "AWS host and infrastructure integration for RelKit.",
-  "@relkit/cloudflare": "Cloudflare integration for RelKit.",
   "@relkit/docker": "Docker local-service integration for RelKit.",
   "@relkit/local": "Local-service orchestration integration for RelKit.",
   "@relkit/otlp": "OTLP telemetry integration for RelKit.",

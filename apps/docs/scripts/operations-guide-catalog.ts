@@ -4,13 +4,7 @@ import { relation } from "./guide-catalog-helpers.js";
 export const operationsGuideRelations = [
   relation(
     "docs/modules/integrations/index",
-    [
-      "integrations/docker",
-      "integrations/redis",
-      "integrations/s3",
-      "integrations/cloudflare",
-      "integrations/local",
-    ],
+    ["integrations/docker", "integrations/redis", "integrations/s3", "integrations/local"],
     ["apps/docs/examples/landing/catalog.ts"],
   ),
   relation(

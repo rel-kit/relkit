@@ -10,7 +10,6 @@ import { join, relative, resolve } from "node:path";
 import { workspacePackageDirectories } from "./workspace-packages.js";
 import {
   isRuntimeAdapter,
-  isWorkersAdapter,
   portabilityUses,
   type PortabilityKind,
   type PortabilityUse,
@@ -52,7 +51,7 @@ export function scanPortability(root: string, packages?: readonly string[]): Por
     for (const file of sourceFiles(join(root, directory, "src"))) {
       const path = relative(root, file).replaceAll("\\", "/");
       if (isRuntimeAdapter(path)) continue;
-      const nodeAllowed = tooling || isWorkersAdapter(path);
+      const nodeAllowed = tooling;
       for (const use of portabilityUses(path, readFileSync(file, "utf8")))
         if (use.kind === "bun" || !nodeAllowed) uses.push(use);
     }
@@ -169,7 +168,7 @@ if (import.meta.main) {
     for (const problem of problems) console.error(problem);
     if (problems.length > 0) {
       console.error(
-        `Portability check failed with ${problems.length} problem(s). Move runtime-specific code into a runtime adapter (relkit/runtime/bun, relkit/runtime/node or relkit/runtime/workers).`,
+        `Portability check failed with ${problems.length} problem(s). Move runtime-specific code into a runtime adapter (relkit/runtime/bun or relkit/runtime/node).`,
       );
       process.exitCode = 1;
     } else console.log(`Portability check passed (${uses.length} baselined call sites).`);

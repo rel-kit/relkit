@@ -99,21 +99,19 @@ test("alternative setup tabs support keyboard selection and preserve both Markdo
 }) => {
   await page.goto("/docs/modules/integrations");
   const redis = page.getByRole("tab", { name: "Docker Redis", exact: true });
-  const cloudflare = page.getByRole("tab", { name: "Cloudflare KV/R2", exact: true });
+  const s3 = page.getByRole("tab", { name: "S3", exact: true });
   await expect(redis).toHaveAttribute("aria-selected", "true");
   await redis.press("ArrowRight");
-  await expect(cloudflare).toBeFocused();
-  await expect(cloudflare).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Cloudflare KV/R2", exact: true })).toContainText(
-    "@relkit/cloudflare",
-  );
-  await cloudflare.press("Home");
+  await expect(s3).toBeFocused();
+  await expect(s3).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "S3", exact: true })).toContainText("@relkit/s3");
+  await s3.press("Home");
   await expect(redis).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Docker Redis", exact: true })).toContainText(
     "@relkit/redis",
   );
   const markdown = await (await request.get("/docs/modules/integrations.md")).text();
-  for (const text of ["Docker Redis", "Cloudflare KV/R2", "@relkit/redis", "@relkit/cloudflare"])
+  for (const text of ["Docker Redis", "S3", "@relkit/redis", "@relkit/s3"])
     expect(markdown).toContain(text);
   expect(markdown).not.toContain("<include");
 });

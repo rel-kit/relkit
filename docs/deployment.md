@@ -95,7 +95,7 @@ recipe plan, but build and deployment never invoke Docker or translate container
 into cloud infrastructure. A local-only binding fails release validation until it
 also has a connected or infrastructure source.
 
-This separation permits AWS ECS to use connected Cloudflare, S3-compatible, Redis,
+This separation permits AWS ECS to use connected S3-compatible, Redis,
 or model services without treating them as AWS-owned.
 
 ## Safety and cleanup

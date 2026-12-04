@@ -58,9 +58,7 @@ export const bundleServerEffect = Effect.fn("Project.bundleServer")(
         );
       }),
     );
-    // A Workers bundle includes its dependencies; nothing is linked beside it.
-    if (runtime !== "workers")
-      yield* linkRuntimeModules(files, source, serverDirectory, projectRoot, external);
+    yield* linkRuntimeModules(files, source, serverDirectory, projectRoot, external);
   },
   (
     effect,

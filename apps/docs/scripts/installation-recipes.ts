@@ -108,7 +108,6 @@ export const installationRecipes = {
     selections: [{ name: "@relkit/s3" }],
   },
   "s3-connected": { title: "Connected S3", selections: [{ name: "@relkit/s3" }] },
-  cloudflare: { title: "Connected Cloudflare", selections: [{ name: "@relkit/cloudflare" }] },
   local: { title: "Local runtime", selections: [local] },
   docker: { title: "Docker resources", selections: [{ name: "@relkit/docker" }] },
   inngest: {

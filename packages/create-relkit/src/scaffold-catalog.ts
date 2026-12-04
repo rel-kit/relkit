@@ -20,10 +20,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     version: buildCatalogProvider("@relkit/better-auth"),
     section: "dependencies",
   },
-  "@relkit/cloudflare": {
-    version: buildCatalogProvider("@relkit/cloudflare"),
-    section: "dependencies",
-  },
   "@relkit/docker": { version: buildCatalogProvider("@relkit/docker"), section: "dependencies" },
   "@relkit/effect-mq": {
     version: buildCatalogProvider("@relkit/effect-mq"),

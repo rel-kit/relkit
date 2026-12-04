@@ -66,7 +66,7 @@ export type AddRequest =
       "cache",
       {
         profile?: string;
-        provider?: "redis" | "cloudflare-kv";
+        provider?: "redis";
         source?: "docker" | "connected" | "aws";
       }
     >
@@ -74,7 +74,7 @@ export type AddRequest =
       "bucket",
       {
         profile?: string;
-        provider?: "s3" | "cloudflare-r2";
+        provider?: "s3";
         source?: "docker" | "connected" | "aws";
       }
     >

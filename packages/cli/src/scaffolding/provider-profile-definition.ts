@@ -7,7 +7,7 @@ import { providerDefinitions, type ProviderDefinition } from "./provider-plannin
 /**
  * Reexports the shared pure provider constructors used by entry selection.
  */
-export const { awsDefinition, connectedCloudflare, entryDefinition } = providerDefinitions;
+export const { awsDefinition, entryDefinition } = providerDefinitions;
 
 /**
  * Selects the entry definition for a requested feature kind: Postgres for jobs and events, Redis
@@ -36,31 +36,21 @@ export function definitionFor(
 }
 
 /**
- * Selects the cache entry: Redis by default, or Cloudflare KV.
+ * Selects the cache entry: Redis.
  * @param options - Explicit request options or declared prompt choices.
- * @returns The Redis or Cloudflare KV definition; unsupported pairings raise usage errors.
+ * @returns The Redis definition, wrapped by AWS when requested.
  */
 export function cacheDefinition(options: EnsureProfileOptions): ProviderDefinition {
-  const provider = options.provider ?? "redis";
-  if (provider === "cloudflare-kv") {
-    if (options.source !== "connected") usage("Cloudflare KV supports only --source connected.");
-    return connectedCloudflare("kv");
-  }
   if (options.source === "aws") return awsDefinition("redis", 'aws(redis(), { engine: "valkey" })');
   return entryDefinition("redis");
 }
 
 /**
- * Selects the storage entry: S3 by default, or Cloudflare R2.
+ * Selects the storage entry: S3.
  * @param options - Explicit request options or declared prompt choices.
- * @returns The S3 or Cloudflare R2 definition; unsupported pairings raise usage errors.
+ * @returns The S3 definition, wrapped by AWS when requested.
  */
 export function bucketDefinition(options: EnsureProfileOptions): ProviderDefinition {
-  const provider = options.provider ?? "s3";
-  if (provider === "cloudflare-r2") {
-    if (options.source !== "connected") usage("Cloudflare R2 supports only --source connected.");
-    return connectedCloudflare("r2");
-  }
   if (options.source === "aws") return awsDefinition("s3", "aws(s3(), { versioning: true })");
   return entryDefinition("s3");
 }

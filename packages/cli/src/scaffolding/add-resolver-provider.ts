@@ -36,8 +36,6 @@ export const providerSourceEffect = Effect.fn("AddResolution.providerSource")(
     // Several buckets may share one storage entry, so an existing entry is always offered.
     const existing = profiles(discovery, capability);
     const entry = capability === "cache" ? "redis" : "s3";
-    const cloudflare =
-      capability === "cache" ? "cloudflare-kv:connected" : "cloudflare-r2:connected";
     if (!state.interactive) {
       const preferred =
         existing.find((profile) => profile.isDefault) ??
@@ -48,7 +46,7 @@ export const providerSourceEffect = Effect.fn("AddResolution.providerSource")(
     }
     const value = yield* state.selectEffect(
       `${capability} provider`,
-      providerChoices(capability, existing, discovery, entry, cloudflare),
+      providerChoices(capability, existing, discovery, entry),
       entry,
     );
     if (!value) return;
@@ -67,7 +65,6 @@ function providerChoices(
   existing: ProjectDiscovery["profiles"],
   discovery: ProjectDiscovery,
   entry: string,
-  cloudflare: string,
 ) {
   return [
     ...existing.map((profile) => ({
@@ -84,9 +81,5 @@ function providerChoices(
           },
         ]
       : []),
-    {
-      value: cloudflare,
-      label: capability === "cache" ? "Connected Cloudflare KV" : "Connected Cloudflare R2",
-    },
   ];
 }

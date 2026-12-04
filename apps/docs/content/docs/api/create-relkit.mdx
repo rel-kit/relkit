@@ -266,7 +266,7 @@ type AddRequest =
       "cache",
       {
         profile?: string;
-        provider?: "redis" | "cloudflare-kv";
+        provider?: "redis";
         source?: "docker" | "connected" | "aws";
       }
     >
@@ -274,7 +274,7 @@ type AddRequest =
       "bucket",
       {
         profile?: string;
-        provider?: "s3" | "cloudflare-r2";
+        provider?: "s3";
         source?: "docker" | "connected" | "aws";
       }
     >
@@ -3548,7 +3548,6 @@ declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@cloudflare/workers-types": { version: string; section: "devDependencies" };
   "@relkit/aws": { version: string; section: "dependencies" };
   "@relkit/better-auth": { version: string; section: "dependencies" };
-  "@relkit/cloudflare": { version: string; section: "dependencies" };
   "@relkit/docker": { version: string; section: "dependencies" };
   "@relkit/effect-mq": { version: string; section: "dependencies" };
   "@relkit/inspector": { version: string; section: "devDependencies" };
@@ -3601,7 +3600,6 @@ declare const ScaffoldDependencyName:
   | "@relkit/aws"
   | "better-auth"
   | "@relkit/better-auth"
-  | "@relkit/cloudflare"
   | "@relkit/docker"
   | "@relkit/drizzle"
   | "@relkit/effect-mq"
@@ -3657,7 +3655,7 @@ Selects one supported dependency from the release's portable scaffold catalog.
 declare const scaffoldDependency: (name: ScaffoldDependencyName) => ScaffoldDependency;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L74)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L70)
 
 ## `scaffold-catalog.types.ts`
 

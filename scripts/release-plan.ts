@@ -22,7 +22,6 @@ export const generatorProviders = [
   "@relkit/effect-mq",
   "@relkit/postgres",
   "@relkit/better-auth",
-  "@relkit/cloudflare",
   "@relkit/drizzle",
   "@relkit/redis",
   "@relkit/s3",

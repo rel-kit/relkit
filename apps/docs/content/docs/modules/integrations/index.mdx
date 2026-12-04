@@ -61,7 +61,6 @@ variable stops the start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
 | `@relkit/local`       | Filesystem event/job, realtime and agent-state profiles; local lifecycle support | [Local providers](/docs/modules/integrations/local-providers) |
 | `@relkit/aws`         | AWS host, infrastructure ownership, and access materialization                   | [AWS deployment](/docs/modules/deployment/aws)                |
 | `@relkit/pulumi`      | Pulumi deployment engine                                                         | [Deployment](/docs/modules/deployment)                        |
-| `@relkit/cloudflare`  | R2/KV runtime adapters; no application host                                      | [Connected providers](/docs/modules/deployment/providers)     |
 | `@relkit/inngest`     | Native durable-task adapter; reads `INNGEST_BASE_URL`                            | [Jobs](/docs/modules/jobs/providers/inngest)                  |
 | `@relkit/trigger`     | Trigger.dev task adapter and worker publication                                  | [Jobs](/docs/modules/jobs/providers/trigger)                  |
 | `@relkit/effect-mq`   | PostgreSQL-backed retryable task adapter                                         | [Jobs](/docs/modules/jobs/providers/effect-mq)                |
@@ -80,12 +79,11 @@ For Redis, install:
 <include>/_snippets/generated/installations/redis.mdx</include>
 
 </Tab>
-<Tab title="Cloudflare KV/R2" icon="cloud">
+<Tab title="S3" icon="hard-drive">
 
-For connected Cloudflare KV/R2 instead, install its owner and supply that adapter's named connection
-values:
+For an S3-compatible bucket instead, install:
 
-<include>/_snippets/generated/installations/cloudflare.mdx</include>
+<include>/_snippets/generated/installations/s3.mdx</include>
 
 </Tab>
 </Tabs>

@@ -39,11 +39,11 @@
     {
       "id": "runtimes-http",
       "name": "Runtimes passing the HTTP suite",
-      "target": "Bun and Node, then Workers",
+      "target": "Bun and Node",
       "status": "met",
       "value": "Bun 1.3.10, Node 22, Node 24",
       "numeric": 3,
-      "detail": "Workers joins the matrix with its Tier 2 target.",
+      "detail": "Both Tier 1 runtimes pass.",
       "host": "GitHub Actions runner",
       "measuredAt": "2026-12-02T19:58:20.369Z"
     },
@@ -114,8 +114,8 @@
       "name": "Publishable packages",
       "target": "6 first-party plus integrations",
       "status": "met",
-      "value": "6 first-party plus 18 integrations and tools",
-      "numeric": 24,
+      "value": "6 first-party plus 17 integrations and tools",
+      "numeric": 23,
       "detail": "Non-private manifests under packages/ and integrations/packages/."
     }
   ]

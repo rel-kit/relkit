@@ -39,7 +39,6 @@
     "@relkit/aws": "workspace:*",
     "@relkit/better-auth": "workspace:*",
     "@relkit/client": "workspace:*",
-    "@relkit/cloudflare": "workspace:*",
     "@relkit/docker": "workspace:*",
     "@relkit/drizzle": "workspace:*",
     "@relkit/effect-mq": "workspace:*",

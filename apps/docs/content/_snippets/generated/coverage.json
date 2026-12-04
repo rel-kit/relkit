@@ -1171,13 +1171,7 @@
     },
     {
       "path": "docs/modules/integrations/index",
-      "api": [
-        "integrations/docker",
-        "integrations/redis",
-        "integrations/s3",
-        "integrations/cloudflare",
-        "integrations/local"
-      ],
+      "api": ["integrations/docker", "integrations/redis", "integrations/s3", "integrations/local"],
       "examples": ["apps/docs/examples/landing/catalog.ts"]
     },
     {
@@ -1268,20 +1262,6 @@
       "examples": ["templates/default/v1/api/relkit.config.ts"]
     },
     {
-      "path": "docs/modules/deployment/cloudflare",
-      "api": [
-        "app",
-        "jobs",
-        "events",
-        "realtime",
-        "cache",
-        "buckets",
-        "integrations/postgres",
-        "integrations/cloudflare"
-      ],
-      "examples": ["templates/default/v1/api/relkit.config.ts"]
-    },
-    {
       "path": "docs/modules/deployment/aws",
       "api": [
         "app",
@@ -1296,11 +1276,8 @@
     },
     {
       "path": "docs/modules/deployment/providers",
-      "api": ["integrations/s3", "integrations/redis", "integrations/cloudflare", "jobs"],
-      "examples": [
-        "apps/docs/examples/setup/connected.ts",
-        "apps/docs/examples/setup/cloudflare.ts"
-      ]
+      "api": ["integrations/s3", "integrations/redis", "jobs"],
+      "examples": ["apps/docs/examples/setup/connected.ts"]
     },
     { "path": "docs/modules/cli/index", "api": ["app"], "examples": [] },
     {

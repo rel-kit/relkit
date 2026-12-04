@@ -4,7 +4,6 @@
   "references": [
     { "path": "./apps/inspector" },
     { "path": "./integrations/packages/aws" },
-    { "path": "./integrations/packages/cloudflare" },
     { "path": "./integrations/packages/docker" },
     { "path": "./integrations/packages/inngest" },
     { "path": "./integrations/packages/ai-sdk" },

@@ -1,6 +1,6 @@
 /**
  * Shared runner and assertions of the RelKit conformance suites. The suites use no Node or Bun
- * built-ins, so the same cases run on Bun, Node and inside workerd.
+ * built-ins, so the same cases run on Bun and Node.
  */
 import type {
   ConformanceCaseResult,

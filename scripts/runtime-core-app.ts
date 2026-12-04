@@ -156,7 +156,6 @@ async function resetCoreApp(): Promise<void> {
  * @param tests - Comma-separated feature tests; all of them when undefined.
  */
 export async function runCoreApp(suite: SuiteTarget, tests: string | undefined): Promise<void> {
-  if (suite.runtime === "workers") throw new Error("--app core runs on bun and node");
   const port = freePort();
   const core = await prepareCoreApp(port);
   const commands = coreAppCommands(

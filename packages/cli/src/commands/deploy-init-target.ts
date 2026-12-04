@@ -42,7 +42,7 @@ export function selectDeployInit(
   if (platform === undefined)
     throw new DeployCommandError(
       "RELKIT_DEPLOY_USAGE",
-      `Unknown deploy target: ${target}. Use railway, cloudflare or aws.`,
+      `Unknown deploy target: ${target}. Use railway or aws.`,
     );
   let projectRoot: string | undefined;
   let runtime: RuntimeAdapterName = platform.defaultRuntime;

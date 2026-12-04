@@ -7,7 +7,6 @@ export default defineMeta({
     "langchain",
     "ai-sdk",
     "aws",
-    "cloudflare",
     "docker",
     "local",
     "otlp",

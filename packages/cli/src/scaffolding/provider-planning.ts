@@ -51,7 +51,7 @@ export const ensureProviderProfileEffect = Effect.fn("Scaffold.ensureProviderPro
       if (configured) return yield* reuseProfileEffect(builder, configured);
     }
     const name = normalizeArtifactName(
-      options.requested ?? defaultProviderProfile(capability, options.provider, options.source),
+      options.requested ?? defaultProviderProfile(capability, options.source),
     ).fileStem;
     const definition = definitionFor(capability, options);
     const existing = profiles.find((item) => item.name === name);

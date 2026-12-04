@@ -1,8 +1,7 @@
 /**
  * The HTTP Redis client sends `[command, ...args]` as JSON with the URL's password as a bearer
  * token, maps `{ error }` to a rejection, and the state providers refuse HTTP URLs because waiting
- * for changes needs a blocking read. The full protocol and cache checks run over HTTP inside workerd
- * in `@relkit/cloudflare`'s Workers conformance test.
+ * for changes needs a blocking read.
  */
 import { afterAll, expect, test } from "bun:test";
 import { createRedisClient } from "../src/runtime/client.ts";

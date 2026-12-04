@@ -71,7 +71,6 @@
         "@relkit/aws": "workspace:*",
         "@relkit/better-auth": "workspace:*",
         "@relkit/client": "workspace:*",
-        "@relkit/cloudflare": "workspace:*",
         "@relkit/docker": "workspace:*",
         "@relkit/drizzle": "workspace:*",
         "@relkit/effect-mq": "workspace:*",
@@ -275,16 +274,6 @@
         "@pulumi/awsx",
         "@pulumi/pulumi",
       ],
-    },
-    "integrations/packages/cloudflare": {
-      "name": "@relkit/cloudflare",
-      "version": "0.12.2",
-      "dependencies": {
-        "relkit": "workspace:*",
-      },
-      "devDependencies": {
-        "@relkit/testing": "workspace:*",
-      },
     },
     "integrations/packages/docker": {
       "name": "@relkit/docker",
@@ -1973,8 +1962,6 @@
     "@relkit/cli": ["@relkit/cli@workspace:packages/cli"],
 
     "@relkit/client": ["@relkit/client@workspace:packages/client"],
-
-    "@relkit/cloudflare": ["@relkit/cloudflare@workspace:integrations/packages/cloudflare"],
 
     "@relkit/docker": ["@relkit/docker@workspace:integrations/packages/docker"],
 

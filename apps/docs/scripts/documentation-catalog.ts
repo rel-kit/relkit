@@ -84,13 +84,6 @@ export const apiPackageDefinitions = [
   ),
   apiPackage("integrations/aws", "AWS", "@relkit/aws", "integrations/packages/aws", "integrations"),
   apiPackage(
-    "integrations/cloudflare",
-    "Cloudflare",
-    "@relkit/cloudflare",
-    "integrations/packages/cloudflare",
-    "integrations",
-  ),
-  apiPackage(
     "integrations/docker",
     "Docker",
     "@relkit/docker",

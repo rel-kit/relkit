@@ -752,8 +752,7 @@ declare const waitForChange: (
 
 Owns the native Redis connection; a later operation can reconnect without replaying failed
 commands. A `redis://` or `rediss://` URL opens a socket (Bun's client or `ioredis` on Node); an
-`http://` or `https://` URL sends each command over HTTP, which is the only option on Cloudflare
-Workers.
+`http://` or `https://` URL sends each command over HTTP (the Upstash REST protocol).
 
 ### RedisClientOptions (interface)
 
@@ -766,7 +765,7 @@ export interface RedisClientOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/client.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/client.ts#L12)
 
 ### RedisProtocolClient (interface)
 
@@ -794,7 +793,7 @@ export interface RedisProtocolClient {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/client.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/client.ts#L17)
 
 ### createRedisClient
 
@@ -806,7 +805,7 @@ Creates a protocol client whose next connection attempt replaces a failed native
 declare const createRedisClient: (options: RedisClientOptions) => RedisProtocolClient;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/client.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/redis/src/runtime/client.ts#L40)
 
 ## `index.ts`
 
@@ -1338,7 +1337,7 @@ declare const openBunRedis: OpenRedisNative;
 
 ## `redis-native.http.ts`
 
-Redis over HTTP, for runtimes without raw TCP such as Cloudflare Workers. Each command is one
+Redis over HTTP, for hosted Redis that serves a REST endpoint. Each command is one
 `fetch` POST of the JSON array `[command, ...args]` to the endpoint, answered with `{ result }` or
 `{ error }`: the REST protocol Upstash Redis and compatible proxies serve. The URL carries the
 access token as its password (`https://:<token>@host`); the client sends it as a bearer token and

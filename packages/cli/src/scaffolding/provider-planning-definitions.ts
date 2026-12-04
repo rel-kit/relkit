@@ -61,60 +61,24 @@ function awsDefinition(adapter: "redis" | "s3", expression: string): ProviderDef
 }
 
 /**
- * Builds an externally connected Cloudflare KV or R2 definition.
- * @param adapter - Cloudflare KV or R2 resource adapter.
- * @returns The selected Cloudflare adapter source and required environment declarations.
- */
-function connectedCloudflare(adapter: "kv" | "r2"): ProviderDefinition {
-  const r2 = adapter === "r2";
-  return {
-    adapter,
-    expression: r2
-      ? `r2({ accountId: binding.string("CLOUDFLARE_ACCOUNT_ID"), bucketName: binding.string("CLOUDFLARE_R2_BUCKET"), credentials: { accessKeyId: binding.secret("CLOUDFLARE_R2_ACCESS_KEY_ID"), secretAccessKey: binding.secret("CLOUDFLARE_R2_SECRET_ACCESS_KEY") } })`
-      : `kv({ accountId: binding.string("CLOUDFLARE_ACCOUNT_ID"), namespaceId: binding.string("CLOUDFLARE_KV_NAMESPACE_ID"), apiToken: binding.secret("CLOUDFLARE_API_TOKEN") })`,
-    imports: [
-      `import { env as binding } from "relkit/config";`,
-      `import { ${adapter} } from "@relkit/cloudflare";`,
-    ],
-    dependencies: ["@relkit/cloudflare"],
-    environment: r2
-      ? [
-          { name: "CLOUDFLARE_ACCOUNT_ID", definition: "env.string()" },
-          { name: "CLOUDFLARE_R2_BUCKET", definition: "env.string()" },
-          { name: "CLOUDFLARE_R2_ACCESS_KEY_ID", definition: "env.secret()" },
-          { name: "CLOUDFLARE_R2_SECRET_ACCESS_KEY", definition: "env.secret()" },
-        ]
-      : [
-          { name: "CLOUDFLARE_ACCOUNT_ID", definition: "env.string()" },
-          { name: "CLOUDFLARE_KV_NAMESPACE_ID", definition: "env.string()" },
-          { name: "CLOUDFLARE_API_TOKEN", definition: "env.secret()" },
-        ],
-  };
-}
-
-/**
  * Pure constructors and warnings shared by provider profile selection.
  */
 export const providerDefinitions = {
   awsDefinition,
-  connectedCloudflare,
   entryDefinition,
 };
 
 /**
- * Chooses the key of a new entry: `default`, so features need no `connection`, unless a provider
- * other than the store's own is requested.
+ * Chooses the key of a new entry: `default`, so features need no `connection`, unless AWS is
+ * requested.
  * @param capability - Requested feature kind.
- * @param provider - Requested provider adapter.
  * @param source - Requested infrastructure source.
  * @returns The entry key.
  */
 export function defaultProviderProfile(
   capability: "cache" | "bucket" | "event" | "job",
-  provider?: string,
   source?: "docker" | "connected" | "aws",
 ): string {
-  if (provider === "cloudflare-kv" || provider === "cloudflare-r2") return provider;
   if (source === "aws")
     return capability === "cache" || capability === "bucket" ? "aws" : "default";
   return "default";

@@ -45,10 +45,7 @@ transaction that your application owns.
 
 ## Agent state on Redis
 
-Agent state has two providers, local and Redis, and runs on Bun and Node. On Cloudflare Workers,
-`relkit check` reports
-[`RELKIT_WORKERS_PROVIDER_UNSUPPORTED`](/docs/errors/relkit-workers-provider-unsupported) for the
-`agent-state` profile with either provider.
+Agent state has two providers, local and Redis, and runs on Bun and Node.
 
 The Redis agent-state provider stores each thread under a key of its own, with its runs, messages
 and journal. An update reads and writes only its thread, so runs on different threads never wait for

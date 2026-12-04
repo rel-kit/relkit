@@ -59,11 +59,6 @@ ${engine.stubs}
  * @returns Import and binding source for `relkitRuntime` and `upgradeWebSocket`.
  */
 function runtimeImport(runtime: RuntimeAdapterName): string {
-  if (runtime === "workers")
-    return `import { workersRuntime as relkitRuntime } from "relkit/runtime/workers";
-const { upgradeWebSocket } = relkitRuntime;
-// A Worker never runs this module as a process entry point; worker.ts activates it per isolate.
-const relkitEntryPoint = false;`;
   const entryPoint =
     runtime === "node"
       ? `

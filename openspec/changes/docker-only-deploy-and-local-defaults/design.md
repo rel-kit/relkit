@@ -840,6 +840,34 @@ purpose. An application can no longer select it.
 - The Docker page keeps "Vercel containers" as an example of a function-style container host: it
   names a host product, not the removed target.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.4):
+
+- `@cloudflare/workers-types` stays in the root catalog, `bun.lock` and the Better Auth manifests:
+  the root has no such devDependency, and the catalog entry is the development requirement of
+  Better Auth's upstream D1 declarations that `relkit add auth`, `@relkit/better-auth`, the
+  examples and `tests/core-app` install. Only the Workers runtime used it besides; removing it
+  would break typechecking of every auth project.
+- `relkit build --runtime` takes `bun` or `node`; `RuntimeAdapterName` is now `RuntimeName`. The
+  runtime conformance suite keeps its `kind: "isolate"` option (it names no runtime).
+- The function-host mode of the generated server (`{ functionHost: true }`, `drain`) is removed:
+  the Workers entry was its only user. The Postgres `deliverDue` and `tickSchedules` provider
+  methods stay; their tests use them.
+- The Redis `http://`/`https://` (Upstash REST) transport stays on Bun and Node; only its Workers
+  refusal and Workers comments go. The Postgres per-operation connection, used only on Workers,
+  is removed.
+- `relkit add cache --provider` and `relkit add bucket --provider` offer only `redis` and `s3`;
+  `--source connected` stays until the `--source` values are reviewed with `docker()` (6.6) and
+  AWS (6.5).
+- The deleted package leaves the release and packaging lists now (`.changeset/release.json`,
+  `release-plan.ts`, package descriptions and contract tables, `boundary-areas.ts`, the pack
+  smoke and the `create-relkit` provider versions and catalog), ahead of 6.8, because checks read
+  them. The Cloudflare maturity rows and the Workers notes of Realtime and the agent adapters are
+  deleted ahead of 6.10, because the maturity check fails on a row whose docs page is gone.
+- The docs site keeps its own Cloudflare hosting (`apps/docs/wrangler.jsonc`, Blume's
+  `cloudflare()` deployment): it hosts the documentation, not a RelKit target. The Docker page keeps
+  "Cloudflare Containers" as an example host, and the Hono comparison in Why RelKit keeps naming
+  the runtimes Hono runs on.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

@@ -120,7 +120,7 @@ const root = withExamples(
             "choice",
             "Runtime the production server runs on (default: node when relkit runs on Node.js, bun when it runs on Bun)",
             [],
-            ["bun", "node", "workers"],
+            ["bun", "node"],
           ),
         ],
       }),

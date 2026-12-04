@@ -8,8 +8,7 @@ export interface RuntimeConformanceOptions {
   readonly adapter: RuntimeAdapter;
   /**
    * `process` for runtimes with a listener, a filesystem and child processes (Bun, Node);
-   * `isolate` for runtimes without them (Cloudflare Workers), whose adapter must refuse those
-   * operations instead.
+   * `isolate` for runtimes without them, whose adapter must refuse those operations instead.
    */
   readonly kind: "process" | "isolate";
   /** A variable set in the environment of the run, read back through the adapter. */

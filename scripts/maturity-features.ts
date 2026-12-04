@@ -108,7 +108,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/modules/realtime/providers",
       "/docs/api/realtime",
     ],
-    "The local and Redis providers, on Bun and Node; the Durable Object provider follows the Cloudflare Workers runtime",
+    "The local and Redis providers, on Bun and Node",
   ),
   core(
     "Agent adapters (LangChain, DeepAgents and AI SDK)",
@@ -122,7 +122,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/api/integrations/langchain",
       "/docs/api/integrations/ai-sdk",
     ],
-    "Adapter protocol version 1, on Bun and Node, with each SDK inside the supported range its package declares; agent state is refused on Cloudflare Workers",
+    "Adapter protocol version 1, on Bun and Node, with each SDK inside the supported range its package declares",
   ),
   core(
     "Graph workflows",
@@ -133,14 +133,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Docker deploy", ["@relkit/docker", "relkit/deploy"], ["/docs/modules/deployment/docker"]),
 
   core("Railway deploy", [], ["/docs/modules/deployment/railway"]),
-  labs("Cloudflare deploy", [], ["/docs/modules/deployment/cloudflare"]),
-  labs("Cloudflare Workers runtime", [], ["/docs/modules/deployment/cloudflare"]),
   labs(
     "AWS hosting",
     ["@relkit/aws", "@relkit/pulumi"],
     ["/docs/modules/deployment/aws", "/docs/api/integrations/aws", "/docs/api/integrations/pulumi"],
   ),
-  labs("Cloudflare bindings", ["@relkit/cloudflare"], ["/docs/api/integrations/cloudflare"]),
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],

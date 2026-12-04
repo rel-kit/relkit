@@ -27,15 +27,12 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
     [],
   ],
   [/^\.github\/(codeql\/|dependabot\.yml$|actionlint\.yaml$)/u, []],
-  [
-    /^\.github\/workflows\/(codeql|metrics|performance|upstream-agents|walkthrough|workers-runtime)\.yml$/u,
-    [],
-  ],
+  [/^\.github\/workflows\/(codeql|metrics|performance|upstream-agents|walkthrough)\.yml$/u, []],
   [/^apps\/docs\//u, ["docs", "packaging"]],
   [/^tests\/(compiler|contracts|security|types|unit)\//u, ["docs"]],
   [/^integrations\/packages\/docker\//u, ["docs", "packaging", "container"]],
   [
-    /^integrations\/packages\/(ai-sdk|aws|cloudflare|effect-mq|inngest|otlp|s3|sentry|trigger)\//u,
+    /^integrations\/packages\/(ai-sdk|aws|effect-mq|inngest|otlp|s3|sentry|trigger)\//u,
     ["docs", "packaging"],
   ],
 ];

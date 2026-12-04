@@ -1,6 +1,6 @@
 /**
- * Shared deploy-target conformance suite. The Railway and Cloudflare targets of
- * `relkit deploy init` run these cases, and a new target runs the same ones.
+ * Shared deploy-target conformance suite. The Railway target of `relkit deploy init` runs these
+ * cases, and a new target runs the same ones.
  */
 import type { DeployTarget, DeployTargetPlan } from "@relkit/cli/deploy-targets";
 import type { ConformanceHarness } from "./conformance.types.js";
@@ -58,9 +58,7 @@ export function createDeployTargetConformanceHarness(
       check(/^[a-z][a-z0-9-]*$/.test(target.id), "a lower-case id", target.id);
       check(target.label.trim().length > 0, "a label", target.label);
       check(target.runtimes.length > 0, "at least one runtime", target.runtimes);
-      const known = target.runtimes.every((runtime) =>
-        ["bun", "node", "workers"].includes(runtime),
-      );
+      const known = target.runtimes.every((runtime) => ["bun", "node"].includes(runtime));
       check(known, "known runtimes", target.runtimes);
       check(target.runtimes.includes(target.defaultRuntime), "the default is declared");
     },

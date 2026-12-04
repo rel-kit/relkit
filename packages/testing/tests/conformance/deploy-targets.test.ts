@@ -1,7 +1,6 @@
 /**
- * The Railway and Cloudflare targets of `relkit deploy init` pass the published
- * deploy-target suite. Cloudflare reads a graph with a schedule, a cache, a bucket,
- * realtime and durable jobs; Railway reads none, so its `graph-required` case is skipped.
+ * The Railway target of `relkit deploy init` passes the published deploy-target suite.
+ * Railway reads no graph, so its `graph-required` case is skipped.
  */
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -30,9 +29,8 @@ const provider = (capability: string, adapterId: string, behavior: object) => ({
 
 const GRAPH = {
   nodes: [
-    provider("cache", "cloudflare-kv-binding", { binding: "CACHE", minimumTtlMs: 60_000 }),
-    provider("bucket", "cloudflare-r2-binding", { binding: "UPLOADS" }),
-    provider("realtime", "cloudflare-durable-object-realtime", { binding: "RELKIT_REALTIME" }),
+    provider("cache", "redis-cache", {}),
+    provider("bucket", "s3-bucket", {}),
     provider("job", "postgres-job", { native: {} }),
     { kind: "cache", id: "orders.prices", profile: "cache" },
     { kind: "bucket", id: "orders.uploads", profile: "bucket" },
@@ -61,6 +59,5 @@ test.each(DEPLOY_TARGETS.map((target) => [target.id, target] as const))(
 test("the targets are the ones relkit deploy init accepts", () => {
   expect(DEPLOY_TARGETS.map((target) => [target.id, target.runtimes])).toEqual([
     ["railway", ["bun", "node"]],
-    ["cloudflare", ["workers"]],
   ]);
 });

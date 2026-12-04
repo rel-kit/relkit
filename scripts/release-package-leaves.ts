@@ -87,7 +87,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
   runtime: {
     "./bun": esm("bun/index"),
     "./node": esm("node/index"),
-    "./workers": esm("workers/index"),
   },
   "runtime-hono": {
     "./prepared": esm("prepared-app"),

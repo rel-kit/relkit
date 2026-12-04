@@ -9,7 +9,7 @@ export function case1Selection() {
     contractVersion: GRAPH_VERSION,
     appId: "commerce",
     nodes: [
-      provider("provider.cache.unused", "cache", "unused", "cloudflare", "cloudflare-kv"),
+      provider("provider.cache.unused", "cache", "unused", "acme", "acme-kv"),
       provider("provider.cache.timeline", "cache", "timeline", "redis", "redis"),
       provider("provider.bucket.assets", "bucket", "assets", "s3", "s3"),
       provider("provider.cache.requests", "cache", "requests", "redis", "redis"),
@@ -23,7 +23,7 @@ export function case1Selection() {
   const plan = generateRuntimeIntegrationPlan(graph, "sha256:graph", [
     runtimePackage("redis"),
     runtimePackage("s3"),
-    runtimePackage("cloudflare"),
+    runtimePackage("acme"),
   ]);
 
   expect(plan).toEqual({

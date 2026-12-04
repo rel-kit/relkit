@@ -1652,8 +1652,8 @@ declare const signedUploadCase: (
 
 ## `buckets-conformance.ts`
 
-Shared bucket provider conformance suite. Every first-party bucket provider (local, S3,
-Cloudflare R2) runs these cases, and provider authors run the same ones.
+Shared bucket provider conformance suite. Every first-party bucket provider (local, S3) runs
+these cases, and provider authors run the same ones.
 
 ### "./buckets-conformance.types.js" (namespace export)
 
@@ -1967,7 +1967,7 @@ export interface TestBucketObject {
 ## `cache-conformance.ts`
 
 Shared cache provider conformance suite. Every first-party cache provider (local, Redis, Redis
-over HTTP, Cloudflare KV) runs these cases, and provider authors run the same ones.
+over HTTP) runs these cases, and provider authors run the same ones.
 
 ### "./cache-conformance.types.js" (namespace export)
 
@@ -2075,7 +2075,7 @@ export interface CacheConformanceOptions {
    * missing binding, a fault switch). The `backend-failure` case is skipped without it.
    */
   readonly failing?: () => CacheConformanceProvider;
-  /** Smallest TTL the backend accepts, such as 60 000 ms on Cloudflare KV; 0 by default. */
+  /** Smallest TTL the backend accepts, such as 60 000 ms on a hosted key-value store; 0 by default. */
   readonly minTtlMs?: number;
 }
 ```
@@ -2499,7 +2499,7 @@ export interface TestCacheSnapshot {
 ## `conformance.ts`
 
 Shared runner and assertions of the RelKit conformance suites. The suites use no Node or Bun
-built-ins, so the same cases run on Bun, Node and inside workerd.
+built-ins, so the same cases run on Bun and Node.
 
 ### "./conformance.types.js" (namespace export)
 
@@ -2739,8 +2739,8 @@ export interface ConformanceReport {
 
 ## `deploy-target-conformance.ts`
 
-Shared deploy-target conformance suite. The Railway and Cloudflare targets of
-`relkit deploy init` run these cases, and a new target runs the same ones.
+Shared deploy-target conformance suite. The Railway target of `relkit deploy init` runs these
+cases, and a new target runs the same ones.
 
 ### "./deploy-target-conformance.types.js" (namespace export)
 
@@ -6922,9 +6922,8 @@ declare const scopeFor: (
 
 ## `realtime-conformance.ts`
 
-Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis,
-Cloudflare Durable Objects) runs these cases with two instances on one backend, and provider
-authors run the same ones.
+Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis)
+runs these cases with two instances on one backend, and provider authors run the same ones.
 
 ### "./realtime-conformance.types.js" (namespace export)
 
@@ -6936,7 +6935,7 @@ Re-exports all named exports from the "./realtime-conformance.types.js" module.
 export * from "./realtime-conformance.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L18)
 
 ### REALTIME_CONFORMANCE_CASES
 
@@ -6948,7 +6947,7 @@ The cases every realtime provider passes.
 declare const REALTIME_CONFORMANCE_CASES: ReadonlyArray<RealtimeConformanceCase>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L21)
 
 ### createRealtimeConformanceHarness
 
@@ -6975,7 +6974,7 @@ declare const createRealtimeConformanceHarness: (
 ) => ConformanceHarness<RealtimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L55)
 
 ## `realtime-conformance.types.ts`
 
@@ -7181,7 +7180,7 @@ declare const closeRuntime: (
 
 ## `runtime-conformance.ts`
 
-Shared runtime adapter conformance suite. The Bun, Node and Workers adapters run these cases
+Shared runtime adapter conformance suite. The Bun and Node adapters run these cases
 inside the runtime they adapt, and a new adapter runs the same ones. The full HTTP behavior of a
 built application (static files, WebSocket echo, streaming) stays in the runtime HTTP suite.
 
@@ -7253,7 +7252,7 @@ One runtime conformance case.
 type RuntimeConformanceCase = ConformanceCase<RuntimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L36)
 
 ### RuntimeConformanceCaseId (type alias)
 
@@ -7273,7 +7272,7 @@ type RuntimeConformanceCaseId =
   | "modules";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L25)
 
 ### RuntimeConformanceOptions (interface)
 
@@ -7287,8 +7286,7 @@ export interface RuntimeConformanceOptions {
   readonly adapter: RuntimeAdapter;
   /**
    * `process` for runtimes with a listener, a filesystem and child processes (Bun, Node);
-   * `isolate` for runtimes without them (Cloudflare Workers), whose adapter must refuse those
-   * operations instead.
+   * `isolate` for runtimes without them, whose adapter must refuse those operations instead.
    */
   readonly kind: "process" | "isolate";
   /** A variable set in the environment of the run, read back through the adapter. */

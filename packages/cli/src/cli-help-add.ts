@@ -116,12 +116,12 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
     ]),
     named("cache", "Create a cache descriptor and compatible profile", [
       profile,
-      option("provider", "choice", "Cache provider", [], ["redis", "cloudflare-kv"]),
+      option("provider", "choice", "Cache provider", [], ["redis"]),
       option("source", "choice", "Provider source", [], ["docker", "connected", "aws"]),
     ]),
     named("bucket", "Create a bucket descriptor and compatible profile", [
       profile,
-      option("provider", "choice", "Bucket provider", [], ["s3", "cloudflare-r2"]),
+      option("provider", "choice", "Bucket provider", [], ["s3"]),
       option("source", "choice", "Provider source", [], ["docker", "connected", "aws"]),
     ]),
     named("tool", "Expose a callable function as an agent tool", [

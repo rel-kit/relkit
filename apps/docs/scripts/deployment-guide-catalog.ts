@@ -6,7 +6,6 @@ export const deploymentGuideGroup = group("docs/modules/deployment", "Deployment
   "docker",
   "runtimes",
   "railway",
-  "cloudflare",
   "aws",
   "providers",
 ]);
@@ -33,27 +32,13 @@ export const deploymentGuideRelations = [
     ["templates/default/v1/api/relkit.config.ts"],
   ),
   relation(
-    "docs/modules/deployment/cloudflare",
-    [
-      "app",
-      "jobs",
-      "events",
-      "realtime",
-      "cache",
-      "buckets",
-      "integrations/postgres",
-      "integrations/cloudflare",
-    ],
-    ["templates/default/v1/api/relkit.config.ts"],
-  ),
-  relation(
     "docs/modules/deployment/aws",
     ["app", "jobs", "events", "buckets", "cache", "integrations/aws", "integrations/pulumi"],
     ["examples/commerce/relkit.config.ts"],
   ),
   relation(
     "docs/modules/deployment/providers",
-    ["integrations/s3", "integrations/redis", "integrations/cloudflare", "jobs"],
-    ["apps/docs/examples/setup/connected.ts", "apps/docs/examples/setup/cloudflare.ts"],
+    ["integrations/s3", "integrations/redis", "jobs"],
+    ["apps/docs/examples/setup/connected.ts"],
   ),
 ];

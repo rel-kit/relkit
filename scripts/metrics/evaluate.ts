@@ -84,7 +84,7 @@ function walkthroughMetric(
 
 function runtimesHttp(inputs: MetricInputs): MetricResult {
   const name = "Runtimes passing the HTTP suite";
-  const target = "Bun and Node, then Workers";
+  const target = "Bun and Node";
   if (inputs.runtimes.length === 0)
     return missing("runtimes-http", name, target, "No runtime matrix result was found.");
   const label = (item: MetricInputs["runtimes"][number]) =>
@@ -106,7 +106,7 @@ function runtimesHttp(inputs: MetricInputs): MetricResult {
     detail:
       failing.length > 0
         ? `Failing: ${failing.map(label).join(", ")}.`
-        : "Workers joins the matrix with its Tier 2 target.",
+        : "Both Tier 1 runtimes pass.",
     host: CI_HOST,
     measuredAt: latestTime(inputs.runtimes),
   };

@@ -11,7 +11,6 @@ import auth from "../examples/setup/auth.js";
 import http from "../examples/setup/http.js";
 import telemetry from "../examples/setup/telemetry.js";
 import connected from "../examples/setup/connected.js";
-import cloudflare from "../examples/setup/cloudflare.js";
 import deployment from "../examples/setup/deployment.js";
 
 test("setup descriptors select the entries used by their module examples", () => {
@@ -32,7 +31,7 @@ test("setup descriptors select the entries used by their module examples", () =>
     expect(resolveEnv(app.env, { environment: "development", source: {} })).toEqual({});
     expect(Object.isFrozen(app)).toBe(true);
   }
-  for (const app of [events, http, telemetry, connected, cloudflare, deployment]) {
+  for (const app of [events, http, telemetry, connected, deployment]) {
     expect(app.kind).toBe("app");
     expect(Object.isFrozen(app)).toBe(true);
   }
