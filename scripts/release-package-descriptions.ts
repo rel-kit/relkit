@@ -5,7 +5,7 @@ export const descriptions: Record<string, string> = {
   "@relkit/app": "Deprecated: RelKit is now the relkit package. This release re-exports relkit.",
   "@relkit/better-auth": "Better Auth integration for RelKit routes.",
   "@relkit/cli":
-    "The RelKit CLI: compiler, development server, client generator, build, inspection and deployment.",
+    "The RelKit CLI: compiler, development server, client generator, build and inspection.",
   "@relkit/client": "Typed RelKit client helpers, including TanStack Query integration.",
   "@relkit/drizzle": "Drizzle ORM integration for RelKit functions.",
   "@relkit/inspector":
@@ -19,7 +19,6 @@ export const descriptions: Record<string, string> = {
   "@relkit/sentry": "Sentry telemetry integration for RelKit.",
   "@relkit/inngest": "Inngest durable-jobs integration for RelKit.",
   "@relkit/trigger": "Trigger.dev jobs integration for RelKit.",
-  "@relkit/effect-mq": "Effect MQ retryable-jobs integration for RelKit.",
   "@relkit/postgres": "Durable Postgres jobs, events and schedules for RelKit.",
   "create-relkit": POSITIONING,
   relkit: POSITIONING,

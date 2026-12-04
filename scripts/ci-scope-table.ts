@@ -30,10 +30,7 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
   [/^\.github\/workflows\/(codeql|metrics|performance|upstream-agents|walkthrough)\.yml$/u, []],
   [/^apps\/docs\//u, ["docs", "packaging"]],
   [/^tests\/(compiler|contracts|security|types|unit)\//u, ["docs"]],
-  [
-    /^integrations\/packages\/(ai-sdk|effect-mq|inngest|otlp|s3|sentry|trigger)\//u,
-    ["docs", "packaging"],
-  ],
+  [/^integrations\/packages\/(ai-sdk|inngest|otlp|s3|sentry|trigger)\//u, ["docs", "packaging"]],
 ];
 
 /**

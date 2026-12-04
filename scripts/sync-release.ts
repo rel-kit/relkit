@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join, relative, resolve } from "node:path";
 import { workspacePackageDirectories } from "./workspace-packages.js";
 import { packedTemplates } from "./release-templates.js";
-import { buildCatalog, nativeBuildCatalogSource, patchRegistrations } from "./build-catalog.js";
+import { buildCatalog, patchRegistrations } from "./build-catalog.js";
 import { dependencyFields, resolveCatalogVersion } from "./catalog-manifest.js";
 import { generatorProviders } from "./release-plan.js";
 import { synchronizeIntegrationDependencies } from "./integration-dependency-metadata.js";
@@ -38,7 +38,7 @@ await syncJson(rootPath, {
   patchedDependencies: patchRegistrations(rootManifest),
 });
 const catalog = await buildCatalog(root, rootManifest);
-const metadataPackages = new Set(["@relkit/cli", "create-relkit", "@relkit/effect-mq"]);
+const metadataPackages = new Set(["@relkit/cli", "create-relkit"]);
 const versions = new Map<string, string>();
 const integrations: { id: string; package: string; maturity: unknown }[] = [];
 for (const directory of workspacePackageDirectories(root)) {
@@ -111,8 +111,6 @@ for (const directory of workspacePackageDirectories(root)) {
         }
       : {}),
   });
-  if (name === "@relkit/effect-mq")
-    await syncText(join(directory, "src/build-catalog.ts"), nativeBuildCatalogSource(catalog));
 }
 
 const version = versions.get("create-relkit");

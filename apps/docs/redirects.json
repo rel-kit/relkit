@@ -506,7 +506,7 @@
   },
   {
     "from": "/docs/jobs/providers/effect-mq",
-    "to": "/docs/modules/jobs/providers/effect-mq",
+    "to": "/docs/modules/jobs/providers/postgres",
     "status": 301
   },
   {
@@ -872,6 +872,16 @@
   {
     "from": "/docs/api/integrations/local",
     "to": "/docs/modules/integrations/local-docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/effect-mq",
+    "to": "/docs/modules/jobs/providers/postgres",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/effect-mq",
+    "to": "/docs/modules/jobs/providers/postgres",
     "status": 301
   }
 ]

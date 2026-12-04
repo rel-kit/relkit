@@ -968,6 +968,35 @@ purpose. An application can no longer select it.
   (6.13). The dated blog post `introducing-relkit.mdx` and the Inspector's logistics graph fixture
   are history and stay.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.13):
+
+- An import of a removed package cannot type-check, so the unresolved import is the type error
+  (`tests/types/removed-jobs-forms.ts` expects it). For `relkit check`, the import failure of a
+  removed package keeps the runtime's message and adds the sentence that names the replacement:
+  `@relkit/effect-mq and effectMq() are removed. Jobs run on Postgres: database: { default: postgres() }.`
+  The same list names the replacements of `@relkit/local`, `@relkit/docker`, `@relkit/aws`,
+  `@relkit/pulumi` and `@relkit/cloudflare`. It applies to `relkit.config.ts` (`RELKIT_CHECK_FAILED`)
+  and to source files (`RELKIT_EVALUATOR_IMPORT_FAILED`).
+- `packages/create-relkit/src/jobs-dependencies.ts` was already gone with `--jobs` (phase 2). The
+  scaffold catalog drops the package; `relkit add` scaffolds every example task as `durable`, since
+  only an Effect MQ default chose `retryable`. The Drizzle patch is still delivered with
+  `drizzle-orm` and `@relkit/drizzle`; the patch test that added Effect MQ now adds `@relkit/drizzle`.
+- The root catalog loses `effect-mq` (only the package and its tests used it); `@effect/sql-pg`,
+  `drizzle-orm` and the patch stay. `sync-release.ts` no longer writes a native build-catalog module,
+  and the packed Postgres smoke takes `effect` and `@effect/sql-pg` from the generator's catalog
+  instead of the package's manifest.
+- The jobs capability matrix (`tests/jobs/compatibility/evidence/capability-matrix.json`, read by
+  `test:jobs:matrix`) drops the Effect MQ variants and needs one proven native engine, Inngest,
+  instead of two. The recorded evidence files and `manifest.json` of `tests/jobs/compatibility` are
+  history and stay. `test:jobs:restart` ran only the Effect MQ source-move test, so the script and
+  its `verify.ts` step are removed; the agent source-move test stays in `test:restart`.
+- The `use-effect` skill's references cited the upstream effect-mq library as case studies; those
+  citations are removed, so no skill names it.
+- The CLI's package description in `release-package-descriptions.ts` still said "deployment" while
+  its manifest did not; it now matches, so `sync-release.ts` leaves the manifest unchanged.
+- As in 6.4 to 6.6, the package leaves the release, packaging, consumer-policy, CI scope and maturity
+  lists now; the Effect MQ docs pages and the generated API page redirect to the Postgres jobs page.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

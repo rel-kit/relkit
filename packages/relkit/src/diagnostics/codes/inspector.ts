@@ -155,18 +155,6 @@ export const inspectorCodes = [
     fix: "Install Docker and start the Docker daemon, then check it works with `docker info`.",
   },
   {
-    code: "RELKIT_EFFECT_MQ_RUNTIME_UNBOUND",
-    title: "effect-mq jobs are not connected",
-    happened: "A job operation ran before the effect-mq provider was connected to its database.",
-    fix: "Configure the effect-mq jobs profile with a Postgres URL in `relkit.config.ts` for this environment.",
-  },
-  {
-    code: "RELKIT_EFFECT_MQ_WORKER_MUST_BE_REGISTERED_BEFORE_USE",
-    title: "effect-mq worker registered too late",
-    happened: "An effect-mq worker was registered after the jobs client was already in use.",
-    fix: "Register the worker during startup, before any job is submitted or read.",
-  },
-  {
     code: "RELKIT_GENERATED_FUNCTION_UNBOUND",
     title: "Agent function has no runtime",
     happened:

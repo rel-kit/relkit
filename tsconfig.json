@@ -7,7 +7,6 @@
     { "path": "./integrations/packages/ai-sdk" },
     { "path": "./integrations/packages/langchain" },
     { "path": "./integrations/packages/trigger" },
-    { "path": "./integrations/packages/effect-mq" },
     { "path": "./integrations/packages/otlp" },
     { "path": "./integrations/packages/postgres" },
     { "path": "./integrations/packages/redis" },

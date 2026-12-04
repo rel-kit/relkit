@@ -1,9 +1,11 @@
 /** Checks that the removed job spellings no longer type-check: `defineApp`'s `jobs` and `job`
- * keys, `defaults`, and the `service` and `profile` props of `defineJob`. */
+ * keys, `defaults`, the `service` and `profile` props of `defineJob`, and `@relkit/effect-mq`. */
 import { defineApp, defineEnv } from "relkit/config";
 import { defineJob, defineTask } from "relkit/jobs";
 import { z } from "relkit/schema";
 import { postgres } from "@relkit/postgres";
+// @ts-expect-error `@relkit/effect-mq` was removed; jobs run on Postgres: database: { default: postgres() }
+import { effectMq } from "@relkit/effect-mq";
 
 const env = defineEnv({});
 
@@ -16,6 +18,8 @@ defineApp({ env, job: postgres() });
 defineApp({ env, database: { default: postgres() }, defaults: { jobs: "default" } });
 // @ts-expect-error `compatibility.legacyJobs` was removed with the legacy jobs
 defineApp({ env, compatibility: { legacyJobs: true } });
+// The unresolved import above is the type error; the old entry itself is untyped.
+defineApp({ env, providers: { mq: effectMq() } });
 
 const task = defineTask({
   id: "types.removed-forms-task",

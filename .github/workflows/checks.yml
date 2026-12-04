@@ -283,7 +283,6 @@ jobs:
             --filter='./integrations/packages/*' \
             --filter='!@relkit/trigger' \
             --filter='!@relkit/inngest' \
-            --filter='!@relkit/effect-mq' \
             --output-logs=errors-only
       - name: Build the providers the type-check skips
         # tests/unit/release-first-party-exports.test.ts packs every published package and expects
@@ -292,7 +291,6 @@ jobs:
           bun x turbo run build \
             --filter=@relkit/trigger \
             --filter=@relkit/inngest \
-            --filter=@relkit/effect-mq \
             --output-logs=errors-only
       - name: Run focused tests
         run: |

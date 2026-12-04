@@ -208,11 +208,6 @@
     "/docs/modules/jobs/quickstart"
   ],
   "docs/modules/jobs/providers/comparison": ["retain", "concept", ""],
-  "docs/modules/jobs/providers/effect-mq": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/effect-mq.mdx"
-  ],
   "docs/modules/jobs/providers/index": ["retain", "concept", ""],
   "docs/modules/jobs/providers/postgres": [
     "update",

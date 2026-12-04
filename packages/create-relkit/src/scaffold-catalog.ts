@@ -19,10 +19,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     version: buildCatalogProvider("@relkit/better-auth"),
     section: "dependencies",
   },
-  "@relkit/effect-mq": {
-    version: buildCatalogProvider("@relkit/effect-mq"),
-    section: "dependencies",
-  },
   "@relkit/inspector": {
     version: buildCatalogProvider("@relkit/inspector"),
     section: "devDependencies",

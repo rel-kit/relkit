@@ -9,7 +9,7 @@ import {
 import {
   casePatchOnlyPlansInstallRetainPublicPackage,
   caseLeavesGenericTestingDependenciesFreeOfA,
-  caseAddingEffectMQDeliversItsTransitiveDrizzle,
+  caseAddingRelkitDrizzleDeliversItsTransitiveDrizzle,
   caseManifestOnlyPatchRegistrationAlsoInstallsAn,
 } from "./dependency-patches-selection.cases.js";
 import {
@@ -92,8 +92,8 @@ function selectionCases(): void {
   );
 
   test(
-    "adding Effect MQ delivers its transitive Drizzle repair and reports only the new provider",
-    caseAddingEffectMQDeliversItsTransitiveDrizzle,
+    "adding @relkit/drizzle delivers its transitive Drizzle repair and reports only the new provider",
+    caseAddingRelkitDrizzleDeliversItsTransitiveDrizzle,
   );
 
   test(

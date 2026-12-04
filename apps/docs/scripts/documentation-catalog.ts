@@ -119,13 +119,6 @@ export const apiPackageDefinitions = [
     "integrations",
   ),
   apiPackage(
-    "integrations/effect-mq",
-    "Effect MQ",
-    "@relkit/effect-mq",
-    "integrations/packages/effect-mq",
-    "integrations",
-  ),
-  apiPackage(
     "integrations/postgres",
     "Postgres",
     "@relkit/postgres",

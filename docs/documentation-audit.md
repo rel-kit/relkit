@@ -88,7 +88,6 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [jobs/progress-and-streams.mdx](../apps/docs/content/docs/modules/jobs/progress-and-streams.mdx)                       | Keep             |
 | [jobs/providers.mdx](../apps/docs/content/docs/modules/jobs/providers/index.mdx)                                       | Refine complete  |
 | [jobs/providers/comparison.mdx](../apps/docs/content/docs/modules/jobs/providers/comparison.mdx)                       | Keep             |
-| [jobs/providers/effect-mq.mdx](../apps/docs/content/docs/modules/jobs/providers/effect-mq.mdx)                         | Keep             |
 | [jobs/providers/inngest.mdx](../apps/docs/content/docs/modules/jobs/providers/inngest.mdx)                             | Keep             |
 | [jobs/providers/trigger.mdx](../apps/docs/content/docs/modules/jobs/providers/trigger.mdx)                             | Keep             |
 | [jobs/quickstart.mdx](../apps/docs/content/docs/modules/jobs/quickstart.mdx)                                           | Rewrite complete |

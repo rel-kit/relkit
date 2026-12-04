@@ -230,7 +230,7 @@ test("the listed integrations are no dependency of a template, RelKit or another
     .stdout.toString()
     .split("\n")
     .filter((path) => path !== "" && CI_GROUPS_BY_PATH.some(([pattern]) => pattern.test(path)));
-  expect(listed.length).toBe(7);
+  expect(listed.length).toBe(6);
   expect(
     listed.filter((path) => names.has((JSON.parse(read(path)) as { name: string }).name)),
   ).toEqual([]);

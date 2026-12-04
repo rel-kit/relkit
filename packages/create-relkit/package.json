@@ -190,7 +190,6 @@
         "drizzle-kit": "1.0.0-rc.5-ab785fc",
         "drizzle-orm": "1.0.0-rc.5-169397b",
         "effect": "4.0.1",
-        "effect-mq": "0.7.0",
         "hono": "4.13.16",
         "inngest": "4.20.0",
         "langchain": "1.5.10",
@@ -221,7 +220,6 @@
       "@relkit/ai-sdk": "0.12.2",
       "@relkit/inngest": "0.12.2",
       "@relkit/trigger": "0.12.2",
-      "@relkit/effect-mq": "0.12.2",
       "@relkit/postgres": "0.12.2",
       "@relkit/better-auth": "0.12.2",
       "@relkit/drizzle": "0.12.2",
@@ -244,11 +242,6 @@
         "id": "drizzle",
         "package": "@relkit/drizzle",
         "maturity": "core"
-      },
-      {
-        "id": "effect-mq",
-        "package": "@relkit/effect-mq",
-        "maturity": "labs"
       },
       {
         "id": "inngest",

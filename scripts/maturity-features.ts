@@ -141,11 +141,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["@relkit/trigger"],
     ["/docs/modules/jobs/providers/trigger", "/docs/api/integrations/trigger"],
   ),
-  labs(
-    "Effect MQ job adapter",
-    ["@relkit/effect-mq"],
-    ["/docs/modules/jobs/providers/effect-mq", "/docs/api/integrations/effect-mq"],
-  ),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];

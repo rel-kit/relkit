@@ -1,10 +1,8 @@
 [
-  "/docs/api/integrations/effect-mq",
   "/docs/api/integrations/inngest",
   "/docs/api/integrations/otlp",
   "/docs/api/integrations/sentry",
   "/docs/api/integrations/trigger",
-  "/docs/modules/jobs/providers/effect-mq",
   "/docs/modules/jobs/providers/inngest",
   "/docs/modules/jobs/providers/trigger"
 ]

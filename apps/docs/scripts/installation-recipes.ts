@@ -116,11 +116,6 @@ export const installationRecipes = {
     title: "Inngest jobs",
     selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],
   },
-  "effect-mq": {
-    title: "Effect MQ jobs",
-    selections: [{ name: "@relkit/effect-mq", capabilities: ["job"] }],
-    drizzlePatch: true,
-  },
   trigger: {
     title: "Trigger jobs",
     selections: [{ name: "@relkit/trigger", capabilities: ["job"] }],

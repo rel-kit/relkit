@@ -58,7 +58,6 @@ export async function packPackages(
       "@relkit/testing",
       "create-relkit",
       "@relkit/inngest",
-      "@relkit/effect-mq",
       "@relkit/trigger",
       "@relkit/redis",
       "@relkit/s3",

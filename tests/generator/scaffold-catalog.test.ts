@@ -11,7 +11,6 @@ const OWNERS = {
   "@cloudflare/workers-types": "packages/better-auth/package.json",
   "@relkit/better-auth": "packages/better-auth/package.json",
   "@relkit/drizzle": "packages/drizzle/package.json",
-  "@relkit/effect-mq": "integrations/packages/effect-mq/package.json",
   "@relkit/inngest": "integrations/packages/inngest/package.json",
   "@relkit/inspector": "packages/inspector/package.json",
   "@relkit/langchain": "integrations/packages/langchain/package.json",

@@ -110,10 +110,7 @@ attached to declarations; reserve `@packageDocumentation` for true package entri
 
 These are adapted scope examples, not guarantees to copy. Review the actual
 implementation before claiming atomicity, time ownership or shutdown behavior.
-Use the scope-to-detail progression from effect-mq's
-[barrel](https://github.com/TeamWarp/effect-mq/blob/main/packages/effect-mq/src/redis/index.ts),
-[adapter](https://github.com/TeamWarp/effect-mq/blob/main/packages/effect-mq/src/redis/RedisJobStore.ts),
-and [scripts](https://github.com/TeamWarp/effect-mq/blob/main/packages/effect-mq/src/redis/scripts.ts).
+Go from scope to detail: barrel, then adapter, then scripts.
 Do not copy unrelated key layouts, version tags or implementation history.
 Headers and examples describe implemented service/error contracts; they cannot
 replace runtime implementation/refactoring or its checks.

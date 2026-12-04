@@ -34,7 +34,6 @@
         "create-relkit": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
-        "effect-mq": "catalog:",
         "eslint": "10.12.0",
         "hono": "catalog:",
         "inngest": "catalog:",
@@ -71,7 +70,6 @@
         "@relkit/better-auth": "workspace:*",
         "@relkit/client": "workspace:*",
         "@relkit/drizzle": "workspace:*",
-        "@relkit/effect-mq": "workspace:*",
         "@relkit/inngest": "workspace:*",
         "@relkit/langchain": "workspace:*",
         "@relkit/otlp": "workspace:*",
@@ -248,31 +246,6 @@
       "peerDependencies": {
         "ai": "catalog:peer",
       },
-    },
-    "integrations/packages/effect-mq": {
-      "name": "@relkit/effect-mq",
-      "version": "0.12.2",
-      "dependencies": {
-        "@effect/sql-pg": "catalog:",
-        "effect": "catalog:",
-        "relkit": "workspace:*",
-      },
-      "devDependencies": {
-        "@effect/vitest": "catalog:",
-        "drizzle-orm": "catalog:",
-        "effect-mq": "catalog:",
-        "relkit-typescript": "workspace:*",
-        "typescript": "catalog:workspace",
-        "vitest": "catalog:",
-      },
-      "peerDependencies": {
-        "drizzle-orm": "catalog:",
-        "effect-mq": "catalog:",
-      },
-      "optionalPeers": [
-        "drizzle-orm",
-        "effect-mq",
-      ],
     },
     "integrations/packages/inngest": {
       "name": "@relkit/inngest",
@@ -756,7 +729,6 @@
     "drizzle-kit": "1.0.0-rc.5-ab785fc",
     "drizzle-orm": "1.0.0-rc.5-169397b",
     "effect": "4.0.1",
-    "effect-mq": "0.7.0",
     "hono": "4.13.16",
     "inngest": "4.20.0",
     "langchain": "1.5.10",
@@ -1845,8 +1817,6 @@
 
     "@relkit/drizzle": ["@relkit/drizzle@workspace:packages/drizzle"],
 
-    "@relkit/effect-mq": ["@relkit/effect-mq@workspace:integrations/packages/effect-mq"],
-
     "@relkit/example-auth-drizzle": ["@relkit/example-auth-drizzle@workspace:examples/auth-drizzle"],
 
     "@relkit/example-commerce": ["@relkit/example-commerce@workspace:examples/commerce"],
@@ -2706,8 +2676,6 @@
     "ee-first": ["ee-first@1.1.1", "", {}, "sha512-WMwm9LhRUo+WUaRN+vRuETqG89IgZphVSNkdFgeb6sS/E4OrDIN7t48CAewSHXc6C8lefD8KKfr5vY61brQlow=="],
 
     "effect": ["effect@4.0.1", "", {}, "sha512-b1VlQG9g8fwxE5QnIZuPoOP/0MsqHJSRKxUijjoM80E5q95FXrX5yWtY5XI8G+GJsBQAVSDbLS458z9a++uVvw=="],
-
-    "effect-mq": ["effect-mq@0.7.0", "", { "peerDependencies": { "@effect/sql-pg": ">=4.0.0-rc <5", "@effect/vitest": ">=4.0.0-rc <5", "drizzle-orm": ">=1.0.0-rc <2", "effect": ">=4.0.0-rc <5" }, "optionalPeers": ["@effect/sql-pg", "@effect/vitest", "drizzle-orm"] }, "sha512-MljABw5vOCjqaKN11DGvBnfVoDfE6Jwbdidikxgkjo9JDk797E7vrYSB0ASbxPKCiev1BGWOFyYHXPb8eXmVuw=="],
 
     "ejs": ["ejs@3.1.10", "", { "dependencies": { "jake": "^10.8.5" }, "bin": { "ejs": "bin/cli.js" } }, "sha512-UeJmFfOrAQS8OJWPZ4qtgHyWExa088/MtK5UEyoJGFH67cDEXkZSviOiKRCZ4Xij0zxI3JECgYs3oKx+AizQBA=="],
 

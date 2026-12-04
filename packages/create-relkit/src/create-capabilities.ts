@@ -36,7 +36,7 @@ const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
       release: "0.12.2",
       bun: "1.3.10",
       typescript: "5.9.3",
-      packageCatalogDigest: "33231b67400bcd349286713b950e8ec1491bcfd2754d8bf2e17363edc79c6bb6",
+      packageCatalogDigest: "925876df0cdf5cbfdc78bed438e3868419b16b8a8e76fd87a0dbb5700bb1cfa1",
       template: "default/v1/minimal",
       snapshotProtocol: 1,
     }),

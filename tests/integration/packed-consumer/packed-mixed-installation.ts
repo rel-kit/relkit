@@ -26,7 +26,7 @@ export const auditPackedMixedClosure = Effect.fn("PackedMixed.auditClosure")(fun
       assert.equal(instance.version, candidate.manifests.get(instance.name)?.manifest.version);
     }
     assert.ok(
-      !/^(?:@langchain\/|langchain$|langsmith$|deepagents$|@relkit\/(?:langchain|cli|otlp)$|@duckdb\/|next$|react(?:-dom)?$|@tanstack\/|@orpc\/tanstack-query$|better-auth$|drizzle-orm$|drizzle-kit$|pg$|postgres$|mysql2$|better-sqlite3$|sqlite3$|@libsql\/client$|ioredis$|inngest$|effect-mq$|@trigger\.dev\/sdk$|@sentry\/|@modelcontextprotocol\/|@ag-ui\/|@scalar\/)/.test(
+      !/^(?:@langchain\/|langchain$|langsmith$|deepagents$|@relkit\/(?:langchain|cli|otlp)$|@duckdb\/|next$|react(?:-dom)?$|@tanstack\/|@orpc\/tanstack-query$|better-auth$|drizzle-orm$|drizzle-kit$|pg$|postgres$|mysql2$|better-sqlite3$|sqlite3$|@libsql\/client$|ioredis$|inngest$|@trigger\.dev\/sdk$|@sentry\/|@modelcontextprotocol\/|@ag-ui\/|@scalar\/)/.test(
         instance.name,
       ),
       `Unrelated SDK installed: ${instance.name}`,

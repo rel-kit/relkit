@@ -3545,7 +3545,6 @@ Versions copied into generated projects from each package's own release metadata
 declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@cloudflare/workers-types": { version: string; section: "devDependencies" };
   "@relkit/better-auth": { version: string; section: "dependencies" };
-  "@relkit/effect-mq": { version: string; section: "dependencies" };
   "@relkit/inspector": { version: string; section: "devDependencies" };
   "@relkit/inngest": { version: string; section: "dependencies" };
   "@relkit/drizzle": { version: string; section: "dependencies" };
@@ -3594,7 +3593,6 @@ declare const ScaffoldDependencyName:
   | "better-auth"
   | "@relkit/better-auth"
   | "@relkit/drizzle"
-  | "@relkit/effect-mq"
   | "@relkit/inngest"
   | "langchain"
   | "@relkit/langchain"
@@ -3645,7 +3643,7 @@ Selects one supported dependency from the release's portable scaffold catalog.
 declare const scaffoldDependency: (name: ScaffoldDependencyName) => ScaffoldDependency;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L62)
 
 ## `scaffold-catalog.types.ts`
 

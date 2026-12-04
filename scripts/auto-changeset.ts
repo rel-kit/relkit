@@ -69,7 +69,7 @@ export function affectedPackages(
       path.startsWith("patches/") ||
       path === "scripts/build-catalog.ts"
     ) {
-      for (const name of ["create-relkit", "@relkit/cli", "@relkit/effect-mq"])
+      for (const name of ["create-relkit", "@relkit/cli"])
         if ([...packages.values()].includes(name)) affected.add(name);
     }
   }

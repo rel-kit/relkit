@@ -91,7 +91,7 @@ export const jobsGuideRelations = [
   },
   {
     path: "docs/modules/jobs/schedules",
-    api: ["jobs", "integrations/inngest", "integrations/effect-mq"],
+    api: ["jobs", "integrations/inngest"],
     examples: [
       "examples/commerce/src/services/orders/jobs/cleanup-orders.job.ts",
       "packages/relkit/tests/jobs/schedule-reconciliation.test.ts",
@@ -104,19 +104,12 @@ export const jobsGuideRelations = [
   },
   {
     path: "docs/modules/jobs/docker",
-    api: [
-      "app",
-      "jobs",
-      "integrations/postgres",
-      "integrations/inngest",
-      "integrations/trigger",
-      "integrations/effect-mq",
-    ],
+    api: ["app", "jobs", "integrations/postgres", "integrations/inngest", "integrations/trigger"],
     examples: ["templates/default/v1/tasks/relkit.config.ts"],
   },
   {
     path: "docs/modules/jobs/providers/index",
-    api: ["integrations/inngest", "integrations/trigger", "integrations/effect-mq"],
+    api: ["integrations/inngest", "integrations/trigger"],
     examples: ["tests/jobs/compatibility/evidence/capability-matrix.json"],
   },
   {

@@ -39,7 +39,6 @@
     "@relkit/better-auth": "workspace:*",
     "@relkit/client": "workspace:*",
     "@relkit/drizzle": "workspace:*",
-    "@relkit/effect-mq": "workspace:*",
     "@relkit/inngest": "workspace:*",
     "@relkit/langchain": "workspace:*",
     "@relkit/otlp": "workspace:*",

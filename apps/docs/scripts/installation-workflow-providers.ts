@@ -48,7 +48,7 @@ export const providersWorkflow = Effect.fn("DocsInstallation.providers")(functio
 ) {
   const app = yield* createWorkflowProject(context, "providers");
   yield* Effect.forEach(
-    ["inngest", "effect-mq", "trigger"] as const,
+    ["inngest", "trigger"] as const,
     (name) =>
       Effect.gen(function* () {
         yield* installWorkflowGuide(context, app, name);

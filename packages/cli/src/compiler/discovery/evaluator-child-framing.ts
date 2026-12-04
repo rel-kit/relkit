@@ -20,6 +20,7 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { EvaluatorChildBoundaryError } from "./evaluator-child-errors.js";
 import { decodeEvaluatorRequest } from "./evaluator-protocol.js";
+import { withRemovedPackageHint } from "./removed-packages.js";
 
 /**
  * Builds one complete response preserving candidate and diagnostic order.
@@ -78,7 +79,9 @@ export const importFailure = Effect.fn("Discovery.frameImportFailure")(
     const first = errors[0];
     return FailureSchema.make({
       code: "RELKIT_EVALUATOR_IMPORT_FAILED",
-      message: first?.message ?? (error instanceof Error ? error.message : String(error)),
+      message: withRemovedPackageHint(
+        first?.message ?? (error instanceof Error ? error.message : String(error)),
+      ),
       generationId: request.generationId,
       module,
       ...(first === undefined ? {} : { buildErrors: errors }),
