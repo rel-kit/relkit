@@ -32,46 +32,60 @@ const LOADERS: Readonly<Record<string, RuntimeSourceLoader>> = {
 };
 
 /**
- * Lists the files in the module registry; read before an import, it tells what the import loaded.
- * @returns Absolute paths without query strings; none on a runtime without a registry.
- */
-export function registeredFiles(): ReadonlySet<string> {
-  return new Set(runtime.modules.registry?.keys().map((key) => key.split("?", 1)[0] ?? key));
-}
-
-/**
- * Drops the modules a failed candidate import left unusable.
+ * Drops the modules a failed candidate import left unusable. It costs nothing until an import fails.
  * @param error - Native import rejection of the candidate.
  * @param candidate - Absolute candidate file.
  * @param projectRoot - Absolute project root.
- * @param before - Files registered before the import.
+ * @param succeeded - Absolute candidates imported before it, whose modules stay loaded. Without it
+ * only a parse error is handled, for a caller that drops thrown modules itself.
  * @returns The absolute files dropped, sorted.
  */
 export function discardFailedModules(
   error: unknown,
   candidate: string,
   projectRoot: string,
-  before: ReadonlySet<string>,
+  succeeded?: readonly string[],
 ): readonly string[] {
   const registry = runtime.modules.registry;
   if (registry === undefined) return [];
   const { files } = importBuildErrors(error, projectRoot);
+  if (files.length === 0 && succeeded === undefined) return [];
   const root = resolve(projectRoot);
-  const loaded = files.length === 0 ? before : registeredFiles();
-  const dropped = new Set(files);
-  const pending = [candidate];
-  const seen = new Set<string>();
-  while (pending.length > 0) {
-    const file = pending.pop()!;
-    if (seen.has(file) || loaded.has(file) || !isApplicationFile(root, file)) continue;
-    seen.add(file);
-    dropped.add(file);
-    pending.push(...importsOf(file, registry.scanImports));
-  }
+  const loaded =
+    files.length === 0
+      ? reachedFiles(succeeded ?? [], new Set(), root, registry.scanImports)
+      : new Set(registry.keys().map((key) => key.split("?", 1)[0] ?? key));
+  const dropped = new Set([
+    ...files,
+    ...reachedFiles([candidate], loaded, root, registry.scanImports),
+  ]);
   for (const key of registry.keys())
     if (dropped.has(key.split("?", 1)[0] ?? key)) registry.evict(key);
   for (const file of dropped) registry.evict(file);
   return [...dropped].sort();
+}
+
+/**
+ * Follows the project imports of files.
+ * @param from - Absolute files. @param excluded - Files not to enter. @param root - Project root.
+ * @param scan - The registry's import scanner.
+ * @returns The files and every project file they reach.
+ */
+function reachedFiles(
+  from: readonly string[],
+  excluded: ReadonlySet<string>,
+  root: string,
+  scan: (source: string, loader: RuntimeSourceLoader) => readonly string[],
+): Set<string> {
+  const seen = new Set<string>();
+  const pending = [...from];
+  while (pending.length > 0) {
+    const file = pending.pop()!;
+    if (seen.has(file) || excluded.has(file) || !isApplicationFile(root, file)) continue;
+    seen.add(file);
+    pending.push(...importsOf(file, scan));
+  }
+  return seen;
 }
 
 /**
