@@ -69,7 +69,7 @@ export type DefineAppOptions<
    * The key is the name RelKit stores jobs and events under. */
   readonly database?: Entries["database"] &
     AppEntryCheck<Entries["database"], "database", "postgres()">;
-  /** Redis by name: caches, realtime channels and agent state. The entry `default` reads
+  /** `redis()` entries by name: caches, realtime channels and agent state. The entry `default` reads
    * `REDIS_URL`; another key reads `<KEY>_REDIS_URL`, then `REDIS_URL`. */
   readonly cache?: Entries["cache"] & AppEntryCheck<Entries["cache"], "cache", "redis()">;
   /** Object storage by name, for buckets. The entry `default` reads `S3_*`; another key reads

@@ -120,7 +120,7 @@ export const boundaryCases: readonly BoundaryCase[] = [
       rule: "catalog-non-integration-dependency",
     },
   },
-  ...["hono", "@pulumi/pulumi"].map((dependency) => ({
+  ...["hono", "@hono/node-server"].map((dependency) => ({
     name: `graph imports ${dependency}`,
     files: packageFiles([
       {
@@ -133,7 +133,7 @@ export const boundaryCases: readonly BoundaryCase[] = [
     expected: {
       path: "packages/relkit/src/graph/index.ts",
       owner: "relkit/graph",
-      rule: "graph-hono-pulumi-import",
+      rule: "graph-hono-import",
     },
   })),
   ...["relkit", "relkit/engine"].map((dependency) => ({

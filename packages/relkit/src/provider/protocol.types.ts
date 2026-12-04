@@ -98,7 +98,7 @@ export type ProviderConnectionValue = JsonValue | BindingValueRef;
 /** Authored connection field values. */
 export type ProviderConnectionValues = Readonly<Record<string, ProviderConnectionValue>>;
 
-/** Another capability one adapter serves under its own adapter id, such as Redis serving
+/** Another capability one adapter serves under its own adapter id, such as `redis()` serving
  * realtime channels beside caches. `defineApp` turns each role into its own binding. */
 export type ProviderRole<Capability extends string = string> = Readonly<{
   capability: ProviderCapability<Capability>;
