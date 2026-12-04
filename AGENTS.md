@@ -27,11 +27,14 @@ change in any release and carries the `@experimental` tag. The
 [maturity table](apps/docs/content/docs/maturity.mdx) lists which is which, and
 the [versioning and upgrades page](apps/docs/content/docs/versioning.mdx) holds
 the stability policy, the 1.0 criteria and the target date: semantic versioning
-for Core from 1.0, and a deprecated Core API keeps working with a coded
-`RELKIT_DEPRECATED_*` warning for one minor release. The one pre-1.0 breaking
-release ships with a `relkit migrate` migration and a
-[migration guide](apps/docs/content/guides/migrate/relkit-0-9.mdx); repository
-samples are migrated with that same command.
+for Core from 1.0, and from 1.0 a deprecated Core API keeps working with a coded
+`RELKIT_DEPRECATED_*` warning for one minor release, and every breaking change
+ships with a `relkit migrate` rule. Before 1.0, a breaking change that an
+approved change lists needs only a changelog entry that shows the new form
+(`Before:` and `After:` code spans; `bun scripts/breaking-migrations.ts`
+checks it); repository samples are rewritten by hand in the same change. The
+`0.9.0` release kept its
+[migration guide](apps/docs/content/guides/migrate/relkit-0-9.mdx).
 
 RelKit is a strict TypeScript monorepo managed by Bun `1.3.10` and Turborepo.
 The main product topology is:

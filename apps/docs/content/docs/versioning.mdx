@@ -24,13 +24,15 @@ It does not cover **Labs** features, which can change or disappear in any releas
 documentation does not describe. Labs APIs carry the `@experimental` tag, and their docs pages show a
 Labs badge.
 
-Before 1.0, minor releases can contain breaking changes. The breaking changes of the plan that leads
-to 1.0 ship together in one release, `0.9.0`, preceded by a beta. After it, 0.x releases do not
-break Core without the deprecation window below.
+Before 1.0, minor releases can contain breaking changes. The breaking changes of the plan that led
+to `0.9.0` shipped together in that release, preceded by a beta and with a `relkit migrate`
+migration. After it, a 0.x minor release may break Core when an approved change lists each break. It
+needs no deprecation window and no migration: its changelog entry shows the old and the new form, and
+you rewrite your code by hand.
 
 ## Deprecations
 
-A deprecated Core API keeps working for at least one minor release before it is removed. While it
+From 1.0, a deprecated Core API keeps working for at least one minor release before it is removed. While it
 works, using it prints a warning that carries a `RELKIT_DEPRECATED_*` code, names the replacement and
 links to the code's docs page. RelKit prints each deprecation warning once per process, so a
 deprecated call in a hot path does not flood your log.
@@ -43,7 +45,11 @@ The [error codes index](/docs/errors) lists every deprecation code.
 
 ## Upgrades and migrations
 
-Every breaking change ships with an automated migration and a migration note:
+Before 1.0, a breaking change ships with a changelog entry that shows the old and the new form, such as
+"Before: `realtime: redisRealtime()` After: `cache: { default: redis() }`", and a release check fails
+on a breaking change without one. No `relkit migrate` rule or migration guide is written for it.
+
+From 1.0, every breaking change ships with an automated migration and a migration note:
 
 1. The changelog entry for the change links a section of a migration guide, and a release check fails
    when a breaking change has no such link or no `relkit migrate` rule behind it.
@@ -51,9 +57,10 @@ Every breaking change ships with an automated migration and a migration note:
    with `--rollback <receipt>`.
 3. Changes the migration cannot apply are listed with their file and line, so you finish them by hand.
 
-To upgrade, update the `relkit` and `@relkit/*` packages together, run `relkit migrate`, and run
-`relkit check`. The [RelKit 0.9 migration guide](/guides/migrate/relkit-0-9) walks through the one
-breaking release before 1.0. Each release's notes are in the
+To upgrade, update the `relkit` and `@relkit/*` packages together, run `relkit migrate` where the
+release ships a migration, follow the changelog's old and new forms where it does not, and run
+`relkit check`. The [RelKit 0.9 migration guide](/guides/migrate/relkit-0-9) walks through the
+`0.9.0` release. Each release's notes are in the
 [changelog](https://github.com/rel-kit/relkit/blob/main/CHANGELOG.md).
 
 ## What 1.0 means

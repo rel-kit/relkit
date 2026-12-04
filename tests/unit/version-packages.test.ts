@@ -46,7 +46,13 @@ test("changesets are grouped by prefix, then by bump, and kept on one line", () 
   ).toEqual({ kind: "Fixed", summary: "Fix a crash." });
   expect(() =>
     classifyChange({ summary: "Rename `z` to `s`.", releases: [{ name: "a", type: "major" }] }),
-  ).toThrow("Breaking change has no migration link");
+  ).toThrow("Breaking change has no migration link or new form");
+  expect(
+    classifyChange({
+      summary: "Breaking: Before: `z` After: `s`.",
+      releases: [{ name: "a", type: "minor" }],
+    }),
+  ).toEqual({ kind: "Breaking", summary: "Before: `z` After: `s`." });
 });
 
 test("a release section is read back for the release notes", () => {

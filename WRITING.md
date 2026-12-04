@@ -95,8 +95,10 @@ empty groups. Each change is one line that says what changed for the user:
 - `relkit dev` keeps serving the last good build when a save fails to compile.
 ```
 
-Every Breaking line links to its section of the migration guide; versioning fails on a Breaking
-change without one. Changeset summaries become these lines, so write each changeset summary as one
+From 1.0, every Breaking line links to its section of the migration guide; versioning fails on a
+Breaking change without one. Before 1.0, a Breaking line shows the old and the new form instead, as
+`Before:` and `After:` each followed by a code span, for example
+``Before: `realtime: redisRealtime()` After: `cache: { default: redis() }` ``. Changeset summaries become these lines, so write each changeset summary as one
 finished changelog line. Start the summary with `Breaking:`, `New:` or `Fixed:` to choose its group.
 Without a prefix, a major bump is Breaking, a minor bump is New and a patch is Fixed. The release
 notes repeat the release's section under **Changes**.

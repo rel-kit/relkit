@@ -48,8 +48,10 @@ package or a Labs docs page.
 The [versioning and upgrades page](https://relkit.dev/docs/versioning) holds the stability policy,
 the 1.0 criteria and the target date. From 1.0, Core follows semantic versioning, and a deprecated
 Core API keeps working for one minor release with a `RELKIT_DEPRECATED_*` warning that names its
-replacement (use `deprecated()` from `relkit/diagnostics`). Every breaking change ships with a
-`relkit migrate` rule and a changelog link to its section of a migration guide.
+replacement (use `deprecated()` from `relkit/diagnostics`). From 1.0, every breaking change ships
+with a `relkit migrate` rule and a changelog link to its section of a migration guide. Before 1.0, a
+breaking change that an approved change lists ships with a changelog entry that shows the old and
+the new form, and no rule or guide.
 
 ## Stop-doing rules until 1.0
 
@@ -71,9 +73,10 @@ rules as the review checklist.
 
 RelKit is experimental, interfaces may change, and current consumers are the repository samples.
 Update affected samples directly within a scoped change; preserve data and applied migration
-history. The one pre-1.0 breaking release ships with a `relkit migrate` migration and a
-[migration guide](https://relkit.dev/guides/migrate/relkit-0-9), and repository samples are migrated
-with that same command. Do not add legacy upgrade commands or compatibility layers merely to retain an
+history. The `0.9.0` release shipped with a `relkit migrate` migration and a
+[migration guide](https://relkit.dev/guides/migrate/relkit-0-9). Later breaking changes before 1.0
+need only a changelog entry that shows the new form, and repository samples are rewritten by hand in
+the same change. Do not add legacy upgrade commands or compatibility layers merely to retain an
 experimental sample's old layout. Do not run the AWS acceptance suite unless a maintainer explicitly authorizes the
 cost and provides an isolated environment.
 
