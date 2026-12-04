@@ -91,6 +91,7 @@ export function buildArtifacts(
     "public/",
     "server/index.js",
     "server/index.ts",
+    "server/start.js",
     `server/${RUNTIME_ACTIVATION_FILE}`,
     `server/${RUNTIME_INTEGRATION_PLAN_FILE}`,
     `server/${GENERATED_ARTIFACT_FILES.runtimeIntegrationImports}`,

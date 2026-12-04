@@ -10,6 +10,7 @@ import { executeProjectEffect } from "./command-project.js";
 import { executeStartEffect } from "./command-start.js";
 import { runDevCommandEffect } from "./commands/dev-command.js";
 import { runDeployEffect } from "./commands/deploy.js";
+import { runDockerEffect } from "./commands/docker.js";
 import { runDoctorEffect } from "./commands/doctor.js";
 import { runEnvEffect } from "./commands/env.js";
 import { runGraphEffect } from "./commands/graph.js";
@@ -119,6 +120,8 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
       return runLocalEffect(args, context).pipe(Effect.provide(localLiveLayer()));
     case "deploy":
       return runDeployEffect(args, context).pipe(Effect.provide(deploymentLiveLayer()));
+    case "docker":
+      return runDockerEffect(args, context).pipe(Effect.provide(fileSystemLayer));
     case "client":
       return runClientEffect(args, context).pipe(Effect.provide(clientLiveLayer));
     case "jobs":

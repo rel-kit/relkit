@@ -202,6 +202,29 @@ not keep a process alive between requests, so jobs, schedules, events and WebSoc
 unless the host offers an always-on mode. RelKit makes no claim for them. This comes from provider docs, not
 from our tests.
 
+**Decided under the owner's delegation, 2026-12-04** (task 1.1 and 1.2):
+
+- `relkit docker` gets its own codes: `RELKIT_DOCKER_FILE_CONFLICT` for a file that differs and
+  `RELKIT_DOCKER_USAGE` for an unknown option or a folder without `package.json`, beside
+  `RELKIT_DOCKER_LOCKFILE_REQUIRED`. `bun.lockb` is refused like `yarn.lock`.
+- The manager's own files: `bunfig.toml` and `.npmrc` for Bun, `.npmrc` for npm, `.npmrc` and
+  `pnpm-workspace.yaml` for pnpm; `patches/` gets its own `COPY` line so it stays a folder. RelKit's
+  pnpm pin is `11.29.0`, the newest pnpm 11, the major CI already creates apps with.
+- The Railway target keeps its own Dockerfile renderer until task 6.5 deletes it, so phase 1 changes
+  no existing output. The build manifest keeps `containerEntrypoint: "server/index.js"` for the
+  `.relkit/build/Dockerfile` until task 6.7 stops writing it.
+- `server/start.js` imports `server/index.js` and calls `activateRelkitApplication()`; imported, the
+  server does not start itself, so it starts once.
+- The image test (`tests/container/image-api.test.ts`) installs this checkout's packages from packed
+  archives in `vendor/`, so it adds `COPY vendor/ ./vendor/` after each manifest copy, as the
+  design says a user does when the install reads files of the project.
+- Measured on an M1 Pro (Docker Desktop, 4 CPUs, 8 GB), base images cached, generated `api` app
+  without stores: Bun from `bun.lock` builds in 17 s, npm in 24 s, pnpm in 17 s; a rebuild after a
+  source edit takes 4 to 7 s with both install layers cached; `/healthz` answers 200 within 1 s of
+  `docker run`, and `docker stop` returns within 0.2 s with the server's own exit. All three pass, so no
+  manager is dropped. The test took 28 s for Bun and 163 s for npm and pnpm together, most of it the
+  install on the host before the image build.
+
 ### 2. `defineApp`: named stores and providers
 
 ```ts

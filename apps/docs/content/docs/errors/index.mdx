@@ -164,11 +164,14 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DOCKER_CANCELLED`](/docs/errors/relkit-docker-cancelled)                                                             | Docker operation was cancelled                                       |
 | [`RELKIT_DOCKER_COMMAND_FAILED`](/docs/errors/relkit-docker-command-failed)                                                   | Docker command failed                                                |
 | [`RELKIT_DOCKER_COMMAND_TIMEOUT`](/docs/errors/relkit-docker-command-timeout)                                                 | Docker command timed out                                             |
+| [`RELKIT_DOCKER_FILE_CONFLICT`](/docs/errors/relkit-docker-file-conflict)                                                     | relkit docker would overwrite a different file                       |
 | [`RELKIT_DOCKER_HEALTH_FAILED`](/docs/errors/relkit-docker-health-failed)                                                     | Docker container is unhealthy                                        |
 | [`RELKIT_DOCKER_HEALTH_TIMEOUT`](/docs/errors/relkit-docker-health-timeout)                                                   | Docker container did not become healthy                              |
+| [`RELKIT_DOCKER_LOCKFILE_REQUIRED`](/docs/errors/relkit-docker-lockfile-required)                                             | relkit docker needs one supported lockfile beside package.json       |
 | [`RELKIT_DOCKER_OUTPUT_LIMIT`](/docs/errors/relkit-docker-output-limit)                                                       | Docker output is too large                                           |
 | [`RELKIT_DOCKER_RESPONSE_INVALID`](/docs/errors/relkit-docker-response-invalid)                                               | Docker returned unexpected data                                      |
 | [`RELKIT_DOCKER_UNAVAILABLE`](/docs/errors/relkit-docker-unavailable)                                                         | Docker is not available                                              |
+| [`RELKIT_DOCKER_USAGE`](/docs/errors/relkit-docker-usage)                                                                     | relkit docker was run with invalid options                           |
 | [`RELKIT_DOCTOR_FAILED`](/docs/errors/relkit-doctor-failed)                                                                   | relkit doctor could not finish                                       |
 | [`RELKIT_DOCTOR_USAGE`](/docs/errors/relkit-doctor-usage)                                                                     | Invalid relkit doctor arguments                                      |
 | [`RELKIT_DOMAIN_BOUNDARY`](/docs/errors/relkit-domain-boundary)                                                               | Import crosses a domain boundary                                     |

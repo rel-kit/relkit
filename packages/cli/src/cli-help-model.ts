@@ -12,6 +12,7 @@ import { migrateHelp } from "./cli-help-migrate.js";
 import { dbHelp } from "./cli-help-db.js";
 import { inspectorHelp } from "./cli-help-inspector.js";
 import { mcpHelp } from "./cli-help-mcp.js";
+import { dockerHelp } from "./cli-help-docker.js";
 
 export type * from "./cli-help-model.types.js";
 
@@ -175,6 +176,7 @@ const root = withExamples(
         ],
       }),
       deploy,
+      dockerHelp,
       clientHelp,
     ],
   }),

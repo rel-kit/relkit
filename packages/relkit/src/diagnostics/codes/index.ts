@@ -7,6 +7,7 @@ import { cliCodes } from "./cli.js";
 import { cliInvocationCodes } from "./cli-invocation.js";
 import { deprecatedCodes } from "./deprecated.js";
 import { deployTargetCodes } from "./deploy-targets.js";
+import { dockerCodes } from "./docker.js";
 import { handleCodes } from "./handle.js";
 import { compilerCodes } from "./compiler.js";
 import { durableBackendCodes } from "./durable-backend.js";
@@ -37,6 +38,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...jobsCodes,
     ...durableBackendCodes,
     ...deployTargetCodes,
+    ...dockerCodes,
     ...inspectorCodes,
     ...mcpCodes,
     ...migrateCodes,

@@ -16,7 +16,12 @@ import { cliOriginalError, cliTry, type CliAdapterError } from "../cli-errors.js
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { stageJobsEffect } from "./build-jobs.js";
 import { serverSource } from "./build-server.js";
-import { dockerfile, dockerignore } from "./build-container.js";
+import {
+  dockerfile,
+  dockerignore,
+  START_ENTRY_FILE,
+  START_ENTRY_SOURCE,
+} from "./build-container.js";
 import { buildManifest, buildProductionManifest } from "./build-manifest.js";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
@@ -164,6 +169,7 @@ export const writeBuildMetadata = Effect.fn("Project.buildMetadata")(function* (
   );
   // A Workers bundle deploys with wrangler, not as a container image.
   if (input.options.runtime === "workers") return;
+  yield* files.writeText(join(cohort.serverDirectory, START_ENTRY_FILE), START_ENTRY_SOURCE);
   yield* files.writeText(
     join(input.stage, "Dockerfile"),
     dockerfile(
