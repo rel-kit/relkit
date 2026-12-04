@@ -797,6 +797,18 @@ purpose. An application can no longer select it.
 | `.agents/skills/relkit-deploy` and its `SKILL_USES` row in `scripts/agent-skills.ts`                                                                                                                                                  | rewrite for the Docker image; point the row at an existing path                                                        | It teaches AWS with Pulumi, the README offers it for install, and its path `integrations/packages/pulumi` is deleted, which fails the skills check |
 | `AGENTS.md`, `README.md`, `CONTRIBUTING.md`                                                                                                                                                                                           | edit                                                                                                                   | They name Pulumi, AWS, Cloudflare, local services, `test:local-docker` and `--cloud aws --deploy pulumi`                                           |
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.1):
+
+- The template markers `// relkit:create:deployment-imports` and `// relkit:create:deployment` and
+  the step that replaced them are removed, so a generated `relkit.config.ts` loses the two blank
+  lines they left. That step also sorted `scripts` and `dependencies` in `package.json`; the
+  templates now ship them sorted, so generated manifests keep the same bytes. The `minimal`
+  template digest pin in `create-capabilities.ts` follows the new bytes.
+- The capability table and the `RELKIT_CREATE_UNTESTED` message name only `template` and
+  `examples` (`template=minimal/examples=on`).
+- Creation still passes `--no-pulumi` to `relkit doctor`; task 6.5 removes the flag with the Pulumi
+  checks.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

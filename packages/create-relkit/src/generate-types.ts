@@ -62,8 +62,6 @@ export interface GenerateProjectResult {
   readonly command: "create";
   readonly name: string;
   readonly template: CreateOptions["template"];
-  readonly cloud: CreateOptions["cloud"];
-  readonly deploy: CreateOptions["deploy"];
   readonly destination: string;
   readonly files: readonly string[];
   readonly installed: boolean;

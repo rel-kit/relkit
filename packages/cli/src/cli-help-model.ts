@@ -44,8 +44,6 @@ const root = withExamples(
             [],
             ["minimal", "api", "agent", "fullstack", "tasks"],
           ),
-          option("cloud", "choice", "Cloud selection", [], ["aws", "none"]),
-          option("deploy", "choice", "Deployment selection", [], ["pulumi", "none"]),
           option("directory", "string", "Destination directory"),
           ...["install", "no-install", "git", "no-git", "examples", "no-examples"].map((name) =>
             option(name, "boolean", `${title(name)} generated project setup`),

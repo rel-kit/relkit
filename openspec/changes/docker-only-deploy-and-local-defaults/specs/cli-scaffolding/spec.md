@@ -29,11 +29,11 @@ The CLI SHALL provide jobs list, runs list/get/watch, trigger, cancel, retry, ca
 
 ### Requirement: Supported non-interactive options
 
-The generator SHALL resolve template `minimal|api|agent|fullstack|tasks`, cloud `aws|none`, deploy
-`pulumi|none`, install, Git, examples, directory, empty-directory override, `--strict` and JSON
-flags, and SHALL expose no persistence, identity or jobs provider flags. `--jobs` and its Docker
-choices SHALL NOT exist; a job service is added after creation with `relkit add`. `--cloud` and
-`--deploy` are removed by the change's task 6.1. Every valid combination SHALL be offered. A
+The generator SHALL resolve template `minimal|api|agent|fullstack|tasks`, install, Git, examples,
+directory, empty-directory override, package manager, `--strict` and JSON flags, and SHALL expose no
+persistence, identity, jobs, cloud or deployment flags. `--jobs` and its Docker choices SHALL NOT
+exist; a job service is added after creation with `relkit add`. `--cloud` and `--deploy` SHALL NOT
+exist; the Docker image comes from `relkit docker`. Every valid combination SHALL be offered. A
 combination without current CI readiness evidence for the running tool and runtime SHALL produce a
 coded warning and continue, or, with `--strict`, SHALL be rejected before any file is written.
 
@@ -47,6 +47,11 @@ coded warning and continue, or, with `--strict`, SHALL be rejected before any fi
 
 - **WHEN** a caller passes `--jobs inngest-docker`, `--jobs effect-mq-docker` or `--jobs trigger-docker`
 - **THEN** creation stops with a usage error before any file is written
+
+#### Scenario: A removed cloud or deploy option is passed
+
+- **WHEN** a caller passes `--cloud` or `--deploy` with any value
+- **THEN** creation stops with an unknown-option usage error before any file is written
 
 #### Scenario: A combination misses the readiness gate
 
@@ -74,15 +79,14 @@ coded warning and continue, or, with `--strict`, SHALL be rejected before any fi
 
 ### Requirement: Default generated projects are cloud free
 
-Both creation entry points SHALL default to no cloud host and no deployment engine, SHALL omit AWS and
+Both creation entry points SHALL write no cloud host and no deployment engine, SHALL omit AWS and
 Pulumi packages and configuration, and SHALL start the default route without Docker or cloud
 credentials. The `minimal` and `api` templates SHALL declare no store and SHALL install, check, test,
 build and run without Docker. The `agent` and `fullstack` templates SHALL declare
 `cache: { default: redis() }`, the `tasks` template SHALL declare `database: { default: postgres() }`,
 and each of the three SHALL ship a `compose.yaml` with only those services; their first `relkit dev`
 needs those services running, and their tests need none. No template SHALL write `docker()`, `jobs`,
-`defaults` or a local provider. Explicit cloud and deployment options SHALL add only their selected
-integration packages and declarations.
+`defaults`, `deployment` or a local provider.
 
 #### Scenario: Default API project is generated
 
@@ -98,11 +102,13 @@ integration packages and declarations.
 #### Scenario: AWS and Pulumi are selected
 
 - **WHEN** generation receives `--cloud aws --deploy pulumi`
-- **THEN** the project imports `@relkit/aws` and `@relkit/pulumi` and includes their deployment declaration
+- **THEN** creation stops with an unknown-option usage error before any file is written, and no
+  supported option adds an `@relkit/aws` or `@relkit/pulumi` dependency, a `deploy` script or a
+  `deployment` key
 
 ### Requirement: Shared project creation workflow
 
-`create-relkit` and `relkit create` SHALL resolve the same name, destination, template, cloud, deployment, examples, install, and Git choices and SHALL invoke the same staged generator. Interactive creation SHALL ask for a missing project name and choices for starter template and destination when their flags are omitted, then ask for final confirmation. It SHALL NOT ask for a jobs service. Defaults SHALL remain minimal with cloud and deployment disabled and Git initialization enabled without a Git question. Explicit supported flags SHALL override defaults and bypass their corresponding questions. Further artifact customization SHALL use the existing add commands after creation.
+`create-relkit` and `relkit create` SHALL resolve the same name, destination, template, examples, install, and Git choices and SHALL invoke the same staged generator. Interactive creation SHALL ask for a missing project name and choices for starter template and destination when their flags are omitted, then ask for final confirmation. It SHALL NOT ask for a jobs service. Defaults SHALL remain minimal with Git initialization enabled without a Git question. Explicit supported flags SHALL override defaults and bypass their corresponding questions. Further artifact customization SHALL use the existing add commands after creation.
 
 #### Scenario: Equivalent create entrypoints are used
 

@@ -43,8 +43,6 @@ function createCommand(select: SelectInvocation) {
       {
         name: stringArgument(createPath, "name", false),
         template: optionalChoice(createPath, "template"),
-        cloud: optionalChoice(createPath, "cloud"),
-        deploy: optionalChoice(createPath, "deploy"),
         directory: optionalString(createPath, "directory"),
         install: booleanFlag(createPath, "install"),
         noInstall: booleanFlag(createPath, "no-install"),
@@ -60,8 +58,6 @@ function createCommand(select: SelectInvocation) {
           select("create", [
             ...(Option.isSome(value.name) ? [value.name.value] : []),
             ...optionArgs("template", value.template),
-            ...optionArgs("cloud", value.cloud),
-            ...optionArgs("deploy", value.deploy),
             ...optionArgs("directory", value.directory),
             ...booleanArgs("install", value.install),
             ...booleanArgs("no-install", value.noInstall),

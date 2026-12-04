@@ -43,8 +43,6 @@ async function caseNoInstallNoFetchOrEval() {
     const options = {
       name: "isolated-app",
       template: "minimal",
-      cloud: "none",
-      deploy: "none",
       install: false,
       git: false,
       examples: true,

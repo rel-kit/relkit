@@ -6,10 +6,6 @@ import type { CreateOptions } from "./options.js";
 export interface CreateCapabilityTuple {
   /** Authored starter selected by the public CLI. */
   readonly template: CreateOptions["template"];
-  /** Explicit cloud ownership selection. */
-  readonly cloud: CreateOptions["cloud"];
-  /** Explicit deployment engine selection. */
-  readonly deploy: CreateOptions["deploy"];
   /** Whether the starter's example sources are retained. */
   readonly examples: boolean;
 }
@@ -46,10 +42,6 @@ export interface CreateCapabilityEvidence extends CreateCapabilityTuple {
 export type PartialCreateCapability = Readonly<{
   /** Optional starter choice. */
   template?: string;
-  /** Optional cloud choice. */
-  cloud?: string;
-  /** Optional deployment choice. */
-  deploy?: string;
   /** Optional example choice. */
   examples?: boolean;
 }>;

@@ -1,7 +1,6 @@
 /** Builds a no-install creation preview from maintained template bytes and metadata without importing or evaluating authored template configuration. */
 
 import { join } from "node:path";
-import ownManifest from "../package.json" with { type: "json" };
 import { Effect, Schema } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
 import { EXAMPLE_PATH_PREFIXES, listProjectFilesEffect } from "./generate-files.js";
@@ -45,9 +44,6 @@ export const planCreateEffect = Effect.fn("CreatePreview.plan")(
       Effect.mapError(domainError),
     );
     const dependencies = { ...manifest.dependencies, ...manifest.devDependencies };
-    const version = dependencies.relkit ?? ownManifest.version;
-    if (options.cloud === "aws") dependencies["@relkit/aws"] = version;
-    if (options.deploy === "pulumi") dependencies["@relkit/pulumi"] = version;
     const files = (yield* listProjectFilesEffect(root))
       .map((path) => TEMPLATE_DOTFILES[path] ?? path)
       .filter(

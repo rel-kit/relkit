@@ -97,7 +97,7 @@ export const installGenerationStage = Effect.fn("ProjectGeneration.installStage"
 
 /** Checks prerequisites and the project's source.
  * @param stage - Installed private project root.
- * @param options - Cloud/deployment options controlling existing doctor checks.
+ * @param options - Creation options; nothing is checked when installation is skipped.
  * @param context - Native executable, progress and cancellation authority.
  * @returns Finite preparation completion; failure leaves the destination unpublished.
  */
@@ -108,14 +108,7 @@ export const verifyGenerationStage = Effect.fn("ProjectGeneration.prepareStage")
     context.onProgress?.("Checking prerequisites...");
     yield* runProjectStepEffect(
       context,
-      [
-        relkit,
-        "doctor",
-        "--project-root",
-        stage,
-        "--no-ports",
-        ...(options.cloud === "none" || options.deploy === "none" ? ["--no-pulumi"] : []),
-      ],
+      [relkit, "doctor", "--project-root", stage, "--no-ports", "--no-pulumi"],
       stage,
       "doctor",
       "doctor",

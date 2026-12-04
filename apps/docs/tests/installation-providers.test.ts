@@ -33,7 +33,8 @@ test("each job provider establishes its selected SDK recipe before configuration
 test("deployment starts from an existing configured app with development-only SDK setup", async () => {
   const source = guide("docs/modules/deployment/aws");
   expect(source).toContain("/_snippets/generated/installations/deployment.mdx");
-  expect(source).toContain("currently rejected");
+  expect(source).toContain("Creation adds no cloud host or deployment engine.");
+  expect(source).not.toContain("--cloud");
   expect(source).not.toContain("receives the\nrequired packages and configuration");
 });
 

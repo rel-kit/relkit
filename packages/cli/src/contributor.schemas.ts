@@ -17,8 +17,6 @@ export const ContributorManifest = Schema.StructWithRest(
 export const ContributorCreateOptions = Schema.Struct({
   name: Schema.String,
   template: Schema.Literals(["minimal", "api", "agent", "fullstack", "tasks"]),
-  cloud: Schema.Literals(["aws", "none"]),
-  deploy: Schema.Literals(["pulumi", "none"]),
   install: Schema.Boolean,
   git: Schema.Boolean,
   examples: Schema.Boolean,

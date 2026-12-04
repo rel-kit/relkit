@@ -124,7 +124,7 @@ launcher. It quietly syncs framework packages, links the generated project's
 successful framework changes:
 
 ```sh
-bun run relkit:local -- create my-app --cloud none --deploy none
+bun run relkit:local -- create my-app
 ```
 
 ## Repository layout
@@ -149,7 +149,7 @@ Run `bunx turbo run dev --filter=@relkit/docs` for documentation development and
 
 ## Generate and run an application
 
-Create a cloud-free application:
+Create an application:
 
 ```sh
 bunx create-relkit@latest my-app
@@ -157,7 +157,7 @@ cd my-app
 bun run dev
 ```
 
-Cloud and deployment both default to `none`. `bun run dev` starts the generated
+`bun run dev` starts the generated
 backend on `http://localhost:3000`; source saves keep the last-known-good backend active.
 Inspection is disabled unless the application selects `inspector: { enabled: true }`.
 That selection starts an authenticated development bridge on `127.0.0.1` with an
@@ -170,7 +170,7 @@ The example route is:
 curl http://localhost:3000/hello\?name=RelKit
 ```
 
-CI has not tested creation with `--cloud aws --deploy pulumi` yet, so it prints a
+CI has tested creation of the default `minimal` template only; another template prints a
 `RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to refuse untested combinations.
 Deployment is described in `docs/deployment.md` and still requires explicit authorization.
 

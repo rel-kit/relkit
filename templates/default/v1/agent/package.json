@@ -4,15 +4,15 @@
   "type": "module",
   "packageManager": "bun@1.3.10",
   "scripts": {
-    "dev": "relkit dev",
-    "check": "relkit check",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test",
-    "test:unit": "bun test tests/unit",
-    "test:integration": "bun test tests/integration",
     "build": "relkit build",
+    "check": "relkit check",
+    "dev": "relkit dev",
+    "graph": "relkit graph print",
     "start": "relkit start",
-    "graph": "relkit graph print"
+    "test": "bun test",
+    "test:integration": "bun test tests/integration",
+    "test:unit": "bun test tests/unit",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@langchain/core": "1.2.9",

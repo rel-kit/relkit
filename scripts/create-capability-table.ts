@@ -54,8 +54,6 @@ export async function measureTemplate(
   await mkdir(directory, { recursive: true });
   const entry: CreateCapabilityEvidence = {
     template,
-    cloud: "none",
-    deploy: "none",
     examples: true,
     identity,
     templateDigest: await templateDigest(join(root, "templates/default/v1", template)),

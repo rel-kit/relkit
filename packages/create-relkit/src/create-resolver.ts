@@ -20,7 +20,7 @@ export type { ResolveCreateContext, ResolvedCreateOptions } from "./create-resol
 /**
  * Create flags whose values bypass interactive name resolution.
  */
-const VALUE_OPTIONS = new Set(["template", "cloud", "deploy", "directory"]);
+const VALUE_OPTIONS = new Set(["template", "directory"]);
 
 /**
  * Resolves explicit flags and prompts for missing name, template and destination choices.
@@ -46,7 +46,7 @@ export const resolveCreateOptionsDetailsEffect = Effect.fn("CreateResolution.res
         prompted = true;
       }
       if (!has(output, "template")) {
-        const tested = supportedCreateTemplates(explicitCapabilityOptions(output));
+        const tested = supportedCreateTemplates({ examples: !output.includes("--no-examples") });
         const strict = output.includes("--strict");
         const templates = CREATE_TEMPLATES.filter((value) => !strict || tested.includes(value));
         if (templates.length === 0)
@@ -87,22 +87,6 @@ export const resolveCreateOptionsDetailsEffect = Effect.fn("CreateResolution.res
   },
   (effect) => observeExecution("generator", "create.resolve", effect),
 );
-
-function explicitCapabilityOptions(args: readonly string[]) {
-  return {
-    cloud: explicitValue(args, "cloud") ?? CREATE_OPTION_DEFAULTS.cloud,
-    deploy: explicitValue(args, "deploy") ?? CREATE_OPTION_DEFAULTS.deploy,
-    examples: !args.includes("--no-examples"),
-  };
-}
-
-function explicitValue(args: readonly string[], name: string): string | undefined {
-  const flag = `--${name}`;
-  const inline = args.find((argument) => argument.startsWith(`${flag}=`));
-  if (inline !== undefined) return inline.slice(flag.length + 1);
-  const index = args.indexOf(flag);
-  return index < 0 ? undefined : args[index + 1];
-}
 
 /**
  * Preserves normalized creation's Promise compatibility API.

@@ -43,25 +43,36 @@ it.live("keeps source barrel imports passive and executable JSON stdout singular
   }),
 );
 
-it.live("rejects the removed --jobs option as a usage error before writing", () =>
-  Effect.promise(async () => {
-    const bin = resolve(process.cwd(), "packages/create-relkit/src/bin.ts");
-    const cwd = await mkdtemp(join(tmpdir(), "relkit-create-jobs-"));
-    try {
-      const { stdout, code } = await runBun(
-        [bin, "demo", "--jobs", "inngest-docker", "--no-install", "--no-git", "--json"],
-        cwd,
-      );
-      expect(code).toBe(2);
-      expect(JSON.parse(stdout)).toMatchObject({
-        ok: false,
-        error: { code: "RELKIT_CREATE_USAGE", message: expect.stringContaining("--jobs") },
-      });
-      expect(await readdir(cwd)).toEqual([]);
-    } finally {
-      await rm(cwd, { recursive: true, force: true });
-    }
-  }),
+it.live(
+  "rejects the removed --jobs, --cloud and --deploy options as usage errors before writing",
+  () =>
+    Effect.promise(async () => {
+      const bin = resolve(process.cwd(), "packages/create-relkit/src/bin.ts");
+      const cwd = await mkdtemp(join(tmpdir(), "relkit-create-removed-"));
+      try {
+        for (const [flag, value] of [
+          ["--jobs", "inngest-docker"],
+          ["--cloud", "aws"],
+          ["--deploy", "pulumi"],
+        ] as const) {
+          const { stdout, code } = await runBun(
+            [bin, "demo", flag, value, "--no-install", "--no-git", "--json"],
+            cwd,
+          );
+          expect(code).toBe(2);
+          expect(JSON.parse(stdout)).toMatchObject({
+            ok: false,
+            error: {
+              code: "RELKIT_CREATE_USAGE",
+              message: expect.stringContaining(`Unknown create option: ${flag}`),
+            },
+          });
+          expect(await readdir(cwd)).toEqual([]);
+        }
+      } finally {
+        await rm(cwd, { recursive: true, force: true });
+      }
+    }),
 );
 
 /**

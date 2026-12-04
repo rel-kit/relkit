@@ -122,9 +122,8 @@ workflows run only on GitHub; real AWS acceptance is opt-in locally and is not r
 Run `bun run prepush:full` for full local acceptance beyond CI.
 
 Generated-project commands are `bun run dev`, `bun run test`, `bun run check`,
-`bun run typecheck`, `bun run build`, and `bun run start`. Cloud and deployment
-default to `none`; use `--cloud aws --deploy pulumi` when AWS deployment is
-required. Generated projects select the Scalar API reference in development.
+`bun run typecheck`, `bun run build`, and `bun run start`. Generated projects
+select the Scalar API reference in development.
 `relkit add inspector` enables the bridge and installs `@relkit/inspector` as a
 project devDependency; `relkit inspector [--port]` runs that local UI. The application
 uses `inspector.connection.host/port` for bridge settings. Neither installing the

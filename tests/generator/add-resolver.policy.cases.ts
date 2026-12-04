@@ -60,7 +60,7 @@ export async function case10Policy() {
   });
   expect(resolved).toMatchObject({
     prompted: false,
-    options: { template: "minimal", cloud: "none", deploy: "none", git: true, json: true },
+    options: { template: "minimal", git: true, json: true },
   });
   expect(resolved.options.jobs).toBeUndefined();
   expect(resolved.options.directory).toBeUndefined();

@@ -33,8 +33,6 @@ export const generationResult = Effect.fn("ProjectGeneration.result")(
       command: "create" as const,
       name: options.name,
       template: options.template,
-      cloud: options.cloud,
-      deploy: options.deploy,
       destination,
       files: Object.freeze(yield* listProjectFilesEffect(destination)),
       installed: options.install,

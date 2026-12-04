@@ -7,7 +7,6 @@ import { domainError } from "./generator-errors.js";
 import type { GeneratorDomainError, GeneratorIoError } from "./generator-errors.js";
 import { runGeneratorPromise } from "./generator-runtime.js";
 import type { CreateOptions } from "./options.js";
-import { customizeDeploymentEffect } from "./generate-deployment.js";
 import {
   creationPackageManager,
   packageManagerFromUserAgent,
@@ -80,10 +79,10 @@ export const copyTemplateEffect = Effect.fn("ProjectFiles.copy")(
 );
 
 /**
- * Applies name, application identity, deployment and example choices inside the owned stage.
+ * Applies name, application identity, package manager and example choices inside the owned stage.
  * @param root - Absolute project or owned resource root.
  * @param options - Explicit options retaining existing defaults.
- * @returns Completion after project name, ID, deployment choices and example selection are materialized.
+ * @returns Completion after project name, ID, package manager and example selection are materialized.
  */
 export const customizeProjectEffect = Effect.fn("ProjectFiles.customize")(
   function* (root: string, options: CreateOptions) {
@@ -99,7 +98,6 @@ export const customizeProjectEffect = Effect.fn("ProjectFiles.customize")(
       `export default defineApp({\n  id: ${JSON.stringify(projectId(options.name))},`,
     );
     yield* customizePackageManagerEffect(root, options);
-    yield* customizeDeploymentEffect(root, options);
     if (!options.examples) yield* removeExamplesEffect(root);
   },
   (effect) => observeExecution("generator", "generation.customize", effect),

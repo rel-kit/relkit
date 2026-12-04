@@ -113,6 +113,28 @@ test("keeps command and create failures structured in JSON", async () => {
     error: { code: "RELKIT_CLI_USAGE", message: "name is required" },
   });
 
+  for (const removed of [
+    ["--cloud", "aws"],
+    ["--deploy", "pulumi"],
+  ]) {
+    const removedUsage = io();
+    let generated = false;
+    expect(
+      await runCli(["--json", "create", "demo", ...removed], {
+        io: removedUsage.io,
+        installSignalHandlers: false,
+        loadCreateRelkit: async () => ({
+          normalizeCreateOptions: () => ({ name: "demo" }),
+          generateProject: async () => {
+            generated = true;
+          },
+        }),
+      }),
+    ).toBe(CLI_EXIT_CODES.usage);
+    expect(generated).toBe(false);
+    expect(JSON.parse(removedUsage.stdout[0]!)).toMatchObject({ ok: false });
+  }
+
   const createFailure = io();
   expect(
     await runCli(["--json", "create", "demo"], {

@@ -39,8 +39,6 @@ export async function case5Creation() {
     options: {
       name: "sample-app",
       template: "minimal",
-      cloud: "none",
-      deploy: "none",
       install: true,
       git: true,
       examples: true,
@@ -67,10 +65,6 @@ export async function case6Creation() {
     "sample-app",
     "--template",
     "api",
-    "--cloud",
-    "aws",
-    "--deploy",
-    "pulumi",
     "--directory",
     "apps/sample",
     "--no-install",
@@ -86,7 +80,7 @@ export async function case6Creation() {
   expect(resolved.warnings).toEqual([
     {
       code: "RELKIT_CREATE_UNTESTED",
-      message: expect.stringContaining("template=api/cloud=aws/deploy=pulumi/examples=off"),
+      message: expect.stringContaining("template=api/examples=off"),
       docs: "https://relkit.dev/docs/modules/cli/relkit-create-untested",
     },
   ]);
