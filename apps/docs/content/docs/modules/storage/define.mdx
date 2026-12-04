@@ -6,7 +6,7 @@ sidebar:
   icon: settings
 ---
 
-Give a bucket a stable identity, choose a storage profile, and set the files it accepts.
+Give a bucket a stable identity, choose its storage entry, and set the files it accepts.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Start with an [existing application](/docs/learn/create-an-app). Bucket definitions use the base
@@ -15,24 +15,23 @@ Give a bucket a stable identity, choose a storage profile, and set the files it 
 
 ## Pre-setup
 
-Complete [local Docker storage setup](/docs/modules/storage#pre-setup) before using the bucket.
-It installs the S3/Docker integrations and adds `bucket.assets` plus `defaults.bucket` to
-`defineApp`. Docker supplies the local credentials; keep your existing `defineEnv` contract.
-If scaffolding creates a different profile, align it with the definition below.
+Complete [local storage setup](/docs/modules/storage/local-storage) before using the bucket. It
+installs the S3 integration and adds a `storage` entry to `defineApp`; `relkit docker` and
+`docker compose up -d` give it a local MinIO.
 
 ## Scaffold a bucket
 
 From the application root, with an existing `assets` service:
 
 ```sh
-bun run relkit add bucket Uploads --service assets --provider s3 --source docker
+bun run relkit add bucket Uploads --service assets
 ```
 
-Creates `src/services/assets/buckets/uploads.bucket.ts` and configures Docker MinIO/S3. Without provider
-flags, scaffolding reuses an eligible default/unique profile or creates a Docker S3 profile.
-A bucket profile can belong to only one bucket; an already-owned profile is rejected.
+Creates `src/services/assets/buckets/uploads.bucket.ts`. Without a `storage` entry it adds
+`storage: { default: s3() }` and installs `@relkit/s3`; with one it reuses it. Then run
+`relkit docker` and `docker compose up -d` for a local MinIO.
 
-Edit the generated bucket's visibility and file limits. Keep its `id` and `profile`; the manual
+Edit the generated bucket's visibility and file limits. Keep its `id` and `connection`; the manual
 example below defines a different bucket named `assets`. Choose one setup path rather than
 adding a second bucket for the same files. For the complete HTTP workflow, follow
 [Upload product images](/guides/storage/upload-product-images).
@@ -40,19 +39,13 @@ adding a second bucket for the same files. For the complete HTTP workflow, follo
 <Accordion>
 <AccordionItem title="Choose a different storage provider" icon="settings">
 
-| Selection                               | Command options                               |
-| --------------------------------------- | --------------------------------------------- |
-| Unused compatible profile               | `--profile uploads`                           |
-| Docker MinIO/S3                         | `--provider s3 --source docker`               |
-| Connected S3                            | `--provider s3 --source connected`            |
-| S3 on an existing AWS/Pulumi deployment | `--provider s3 --source aws`                  |
-| Connected Cloudflare R2                 | `--provider cloudflare-r2 --source connected` |
+| Selection                                | Command options     |
+| ---------------------------------------- | ------------------- |
+| The one `storage` entry, or a new `s3()` | none                |
+| A named `storage` entry                  | `--profile uploads` |
 
-Do not combine `--profile` with `--provider` or `--source`. Cloudflare R2 supports only
-`connected`. AWS requires an existing AWS/Pulumi deployment and is not provisioned by this command.
-Set connected-profile environment values yourself; the CLI never asks for credentials.
-See [Docker startup after adding a resource](/docs/modules/cli/add-artifacts#start-local-resources).
-The bucket remains internal; declare it as a function dependency to use it.
+Any S3-compatible store works with `s3()`: set its `S3_*` variables in production. The CLI never asks
+for credentials. The bucket remains internal; declare it as a function dependency to use it.
 
 </AccordionItem>
 </Accordion>
@@ -61,14 +54,13 @@ For every bucket scaffolding flag, see the [bucket command reference](/docs/api/
 
 The scaffold normally installs the selected owners and checks the app. With `--no-install`, finish
 `bun install` and `bun run check`. For manual setup, complete [the selected adapter installation](/guides/storage/upload-product-images#configure-storage)
-first. Connected Cloudflare uses [its own package](/docs/modules/integrations), and connected S3 does not
-require a Docker materializer or local MinIO process.
+first. In production, `s3()` connects to the store its variables name; no local MinIO runs there.
 
 ## Define the bucket
 
 Use `defineBucket` in your app's domain directory. For the manual path, create
 `src/services/assets/buckets/assets.bucket.ts`. If you scaffolded `Uploads`, apply these policy
-options to `uploads.bucket.ts` while retaining that bucket's identity and profile:
+options to `uploads.bucket.ts` while retaining that bucket's identity and connection:
 
 <include
   source="examples/commerce/src/services/assets/buckets/assets.bucket.ts"
@@ -82,15 +74,15 @@ options to `uploads.bucket.ts` while retaining that bucket's identity and profil
 - `visibility` is required. Start with `"private"` for user uploads.
 - `maxObjectBytes` sets the maximum size of one file: 5 MB here.
 - `allowedContentTypes` lists accepted media types. `image/*` allows image types; `application/json` allows JSON files.
-- `profile` selects a physical bucket configuration in `relkit.config.ts`. This example uses `"assets"`.
+- `connection` names the `storage` entry in `relkit.config.ts`. This example uses `"assets"`. With one `storage` entry, leave it out.
 
 Size and content-type limits are optional. For HTTP uploads, also validate incoming files with `z.file()` as shown in [Upload files](/docs/modules/storage/upload).
 
 ## Check your bucket
 
-Make sure the descriptor's bucket profile exists in `relkit.config.ts`. The scaffold already
-adds its selected profile; the [tutorial's configuration step](/guides/storage/upload-product-images#configure-storage)
-shows the `assets` profile used by the manual example.
+Make sure the bucket's `connection` names a `storage` entry in `relkit.config.ts`. The scaffold
+already adds one; the [tutorial's configuration step](/guides/storage/upload-product-images#configure-storage)
+shows the `assets` entry used by the manual example.
 
 Then, from your app's root, run:
 

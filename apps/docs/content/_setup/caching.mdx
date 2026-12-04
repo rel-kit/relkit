@@ -1,14 +1,14 @@
 ## Pre-setup
 
-Use Redis in local Docker. Start from an existing RelKit app and a running Docker daemon.
+Use Redis from the generated `compose.yaml`. Start from an existing RelKit app and a running Docker daemon.
 
 <Steps>
-<Step title="Install Redis and Docker support" icon="package">
+<Step title="Install Redis support" icon="package">
 
 <include>/_snippets/generated/installations/redis.mdx</include>
 
 </Step>
-<Step title="Configure the requests profile" icon="settings">
+<Step title="Add the requests entry" icon="settings">
 
 <include>/_setup/local-config.mdx</include>
 
@@ -16,9 +16,9 @@ Use Redis in local Docker. Start from an existing RelKit app and a running Docke
   /_snippets/source/apps/docs/examples/setup/caching.ts
 </include>
 
-The examples use `profile: "requests"`. Docker supplies the Redis connection; this path adds
-no `defineEnv` fields. If a scaffold used a different profile, align its `profile` with this
-configuration. [Connected Redis](/docs/modules/caching/define) uses an explicit secret binding.
+The examples use `connection: "requests"`. The entry reads `REQUESTS_REDIS_URL`, then `REDIS_URL`;
+`relkit docker` writes the local value, and this path adds no `defineEnv` fields. If a scaffold used
+another key, align the cache's `connection` with it.
 
 </Step>
 <Step title="Check and start after defining the cache" icon="terminal">

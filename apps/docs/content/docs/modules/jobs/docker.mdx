@@ -1,35 +1,30 @@
 ---
-title: Docker providers
-description: Run local job providers with persisted state.
+title: Jobs in development
+description: Run jobs locally on the Postgres of the generated compose.yaml, or on a job service's own development server.
 pagination: false
 sidebar:
   icon: container
 ---
 
-Local job providers can use Docker, but the generator currently accepts only tested creation combinations. The explicit `--jobs` flags below are rejected before staging or installation:
+Jobs on a Postgres `database` entry need only the `db` service of the `compose.yaml` that
+`relkit docker` writes:
 
-```sh
-relkit create my-app --jobs inngest-docker
-relkit create my-app --jobs effect-mq-docker
-relkit create my-app --jobs trigger-docker
+```sh title="Terminal — application root"
+bun x relkit docker
+docker compose up -d --wait
+bun run dev
 ```
 
-For an existing project, install the provider packages and bind the selected provider in
-`relkit.config.ts`; do not interpret performance evidence as native-provider certification.
-The local CLI also needs `@relkit/local` in the application. Follow the provider-specific setup:
-[Inngest](/docs/modules/jobs/providers/inngest), [Effect MQ](/docs/modules/jobs/providers/effect-mq), or
-[Trigger.dev](/docs/modules/jobs/providers/trigger).
+The server runs the workers and the scheduler; jobs, schedules and durable events keep their state
+in that database, and `docker compose down` keeps it in the volume. The `tasks` template starts this
+way.
 
-```sh
-relkit local up --detach
-relkit local status
-relkit local stop
-relkit local reset --dry-run
-```
+A job service under `providers` brings its own development server. `relkit docker` writes no service
+for it: run [Inngest](/docs/modules/jobs/providers/inngest)'s or
+[Trigger.dev](/docs/modules/jobs/providers/trigger)'s development server, or add it to your
+`compose.yaml`, and set the variable its entry reads, such as `INNGEST_BASE_URL`. The commerce example
+adds an Inngest service to its `compose.yaml`.
 
-`--detach` lets you start the backend in the same terminal afterward. Without it, `local up`
-stays attached until interrupted. `local stop` stops services without deleting state.
-`local reset` is destructive to local job state; use the dry run first. Run `relkit jobs capabilities`
-after the backend starts to inspect the selected provider's limits.
+Run `relkit jobs capabilities` after the backend starts to inspect the selected job service's limits.
 
 <include>/_snippets/generated/related/docs-modules-jobs-docker.mdx</include>

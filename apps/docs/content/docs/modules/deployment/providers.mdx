@@ -12,10 +12,10 @@ stack own their lifecycle.
 
 ## Pre-setup
 
-Begin with [local Docker configuration](/docs/modules/integrations#pre-setup) and passing module
-checks. Before releasing, obtain the target resource's connection values and store secrets in
-your deployment's runtime environment. Keep stable descriptor IDs and profile names when changing
-their provider. Verify supported operations: a connected provider is not automatically equivalent
+Begin with [the entries and development services](/docs/modules/integrations#pre-setup) and passing
+module checks. Before releasing, obtain the target resource's connection values and store secrets in
+your deployment's runtime environment. Keep stable descriptor IDs and entry keys when changing
+their provider: an entry key is the name its data is stored under. Verify supported operations: a connected provider is not automatically equivalent
 to the one used during development.
 
 Application fields belong in `defineEnv`. The named `binding` references below describe provider
@@ -27,8 +27,9 @@ server settings, and application identity when merging either example.
 <Tabs sync={false} hash={false}>
 <Tab title="S3 and Redis" icon="database">
 
-Keep Docker as the local default, with explicit connected values available for release builds.
-Install the owners you select; this complete example uses both:
+The same entries serve development and production; only their variables change. This complete
+example names every variable explicitly; without options, each entry reads names derived from its key.
+Install the owners you select; it uses both:
 
 <include>/_snippets/generated/installations/s3.mdx</include>
 
@@ -41,7 +42,8 @@ Install the owners you select; this complete example uses both:
 Set `ASSETS_S3_ENDPOINT`, `ASSETS_S3_BUCKET`, `ASSETS_S3_REGION`, the two S3 credential values,
 and `REQUESTS_REDIS_URL` in the production process environment. The resources must already exist
 and be reachable by the server. Adjust path-style access for the selected S3 service.
-Docker overrides local connection values during development; it does not provision production resources.
+In development, `relkit docker` writes local values for them to `.env.local`; it does not provision
+production resources.
 
 For stack-owned resources, use [AWS wrappers](/docs/modules/deployment/aws#understand-resource-ownership)
 and review their [options](/docs/api/integrations/aws). AWS can own supported S3 and Redis/Valkey
@@ -50,7 +52,7 @@ resources; a direct connected adapter never requests that lifecycle.
 </Tab>
 <Tab title="Cloudflare R2 and KV" icon="cloud">
 
-Cloudflare has no bundled Docker recipe. Keep MinIO/Redis for ordinary local development,
+Cloudflare has no development service. Keep MinIO/Redis for ordinary local development,
 then explicitly select this configuration when testing or releasing against existing R2/KV resources:
 
 <include>/_snippets/generated/installations/cloudflare.mdx</include>
@@ -77,17 +79,17 @@ to Cloudflare Workers or create the bucket/namespace.
 ## Realtime and agent checkpoints
 
 Use the [Redis realtime configuration](/docs/modules/realtime/providers) with a reachable secret
-connection binding in production, and configure `agent-state` separately for agents. Confirm Redis
-persistence and shared fanout across replicas; local filesystem profiles require one shared,
-appropriately managed state location and are not a replacement for distributed provider semantics.
+connection binding in production; agent checkpoints use the same Redis `cache` entry. Confirm Redis
+persistence and shared fanout across replicas.
 
 ## Durable job providers
 
-| Provider    | Local default        | Deployment guidance                                                                                                               |
-| ----------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Inngest     | `docker(inngest())`  | [Inngest setup](/docs/modules/jobs/providers/inngest): connected credentials, native worker registration, and capability evidence |
-| Trigger.dev | `docker(trigger())`  | [Trigger.dev setup](/docs/modules/jobs/providers/trigger): target runtime, immutable worker publication, and provider connection  |
-| Effect MQ   | `docker(effectMq())` | [Effect MQ setup](/docs/modules/jobs/providers/effect-mq): PostgreSQL-backed native execution and worker lifecycle                |
+| Provider    | Entry                               | Deployment guidance                                                                                                               |
+| ----------- | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Postgres    | `database: { default: postgres() }` | [Postgres jobs](/docs/modules/jobs/providers/postgres): the server runs workers and schedules; set `DATABASE_URL`                 |
+| Inngest     | `providers: { inngest: inngest() }` | [Inngest setup](/docs/modules/jobs/providers/inngest): connected credentials, native worker registration, and capability evidence |
+| Trigger.dev | `providers: { trigger: trigger() }` | [Trigger.dev setup](/docs/modules/jobs/providers/trigger): target runtime, immutable worker publication, and provider connection  |
+| Effect MQ   | `effectMq()`                        | [Effect MQ setup](/docs/modules/jobs/providers/effect-mq): PostgreSQL-backed native execution and worker lifecycle                |
 
 Follow [job deployment](/docs/modules/jobs/deployment) to publish workers, verify readiness, and
 activate schedules. Keep previous worker generations while they own accepted runs. Application

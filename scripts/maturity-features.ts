@@ -133,7 +133,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core(
     "Docker deploy",
     ["@relkit/docker", "relkit/deploy"],
-    ["/docs/modules/deployment/local-docker"],
+    ["/docs/modules/deployment/docker"],
   ),
 
   core("Railway deploy", [], ["/docs/modules/deployment/railway"]),

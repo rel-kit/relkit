@@ -698,10 +698,7 @@
     {
       "path": "docs/modules/database/local-docker",
       "api": ["drizzle", "config", "app"],
-      "examples": [
-        "apps/docs/examples/setup/postgresql.ts",
-        "apps/docs/examples/setup/compose.yaml"
-      ]
+      "examples": ["apps/docs/examples/setup/postgresql.ts"]
     },
     {
       "path": "docs/modules/database/index",
@@ -1256,9 +1253,9 @@
       "examples": ["examples/commerce/relkit.config.ts"]
     },
     {
-      "path": "docs/modules/deployment/local-docker",
-      "api": ["app", "integrations/docker"],
-      "examples": ["templates/default/v1/minimal/relkit.config.ts"]
+      "path": "docs/modules/deployment/docker",
+      "api": ["app", "jobs", "events", "integrations/postgres"],
+      "examples": ["templates/default/v1/tasks/relkit.config.ts"]
     },
     {
       "path": "docs/modules/deployment/runtimes",

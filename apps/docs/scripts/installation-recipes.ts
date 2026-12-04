@@ -96,12 +96,16 @@ export const installationRecipes = {
   },
   redis: {
     title: "Redis cache",
-    selections: [{ name: "@relkit/redis" }, { name: "@relkit/docker" }],
+    selections: [{ name: "@relkit/redis" }],
+  },
+  postgres: {
+    title: "Postgres jobs, events and schedules",
+    selections: [{ name: "@relkit/postgres" }],
   },
   "redis-connected": { title: "Connected Redis", selections: [{ name: "@relkit/redis" }] },
   s3: {
     title: "S3-compatible bucket",
-    selections: [{ name: "@relkit/s3" }, { name: "@relkit/docker" }],
+    selections: [{ name: "@relkit/s3" }],
   },
   "s3-connected": { title: "Connected S3", selections: [{ name: "@relkit/s3" }] },
   cloudflare: { title: "Connected Cloudflare", selections: [{ name: "@relkit/cloudflare" }] },
@@ -109,11 +113,7 @@ export const installationRecipes = {
   docker: { title: "Docker resources", selections: [{ name: "@relkit/docker" }] },
   inngest: {
     title: "Inngest jobs",
-    selections: [
-      { name: "@relkit/inngest", capabilities: ["job"] },
-      { name: "@relkit/docker" },
-      local,
-    ],
+    selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],
   },
   "effect-mq": {
     title: "Effect MQ jobs",
@@ -126,11 +126,7 @@ export const installationRecipes = {
   },
   trigger: {
     title: "Trigger jobs",
-    selections: [
-      { name: "@relkit/trigger", capabilities: ["job"] },
-      { name: "@relkit/docker" },
-      local,
-    ],
+    selections: [{ name: "@relkit/trigger", capabilities: ["job"] }],
   },
   otlp: { title: "OTLP export", selections: [{ name: "@relkit/otlp" }] },
   sentry: {

@@ -1,6 +1,6 @@
 ## Pre-setup
 
-Use MinIO in local Docker for development. Start from an existing RelKit app and a running Docker daemon.
+Use MinIO from the generated `compose.yaml` for development. Start from an existing RelKit app and a running Docker daemon.
 
 <Steps>
 <Step title="Install the storage integration" icon="package">
@@ -8,7 +8,7 @@ Use MinIO in local Docker for development. Start from an existing RelKit app and
 <include>/_snippets/generated/installations/s3.mdx</include>
 
 </Step>
-<Step title="Configure the assets profile" icon="settings">
+<Step title="Add the assets entry" icon="settings">
 
 <include>/_setup/local-config.mdx</include>
 
@@ -16,9 +16,10 @@ Use MinIO in local Docker for development. Start from an existing RelKit app and
   /_snippets/source/apps/docs/examples/setup/storage.ts
 </include>
 
-Buckets with `profile: "assets"`, or no explicit profile, now select local MinIO.
-Docker supplies its endpoint and credentials; no S3 secrets belong in `defineEnv` for this local path.
-For an existing S3 service, follow [connected storage](/docs/modules/storage/local-storage) instead.
+Buckets with `connection: "assets"`, or with no `connection` while this is the only `storage` entry,
+use it. It reads `ASSETS_S3_*`, then the plain `S3_*` variables; `relkit docker` writes local MinIO
+values for them, and no S3 secrets belong in `defineEnv`. In production, set them to your S3-compatible
+store.
 
 </Step>
 <Step title="Check and start after defining the bucket" icon="terminal">

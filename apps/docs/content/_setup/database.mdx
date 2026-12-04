@@ -1,15 +1,15 @@
 ## Pre-setup
 
 For a new database service, use [PostgreSQL in local Docker](/docs/modules/database/local-docker).
-That walkthrough covers the Compose file, persistent volume, CLI scaffold, credentials,
+That walkthrough covers the CLI scaffold, the `database` entry, the generated `compose.yaml`,
 environment validation, and migration. Complete it before adding queries or auth tables.
 
 <Steps>
 <Step title="Start the database and scaffold its service" icon="container">
 
-Follow the [Docker setup](/docs/modules/database/local-docker), then run
+Follow the [Docker setup](/docs/modules/database/local-docker), which runs
 `bun run relkit add database --orm drizzle --dialect postgresql` once in an app with no database
-service. The CLI installs the integration and creates the service, schema, and migration config.
+service, adds the `database` entry and starts the generated `compose.yaml`. The CLI installs the integration and creates the service, schema, and migration config.
 
 </Step>
 <Step title="Connect defineEnv to defineApp" icon="key-round">
@@ -25,8 +25,9 @@ The CLI merges `DATABASE_URL` into `src/platform/env.ts`. Keep that contract imp
   /_snippets/source/apps/docs/examples/setup/postgresql.ts
 </include>
 
-Keep the actual URL in the backend's untracked `.env.local`. The Drizzle service opens it
-inside `client({ env })`; no database provider profile belongs in `defineApp`.
+Keep the actual URL in the backend's untracked `.env.local`, where `relkit docker` writes the
+development value. The Drizzle service opens it inside `client({ env })`; the `database` entry reads
+the same variable and also runs jobs, events and schedules.
 
 </Step>
 <Step title="Migrate and verify" icon="clipboard-check">

@@ -40,7 +40,7 @@ export const databaseGuideRelations = [
   {
     path: "docs/modules/database/local-docker",
     api: ["drizzle", "config", "app"],
-    examples: ["apps/docs/examples/setup/postgresql.ts", "apps/docs/examples/setup/compose.yaml"],
+    examples: ["apps/docs/examples/setup/postgresql.ts"],
   },
   {
     path: "docs/modules/database/index",

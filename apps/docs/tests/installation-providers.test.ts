@@ -21,8 +21,11 @@ test("each job provider establishes its selected SDK recipe before configuration
     const install = source.indexOf(`/_snippets/generated/installations/${provider}.mdx`);
     expect(install, provider).toBeGreaterThan(0);
     expect(install, provider).toBeLessThan(source.search(/<include\s+source=/));
-    expect(source).toContain("creation combination is currently rejected");
   }
+  // Effect MQ keeps its creation note until 6.13 deletes it.
+  expect(guide("docs/modules/jobs/providers/effect-mq")).toContain(
+    "creation combination is currently rejected",
+  );
   expect(guide("docs/modules/jobs/providers/trigger")).not.toContain("@trigger.dev/sdk@4.5.16");
   expect(guide("docs/modules/jobs/providers/trigger")).toContain("**unverified**");
 });

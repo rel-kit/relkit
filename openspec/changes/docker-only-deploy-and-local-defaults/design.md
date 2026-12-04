@@ -883,6 +883,42 @@ own conformance tests.
 The 1.0 criterion reads: "A generated app's image runs jobs, events and schedules on Postgres, on Bun and
 Node." It is measured by the release-readiness run of this test.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 5, tasks 5.1 to 5.4):
+
+- The image test is `tests/container/image.test.ts`: task 1.2's `image-api.test.ts` is renamed and
+  extended, so each manager builds one image. The app is the generated `api` template with the overlay
+  `tests/container/fixtures/image-work`: `database: { default: postgres() }`, one job, one durable event
+  function and a schedule every 2 seconds, each printing a proof line. Without store variables the
+  container stays alive at 503 and logs `RELKIT_PROVIDER_ENV_MISSING` (the server does not exit). The
+  services come from the generated `compose.yaml` with no published port; the app containers join its
+  network and read `.env.local` with each loopback address replaced by the service name. "Once" is
+  counted across every container that ran: each job token and event token exactly once, and no
+  schedule occurrence (`context.run.scheduledFor`) twice. After the first container drains, two
+  containers on one database repeat the proof. The test also keeps 1.2's checks: non-root, read-only
+  root, no `.env` in the image, HEALTHCHECK, SIGTERM drain and cached install layers.
+- Measured on an M1 Pro (Docker Desktop, 4 CPUs, 8 GB): the whole test takes 50 s with Bun (build
+  17 s, ready 4.9 s, stop 0.2 s), 122 s with npm (build 20 s) and 56 s with pnpm (build 14 s). The
+  four-minute target holds. With the schedule removed, then the event function, then
+  `DATABASE_URL`, the Bun run fails, each at the expected step. The nightly run executes it:
+  `core-nightly.yml` calls `core-runtimes.yml` with every suite, whose `container` job runs
+  `bun run test:container`, which runs `bun test ./tests/container`; the GitHub run itself is
+  deferred to the first nightly after merge.
+- Task 5.2's page is `modules/deployment/docker.mdx`; it replaces `deployment/local-docker.mdx`
+  (one redirect). The Railway, Vercel, Cloudflare and AWS pages stay until 6.3 to 6.5 delete their
+  targets.
+- Task 5.3's search covers the names removed so far (`docker(…)` as an entry, `defaults`,
+  `postgresJob`, `postgresEvent`, `redisRealtime`, `redisAgentState`, the old capability keys,
+  `profile`/`stateProfile`, `RELKIT_POSTGRES_URL`, the `--jobs` Docker choices, `relkit local up` as
+  the way to start services) in hand-written pages. Generated API and error pages, the blog, the 0.9
+  migration guide, the versioning page's Before/After example, and the pages of what phase 6 deletes
+  (deploy targets, `@relkit/local`, `@relkit/docker`, `@relkit/effect-mq`, `relkit local` and the
+  Inspector's local-service hints) are left to the PR that deletes them. The slugs
+  `integrations/local-docker` ("Development services") and `jobs/docker` ("Jobs in development") are
+  kept to avoid redirects. The `redis`, `s3`, `inngest` and `trigger` installation recipes no longer
+  install `@relkit/docker` or `@relkit/local`, and a `postgres` recipe is added.
+- Task 5.4 rewrote the skill files of the five templates identically; the minimal template's pinned
+  digest in `create-relkit/src/create-capabilities.ts` moves with their bytes, as commit 28d957451 did.
+
 ### 12. Every `defineApp` prop, with its use in the app
 
 The usage calls are the ones the repository's examples use today.

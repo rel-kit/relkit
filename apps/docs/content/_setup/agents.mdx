@@ -1,8 +1,8 @@
 ## Pre-setup
 
-Use local Docker Redis for agent checkpoints and live updates. Model execution is a separate
+Use Redis from the generated `compose.yaml` for agent checkpoints and live updates. Model execution is a separate
 choice: begin with the deterministic model in the [offline agent guide](/guides/ai/build-an-offline-agent).
-Docker does not supply a hosted model or an API key.
+The services supply no hosted model or API key.
 
 <Steps>
 <Step title="Install agent execution and Redis support" icon="package">
@@ -12,10 +12,10 @@ Docker does not supply a hosted model or an API key.
 <include>/_snippets/generated/installations/redis.mdx</include>
 
 The agent packages also install the filesystem provider used by the offline tutorial. This
-configuration selects Docker Redis for the running application instead.
+configuration keeps checkpoints in Redis for the running application instead.
 
 </Step>
-<Step title="Configure checkpoint and realtime profiles" icon="settings">
+<Step title="Add the Redis cache entry" icon="settings">
 
 <include>/_setup/local-config.mdx</include>
 
@@ -23,14 +23,14 @@ configuration selects Docker Redis for the running application instead.
   /_snippets/source/apps/docs/examples/setup/agents.ts
 </include>
 
-Use `stateProfile: "default"` in the agent, or omit it to select this default. Redis credentials
-come from Docker. The deterministic model needs no environment key. When selecting a hosted model,
+With one `cache` entry, the agent needs no `state`; with more, `state: "default"` names it. The
+entry reads `REDIS_URL`, which `relkit docker` writes for development. The deterministic model needs no environment key. When selecting a hosted model,
 declare its required key as `env.secret()` in your existing `defineEnv`, supply it to the backend
 process, and follow that model's [native configuration](/docs/modules/ai/agents).
 The declaration validates the key; it does not configure the model automatically.
 
 Tools exposed only through MCP do not need checkpoint storage. Workspace files use a separate
-[bucket profile](/docs/modules/storage#pre-setup) when selected.
+[storage entry](/docs/modules/storage#pre-setup) when selected.
 
 </Step>
 <Step title="Check and start after registering the agent" icon="terminal">

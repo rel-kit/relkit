@@ -186,8 +186,8 @@
   ],
   "docs/modules/integrations/local-docker": [
     "update",
-    "installation",
-    "/_snippets/generated/installations/local.mdx"
+    "continuation",
+    "/docs/modules/deployment/docker"
   ],
   "docs/modules/jobs/bindings": ["update", "continuation", "/docs/modules/jobs/providers/inngest"],
   "docs/modules/jobs/clients": ["update", "continuation", "/docs/modules/client"],
@@ -250,7 +250,7 @@
   ],
   "docs/modules/database/local-docker": ["update", "continuation", "/docs/learn/save-orders"],
   "docs/modules/deployment/index": ["update", "continuation", "/docs/modules/database"],
-  "docs/modules/deployment/local-docker": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/modules/deployment/docker": ["update", "continuation", "/docs/modules/database/migrations"],
   "docs/modules/deployment/runtimes": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/deployment/railway": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/deployment/vercel": ["update", "continuation", "/docs/learn/create-an-app"],
@@ -290,7 +290,7 @@
   "docs/modules/realtime/providers": [
     "update",
     "installation",
-    "/_snippets/generated/installations/local.mdx"
+    "/_snippets/generated/installations/redis.mdx"
   ],
   "docs/modules/realtime/react": ["update", "continuation", "/docs/modules/client"],
   "docs/modules/realtime/recovery": ["update", "continuation", "/docs/modules/realtime/providers"],
@@ -347,7 +347,7 @@
   "guides/events/react-to-order-events": [
     "update",
     "installation",
-    "/_snippets/generated/installations/local.mdx"
+    "/_snippets/generated/installations/postgres.mdx"
   ],
   "guides/index": ["update", "concept", ""],
   "guides/storage/upload-product-images": [

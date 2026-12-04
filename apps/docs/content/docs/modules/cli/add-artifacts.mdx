@@ -133,8 +133,9 @@ This creates `src/routes/users/[id]/details/route.ts`. `*parts` and `*parts?` be
 
 The service-selection flags do not relocate singleton database/auth services, standalone routes,
 middleware, or transforms. Headless domain selection uses the only generic service when unambiguous;
-otherwise supply `--service` or `--create-service`. Provider selection reuses compatible defaults or
-unique profiles where possible, then documented scaffold defaults. Required unresolved targets are
+otherwise supply `--service` or `--create-service`. A feature that needs a store reuses the one entry
+of its kind, or adds one: `database: { default: postgres() }` for jobs and durable events,
+`cache: { default: redis() }`, `storage: { default: s3() }`. Required unresolved targets are
 usage errors, not guesses.
 
 For deterministic automation, create first and chain add commands. From an installed application:
@@ -150,21 +151,18 @@ JSON results include `createdFiles`, `updatedFiles`, `installedPackages`, struct
 `verification`, and `nextSteps`. Usage exits `2`, operational failures exit `1`, and interrupt
 cancellation exits `130`. Inspect verification and warnings even when scaffolding succeeds.
 
-## Start local resources
+## Start development services
 
-After a successfully checked add that needs Docker, an interactive terminal asks whether to run
-`relkit local up --detach`. Accepting starts this project's declared local services; the Docker warning
-is removed only if startup succeeds. Declining, cancelling this post-add prompt, running headlessly,
-or skipping verification leaves the warning and next step. Cancelling here does not undo an already
-completed scaffold. A failed Docker start also leaves the saved files and reports how to retry.
+After adding a feature that needs a store, write and start its development services:
 
 ```sh title="Terminal — application root, Docker running"
-bun run relkit local up --detach
-bun run relkit local status
+bun x relkit docker
+docker compose up -d --wait
 ```
 
-File-backed local events and jobs need no Docker. Connected resources need their configured environment
-values. Never copy a new `.env.example` over an existing `.env`; merge only the required missing values.
+`relkit docker` adds the store's service to `compose.yaml` and its values to `.env.local`, and never
+changes a value already there. Never copy a new `.env.example` over an existing `.env`; merge only the
+required missing values.
 
 ## Review and apply safely
 

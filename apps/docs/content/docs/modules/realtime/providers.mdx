@@ -12,14 +12,13 @@ Select a realtime provider to carry channel events between your backend and conn
 
 ## Choose a provider
 
-| Provider                         | Best fit                                                   | Replay and fanout                                                    | Durability                                 |
-| -------------------------------- | ---------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
-| `docker(redisRealtime())`        | Default local development                                  | Pinned Redis recipe with retained streams and presence               | Persistent Docker volume                   |
-| `redisRealtime()`                | Connected Redis; multiple application or gateway instances | A Redis stream per partition, read by every gateway; shared presence | Depends on Redis persistence configuration |
-| `localRealtime()`                | Optional one-machine workflow without Docker               | Filesystem-backed retained state with bounded polling                | Local filesystem                           |
-| `durableObjectRealtime()` (Labs) | Cloudflare Workers                                         | One Durable Object per profile, shared by every isolate              | Durable Object storage                     |
+| Entry                            | Best fit                                    | Replay and fanout                                                    | Durability                                 |
+| -------------------------------- | ------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------ |
+| `cache: { default: redis() }`    | Development and any number of app instances | A Redis stream per partition, read by every gateway; shared presence | Depends on Redis persistence configuration |
+| `durableObjectRealtime()` (Labs) | Cloudflare Workers                          | One Durable Object per profile, shared by every isolate              | Durable Object storage                     |
 
-The local provider keeps state under `.relkit/state` by default. Its wait loop polls every 250 ms, so another process can make progress even when filesystem notifications are unavailable. Use its `root` option only when the application needs a different state directory.
+Channels use the `redis()` cache entry; in development it is the Redis of the generated
+`compose.yaml`. With more than one `cache` entry, a channel's `connection` names the one it uses.
 
 Redis uses a stream reader per gateway. Do not replace this with one shared consumer group: consumer groups distribute records among gateways, while realtime fanout requires every gateway with interested subscribers to see the event.
 
@@ -66,31 +65,14 @@ RelKit measures the Redis provider with two application instances on one Redis 7
 
 This is half the highest level measured: 800 appends per second over 1 000 partitions holding 100 000 retained events and 100 000 idempotency records, with a 95th percentile of at most 4 ms and no failures on Bun and on Node. Redis memory grows with what a profile retains, at about 1.7 KB per idempotency record and 0.5 KB per event of this size, so size Redis for your replay window and your idempotency keys rather than for your rate.
 
-## Alternative provider configuration
+## Configure Redis
 
-<Tabs sync={false} hash={false}>
-<Tab title="Local filesystem" icon="hard-drive">
+Install `@relkit/redis` and add a `cache` entry. Agent state is a separate use of the same entry;
+channels alone do not require `@relkit/langchain` or a model SDK.
 
-The minimal app installs no realtime profile automatically. For one-machine filesystem state,
-install the local owner, import `localRealtime` and select a matching `defaults.realtime` profile:
+<include>/_snippets/generated/installations/redis.mdx</include>
 
-<include>/_snippets/generated/installations/local.mdx</include>
-
-</Tab>
-<Tab title="Connected Redis" icon="database">
-
-For a connected Redis provider, select its owner instead and supply the configured Redis connection:
-
-<include>/_snippets/generated/installations/redis-connected.mdx</include>
-
-</Tab>
-</Tabs>
-
-Only a Docker-backed Redis selection also needs `@relkit/docker` and a running daemon; use the
-[local Redis setup](/guides/caching/cache-product-prices#configure-caching) for that choice. Agent state is a
-separate capability; channels alone do not require `@relkit/langchain` or a model SDK.
-
-The commerce application configures distinct Redis-backed realtime, agent-state, and cache capabilities:
+The commerce application keeps realtime and agent state on their own Redis entries:
 
 <include
   source="examples/commerce/relkit.config.ts#realtime-profiles"
@@ -100,7 +82,7 @@ The commerce application configures distinct Redis-backed realtime, agent-state,
   /_snippets/source/examples/commerce/relkit.config--realtime-profiles.ts
 </include>
 
-`defaults.realtime` selects the profile used by channels that omit `profile`. A channel can name another profile when one application needs different retention, tenancy, or infrastructure boundaries.
+A channel that names no `connection` uses the `default` entry. A channel can name another entry when one application needs different retention, tenancy, or infrastructure boundaries.
 
 ## Understand acknowledgements and resets
 
@@ -118,7 +100,7 @@ Existing unrelated work is not evicted to admit a new partition or event. Tune p
 
 ## Production checklist
 
-- Use `redisRealtime()` when subscriptions must survive or fan out across application instances.
+- Use a Redis `cache` entry reachable from every application instance, so subscriptions fan out across them.
 - Configure Redis persistence and replication to match the acknowledgement guarantee your product needs.
 - Monitor provider resets, rejected appends, slow consumers, expired grants, connection counts, and retained bytes.
 - Keep WebSocket upgrades and streaming responses enabled through the generated server and proxy path.

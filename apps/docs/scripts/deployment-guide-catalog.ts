@@ -3,7 +3,7 @@ import { group, relation } from "./guide-catalog-helpers.js";
 
 export const deploymentGuideGroup = group("docs/modules/deployment", "Deployment", "CloudUpload", [
   "index",
-  "local-docker",
+  "docker",
   "runtimes",
   "railway",
   "vercel",
@@ -19,9 +19,9 @@ export const deploymentGuideRelations = [
     ["examples/commerce/relkit.config.ts"],
   ),
   relation(
-    "docs/modules/deployment/local-docker",
-    ["app", "integrations/docker"],
-    ["templates/default/v1/minimal/relkit.config.ts"],
+    "docs/modules/deployment/docker",
+    ["app", "jobs", "events", "integrations/postgres"],
+    ["templates/default/v1/tasks/relkit.config.ts"],
   ),
   relation(
     "docs/modules/deployment/runtimes",

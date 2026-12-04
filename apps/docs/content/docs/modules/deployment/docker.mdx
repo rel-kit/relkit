@@ -1,102 +1,139 @@
 ---
-title: Verify locally with Docker
-description: Run development dependencies in Docker and verify the generated production image before choosing a host.
+title: Deploy with Docker
+description: Write a Dockerfile with relkit docker, build one image, and run it on any host that keeps a Linux container running.
 pagination: false
 sidebar:
   icon: container
 ---
 
-Use local Docker first. RelKit can manage development provider recipes while Bun runs your
-application, and its build can produce a server image for a separate container smoke check.
+A RelKit application ships as one container image. `relkit docker` writes the `Dockerfile` once, and
+the file is yours to edit. The image runs on any host that keeps a Linux container running, with
+Postgres, Redis and S3 from the host or from a provider you choose.
 
 ## Pre-setup
 
-Start with the [minimal app](/docs/learn/create-an-app), a running Docker daemon, and a free
-port `3000`. For optional capabilities, complete their [provider setup](/docs/modules/integrations#pre-setup)
-and environment contracts first. The image check below uses the unchanged minimal app's Hello
-route and no external resources or secrets.
-
-<Steps>
-<Step title="Run development dependencies" icon="container">
-
-After configuring the app's required Docker profiles, run:
-
-```sh title="Terminal — application root"
-docker version
-bun run check
-bun run relkit local up --detach
-bun run relkit local status
-bun run dev --local=off
-```
-
-Expect required providers to become healthy and the backend to report readiness. A minimal app
-with no selected providers has no containers to start. PostgreSQL from the
-[database walkthrough](/docs/modules/database/local-docker) uses its own Compose commands.
-`--local=off` reuses the services you started explicitly.
-
-</Step>
-<Step title="Build the minimal app's server image" icon="package">
-
-Stop the development server with Ctrl+C so port `3000` is free, then run:
+Start with a checked application, a running Docker daemon and one lockfile beside `package.json`:
+`bun.lock`, `package-lock.json` or `pnpm-lock.yaml`.
 
 ```sh title="Terminal — application root"
 bun run check
 bun run typecheck
 bun run test
-bun run build
-docker build -t relkit-local:docs .relkit/build
 ```
 
-Use the complete `.relkit/build` directory as the context. Its Dockerfile installs the generated
-production manifest and copies the server, assets, graph, and selected worker history. Keep
-generated patches and overrides; do not copy only `server/index.js`.
-
-</Step>
-<Step title="Start and verify the image" icon="clipboard-check">
+<Steps>
+<Step title="Write the Docker files" icon="file-code">
 
 ```sh title="Terminal — application root"
-docker run --rm --name relkit-docs-preview -p 127.0.0.1:3000:3000 -e PORT=3000 relkit-local:docs
+bun x relkit docker
+```
+
+With npm, run `npx relkit docker`; with pnpm, `pnpm exec relkit docker`. It writes:
+
+| File            | What it holds                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `Dockerfile`    | A build stage, a production dependencies stage and a small runtime stage                   |
+| `.dockerignore` | Keeps `node_modules`, `.relkit`, `.env` files, `.git` and local databases out of the build |
+| `compose.yaml`  | One development service per kind of store the config names: Postgres, Redis, MinIO for S3  |
+| `.env.local`    | The development values of those services; names already in the file are left alone         |
+
+The lockfile picks the package manager and the runtime: `bun.lock` builds on Bun, `package-lock.json`
+and `pnpm-lock.yaml` build on Node 24 with no Bun in the image. `--runtime node` runs a Bun project on
+Node. A file that already differs stops the command with `RELKIT_DOCKER_FILE_CONFLICT`; `--force`
+replaces the `Dockerfile` and `.dockerignore`. A `compose.yaml` that differs is never replaced: the
+command prints the service blocks and variables it lacks.
+
+Each stage copies the manifest, the lockfile and the package manager's own files (`bunfig.toml`,
+`.npmrc`, `pnpm-workspace.yaml`, `patches/`), installs, and only then copies the source, so a source
+edit reuses the install. If your install reads other files of the project, add them to that `COPY`
+line.
+
+</Step>
+<Step title="Develop with the services" icon="container">
+
+```sh title="Terminal — application root"
+docker compose up -d
+bun run dev
+```
+
+`relkit dev` reads `.env.local`. A store variable that is missing stops the start with
+`RELKIT_PROVIDER_ENV_MISSING` and names the variable. `docker compose down` stops the services and
+keeps their volumes.
+
+</Step>
+<Step title="Build the image" icon="package">
+
+```sh title="Terminal — application root"
+docker build -t my-app .
+```
+
+The build runs `relkit build` inside the image. It never reads your `.env` files.
+
+</Step>
+<Step title="Run it with a local Postgres" icon="play">
+
+Apps with jobs, events or schedules need Postgres. Start one on a network the app joins:
+
+```sh title="Terminal — application root"
+docker network create my-app
+docker run -d --name my-app-db --network my-app -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=app postgres:16-alpine
+docker run --rm --name my-app -p 3000:3000 --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app
 ```
 
 In another terminal:
 
 ```sh title="Second terminal"
-curl -i http://127.0.0.1:3000/hello\?name=RelKit
+curl -f http://127.0.0.1:3000/healthz
 ```
 
-Expect HTTP `200` and `{"message":"Hello, RelKit!"}`. Stop this temporary container with Ctrl+C.
-It has no application data. Apps with file-backed state need an explicitly mounted persistent
-volume before accepting data; do not rely on a disposable container's writable layer.
+Expect `{"status":"ready","live":true,"ready":true}`. An app with no stores needs only
+`docker run --rm -p 3000:3000 my-app`. Inside a container, `127.0.0.1` is the container itself: use
+the service's name on the network, as above, or the address your host gives.
 
 </Step>
 </Steps>
 
-## Add providers to a container deployment
+## What a host must provide
 
-Supply every required environment value at runtime through your host's secret/environment
-mechanism. For a local smoke check, Docker supports an explicit `--env-file` containing
-non-committed test values; the image itself does not load your project's dotenv files.
-Do not reuse a host-loopback URL inside a container: it addresses the container itself.
-Configure reachable connected resources using [production provider setup](/docs/modules/deployment/providers).
+| A host must provide                                                 | Why                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One always-on container, Linux, HTTP on `PORT`                      | Workers, schedules and event delivery run in the server process |
+| `DATABASE_URL` to Postgres, when jobs, events or schedules are used | Durable state is not kept in the container                      |
+| Redis and S3 variables, when the config names them                  | Cache, realtime, agent state, uploads                           |
+| A health check on `/healthz`, HTTP 200 when ready                   | Traffic must wait for providers                                 |
+| SIGTERM and 70 s before kill                                        | The server drains for 60 s                                      |
+| WebSocket pass-through, when realtime is used                       | Long connections                                                |
+| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy             | Otherwise clients could forge the scheme                        |
 
-The image runs as a non-root user, answers `/healthz` (`200` once every provider is ready, `503`
-before and while draining) and reports it through a Docker `HEALTHCHECK`. It keeps no durable state
-on its disk: jobs and events on the local filesystem provider stop it from becoming ready
-(`RELKIT_LOCAL_DURABLE_STATE_IN_CONTAINER`) unless a volume is mounted at `/app/.relkit/state` and
-`RELKIT_ALLOW_LOCAL_DURABLE_STATE=1` is set. Behind a proxy that terminates HTTPS, set
-`RELKIT_TRUST_PROXY=1` so the server takes the request scheme from `X-Forwarded-Proto`.
+Each `defineApp` entry reads its variables from the host: `DATABASE_URL` for `database.default`,
+`REDIS_URL` for `cache.default`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and
+`S3_SECRET_ACCESS_KEY` for `storage.default`, and the same names with the entry key in upper snake case
+for other entries. A missing one keeps `/healthz` at 503 and names the variable in the log. Set
+secrets in your host's secret store; the image holds no `.env` values.
 
-`relkit local` recipes serve development and publish loopback endpoints. The production image
-does not start Docker recipes. Its external services need their own lifecycle, network, credentials,
-and persistent volumes. Keep database migration tooling outside normal application startup.
+The image runs as a non-root user and needs no writable root file system. It answers `/healthz` with
+503 while providers start and while it drains, and reports the same through its Docker `HEALTHCHECK`.
+Two or more containers on one Postgres share the work: each job run, event delivery and schedule
+occurrence runs once.
 
-## Stop development services
+## Function-style container hosts
+
+Hosts that run a container only while a request is open, such as Vercel containers or Cloudflare
+Containers that sleep, answer HTTP. They do not keep a process alive between requests, so jobs,
+schedules, events and WebSockets do not run there unless the host offers an always-on mode. RelKit
+makes no claim for them. This comes from the hosts' own documentation, not from RelKit's tests.
+
+## Migrations
+
+The image starts the server; it does not change your database. Run migrations as one step before the
+new version takes traffic, from the build stage, which has the CLI and your source:
 
 ```sh title="Terminal — application root"
-bun run relkit local stop
+docker build --target build -t my-app-tools .
+docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app-tools ./node_modules/.bin/relkit db migrate
 ```
 
-This retains project volumes. Resume with `local up --detach`. Once the image responds correctly,
-continue to [AWS/Pulumi](/docs/modules/deployment/aws) or run the built server on your own host.
+Do not migrate from every replica at startup. See [migrations](/docs/modules/database/migrations)
+for generating and reviewing them.
 
-<include>/_snippets/generated/related/docs-modules-deployment-local-docker.mdx</include>
+<include>/_snippets/generated/related/docs-modules-deployment-docker.mdx</include>
