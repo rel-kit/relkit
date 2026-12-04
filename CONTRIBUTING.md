@@ -77,8 +77,7 @@ history. The `0.9.0` release shipped with a `relkit migrate` migration and a
 [migration guide](https://relkit.dev/guides/migrate/relkit-0-9). Later breaking changes before 1.0
 need only a changelog entry that shows the new form, and repository samples are rewritten by hand in
 the same change. Do not add legacy upgrade commands or compatibility layers merely to retain an
-experimental sample's old layout. Do not run the AWS acceptance suite unless a maintainer explicitly authorizes the
-cost and provides an isolated environment.
+experimental sample's old layout.
 
 Pre-release and patched dependencies are listed with an owner and an exit plan in the
 [dependency policy](docs/dependencies.md).

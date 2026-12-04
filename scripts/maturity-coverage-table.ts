@@ -5,6 +5,8 @@ import type { FeatureCoverage } from "./maturity-coverage.types.js";
 const { core, tool, api, relkit, app, everywhere } = files;
 const { NODE_CREATION, LOCAL, LOCAL_REALTIME, REDIS, POSTGRES, S3, AGENT_CONFORMANCE } = files;
 const NODE_24_IMAGE = "The generated Node image is Node 24 (packages/cli build-container.ts).";
+/** Deploy targets whose cloud newcomer test is removed; their rows go with the targets. */
+const NEWCOMER_TEST_REMOVED = "Its newcomer deploy test is removed with the cloud workflows.";
 
 /** Coverage by the feature's name in the maturity table. */
 export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
@@ -220,11 +222,11 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   "Railway deploy": {
     kind: "deploy",
     tests: {
-      bun: ["scripts/walkthrough/create-to-railway.ts"],
+      bun: { notOffered: NEWCOMER_TEST_REMOVED },
       node22: { notOffered: NODE_24_IMAGE },
-      node24: ["scripts/walkthrough/create-to-railway.ts"],
+      node24: { notOffered: NEWCOMER_TEST_REMOVED },
     },
-    paths: ["packages/cli/src/commands/deploy-", "scripts/railway-newcomer"],
+    paths: ["packages/cli/src/commands/deploy-"],
   },
   "Vercel deploy": {
     kind: "deploy",
@@ -235,8 +237,8 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       node22: {
         notOffered: "RelKit does not choose the Node version; Vercel serves its project default.",
       },
-      node24: ["scripts/vercel-newcomer.ts"],
+      node24: { notOffered: NEWCOMER_TEST_REMOVED },
     },
-    paths: ["packages/cli/src/commands/deploy-", "scripts/vercel-newcomer"],
+    paths: ["packages/cli/src/commands/deploy-"],
   },
 };

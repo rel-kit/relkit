@@ -53,7 +53,6 @@ export async function runPackageTests(environment: NodeJS.ProcessEnv = process.e
   );
   const testEnvironment = {
     ...environment,
-    RELKIT_AWS_INTEGRATION: "0",
     RELKIT_MCP_INSPECTOR_CLI: "0",
     RELKIT_TEST_DOCKER: "0",
   };

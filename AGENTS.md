@@ -96,13 +96,10 @@ bun run prepush:full
 
 Use focused scripts such as `bun run test:packages`, `bun run test:compiler`,
 `bun run test:integration`, `bun run test:inspector`,
-`bun run test:generator`, `bun run test:examples`, `bun run test:docs`, and
-`bun run test:deployment` while iterating. Use `bun run test:local-docker` for
-the opt-in Redis/MinIO Docker lifecycle.
+`bun run test:generator`, `bun run test:examples`, and `bun run test:docs` while
+iterating. Use `bun run test:local-docker` for the opt-in Redis/MinIO Docker lifecycle.
 The repository guardrail suite is `bun test tests/phase0.test.ts`.
-`test:all` is fail-fast and local by default. Cloud acceptance requires
-explicit `RELKIT_TEST_ALL_CLOUD=1`, `RELKIT_AWS_INTEGRATION_REGION`, and
-`RELKIT_AWS_INTEGRATION_IMAGE`; do not incur cloud cost without authorization (advisory).
+`test:all` is fail-fast and local. Do not incur cloud cost without authorization (advisory).
 Before any authorized push, commit, then run `bun scripts/ci-local.ts` and push only when it
 passes on that commit (advisory). It runs the pull request workflow
 (`.github/workflows/checks.yml`) with [act](https://nektosact.com) in Docker, one job at a
@@ -117,8 +114,8 @@ time, on a clone of `HEAD`, without secrets. Install act with `brew install act`
 
 When Docker or act is unavailable, run `bun run prepush` and say that the local CI run
 was skipped. Local runs use arm64 on Apple silicon, so CI stays the authority: report
-what differs. Dependency review, the development-loop benchmark, the runtime feature suites, the inspector container, CodeQL, releases, newcomer deploys and scheduled
-workflows run only on GitHub; real AWS acceptance is opt-in locally and is not run by CI.
+what differs. Dependency review, the development-loop benchmark, the runtime feature suites, the inspector container, CodeQL, releases and scheduled
+workflows run only on GitHub.
 Run `bun run prepush:full` for full local acceptance beyond CI.
 
 Generated-project commands are `bun run dev`, `bun run test`, `bun run check`,

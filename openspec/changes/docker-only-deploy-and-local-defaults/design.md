@@ -809,6 +809,23 @@ purpose. An application can no longer select it.
 - Creation still passes `--no-pulumi` to `relkit doctor`; task 6.5 removes the flag with the Pulumi
   checks.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.2):
+
+- The flat/grouped layout probe (`packages/cli/tests/compiler/grouped-layout.probe.ts`) used the
+  deployment-plan and Pulumi helpers of `tests/deployment`. It keeps the native graph-diff check
+  (only `source-moved` changes, none breaking) inline and drops the deployment-plan and Pulumi
+  comparisons, whose subject task 6.5 removes.
+- Until task 6.10 deletes the Railway and Vercel coverage rows, the runtimes their newcomer tests
+  covered are marked not offered, with the reason that the test is removed; the generated criteria
+  table counts them so.
+- The `time-to-railway` metric, its committed input and the launch checklist item stay for task 7.2.
+  The metrics download no longer reads the deleted workflow, and the metrics page and the inputs
+  README say the walkthrough is removed, and the metric's "measured by" text names the removed
+  walkthrough instead of a job. The versioning page names the image test as the 1.0 criterion now;
+  the generated criteria table follows in task 7.2.
+- The Gate 16 record in `RELEASE_CHECKLIST.md` names `test:deployment` and the AWS variables as
+  history and stays unchanged.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

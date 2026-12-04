@@ -117,8 +117,7 @@ Labels: good first issue, bug
 The templates' `tsconfig.json` lists `.relkit/generated/route-module-checks.ts` and
 `.relkit/generated/context-registry.d.ts` under `files`, but not
 `.relkit/generated/event-registry.d.ts`. In a project that defines an event function,
-`tsc --noEmit` fails until you add the file by hand (the Railway newcomer test does this in
-`scripts/railway-newcomer/project.ts`).
+`tsc --noEmit` fails until you add the file by hand.
 
 **What to do**
 

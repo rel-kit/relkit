@@ -37,8 +37,8 @@ export const CI_HOST = "GitHub Actions runner";
 export const MEASURED_BY: Record<MetricResult["id"], string> = {
   "creation-success": "the job `Create <template> on the latest Bun` of creation-canary.yml",
   "time-to-first-route": "the job `Create to first route` of walkthrough.yml",
-  "time-to-railway":
-    "the job `Deploy the api template to Railway on the <runtime> image` of railway-newcomer.yml",
+  // The workflow that measured it is removed; the image test replaces this metric.
+  "time-to-railway": "the Railway walkthrough, whose workflow is removed",
   "runtimes-http": "the job `Runtime HTTP suite` of core-runtimes.yml",
   "creation-node": "the job `Run <template> on Node <node>` of creation-canary.yml",
   "core-nightly": "the job `Core` of core-nightly.yml",

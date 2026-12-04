@@ -45,7 +45,13 @@ test("a metric without a value names the CI job that measures it", () => {
 
 test("every job or release step a metric names exists", async () => {
   for (const job of new Set([...Object.values(MEASURED_BY), RUNNER_JOB])) {
-    const [, name, file] = /`(.+)` of (\S+\.(?:yml|md))$/u.exec(job)!;
+    const match = /`(.+)` of (\S+\.(?:yml|md))$/u.exec(job);
+    // Only the Railway metric, whose workflow is removed, names no job.
+    if (match === null) {
+      expect(job).toBe(MEASURED_BY["time-to-railway"]);
+      continue;
+    }
+    const [, name, file] = match;
     if (file!.endsWith(".md")) {
       expect(await readFile(resolve(root, file!), "utf8")).toContain(`- [ ] ${name}.`);
       continue;

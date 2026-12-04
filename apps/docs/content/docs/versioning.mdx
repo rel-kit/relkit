@@ -71,9 +71,9 @@ RelKit reaches 1.0 when Core reaches 1.0, and not before all of these are true:
   implemented, documented and tested on every Tier 1 runtime: Bun, and Node 22 and 24.
 - **The creation canary is green on Tier 1 runtimes.** `create-relkit` creates every template on the
   latest Bun and on Node, and each project's tests and dev server pass, every night.
-- **The Railway newcomer test passes.** A newcomer who follows the
-  [Railway guide](/docs/modules/deployment/railway) from a new project deploys without steps missing
-  from the guide, in under 15 minutes.
+- **The image test passes.** The image that `relkit docker` describes for a generated app runs
+  its jobs, events and schedules on Postgres on Bun and on Node, following the
+  [Docker guide](/docs/modules/deployment/docker) without steps missing from it.
 - **The metrics targets are met.** `create` succeeds 100% of the time on the latest Bun for all
   templates; a newcomer reaches a first route in under 5 minutes; the HTTP test suite passes on Bun
   and Node; and the two [development-loop budgets](/docs/benchmarks) hold for a 100-function app in

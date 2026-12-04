@@ -28,7 +28,7 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
   ],
   [/^\.github\/(codeql\/|dependabot\.yml$|actionlint\.yaml$)/u, []],
   [
-    /^\.github\/workflows\/(cloudflare-newcomer|codeql|metrics|performance|railway-newcomer|upstream-agents|vercel-newcomer|walkthrough|workers-runtime)\.yml$/u,
+    /^\.github\/workflows\/(codeql|metrics|performance|upstream-agents|walkthrough|workers-runtime)\.yml$/u,
     [],
   ],
   [/^apps\/docs\//u, ["docs", "packaging"]],
@@ -45,7 +45,7 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
  * runs scripts/dev-loop-benchmark on the built packages. The benchmark takes as long as all other jobs.
  */
 export const NOT_MEASURED_PATHS: readonly RegExp[] = [
-  /^scripts\/(auto-changeset|certify|ci-local|ci-scope|cloudflare-newcomer|contributor-quickstart|core-selection|creation-canary|fresh-clone|launch\/|maturity|newcomer|node-creation|openspec-progress|pr-automation|publish-release|railway-newcomer|rehearse|release-|runtime-|select-release|upstream|vercel-newcomer|walkthrough|workflow-lint)/u,
+  /^scripts\/(auto-changeset|certify|ci-local|ci-scope|contributor-quickstart|core-selection|creation-canary|fresh-clone|launch\/|maturity|node-creation|openspec-progress|pr-automation|publish-release|rehearse|release-|runtime-|select-release|upstream|walkthrough|workflow-lint)/u,
   /^\.github\/workflows\/(?!checks\.yml$|release-readiness\.yml$)/u,
   /^(apps\/inspector|tests)\//u,
 ];

@@ -92,20 +92,17 @@ bun run verify
 ```
 
 The root package scripts cover focused type, package, integration-package, unit,
-compiler, contract, integration, restart, inspector, generator, deployment,
-container, security, and browser layers. Run the local fail-fast sequence with:
+compiler, contract, integration, restart, inspector, generator, container,
+security, and browser layers. Run the local fail-fast sequence with:
 
 ```sh
 bun run test:all
 ```
 
-`test:all` skips cloud mutation by default. Set
-`RELKIT_TEST_ALL_CLOUD=1`, `RELKIT_AWS_INTEGRATION_REGION`, and
-`RELKIT_AWS_INTEGRATION_IMAGE` only when an AWS acceptance run is explicitly
-authorized. `bun run test:local-docker` runs the Redis/MinIO lifecycle acceptance
-against a local Docker daemon. `bun run build` builds the workspace and `bun run
-verify` checks package tests, boundaries, scope, declarations, generated
-artifacts, and release invariants.
+`test:all` runs locally and creates no cloud resource. `bun run test:local-docker`
+runs the Redis/MinIO lifecycle acceptance against a local Docker daemon. `bun run
+build` builds the workspace and `bun run verify` checks package tests,
+boundaries, scope, declarations, generated artifacts, and release invariants.
 
 For fast local checks before pushing:
 

@@ -37,9 +37,7 @@ download checks.yml "$checks_run" --pattern 'metrics-runtime-http-*' \
   --pattern 'dev-loop-benchmark-*' --pattern 'agent-evals-*'
 download creation-canary.yml "$(latest_run creation-canary.yml --branch main)" \
   --pattern 'metrics-creation-canary-*' --pattern 'metrics-node-canary-*'
-for workflow in walkthrough.yml railway-newcomer.yml; do
-  download "$workflow" "$(latest_run "$workflow")" --pattern 'metrics-walkthrough-*'
-done
+download walkthrough.yml "$(latest_run walkthrough.yml)" --pattern 'metrics-walkthrough-*'
 
 # The run's conclusion is the result, so nothing is downloaded. The release gate reads the same runs.
 nightly="$(gh run list --workflow core-nightly.yml --branch main --status completed --limit 20 \
