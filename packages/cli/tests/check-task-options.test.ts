@@ -130,7 +130,8 @@ test("the generated server logs each unenforced limit as a warning when it start
       'Task "hello.export" declares maxElapsed, which the inngest jobs backend (profile "default") does not enforce.',
   };
   const source = serverProviderSource([], [entry]);
-  const start = source.indexOf("const unsupportedTaskOptions");
+  // The report also prints the variables each entry used, defined before it.
+  const start = source.indexOf("const entryVariables");
   const end = source.indexOf("const localDurableStateError");
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);

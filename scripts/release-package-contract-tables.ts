@@ -36,6 +36,7 @@ export const relkitAreas = [
   "cache",
   "config",
   "contracts",
+  "database",
   "deploy",
   "diagnostics",
   "engine",

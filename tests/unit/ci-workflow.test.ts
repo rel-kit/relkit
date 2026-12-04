@@ -219,7 +219,12 @@ test("only a version-only release pull request skips the slow measurements", asy
     type: "boolean",
     default: false,
   });
-  const skipped = ["dev-loop-benchmark", "creation-capability", "creation-capability-table"];
+  const skipped = [
+    "dev-loop-benchmark",
+    "creation-capability",
+    "creation-capability-table",
+    "pnpm-image",
+  ];
   for (const [name, job] of Object.entries<{ if?: string }>(readiness.jobs)) {
     if (skipped.includes(name) || name === "release-evidence")
       expect(job.if).toContain("!inputs.version_only");

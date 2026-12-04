@@ -90,7 +90,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       core("better-auth"),
       "packages/drizzle/tests/conformance/sqlite-conformance.mjs",
     ),
-    paths: ["packages/drizzle/", ...app("services/database")],
+    paths: ["packages/drizzle/", ...relkit("database"), ...app("services/database")],
   },
   "Better Auth": {
     kind: "runtime",
