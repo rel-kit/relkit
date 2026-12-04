@@ -25,7 +25,7 @@ import { FakeToolCallingModel } from "langchain";
 export default defineAgent({ id: "hello.consumer",
   input: z.object({ message: z.string().min(1) }), output: z.object({ answer: z.string() }),
   model: new FakeToolCallingModel({ toolCalls: [[{ name: "relkit_output", args: { value: { answer: "Offline response" } }, id: "offline-output" }]] }),
-  instructions: "Return the controlled offline response", tools: [], stateProfile: "default",
+  instructions: "Return the controlled offline response", tools: [], state: "default",
   client: { public: true }, limits: { maxSteps: 2, maxToolCalls: 1, timeoutMs: 5000 },
 });
 `,

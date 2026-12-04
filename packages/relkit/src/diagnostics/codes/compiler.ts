@@ -38,13 +38,6 @@ export const compilerCodes = [
     fix: "Use a string literal path in the `import()` call, or import through the other domain's public service.",
   },
   {
-    code: "RELKIT_BUCKET_PROFILE_DUPLICATE",
-    title: "Bucket profile is used twice",
-    happened:
-      "Two buckets claim the same bucket profile. Each profile can belong to only one bucket.",
-    fix: "Give one of the buckets a different profile, then run `relkit check`.",
-  },
-  {
     code: "RELKIT_CONFIG_APPLICATION_BEHAVIOR",
     title: "Tooling config has an invalid value",
     happened:

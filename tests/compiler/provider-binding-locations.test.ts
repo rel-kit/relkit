@@ -1,17 +1,15 @@
 /**
- * Provider binding diagnostics and graph nodes point at the binding's entry in the configuration,
- * and environment variable nodes at their key in the `defineEnv` call, not at `defineApp(`.
+ * Provider binding graph nodes point at the binding's entry in the configuration, and environment
+ * variable nodes at their key in the `defineEnv` call, not at `defineApp(`.
  */
 import { expect, test } from "bun:test";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
 import { defineEnv, env } from "relkit/config";
-import { NORMALIZE_CODES, normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
-import { docker } from "../../integrations/packages/docker/src/index.ts";
+import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { s3 } from "../../integrations/packages/s3/src/index.ts";
 
 const config = [
   'import { defineApp } from "relkit";',
-  'import { docker } from "@relkit/docker";',
   'import { s3 } from "@relkit/s3";',
   'import env from "./src/platform/env.js";',
   "",
@@ -21,8 +19,8 @@ const config = [
   "export default defineApp({",
   '  id: "logistics",',
   "  env,",
-  "  bucket: {",
-  '    "local": docker(s3()),',
+  "  storage: {",
+  '    "local": s3(),',
   "  },",
   "});",
   "",
@@ -46,10 +44,11 @@ const sources = [
 const app = defineApp({
   id: "logistics",
   env: defineEnv({ DATABASE_URL: env.url(), SESSION_SECRET: env.secret() }),
-  bucket: { local: docker(s3()) },
+  storage: { local: s3() },
 });
 
 function compile(mode: "development" | "production") {
+  // The import line of docker() is gone, so the entry sits on line 12.
   return normalizeCompilation({
     descriptors: [
       {
@@ -63,29 +62,12 @@ function compile(mode: "development" | "production") {
   });
 }
 
-test("a local-only bucket is reported at its entry with what to write instead", () => {
-  const diagnostic = compile("production").diagnostics.find(
-    (entry) => entry.code === NORMALIZE_CODES.providerReleaseSource,
-  );
-  expect(diagnostic).toMatchObject({
-    file: "relkit.config.ts",
-    line: 13,
-    column: 5,
-    message:
-      'Provider binding "provider.bucket.local" is local-only, so a release build has no source for it.',
-  });
-  expect(diagnostic?.suggestion).toContain(
-    'docker(s3({ endpoint: env.url("S3_ENDPOINT"), bucketName: env.string("S3_BUCKET"), … }))',
-  );
-  expect(diagnostic?.suggestion).toContain("infrastructure source");
-});
-
 test("binding and environment nodes point at their own declarations", () => {
   const nodes = compile("development").graph?.nodes ?? [];
   const source = (id: string) => nodes.find((node) => node.id === id)?.source;
   expect(source("provider.bucket.local")).toEqual({
     file: "relkit.config.ts",
-    line: 13,
+    line: 12,
     column: 5,
   });
   expect(source("DATABASE_URL")).toEqual({ file: "src/platform/env.ts", line: 4, column: 3 });

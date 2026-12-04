@@ -2,7 +2,7 @@ import { defineBucket } from "relkit";
 
 const archive = defineBucket({
   id: "archive.objects",
-  profile: "missing-profile",
+  connection: "missing-profile",
   visibility: "private",
 });
 

@@ -115,7 +115,7 @@ function todoAgentFixture() {
     instructions: "Use the todo list for this request.",
     tools: [],
     limits: { maxSteps: 5, maxToolCalls: 4, timeoutMs: 1_000 },
-    stateProfile: "public",
+    state: "public",
     client: { public: true, state: ["todos"] },
   });
   return { agent, model };

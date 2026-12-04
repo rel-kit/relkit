@@ -159,6 +159,7 @@
       "@relkit/testing/drizzle": ["../../packages/testing/src/drizzle.ts"],
       "@relkit/testing/better-auth": ["../../packages/testing/src/better-auth.ts"],
       "@relkit/redis": ["../../integrations/packages/redis/src/index.ts"],
+      "@relkit/postgres": ["../../integrations/packages/postgres/src/index.ts"],
       "@relkit/local": ["../../integrations/packages/local/src/index.ts"],
       "@relkit/otlp": ["../../integrations/packages/otlp/src/index.ts"],
       "@relkit/inngest": ["../../integrations/packages/inngest/src/index.ts"],

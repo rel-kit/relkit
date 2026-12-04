@@ -46,7 +46,7 @@ export function reviewGraph(
     edges: (edge) => edge.addEdge(START, "review").addEdge("finish", END),
     checkpointer,
     limits: { maxSteps: 5, maxToolCalls: 1, timeoutMs: 2_000 },
-    stateProfile: "default",
+    connection: "default",
     client: { authorize: () => true },
   });
 }

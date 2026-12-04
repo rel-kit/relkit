@@ -14,7 +14,9 @@ import type { RemovedOption } from "../contracts/index.js";
 export type { ApiDocsConfig, ServerConfig, InspectorConfig } from "./app-config.types.js";
 export type {
   AppEntries,
+  AppEntry,
   AppEntryCheck,
+  AppEntryInput,
   AppEntryMap,
   AppProviderCapability,
   ApplicationConnectionsOf,

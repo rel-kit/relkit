@@ -45,7 +45,7 @@ describe("event functions", () => {
         id: "receipt.other",
         event: "orders.created" as never,
         delivery: "ephemeral",
-        profile: "durable",
+        connection: "durable",
         retry: { maxAttempts: 3 },
         handler: () => {},
       }),

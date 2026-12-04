@@ -11,7 +11,7 @@ import { CommerceLocalBindings, CommerceRuntimePackages } from "./commerce-examp
 import { assertGuardedRuntimeImports } from "./runtime-import-assertions.ts";
 
 /**
- * Verifies all integration and local-service projections plus portable output.
+ * Verifies the integration projections, that no local service is planned, and portable output.
  * @param run - Successful isolated compiler result.
  * @returns Completion when identities, data-only output and imports agree.
  */
@@ -19,16 +19,8 @@ export function assertCommerceArtifacts(run: FixtureCompilation): void {
   const local = Schema.decodeUnknownSync(CommerceLocalBindings)(
     JSON.parse(run.normalization.outputs.localServices),
   );
-  expect(local.services.map((entry) => entry.bindingId)).toEqual([
-    "provider.agent-state.agents",
-    "provider.bucket.agent-workspace",
-    "provider.bucket.assets",
-    "provider.bucket.receipts",
-    "provider.cache.requests",
-    "provider.cache.timeline",
-    "provider.job.default",
-    "provider.realtime.default",
-  ]);
+  // Commerce has no docker() entries: its services come from compose.yaml, not from RelKit.
+  expect(local.services).toEqual([]);
   assertRuntimeIntegrations(run);
   expect(run.manifest).toContain('from "relkit/host";');
   expect(run.manifest).toContain('from "relkit/agents";');

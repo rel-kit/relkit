@@ -2,7 +2,7 @@ import { defineBucket } from "relkit";
 
 const assets = defineBucket({
   id: "assets.objects",
-  profile: "default",
+  connection: "default",
   visibility: "private",
   maxObjectBytes: 10_000,
   allowedContentTypes: ["application/json"],

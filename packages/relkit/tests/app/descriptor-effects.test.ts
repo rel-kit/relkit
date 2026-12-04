@@ -10,7 +10,7 @@ import {
   definePromptEffect,
 } from "../../src/app/context-descriptors.js";
 import { AppValidationFailure } from "../../src/app/app-validation.js";
-import { copyEffect, normalizeDefaultsEffect } from "../../src/app/app-provider-normalization.js";
+import { copyEffect } from "../../src/app/app-provider-normalization.js";
 import { defineApp, defineAppEffect } from "../../src/app/define-app.js";
 
 test("defines frozen constants and prompts directly in Effect", () => {
@@ -145,11 +145,8 @@ test("defines an application in Effect with typed failures", () => {
   expect(Result.isFailure(thrown)).toBe(true);
   if (Result.isFailure(thrown)) expect(thrown.failure.message).toBe("bad metadata");
   expect(() => defineApp({ env, job: {} } as never)).toThrow('Unknown defineApp option "job"');
-  expect(() => defineApp({ env, defaults: { unexpected: "x" } as never })).toThrow(
-    "Unknown default capability",
-  );
-  expect(() => defineApp({ env, defaults: { job: "default" } } as never)).toThrow(
-    "Unknown default capability",
+  expect(() => defineApp({ env, defaults: { unexpected: "x" } } as never)).toThrow(
+    '"defaults" is not a defineApp key.',
   );
   expect(() => defineApp({ env, compatibility: { legacyJobs: true } } as never)).toThrow(
     'Unknown defineApp option "compatibility"',
@@ -157,12 +154,12 @@ test("defines an application in Effect with typed failures", () => {
 });
 
 test("provider normalization keeps expected failures typed", () => {
-  const invalidDefault = Effect.runSync(
-    Effect.result(normalizeDefaultsEffect({}, { jobs: "missing" } as never)),
+  const invalidEntry = Effect.runSync(
+    Effect.result(defineAppEffect({ env: defineEnv({}), cache: { default: 1 } } as never)),
   );
-  expect(Result.isFailure(invalidDefault)).toBe(true);
-  if (Result.isFailure(invalidDefault))
-    expect(invalidDefault.failure.message).toContain("defaults.job");
+  expect(Result.isFailure(invalidEntry)).toBe(true);
+  if (Result.isFailure(invalidEntry))
+    expect(invalidEntry.failure.message).toContain("cache.default must be a connection");
   const invalidCopy = Effect.runSync(Effect.result(copyEffect(1n)));
   expect(Result.isFailure(invalidCopy)).toBe(true);
   if (Result.isFailure(invalidCopy))

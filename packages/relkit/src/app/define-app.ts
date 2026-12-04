@@ -18,7 +18,7 @@ import { normalizeAppRuntimeMetadataEffect } from "./app-runtime-metadata.js";
 import { AppValidationFailure, isEnvDefinitionEffect } from "./app-validation.js";
 import type {
   AppEntries,
-  AppEntryMap,
+  AppEntryInput,
   ApplicationDescriptor,
   DefineAppOptions,
 } from "./define-app.types.js";
@@ -48,10 +48,10 @@ const OPTION_KEYS = new Set([
 export const defineAppEffect = Effect.fn("App.defineApp")(
   <
     const Shape extends EnvShape,
-    const Database extends AppEntryMap | undefined = undefined,
-    const Cache extends AppEntryMap | undefined = undefined,
-    const Storage extends AppEntryMap | undefined = undefined,
-    const Providers extends AppEntryMap | undefined = undefined,
+    const Database extends AppEntryInput | undefined = undefined,
+    const Cache extends AppEntryInput | undefined = undefined,
+    const Storage extends AppEntryInput | undefined = undefined,
+    const Providers extends AppEntryInput | undefined = undefined,
     const Exporters extends TelemetryExporterMap = TelemetryExporterMap,
   >(
     options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
@@ -120,10 +120,10 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
  */
 export function defineApp<
   const Shape extends EnvShape,
-  const Database extends AppEntryMap | undefined = undefined,
-  const Cache extends AppEntryMap | undefined = undefined,
-  const Storage extends AppEntryMap | undefined = undefined,
-  const Providers extends AppEntryMap | undefined = undefined,
+  const Database extends AppEntryInput | undefined = undefined,
+  const Cache extends AppEntryInput | undefined = undefined,
+  const Storage extends AppEntryInput | undefined = undefined,
+  const Providers extends AppEntryInput | undefined = undefined,
   const Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 >(
   options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,

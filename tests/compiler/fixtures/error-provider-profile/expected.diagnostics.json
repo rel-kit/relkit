@@ -5,7 +5,7 @@
     "descriptorId": "archive.objects",
     "file": "src/archive/buckets/archive.bucket.ts",
     "line": 3,
-    "message": "Provider profile \"missing-profile\" does not provide bucket.",
+    "message": "No entry \"missing-profile\" serves bucket; use one of \"default\".",
     "severity": "error"
   }
 ]

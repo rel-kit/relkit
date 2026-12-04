@@ -1,16 +1,19 @@
-/** Checks that the removed job spellings no longer type-check: `defineApp`'s `job` key and `profile`. */
-import { defineApp, defineEnv, type AppProviderInputs } from "relkit/config";
+/** Checks that the removed job spellings no longer type-check: `defineApp`'s `jobs` and `job`
+ * keys, `defaults`, and the `service` and `profile` props of `defineJob`. */
+import { defineApp, defineEnv } from "relkit/config";
 import { defineJob, defineTask } from "relkit/jobs";
 import { z } from "relkit/schema";
+import { postgres } from "@relkit/postgres";
 
-declare const jobsProvider: NonNullable<AppProviderInputs["jobs"]>;
 const env = defineEnv({});
 
-defineApp({ env, jobs: jobsProvider, defaults: { jobs: "default" } });
-// @ts-expect-error the singular `job` provider key was removed; use `jobs`
-defineApp({ env, job: jobsProvider });
-// @ts-expect-error the singular `defaults.job` key was removed; use `defaults.jobs`
-defineApp({ env, jobs: jobsProvider, defaults: { job: "default" } });
+defineApp({ env, database: { default: postgres() } });
+// @ts-expect-error `jobs` was removed; jobs use a Postgres `database` entry or a job service
+defineApp({ env, jobs: { default: postgres() } });
+// @ts-expect-error the singular `job` provider key was removed
+defineApp({ env, job: postgres() });
+// @ts-expect-error `defaults` was removed; a job names its entry with `connection`
+defineApp({ env, database: { default: postgres() }, defaults: { jobs: "default" } });
 // @ts-expect-error `compatibility.legacyJobs` was removed with the legacy jobs
 defineApp({ env, compatibility: { legacyJobs: true } });
 
@@ -22,8 +25,10 @@ const task = defineTask({
   handler: async () => ({ sent: true }),
 });
 
-defineJob({ name: "sendReceipt", task, service: "default" });
-// @ts-expect-error the `profile` alias for `service` was removed
+defineJob({ name: "sendReceipt", task, connection: "default" });
+// @ts-expect-error `service` was removed; use `connection`
+defineJob({ name: "sendReceiptByService", task, service: "default" });
+// @ts-expect-error `profile` was removed; use `connection`
 defineJob({ name: "sendReceiptByProfile", task, profile: "default" });
 // @ts-expect-error jobs bind a task; function targets were removed with the legacy jobs
 defineJob({ id: "types.function-target", name: "functionTarget", target: task, retry: {} });

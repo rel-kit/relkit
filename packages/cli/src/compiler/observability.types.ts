@@ -163,6 +163,5 @@ export type CompilerOperation =
   | "validateRateLimitStore"
   | "validateServiceFile"
   | "validateRetry"
-  | "validateUniqueBucketProfiles"
   | "writeGeneratedArtifacts"
   | "writeIfChanged";

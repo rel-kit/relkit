@@ -1,4 +1,5 @@
 import type {
+  InfrastructureProviderSource,
   NormalizedProviderProfiles,
   ProviderAdapter,
   ProviderRole,
@@ -14,17 +15,28 @@ export type AppProviderCapability = (typeof APP_PROVIDER_CAPABILITIES)[number];
 /** Named entries of one `defineApp` key: the key of an entry is its name.
  * @example const cache: AppEntryMap = { default: redis() };
  */
-export type AppEntryMap = Readonly<Record<string, ProviderSourceInput>>;
+export type AppEntryMap = Readonly<Record<string, AppEntry>>;
+
+/** One entry: a connection, such as `redis()`. A `docker()` source is not an entry.
+ * @example const entry: AppEntry = redis();
+ */
+export type AppEntry = ProviderAdapter | InfrastructureProviderSource;
+
+/** What an entry key accepts while inferring: named entries, or one connection, which
+ * {@link AppEntryCheck} turns into an error that shows the named form.
+ * @example const cache: AppEntryInput = { default: redis() };
+ */
+export type AppEntryInput = AppEntryMap | ProviderSourceInput;
 
 /** The entries of one `defineApp` call, as it infers them; a key the call leaves out is
  * `undefined`.
  * @example type Entries = AppEntries<undefined, { default: RedisAdapter }>;
  */
 export interface AppEntries<
-  Database extends AppEntryMap | undefined = AppEntryMap | undefined,
-  Cache extends AppEntryMap | undefined = AppEntryMap | undefined,
-  Storage extends AppEntryMap | undefined = AppEntryMap | undefined,
-  Providers extends AppEntryMap | undefined = AppEntryMap | undefined,
+  Database extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Cache extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Storage extends AppEntryInput | undefined = AppEntryInput | undefined,
+  Providers extends AppEntryInput | undefined = AppEntryInput | undefined,
 > {
   readonly database: Database;
   readonly cache: Cache;
@@ -32,13 +44,13 @@ export interface AppEntries<
   readonly providers: Providers;
 }
 
-/** The type an entry key gets when its value is one connection instead of named entries, so
- * the error shows the form to write.
- * @example const check: NamedEntriesRequired<"cache", "redis()"> = { "~entries": "…" };
+/** The type an entry key gets when its value is one connection instead of named entries: its
+ * one property is the message, so the error shows the form to write.
+ * @example type Required = NamedEntriesRequired<"cache", "redis()">;
  */
-export interface NamedEntriesRequired<Store extends string, Example extends string> {
-  readonly "~entries": `${Store} takes named entries: ${Store}: { default: ${Example} }`;
-}
+export type NamedEntriesRequired<Store extends string, Example extends string> = {
+  readonly [Message in `${Store} takes named entries: ${Store}: { default: ${Example} }`]: never;
+};
 
 /** Checks that an entry key holds named entries, not one connection.
  * @example type Check = AppEntryCheck<typeof cache, "cache", "redis()">;

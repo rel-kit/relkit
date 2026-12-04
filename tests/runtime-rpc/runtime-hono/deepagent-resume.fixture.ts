@@ -112,7 +112,7 @@ function deepReviewAgent() {
     instructions: "Call danger once, then finish.",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 2, timeoutMs: 2_000 },
-    stateProfile: "default",
+    state: "default",
     client: { authorize: () => true },
   });
   return { agent, effects: () => effects };

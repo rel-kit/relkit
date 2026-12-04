@@ -116,6 +116,8 @@ export function posixNormalize(value: string): string {
   return `${prefix}${segments.join("/")}` || prefix || ".";
 }
 
+/** Keys of the evaluated application descriptor: the normalized capability profiles of its
+ * entries, the selected defaults and the entries themselves, beside its other options. */
 export const allowedKeys = new Set([
   "kind",
   "id",
@@ -126,6 +128,8 @@ export const allowedKeys = new Set([
   "env",
   "bucket",
   "cache",
+  "database",
+  "entries",
   "jobs",
   "job",
   "event",

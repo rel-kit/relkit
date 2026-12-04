@@ -1,6 +1,6 @@
 import * as appExports from "relkit";
-import { type ApplicationProfilesOf, defineApp, defineEnv, env } from "relkit/config";
-import type { ProviderProfileName } from "relkit/contracts";
+import { type ApplicationConnectionsOf, defineApp, defineEnv, env } from "relkit/config";
+import type { ConnectionName } from "relkit/contracts";
 import { kv, r2 } from "@relkit/cloudflare";
 import { docker } from "@relkit/docker";
 import {
@@ -10,6 +10,8 @@ import {
   defineProviderBehavior,
   defineProviderCapability,
 } from "relkit/provider";
+import { inngest } from "@relkit/inngest";
+import { postgres } from "@relkit/postgres";
 import { redis } from "@relkit/redis";
 import { s3 } from "@relkit/s3";
 
@@ -44,53 +46,77 @@ const timelineUrl = env.secret("TIMELINE_CACHE_URL");
 const namedUrlName: "CACHE_URL" = namedUrl.name;
 void namedUrlName;
 
+defineApp({ env: defineEnv({}), inspector: true });
+
 const unified = defineApp({
   env: defineEnv({}),
   cache: {
     requests: redis({ url: namedUrl }),
     timeline: redis({ url: timelineUrl }),
   },
-  defaults: { cache: "requests" },
 });
-const cacheDefault: "requests" | "timeline" | undefined = unified.defaults.cache;
-const adapterId: "redis" = unified.cache.profiles.requests!.adapter.adapterId;
+const cacheDefault: string | undefined = unified.defaults.cache;
 void cacheDefault;
-void adapterId;
 
-const localRedis = docker(redis());
-defineApp({ env: defineEnv({}), cache: localRedis });
-// @ts-expect-error source wrappers cannot be nested
-docker(localRedis);
+// One Redis entry serves caches, realtime and agent state; Postgres serves jobs and events.
+const stores = defineApp({
+  env: defineEnv({}),
+  database: { default: postgres(), work: postgres() },
+  cache: { default: redis(), live: redis() },
+  storage: { assets: s3(), receipts: s3() },
+  providers: { inngest: inngest(), gpt: nativeModel },
+});
+type StoreNames = ApplicationConnectionsOf<typeof stores>;
+const cacheNames: StoreNames["cache"][] = ["default", "live"];
+const channelNames: StoreNames["realtime"][] = ["default", "live"];
+const stateNames: StoreNames["agent-state"][] = ["default", "live"];
+const bucketNames: StoreNames["bucket"][] = ["assets", "receipts"];
+const eventNames: StoreNames["event"][] = ["default", "work"];
+const jobNames: StoreNames["job"][] = ["default", "work", "inngest"];
+const modelNames: StoreNames["model"][] = ["gpt"];
+// @ts-expect-error a bucket entry does not serve caches
+const wrongCache: StoreNames["cache"] = "assets";
+// @ts-expect-error a model does not run jobs
+const wrongJob: StoreNames["job"] = "gpt";
+void [cacheNames, channelNames, stateNames, bucketNames, eventNames, jobNames, modelNames];
+void [wrongCache, wrongJob];
+// Without names in the registry, as in a library, `connection` is any string.
+const freeConnection: string extends ConnectionName<"bucket"> ? true : false = true;
+void freeConnection;
 
 defineApp({
   env: defineEnv({}),
-  model: nativeModel,
-  cache: kv({
-    accountId: env.string("CLOUDFLARE_ACCOUNT_ID"),
-    namespaceId: env.string("CLOUDFLARE_KV_NAMESPACE_ID"),
-    apiToken: env.secret("CLOUDFLARE_API_TOKEN"),
-  }),
-  bucket: r2({
-    accountId: env.string("CLOUDFLARE_ACCOUNT_ID"),
-    bucketName: "assets",
-    credentials: {
-      accessKeyId: env.secret("R2_ACCESS_KEY_ID"),
-      secretAccessKey: env.secret("R2_SECRET_ACCESS_KEY"),
-    },
-  }),
+  // @ts-expect-error docker() is not an entry: write cache: { default: redis() }
+  cache: { default: docker(redis()) },
 });
 
-const assets = s3({
-  endpoint: env.url("S3_ENDPOINT"),
-  bucketName: env.string("S3_BUCKET"),
-  region: "auto",
-  credentials: {
-    accessKeyId: env.secret("S3_ACCESS_KEY_ID"),
-    secretAccessKey: env.secret("S3_SECRET_ACCESS_KEY"),
-  },
-  forcePathStyle: true,
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error cache takes named entries: cache: { default: redis() }
+  cache: redis(),
 });
-defineApp({ env: defineEnv({}), bucket: assets });
+
+defineApp({
+  env: defineEnv({}),
+  cache: {
+    default: kv({
+      accountId: env.string("CLOUDFLARE_ACCOUNT_ID"),
+      namespaceId: env.string("CLOUDFLARE_KV_NAMESPACE_ID"),
+      apiToken: env.secret("CLOUDFLARE_API_TOKEN"),
+    }),
+  },
+  storage: {
+    default: r2({
+      accountId: env.string("CLOUDFLARE_ACCOUNT_ID"),
+      bucketName: "assets",
+      credentials: {
+        accessKeyId: env.secret("R2_ACCESS_KEY_ID"),
+        secretAccessKey: env.secret("R2_SECRET_ACCESS_KEY"),
+      },
+    }),
+  },
+});
+
 s3({ signedUrlTtlSeconds: 900 });
 
 s3({
@@ -101,57 +127,42 @@ s3({
   },
 });
 
+// Each removed key is a type error that names its replacement.
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error realtime is removed: channels use cache: { default: redis() }
+  realtime: redis(),
+});
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error bucket is removed: buckets use storage: { default: s3() }
+  bucket: { assets: s3() },
+});
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error jobs is removed: jobs use database: { default: postgres() }
+  jobs: { default: inngest() },
+});
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error event is removed: events use database: { default: postgres() }
+  event: { default: postgres() },
+});
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error agent-state is removed: agent state uses cache
+  "agent-state": { default: redis() },
+});
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error model is removed: models go in providers
+  model: { default: nativeModel },
+});
 defineApp({
   env: defineEnv({}),
   cache: { requests: redis({ url: namedUrl }) },
-  // @ts-expect-error defaults reference keys in the corresponding singular map
-  defaults: { cache: "missing" },
-});
-
-// A single adapter is the profile `default`.
-const single = defineApp({
-  env: defineEnv({}),
-  cache: redis({ url: namedUrl }),
-  defaults: { cache: "default" },
-});
-const singleDefault: "default" | undefined = single.defaults.cache;
-void singleDefault;
-
-// The generated registry reads the profile names of each capability from the descriptor's type.
-type UnifiedProfiles = ApplicationProfilesOf<typeof unified>;
-const namedProfiles: UnifiedProfiles["cache"][] = ["requests", "timeline"];
-// @ts-expect-error not a profile of the cache capability
-const unknownProfile: UnifiedProfiles["cache"] = "missing";
-const soleProfile: ApplicationProfilesOf<typeof single>["cache"] = "default";
-void [namedProfiles, unknownProfile, soleProfile];
-// Without names in the registry, as in a library, a descriptor's profile is any string.
-const freeProfile: string extends ProviderProfileName<"bucket"> ? true : false = true;
-void freeProfile;
-
-defineApp({
-  env: defineEnv({}),
-  cache: redis({ url: namedUrl }),
-  // @ts-expect-error a single adapter has no profile other than default
+  // @ts-expect-error defaults is removed: the entry default, or connection on the feature
   defaults: { cache: "requests" },
-});
-
-defineApp({
-  env: defineEnv({}),
-  cache: { requests: redis({ url: namedUrl }) },
-  // @ts-expect-error a default needs a provider for its capability
-  defaults: { bucket: "assets" },
-});
-
-// One wrong default does not make the correct ones errors.
-defineApp({
-  env: defineEnv({}),
-  cache: { requests: redis({ url: namedUrl }) },
-  bucket: assets,
-  defaults: {
-    bucket: "default",
-    // @ts-expect-error only this entry names a profile that does not exist
-    cache: "missing",
-  },
 });
 
 defineApp({
@@ -165,12 +176,6 @@ defineApp({
   env: defineEnv({}),
   // @ts-expect-error plural capability keys were removed
   caches: { requests: redis({ url: namedUrl }) },
-});
-
-defineApp({
-  env: defineEnv({}),
-  // @ts-expect-error provider maps are singular top-level capability inputs
-  providers: {},
 });
 
 // @ts-expect-error named binding refs cannot declare handler-visible environment fields

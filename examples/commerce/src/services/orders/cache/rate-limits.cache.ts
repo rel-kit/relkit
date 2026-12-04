@@ -4,7 +4,7 @@ import { z } from "zod";
 
 const rateLimits = defineCache({
   id: "orders.rate-limits",
-  profile: "timeline",
+  connection: "timeline",
   key: z.string(),
   value: z.number().int().nonnegative(),
 });

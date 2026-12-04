@@ -59,7 +59,7 @@ function generationAgent() {
     instructions: "Echo.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 10_000 },
-    stateProfile: "default",
+    state: "default",
     client: { authorize: () => true },
     controls: ["approve"],
   });

@@ -40,7 +40,7 @@ test("Effect construction freezes descriptors without backend methods", () => {
   expect(
     defineChannel({
       ...options,
-      profile: "secondary",
+      connection: "secondary",
       replay: { retentionMs: 1000, maxEvents: 2 },
     }),
   ).toMatchObject({ profile: "secondary", replay: { maxEvents: 2 } });
@@ -61,7 +61,7 @@ test("construction reports tagged failures and TypeError adapters", () => {
     "must declare presence",
   );
   expect(() => defineChannel({ ...options, params: {} as never })).toThrow("params");
-  expect(() => defineChannel({ ...options, profile: "" })).toThrow();
+  expect(() => defineChannel({ ...options, connection: "" })).toThrow();
   expect(() => defineChannel({ ...options, id: "" })).toThrow();
 });
 test("trigger validates parameters and payload before dispatch", async () => {

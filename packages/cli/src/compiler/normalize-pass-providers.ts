@@ -10,7 +10,6 @@ import {
 import {
   validateProviderSingletonsEffect,
   validateProviderReleaseSourcesEffect,
-  validateUniqueBucketProfilesEffect,
   validateProviderProfileEffect,
 } from "./normalize-provider-validation.js";
 import { add } from "./normalize-pass-utils.js";
@@ -27,7 +26,6 @@ export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
   function* (work: NormalizationWork) {
     yield* validateProviderSingletonsEffect(work);
     yield* validateProviderReleaseSourcesEffect(work);
-    yield* validateUniqueBucketProfilesEffect(work);
     if (!work.descriptors.some((entry) => entry.kind === "app")) return;
     const profiles = providerProfiles({
       ...work.input,
