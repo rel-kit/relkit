@@ -62,7 +62,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
-  core("Drizzle", ["@relkit/drizzle"], ["/docs/modules/database/drizzle"]),
+  core("Drizzle", ["@relkit/drizzle", "relkit/database"], ["/docs/modules/database/drizzle"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/modules/auth/better-auth"]),
   core(
     "Built-in telemetry",
