@@ -30,7 +30,7 @@ export type ServiceInclude = Exclude<
   "service" | "database" | "auth" | "inspector" | "jobs" | "events" | "middleware" | "transform"
 >;
 /** Provider a `relkit add jobs` or `relkit add events` request selects. */
-export type DurableProvider = "postgres" | "local";
+export type DurableProvider = "postgres";
 /** Supported HTTP method used by generated route mappings. */
 export type RouteMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
 /** Supported database dialect for Drizzle and authentication scaffolds. */

@@ -3,8 +3,6 @@
 import {
   objectProperty,
   objectPropertyObject,
-  profileProperty,
-  defaultValue,
   callName,
   callStringOption,
   unwrap,
@@ -15,8 +13,10 @@ import ts from "../typescript-parser.js";
 import { ADD_FAILURE_CODES, AddScaffoldError } from "create-relkit/add-types";
 import type { DiscoveredProfile } from "./project-discovery-types.js";
 import { readFactoryObject, staticPropertyName } from "./source-edit.js";
-/** Provider capabilities recognized in static app configuration. */
-const CAPABILITIES = ["bucket", "cache", "job", "event", "model"] as const;
+/** The entry keys of `defineApp`. */
+const STORES = ["database", "cache", "storage", "providers"] as const;
+/** Job services among the entry functions of `providers`; every other entry there is a model. */
+const JOB_SERVICES = new Set(["inngest", "trigger"]);
 /**
  * Reads the canonical app factory and its source-declared environment/providers.
  * @param source - Authored source text inspected or transformed without execution.
@@ -51,44 +51,69 @@ export function readAppDiscovery(
   );
 }
 /**
- * Reads provider profiles, aliases and default selections from app configuration.
+ * Reads the entries of `database`, `cache`, `storage` and `providers`, one fact per feature kind
+ * an entry serves: a Postgres entry runs jobs and events, a cache entry serves caches.
  * @param object - App factory's object-literal argument.
- * @returns Source-discovered provider profile facts without importing the configuration.
+ * @returns Source-discovered entry facts without importing the configuration.
  */
 function readProfiles(object: ts.ObjectLiteralExpression): DiscoveredProfile[] {
-  const defaults = objectPropertyObject(object, "defaults");
-  return CAPABILITIES.flatMap((capability) => {
-    const item = profileProperty(object, capability);
-    if (!item || !ts.isPropertyAssignment(item)) return [];
-    const value = unwrap(item.initializer);
-    const profiles = value && ts.isObjectLiteralExpression(value) ? value.properties : [];
-    const direct = value !== undefined && ts.isCallExpression(value);
-    return (direct ? [undefined] : profiles).flatMap((entry) => {
-      const name = entry === undefined ? "default" : staticPropertyName(entry.name);
+  const facts = STORES.flatMap((store) => {
+    const map = objectPropertyObject(object, store);
+    return (map?.properties ?? []).flatMap((entry) => {
+      const name = staticPropertyName(entry.name);
+      const expression = ts.isPropertyAssignment(entry) ? unwrap(entry.initializer) : undefined;
       if (name === undefined) return [];
-      const expression =
-        entry && ts.isPropertyAssignment(entry) ? unwrap(entry.initializer) : value;
-      return [
-        {
-          capability,
-          name,
-          ...optional(
-            "adapter",
-            expression && ts.isCallExpression(expression) ? callName(expression) : undefined,
-          ),
-          ...optional(
-            "modelId",
-            capability === "model" && expression && ts.isCallExpression(expression)
-              ? callStringOption(expression, "defaultModel")
-              : undefined,
-          ),
-          isDefault:
-            defaultValue(defaults, capability === "job" ? "jobs" : capability) === name ||
-            (direct && name === "default"),
-        },
-      ];
+      const adapter =
+        expression && ts.isCallExpression(expression) ? callName(expression) : undefined;
+      const modelId =
+        expression && ts.isCallExpression(expression)
+          ? (callStringOption(expression, "model") ?? callStringOption(expression, "defaultModel"))
+          : undefined;
+      return capabilities(store, adapter).map((capability) => ({
+        store,
+        capability,
+        name,
+        ...optional("adapter", adapter),
+        ...optional("modelId", capability === "model" ? modelId : undefined),
+      }));
     });
   });
+  // A job service of `providers` takes jobs before a database entry, as at run time.
+  const services = facts.some((item) => item.capability === "job" && item.store === "providers");
+  return facts.map(({ store, ...fact }) => {
+    const kind = facts.filter(
+      (item) =>
+        item.capability === fact.capability &&
+        (fact.capability !== "job" || !services || item.store === "providers"),
+    );
+    const candidate = kind.some((item) => item.name === fact.name && item.store === store);
+    return {
+      ...fact,
+      isDefault:
+        candidate && (fact.name === "default" || (kind.length === 1 && !kind.some(isNamedDefault))),
+    };
+  });
+}
+
+/**
+ * Names the feature kinds one entry serves.
+ * @param store - The `defineApp` key holding the entry.
+ * @param adapter - The entry function, such as `postgres` or `inngest`.
+ * @returns The kinds whose features may use the entry.
+ */
+function capabilities(
+  store: (typeof STORES)[number],
+  adapter: string | undefined,
+): DiscoveredProfile["capability"][] {
+  if (store === "database")
+    return adapter === "postgres" ? ["database", "job", "event"] : ["database"];
+  if (store === "cache") return ["cache"];
+  if (store === "storage") return ["bucket"];
+  return adapter !== undefined && JOB_SERVICES.has(adapter) ? ["job"] : ["model"];
+}
+
+function isNamedDefault(fact: { readonly name: string }): boolean {
+  return fact.name === "default";
 }
 /**
  * Resolves the statically imported environment source for a shorthand env property.

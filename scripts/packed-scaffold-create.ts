@@ -73,7 +73,6 @@ const strictRefusals = Effect.fn("PackedScaffold.strictRefusals")(function* (
     ["--template", "agent"],
     ["--template", "fullstack"],
     ["--template", "tasks"],
-    ["--template", "minimal", "--jobs", "effect-mq-docker"],
     ["--template", "minimal", "--cloud", "aws", "--deploy", "pulumi"],
   ];
   for (const [index, tuple] of tuples.entries()) {

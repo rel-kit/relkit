@@ -160,8 +160,7 @@ async function main(): Promise<void> {
     previous?.template === "minimal" &&
       previous.cloud === "none" &&
       previous.deploy === "none" &&
-      previous.examples &&
-      previous.jobs === undefined,
+      previous.examples,
   );
   const identity = currentCreateCapabilityIdentity();
   const entry: CreateCapabilityEvidence = {

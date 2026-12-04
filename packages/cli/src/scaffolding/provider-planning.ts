@@ -1,4 +1,4 @@
-/** Plans provider declarations and environment changes for the selected feature, preserving existing profile names and incompatible-provider diagnostics. */
+/** Plans the `defineApp` entry a selected feature needs, reusing an existing entry of its kind and keeping incompatible-entry diagnostics. */
 
 import { configureProviderProfile } from "./provider-profile-publication.js";
 import { ensureEnvironmentEffect } from "./provider-environment.js";
@@ -23,7 +23,7 @@ import { PlanBuilder } from "./plan-builder.js";
 
 import type { DiscoveredProfile } from "./project-discovery-types.js";
 
-import { defaultProviderProfile, providerDefinitions } from "./provider-planning-definitions.js";
+import { defaultProviderProfile } from "./provider-planning-definitions.js";
 
 /**
  * Plans ensure provider profile through the owning request and typed filesystem authority.
@@ -38,7 +38,7 @@ export const ensureProviderProfileEffect = Effect.fn("Scaffold.ensureProviderPro
     capability: ProviderCapability,
     options: EnsureProfileOptions = {},
   ): Effect.fn.Return<string, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem> {
-    const configCapability = capability === "job" ? "jobs" : capability;
+    const configCapability = STORE[capability];
     const profiles = builder.profiles.filter((item) => item.capability === capability);
     const explicitSource = options.provider !== undefined || options.source !== undefined;
     if (options.requested) {
@@ -55,6 +55,16 @@ export const ensureProviderProfileEffect = Effect.fn("Scaffold.ensureProviderPro
     ).fileStem;
     const definition = definitionFor(capability, options);
     const existing = profiles.find((item) => item.name === name);
+    const taken = builder.profiles.find(
+      (item) =>
+        item.name === name &&
+        storeOf(item.capability) === configCapability &&
+        !profiles.includes(item),
+    );
+    if (existing === undefined && taken !== undefined)
+      usage(
+        `${configCapability}.${name} is ${taken.adapter ?? "another entry"}, which does not serve ${capability}; name another entry.`,
+      );
     if (existing) {
       if (existing.adapter && !sameProviderAdapter(existing.adapter, definition.adapter)) {
         usage(
@@ -78,19 +88,28 @@ export const ensureProviderProfileEffect = Effect.fn("Scaffold.ensureProviderPro
     observeExecution("generator", "planning.ensureProviderProfile", scaffoldErrors(effect)),
 );
 
+/** The `defineApp` key whose entries serve each feature kind. */
+const STORE = { cache: "cache", bucket: "storage", event: "database", job: "database" } as const;
+
 /**
- * Composes reuse Profile with explicit services, typed failures and owned resource lifetime.
- * @param builder - Per-request planning owner.
- * @param profile - Selected provider profile.
- * @returns The existing profile name after required Docker warnings/next steps are retained.
+ * Names the `defineApp` key of a discovered entry.
+ * @param capability - A feature kind the entry serves.
+ * @returns The key, or `providers` for job services and models.
+ */
+function storeOf(capability: string): string {
+  return capability === "database"
+    ? "database"
+    : ((STORE as Record<string, string>)[capability] ?? "providers");
+}
+
+/**
+ * Reuses an existing entry.
+ * @param _builder - Per-request planning owner.
+ * @param profile - Selected entry.
+ * @returns The existing entry key.
  */
 const reuseProfileEffect = Effect.fn("Scaffold.reuseProfile")(
-  function* (builder: PlanBuilder, profile: DiscoveredProfile) {
-    if (profile.adapter?.startsWith("docker")) {
-      const warning = providerDefinitions.dockerWarning;
-      yield* builder.warningEffect(warning.code, warning.message);
-      yield* builder.nextStepEffect("relkit local up");
-    }
+  function* (_builder: PlanBuilder, profile: DiscoveredProfile) {
     return profile.name;
   },
   (effect) => observeExecution("generator", "planning.reuseProfile", effect),

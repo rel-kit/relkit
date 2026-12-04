@@ -4,6 +4,7 @@
  * waits for their settlement and owns the registry. The returned temporary root
  * is retained as benchmark evidence and never resolves framework workspace links.
  */
+import { composeServices } from "./compose-services.js";
 import { mkdtemp, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -68,6 +69,8 @@ export const preparePackedFixture = Effect.fn("ReadinessBenchmark.preparePacked"
     examples,
     template,
   );
+  // A template with stores ships compose.yaml; its services run before the first start.
+  yield* composeServices(projectRoot);
   return {
     temporary,
     projectRoot,

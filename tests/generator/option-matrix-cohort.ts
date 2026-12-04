@@ -16,7 +16,6 @@ import localManifest from "../../integrations/packages/local/package.json" with 
 import nativeManifest from "../../integrations/packages/langchain/package.json" with { type: "json" };
 import workspaceManifest from "../../package.json" with { type: "json" };
 import creatorManifest from "../../packages/create-relkit/package.json" with { type: "json" };
-import { CREATE_TASKS_DEFAULT_JOBS } from "../../packages/create-relkit/src/options.js";
 import { createOptions, contextFor, templateRoot } from "./option-matrix-fixture.js";
 import { GeneratedManifest, GeneratedTsconfig } from "./option-matrix.schemas.js";
 import { scanGeneratedProject } from "./option-matrix-scan.js";
@@ -34,7 +33,6 @@ export async function verifyCreationTuple(root: string, selection: CreationTuple
   const result = await generateProject(
     createOptions(name, {
       ...selection,
-      ...(template === "tasks" ? { jobs: CREATE_TASKS_DEFAULT_JOBS } : {}),
     }),
     contextFor(root, commands),
   );

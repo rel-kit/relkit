@@ -16,9 +16,6 @@ vi.mock("../package.json", async (original) => {
         providerVersions: {
           "@relkit/aws": "1.2.3",
           "@relkit/pulumi": "2.3.4",
-          "@relkit/docker": "3.4.5",
-          "@relkit/local": "4.5.6",
-          "@relkit/inngest": "5.6.7",
         },
       },
     },
@@ -44,8 +41,6 @@ it.effect(
         "aws",
         "--deploy",
         "pulumi",
-        "--jobs",
-        "inngest-docker",
         "--no-install",
         "--no-git",
       ]);
@@ -57,10 +52,6 @@ it.effect(
         relkit: "0.8.0",
         "@relkit/aws": "1.2.3",
         "@relkit/pulumi": "2.3.4",
-        "@relkit/docker": "3.4.5",
-        "@relkit/local": "4.5.6",
-        "@relkit/inngest": "5.6.7",
-        inngest: "4.20.0",
       });
       expect(manifest.custom).toBe("preserved");
       expect(manifest.scripts.test).toBe("bun test");

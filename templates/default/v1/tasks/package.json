@@ -13,6 +13,7 @@
     "jobs:trigger": "relkit jobs trigger --job exportOrders --input-file examples/export-orders.json --operation-id example-trigger"
   },
   "dependencies": {
+    "@relkit/postgres": "0.12.2",
     "@scalar/hono-api-reference": "0.12.9",
     "relkit": "0.12.2",
     "zod": "4.6.7"

@@ -73,7 +73,7 @@ describe("creation capability evidence", () => {
     ).toThrow(CreateUntestedError);
     expect(() =>
       checkCreateCapability({ ...supported, template: "agent" }, { strict: true, identity }),
-    ).toThrow("Tested: template=minimal/jobs=none/cloud=none/deploy=none/examples=on");
+    ).toThrow("Tested: template=minimal/cloud=none/deploy=none/examples=on");
     expect(() => assertCreateCapability(supported, { ...identity, bun: "1.4.4" })).toThrow(
       "none for this RelKit and Bun version",
     );

@@ -19,9 +19,6 @@ export const ContributorCreateOptions = Schema.Struct({
   template: Schema.Literals(["minimal", "api", "agent", "fullstack", "tasks"]),
   cloud: Schema.Literals(["aws", "none"]),
   deploy: Schema.Literals(["pulumi", "none"]),
-  jobs: Schema.optionalKey(
-    Schema.Literals(["inngest-docker", "effect-mq-docker", "trigger-docker"]),
-  ),
   install: Schema.Boolean,
   git: Schema.Boolean,
   examples: Schema.Boolean,

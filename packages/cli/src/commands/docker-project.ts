@@ -57,7 +57,11 @@ export const detectDockerPlan = Effect.fn("Cli.docker.detect")(function* (
       2,
     );
   const present = yield* Effect.filter(LOCKFILES, ([name]) => files.exists(join(root, name)));
-  if (present.length !== 1) return yield* lockfileFailure(root, present.map(([name]) => name));
+  if (present.length !== 1)
+    return yield* lockfileFailure(
+      root,
+      present.map(([name]) => name),
+    );
   const [lockfile, manager] = present[0]!;
   if (runtime === "bun" && manager !== "bun")
     return yield* fail(

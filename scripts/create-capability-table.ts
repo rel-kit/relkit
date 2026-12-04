@@ -56,7 +56,6 @@ export async function measureTemplate(
     template,
     cloud: "none",
     deploy: "none",
-    ...(template === "tasks" ? { jobs: "inngest-docker" as const } : {}),
     examples: true,
     identity,
     templateDigest: await templateDigest(join(root, "templates/default/v1", template)),

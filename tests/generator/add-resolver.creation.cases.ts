@@ -71,8 +71,6 @@ export async function case6Creation() {
     "aws",
     "--deploy",
     "pulumi",
-    "--jobs",
-    "effect-mq-docker",
     "--directory",
     "apps/sample",
     "--no-install",
@@ -83,13 +81,12 @@ export async function case6Creation() {
     interactive: true,
     promptDriver: prompt,
   });
-  expect(resolved.options).toMatchObject({ template: "api", jobs: "effect-mq-docker" });
+  expect(resolved.options).toMatchObject({ template: "api" });
+  expect(resolved.options).not.toHaveProperty("jobs");
   expect(resolved.warnings).toEqual([
     {
       code: "RELKIT_CREATE_UNTESTED",
-      message: expect.stringContaining(
-        "template=api/jobs=effect-mq-docker/cloud=aws/deploy=pulumi/examples=off",
-      ),
+      message: expect.stringContaining("template=api/cloud=aws/deploy=pulumi/examples=off"),
       docs: "https://relkit.dev/docs/modules/cli/relkit-create-untested",
     },
   ]);

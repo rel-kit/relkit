@@ -40,7 +40,7 @@ import {
 export const materializeGenerationStage = Effect.fn("ProjectGeneration.materializeStage")(
   function* (stage: string, options: CreateOptions, context: GenerateProjectContext) {
     const templateRoot = yield* resolveTemplateRootEffect(context);
-    const template = join(templateRoot, options.jobs === undefined ? options.template : "tasks");
+    const template = join(templateRoot, options.template);
     yield* requireTemplateEffect(template);
     yield* domainTry(() => injectGenerateFailure(context, "copy"));
     yield* copyTemplateEffect(template, stage);

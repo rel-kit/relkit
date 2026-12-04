@@ -97,7 +97,7 @@ export function currentCreateCapabilityIdentity(
  * @throws CreateUntestedError when strict mode is set and the combination is untested.
  */
 export function checkCreateCapability(
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "examples">,
   settings: { readonly strict?: boolean; readonly identity?: CreateCapabilityIdentity } = {},
 ): CreateCapabilityWarning | undefined {
   const identity = settings.identity ?? currentCreateCapabilityIdentity(options.template);
@@ -123,7 +123,7 @@ export function checkCreateCapability(
  * @returns When current evidence covers the complete combination.
  */
 export function assertCreateCapability(
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "examples">,
   identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
 ): void {
   checkCreateCapability(options, { strict: true, identity });
@@ -155,7 +155,7 @@ export function supportedCreateTemplates(
  * @returns Whether current evidence covers this choice.
  */
 export function supported(
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "examples">,
   identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
 ): boolean {
   return CREATE_CAPABILITY_TABLE.entries.some(
@@ -164,7 +164,6 @@ export function supported(
       entry.template === options.template &&
       entry.cloud === options.cloud &&
       entry.deploy === options.deploy &&
-      entry.jobs === options.jobs &&
       entry.examples === options.examples,
   );
 }
@@ -225,13 +224,12 @@ function matchesPartial(entry: CreateCapabilityTuple, options: PartialCreateCapa
     (options.template === undefined || entry.template === options.template) &&
     (options.cloud === undefined || entry.cloud === options.cloud) &&
     (options.deploy === undefined || entry.deploy === options.deploy) &&
-    (options.jobs === undefined || entry.jobs === options.jobs) &&
     (options.examples === undefined || entry.examples === options.examples)
   );
 }
 
 /**
- * Describes native options using the public no-jobs and wildcard semantics.
+ * Describes native options using the public wildcard semantics.
  * @param options - Complete or partially resolved tuple.
  * @returns One portable diagnostic string.
  */
@@ -240,7 +238,6 @@ function formatTuple(options: PartialCreateCapability): string {
   if (options.examples !== undefined) examples = options.examples ? "on" : "off";
   return [
     `template=${options.template ?? "*"}`,
-    `jobs=${options.jobs ?? "none"}`,
     `cloud=${options.cloud ?? "*"}`,
     `deploy=${options.deploy ?? "*"}`,
     `examples=${examples}`,

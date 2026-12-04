@@ -37,6 +37,11 @@ export {
   type StageCleanupResult,
 } from "./generate-files-utilities.js";
 
+const TEMPLATE_DOTFILES: Readonly<Record<string, string>> = {
+  gitignore: ".gitignore",
+  "env.local": ".env.local",
+};
+
 /**
  * Copies template entries in order and rejects unsupported entries before publication.
  * @param source - Template directory copied without executing its source files.
@@ -53,7 +58,9 @@ export const copyTemplateEffect = Effect.fn("ProjectFiles.copy")(
     yield* fs.chmod(target, 0o755);
     for (const entry of [...(yield* fs.entries(source))].sort(compareNames)) {
       const from = join(source, entry.name);
-      const to = join(target, entry.name === "gitignore" ? ".gitignore" : entry.name);
+      // `env.local` holds the values of the template's compose.yaml services; the repository
+      // ignores `.env.local`, so the template keeps it under a name Git tracks.
+      const to = join(target, TEMPLATE_DOTFILES[entry.name] ?? entry.name);
       if (entry.kind === "directory") yield* copyTemplateEffect(from, to);
       else if (entry.kind === "file") {
         yield* fs.write(to, yield* fs.readBytes(from), { mode: 0o644 });

@@ -3,9 +3,7 @@
 import { Effect } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
 import {
-  CREATE_JOBS,
   CREATE_OPTION_DEFAULTS,
-  CREATE_TASKS_DEFAULT_JOBS,
   CREATE_TEMPLATES,
   normalizeCreateOptions,
   type CreateOptions,
@@ -22,13 +20,13 @@ export type { ResolveCreateContext, ResolvedCreateOptions } from "./create-resol
 /**
  * Create flags whose values bypass interactive name resolution.
  */
-const VALUE_OPTIONS = new Set(["template", "cloud", "deploy", "jobs", "directory"]);
+const VALUE_OPTIONS = new Set(["template", "cloud", "deploy", "directory"]);
 
 /**
- * Resolves explicit flags and prompts for missing name, template, jobs and destination choices.
+ * Resolves explicit flags and prompts for missing name, template and destination choices.
  * @param args - Existing create argument vector.
  * @param context - Existing JSON and interactivity settings.
- * @returns Options retaining undefined jobs when disabled and whether any choice was prompted.
+ * @returns Options and whether any choice was prompted.
  * @remarks Generation owns final consent; Git initialization defaults to enabled without a prompt.
  */
 export const resolveCreateOptionsDetailsEffect = Effect.fn("CreateResolution.resolve")(
@@ -69,10 +67,6 @@ export const resolveCreateOptionsDetailsEffect = Effect.fn("CreateResolution.res
         output.push("--template", template);
         prompted = true;
       }
-      if (!has(output, "jobs")) {
-        yield* resolveJobsChoice(output, prompt);
-        prompted = true;
-      }
       if (!has(output, "directory")) {
         const directory = yield* prompt.text({
           message: "Destination",
@@ -98,9 +92,6 @@ function explicitCapabilityOptions(args: readonly string[]) {
   return {
     cloud: explicitValue(args, "cloud") ?? CREATE_OPTION_DEFAULTS.cloud,
     deploy: explicitValue(args, "deploy") ?? CREATE_OPTION_DEFAULTS.deploy,
-    ...(explicitValue(args, "jobs") === undefined
-      ? {}
-      : { jobs: explicitValue(args, "jobs") as CreateOptions["jobs"] }),
     examples: !args.includes("--no-examples"),
   };
 }
@@ -176,43 +167,10 @@ function has(args: readonly string[], name: string): boolean {
 }
 
 /**
- * Formats a declared template or jobs provider for its native selection label.
+ * Formats a declared template for its native selection label.
  * @param value - Supported choice value.
- * @returns A readable label retaining the Docker provider distinction.
+ * @returns A readable label.
  */
 function title(value: string): string {
-  return value
-    .replace("effect-mq", "Effect MQ")
-    .replace(/-docker$/u, " (Docker)")
-    .replace(/^./u, (character) => character.toUpperCase());
+  return value.replace(/^./u, (character) => character.toUpperCase());
 }
-
-const resolveJobsChoice = Effect.fn("CreateResolution.jobs")(function* (
-  output: string[],
-  prompt: GeneratorPrompt["Service"],
-) {
-  if (explicitValue(output, "template") !== "tasks") {
-    yield* prompt.select({
-      message: "Jobs service",
-      options: [{ value: "none", label: "None" }],
-      initialValue: "none",
-    });
-    return;
-  }
-  const jobs = yield* prompt.select({
-    message: "Jobs service",
-    options: CREATE_JOBS.map((value) => ({
-      value,
-      label: title(value),
-      ...(supportedCreateTemplates({
-        ...explicitCapabilityOptions(output),
-        template: "tasks",
-        jobs: value,
-      }).length > 0
-        ? {}
-        : { hint: "untested" }),
-    })),
-    initialValue: CREATE_TASKS_DEFAULT_JOBS,
-  });
-  output.push("--jobs", jobs);
-});

@@ -9,8 +9,7 @@ import {
   type GeneratorIoError,
 } from "create-relkit/generator-errors";
 import { runGeneratorPromise } from "create-relkit/generator-runtime";
-import { ADD_FAILURE_CODES, AddScaffoldError, type AddRequest } from "create-relkit/add-types";
-import { bucketProfileOwnersEffect } from "./bucket-profiles.js";
+import type { AddRequest } from "create-relkit/add-types";
 import { assertAvailableId, domainArtifact, type DomainTarget } from "./domain-planning.js";
 import { PlanBuilder } from "./plan-builder.js";
 import { ensureProviderProfileEffect } from "./provider-planning.js";
@@ -67,36 +66,11 @@ export const renderBucketEffect = Effect.fn("Scaffold.renderBucket")(
   > {
     const artifact = domainArtifact(target, request.name, "buckets", "bucket", "bucket");
     assertAvailableId(builder, artifact.id);
-    const owners = yield* bucketProfileOwnersEffect(
-      { ...builder.discovery, artifacts: builder.artifacts, profiles: builder.profiles },
-      (path) => builder.readEffect(path),
-    );
-    if (request.profile && owners.has(request.profile)) {
-      throw new AddScaffoldError(
-        ADD_FAILURE_CODES.collision,
-        `Bucket profile "${request.profile}" is already owned by "${owners.get(request.profile)}". Choose an unused profile or a new provider source.`,
-      );
-    }
-    const available = builder.profiles.filter(
-      (item) => item.capability === "bucket" && !owners.has(item.name),
-    );
-    const reused =
-      !request.provider && !request.source
-        ? (available.find((item) => item.isDefault) ??
-          (available.length === 1 ? available[0] : undefined))
-        : undefined;
-    const fresh = owners.size > 0 && !request.profile && !reused;
-    let name = `${target.domain.fileStem}-${artifact.name.fileStem}`;
-    for (
-      let suffix = 2;
-      builder.profiles.some((item) => item.capability === "bucket" && item.name === name);
-      suffix++
-    )
-      name = `${target.domain.fileStem}-${artifact.name.fileStem}-${suffix}`;
+    // Several buckets may share one storage entry; keys stay apart by their own names.
     const profile = yield* ensureProviderProfileEffect(builder, "bucket", {
-      requested: request.profile ?? reused?.name ?? (fresh ? name : undefined),
-      provider: request.provider ?? (fresh ? "s3" : undefined),
-      source: request.source ?? (fresh ? "docker" : undefined),
+      requested: request.profile,
+      provider: request.provider,
+      source: request.source,
     });
     yield* builder.createEffect(artifact.path, bucketSource(artifact, profile));
     yield* registerEffect(builder, target, "bucket", artifact);

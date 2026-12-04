@@ -46,13 +46,6 @@ const root = withExamples(
           ),
           option("cloud", "choice", "Cloud selection", [], ["aws", "none"]),
           option("deploy", "choice", "Deployment selection", [], ["pulumi", "none"]),
-          option(
-            "jobs",
-            "choice",
-            "Jobs service for the tasks template",
-            [],
-            ["inngest-docker", "effect-mq-docker", "trigger-docker"],
-          ),
           option("directory", "string", "Destination directory"),
           ...["install", "no-install", "git", "no-git", "examples", "no-examples"].map((name) =>
             option(name, "boolean", `${title(name)} generated project setup`),

@@ -18,7 +18,7 @@
     "@langchain/core": "1.2.9",
     "@langchain/langgraph": "1.4.14",
     "@relkit/langchain": "0.12.2",
-    "@relkit/local": "0.12.2",
+    "@relkit/redis": "0.12.2",
     "@scalar/hono-api-reference": "0.12.9",
     "langchain": "1.5.10",
     "langsmith": "0.10.8",
