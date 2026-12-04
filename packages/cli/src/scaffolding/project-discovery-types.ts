@@ -69,5 +69,4 @@ export interface ProjectDiscovery {
   readonly services: readonly DiscoveredService[];
   readonly artifacts: readonly DiscoveredArtifact[];
   readonly profiles: readonly DiscoveredProfile[];
-  readonly awsPulumiDeployment: boolean;
 }

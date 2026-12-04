@@ -18,7 +18,7 @@ Complete each module's local configuration before building: [database](/docs/mod
 [realtime](/docs/modules/realtime#pre-setup). Keep required application values in `defineEnv`
 and connect that descriptor through `defineApp({ env })`.
 
-From the backend root, verify the application before choosing a deployment target:
+From the backend root, verify the application before building its image:
 
 ```sh title="Terminal — application root"
 bun run check
@@ -35,71 +35,27 @@ and immutable worker versions across releases.
   <Card title="Deploy with Docker" href="/docs/modules/deployment/docker" icon="container" arrow>
     Write a Dockerfile with `relkit docker`, build one image and run it on any host.
   </Card>
-  <Card title="Deploy to Railway" href="/docs/modules/deployment/railway" icon="train-front" arrow>
-    Generate the container files and a deploy workflow, then run on Railway with Railway Postgres.
-  </Card>
-  <Card
-    title="Deploy to AWS with Pulumi"
-    href="/docs/modules/deployment/aws"
-    icon="cloud-upload"
-    arrow
-  >
-    Install the supported host and engine, configure roles, preview, and apply a reviewed stack.
-  </Card>
-  <Card
-    title="Run a built Bun server"
-    href="/docs/modules/deployment/aws#run-a-built-application"
-    icon="server"
-    arrow
-  >
-    Install the generated production manifest and start the complete build on your own host.
-  </Card>
-  <Card
-    title="Connect production resources"
-    href="/docs/modules/deployment/providers"
-    icon="plug"
-    arrow
-  >
-    Choose storage, cache, database, task, and telemetry providers independently of the host.
+  <Card title="Runtime tiers and Node" href="/docs/modules/deployment/runtimes" icon="server" arrow>
+    Choose the runtime the production server and its image run on.
   </Card>
 </CardGroup>
 
-## Deploy targets and engines
+## One image, any host
 
-`relkit deploy init <target>` writes a target's configuration. A target uses Pulumi only when a
-maintained Pulumi provider exists for it; otherwise RelKit generates the platform's own
-configuration and deploys with the platform's CLI, with no Pulumi program or state.
-
-| Target   | Engine                                                            | What `relkit deploy init` writes                                         | Status                                          |
-| -------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------- |
-| Railway  | Container image, deployed with the Railway CLI                    | `railway.json`, `Dockerfile`, `.dockerignore`, a GitHub Actions workflow | Core; [guide](/docs/modules/deployment/railway) |
-| AWS      | Pulumi, through `@relkit/pulumi` and `@relkit/aws`                | A Pulumi project and stack (`relkit deploy init aws`)                    | Labs; [guide](/docs/modules/deployment/aws)     |
-| Any host | The image built from the `Dockerfile` that `relkit docker` writes | `Dockerfile`, `.dockerignore`, and `compose.yaml` for development        | [Docker](/docs/modules/deployment/docker)       |
-
-`relkit deploy init` without a target keeps initializing the AWS Pulumi stack.
+RelKit has no deploy command and no deploy targets. `relkit docker` writes the `Dockerfile`,
+`.dockerignore` and a development `compose.yaml`; the host builds or pulls the image and runs it.
+Any platform that keeps a Linux container running can host it.
 
 ## Supported providers
 
-| Role                                | Supported path                                                         | What RelKit manages                                                                                                                                  |
-| ----------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local development services          | The `compose.yaml` that `relkit docker` writes: Postgres, Redis, MinIO | One service per kind of store, health checks and `.env.local` values; [development services](/docs/modules/integrations/local-docker)                |
-| Self-hosted application             | The image built from the `Dockerfile` that `relkit docker` writes      | One image for any always-on container host; [Deploy with Docker](/docs/modules/deployment/docker)                                                    |
-| Container platform host             | **Railway**, through `relkit deploy init railway`                      | Generated `railway.json`, Dockerfile and deploy workflow; Railway Postgres as the durable backend; [Railway guide](/docs/modules/deployment/railway) |
-| Cloud application host              | **AWS**, through `@relkit/aws`                                         | ECS/Fargate, networking, load balancer, workload access, and CloudWatch stdout; [AWS setup](/docs/modules/deployment/aws)                            |
-| Infrastructure engine               | **Pulumi**, through `@relkit/pulumi`                                   | Stack configuration, preview, apply, outputs, refresh, and destroy                                                                                   |
-| Infrastructure-owned resources      | AWS wrappers for supported S3 and Redis/Valkey resources               | Resource lifecycle and access, separately from the application host                                                                                  |
-| Connected file/cache resources      | S3-compatible storage and Redis                                        | Runtime connections to existing resources; [provider configuration](/docs/modules/deployment/providers)                                              |
-| Native durable tasks                | Inngest, Trigger.dev, Effect MQ                                        | Provider-specific worker publication, schedules, and supported run semantics; [job deployment](/docs/modules/jobs/deployment)                        |
-| Application data and authentication | Drizzle with PostgreSQL, MySQL, or SQLite; Better Auth on that service | Application connection and auth activation; you own database hosting, migrations, and backups                                                        |
-| Models and telemetry                | Selected LangChain model SDKs, Sentry, OTLP                            | Selected runtime integration; no implicit provisioning or model account                                                                              |
-
-Railway and AWS are the deploy targets today. There are no built-in Azure or Google Cloud host
-integrations yet. A platform that runs the built server or image can be used through
-the self-hosted path; that is separate from `relkit deploy` support.
-
-Pulumi's cloud, local, and object-storage state backends store stack state; they do not add
-application hosts. The native job packages also publish deployment hooks for their workers,
-not alternative infrastructure engines selected by `defineApp.deployment.engine`.
+| Role                                | Supported path                                                         | What RelKit manages                                                                                                                   |
+| ----------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Local development services          | The `compose.yaml` that `relkit docker` writes: Postgres, Redis, MinIO | One service per kind of store, health checks and `.env.local` values; [development services](/docs/modules/integrations/local-docker) |
+| Self-hosted application             | The image built from the `Dockerfile` that `relkit docker` writes      | One image for any always-on container host; [Deploy with Docker](/docs/modules/deployment/docker)                                     |
+| Connected file/cache resources      | S3-compatible storage and Redis                                        | Runtime connections to the stores your host or provider runs                                                                          |
+| Native durable tasks                | Inngest, Trigger.dev, Effect MQ                                        | Provider-specific worker publication, schedules, and supported run semantics; [job deployment](/docs/modules/jobs/deployment)         |
+| Application data and authentication | Drizzle with PostgreSQL, MySQL, or SQLite; Better Auth on that service | Application connection and auth activation; you own database hosting, migrations, and backups                                         |
+| Models and telemetry                | Selected LangChain model SDKs, Sentry, OTLP                            | Selected runtime integration; no implicit provisioning or model account                                                               |
 
 ## Move from local to production deliberately
 
@@ -108,8 +64,5 @@ loopback address in `.env.local` is not reachable from a container. In productio
 variables to stores your host or provider runs, and keep entry keys and descriptor IDs unchanged.
 Verify the real provider's behavior, credentials, network access, persistence, and migrations before
 accepting production traffic.
-
-Cloud/deployment creation flags remain unavailable for new starters. Add the selected tooling to
-an existing app following [AWS setup](/docs/modules/deployment/aws#install-deployment-tooling-for-an-existing-app).
 
 <include>/_snippets/generated/related/docs-modules-deployment-index.mdx</include>

@@ -868,6 +868,37 @@ purpose. An application can no longer select it.
   "Cloudflare Containers" as an example host, and the Hono comparison in Why RelKit keeps naming
   the runtimes Hono runs on.
 
+**Decided under the owner's delegation, 2026-12-04** (phase 6, task 6.5):
+
+- The CLI keeps a list of removed commands beside the parser's unknown-command message:
+  `relkit deploy` (with any subcommand) fails with `RELKIT_UNKNOWN_COMMAND`, exit 2, and
+  ``Unknown command "deploy". Run `relkit docker`.`` Task 6.6 adds `local` to the same list.
+- `defineApp({ deployment })` joins the removed keys (type error and `relkit check` error naming
+  `relkit docker`); the `deployment` section of the tooling config loader goes with it, so the key
+  is unknown there too. `relkit doctor` drops its Pulumi and AWS credential checks, and
+  `--pulumi`/`--no-pulumi` are unknown options. `relkit add --source aws` is gone; a new entry is
+  always named `default`.
+- The graph's `deploymentRoles`, the provider `infrastructure` source kind and the
+  `deploymentEngine` export role of integration metadata stay: the engine, the Inspector and the
+  job integrations still read them. An app node now always carries `deploymentRoles: []`.
+- The 0.9 `relkit migrate` entries `deploy`, `deploy-pulumi` and `cloud-aws` become removal
+  messages that say to run `relkit docker` now, ahead of 6.9, because the migrate test requires
+  every moved target to resolve to a published export; `local-service` stays for 6.9.
+- As in 6.4, the deleted packages leave the release, boundary, engine and ownership lists now, and
+  the Railway and AWS maturity rows are deleted ahead of 6.10 (their pages are gone). The Docker
+  deploy row lists only `@relkit/docker`.
+- The root `overrides` of `@aws-sdk/*` stay: those packages are still in `bun.lock` through other
+  dependencies.
+- `docs/deployment.md` and the deployment section of `docs/README.md` now describe the image;
+  `docs/architecture.md`, `docs/troubleshooting.md` and the historical specs, reviews and records
+  are left to 6.11. The generated criteria and metrics rows and the roadmap's Railway criterion
+  note stay for 7.2.
+- The packed mixed-consumer acceptance drops its Pulumi deployment probe, the commerce consistency
+  test keeps the registration plan only, and `tests/integration/event-cloud-runtime.test.ts`
+  (it tested the AWS EventBridge provider) is deleted. The CONTRIBUTING stop-doing rule and the
+  pull request checklist line about AWS and Railway leading are removed. The landing page's stack
+  strip shows Docker instead of Pulumi, AWS and Railway.
+
 ### 9. No deprecation window
 
 RelKit is under heavy development and no production app uses it, so the old spellings are removed in the same

@@ -139,22 +139,6 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DEPENDENCY_NOT_CONFIGURED`](/docs/errors/relkit-dependency-not-configured)                                           | Dependency is not configured                                         |
 | [`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported)                                 | Installed package version is not supported                           |
 | [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested)                                       | Installed package version has not been tested                        |
-| [`RELKIT_DEPLOY_BUILD_FAILED`](/docs/errors/relkit-deploy-build-failed)                                                       | Build failed before deployment                                       |
-| [`RELKIT_DEPLOY_CHECK_FAILED`](/docs/errors/relkit-deploy-check-failed)                                                       | Project check failed before deployment                               |
-| [`RELKIT_DEPLOY_CONFIGURATION_MISSING`](/docs/errors/relkit-deploy-configuration-missing)                                     | Deployment configuration is missing                                  |
-| [`RELKIT_DEPLOY_FAILED`](/docs/errors/relkit-deploy-failed)                                                                   | Deployment failed                                                    |
-| [`RELKIT_DEPLOY_GRAPH_INVALID`](/docs/errors/relkit-deploy-graph-invalid)                                                     | Application graph cannot be deployed                                 |
-| [`RELKIT_DEPLOY_GRAPH_VERSION_UNSUPPORTED`](/docs/errors/relkit-deploy-graph-version-unsupported)                             | Application graph version is not supported                           |
-| [`RELKIT_DEPLOY_INIT_CONFLICT`](/docs/errors/relkit-deploy-init-conflict)                                                     | relkit deploy init would overwrite a different file                  |
-| [`RELKIT_DEPLOY_LIVE_OBJECT_UNSUPPORTED`](/docs/errors/relkit-deploy-live-object-unsupported)                                 | Graph contains a live object                                         |
-| [`RELKIT_DEPLOY_PLAN_INVALID`](/docs/errors/relkit-deploy-plan-invalid)                                                       | Saved deployment plan is not valid JSON                              |
-| [`RELKIT_DEPLOY_PROFILE_UNSUPPORTED`](/docs/errors/relkit-deploy-profile-unsupported)                                         | Provider profile does not support a feature                          |
-| [`RELKIT_DEPLOY_ROLE_INVALID`](/docs/errors/relkit-deploy-role-invalid)                                                       | Deployment has more than one integration for a role                  |
-| [`RELKIT_DEPLOY_ROLE_MISSING`](/docs/errors/relkit-deploy-role-missing)                                                       | Deployment is missing a required integration                         |
-| [`RELKIT_DEPLOY_SECRET_UNSUPPORTED`](/docs/errors/relkit-deploy-secret-unsupported)                                           | Graph contains a secret value                                        |
-| [`RELKIT_DEPLOY_USAGE`](/docs/errors/relkit-deploy-usage)                                                                     | Invalid relkit deploy arguments                                      |
-| [`RELKIT_DEPLOYMENT_PLAN_INVALID`](/docs/errors/relkit-deployment-plan-invalid)                                               | Deployment plan is invalid                                           |
-| [`RELKIT_DEPLOYMENT_PLAN_VERSION_UNSUPPORTED`](/docs/errors/relkit-deployment-plan-version-unsupported)                       | Deployment plan version is not supported                             |
 | [`RELKIT_DEPRECATED_APP_PACKAGE`](/docs/errors/relkit-deprecated-app-package)                                                 | @relkit/app is deprecated                                            |
 | [`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`](/docs/errors/relkit-deprecated-better-auth-options)                                 | Better Auth options are deprecated                                   |
 | [`RELKIT_DEPRECATED_TASK_LOGGING`](/docs/errors/relkit-deprecated-task-logging)                                               | logging of a task is deprecated                                      |
@@ -442,7 +426,6 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_PROVIDER_RELEASE_FAILED`](/docs/errors/relkit-provider-release-failed)                                               | Provider failed to shut down                                         |
 | [`RELKIT_PROVIDER_RELEASE_SOURCE_REQUIRED`](/docs/errors/relkit-provider-release-source-required)                             | Provider works only locally                                          |
 | [`RELKIT_PROVIDER_RUNTIME_INVALID`](/docs/errors/relkit-provider-runtime-invalid)                                             | Provider does not fit the job type                                   |
-| [`RELKIT_PULUMI_WORKSPACE_INVALID`](/docs/errors/relkit-pulumi-workspace-invalid)                                             | Pulumi workspace settings are invalid                                |
 | [`RELKIT_RATE_LIMIT_INVALID`](/docs/errors/relkit-rate-limit-invalid)                                                         | Rate limit settings are invalid                                      |
 | [`RELKIT_RATE_LIMIT_STORE_INVALID`](/docs/errors/relkit-rate-limit-store-invalid)                                             | Rate limit store is not a usable cache                               |
 | [`RELKIT_RATE_LIMIT_STORE_REQUIRED`](/docs/errors/relkit-rate-limit-store-required)                                           | Rate limit needs a shared store                                      |

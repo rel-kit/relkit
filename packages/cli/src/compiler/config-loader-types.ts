@@ -65,7 +65,6 @@ export const ToolingConfigInputSchema = Schema.Struct({
     }),
   ),
   inspector: Schema.optionalKey(InspectorConfigurationInputSchema),
-  deployment: Schema.optionalKey(Schema.Struct({ engine: Schema.String, host: Schema.String })),
   check: Schema.optionalKey(Schema.Struct({ unusedErrors: Schema.optionalKey(Schema.Boolean) })),
 });
 
@@ -89,7 +88,6 @@ export const LoadedToolingConfigSchema = Schema.Struct({
     agUi: Schema.optionalKey(Schema.Boolean),
   }),
   inspector: InspectorConfigurationSchema,
-  deployment: Schema.optionalKey(Schema.Struct({ engine: Schema.String, host: Schema.String })),
   check: Schema.optionalKey(Schema.Struct({ unusedErrors: Schema.Boolean })),
 });
 

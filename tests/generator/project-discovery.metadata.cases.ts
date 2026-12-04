@@ -14,7 +14,6 @@ export async function case2Metadata() {
     const result = await discoverProject(root);
 
     expect(result.envPath).toBe(join(root, "src/platform/env.ts"));
-    expect(result.awsPulumiDeployment).toBeFalse();
     expect(result.services).toEqual([
       expect.objectContaining({
         domain: "orders",

@@ -132,23 +132,6 @@ export const installationRecipes = {
     title: "Sentry export",
     selections: [{ name: "@relkit/sentry", capabilities: ["telemetry"] }],
   },
-  deployment: {
-    title: "Existing AWS/Pulumi deployment",
-    selections: [
-      {
-        name: "@relkit/aws",
-        capabilities: ["host", "infrastructure", "access"],
-        phases: ["deploy"],
-        section: "devDependencies",
-      },
-      {
-        name: "@relkit/pulumi",
-        capabilities: ["engine"],
-        phases: ["deploy"],
-        section: "devDependencies",
-      },
-    ],
-  },
   inspector: {
     title: "Standalone Inspector",
     selections: [{ name: "@relkit/inspector" }],

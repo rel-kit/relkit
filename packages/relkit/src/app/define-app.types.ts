@@ -1,5 +1,5 @@
 import type { EnvDefinition, EnvShape } from "../config/index.js";
-import type { DescriptorBase, DescriptorMetadata, JsonValue } from "../contracts/index.js";
+import type { DescriptorBase, DescriptorMetadata } from "../contracts/index.js";
 import type { TelemetryConfiguration, TelemetryExporterMap } from "../observability/telemetry.js";
 import type { InspectorConfig, ServerConfig } from "./app-config.types.js";
 import type {
@@ -44,11 +44,6 @@ export interface AppTelemetryConfig<
   readonly exporters?: Exporters;
 }
 
-/** JSON deployment metadata attached to the application descriptor.
- * @example const deployment: AppDeploymentConfig = { engine: "pulumi" };
- */
-export type AppDeploymentConfig = Readonly<Record<string, JsonValue>>;
-
 /** Opt-in `relkit check` rules.
  * @example const check: AppCheckConfig = { unusedErrors: true };
  */
@@ -65,7 +60,7 @@ export type DefineAppOptions<
   Entries extends AppEntries,
   Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 > = DescriptorMetadata & {
-  /** Stable name of the application in graphs, telemetry and deployment. */
+  /** Stable name of the application in graphs and telemetry. */
   readonly id?: string;
   /** The environment contract from `defineEnv`; handlers read it as `context.env`. */
   readonly env: EnvDefinition<Shape>;
@@ -108,8 +103,8 @@ export type DefineAppOptions<
   /** The development Inspector's bridge; off unless `enabled` is `true`. `true` equals
    * `{ enabled: true }`. */
   readonly inspector?: InspectorConfig | true;
-  /** JSON metadata for the deployment engine, such as `{ engine: "pulumi" }`. */
-  readonly deployment?: AppDeploymentConfig;
+  /** Removed: no deploy targets are left; `relkit docker` writes the image files. */
+  readonly deployment?: RemovedOption<"deployment", "relkit docker">;
   /** Opt-in rules of `relkit check`. */
   readonly check?: AppCheckConfig;
 };
@@ -132,7 +127,6 @@ export type ApplicationDescriptor<
     readonly telemetry?: AppTelemetryConfig<Exporters>;
     readonly server?: ServerConfig;
     readonly inspector?: InspectorConfig;
-    readonly deployment?: AppDeploymentConfig;
     readonly check?: AppCheckConfig;
     /** Type only: the entry names per kind of feature, for the generated registry. */
     readonly "~connections"?: ConnectionNamesOf<Entries>;

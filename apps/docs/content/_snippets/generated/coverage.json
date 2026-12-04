@@ -27,7 +27,6 @@
       "apiPackage": "app",
       "entrypoints": [
         { "source": "integrations/packages/docker/src/index.ts", "name": "docker" },
-        { "source": "integrations/packages/aws/src/aws.ts", "name": "aws" },
         { "source": "integrations/packages/local/src/providers.ts", "name": "localEvent" },
         { "source": "integrations/packages/local/src/providers.ts", "name": "localJob" }
       ],
@@ -671,7 +670,7 @@
     },
     {
       "path": "docs/modules/jobs/deployment",
-      "api": ["jobs", "integrations/pulumi"],
+      "api": ["jobs"],
       "examples": ["examples/commerce/relkit.config.ts"]
     },
     {
@@ -1227,8 +1226,7 @@
       "api": ["testing", "provider", "cli-api"],
       "examples": [
         "templates/provider-starter/tests/conformance.test.ts",
-        "packages/testing/tests/conformance/local-storage.test.ts",
-        "packages/testing/tests/conformance/deploy-targets.test.ts"
+        "packages/testing/tests/conformance/local-storage.test.ts"
       ]
     },
     {
@@ -1243,7 +1241,7 @@
     },
     {
       "path": "docs/modules/deployment/index",
-      "api": ["app", "integrations/aws", "integrations/pulumi"],
+      "api": ["app", "integrations/postgres"],
       "examples": ["examples/commerce/relkit.config.ts"]
     },
     {
@@ -1255,29 +1253,6 @@
       "path": "docs/modules/deployment/runtimes",
       "api": ["app", "testing", "drizzle", "integrations/redis", "integrations/sentry"],
       "examples": ["templates/default/v1/api/relkit.config.ts"]
-    },
-    {
-      "path": "docs/modules/deployment/railway",
-      "api": ["app", "jobs", "events", "integrations/postgres"],
-      "examples": ["templates/default/v1/api/relkit.config.ts"]
-    },
-    {
-      "path": "docs/modules/deployment/aws",
-      "api": [
-        "app",
-        "jobs",
-        "events",
-        "buckets",
-        "cache",
-        "integrations/aws",
-        "integrations/pulumi"
-      ],
-      "examples": ["examples/commerce/relkit.config.ts"]
-    },
-    {
-      "path": "docs/modules/deployment/providers",
-      "api": ["integrations/s3", "integrations/redis", "jobs"],
-      "examples": ["apps/docs/examples/setup/connected.ts"]
     },
     { "path": "docs/modules/cli/index", "api": ["app"], "examples": [] },
     {

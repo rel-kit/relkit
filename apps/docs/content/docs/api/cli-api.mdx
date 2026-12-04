@@ -39,7 +39,7 @@ Resolves a command path in the static tree without executing the command.
 declare const findCliHelp: (path: readonly string[]) => CliHelpCommand | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L184)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L181)
 
 ### getCliHelpModel
 
@@ -51,7 +51,7 @@ Returns a frozen static help tree without acquiring command services.
 declare const getCliHelpModel: (version: string) => CliHelpModel;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L176)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L173)
 
 ## `cli-help-model.types.ts`
 
@@ -199,140 +199,6 @@ export * from "./generate.js";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/client-generator/index.ts#L1)
-
-## `deploy-target.types.ts`
-
-The deploy-target contract behind `relkit deploy init <target>`. A target renders the native
-platform configuration and a CI workflow for one project and changes no cloud resource; the
-command writes the files, refusing to overwrite differing ones without `--force`.
-
-### DeployTarget (interface)
-
-A platform target for `relkit deploy init`.
-
-**Signature**
-
-```ts
-export interface DeployTarget {
-  /** The `relkit deploy init <id>` argument, in lower case. */
-  readonly id: string;
-  /** Display name in command output. */
-  readonly label: string;
-  /** Runtimes the target accepts with `--runtime`. */
-  readonly runtimes: readonly RuntimeAdapterName[];
-  /** Runtime used without `--runtime`; one of `runtimes`. */
-  readonly defaultRuntime: RuntimeAdapterName;
-  /** True when the target reads the compiled graph, so `relkit check` must have run. */
-  readonly needsGraph: boolean;
-  /**
-   * Renders the files and next steps. Pure apart from reading project files: it never calls the
-   * platform. Rejects with an Error whose `code` is a `RELKIT_DEPLOY_*` code when the input is
-   * unusable, such as a graph that is not valid JSON.
-   * @param input - Project root, runtime and graph.
-   * @returns The plan.
-   */
-  readonly plan: (input: DeployTargetInput) => Promise<DeployTargetPlan>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L37)
-
-### DeployTargetFile (interface)
-
-One generated file, relative to the project root.
-
-**Signature**
-
-```ts
-export interface DeployTargetFile {
-  /** POSIX path relative to the project root, such as `.github/workflows/deploy.yml`. */
-  readonly path: string;
-  readonly content: string;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L9)
-
-### DeployTargetInput (interface)
-
-What `relkit deploy init` passes to a target.
-
-**Signature**
-
-```ts
-export interface DeployTargetInput {
-  /** Absolute project root; a target may read project files such as `package.json`. */
-  readonly root: string;
-  /** Runtime selected with `--runtime`, always one of the target's `runtimes`. */
-  readonly runtime: RuntimeAdapterName;
-  /**
-   * The compiled application graph (`.relkit/generated/application.graph.json`) as text, when
-   * the target sets `needsGraph`; undefined otherwise.
-   */
-  readonly graph: string | undefined;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L16)
-
-### DeployTargetPlan (interface)
-
-A target's rendering for one project.
-
-**Signature**
-
-```ts
-export interface DeployTargetPlan {
-  /** Files in write order. */
-  readonly files: readonly DeployTargetFile[];
-  /** What the developer does next, one step per entry. */
-  readonly nextSteps: readonly string[];
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L29)
-
-## `deploy-targets.ts`
-
-The first-party deploy targets, each an implementation of the public `DeployTarget` contract:
-Railway (Docker image on Bun or Node). Every target passes the shared suite in
-`@relkit/testing/deploy-target-conformance`.
-
-### "./deploy-target.types.js" (namespace export)
-
-Re-exports all named exports from the "./deploy-target.types.js" module.
-
-**Signature**
-
-```ts
-export * from "./deploy-target.types.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L10)
-
-### DEPLOY_TARGETS
-
-Every platform target `relkit deploy init` accepts, in documentation order.
-
-**Signature**
-
-```ts
-declare const DEPLOY_TARGETS: ReadonlyArray<DeployTarget>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L30)
-
-### railwayDeployTarget
-
-Railway: a source Dockerfile, `railway.json` and a deploy workflow.
-
-**Signature**
-
-```ts
-declare const railwayDeployTarget: DeployTarget;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L13)
 
 ## `dev-session.ts`
 
@@ -1558,7 +1424,6 @@ declare const LoadedToolingConfigSchema: Struct<{
     readonly connection: Struct<{ readonly host: String; readonly port: Number }>;
     readonly maxPreviewBytes: Number;
   }>;
-  readonly deployment: optionalKey<Struct<{ readonly engine: String; readonly host: String }>>;
   readonly check: optionalKey<Struct<{ readonly unusedErrors: Boolean }>>;
 }>;
 ```
@@ -3122,7 +2987,6 @@ export interface ProjectDiscovery {
   readonly services: readonly DiscoveredService[];
   readonly artifacts: readonly DiscoveredArtifact[];
   readonly profiles: readonly DiscoveredProfile[];
-  readonly awsPulumiDeployment: boolean;
 }
 ```
 

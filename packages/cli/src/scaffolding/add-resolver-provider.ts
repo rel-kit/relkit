@@ -73,13 +73,5 @@ function providerChoices(
       hint: profile.isDefault ? "used by features that name none" : "existing entry",
     })),
     { value: entry, label: capability === "cache" ? "Redis" : "S3" },
-    ...(discovery.awsPulumiDeployment
-      ? [
-          {
-            value: `${capability === "cache" ? "redis" : "s3"}:aws`,
-            label: "Existing AWS / Pulumi deployment",
-          },
-        ]
-      : []),
   ];
 }

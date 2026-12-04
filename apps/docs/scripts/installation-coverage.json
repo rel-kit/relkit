@@ -191,7 +191,7 @@
   ],
   "docs/modules/jobs/bindings": ["update", "continuation", "/docs/modules/jobs/providers/inngest"],
   "docs/modules/jobs/clients": ["update", "continuation", "/docs/modules/client"],
-  "docs/modules/jobs/deployment": ["update", "continuation", "/docs/modules/deployment/aws"],
+  "docs/modules/jobs/deployment": ["update", "continuation", "/docs/modules/deployment/docker"],
   "docs/modules/jobs/docker": ["retain", "concept", ""],
   "docs/modules/jobs/durations-and-sleep": [
     "update",
@@ -252,13 +252,6 @@
   "docs/modules/deployment/index": ["update", "continuation", "/docs/modules/database"],
   "docs/modules/deployment/docker": ["update", "continuation", "/docs/modules/database/migrations"],
   "docs/modules/deployment/runtimes": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/deployment/railway": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/deployment/providers": ["update", "continuation", "/docs/modules/integrations"],
-  "docs/modules/deployment/aws": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/deployment.mdx"
-  ],
   "docs/modules/operations/index": ["update", "concept", ""],
   "docs/modules/operations/inspector": [
     "update",

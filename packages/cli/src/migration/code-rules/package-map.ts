@@ -1,8 +1,8 @@
 /**
  * Maps 0.8 package specifiers to their 0.9 home. The 26 authoring and runtime packages and
  * `@relkit/app` merged into `relkit` (each former package is `relkit/<area>`), the tool
- * packages merged into `@relkit/cli`, `@relkit/inspector` and `@relkit/pulumi`, and three
- * packages were removed. `internal/` segments were dropped from every subpath. A unit test
+ * packages merged into `@relkit/cli` and `@relkit/inspector`, and the other packages were
+ * removed, the deployment packages among them. `internal/` segments were dropped from every subpath. A unit test
  * keeps this table equal to the packed export maps.
  */
 import type { PackageTarget } from "../code-migration.types.js";
@@ -14,7 +14,6 @@ const relkitAreas = new Set([
   "cache",
   "config",
   "contracts",
-  "deploy",
   "diagnostics",
   "engine",
   "events",
@@ -43,13 +42,15 @@ const toolAreas: Readonly<Record<string, string>> = {
   "client-generator": "@relkit/cli/client-generator",
   supervisor: "@relkit/cli/supervisor",
   "observability-local": "@relkit/inspector/observability-local",
-  "deploy-pulumi": "@relkit/pulumi/engine",
 };
 
 /** Removed packages and what replaces them. */
 const removed: Readonly<Record<string, string>> = {
+  deploy: "@relkit/deploy was removed with relkit deploy; run relkit docker for the image files.",
+  "deploy-pulumi":
+    "@relkit/deploy-pulumi was removed with relkit deploy; run relkit docker for the image files.",
   "cloud-aws":
-    "@relkit/cloud-aws was folded into @relkit/aws, which deploys with it internally; depend on @relkit/aws.",
+    "@relkit/cloud-aws was removed with relkit deploy; run relkit docker for the image files.",
   "providers-standard": "@relkit/providers-standard was removed; it exported nothing.",
   integrations: "@relkit/integrations was removed; create-relkit and relkit add carry the catalog.",
 };

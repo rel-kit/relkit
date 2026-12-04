@@ -30,14 +30,6 @@ test("each job provider establishes its selected SDK recipe before configuration
   expect(guide("docs/modules/jobs/providers/trigger")).toContain("**unverified**");
 });
 
-test("deployment starts from an existing configured app with development-only SDK setup", async () => {
-  const source = guide("docs/modules/deployment/aws");
-  expect(source).toContain("/_snippets/generated/installations/deployment.mdx");
-  expect(source).toContain("Creation adds no cloud host or deployment engine.");
-  expect(source).not.toContain("--cloud");
-  expect(source).not.toContain("receives the\nrequired packages and configuration");
-});
-
 test("observability assigns persistent history and its directory override to the standalone tool", async () => {
   const source = guide("docs/modules/operations/observability");
   expect(source).toContain("--history-directory");

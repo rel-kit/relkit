@@ -82,20 +82,10 @@ it("accepts singular provider keys and rejects removed plural keys", () => {
   );
 });
 
-it("accepts generic deployment roles and rejects the removed AWS/Pulumi shape", () => {
+it("rejects the removed deployment section", () => {
   expect(
-    loadConfig({ deployment: { engine: "pulumi", host: "aws" } }, "/workspace/app").deployment,
-  ).toEqual({ engine: "pulumi", host: "aws" });
-  expect(
-    validateConfig({ deployment: { target: "aws", adapter: "pulumi" } }, "/workspace/app"),
-  ).toEqual(
-    expect.arrayContaining([
-      expect.objectContaining({ path: "deployment.target", code: CONFIG_CODES.key }),
-      expect.objectContaining({ path: "deployment.adapter", code: CONFIG_CODES.key }),
-      expect.objectContaining({ path: "deployment.engine", code: CONFIG_CODES.behavior }),
-      expect.objectContaining({ path: "deployment.host", code: CONFIG_CODES.behavior }),
-    ]),
-  );
+    validateConfig({ deployment: { engine: "x", host: "y" } }, "/workspace/app"),
+  ).toContainEqual(expect.objectContaining({ path: "deployment", code: CONFIG_CODES.key }));
 });
 
 it("enables the unused-errors check only when configured", () => {

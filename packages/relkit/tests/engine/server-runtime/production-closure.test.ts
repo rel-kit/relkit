@@ -38,12 +38,6 @@ test("production framework closure has no development CLI or native local store 
     reached.add(name);
     pending.push(...Object.keys(manifests.get(name)?.dependencies ?? {}));
   }
-  for (const name of [
-    "@relkit/cli",
-    "@relkit/inspector",
-    "@relkit/pulumi",
-    "@pulumi/pulumi",
-    "@duckdb/node-api",
-  ])
+  for (const name of ["@relkit/cli", "@relkit/inspector", "@duckdb/node-api"])
     expect(reached.has(name)).toBe(false);
 });

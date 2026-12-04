@@ -228,6 +228,7 @@ describe("removed keys and sources name the replacement", () => {
     ["agent-state", "cache: { default: redis() }"],
     ["model", "providers"],
     ["defaults", "connection"],
+    ["deployment", "relkit docker"],
   ] as const)
     test(key, () => {
       expect(() => app({ [key]: {} })).toThrow(`"${key}" is not a defineApp key.`);

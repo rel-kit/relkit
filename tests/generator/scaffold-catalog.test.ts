@@ -9,7 +9,6 @@ import {
 
 const OWNERS = {
   "@cloudflare/workers-types": "packages/better-auth/package.json",
-  "@relkit/aws": "integrations/packages/aws/package.json",
   "@relkit/better-auth": "packages/better-auth/package.json",
   "@relkit/docker": "integrations/packages/docker/package.json",
   "@relkit/drizzle": "packages/drizzle/package.json",
@@ -20,7 +19,6 @@ const OWNERS = {
   "@relkit/langchain": "integrations/packages/langchain/package.json",
   "@relkit/postgres": "integrations/packages/postgres/package.json",
   "@relkit/ai-sdk": "integrations/packages/ai-sdk/package.json",
-  "@relkit/pulumi": "integrations/packages/pulumi/package.json",
   "@relkit/redis": "integrations/packages/redis/package.json",
   "@relkit/s3": "integrations/packages/s3/package.json",
   "@relkit/trigger": "integrations/packages/trigger/package.json",

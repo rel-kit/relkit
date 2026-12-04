@@ -185,7 +185,7 @@ describe("compiler semantic validation", () => {
     expect(result.diagnostics).toEqual([]);
   });
 
-  test("projects provider sources, integrations, named values, recipes, and deployment roles", () => {
+  test("projects provider sources, integrations, named values, recipes, and provider roles", () => {
     const infrastructure = defineInfrastructureProviderSource(
       s3(),
       defineIntegrationReference("aws"),
@@ -197,7 +197,6 @@ describe("compiler semantic validation", () => {
       env: defineEnv({}),
       storage: { assets: infrastructure },
       cache: { requests: redis({ url: env.secret("CACHE_URL") }) },
-      deployment: { engine: "pulumi", host: "aws" },
     });
     const bucket = defineBucket({ id: "assets", connection: "assets", visibility: "private" });
     const requests = defineCache({ id: "requests", key: z.string(), value: z.string() });
@@ -205,10 +204,7 @@ describe("compiler semantic validation", () => {
 
     expect(result.diagnostics).toEqual([]);
     expect(result.graph?.nodes.find((node) => node.id === "app")).toMatchObject({
-      deploymentRoles: [
-        { role: "engine", integrationId: "pulumi", protocolVersion: 1, configuration: {} },
-        { role: "host", integrationId: "aws", protocolVersion: 1, configuration: {} },
-      ],
+      deploymentRoles: [],
     });
     expect(result.graph?.nodes.find((node) => node.id === "provider.bucket.assets")).toMatchObject({
       kind: "provider",

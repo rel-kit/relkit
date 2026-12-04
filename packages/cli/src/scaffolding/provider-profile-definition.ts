@@ -7,7 +7,7 @@ import { providerDefinitions, type ProviderDefinition } from "./provider-plannin
 /**
  * Reexports the shared pure provider constructors used by entry selection.
  */
-export const { awsDefinition, entryDefinition } = providerDefinitions;
+export const { entryDefinition } = providerDefinitions;
 
 /**
  * Selects the entry definition for a requested feature kind: Postgres for jobs and events, Redis
@@ -38,20 +38,18 @@ export function definitionFor(
 /**
  * Selects the cache entry: Redis.
  * @param options - Explicit request options or declared prompt choices.
- * @returns The Redis definition, wrapped by AWS when requested.
+ * @returns The Redis definition.
  */
 export function cacheDefinition(options: EnsureProfileOptions): ProviderDefinition {
-  if (options.source === "aws") return awsDefinition("redis", 'aws(redis(), { engine: "valkey" })');
   return entryDefinition("redis");
 }
 
 /**
  * Selects the storage entry: S3.
  * @param options - Explicit request options or declared prompt choices.
- * @returns The S3 definition, wrapped by AWS when requested.
+ * @returns The S3 definition.
  */
 export function bucketDefinition(options: EnsureProfileOptions): ProviderDefinition {
-  if (options.source === "aws") return awsDefinition("s3", "aws(s3(), { versioning: true })");
   return entryDefinition("s3");
 }
 

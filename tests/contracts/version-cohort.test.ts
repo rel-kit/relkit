@@ -12,7 +12,6 @@ import {
   type RuntimeIntegrationPlan,
   type RuntimeIntegrationPlanReference,
 } from "relkit/contracts";
-import { DEPLOYMENT_PLAN_VERSION } from "relkit/deploy";
 import {
   LOCAL_SERVICE_PLAN_VERSION,
   PROVIDER_OVERRIDE_STATE_VERSION,
@@ -26,7 +25,6 @@ test("exposes the provider-architecture contract cohort", () => {
     generator: GENERATOR_VERSION,
     graph: GRAPH_VERSION,
     manifest: MANIFEST_VERSION,
-    deployment: DEPLOYMENT_PLAN_VERSION,
     provider: PROVIDER_PROTOCOL_VERSION,
     runtimeIntegration: RUNTIME_INTEGRATION_PLAN_VERSION,
     localService: LOCAL_SERVICE_PLAN_VERSION,
@@ -36,7 +34,6 @@ test("exposes the provider-architecture contract cohort", () => {
     generator: 7,
     graph: 10,
     manifest: 10,
-    deployment: 3,
     provider: 1,
     runtimeIntegration: 1,
     localService: 1,

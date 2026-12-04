@@ -571,12 +571,12 @@
   },
   {
     "from": "/docs/operations/deployment",
-    "to": "/docs/modules/deployment/aws",
+    "to": "/docs/modules/deployment/docker",
     "status": 301
   },
   {
     "from": "/docs/modules/operations/deployment",
-    "to": "/docs/modules/deployment/aws",
+    "to": "/docs/modules/deployment/docker",
     "status": 301
   },
   {
@@ -836,6 +836,31 @@
   },
   {
     "from": "/docs/api/integrations/cloudflare",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/railway",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/aws",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/providers",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/aws",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/pulumi",
     "to": "/docs/modules/deployment/docker",
     "status": 301
   }

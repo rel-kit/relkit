@@ -18,7 +18,6 @@ export function parseDoctorArgs(args: readonly string[]): ParsedDoctorArgs {
   let projectRoot: string | undefined;
   let backendPort: number | undefined;
   let skipPorts: boolean | undefined;
-  let deploymentEnabled: boolean | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index]!;
     if (arg === "--project-root") projectRoot = requiredValue(args, ++index, arg);
@@ -30,15 +29,12 @@ export function parseDoctorArgs(args: readonly string[]): ParsedDoctorArgs {
         "--inspector-port is retired; configure inspector.connection.port for the application bridge and pass --port to the standalone inspector.",
       );
     else if (arg === "--no-ports") skipPorts = true;
-    else if (arg === "--pulumi") deploymentEnabled = true;
-    else if (arg === "--no-pulumi") deploymentEnabled = false;
     else throw new DoctorCommandError("RELKIT_DOCTOR_USAGE", `Unknown doctor option: ${arg}`);
   }
   return {
     ...(projectRoot === undefined ? {} : { projectRoot }),
     ...(backendPort === undefined ? {} : { backendPort }),
     ...(skipPorts === undefined ? {} : { skipPorts }),
-    ...(deploymentEnabled === undefined ? {} : { deploymentEnabled }),
   };
 }
 

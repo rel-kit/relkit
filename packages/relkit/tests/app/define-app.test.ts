@@ -36,7 +36,6 @@ test("defines one immutable application topology from named entries", () => {
     telemetry,
     server: { port: 4000 },
     inspector: { enabled: true, connection: { port: 4001 } },
-    deployment: { engine: "pulumi", host: "aws" },
   });
 
   telemetry.redaction.mode = "development-redacted";
@@ -52,7 +51,6 @@ test("defines one immutable application topology from named entries", () => {
     telemetry: { redaction: { mode: "off" }, localRetention: { maxRecords: 128 } },
     server: { port: 4000 },
     inspector: { enabled: true, connection: { host: "127.0.0.1", port: 4001 } },
-    deployment: { engine: "pulumi", host: "aws" },
   });
   expect(Object.isFrozen(app)).toBe(true);
   expect(Object.isFrozen(app.cache?.profiles.default)).toBe(true);

@@ -146,6 +146,11 @@ defineApp({
   // @ts-expect-error defaults is removed: the entry default, or connection on the feature
   defaults: { cache: "requests" },
 });
+defineApp({
+  env: defineEnv({}),
+  // @ts-expect-error deployment is removed: no deploy targets are left; run relkit docker
+  deployment: {},
+});
 
 defineApp({
   env: defineEnv({}),

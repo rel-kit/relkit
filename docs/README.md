@@ -30,9 +30,7 @@ Hono / jobs / events / buckets / cache / tools / agents
           ↓
 request logs, traces, Next.js inspector
           ↓
-provider-neutral deployment plan
-          ↓
-Pulumi → AWS
+one container image (`relkit docker`)
 ```
 
 ## Public developer experience
@@ -80,14 +78,9 @@ bun run dev
 ## Deployment
 
 ```bash
-relkit deploy init --stack development
-relkit deploy preview --stack development
-relkit deploy up --stack development
+bun x relkit docker
+docker build -t my-app .
 ```
 
-Deployment also accepts `--backend cloud|local|s3://...|azblob://...|gs://...`,
-repeatable `--config name=value` or `--config-secret name=value`, and
-`--non-interactive` (`--yes`) for explicitly confirmed CI changes. `refresh`,
-`outputs`, and `destroy` use the same explicit stack/backend options.
-
-Pulumi is the sole POC deployment engine. AWS is the first cloud target.
+`relkit docker` writes the `Dockerfile` once; the image runs on any host that keeps a Linux
+container running. See [deployment](deployment.md).

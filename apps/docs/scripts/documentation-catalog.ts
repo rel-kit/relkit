@@ -82,7 +82,6 @@ export const apiPackageDefinitions = [
     "packages/inspector",
     "core",
   ),
-  apiPackage("integrations/aws", "AWS", "@relkit/aws", "integrations/packages/aws", "integrations"),
   apiPackage(
     "integrations/docker",
     "Docker",
@@ -102,13 +101,6 @@ export const apiPackageDefinitions = [
     "OTLP",
     "@relkit/otlp",
     "integrations/packages/otlp",
-    "integrations",
-  ),
-  apiPackage(
-    "integrations/pulumi",
-    "Pulumi",
-    "@relkit/pulumi",
-    "integrations/packages/pulumi",
     "integrations",
   ),
   apiPackage(

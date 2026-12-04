@@ -46,11 +46,11 @@ describe("package-imports", () => {
     expect(packageTarget("relkit/runtime-hono/bun")).toMatchObject({
       specifier: "relkit/runtime/bun",
     });
-    expect(packageTarget("@relkit/deploy-pulumi")).toEqual({
-      kind: "moved",
-      specifier: "@relkit/pulumi/engine",
-      packageName: "@relkit/pulumi",
-    });
+    for (const name of ["deploy", "deploy-pulumi", "cloud-aws"])
+      expect(packageTarget(`@relkit/${name}`)).toMatchObject({
+        kind: "removed",
+        reason: expect.stringContaining("run relkit docker"),
+      });
   });
 
   test("maps every former package to an export the 0.9 packages publish", () => {
@@ -58,7 +58,6 @@ describe("package-imports", () => {
       relkit: "relkit",
       "@relkit/cli": "cli",
       "@relkit/inspector": "inspector",
-      "@relkit/pulumi": "../integrations/packages/pulumi",
     };
     const former = [
       "app",
@@ -67,7 +66,6 @@ describe("package-imports", () => {
       "cache",
       "config",
       "contracts",
-      "deploy",
       "diagnostics",
       "engine",
       "events",
@@ -92,7 +90,6 @@ describe("package-imports", () => {
       "client-generator",
       "supervisor",
       "observability-local",
-      "deploy-pulumi",
     ];
     for (const name of former) {
       const target = packageTarget(`@relkit/${name}`);

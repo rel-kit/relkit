@@ -151,8 +151,6 @@ function doctorCommand(select: SelectInvocation) {
         port: optionalInteger(path, "port", true),
         inspectorPort: optionalInteger(path, "inspector-port"),
         noPorts: booleanFlag(path, "no-ports"),
-        pulumi: booleanFlag(path, "pulumi"),
-        noPulumi: booleanFlag(path, "no-pulumi"),
       },
       (value) =>
         Effect.sync(() =>
@@ -161,8 +159,6 @@ function doctorCommand(select: SelectInvocation) {
             ...optionArgs("port", value.port),
             ...optionArgs("inspector-port", value.inspectorPort),
             ...booleanArgs("no-ports", value.noPorts),
-            ...booleanArgs("pulumi", value.pulumi),
-            ...booleanArgs("no-pulumi", value.noPulumi),
           ]),
         ),
     ),

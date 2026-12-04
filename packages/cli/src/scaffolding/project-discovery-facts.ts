@@ -6,7 +6,6 @@
 
 import { join } from "node:path";
 import { discoverApplicationLayout, type AstSourceModule } from "../compiler/index.js";
-import ts from "../typescript-parser.js";
 import type { ProjectDiscovery } from "./project-discovery-types.js";
 import { readAppDiscovery } from "./project-discovery-app.js";
 import { collectProjectArtifacts } from "./project-discovery-artifacts.js";
@@ -46,28 +45,7 @@ export function discoveryFacts(
     ),
     artifacts: Object.freeze([...artifacts].sort(byPath)),
     profiles: Object.freeze(app.profiles),
-    awsPulumiDeployment:
-      importsPackage(appSource, appPath, "@relkit/aws") &&
-      importsPackage(appSource, appPath, "@relkit/pulumi"),
   });
-}
-
-/**
- * Checks explicit declaration imports used to recognize configured deployment roles.
- * @param source - Unevaluated configuration module.
- * @param path - Physical source filename used by TypeScript syntax parsing.
- * @param packageName - Exact supported integration package to detect.
- * @returns Whether the module contains its explicit static import.
- */
-function importsPackage(source: string, path: string, packageName: string): boolean {
-  return ts
-    .createSourceFile(path, source, ts.ScriptTarget.Latest, false, ts.ScriptKind.TS)
-    .statements.some(
-      (statement) =>
-        ts.isImportDeclaration(statement) &&
-        ts.isStringLiteral(statement.moduleSpecifier) &&
-        statement.moduleSpecifier.text === packageName,
-    );
 }
 
 /**

@@ -3,7 +3,6 @@
   "files": [],
   "references": [
     { "path": "./apps/inspector" },
-    { "path": "./integrations/packages/aws" },
     { "path": "./integrations/packages/docker" },
     { "path": "./integrations/packages/inngest" },
     { "path": "./integrations/packages/ai-sdk" },
@@ -13,7 +12,6 @@
     { "path": "./integrations/packages/local" },
     { "path": "./integrations/packages/otlp" },
     { "path": "./integrations/packages/postgres" },
-    { "path": "./integrations/packages/pulumi" },
     { "path": "./integrations/packages/redis" },
     { "path": "./integrations/packages/s3" },
     { "path": "./integrations/packages/sentry" },

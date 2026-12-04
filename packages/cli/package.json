@@ -1,7 +1,7 @@
 {
   "name": "@relkit/cli",
   "version": "0.12.2",
-  "description": "The RelKit CLI: compiler, development server, client generator, build, inspection and deployment.",
+  "description": "The RelKit CLI: compiler, development server, client generator, build and inspection.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -56,10 +56,6 @@
       "types": "./dist/tooling.d.ts",
       "import": "./dist/tooling.js"
     },
-    "./deploy-targets": {
-      "types": "./dist/commands/deploy-targets.d.ts",
-      "import": "./dist/commands/deploy-targets.js"
-    },
     "./scaffolding": {
       "types": "./dist/scaffolding/index.d.ts",
       "import": "./dist/scaffolding/index.js"
@@ -85,7 +81,6 @@
     "@modelcontextprotocol/client": "2.3.0",
     "@modelcontextprotocol/server": "2.3.0",
     "@relkit/local": "workspace:*",
-    "@relkit/pulumi": "workspace:*",
     "relkit-typescript": "workspace:*",
     "vitest": "catalog:"
   },
@@ -122,8 +117,6 @@
         "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
         "@orpc/client": "1.16.1",
         "@orpc/contract": "1.16.1",
-        "@pulumi/aws": "7.43.0",
-        "@pulumi/pulumi": "3.259.0",
         "@tailwindcss/postcss": "4.3.3",
         "@tanstack/react-query": "5.102.3",
         "@types/bun": "1.3.10",

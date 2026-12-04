@@ -12,8 +12,6 @@ import { CliCleanup } from "../../dist/services/cleanup.service.js";
 import { CliProject, projectLayer, projectLiveLayer } from "../../dist/services/project.service.js";
 import { CliClient, CliClientSettings, clientLayer, clientLiveLayer } from "../../dist/services/client.service.js";
 import { CliHttp } from "../../dist/services/http.service.js";
-import { CliDeployment, deploymentLayer, deploymentLiveLayer } from "../../dist/services/deployment.service.js";
-import { CliPulumi } from "../../dist/services/pulumi.service.js";
 import { CliLocal, localLayer, localLiveLayer } from "../../dist/services/local.service.js";
 import { CliDev, devLayer, devLiveLayer } from "../../dist/services/dev.service.js";
 import { CliDevSupervisor } from "../../dist/services/dev-supervisor.service.js";
@@ -29,7 +27,6 @@ declare const cleanup: CliCleanup;
 declare const project: CliProject;
 declare const http: CliHttp;
 declare const settings: CliClientSettings;
-declare const pulumi: CliPulumi;
 declare const supervisor: CliDevSupervisor;
 declare const sourceWatch: CliSourceWatch;
 declare const ports: CliPortProbe;
@@ -40,7 +37,6 @@ type IsAny<T> = 0 extends (1 & T) ? true : false;
 const projectAny: IsAny<Layer.Services<typeof live>> = false;
 const clientAny: IsAny<Layer.Services<typeof clientLayer>> = false;
 const localAny: IsAny<Layer.Services<ReturnType<typeof localLayer>>> = false;
-const deployAny: IsAny<Layer.Services<ReturnType<typeof deploymentLayer>>> = false;
 const devAny: IsAny<Layer.Services<typeof devLayer>> = false;
 const projectFiles: Layer.Services<typeof live> = files;
 const projectCompiler: Layer.Services<typeof live> = compiler;
@@ -50,7 +46,6 @@ const projectCleanup: Layer.Services<typeof live> = cleanup;
 const clientHttp: Layer.Services<typeof clientLayer> = http;
 const clientSettings: Layer.Services<typeof clientLayer> = settings;
 const localProject: Layer.Services<ReturnType<typeof localLayer>> = project;
-const deployPulumi: Layer.Services<ReturnType<typeof deploymentLayer>> = pulumi;
 const devSupervisor: Layer.Services<typeof devLayer> = supervisor;
 const devWatch: Layer.Services<typeof devLayer> = sourceWatch;
 const devPorts: Layer.Services<typeof devLayer> = ports;
@@ -61,8 +56,6 @@ const missingProjectAuthority: Layer.Layer<CliProject> = live;
 const missingClientAuthority: Layer.Layer<CliClient> = clientLayer;
 // @ts-expect-error Local acquisition cannot erase native project/runtime authority.
 const missingLocalAuthority: Layer.Layer<CliLocal> = localLayer();
-// @ts-expect-error Deployment acquisition cannot erase SDK/consent/project authority.
-const missingDeploymentAuthority: Layer.Layer<CliDeployment> = deploymentLayer();
 // @ts-expect-error Dev acquisition cannot erase native project/compiler/telemetry authority.
 const missingDevAuthority: Layer.Layer<CliDev> = devLayer;
 // @ts-expect-error A project method still requires its domain service until provided.
@@ -82,7 +75,6 @@ async function documentedExamples() {
   await Effect.runPromise(CliProject.use((service) => service.checkDevelopment({ projectRoot: "/project", generationId: "initial" })).pipe(Effect.provide(projectLiveLayer)));
   await Effect.runPromise(CliClient.use((service) => service.check("http://localhost:3000/", "./generated")).pipe(Effect.provide(clientLiveLayer)));
   await Effect.runPromise(CliLocal.use((service) => service.run({ command: "status", projectRoot: process.cwd(), detach: false, yes: false, dryRun: false }, context)).pipe(Effect.provide(localLiveLayer())));
-  await Effect.runPromise(CliDeployment.use((service) => service.run(process.cwd(), { command: "preview", stack: "development", backend: { kind: "local" }, config: {}, nonInteractive: true }, context)).pipe(Effect.provide(deploymentLiveLayer())));
   await Effect.runPromise(Effect.scoped(CliDev.use((service) => service.run([], context))).pipe(Effect.provide(devLiveLayer())));
 }
 `;

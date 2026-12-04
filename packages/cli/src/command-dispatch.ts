@@ -9,7 +9,6 @@ import { codeMigrationLayer } from "./migration/code-migration.service.js";
 import { executeProjectEffect } from "./command-project.js";
 import { executeStartEffect } from "./command-start.js";
 import { runDevCommandEffect } from "./commands/dev-command.js";
-import { runDeployEffect } from "./commands/deploy.js";
 import { runDockerEffect } from "./commands/docker.js";
 import { runDoctorEffect } from "./commands/doctor.js";
 import { runEnvEffect } from "./commands/env.js";
@@ -21,7 +20,6 @@ import { runInspectorEffect } from "./commands/inspector.js";
 import { contributorTerminalLayer } from "./contributor-process.service.js";
 import { projectLiveLayer } from "./services/project.service.js";
 import { clientLiveLayer } from "./services/client.service.js";
-import { deploymentLiveLayer } from "./services/deployment.service.js";
 import { doctorLiveLayer } from "./commands/doctor-project.service.js";
 import { startLiveLayer } from "./commands/start.service.js";
 import { localLiveLayer } from "./services/local.service.js";
@@ -118,8 +116,6 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
       );
     case "local":
       return runLocalEffect(args, context).pipe(Effect.provide(localLiveLayer()));
-    case "deploy":
-      return runDeployEffect(args, context).pipe(Effect.provide(deploymentLiveLayer()));
     case "docker":
       return runDockerEffect(args, context).pipe(Effect.provide(fileSystemLayer));
     case "client":

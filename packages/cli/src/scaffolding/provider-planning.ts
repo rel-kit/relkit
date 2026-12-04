@@ -23,8 +23,6 @@ import { PlanBuilder } from "./plan-builder.js";
 
 import type { DiscoveredProfile } from "./project-discovery-types.js";
 
-import { defaultProviderProfile } from "./provider-planning-definitions.js";
-
 /**
  * Plans ensure provider profile through the owning request and typed filesystem authority.
  * @param builder - Per-request planning owner.
@@ -50,9 +48,8 @@ export const ensureProviderProfileEffect = Effect.fn("Scaffold.ensureProviderPro
         (profiles.length === 1 ? profiles[0] : undefined);
       if (configured) return yield* reuseProfileEffect(builder, configured);
     }
-    const name = normalizeArtifactName(
-      options.requested ?? defaultProviderProfile(capability, options.source),
-    ).fileStem;
+    // A new entry is `default`, so features need no `connection`.
+    const name = normalizeArtifactName(options.requested ?? "default").fileStem;
     const definition = definitionFor(capability, options);
     const existing = profiles.find((item) => item.name === name);
     const taken = builder.profiles.find(

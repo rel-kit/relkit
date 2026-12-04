@@ -50,6 +50,6 @@ describe.serial("Phase 0 guardrails", () => {
       expect(readme).toContain(current);
       expect(gettingStarted).toContain(current);
     }
-    expect(gettingStarted).toContain("Cloud and deployment default to `none`");
+    expect(gettingStarted).toContain("The project needs no cloud account");
   });
 });

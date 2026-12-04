@@ -6,8 +6,6 @@ import { PlanBuilder } from "./plan-builder.js";
 
 import type { DiscoveredProfile } from "./project-discovery-types.js";
 
-import { requireAwsDeployment } from "./provider-planning-definitions.js";
-
 import {
   addFactoryObjectMember,
   addSourceImport,
@@ -40,7 +38,6 @@ export const configureProviderProfile = Effect.fn("Scaffold.configureProviderPro
   name: string,
   definition: ProviderDefinition,
 ) {
-  if (options.source === "aws") requireAwsDeployment(builder.discovery.awsPulumiDeployment);
   for (const dependency of definition.dependencies) yield* builder.dependencyEffect(dependency);
   for (const declaration of definition.imports) {
     yield* builder.updateEffect("relkit.config.ts", (source) =>

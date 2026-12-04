@@ -23,7 +23,7 @@ export function resourceRequest(
     "provider",
     kind === "cache" ? ["redis"] : ["s3"],
   );
-  const source = choice(one(values, "source"), "source", ["docker", "connected", "aws"]);
+  const source = choice(one(values, "source"), "source", ["docker", "connected"]);
   if (profile && (provider || source)) {
     usage("--profile cannot be combined with --provider or --source.");
   }

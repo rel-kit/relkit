@@ -140,7 +140,6 @@ export const allowedKeys = new Set([
   "telemetry",
   "server",
   "inspector",
-  "deployment",
   "check",
   "compatibility",
 ]);

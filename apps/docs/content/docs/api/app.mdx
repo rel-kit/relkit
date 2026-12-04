@@ -54,7 +54,7 @@ declare const defineApp: <
 ) => ApplicationDescriptor<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L121)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L118)
 
 Since v0.2.0
 
@@ -310,7 +310,7 @@ export interface NormalizedAppEntries {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L32)
 
 ### REMOVED_APP_KEYS
 
@@ -348,7 +348,7 @@ Upper-cases an entry key and turns every other character into `_`.
 declare const upperSnake: (key: string) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/app-entry-stores.ts#L46)
 
 ## `app-observability.ts`
 
@@ -766,7 +766,7 @@ type NormalizedProviders = {
 
 ## `app-runtime-metadata.ts`
 
-Copies application server/deployment metadata and validates optional inspection
+Copies application server and check metadata and validates optional inspection
 selection before descriptor freezing. These pure authoring effects acquire no
 listeners or providers; invalid input retains the public validation cause.
 
@@ -778,7 +778,7 @@ Normalizes immutable runtime policy without starting its selected features.
 
 ```ts
 declare const normalizeAppRuntimeMetadataEffect: (
-  options: Pick<ApplicationDescriptor, "server" | "deployment" | "check"> &
+  options: Pick<ApplicationDescriptor, "server" | "check"> &
     Pick<DefineAppOptions<never, never>, "inspector">,
 ) => Effect.Effect<
   {
@@ -793,7 +793,6 @@ declare const normalizeAppRuntimeMetadataEffect: (
         }
       | undefined;
     inspector: InspectorConfiguration | undefined;
-    deployment: Readonly<Record<string, JsonValue>> | undefined;
     check: AppCheckConfig | undefined;
   },
   AppValidationFailure,
@@ -1696,7 +1695,7 @@ declare const defineAppEffect: <
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.ts#L47)
 
 ## `define-app.types.ts`
 
@@ -1742,24 +1741,6 @@ export interface AppCheckConfig {
   /** Warn when a function declares an error that its handler never raises. Defaults to `false`. */
   readonly unusedErrors?: boolean;
 }
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L55)
-
-### AppDeploymentConfig (type alias)
-
-JSON deployment metadata attached to the application descriptor.
-
-**Example**
-
-```ts
-const deployment: AppDeploymentConfig = { engine: "pulumi" };
-```
-
-**Signature**
-
-```ts
-type AppDeploymentConfig = Readonly<Record<string, JsonValue>>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L50)
@@ -1956,14 +1937,13 @@ type ApplicationDescriptor<
     readonly telemetry?: AppTelemetryConfig<Exporters>;
     readonly server?: ServerConfig;
     readonly inspector?: InspectorConfig;
-    readonly deployment?: AppDeploymentConfig;
     readonly check?: AppCheckConfig;
     /** Type only: the entry names per kind of feature, for the generated registry. */
     readonly "~connections"?: ConnectionNamesOf<Entries>;
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L121)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L116)
 
 ### ConnectionNamesOf
 
@@ -2010,7 +1990,7 @@ type DefineAppOptions<
   Entries extends AppEntries,
   Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 > = DescriptorMetadata & {
-  /** Stable name of the application in graphs, telemetry and deployment. */
+  /** Stable name of the application in graphs and telemetry. */
   readonly id?: string;
   /** The environment contract from `defineEnv`; handlers read it as `context.env`. */
   readonly env: EnvDefinition<Shape>;
@@ -2053,14 +2033,14 @@ type DefineAppOptions<
   /** The development Inspector's bridge; off unless `enabled` is `true`. `true` equals
    * `{ enabled: true }`. */
   readonly inspector?: InspectorConfig | true;
-  /** JSON metadata for the deployment engine, such as `{ engine: "pulumi" }`. */
-  readonly deployment?: AppDeploymentConfig;
+  /** Removed: no deploy targets are left; `relkit docker` writes the image files. */
+  readonly deployment?: RemovedOption<"deployment", "relkit docker">;
   /** Opt-in rules of `relkit check`. */
   readonly check?: AppCheckConfig;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L63)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L58)
 
 ### EntryRoles
 

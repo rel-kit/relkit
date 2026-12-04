@@ -2,14 +2,14 @@
 import { expect, test } from "@playwright/test";
 
 test("a Labs guide shows the Labs badge on the page and in the sidebar", async ({ page }) => {
-  await page.goto("/docs/modules/deployment/aws");
+  await page.goto("/docs/modules/jobs/providers/inngest");
   const notice = page.locator("[data-labs-badge]");
   await expect(notice).toBeVisible();
   await expect(notice).toContainText("Labs");
   await expect(notice).toContainText("can change in any release");
   await expect(notice.getByRole("link")).toHaveAttribute("href", "/docs/maturity");
   const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
-  const row = sidebar.locator('a[href="/docs/modules/deployment/aws"]').first();
+  const row = sidebar.locator('a[href="/docs/modules/jobs/providers/inngest"]').first();
   await expect(row).toContainText("Labs");
 });
 
@@ -62,12 +62,7 @@ test("the maturity page lists Core and Labs features", async ({ page }) => {
   await expect(core).toContainText("Realtime");
   await expect(core).toContainText("Agent adapters (LangChain, DeepAgents and AI SDK)");
   await expect(core).toContainText("Graph workflows");
-  for (const feature of [
-    "AWS hosting",
-    "Inngest job adapter",
-    "Trigger.dev job adapter",
-    "Effect MQ job adapter",
-  ])
+  for (const feature of ["Inngest job adapter", "Trigger.dev job adapter", "Effect MQ job adapter"])
     await expect(labs).toContainText(feature);
   await expect(
     page

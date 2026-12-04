@@ -66,7 +66,7 @@ it.effect("collects ordered checks using the same live domain with deterministic
         satisfies: () => Effect.succeed(true),
       }),
     );
-    const report = yield* doctorProjectEffect({ deploymentEnabled: false, skipPorts: true }).pipe(
+    const report = yield* doctorProjectEffect({ skipPorts: true }).pipe(
       Effect.provide(doctorLive),
       Effect.provide(authority),
       Effect.provide(Logger.layer([])),
@@ -82,8 +82,6 @@ it.effect("collects ordered checks using the same live domain with deterministic
       "runtime-imports",
       "environment-files",
       "package-manager",
-      "pulumi",
-      "aws-credentials",
       "relkit-roots",
       "ports",
       "lockfile",

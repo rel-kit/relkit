@@ -8,7 +8,6 @@ const protocolAreas: ReadonlySet<string> = new Set([
   "cache",
   "config",
   "contracts",
-  "deploy",
   "jobs",
   "local-service",
   "observability",
@@ -26,8 +25,6 @@ const integrationAreas: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ["@relkit/postgres", new Set(["events", "providers-local"])],
   ["@relkit/langchain", new Set(["functions", "invocation", "schema", "tools"])],
   ["@relkit/ai-sdk", new Set(["schema", "tools"])],
-  // The AWS deployment components run the engine against the application graph.
-  ["@relkit/aws", new Set(["engine", "events", "graph"])],
 ]);
 
 /**

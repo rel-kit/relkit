@@ -9,5 +9,5 @@ export type ProviderCapability = "cache" | "bucket" | "event" | "job";
 export interface EnsureProfileOptions {
   readonly requested?: string | undefined;
   readonly provider?: string | undefined;
-  readonly source?: "docker" | "connected" | "aws" | undefined;
+  readonly source?: "docker" | "connected" | undefined;
 }

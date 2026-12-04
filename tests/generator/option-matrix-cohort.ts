@@ -158,7 +158,6 @@ function verifyCreationCommands(commands: readonly string[][], selection: Creati
   );
   if (selection.install) {
     expect(commands.at(-2)).toContain("--no-ports");
-    expect(commands.at(-2)).toContain("--no-pulumi");
     expect(commands.at(-1)?.slice(1, 4)).toEqual(["dev", "--prepare", "--project-root"]);
   }
 }

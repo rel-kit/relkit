@@ -53,13 +53,6 @@ test("provider recipes install selected native SDKs rather than wrappers alone",
   expect(fragment("effect-mq")).toContain("dist/patches/drizzle-orm.patch");
 });
 
-test("deployment requirements remain in development dependencies", async () => {
-  const source = fragment("deployment");
-  expect(source).toMatch(/bun add --dev[^\n]*@pulumi\/aws@/);
-  expect(source).toMatch(/bun add --dev[^\n]*@pulumi\/pulumi@/);
-  expect(source).not.toMatch(/\nbun add (?!\-\-dev)[^\n]*@pulumi\//);
-});
-
 test("tool-only MCP and independently selected HTTP transports do not acquire a native agent", async () => {
   for (const [recipe, sdk] of [
     ["mcp", "@modelcontextprotocol/server@"],

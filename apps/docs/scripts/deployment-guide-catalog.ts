@@ -5,15 +5,12 @@ export const deploymentGuideGroup = group("docs/modules/deployment", "Deployment
   "index",
   "docker",
   "runtimes",
-  "railway",
-  "aws",
-  "providers",
 ]);
 
 export const deploymentGuideRelations = [
   relation(
     "docs/modules/deployment/index",
-    ["app", "integrations/aws", "integrations/pulumi"],
+    ["app", "integrations/postgres"],
     ["examples/commerce/relkit.config.ts"],
   ),
   relation(
@@ -25,20 +22,5 @@ export const deploymentGuideRelations = [
     "docs/modules/deployment/runtimes",
     ["app", "testing", "drizzle", "integrations/redis", "integrations/sentry"],
     ["templates/default/v1/api/relkit.config.ts"],
-  ),
-  relation(
-    "docs/modules/deployment/railway",
-    ["app", "jobs", "events", "integrations/postgres"],
-    ["templates/default/v1/api/relkit.config.ts"],
-  ),
-  relation(
-    "docs/modules/deployment/aws",
-    ["app", "jobs", "events", "buckets", "cache", "integrations/aws", "integrations/pulumi"],
-    ["examples/commerce/relkit.config.ts"],
-  ),
-  relation(
-    "docs/modules/deployment/providers",
-    ["integrations/s3", "integrations/redis", "jobs"],
-    ["apps/docs/examples/setup/connected.ts"],
   ),
 ];

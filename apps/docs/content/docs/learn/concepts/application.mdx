@@ -25,8 +25,7 @@ The environment declaration comes from
 
 The tested minimal app starts local-only: one environment contract, bounded telemetry capture and
 an application listener. Inspection is disabled; the [standalone tool](/docs/modules/operations/inspector) has
-its own install/enable/run procedure. Cloud and deployment remain unselected, and the AWS/Pulumi
-creation combination is currently unavailable. Add only explicitly [selected integration packages](/docs/modules/integrations)
+its own install/enable/run procedure. `relkit docker` writes the image files when you deploy. Add only explicitly [selected integration packages](/docs/modules/integrations)
 and their native SDKs before importing their constructors into this config.
 
 ## Name your stores

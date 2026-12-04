@@ -1,10 +1,4 @@
 {
-  "integrations/packages/aws/src/cloud-aws/components/RelkitCaches/client.ts": {
-    "bun": 1
-  },
-  "integrations/packages/aws/src/cloud-aws/components/common.ts": {
-    "node": 1
-  },
   "integrations/packages/inngest/src/local-readiness.ts": {
     "node": 1
   },
@@ -46,12 +40,6 @@
   },
   "integrations/packages/local/src/runtime/state-paths.ts": {
     "node": 3
-  },
-  "integrations/packages/pulumi/src/deploy-pulumi/program.ts": {
-    "node": 2
-  },
-  "integrations/packages/pulumi/src/deploy-pulumi/workspace.ts": {
-    "node": 4
   },
   "integrations/packages/trigger/src/runtime/sdk-native-support.ts": {
     "node": 1

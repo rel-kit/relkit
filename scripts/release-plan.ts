@@ -11,8 +11,6 @@ export type ReleasePlan = {
 
 /** Optional packages embedded in the generator, outside its runtime dependency graph. */
 export const generatorProviders = [
-  "@relkit/aws",
-  "@relkit/pulumi",
   "@relkit/docker",
   "@relkit/local",
   "@relkit/langchain",

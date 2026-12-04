@@ -145,7 +145,7 @@ test("env and doctor cover safe success, failure, and usage paths", async () => 
   const doctorRoot = await copyProject("tests/compiler/fixtures/valid-minimal");
   const doctorSuccess = capture();
   expect(
-    await runDoctor(["--project-root", doctorRoot, "--no-pulumi"], doctorSuccess.context, {
+    await runDoctor(["--project-root", doctorRoot], doctorSuccess.context, {
       source: { PORT: "0" },
       commandRunner: async () => ({ exitCode: 0 }),
       portProbe: async () => true,
@@ -155,7 +155,7 @@ test("env and doctor cover safe success, failure, and usage paths", async () => 
 
   const doctorFailure = capture();
   expect(
-    await runDoctor(["--project-root", doctorRoot, "--pulumi"], doctorFailure.context, {
+    await runDoctor(["--project-root", doctorRoot], doctorFailure.context, {
       source: { AWS_SECRET_ACCESS_KEY: "doctor-cli-synthetic-secret" },
       commandRunner: async () => ({ exitCode: 1 }),
       portProbe: async () => true,

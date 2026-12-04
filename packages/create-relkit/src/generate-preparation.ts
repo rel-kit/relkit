@@ -108,7 +108,7 @@ export const verifyGenerationStage = Effect.fn("ProjectGeneration.prepareStage")
     context.onProgress?.("Checking prerequisites...");
     yield* runProjectStepEffect(
       context,
-      [relkit, "doctor", "--project-root", stage, "--no-ports", "--no-pulumi"],
+      [relkit, "doctor", "--project-root", stage, "--no-ports"],
       stage,
       "doctor",
       "doctor",

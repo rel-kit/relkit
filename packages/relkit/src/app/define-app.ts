@@ -35,7 +35,6 @@ const OPTION_KEYS = new Set([
   "telemetry",
   "server",
   "inspector",
-  "deployment",
   "check",
   ...APP_ENTRY_STORES,
 ]);
@@ -82,8 +81,7 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
                 try: () => normalizeTelemetryConfiguration(options.telemetry),
                 catch: fromCause,
               });
-        const { server, inspector, deployment, check } =
-          yield* normalizeAppRuntimeMetadataEffect(options);
+        const { server, inspector, check } = yield* normalizeAppRuntimeMetadataEffect(options);
         // Entry keys become the profile names of each capability they serve.
         return deepFreeze({
           ...base,
@@ -94,7 +92,6 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
           ...(telemetry === undefined ? {} : { telemetry }),
           ...(server === undefined ? {} : { server }),
           ...(inspector === undefined ? {} : { inspector }),
-          ...(deployment === undefined ? {} : { deployment }),
           ...(check === undefined ? {} : { check }),
         }) as ApplicationDescriptor<
           Shape,

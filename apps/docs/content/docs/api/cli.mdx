@@ -219,15 +219,15 @@ Create a cache descriptor and compatible profile
 | -------- | -------- | ----------- |
 | name     | optional | Cache name  |
 
-| Option           | Value                  | Description                                                                                      |
-| ---------------- | ---------------------- | ------------------------------------------------------------------------------------------------ |
-| --project-root   | string                 | Application directory (defaults to cwd)                                                          |
-| --service        | string                 | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
-| --create-service | string                 | Create and use a new generic service for a domain artifact or service route                      |
-| --no-install     | boolean                | Do not install newly required packages                                                           |
-| --profile        | string                 | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
-| --provider       | redis                  | Cache provider                                                                                   |
-| --source         | docker, connected, aws | Provider source                                                                                  |
+| Option           | Value             | Description                                                                                      |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| --project-root   | string            | Application directory (defaults to cwd)                                                          |
+| --service        | string            | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
+| --create-service | string            | Create and use a new generic service for a domain artifact or service route                      |
+| --no-install     | boolean           | Do not install newly required packages                                                           |
+| --profile        | string            | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
+| --provider       | redis             | Cache provider                                                                                   |
+| --source         | docker, connected | Provider source                                                                                  |
 
 ##### Examples
 
@@ -241,15 +241,15 @@ Create a bucket descriptor and compatible profile
 | -------- | -------- | ----------- |
 | name     | optional | Bucket name |
 
-| Option           | Value                  | Description                                                                                      |
-| ---------------- | ---------------------- | ------------------------------------------------------------------------------------------------ |
-| --project-root   | string                 | Application directory (defaults to cwd)                                                          |
-| --service        | string                 | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
-| --create-service | string                 | Create and use a new generic service for a domain artifact or service route                      |
-| --no-install     | boolean                | Do not install newly required packages                                                           |
-| --profile        | string                 | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
-| --provider       | s3                     | Bucket provider                                                                                  |
-| --source         | docker, connected, aws | Provider source                                                                                  |
+| Option           | Value             | Description                                                                                      |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------ |
+| --project-root   | string            | Application directory (defaults to cwd)                                                          |
+| --service        | string            | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
+| --create-service | string            | Create and use a new generic service for a domain artifact or service route                      |
+| --no-install     | boolean           | Do not install newly required packages                                                           |
+| --profile        | string            | Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile    |
+| --provider       | s3                | Bucket provider                                                                                  |
+| --source         | docker, connected | Provider source                                                                                  |
 
 ##### Examples
 
@@ -1100,8 +1100,6 @@ Check local prerequisites and ports
 | --port           | integer | Application port                                                        |
 | --inspector-port | integer | Retired; configure inspector.connection.port for the application bridge |
 | --no-ports       | boolean | Skip port availability checks                                           |
-| --pulumi         | boolean | Require Pulumi                                                          |
-| --no-pulumi      | boolean | Skip Pulumi requirements                                                |
 
 #### Examples
 
@@ -1110,122 +1108,6 @@ Check local prerequisites and ports
 `relkit doctor --port 4100` — Check that port 4100 is free for the application
 
 `relkit doctor --no-ports` — Check the tools only, without testing ports
-
-### `relkit deploy <command>`
-
-Manage deployments
-
-#### Examples
-
-`relkit deploy` — Manage deployments
-
-#### `relkit deploy init [target]`
-
-Write a deploy target's files, or initialize the Pulumi stack
-
-| Argument | Value    | Description                                         |
-| -------- | -------- | --------------------------------------------------- |
-| target   | optional | railway, or aws for the Pulumi stack (default: aws) |
-
-| Option                    | Value     | Description                                         |
-| ------------------------- | --------- | --------------------------------------------------- |
-| --project-root            | string    | Application directory (defaults to cwd)             |
-| --stack                   | string    | Pulumi stack name (default: development)            |
-| --backend                 | string    | cloud, local, or object-storage URL                 |
-| --config                  | key=value | Set a non-secret Pulumi value; repeatable           |
-| --config-secret           | key=value | Set a secret Pulumi value; repeatable               |
-| --non-interactive / --yes | boolean   | Approve protected operations                        |
-| --runtime                 | bun, node | Server runtime (railway: bun or node)               |
-| --force                   | boolean   | Replace existing deploy files that differ (railway) |
-
-##### Examples
-
-`relkit deploy init` — Write a deploy target's files, or initialize the Pulumi stack
-
-#### `relkit deploy preview`
-
-Preview the Pulumi stack
-
-| Option                    | Value     | Description                               |
-| ------------------------- | --------- | ----------------------------------------- |
-| --project-root            | string    | Application directory (defaults to cwd)   |
-| --stack                   | string    | Pulumi stack name (default: development)  |
-| --backend                 | string    | cloud, local, or object-storage URL       |
-| --config                  | key=value | Set a non-secret Pulumi value; repeatable |
-| --config-secret           | key=value | Set a secret Pulumi value; repeatable     |
-| --non-interactive / --yes | boolean   | Approve protected operations              |
-
-##### Examples
-
-`relkit deploy preview` — Preview the Pulumi stack
-
-#### `relkit deploy up`
-
-Up the Pulumi stack
-
-| Option                    | Value     | Description                               |
-| ------------------------- | --------- | ----------------------------------------- |
-| --project-root            | string    | Application directory (defaults to cwd)   |
-| --stack                   | string    | Pulumi stack name (default: development)  |
-| --backend                 | string    | cloud, local, or object-storage URL       |
-| --config                  | key=value | Set a non-secret Pulumi value; repeatable |
-| --config-secret           | key=value | Set a secret Pulumi value; repeatable     |
-| --non-interactive / --yes | boolean   | Approve protected operations              |
-
-##### Examples
-
-`relkit deploy up` — Up the Pulumi stack
-
-#### `relkit deploy refresh`
-
-Refresh the Pulumi stack
-
-| Option                    | Value     | Description                               |
-| ------------------------- | --------- | ----------------------------------------- |
-| --project-root            | string    | Application directory (defaults to cwd)   |
-| --stack                   | string    | Pulumi stack name (default: development)  |
-| --backend                 | string    | cloud, local, or object-storage URL       |
-| --config                  | key=value | Set a non-secret Pulumi value; repeatable |
-| --config-secret           | key=value | Set a secret Pulumi value; repeatable     |
-| --non-interactive / --yes | boolean   | Approve protected operations              |
-
-##### Examples
-
-`relkit deploy refresh` — Refresh the Pulumi stack
-
-#### `relkit deploy outputs`
-
-Outputs the Pulumi stack
-
-| Option                    | Value     | Description                               |
-| ------------------------- | --------- | ----------------------------------------- |
-| --project-root            | string    | Application directory (defaults to cwd)   |
-| --stack                   | string    | Pulumi stack name (default: development)  |
-| --backend                 | string    | cloud, local, or object-storage URL       |
-| --config                  | key=value | Set a non-secret Pulumi value; repeatable |
-| --config-secret           | key=value | Set a secret Pulumi value; repeatable     |
-| --non-interactive / --yes | boolean   | Approve protected operations              |
-
-##### Examples
-
-`relkit deploy outputs` — Outputs the Pulumi stack
-
-#### `relkit deploy destroy`
-
-Destroy the Pulumi stack
-
-| Option                    | Value     | Description                               |
-| ------------------------- | --------- | ----------------------------------------- |
-| --project-root            | string    | Application directory (defaults to cwd)   |
-| --stack                   | string    | Pulumi stack name (default: development)  |
-| --backend                 | string    | cloud, local, or object-storage URL       |
-| --config                  | key=value | Set a non-secret Pulumi value; repeatable |
-| --config-secret           | key=value | Set a secret Pulumi value; repeatable     |
-| --non-interactive / --yes | boolean   | Approve protected operations              |
-
-##### Examples
-
-`relkit deploy destroy` — Destroy the Pulumi stack
 
 ### `relkit docker`
 

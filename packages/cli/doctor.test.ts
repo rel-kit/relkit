@@ -1,7 +1,7 @@
 /**
  * Exercises doctor through its project and JSON reporter boundaries using finite
  * command/probe adapters. Reports preserve selected bridge settings while hiding
- * credential values and skipping unselected deployment prerequisites.
+ * credential values.
  */
 import { expect, test } from "bun:test";
 import { Schema } from "effect";
@@ -13,11 +13,15 @@ test("doctor rejects the retired UI port flag with bridge configuration guidance
   expect(() => parseDoctorArgs(["--inspector-port", "3210"])).toThrow("inspector.connection.port");
 });
 
-test("doctor validates the fixture without deployment prerequisites", async () => {
+test("doctor has no deployment prerequisites", () => {
+  for (const flag of ["--pulumi", "--no-pulumi"])
+    expect(() => parseDoctorArgs([flag])).toThrow(`Unknown doctor option: ${flag}`);
+});
+
+test("doctor validates the fixture", async () => {
   const commands: string[][] = [];
   const result = await doctorProject({
     projectRoot,
-    deploymentEnabled: false,
     source: { PORT: "0" },
     commandRunner: async (command) => {
       commands.push([...command]);
@@ -39,7 +43,6 @@ test("doctor can skip transient port availability during project generation", as
   expect(parseDoctorArgs(["--no-ports"])).toEqual({ skipPorts: true });
   const result = await doctorProject({
     projectRoot,
-    deploymentEnabled: false,
     skipPorts: true,
     commandRunner: async () => ({ exitCode: 0 }),
     portProbe: async () => {
@@ -54,11 +57,11 @@ test("doctor can skip transient port availability during project generation", as
   });
 });
 
-test("doctor reports deployment failures without credential values", async () => {
+test("doctor reports failures without credential values", async () => {
   const secret = "doctor-synthetic-secret";
   const outputs: string[] = [];
   const exitCode = await runDoctor(
-    ["--project-root", projectRoot, "--pulumi"],
+    ["--project-root", projectRoot],
     {
       json: true,
       reporter: {
@@ -75,14 +78,14 @@ test("doctor reports deployment failures without credential values", async () =>
 
   expect(exitCode).toBe(1);
   expect(JSON.stringify(outputs)).not.toContain(secret);
-  expect(JSON.stringify(outputs)).toContain("aws-credentials");
   const report = Schema.decodeUnknownSync(
     Schema.Struct({
       checks: Schema.Array(Schema.Struct({ name: Schema.String, ok: Schema.Boolean })),
     }),
   )(JSON.parse(outputs[0] ?? "null"));
-  expect(report.checks.find((check) => check.name === "pulumi")).toMatchObject({
-    name: "pulumi",
+  expect(report.checks.find((check) => check.name === "lockfile")).toMatchObject({
+    name: "lockfile",
     ok: false,
   });
+  expect(report.checks.map((check) => check.name)).not.toContain("pulumi");
 });

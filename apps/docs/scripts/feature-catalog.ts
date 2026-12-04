@@ -32,7 +32,6 @@ export const features = [
     "app",
     [
       ["integrations/packages/docker/src/index.ts", "docker"],
-      ["integrations/packages/aws/src/aws.ts", "aws"],
       ["integrations/packages/local/src/providers.ts", "localEvent"],
       ["integrations/packages/local/src/providers.ts", "localJob"],
     ],

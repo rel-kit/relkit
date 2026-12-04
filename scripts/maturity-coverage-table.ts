@@ -5,8 +5,6 @@ import type { FeatureCoverage } from "./maturity-coverage.types.js";
 const { core, tool, api, relkit, app, everywhere } = files;
 const { NODE_CREATION, LOCAL, LOCAL_REALTIME, REDIS, POSTGRES, S3, AGENT_CONFORMANCE } = files;
 const NODE_24_IMAGE = "The generated Node image is Node 24 (packages/cli build-container.ts).";
-/** Deploy targets whose cloud newcomer test is removed; their rows go with the targets. */
-const NEWCOMER_TEST_REMOVED = "Its newcomer deploy test is removed with the cloud workflows.";
 
 /** Coverage by the feature's name in the maturity table. */
 export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
@@ -217,15 +215,6 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       node22: { notOffered: NODE_24_IMAGE },
       node24: ["tests/container/image.test.ts"],
     },
-    paths: ["integrations/packages/docker/", ...relkit("deploy"), "tests/container/"],
-  },
-  "Railway deploy": {
-    kind: "deploy",
-    tests: {
-      bun: { notOffered: NEWCOMER_TEST_REMOVED },
-      node22: { notOffered: NODE_24_IMAGE },
-      node24: { notOffered: NEWCOMER_TEST_REMOVED },
-    },
-    paths: ["packages/cli/src/commands/deploy-"],
+    paths: ["integrations/packages/docker/", "tests/container/"],
   },
 };

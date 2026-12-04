@@ -37,7 +37,6 @@ export const relkitAreas = [
   "config",
   "contracts",
   "database",
-  "deploy",
   "diagnostics",
   "engine",
   "events",
@@ -65,16 +64,13 @@ export const relkitAreas = [
 export const mergedAreas: Readonly<Record<string, readonly string[]>> = {
   cli: ["compiler", "client-generator", "supervisor"],
   inspector: ["observability-local"],
-  pulumi: ["deploy-pulumi"],
 };
 
 /** Integration packages expose finite capability leaves beside their catalog root. */
 export const integrationSubpaths: Readonly<Record<string, readonly string[]>> = {
-  "@relkit/aws": ["host", "infrastructure", "access"],
   "@relkit/docker": ["runtime"],
   "@relkit/local": ["runtime"],
   "@relkit/otlp": ["runtime"],
-  "@relkit/pulumi": ["engine"],
   "@relkit/redis": ["runtime", "local-recipe"],
   "@relkit/s3": ["runtime", "local-recipe"],
   "@relkit/sentry": ["runtime"],

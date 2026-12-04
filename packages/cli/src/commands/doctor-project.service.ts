@@ -7,15 +7,9 @@ import { CliModules, moduleLayer } from "../services/modules.service.js";
 import { CliProcess, processLayer } from "../services/process.service.js";
 import { CliCleanup, cleanupLayer } from "../services/cleanup.service.js";
 import { observeCli, runCliEffect } from "../cli-runtime.js";
-import { detectDeployment, readJsonEffect, versionChecksEffect } from "./doctor-compat.js";
+import { readJsonEffect, versionChecksEffect } from "./doctor-compat.js";
 import { checkConfigEffect, checkAppEffect } from "./doctor-config.js";
-import {
-  checkAws,
-  checkPulumiEffect,
-  checkRootsEffect,
-  checkPortsEffect,
-  checkLockfileEffect,
-} from "./doctor-checks.js";
+import { checkRootsEffect, checkPortsEffect, checkLockfileEffect } from "./doctor-checks.js";
 import type { DoctorCheck, DoctorOperations, DoctorOptions, DoctorResult } from "./doctor.types.js";
 import { CliDoctorToolchain, doctorToolchainLayer } from "./doctor-toolchain.service.js";
 import {
@@ -24,7 +18,6 @@ import {
   checkRuntimeImportsEffect,
 } from "./doctor-runtime.js";
 import { projectPackageManager } from "create-relkit/package-manager";
-import { oneShotEnvironment } from "../runtime/one-shot-environment.js";
 
 /** Finite prerequisite domain; every report owns temporary files and child checks. */
 export class CliDoctor extends Context.Service<CliDoctor, DoctorOperations>()(
@@ -129,10 +122,6 @@ const collectDoctorChecks = Effect.fnUntraced(function* (
   checks.push(yield* checkEnvironmentFilesEffect(root));
   const workspace = yield* (yield* CliFileSystem).exists(join(root, "pnpm-workspace.yaml"));
   checks.push(checkManifestFields(projectPackageManager(root), manifest ?? {}, workspace));
-  const enabled = options.deploymentEnabled ?? detectDeployment(manifest, config.config);
-  checks.push(yield* checkPulumiEffect(enabled, root, options.commandRunner));
-  // AWS credentials set only in .env count on Node too, as they do under Bun.
-  checks.push(checkAws(enabled, options.source ?? (yield* oneShotEnvironment(root))));
   checks.push(yield* checkRootsEffect(root));
   checks.push(
     options.skipPorts

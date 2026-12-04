@@ -130,14 +130,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/ai/graphs-persistence"],
     "With the checkpoint and memory drivers the guide lists as supported",
   ),
-  core("Docker deploy", ["@relkit/docker", "relkit/deploy"], ["/docs/modules/deployment/docker"]),
-
-  core("Railway deploy", [], ["/docs/modules/deployment/railway"]),
-  labs(
-    "AWS hosting",
-    ["@relkit/aws", "@relkit/pulumi"],
-    ["/docs/modules/deployment/aws", "/docs/api/integrations/aws", "/docs/api/integrations/pulumi"],
-  ),
+  core("Docker deploy", ["@relkit/docker"], ["/docs/modules/deployment/docker"]),
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],

@@ -61,7 +61,6 @@ export const operationsGuideRelations = [
     [
       "templates/provider-starter/tests/conformance.test.ts",
       "packages/testing/tests/conformance/local-storage.test.ts",
-      "packages/testing/tests/conformance/deploy-targets.test.ts",
     ],
   ),
   relation(

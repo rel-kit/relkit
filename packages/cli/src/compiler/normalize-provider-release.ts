@@ -75,7 +75,7 @@ function releaseSourceSuggestion(capability: string): string {
       : ["cache", "realtime", "agent-state"].includes(capability)
         ? 'redis({ url: env.secret("REDIS_URL") })'
         : "adapter({ …binding values })";
-  return `Configure the adapter inside docker(…) with its binding values, for example docker(${adapter}) with env from "relkit/config", so release builds resolve them; or select an infrastructure source, such as aws(…) from "@relkit/aws".`;
+  return `Configure the adapter inside docker(…) with its binding values, for example docker(${adapter}) with env from "relkit/config", so release builds resolve them.`;
 }
 
 /**

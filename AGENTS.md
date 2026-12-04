@@ -44,8 +44,8 @@ The main product topology is:
 | `apps/docs`             | Searchable Blume/Astro Learn, Modules, Guides, and generated API/CLI reference, normally served on port `3001`.                 |
 | `apps/inspector`        | Next.js inspector app, normally served on port `3210`.                                                                          |
 | `examples/commerce`     | Canonical executable example and cross-feature acceptance application.                                                          |
-| `integrations/packages` | Independently publishable Redis, S3, Docker, local, telemetry, AWS, and Pulumi integrations.                                    |
-| `packages/`             | Authoring APIs, compiler/graph, engine, runtimes, providers, CLI, generator, and Pulumi deployment.                             |
+| `integrations/packages` | Independently publishable Redis, S3, Docker, local, and telemetry integrations.                                                 |
+| `packages/`             | Authoring APIs, compiler/graph, engine, runtimes, providers, CLI, and generator.                                                |
 | `templates/default/v1`  | Generated `minimal`, `api`, and `agent` projects.                                                                               |
 | `tools/typescript-api`  | Private `relkit-typescript` package: the TypeScript 5.9 API for tooling while the workspace compiles with TypeScript 7.         |
 | `tests/`                | Type, unit, compiler, contract, integration, restart, inspector, generator, deployment, container, security, and browser tests. |

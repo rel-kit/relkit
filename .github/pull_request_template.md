@@ -13,7 +13,6 @@
 - [ ] Creation still warns, and refuses only with `--strict`, on untested setups.
 - [ ] No raw evidence or bug-fix report files are committed; full reports go to CI artifacts and releases, and bugs link their GitHub issue.
 - [ ] No fast path applies to only one example application.
-- [ ] AWS is not presented as the lead deploy target; Railway leads.
 
 ## Checklist
 

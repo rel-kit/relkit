@@ -121,7 +121,7 @@ export const jobsGuideRelations = [
   },
   {
     path: "docs/modules/jobs/deployment",
-    api: ["jobs", "integrations/pulumi"],
+    api: ["jobs"],
     examples: ["examples/commerce/relkit.config.ts"],
   },
   {

@@ -25,6 +25,7 @@ export const REMOVED_APP_KEYS: Readonly<Record<string, string>> = {
   model: "Models go in providers, such as providers: { default: langchainModel({ … }) }.",
   defaults:
     'A feature uses the entry "default" of its kind, or the only one; name another with connection.',
+  deployment: "No deploy targets are left; run `relkit docker` for the image files.",
 };
 
 /** The result of normalizing the entry keys of `defineApp`. */

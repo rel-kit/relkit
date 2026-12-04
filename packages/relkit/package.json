@@ -167,10 +167,6 @@
       "types": "./dist/contracts/operation.d.ts",
       "import": "./dist/contracts/operation.js"
     },
-    "./deploy": {
-      "types": "./dist/deploy/index.d.ts",
-      "import": "./dist/deploy/index.js"
-    },
     "./diagnostics": {
       "types": "./dist/diagnostics/index.d.ts",
       "import": "./dist/diagnostics/index.js"

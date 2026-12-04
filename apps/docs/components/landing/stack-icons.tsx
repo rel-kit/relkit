@@ -1,5 +1,4 @@
-import { Cloud } from "lucide-react";
-import { siBun, siEffect, siHono, siPulumi, siRailway, siTypescript } from "simple-icons";
+import { siBun, siDocker, siEffect, siHono, siTypescript } from "simple-icons";
 import type { SimpleIcon } from "simple-icons";
 
 export const landingStack = [
@@ -8,14 +7,9 @@ export const landingStack = [
   { name: "Effect", icon: siEffect },
   { name: "Hono", icon: siHono },
   { name: "oRPC", icon: undefined },
-  { name: "Pulumi", icon: siPulumi },
 ] as const;
 
-export const landingCommunityStack = [
-  ...landingStack,
-  { name: "AWS", icon: undefined },
-  { name: "Railway", icon: siRailway },
-] as const;
+export const landingCommunityStack = [...landingStack, { name: "Docker", icon: siDocker }] as const;
 
 export function StackIcon({
   name,
@@ -24,9 +18,6 @@ export function StackIcon({
   readonly name: string;
   readonly icon: SimpleIcon | undefined;
 }) {
-  if (name === "AWS") {
-    return <Cloud className="landing-stack-icon" role="img" aria-label={name} />;
-  }
   if (icon !== undefined) {
     return (
       <svg className="landing-stack-icon" viewBox="0 0 24 24" role="img" aria-label={name}>

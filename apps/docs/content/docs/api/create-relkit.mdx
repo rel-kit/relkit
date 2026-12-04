@@ -267,7 +267,7 @@ type AddRequest =
       {
         profile?: string;
         provider?: "redis";
-        source?: "docker" | "connected" | "aws";
+        source?: "docker" | "connected";
       }
     >
   | NamedRequest<
@@ -275,7 +275,7 @@ type AddRequest =
       {
         profile?: string;
         provider?: "s3";
-        source?: "docker" | "connected" | "aws";
+        source?: "docker" | "connected";
       }
     >
   | NamedRequest<
@@ -3546,7 +3546,6 @@ Versions copied into generated projects from each package's own release metadata
 ```ts
 declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@cloudflare/workers-types": { version: string; section: "devDependencies" };
-  "@relkit/aws": { version: string; section: "dependencies" };
   "@relkit/better-auth": { version: string; section: "dependencies" };
   "@relkit/docker": { version: string; section: "dependencies" };
   "@relkit/effect-mq": { version: string; section: "dependencies" };
@@ -3557,7 +3556,6 @@ declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@relkit/langchain": { version: string; section: "dependencies" };
   "@relkit/postgres": { version: string; section: "dependencies" };
   "@relkit/ai-sdk": { version: string; section: "dependencies" };
-  "@relkit/pulumi": { version: string; section: "dependencies" };
   "@relkit/redis": { version: string; section: "dependencies" };
   "@relkit/s3": { version: string; section: "dependencies" };
   "@relkit/trigger": { version: string; section: "dependencies" };
@@ -3597,7 +3595,6 @@ export interface ScaffoldDependency {
 ```ts
 declare const ScaffoldDependencyName:
   | "@relkit/ai-sdk"
-  | "@relkit/aws"
   | "better-auth"
   | "@relkit/better-auth"
   | "@relkit/docker"
@@ -3608,7 +3605,6 @@ declare const ScaffoldDependencyName:
   | "@relkit/langchain"
   | "@relkit/local"
   | "@relkit/postgres"
-  | "@relkit/pulumi"
   | "@relkit/redis"
   | "@relkit/s3"
   | "@relkit/trigger"
@@ -3655,7 +3651,7 @@ Selects one supported dependency from the release's portable scaffold catalog.
 declare const scaffoldDependency: (name: ScaffoldDependencyName) => ScaffoldDependency;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L68)
 
 ## `scaffold-catalog.types.ts`
 

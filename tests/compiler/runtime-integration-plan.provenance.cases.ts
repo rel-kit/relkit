@@ -34,19 +34,11 @@ export async function case2Provenance() {
     expect(
       resolveIntegrationPackageRole({
         projectRoot,
-        packageName: "@relkit/pulumi",
-        integrationId: "pulumi",
+        packageName: "@relkit/inngest",
+        integrationId: "inngest",
         role: "engine",
       }),
-    ).toMatchObject({ packageName: "@relkit/pulumi", exportName: "./engine" });
-    expect(
-      resolveIntegrationPackageRole({
-        projectRoot,
-        packageName: "@relkit/aws",
-        integrationId: "aws",
-        role: "infrastructure",
-      }),
-    ).toMatchObject({ packageName: "@relkit/aws", exportName: "./infrastructure" });
+    ).toMatchObject({ packageName: "@relkit/inngest", exportName: "./deployment" });
   } finally {
     await rm(projectRoot, { recursive: true, force: true });
   }
@@ -60,12 +52,11 @@ async function seedSelectedIntegrations(projectRoot: string) {
       devDependencies: {
         "@relkit/redis": redisManifest.version,
         "@relkit/s3": s3Manifest.version,
-        "@relkit/aws": "workspace:*",
-        "@relkit/pulumi": "workspace:*",
+        "@relkit/inngest": "workspace:*",
       },
     }),
   );
-  for (const name of ["redis", "s3", "aws", "pulumi"])
+  for (const name of ["redis", "s3", "inngest"])
     await symlink(
       resolve(process.cwd(), "integrations/packages", name),
       join(projectRoot, "node_modules/@relkit", name),

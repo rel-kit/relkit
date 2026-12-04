@@ -26,16 +26,6 @@ exports[`creation errors 1`] = `
 }
 `;
 
-exports[`deploy errors 1`] = `
-{
-  "code": 1,
-  "stderr": "RELKIT_DEPLOY_CHECK_FAILED: Project check failed: RELKIT_CHECK_FAILED.
-  next: Run \`relkit check\`, fix the errors it reports, then run \`relkit deploy\` again.
-  docs: https://relkit.dev/docs/errors/relkit-deploy-check-failed",
-  "stdout": [],
-}
-`;
-
 exports[`dev errors 1`] = `
 {
   "code": 2,

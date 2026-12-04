@@ -1,6 +1,6 @@
 ---
 title: Build and test a provider
-description: Start a provider from the starter package, run the shared conformance suites, and pack it into a RelKit app. Runtime, deploy-target and agent adapters follow the same steps.
+description: Start a provider from the starter package, run the shared conformance suites, and pack it into a RelKit app. Runtime and agent adapters follow the same steps.
 pagination: false
 sidebar:
   icon: package-check
@@ -13,7 +13,7 @@ built this way is checked by the same tests as the first-party ones: the conform
 guide uses.
 
 The provider contract is Core: the provider APIs in `relkit/provider`, the cache, bucket, event and
-jobs provider interfaces, the runtime adapter and deploy-target interfaces, and the conformance
+jobs provider interfaces, the runtime adapter interface, and the conformance
 suites. An incompatible change to them ships only in a major release with a migration, as the
 [versioning policy](/docs/versioning) describes. The realtime provider and agent adapter interfaces
 belong to Labs features and can change in a minor release; see [Maturity](/docs/maturity).
@@ -106,25 +106,18 @@ export default defineApp({
 
 ## Write an adapter
 
-Runtime, deploy-target and agent adapters work the same way: a public interface and a suite.
+Runtime and agent adapters work the same way: a public interface and a suite.
 
-| Adapter       | Interface                                                                   | Suite                                       | First-party adapters |
-| ------------- | --------------------------------------------------------------------------- | ------------------------------------------- | -------------------- |
-| Runtime       | `RuntimeAdapter` from `relkit/runtime`                                      | `@relkit/testing/runtime-conformance`       | Bun, Node            |
-| Deploy target | `DeployTarget` from `@relkit/cli/deploy-targets`                            | `@relkit/testing/deploy-target-conformance` | Railway              |
-| Agent         | `AgentAdapterRuntime` and `defineAgentRuntime` from `relkit/agent-adapters` | `@relkit/testing/agents-conformance`        | LangChain, AI SDK    |
+| Adapter | Interface                                                                   | Suite                                 | First-party adapters |
+| ------- | --------------------------------------------------------------------------- | ------------------------------------- | -------------------- |
+| Runtime | `RuntimeAdapter` from `relkit/runtime`                                      | `@relkit/testing/runtime-conformance` | Bun, Node            |
+| Agent   | `AgentAdapterRuntime` and `defineAgentRuntime` from `relkit/agent-adapters` | `@relkit/testing/agents-conformance`  | LangChain, AI SDK    |
 
 - **Runtime adapters** run the suite inside the runtime they adapt. Pass `kind: "process"` for a
   runtime with a listener, files and child processes, and `kind: "isolate"` for one without, whose
   adapter must refuse those operations.
-- **Deploy targets** render native configuration and a CI workflow and change no cloud resource.
-  The suite checks every declared runtime, deterministic output, paths inside the project, a GitHub
-  Actions workflow and, for targets that read the compiled graph, a clear error without it.
-  `relkit deploy init` accepts the first-party targets only; a new target is written and tested
-  against the interface.
 - **Agent adapters** are described in [Agent adapters](/docs/modules/ai/adapters#write-an-adapter).
 
-Reference: [Testing API](/docs/api/testing), [Provider API](/docs/api/provider),
-[CLI automation API](/docs/api/cli-api) for `DeployTarget`.
+Reference: [Testing API](/docs/api/testing), [Provider API](/docs/api/provider).
 
 <include>/_snippets/generated/related/docs-modules-integrations-provider-kit.mdx</include>

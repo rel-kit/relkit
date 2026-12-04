@@ -62,7 +62,7 @@ export const compilerCodes = [
     code: "RELKIT_CONFIG_KEY_NOT_ALLOWED",
     title: "Unknown tooling config setting",
     happened:
-      "`relkit.config.ts` has a setting RelKit does not recognize, at the top level or inside `server`, `inspector` or `deployment`.",
+      "`relkit.config.ts` has a setting RelKit does not recognize, at the top level or inside `server` or `inspector`.",
     fix: "Remove or rename the setting named in the error, checking for typos.",
   },
   {
@@ -628,7 +628,7 @@ export const compilerCodes = [
     title: "Provider works only locally",
     happened:
       "A provider binding is set up for local use only, but this build targets a real deployment.",
-    fix: 'At the binding the error points at, give the adapter inside `docker(…)` its binding values, for example `docker(s3({ endpoint: env.url("S3_ENDPOINT"), … }))`, so release builds resolve them, or select an infrastructure source such as `aws(s3())` from `@relkit/aws`.',
+    fix: 'At the binding the error points at, give the adapter inside `docker(…)` its binding values, for example `docker(s3({ endpoint: env.url("S3_ENDPOINT"), … }))`, so release builds resolve them.',
   },
   {
     code: "RELKIT_PROVIDER_RUNTIME_INVALID",

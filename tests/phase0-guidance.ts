@@ -34,7 +34,6 @@ export const readmeTopology = [
 ];
 
 export const inspectorGuidance = [
-  "Pulumi",
   "inspector: { enabled: true }",
   "127.0.0.1",
   "packages/inspector/README.md",

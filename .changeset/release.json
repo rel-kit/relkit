@@ -19,10 +19,6 @@
       "version": "0.12.2"
     },
     {
-      "name": "@relkit/aws",
-      "version": "0.12.2"
-    },
-    {
       "name": "@relkit/docker",
       "version": "0.12.2"
     },
@@ -48,10 +44,6 @@
     },
     {
       "name": "@relkit/postgres",
-      "version": "0.12.2"
-    },
-    {
-      "name": "@relkit/pulumi",
       "version": "0.12.2"
     },
     {

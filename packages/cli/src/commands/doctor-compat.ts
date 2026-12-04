@@ -11,12 +11,7 @@ import { CliDoctorToolchain, doctorToolchainLayer } from "./doctor-toolchain.ser
 export type { PackageJson } from "./doctor.types.js";
 import { readJsonEffect, packageManagerVersion, record } from "./doctor-compat-metadata.js";
 import { runtime } from "../runtime/index.js";
-export {
-  readJsonEffect,
-  readJson,
-  detectDeployment,
-  isAppDescriptor,
-} from "./doctor-compat-metadata.js";
+export { readJsonEffect, readJson, isAppDescriptor } from "./doctor-compat-metadata.js";
 
 /**
  * Compares installed versions with strictly resolved project catalogs.
