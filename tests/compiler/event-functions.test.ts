@@ -204,3 +204,21 @@ test("an event function that cannot choose among entries lists their names", () 
     expect.stringContaining('needs a connection: "audit", "work" can serve it'),
   );
 });
+
+test("an app without a database checks an event and its ephemeral function, not a durable one", () => {
+  const application = defineApp({ id: "no-store-events", env: defineEnv({}) });
+  const ephemeral = defineEventFunction({
+    id: "send_receipt",
+    event: "order_created" as never,
+    delivery: "ephemeral",
+    handler: async () => {},
+  });
+  expect(normalizeCompilation({ descriptors: [application, event] }).diagnostics).toEqual([]);
+  expect(
+    normalizeCompilation({ descriptors: [application, event, ephemeral] }).diagnostics,
+  ).toEqual([]);
+  const durable = normalizeCompilation({ descriptors: [application, event, consumer] });
+  expect(durable.diagnostics.map((diagnostic) => diagnostic.message).join("\n")).toContain(
+    "send_receipt",
+  );
+});

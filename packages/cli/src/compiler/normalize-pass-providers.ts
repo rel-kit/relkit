@@ -13,6 +13,7 @@ import {
   validateProviderProfileEffect,
 } from "./normalize-provider-validation.js";
 import { add } from "./normalize-pass-utils.js";
+import { runsInProcess } from "./normalize-store-free.js";
 import { NORMALIZE_CODES, type NormalizationWork } from "./normalize-types.js";
 import { isRecord } from "./normalize-utils.js";
 
@@ -46,6 +47,12 @@ export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
           if (profileCapability !== undefined) {
             const requested = requestedProviderProfile(descriptor.kind, value);
             const selected = selectedProviderProfile(application, profileCapability, requested);
+            if (
+              selected === undefined &&
+              requested === undefined &&
+              runsInProcess(work, descriptor)
+            )
+              return;
             if (selected === undefined) {
               add(
                 work,
