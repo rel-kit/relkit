@@ -16,7 +16,6 @@ export const currentTopology = [
   "apps/docs",
   "apps/inspector",
   "examples/commerce",
-  "integrations/catalog",
   "integrations/packages",
   "templates/default",
   "bun run typecheck",
@@ -29,7 +28,6 @@ export const currentTopology = [
 export const readmeTopology = [
   "apps/docs",
   "apps/inspector",
-  "integrations/catalog",
   "integrations/packages",
 ];
 

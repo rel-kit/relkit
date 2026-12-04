@@ -45,7 +45,6 @@ describe.serial("Phase 0 guardrails", () => {
       expect(readme).toContain(current);
     }
     expect(konsistent).toContain("integrations/packages/{packageName}");
-    expect(konsistent).toContain("integrations/catalog");
     for (const current of inspectorGuidance) {
       expect(readme).toContain(current);
       expect(gettingStarted).toContain(current);
