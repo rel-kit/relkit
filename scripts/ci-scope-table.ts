@@ -1,0 +1,64 @@
+/**
+ * Which CI jobs a change below a path needs besides the jobs every pull request runs. A path in no row
+ * needs every job, so add a row only when nothing a left-out job runs reads the path.
+ */
+
+/** Job groups a pull request can leave out. */
+export const CI_GROUPS = ["docs", "packaging", "postgres", "container"] as const;
+export type CiGroup = (typeof CI_GROUPS)[number];
+
+/**
+ * First match wins. Reasons that are not obvious from the path:
+ * - README, changelogs, evidence and the docs site go into the packed release (release-check.ts,
+ *   positioning.ts, release-evidence.ts).
+ * - The generated API pages link to the first test that uses a symbol (public-api-examples.ts), so a
+ *   test change can make them stale.
+ * - The listed integrations are not a dependency of a template, the CLI or RelKit. `langchain`,
+ *   `local` and `pulumi` are, so they have no row.
+ */
+export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])[] = [
+  [/^(README|CHANGELOG|RELEASE_NOTES|RELEASE_CHECKLIST)\.md$/u, ["packaging"]],
+  [/^(AGENTS|CODE_OF_CONDUCT|CONTRIBUTING|SECURITY|WRITING)\.md$/u, []],
+  [/^docs\/evidence\//u, ["packaging"]],
+  [/^(docs|openspec|plans|\.agents|\.claude|\.codex|\.cursor|\.vscode)\//u, []],
+  [/^\.changeset\/[^/]+\.md$/u, ["packaging"]],
+  [
+    /^\.github\/(ISSUE_TEMPLATE\/|CODEOWNERS$|OPEN_SOURCE_LAUNCH\.md$|pull_request_template\.md$)/u,
+    [],
+  ],
+  [/^\.github\/(codeql\/|dependabot\.yml$|actionlint\.yaml$)/u, []],
+  [
+    /^\.github\/workflows\/(cloudflare-newcomer|codeql|metrics|performance|railway-newcomer|upstream-agents|vercel-newcomer|walkthrough|workers-runtime)\.yml$/u,
+    [],
+  ],
+  [/^apps\/docs\//u, ["docs", "packaging"]],
+  [/^tests\/(compiler|contracts|security|types|unit)\//u, ["docs"]],
+  [/^integrations\/packages\/postgres\//u, ["docs", "packaging", "postgres"]],
+  [/^integrations\/packages\/docker\//u, ["docs", "packaging", "container"]],
+  [
+    /^integrations\/packages\/(ai-sdk|aws|cloudflare|effect-mq|inngest|otlp|redis|s3|sentry|trigger)\//u,
+    ["docs", "packaging"],
+  ],
+];
+
+/**
+ * Paths that need every other job but cannot change what the development-loop benchmark measures: it
+ * runs scripts/dev-loop-benchmark on the built packages. The benchmark takes as long as all other jobs.
+ */
+export const NOT_MEASURED_PATHS: readonly RegExp[] = [
+  /^scripts\/(auto-changeset|certify|ci-local|ci-scope|cloudflare-newcomer|contributor-quickstart|core-selection|creation-canary|fresh-clone|launch\/|maturity|newcomer|node-creation|openspec-progress|pr-automation|publish-release|railway-newcomer|rehearse|release-|runtime-|select-release|upstream|vercel-newcomer|walkthrough|workflow-lint)/u,
+  /^\.github\/workflows\/(?!checks\.yml$|release-readiness\.yml$)/u,
+  /^(apps\/inspector|tests)\//u,
+];
+
+/** Files the workflow checks read. */
+export const WORKFLOW_PATHS =
+  /^(\.github\/(workflows\/|actions\/|actionlint\.yaml$)|scripts\/workflow-lint\.ts$)/u;
+
+/** Paths that can change what a created project is; they add the creation jobs to the run. */
+export const CREATION_PATHS =
+  /^(packages\/create-relkit\/|packages\/cli\/|templates\/|scripts\/creation-canary\.ts$|scripts\/fresh-clone-typecheck\.ts$|\.github\/workflows\/(creation-canary|checks))/u;
+
+/** Paths the contributor quickstart runs or reads; they add it to the run. */
+export const QUICKSTART_PATHS =
+  /^(CONTRIBUTING\.md|package\.json|bun\.lock|turbo\.json|scripts\/(build|contributor-quickstart)\.ts|\.github\/workflows\/checks\.yml)$/u;

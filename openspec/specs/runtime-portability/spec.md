@@ -81,8 +81,10 @@ Each package's `engines` field SHALL list every Tier 1 runtime that the package 
 
 ### Requirement: Runtime CI matrix
 
-CI SHALL run the HTTP suite on every Tier 1 runtime for each pull request, and the tests of every
-Core feature a pull request changes on every Tier 1 runtime. A nightly run on `main` SHALL run the
+CI SHALL run the HTTP suite on every Tier 1 runtime for each run on `main` and for each pull request
+whose paths can affect it, and the tests of every Core feature a pull request changes on every Tier 1
+runtime. A path that the CI selection does not name SHALL count as affecting every job, and only a run
+of every job SHALL verify a release. A nightly run on `main` SHALL run the
 tests of every Core feature on every Tier 1 runtime and SHALL open or update an issue when one
 fails. Tier 2 SHALL run nightly once its deploy target ships.
 
@@ -90,6 +92,12 @@ fails. Tier 2 SHALL run nightly once its deploy target ships.
 
 - **WHEN** a change breaks the Node production server
 - **THEN** the pull request's Node job fails before merge
+
+#### Scenario: A pull request changes only guidance
+
+- **WHEN** a pull request changes only files that no left-out job reads, such as `AGENTS.md`
+- **THEN** its CI leaves those jobs out, and its merge can release only after the full run on `main`
+  succeeds
 
 #### Scenario: A pull request changes one feature
 

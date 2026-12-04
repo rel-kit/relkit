@@ -2,7 +2,7 @@ name: Core runtimes
 
 # Every test the Core coverage table lists (scripts/maturity-coverage.ts), on Bun, Node 22 and Node
 # 24. CI calls it with the suites of the features a pull request changes; the nightly run calls it
-# with all of them. The jobs besides `features` always run.
+# with all of them. The other jobs run unless the caller leaves them out.
 on:
   workflow_call:
     inputs:
@@ -14,6 +14,14 @@ on:
         description: Comma-separated feature tests of the Core application; empty for all of them
         type: string
         default: ""
+      http:
+        description: Run the HTTP suite and the creation on Node
+        type: boolean
+        default: true
+      container:
+        description: Build and test the container images
+        type: boolean
+        default: true
 
 permissions: {}
 
@@ -156,6 +164,7 @@ jobs:
 
   http:
     name: Runtime HTTP suite (${{ matrix.runtime.name }})
+    if: inputs.http
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -208,6 +217,7 @@ jobs:
 
   node-creation-pack:
     name: Node creation candidate
+    if: inputs.http
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -262,6 +272,7 @@ jobs:
 
   container:
     name: Standalone inspector container
+    if: inputs.container
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

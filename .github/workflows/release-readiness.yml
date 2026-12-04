@@ -9,6 +9,18 @@ on:
           benchmark and creation measurements that the commit it was versioned from already ran.
         type: boolean
         default: false
+      packaging_only:
+        description: >-
+          Only versioning and packaging, for a pull request whose paths cannot change what the beta
+          rehearsal, the measurements, the evaluations and the MCP check run.
+        type: boolean
+        default: false
+      benchmark:
+        description: >-
+          Measure the development loop. A pull request whose paths cannot change it leaves it out; the
+          run on main always measures.
+        type: boolean
+        default: true
     outputs:
       agent-eval-pass-rate:
         description: Percentage of graded agent evaluation runs that passed
@@ -135,6 +147,7 @@ jobs:
 
   beta-rehearsal:
     name: Rehearse the beta from packed packages
+    if: ${{ !inputs.packaging_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -160,7 +173,7 @@ jobs:
 
   dev-loop-benchmark:
     name: Benchmark the development loop
-    if: ${{ !inputs.version_only }}
+    if: ${{ !inputs.version_only && !inputs.packaging_only && inputs.benchmark }}
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
@@ -238,7 +251,7 @@ jobs:
 
   creation-capability:
     name: Measure creation (${{ matrix.template }}, ${{ matrix.runtime }})
-    if: ${{ !inputs.version_only }}
+    if: ${{ !inputs.version_only && !inputs.packaging_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -276,7 +289,7 @@ jobs:
   creation-capability-table:
     name: Write the creation capability table
     needs: creation-capability
-    if: ${{ always() && !inputs.version_only }}
+    if: ${{ always() && !inputs.version_only && !inputs.packaging_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -306,6 +319,7 @@ jobs:
 
   agent-evals:
     name: Agent evaluations
+    if: ${{ !inputs.packaging_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
@@ -332,6 +346,7 @@ jobs:
 
   mcp-inspector:
     name: MCP Inspector compatibility
+    if: ${{ !inputs.packaging_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -352,7 +367,7 @@ jobs:
   release-evidence:
     name: Attach evidence to the rehearsed release
     needs: [pack, creation-capability-table]
-    if: ${{ !cancelled() && needs.pack.result == 'success' && !inputs.version_only }}
+    if: ${{ !cancelled() && needs.pack.result == 'success' && !inputs.version_only && !inputs.packaging_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

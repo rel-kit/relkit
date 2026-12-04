@@ -80,6 +80,14 @@ cost and provides an isolated environment.
 Pre-release and patched dependencies are listed with an owner and an exit plan in the
 [dependency policy](docs/dependencies.md).
 
+## What CI runs
+
+A pull request runs the jobs its paths can affect, and `main` runs every job.
+`scripts/ci-scope-table.ts` maps paths to jobs; a path in no row selects every job. Add a row only
+when nothing a left-out job runs reads the path, and a job only with its condition on the scope.
+`bun scripts/ci-local.ts` runs the jobs every pull request runs on your machine, and `--full` the same
+selection as CI.
+
 ## Rules and their checks
 
 Every mandatory rule in this file and in `AGENTS.md` is enforced by a check that `bun run prepush`
@@ -95,6 +103,7 @@ and CI run. Rules without a check are advisory and say so.
 | User-facing text follows the writing standard                                        | `bun scripts/user-text.ts` in `bun run lint`                |
 | Package tiers, `@experimental` tags and Labs docs flags agree                        | `bun scripts/maturity.ts` in `bun run check`                |
 | No committed bug-fix reports, raw evidence or machine-specific paths; `docs/` < 5 MB | `bun scripts/repository-hygiene.ts` in `bun run check`      |
+| Workflows pass the pinned actionlint and zizmor                                      | `bun scripts/workflow-lint.ts` (**Workflow checks** job)    |
 | Agent skills apply to packages, tools or paths this repository uses                  | `bun scripts/agent-skills.ts` in `bun run check`            |
 | Pre-release and patched dependencies are listed with an owner and an exit plan       | `bun scripts/dependency-policy.ts` in `bun run check`       |
 | `Bun.*` and `node:` code stays in runtime adapters; older call sites may only shrink | `bun scripts/portability.ts` in `bun run check`             |

@@ -1,0 +1,6 @@
+# GitHub accepts both keys, and Release runs with them; actionlint 1.7.12 does not know them yet.
+paths:
+  .github/workflows/ci.yml:
+    ignore:
+      - 'unexpected key "cache-mode"'
+      - 'unexpected key "queue"'
