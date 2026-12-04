@@ -187,15 +187,15 @@ too many. The container tests that read it (`tests/container/lifecycle.*`, `dock
 tests, and `scripts/tests/server-runtime/production-docker*.ts`) move to the `relkit docker` image first (task
 1.3); the build stops writing it once the deploy targets and `@relkit/docker` are gone (task 6.7).
 
-| A host must provide | Why |
-| --- | --- |
-| One always-on container, Linux, HTTP on `PORT` | Workers, schedules and event delivery run in the server process |
-| `DATABASE_URL` to Postgres, when jobs, events or schedules are used | Durable state is not kept in the container |
-| Redis and S3 variables, when the config names them | Cache, realtime, agent state, uploads |
-| A health check on `/healthz`, HTTP 200 when ready | Traffic must wait for providers |
-| SIGTERM and 70 s before kill | The server drains for 60 s |
-| WebSocket pass-through, when realtime is used | Long connections |
-| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy | Otherwise clients could forge the scheme |
+| A host must provide                                                 | Why                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One always-on container, Linux, HTTP on `PORT`                      | Workers, schedules and event delivery run in the server process |
+| `DATABASE_URL` to Postgres, when jobs, events or schedules are used | Durable state is not kept in the container                      |
+| Redis and S3 variables, when the config names them                  | Cache, realtime, agent state, uploads                           |
+| A health check on `/healthz`, HTTP 200 when ready                   | Traffic must wait for providers                                 |
+| SIGTERM and 70 s before kill                                        | The server drains for 60 s                                      |
+| WebSocket pass-through, when realtime is used                       | Long connections                                                |
+| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy             | Otherwise clients could forge the scheme                        |
 
 **Function-style container hosts** (Vercel containers, Cloudflare Containers that sleep) answer HTTP. They do
 not keep a process alive between requests, so jobs, schedules, events and WebSockets are not supported there
@@ -250,7 +250,7 @@ export default defineApp({
   "agent-state": redisAgentState({ url: binding.secret("REDIS_URL") }),
   jobs: postgresJob({ url: binding.secret("DATABASE_URL") }),
   event: postgresEvent({ url: binding.secret("DATABASE_URL") }),
-  bucket: { assets: docker(s3({ /* six variables */ })) },
+  bucket: { assets: docker(s3({/* six variables */})) },
   model: { default: langchainModel({ model: "openai:gpt-5" }) },
   defaults: { cache: "requests", bucket: "assets" },
 });
@@ -258,9 +258,9 @@ export default defineApp({
 // after
 export default defineApp({
   env,
-  database: { default: postgres() },   // DATABASE_URL
-  cache: { default: redis() },         // REDIS_URL
-  storage: { default: s3() },          // S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
+  database: { default: postgres() }, // DATABASE_URL
+  cache: { default: redis() }, // REDIS_URL
+  storage: { default: s3() }, // S3_ENDPOINT, S3_BUCKET, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY
   providers: { gpt: langchainModel({ model: "openai:gpt-5" }) },
 });
 ```
@@ -268,17 +268,17 @@ export default defineApp({
 Each of the four keys is always an object. The key of an entry is its name: features pick it by that name, and
 data is stored under it.
 
-| Key | Entries | Status |
-| --- | --- | --- |
-| `id`, `title`, `description`, `tags`, `env` | as today | keep |
-| `database` | `postgres()`, `sqlite()` | new |
-| `cache` | `redis()` | changed: also serves realtime and agent state |
-| `storage` | `s3()` | renamed from `bucket` |
-| `providers` | job services `inngest()`, `trigger()`; models `langchainModel()`, `aiSdkModel()` | new; replaces `jobs` and `model` |
-| `server`, `telemetry`, `check` | as today | keep |
-| `inspector` | `true`, or today's object | short form added |
-| `bucket`, `jobs`, `event`, `realtime`, `"agent-state"`, `model`, `defaults`, `deployment` | | removed |
-| `compatibility` | | not accepted, as in the code today; only the old spec still listed it |
+| Key                                                                                       | Entries                                                                          | Status                                                                |
+| ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `id`, `title`, `description`, `tags`, `env`                                               | as today                                                                         | keep                                                                  |
+| `database`                                                                                | `postgres()`, `sqlite()`                                                         | new                                                                   |
+| `cache`                                                                                   | `redis()`                                                                        | changed: also serves realtime and agent state                         |
+| `storage`                                                                                 | `s3()`                                                                           | renamed from `bucket`                                                 |
+| `providers`                                                                               | job services `inngest()`, `trigger()`; models `langchainModel()`, `aiSdkModel()` | new; replaces `jobs` and `model`                                      |
+| `server`, `telemetry`, `check`                                                            | as today                                                                         | keep                                                                  |
+| `inspector`                                                                               | `true`, or today's object                                                        | short form added                                                      |
+| `bucket`, `jobs`, `event`, `realtime`, `"agent-state"`, `model`, `defaults`, `deployment` |                                                                                  | removed                                                               |
+| `compatibility`                                                                           |                                                                                  | not accepted, as in the code today; only the old spec still listed it |
 
 `postgres()` is exported from `@relkit/postgres` and `sqlite()` from `relkit/database`.
 `replace-drizzle-with-mikroorm` later puts each database driver in the package of its entry function, so these
@@ -289,16 +289,16 @@ reading `MYSQL_URL`, and until then a Drizzle MySQL app keeps working by passing
 
 **Which store a feature uses**
 
-| Feature | Uses | Without it |
-| --- | --- | --- |
-| Database service | `database` | error, unless `client` is given |
-| Jobs, schedules | a job service in `providers`, else a Postgres `database` | error |
-| Event functions, durable | a Postgres `database` | error |
-| Event functions, ephemeral | nothing | works |
-| Events with no durable function | nothing | works |
-| Caches, realtime, agent state | `cache` | error |
-| Buckets | `storage` | error |
-| Agents | a model in `providers` | error, unless the agent brings its own model |
+| Feature                         | Uses                                                     | Without it                                   |
+| ------------------------------- | -------------------------------------------------------- | -------------------------------------------- |
+| Database service                | `database`                                               | error, unless `client` is given              |
+| Jobs, schedules                 | a job service in `providers`, else a Postgres `database` | error                                        |
+| Event functions, durable        | a Postgres `database`                                    | error                                        |
+| Event functions, ephemeral      | nothing                                                  | works                                        |
+| Events with no durable function | nothing                                                  | works                                        |
+| Caches, realtime, agent state   | `cache`                                                  | error                                        |
+| Buckets                         | `storage`                                                | error                                        |
+| Agents                          | a model in `providers`                                   | error, unless the agent brings its own model |
 
 The error is a `relkit check` error, so `relkit dev` and `relkit build` both stop on it:
 
@@ -357,13 +357,13 @@ database: {
 **Inside.** The new keys are an authoring layer. Normalization turns each entry into the capability profiles
 that exist today, with the key as the profile name, and only for features the graph uses:
 
-| Entry | Becomes |
-| --- | --- |
-| `database.<key>: postgres()` | `database.<key>`, `job.<key>`, `event.<key>` |
-| `cache.<key>: redis()` | `cache.<key>`, `realtime.<key>`, `agent-state.<key>` |
-| `storage.<key>: s3()` | `bucket.<key>` |
-| `providers.<key>: inngest()` | `job.<key>` |
-| `providers.<key>: langchainModel()` | `model.<key>` |
+| Entry                               | Becomes                                              |
+| ----------------------------------- | ---------------------------------------------------- |
+| `database.<key>: postgres()`        | `database.<key>`, `job.<key>`, `event.<key>`         |
+| `cache.<key>: redis()`              | `cache.<key>`, `realtime.<key>`, `agent-state.<key>` |
+| `storage.<key>: s3()`               | `bucket.<key>`                                       |
+| `providers.<key>: inngest()`        | `job.<key>`                                          |
+| `providers.<key>: langchainModel()` | `model.<key>`                                        |
 
 So the graph, the provider runtimes, the Inspector and stored identity do not change. `database` is one new
 internal capability whose value is the resolved URL or path. The provider contract gains one thing: an adapter
@@ -371,6 +371,46 @@ may declare several roles. A third-party adapter with one role keeps working in 
 
 A key is also where data lives. Renaming a key later hides the jobs, deliveries and threads stored under the old
 name; the docs say so where keys are introduced.
+
+**Decided under the owner's delegation, 2026-12-04** (phase 2, tasks 2.3 to 2.12):
+
+- An adapter declares its extra capabilities as `roles` (capability, adapter id, behavior,
+  features) and the variable each connection field reads as `variables`. `redis()` serves `cache`
+  with the roles `realtime` and `agent-state`; `postgres()` serves the internal `database`
+  capability with the roles `job` and `event`. A binding value reference may carry a `fallback`
+  name, kept in the graph's `namedValues`, so `LIVE_REDIS_URL` falls back to `REDIS_URL` at
+  resolution. Graph and provider runtimes keep their adapter ids (`redis-realtime`,
+  `postgres-job`, …), so stored identity does not change.
+- The descriptor keeps today's capability profiles, a computed `defaults` (the selection rule)
+  and `entries` (which capabilities each entry serves). The `database` profiles are not graph
+  bindings in this change; 2.11 reads them. Features store `connection` in their existing internal
+  fields (`profile`, job `service`, agent `stateProfile`), so the graph does not change shape.
+- `defineGraph` names its state store with `connection`, because `state` is its state schema.
+  A client-exposed agent without `state` keeps its threads in the entry the selection rule picks.
+- Removed keys and props are typed as `RemovedOption<name, replacement>`, so the type error names
+  the replacement; a bare connection gets a type whose one property is the message
+  `cache takes named entries: cache: { default: redis() }`. At run time `defineApp` throws
+  `"<key>" is not a defineApp key. <replacement>` and feature functions throw
+  `"profile" is not a defineCache option. Use connection.`.
+- The graph keeps a cache, realtime or agent-state binding only when a feature uses it, so a
+  `cache` entry builds no agent-state binding in an app without agents.
+- `RELKIT_BUCKET_PROFILE_DUPLICATE` is removed: section 13 puts both commerce bucket files on
+  `storage.assets`, and buckets keep their objects apart by their own keys; the runtime binds the
+  policy of each logical bucket on its own.
+- `relkit check` and startup print the job-service line as the info code
+  `RELKIT_JOBS_SERVICE_SELECTED`.
+- `relkit add jobs|events` takes only `--provider postgres`; `--source docker` is a usage error.
+  New entries are keyed `default` and list their variables blank in `.env.example`.
+- The templates keep their `compose.yaml` values in a tracked `env.local`, which the creator
+  writes as `.env.local`, because the repository ignores `.env.local`. The creation checks start
+  the template's `compose.yaml` on free loopback ports (a `compose.override.yaml` and the rewritten
+  `.env.local`) before the first measured start, and remove the services with their volumes after.
+- Tests that ran a real `relkit dev` on a local provider now start a Redis or Postgres container
+  (`tests/fixtures/services/containers.ts`). The image guard test for local durable jobs is
+  removed: no application can select local jobs any more, and 6.6 deletes the guard.
+- Commerce's checkout held no data in its `relkit local` volumes (0 objects in three MinIO buckets,
+  0 keys in four Redis servers); the copy ran and the counts matched, and the volumes are kept. Its
+  `compose.yaml` publishes Redis on 6380, because a developer machine often runs Redis on 6379.
 
 ### 3. Features: no config, one `connection` prop
 
@@ -395,7 +435,7 @@ adds no new Drizzle API.
 defineCache({ id: "orders.prices", key, value });
 defineBucket({ id: "assets.objects", visibility: "private" });
 defineJob({ name: "cleanupOrders", task: cleanupOrders, schedules: [/* … */] });
-defineChannel({ id: "announcements.feed", /* … */ });
+defineChannel({ id: "announcements.feed" /* … */ });
 ```
 
 To pick another entry there is one prop on every feature, `connection`. It replaces `profile`, `service` and
@@ -405,16 +445,16 @@ To pick another entry there is one prop on every feature, `connection`. It repla
 // before
 defineCache({ id: "orders.rate-limits", profile: "timeline", key, value });
 defineJob({ name: "exportOrders", task: exportOrders, service: "bulk" });
-defineAgent({ runtime: langchain(), model: "default", stateProfile: "agents", /* … */ });
+defineAgent({ runtime: langchain(), model: "default", stateProfile: "agents" /* … */ });
 
 // after
 defineCache({ id: "orders.rate-limits", connection: "live", key, value });
 defineChannel({ id: "announcements.feed", connection: "live" });
 defineBucket({ id: "receipts", connection: "receipts", visibility: "private" });
-defineEvent({ id: "orders.placed", connection: "audit", /* … */ });
+defineEvent({ id: "orders.placed", connection: "audit" /* … */ });
 defineJob({ name: "exportOrders", task: exportOrders, connection: "inngest" });
 defineDrizzleService({ schema, connection: "analytics" });
-defineAgent({ runtime: langchain(), model: "gpt", state: "live", /* … */ });   // an agent picks two things
+defineAgent({ runtime: langchain(), model: "gpt", state: "live" /* … */ }); // an agent picks two things
 ```
 
 `connection` picks the named entry that serves this feature; every entry is a connection to a service. It looks
@@ -513,19 +553,19 @@ relkit docker
 # compose.yaml, generated once, yours to edit
 services:
   db:
-    image: pgvector/pgvector:pg16@sha256:…   # Postgres 16 with pgvector
+    image: pgvector/pgvector:pg16@sha256:… # Postgres 16 with pgvector
     environment: { POSTGRES_PASSWORD: dev, POSTGRES_DB: app }
     ports: ["127.0.0.1:5432:5432"]
     volumes: ["db:/var/lib/postgresql/data"]
   redis:
     image: redis:7.4.2-alpine@sha256:0241…
     ports: ["127.0.0.1:6379:6379"]
-    volumes: ["redis:/data"]   # agent threads and realtime replay survive a container rebuild
+    volumes: ["redis:/data"] # agent threads and realtime replay survive a container rebuild
   s3:
     image: ghcr.io/teableio/minio@sha256:a1ea…
     environment: { MINIO_ROOT_USER: dev, MINIO_ROOT_PASSWORD: dev-password }
     entrypoint: sh
-    command: -c "mkdir -p /data/app && minio server /data"   # the folder is the bucket `app`
+    command: -c "mkdir -p /data/app && minio server /data" # the folder is the bucket `app`
     ports: ["127.0.0.1:9000:9000"]
     volumes: ["s3:/data"]
 volumes: { db: {}, redis: {}, s3: {} }
@@ -605,14 +645,14 @@ providers: {
 ```
 
 ```ts
-defineAgent({ runtime: langchain(), model: "fast", /* … */ });
+defineAgent({ runtime: langchain(), model: "fast" /* … */ });
 ```
 
-| Entry | Reads | What you run |
-| --- | --- | --- |
-| `inngest()` (Labs) | `INNGEST_BASE_URL` (required), `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_SERVE_ORIGIN` | Inngest, cloud or its own dev server. It calls the app back at `<serve origin>/api/inngest`, so it must reach the app. |
-| `trigger()` (Labs) | `TRIGGER_API_URL` (required), `TRIGGER_PROJECT_REF`, `TRIGGER_SECRET_KEY` | A Trigger.dev project. Its own docs page says this setup does not pass yet. |
-| `langchainModel()`, `aiSdkModel()` | the model SDK's own key variable | Nothing |
+| Entry                              | Reads                                                                                             | What you run                                                                                                           |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `inngest()` (Labs)                 | `INNGEST_BASE_URL` (required), `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY`, `INNGEST_SERVE_ORIGIN` | Inngest, cloud or its own dev server. It calls the app back at `<serve origin>/api/inngest`, so it must reach the app. |
+| `trigger()` (Labs)                 | `TRIGGER_API_URL` (required), `TRIGGER_PROJECT_REF`, `TRIGGER_SECRET_KEY`                         | A Trigger.dev project. Its own docs page says this setup does not pass yet.                                            |
+| `langchainModel()`, `aiSdkModel()` | the model SDK's own key variable                                                                  | Nothing                                                                                                                |
 
 The names are defaults I chose; each is an option. Today's `RELKIT_INNGEST_BASE_URL` and
 `RELKIT_INNGEST_SERVE_ORIGIN` overrides are removed: two names for one setting is a compatibility layer, and
@@ -641,57 +681,57 @@ purpose. An application can no longer select it.
 
 ### 8. What goes and what stays
 
-| Item | Fate | Reason |
-| --- | --- | --- |
-| `relkit docker`, `BUN_IMAGE`, `NODE_IMAGE`, `productionPolicy` | add / keep | The one output |
-| `docker()`, `@relkit/docker` (Core) | delete | Breaks builds; the config differs from production |
-| Local recipes in redis, s3, inngest, trigger, effect-mq; `relkit/local-service` | delete | Only `docker()` uses them |
-| `relkit local *`, `dev --local`, local leases, reconciler, overrides in `@relkit/local` (Core) | delete | RelKit manages no containers; `compose.yaml` replaces it |
-| `@relkit/local` (`localEvent/Job/Realtime/AgentState`), the image guard and the build warning for local state (Core) | delete | No local providers; apps on a volume move to Postgres and Redis |
-| `relkit/providers-local` | keep, not selectable by an app | The fakes of `@relkit/testing` use it |
-| `@relkit/postgres`, `redis`, `s3` | keep; one function each: `postgres()`, `redis()`, `s3()` | Real services |
-| `postgresJob`, `postgresEvent`, `redisRealtime`, `redisAgentState` | delete | The key decides the role |
-| `@relkit/effect-mq`, `effectMq()` (Labs), its docs, skills text, maturity rows, CI scope entry and `tests/jobs` fixtures | delete | Its only Postgres store is Drizzle's; Postgres jobs cover the need |
-| `RELKIT_POSTGRES_URL` | delete | One variable name per connection |
-| The start entry `server/start.js` in `relkit build` | add | The image's command; later releases add steps to it |
-| `defineApp` keys `bucket`, `jobs`, `event`, `realtime`, `"agent-state"`, `model`, `defaults` | delete | Replaced by `database`, `cache`, `storage`, `providers` |
-| Feature props `profile`, `service`, `stateProfile` | delete | One prop, `connection`; `state` on agents |
-| `define…` call signatures | keep | One object each, as today |
-| `@relkit/drizzle`, `defineDrizzleService`, `relkit db migrate` | keep in this change | Replaced by `replace-drizzle-with-mikroorm`, one change at a time |
-| Railway target, `deploy init railway` (Core) | delete | Stale format |
-| Vercel target, `build --target vercel`, its guards (Core) | delete, **no replacement** | Host-specific |
-| Cloudflare target, Workers runtime, `@relkit/cloudflare`, `check-workers-*` (Labs) | delete | Same removal |
-| `@relkit/aws`, `@relkit/pulumi`, `relkit/deploy`, `relkit deploy preview/up/…` (Labs and Core) | delete | Same |
-| `defineApp({ deployment })` | delete | No targets left |
-| `--jobs *-docker` and `CREATE_TASKS_DEFAULT_JOBS` | delete in phase 2, with the keys they write | They write `docker()`, `jobs` and `defaults` |
-| `create --cloud/--deploy` | delete first among the removals (6.1) | Same requirement |
-| About 45 compiler, build, start, reload, scaffolding, graph and inspector files that mention local services or `relkit/deploy` | edit, PR by PR | They carry plan hashes, activation fields and topology |
-| `.relkit/build/Dockerfile` | delete | Replaced by the root file |
-| `railway-newcomer.yml`, `vercel-newcomer.yml`, `cloudflare-newcomer.yml` | delete | Paid cloud runs, stale formats |
-| `workers-runtime.yml`, newcomer scripts and sweeps, `walkthrough/create-to-railway.ts` | delete | Their subject is gone |
-| `tests/deployment`, `tests/integration/local-docker-*`, `test:local-docker`, `test:jobs:docker` | delete | Same |
-| `tests/container` production-image and node-runtime tests | merge into one image test | Two files test one image |
-| `tests/container` lifecycle, proxy, parser and inspector tests; inspector image | keep | Other subjects |
-| Docs `deployment/{railway,vercel,cloudflare,aws,providers}`, `integrations/local-docker`, `jobs/docker` | delete, redirect to one page | One page is enough |
-| Docs `storage`, `caching`, `integrations`, `database/local-docker`, `jobs/quickstart` | rewrite | New config |
-| Templates agent and fullstack | a `cache` entry, ship `compose.yaml`; the first run needs Docker | They use realtime and agent state |
-| Template tasks | a Postgres `database` entry, ship `compose.yaml`; README runs `docker compose up -d`; the first run needs Docker | Its jobs came from `--jobs inngest-docker` and `relkit local up` |
-| Templates minimal, api | keep; skill text updated | Already plain |
-| `examples/commerce` | rewrite by hand as section 13 says; drop `aws(...)`, `@relkit/pulumi`, `docker(...)` | Acceptance app |
-| `examples/schema-libraries` | `database: { default: postgres() }` in place of `localEvent()` and `localJob()` | Its task is a job |
-| Docs example sources that typecheck | rewrite with the key they use | `bun run test:docs` typechecks them |
-| 1.0 criterion "Railway newcomer test passes" and its metric | replace with "image test passes" | Host-free |
-| Maturity rows Railway, Vercel, Cloudflare ×3, AWS | delete | Features gone |
-| Maturity rows "Docker deploy" and "Jobs with local and Postgres backends", and the local and Workers notes of Realtime and the agent adapters | rename to the `relkit docker` image and to jobs on Postgres; drop the notes | Their packages are deleted |
-| `scripts/maturity-coverage-table.ts` | Postgres, Redis and S3 suites in place of `LOCAL` and `LOCAL_REALTIME`; the image test for the Docker row, run nightly | The Core-coverage check needs a nightly run of each listed test |
-| `maturity.mdx` Core bar for deploy targets | drop the newcomer deploy test | No targets |
-| Release and packaging lists: `.changeset/release.json`, `release-plan.ts`, package descriptions and contract tables, `package-engines.ts`, `boundary-areas.ts`, `check-boundaries.ts`, `consumer-ownership-policy.ts`, pack-and-smoke | drop the deleted packages | They list every published package |
-| 0.9 `relkit migrate` rules that write `relkit/deploy`, `relkit/local-service`, `@relkit/pulumi/engine` or `@relkit/aws` | turn into messages that name the replacement | Their imports would no longer resolve |
-| Root `package.json` scripts `test:deployment`, `test:aws-integration`, `test:local-docker`, `test:jobs:docker`, their `prepush:full` entries, `@cloudflare/workers-types` | delete | Their subject is gone |
-| ADR 0005 Pulumi-only, ADR 0006 AWS-first | mark superseded | History stays |
-| Template skill `SKILL.md` and its references `config-environments`, `deployment`, `realtime-apis`, `agent-apis`, `data-apis`, `cli`, `jobs-apis`, `testing-apis`; the canonical `relkit-app` skill | rewrite | They teach removed keys, `docker()`, local services and deploy targets |
-| `.agents/skills/relkit-deploy` and its `SKILL_USES` row in `scripts/agent-skills.ts` | rewrite for the Docker image; point the row at an existing path | It teaches AWS with Pulumi, the README offers it for install, and its path `integrations/packages/pulumi` is deleted, which fails the skills check |
-| `AGENTS.md`, `README.md`, `CONTRIBUTING.md` | edit | They name Pulumi, AWS, Cloudflare, local services, `test:local-docker` and `--cloud aws --deploy pulumi` |
+| Item                                                                                                                                                                                                                                  | Fate                                                                                                                   | Reason                                                                                                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relkit docker`, `BUN_IMAGE`, `NODE_IMAGE`, `productionPolicy`                                                                                                                                                                        | add / keep                                                                                                             | The one output                                                                                                                                     |
+| `docker()`, `@relkit/docker` (Core)                                                                                                                                                                                                   | delete                                                                                                                 | Breaks builds; the config differs from production                                                                                                  |
+| Local recipes in redis, s3, inngest, trigger, effect-mq; `relkit/local-service`                                                                                                                                                       | delete                                                                                                                 | Only `docker()` uses them                                                                                                                          |
+| `relkit local *`, `dev --local`, local leases, reconciler, overrides in `@relkit/local` (Core)                                                                                                                                        | delete                                                                                                                 | RelKit manages no containers; `compose.yaml` replaces it                                                                                           |
+| `@relkit/local` (`localEvent/Job/Realtime/AgentState`), the image guard and the build warning for local state (Core)                                                                                                                  | delete                                                                                                                 | No local providers; apps on a volume move to Postgres and Redis                                                                                    |
+| `relkit/providers-local`                                                                                                                                                                                                              | keep, not selectable by an app                                                                                         | The fakes of `@relkit/testing` use it                                                                                                              |
+| `@relkit/postgres`, `redis`, `s3`                                                                                                                                                                                                     | keep; one function each: `postgres()`, `redis()`, `s3()`                                                               | Real services                                                                                                                                      |
+| `postgresJob`, `postgresEvent`, `redisRealtime`, `redisAgentState`                                                                                                                                                                    | delete                                                                                                                 | The key decides the role                                                                                                                           |
+| `@relkit/effect-mq`, `effectMq()` (Labs), its docs, skills text, maturity rows, CI scope entry and `tests/jobs` fixtures                                                                                                              | delete                                                                                                                 | Its only Postgres store is Drizzle's; Postgres jobs cover the need                                                                                 |
+| `RELKIT_POSTGRES_URL`                                                                                                                                                                                                                 | delete                                                                                                                 | One variable name per connection                                                                                                                   |
+| The start entry `server/start.js` in `relkit build`                                                                                                                                                                                   | add                                                                                                                    | The image's command; later releases add steps to it                                                                                                |
+| `defineApp` keys `bucket`, `jobs`, `event`, `realtime`, `"agent-state"`, `model`, `defaults`                                                                                                                                          | delete                                                                                                                 | Replaced by `database`, `cache`, `storage`, `providers`                                                                                            |
+| Feature props `profile`, `service`, `stateProfile`                                                                                                                                                                                    | delete                                                                                                                 | One prop, `connection`; `state` on agents                                                                                                          |
+| `define…` call signatures                                                                                                                                                                                                             | keep                                                                                                                   | One object each, as today                                                                                                                          |
+| `@relkit/drizzle`, `defineDrizzleService`, `relkit db migrate`                                                                                                                                                                        | keep in this change                                                                                                    | Replaced by `replace-drizzle-with-mikroorm`, one change at a time                                                                                  |
+| Railway target, `deploy init railway` (Core)                                                                                                                                                                                          | delete                                                                                                                 | Stale format                                                                                                                                       |
+| Vercel target, `build --target vercel`, its guards (Core)                                                                                                                                                                             | delete, **no replacement**                                                                                             | Host-specific                                                                                                                                      |
+| Cloudflare target, Workers runtime, `@relkit/cloudflare`, `check-workers-*` (Labs)                                                                                                                                                    | delete                                                                                                                 | Same removal                                                                                                                                       |
+| `@relkit/aws`, `@relkit/pulumi`, `relkit/deploy`, `relkit deploy preview/up/…` (Labs and Core)                                                                                                                                        | delete                                                                                                                 | Same                                                                                                                                               |
+| `defineApp({ deployment })`                                                                                                                                                                                                           | delete                                                                                                                 | No targets left                                                                                                                                    |
+| `--jobs *-docker` and `CREATE_TASKS_DEFAULT_JOBS`                                                                                                                                                                                     | delete in phase 2, with the keys they write                                                                            | They write `docker()`, `jobs` and `defaults`                                                                                                       |
+| `create --cloud/--deploy`                                                                                                                                                                                                             | delete first among the removals (6.1)                                                                                  | Same requirement                                                                                                                                   |
+| About 45 compiler, build, start, reload, scaffolding, graph and inspector files that mention local services or `relkit/deploy`                                                                                                        | edit, PR by PR                                                                                                         | They carry plan hashes, activation fields and topology                                                                                             |
+| `.relkit/build/Dockerfile`                                                                                                                                                                                                            | delete                                                                                                                 | Replaced by the root file                                                                                                                          |
+| `railway-newcomer.yml`, `vercel-newcomer.yml`, `cloudflare-newcomer.yml`                                                                                                                                                              | delete                                                                                                                 | Paid cloud runs, stale formats                                                                                                                     |
+| `workers-runtime.yml`, newcomer scripts and sweeps, `walkthrough/create-to-railway.ts`                                                                                                                                                | delete                                                                                                                 | Their subject is gone                                                                                                                              |
+| `tests/deployment`, `tests/integration/local-docker-*`, `test:local-docker`, `test:jobs:docker`                                                                                                                                       | delete                                                                                                                 | Same                                                                                                                                               |
+| `tests/container` production-image and node-runtime tests                                                                                                                                                                             | merge into one image test                                                                                              | Two files test one image                                                                                                                           |
+| `tests/container` lifecycle, proxy, parser and inspector tests; inspector image                                                                                                                                                       | keep                                                                                                                   | Other subjects                                                                                                                                     |
+| Docs `deployment/{railway,vercel,cloudflare,aws,providers}`, `integrations/local-docker`, `jobs/docker`                                                                                                                               | delete, redirect to one page                                                                                           | One page is enough                                                                                                                                 |
+| Docs `storage`, `caching`, `integrations`, `database/local-docker`, `jobs/quickstart`                                                                                                                                                 | rewrite                                                                                                                | New config                                                                                                                                         |
+| Templates agent and fullstack                                                                                                                                                                                                         | a `cache` entry, ship `compose.yaml`; the first run needs Docker                                                       | They use realtime and agent state                                                                                                                  |
+| Template tasks                                                                                                                                                                                                                        | a Postgres `database` entry, ship `compose.yaml`; README runs `docker compose up -d`; the first run needs Docker       | Its jobs came from `--jobs inngest-docker` and `relkit local up`                                                                                   |
+| Templates minimal, api                                                                                                                                                                                                                | keep; skill text updated                                                                                               | Already plain                                                                                                                                      |
+| `examples/commerce`                                                                                                                                                                                                                   | rewrite by hand as section 13 says; drop `aws(...)`, `@relkit/pulumi`, `docker(...)`                                   | Acceptance app                                                                                                                                     |
+| `examples/schema-libraries`                                                                                                                                                                                                           | `database: { default: postgres() }` in place of `localEvent()` and `localJob()`                                        | Its task is a job                                                                                                                                  |
+| Docs example sources that typecheck                                                                                                                                                                                                   | rewrite with the key they use                                                                                          | `bun run test:docs` typechecks them                                                                                                                |
+| 1.0 criterion "Railway newcomer test passes" and its metric                                                                                                                                                                           | replace with "image test passes"                                                                                       | Host-free                                                                                                                                          |
+| Maturity rows Railway, Vercel, Cloudflare ×3, AWS                                                                                                                                                                                     | delete                                                                                                                 | Features gone                                                                                                                                      |
+| Maturity rows "Docker deploy" and "Jobs with local and Postgres backends", and the local and Workers notes of Realtime and the agent adapters                                                                                         | rename to the `relkit docker` image and to jobs on Postgres; drop the notes                                            | Their packages are deleted                                                                                                                         |
+| `scripts/maturity-coverage-table.ts`                                                                                                                                                                                                  | Postgres, Redis and S3 suites in place of `LOCAL` and `LOCAL_REALTIME`; the image test for the Docker row, run nightly | The Core-coverage check needs a nightly run of each listed test                                                                                    |
+| `maturity.mdx` Core bar for deploy targets                                                                                                                                                                                            | drop the newcomer deploy test                                                                                          | No targets                                                                                                                                         |
+| Release and packaging lists: `.changeset/release.json`, `release-plan.ts`, package descriptions and contract tables, `package-engines.ts`, `boundary-areas.ts`, `check-boundaries.ts`, `consumer-ownership-policy.ts`, pack-and-smoke | drop the deleted packages                                                                                              | They list every published package                                                                                                                  |
+| 0.9 `relkit migrate` rules that write `relkit/deploy`, `relkit/local-service`, `@relkit/pulumi/engine` or `@relkit/aws`                                                                                                               | turn into messages that name the replacement                                                                           | Their imports would no longer resolve                                                                                                              |
+| Root `package.json` scripts `test:deployment`, `test:aws-integration`, `test:local-docker`, `test:jobs:docker`, their `prepush:full` entries, `@cloudflare/workers-types`                                                             | delete                                                                                                                 | Their subject is gone                                                                                                                              |
+| ADR 0005 Pulumi-only, ADR 0006 AWS-first                                                                                                                                                                                              | mark superseded                                                                                                        | History stays                                                                                                                                      |
+| Template skill `SKILL.md` and its references `config-environments`, `deployment`, `realtime-apis`, `agent-apis`, `data-apis`, `cli`, `jobs-apis`, `testing-apis`; the canonical `relkit-app` skill                                    | rewrite                                                                                                                | They teach removed keys, `docker()`, local services and deploy targets                                                                             |
+| `.agents/skills/relkit-deploy` and its `SKILL_USES` row in `scripts/agent-skills.ts`                                                                                                                                                  | rewrite for the Docker image; point the row at an existing path                                                        | It teaches AWS with Pulumi, the README offers it for install, and its path `integrations/packages/pulumi` is deleted, which fails the skills check |
+| `AGENTS.md`, `README.md`, `CONTRIBUTING.md`                                                                                                                                                                                           | edit                                                                                                                   | They name Pulumi, AWS, Cloudflare, local services, `test:local-docker` and `--cloud aws --deploy pulumi`                                           |
 
 ### 9. No deprecation window
 
@@ -718,26 +758,26 @@ The changelog entry of the release carries this table. Repository examples and t
 in the same pull requests. Files that belong to a user (`railway.json`, `vercel.json`, `wrangler.jsonc`,
 workflows, Pulumi stacks) and data in `.relkit/state` are never touched.
 
-| Before | After |
-| --- | --- |
-| `cache: docker(redis())`, `cache: redis({ url })` | `cache: { default: redis() }` |
-| `realtime: redisRealtime()`, `"agent-state": redisAgentState()` | nothing: they use `cache` |
-| `jobs: postgresJob()`, `event: postgresEvent()` | `database: { default: postgres() }` |
-| `jobs: docker(inngest())` | `providers: { inngest: inngest() }`, with `INNGEST_BASE_URL` |
-| `bucket: { assets: s3({ … }) }` | `storage: { assets: s3() }` |
-| `model: { default: langchainModel({ … }) }` | `providers: { default: langchainModel({ … }) }` |
-| `aws(s3(), { … })`, `r2()`, `kv()` | `s3()` with your endpoint; `redis()` |
-| `localJob()`, `localEvent()`, `localRealtime()`, `localAgentState()` | a Postgres `database` or a `cache` entry |
-| `defaults: { … }`, `deployment: { … }` | removed |
-| `profile`, `service` on a feature | `connection` |
-| `stateProfile` on an agent | `state` |
-| `defineDrizzleService({ schema, client, dispose })` | `defineDrizzleService({ schema })` |
-| `relkit local up` | `relkit docker`, then `docker compose up -d` |
-| `RELKIT_INNGEST_BASE_URL`, `RELKIT_INNGEST_SERVE_ORIGIN` | `INNGEST_BASE_URL`, `INNGEST_SERVE_ORIGIN` |
-| `RELKIT_POSTGRES_URL` | `DATABASE_URL`, or the `url` option of the entry |
-| `effectMq()`, `@relkit/effect-mq` | `database: { default: postgres() }`: jobs run on Postgres |
-| `create --jobs inngest-docker` and the other Docker choices | the `tasks` template runs jobs on Postgres; `relkit add` adds a job service |
-| `relkit deploy init railway` | `relkit docker` |
+| Before                                                               | After                                                                       |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `cache: docker(redis())`, `cache: redis({ url })`                    | `cache: { default: redis() }`                                               |
+| `realtime: redisRealtime()`, `"agent-state": redisAgentState()`      | nothing: they use `cache`                                                   |
+| `jobs: postgresJob()`, `event: postgresEvent()`                      | `database: { default: postgres() }`                                         |
+| `jobs: docker(inngest())`                                            | `providers: { inngest: inngest() }`, with `INNGEST_BASE_URL`                |
+| `bucket: { assets: s3({ … }) }`                                      | `storage: { assets: s3() }`                                                 |
+| `model: { default: langchainModel({ … }) }`                          | `providers: { default: langchainModel({ … }) }`                             |
+| `aws(s3(), { … })`, `r2()`, `kv()`                                   | `s3()` with your endpoint; `redis()`                                        |
+| `localJob()`, `localEvent()`, `localRealtime()`, `localAgentState()` | a Postgres `database` or a `cache` entry                                    |
+| `defaults: { … }`, `deployment: { … }`                               | removed                                                                     |
+| `profile`, `service` on a feature                                    | `connection`                                                                |
+| `stateProfile` on an agent                                           | `state`                                                                     |
+| `defineDrizzleService({ schema, client, dispose })`                  | `defineDrizzleService({ schema })`                                          |
+| `relkit local up`                                                    | `relkit docker`, then `docker compose up -d`                                |
+| `RELKIT_INNGEST_BASE_URL`, `RELKIT_INNGEST_SERVE_ORIGIN`             | `INNGEST_BASE_URL`, `INNGEST_SERVE_ORIGIN`                                  |
+| `RELKIT_POSTGRES_URL`                                                | `DATABASE_URL`, or the `url` option of the entry                            |
+| `effectMq()`, `@relkit/effect-mq`                                    | `database: { default: postgres() }`: jobs run on Postgres                   |
+| `create --jobs inngest-docker` and the other Docker choices          | the `tasks` template runs jobs on Postgres; `relkit add` adds a job service |
+| `relkit deploy init railway`                                         | `relkit docker`                                                             |
 
 An entry key is the name its data is stored under. Keeping the old profile name as the key keeps old jobs, event
 deliveries and agent threads visible; the changelog says so.
@@ -753,16 +793,21 @@ them (task 5.1); task 1.2 only builds and starts an image with no stores.
 ```ts
 // before: scripts/railway-newcomer.ts, a paid project, nightly
 // after
-for (const [runtime, manager] of [["bun", "bun"], ["node", "npm"], ["node", "pnpm"]] as const) // pnpm: release
+for (const [runtime, manager] of [
+  ["bun", "bun"],
+  ["node", "npm"],
+  ["node", "pnpm"],
+] as const)
+  // pnpm: release
   test(`${runtime} image from ${manager} keeps work on Postgres`, async () => {
     const app = await createPackedApiApp({ manager, job: true, event: true, schedule: true });
-    await run(app, ["relkit", "docker", "--runtime", runtime]);   // Dockerfile, compose.yaml, .env.local
+    await run(app, ["relkit", "docker", "--runtime", runtime]); // Dockerfile, compose.yaml, .env.local
     const image = await dockerBuild(app);
     await expectStartRefused(image, {}, "RELKIT_PROVIDER_ENV_MISSING");
-    await using services = await composeUp(app);                  // the generated file
-    const first = await start(image, services.env);               // non-root, read-only, healthy
+    await using services = await composeUp(app); // the generated file
+    const first = await start(image, services.env); // non-root, read-only, healthy
     await expectJobEventAndScheduleOnce(first, services);
-    await first.stop();                                            // drains on SIGTERM
+    await first.stop(); // drains on SIGTERM
     await expectJobEventAndScheduleOnce(await startTwo(image, services), services);
   }, 240_000);
 ```
@@ -783,11 +828,11 @@ The usage calls are the ones the repository's examples use today.
 **`env`** (required)
 
 ```ts
-export default defineEnv({ STRIPE_KEY: env.secret() });   // src/platform/env.ts
+export default defineEnv({ STRIPE_KEY: env.secret() }); // src/platform/env.ts
 ```
 
 ```ts
-handler: async (input, context) => context.env.STRIPE_KEY
+handler: async (input, context) => context.env.STRIPE_KEY;
 ```
 
 **`database`**
@@ -797,7 +842,7 @@ database: { default: postgres() },
 ```
 
 ```ts
-export default defineDrizzleService({ schema });   // src/services/database/service.ts
+export default defineDrizzleService({ schema }); // src/services/database/service.ts
 ```
 
 ```ts
@@ -848,8 +893,8 @@ providers: { inngest: inngest(), gpt: langchainModel({ model: "openai:gpt-5" }) 
 ```
 
 ```ts
-defineAgent({ runtime: langchain(), input, output, instructions, tools, limits });   // uses the only model
-await context.jobs.sendReceipt.trigger(input);                                       // runs on Inngest
+defineAgent({ runtime: langchain(), input, output, instructions, tools, limits }); // uses the only model
+await context.jobs.sendReceipt.trigger(input); // runs on Inngest
 ```
 
 **`server`**, unchanged:
@@ -895,16 +940,16 @@ uses (tasks 2.5 to 2.8), so every phase passes.
 
 **`examples/commerce`.** Today one storage profile pair and four Redis profiles hold its data:
 
-| Today | Stored under | After |
-| --- | --- | --- |
-| `bucket.assets`, `bucket["agent-workspace"]`: two `docker(s3())` on the same `ASSETS_S3_*` bucket | raw object keys; neither the S3 adapter nor `relkit/buckets` adds a prefix | one entry `storage.assets`; both bucket files say `connection: "assets"` |
-| `bucket.receipts: aws(s3({ signedUrlTtlSeconds: 300 }))` | raw keys in the AWS bucket | `storage.receipts: s3({ signedUrlTtlSeconds: 300 })` |
-| `cache.requests`, `REQUESTS_REDIS_URL` | cache id `requests` | `cache.requests: redis()`, same variable |
-| `cache.timeline: aws(redis())` | cache id `timeline` | `cache.timeline: redis()`, `TIMELINE_REDIS_URL` |
-| `realtime` (profile `default`), `REALTIME_REDIS_URL` | `relkit:realtime:v3:{default}` | `cache.default: redis({ url: binding.secret("REALTIME_REDIS_URL") })`; channels name none |
-| `"agent-state".agents`, `AGENT_STATE_REDIS_URL` | agent-state keys of profile `agents` | `cache.agents: redis({ url: binding.secret("AGENT_STATE_REDIS_URL") })`; agents say `state: "agents"` |
-| `jobs.default: docker(inngest())` | job service `default` | `providers.default: inngest()`, with `INNGEST_BASE_URL` |
-| Drizzle service with `client` on `DATABASE_PATH` | `.relkit/commerce.sqlite` | unchanged: `client` still wins, and `replace-drizzle-with-mikroorm` moves it |
+| Today                                                                                             | Stored under                                                               | After                                                                                                 |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `bucket.assets`, `bucket["agent-workspace"]`: two `docker(s3())` on the same `ASSETS_S3_*` bucket | raw object keys; neither the S3 adapter nor `relkit/buckets` adds a prefix | one entry `storage.assets`; both bucket files say `connection: "assets"`                              |
+| `bucket.receipts: aws(s3({ signedUrlTtlSeconds: 300 }))`                                          | raw keys in the AWS bucket                                                 | `storage.receipts: s3({ signedUrlTtlSeconds: 300 })`                                                  |
+| `cache.requests`, `REQUESTS_REDIS_URL`                                                            | cache id `requests`                                                        | `cache.requests: redis()`, same variable                                                              |
+| `cache.timeline: aws(redis())`                                                                    | cache id `timeline`                                                        | `cache.timeline: redis()`, `TIMELINE_REDIS_URL`                                                       |
+| `realtime` (profile `default`), `REALTIME_REDIS_URL`                                              | `relkit:realtime:v3:{default}`                                             | `cache.default: redis({ url: binding.secret("REALTIME_REDIS_URL") })`; channels name none             |
+| `"agent-state".agents`, `AGENT_STATE_REDIS_URL`                                                   | agent-state keys of profile `agents`                                       | `cache.agents: redis({ url: binding.secret("AGENT_STATE_REDIS_URL") })`; agents say `state: "agents"` |
+| `jobs.default: docker(inngest())`                                                                 | job service `default`                                                      | `providers.default: inngest()`, with `INNGEST_BASE_URL`                                               |
+| Drizzle service with `client` on `DATABASE_PATH`                                                  | `.relkit/commerce.sqlite`                                                  | unchanged: `client` still wins, and `replace-drizzle-with-mikroorm` moves it                          |
 
 So no object, Redis key or job service is renamed. Merging the two bucket profiles into one entry is what keeps
 the objects: giving `agent-workspace` its own prefix or bucket would move every object it wrote, and two entries

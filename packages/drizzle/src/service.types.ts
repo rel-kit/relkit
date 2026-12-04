@@ -1,3 +1,4 @@
+import type { ConnectionName } from "relkit/contracts";
 import type { ApplicationEnv, DrizzleModelMap, DrizzleOverrides, TablesOf } from "./types.js";
 
 /**
@@ -19,11 +20,17 @@ export interface DefineDrizzleServiceOptions<
   readonly default?: boolean;
   readonly schema: Schema;
   /**
-   * Acquires a native client when the owner Layer is first built.
+   * The `database` entry the service opens from: the entry `default`, or the only one, when
+   * omitted. Ignored when `client` is given.
+   */
+  readonly connection?: ConnectionName<"database">;
+  /**
+   * Acquires a native client when the owner Layer is first built. When omitted, RelKit opens the
+   * client from the service's `database` entry and closes it at shutdown.
    * @param context - First activation environment.
    * @returns Native client or acquisition Promise; failures retain native identity.
    */
-  readonly client: (context: { readonly env: ApplicationEnv }) => Client | Promise<Client>;
+  readonly client?: (context: { readonly env: ApplicationEnv }) => Client | Promise<Client>;
   readonly models?: Models;
   readonly overrides?: DrizzleOverrides<TablesOf<Schema>>;
   /**

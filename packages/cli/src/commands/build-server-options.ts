@@ -26,7 +26,7 @@ export function serverSourceOptions(
       ? 'import { activateBetterAuthService, generateBetterAuthOpenApi, resolveBetterAuthAccess } from "@relkit/better-auth/drizzle";'
       : undefined,
     serviceCapabilities.includes("drizzle")
-      ? 'import { activateDrizzleService } from "@relkit/drizzle/server";'
+      ? 'import { activateDrizzleService, databaseEntryConnection } from "@relkit/drizzle/server";'
       : undefined,
   ]
     .filter((value) => value !== undefined)

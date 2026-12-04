@@ -21,4 +21,11 @@ export type TestServiceActivator = (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Promise<TestApplicationServices>;
+
+/** The application and variable values a database service without a client opens from. */
+export interface TestServiceEntries {
+  readonly application: unknown;
+  readonly values: Readonly<Record<string, unknown>>;
+}

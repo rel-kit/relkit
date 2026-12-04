@@ -24,7 +24,10 @@ export interface ModelRuntime {
 
 /** Pure declaration dependencies; accessing this object never acquires a client. */
 export interface DrizzleServiceRuntime {
-  readonly client: (context: { readonly env: Readonly<Record<string, unknown>> }) => unknown;
+  readonly client: (context: {
+    readonly env: Readonly<Record<string, unknown>>;
+    readonly connection?: import("./entry-client.js").DatabaseConnection;
+  }) => unknown;
   readonly dispose?: (database: any) => unknown;
   readonly schema: Readonly<Record<string, unknown>>;
   readonly tables: TableMap;

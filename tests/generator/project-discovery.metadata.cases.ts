@@ -51,7 +51,7 @@ async function seedDiscoveryProject(root: string) {
   await write(
     root,
     "relkit.config.ts",
-    `import { defineApp } from "relkit/config";\nimport env from "@app/platform/env.js";\nimport { redis } from "@relkit/redis";\nexport default defineApp({ env, cache: { shared: redis() }, defaults: { cache: "shared" } });\n`,
+    `import { defineApp } from "relkit/config";\nimport env from "@app/platform/env.js";\nimport { redis } from "@relkit/redis";\nexport default defineApp({ env, cache: { shared: redis() } });\n`,
   );
   await write(
     root,

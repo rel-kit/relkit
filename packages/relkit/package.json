@@ -147,6 +147,10 @@
       "types": "./dist/app/config.d.ts",
       "import": "./dist/app/config.js"
     },
+    "./database": {
+      "types": "./dist/database/index.d.ts",
+      "import": "./dist/database/index.js"
+    },
     "./config/resolution": {
       "types": "./dist/config/resolution.d.ts",
       "import": "./dist/config/resolution.js"

@@ -180,7 +180,15 @@ function selectDefaults(
   const pick = (names: readonly string[]) =>
     names.includes("default") ? "default" : names.length === 1 ? names[0] : undefined;
   const result: Record<string, string> = {};
-  for (const capability of ["bucket", "cache", "event", "model", "realtime", "agent-state"]) {
+  for (const capability of [
+    "bucket",
+    "cache",
+    "database",
+    "event",
+    "model",
+    "realtime",
+    "agent-state",
+  ]) {
     const selected = pick(named(capability, APP_ENTRY_STORES));
     if (selected !== undefined) result[capability] = selected;
   }

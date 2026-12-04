@@ -10,7 +10,9 @@ import type {
   TestApplicationServices,
   TestServiceActivator,
   ServiceEnvironment,
+  TestServiceEntries,
 } from "./application-services.types.js";
+import { entryConnection } from "./application-database-entry.js";
 
 /** Database authority whose acquisition scope belongs to the application owner. */
 class DrizzleTestServices extends Context.Service<
@@ -19,9 +21,14 @@ class DrizzleTestServices extends Context.Service<
 >()("relkit/testing/DrizzleServices") {}
 
 /** Acquires the sole database and releases it exactly once with the returned owner. */
-export const activateDrizzleTestServices: TestServiceActivator = async (root, env) => {
+export const activateDrizzleTestServices: TestServiceActivator = async (
+  root,
+  env,
+  _routes,
+  entries,
+) => {
   const owner = ManagedRuntime.make(
-    Layer.effect(DrizzleTestServices, acquire(root, env)).pipe(
+    Layer.effect(DrizzleTestServices, acquire(root, env, entries)).pipe(
       Layer.provideMerge(testingLoggerLayer()),
     ),
   );
@@ -36,7 +43,7 @@ export const activateDrizzleTestServices: TestServiceActivator = async (root, en
 };
 
 /** Acquires native work in the surrounding Layer's scope. */
-function acquire(root: string, env: ServiceEnvironment) {
+function acquire(root: string, env: ServiceEnvironment, entries?: TestServiceEntries) {
   return Effect.gen(function* () {
     const declarations = yield* loadApplicationServices(root);
     if (soleNativeService(declarations, "better-auth") !== undefined)
@@ -52,6 +59,7 @@ function acquire(root: string, env: ServiceEnvironment) {
           activateDrizzleService(declaration as Parameters<typeof activateDrizzleService>[0], env, {
             isolated: true,
             instrumentation,
+            ...entryConnection(declaration, entries),
           }),
         catch: nativeServiceError,
       }),

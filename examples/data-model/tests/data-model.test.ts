@@ -14,13 +14,16 @@ import registerMember from "@app/services/users/functions/register-member.functi
 import { verifyDataModelCrud, verifyCompositeSelectors } from "./data-model-crud.js";
 import { verifyDataModelContracts, verifyDataModelFunctions } from "./data-model-contracts.js";
 
+/** The application's `database` entry, resolved to an in-memory SQLite file. */
+const memory = { entry: "default", adapterId: "sqlite", path: ":memory:" } as const;
+
 test("runs CRUD, custom methods, composite selectors, schemas, and rollback", () =>
   Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
         const active = yield* Effect.acquireRelease(
           Effect.tryPromise(() =>
-            activateDrizzleService(database, { DATABASE_PATH: ":memory:" }, { isolated: true }),
+            activateDrizzleService(database, {}, { isolated: true, connection: memory }),
           ),
           (owner) => Effect.promise(() => owner.close()),
         );
@@ -55,7 +58,12 @@ test("rolls back member registration if membership persistence fails", async () 
     },
     dispose: (client) => client.$client.close(),
   });
-  const active = await activateDrizzleService(service, { DATABASE_PATH: ":memory:" });
+  // A given client wins over the application's entry, whose file could not be opened.
+  const active = await activateDrizzleService(
+    service,
+    {},
+    { connection: { ...memory, path: "/nonexistent/relkit/never.sqlite" } },
+  );
   try {
     expect(
       migrate(active.client, {

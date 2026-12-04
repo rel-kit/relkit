@@ -11,7 +11,7 @@ import { createWebSocketClient } from "@relkit/client";
 import { afterAll, expect, test } from "bun:test";
 import { createDevFixture, startDev } from "./dev-reload.fixture.js";
 import type { DevProcess } from "./dev-reload.fixture.types.js";
-import { startRedis } from "./redis-container.js";
+import { startRedis } from "../../../../tests/fixtures/services/containers.js";
 
 const fixture = createDevFixture();
 const redisPackage = join(fixture.root, "node_modules/@relkit/redis");

@@ -6,6 +6,7 @@ import { extractTables, inspectTables } from "./metadata.js";
 import { modelRuntimeOf, RESERVED_OPERATIONS } from "./model.js";
 import { effectSchemasFor } from "./table.schemas.js";
 import { DRIZZLE_RUNTIME, type DrizzleServiceRuntime } from "./runtime-types.js";
+import { closeEntryClient, openEntryClient } from "./entry-client.js";
 import type { DrizzleModelMap, DrizzleServiceDescriptor, TablesOf } from "./types.js";
 
 import type { DefineDrizzleServiceOptions } from "./service.types.js";
@@ -43,9 +44,16 @@ export function defineDrizzleService<
 >(
   options: DefineDrizzleServiceOptions<Client, Schema, Models>,
 ): DrizzleServiceDescriptor<string, Client, Schema, Models> {
-  if (!isRecord(options) || !isRecord(options.schema) || typeof options.client !== "function") {
+  if (
+    !isRecord(options) ||
+    !isRecord(options.schema) ||
+    (options.client !== undefined && typeof options.client !== "function") ||
+    (options.connection !== undefined && typeof options.connection !== "string")
+  ) {
     throw new TypeError("Invalid Drizzle service options");
   }
+  // Without a client, the service opens from its `database` entry and RelKit closes it.
+  const fromEntry = options.client === undefined;
   const tables = extractTables(options.schema);
   const inspection = inspectTables(tables);
   const models = Object.freeze({ ...(options.models ?? {}) }) as Models;
@@ -65,8 +73,12 @@ export function defineDrizzleService<
     ),
   );
   const runtime: DrizzleServiceRuntime = {
-    client: options.client as DrizzleServiceRuntime["client"],
-    ...(options.dispose === undefined ? {} : { dispose: options.dispose }),
+    client: (fromEntry ? openEntryClient : options.client) as DrizzleServiceRuntime["client"],
+    ...(fromEntry
+      ? { dispose: closeEntryClient }
+      : options.dispose === undefined
+        ? {}
+        : { dispose: options.dispose }),
     schema: options.schema,
     tables,
     models,
@@ -86,6 +98,13 @@ export function defineDrizzleService<
     kind: "drizzle" as const,
     dialect: inspection.dialect,
     ...(options.default === true ? { default: true as const } : {}),
+    // The entry the service opens from; absent with a client, or when the rule picks it.
+    ...(fromEntry
+      ? {
+          opensFrom: "database" as const,
+          ...(options.connection === undefined ? {} : { connection: options.connection }),
+        }
+      : {}),
     tables: Object.freeze(
       Object.entries(tables).map(([name, table]) =>
         Object.freeze({

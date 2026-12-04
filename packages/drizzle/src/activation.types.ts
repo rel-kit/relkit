@@ -7,6 +7,8 @@ export interface DrizzleActivationOptions {
   readonly isolated?: boolean;
   /** Configured observation services captured by the compatibility owner. */
   readonly instrumentation?: Context.Context<never>;
+  /** The resolved `database` entry a service without `client` opens from. */
+  readonly connection?: import("./entry-client.js").DatabaseConnection;
 }
 
 /**

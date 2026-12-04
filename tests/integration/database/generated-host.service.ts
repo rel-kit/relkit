@@ -1,4 +1,5 @@
 /** Owns source, SQLite seed, real generated server, native requests and joined shutdown for flat/grouped specialized acceptance. */
+import { startRedis } from "../../fixtures/services/containers.js";
 import { Database } from "bun:sqlite";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -56,6 +57,12 @@ export const startGeneratedHost = Effect.fn("GeneratedHost.start")(
       writeGeneratedHostFixture(root, repository),
     );
     if (protection) yield* prepareGeneratedProtection(root, repository);
+    // Channels and agent threads of the protected variant run on Redis, as in production.
+    const redis = protection
+      ? yield* Effect.acquireRelease(Effect.sync(startRedis), (service) =>
+          Effect.sync(service.stop),
+        )
+      : undefined;
     yield* scaffoldNative("generated.host.on-start", async () => {
       const path = join(root, "relkit.config.ts");
       await writeFile(path, withOnStartProbe(await readFile(path, "utf8")));
@@ -81,6 +88,7 @@ export const startGeneratedHost = Effect.fn("GeneratedHost.start")(
       RELKIT_TEST_ON_START: join(root, "on-start.json"),
       RELKIT_DRAIN_TIMEOUT_MS: "5000",
       RELKIT_TELEMETRY_FLUSH_TIMEOUT_MS: "1000",
+      ...(redis === undefined ? {} : { REDIS_URL: redis.url }),
     };
     const child = yield* scaffoldChild({
       cwd: root,
