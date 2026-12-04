@@ -48,13 +48,19 @@ New projects place every generic, database, and auth boundary at `src/services/<
 
 Existing flat projects with `src/<name>/service.ts` remain supported. `relkit add` preserves the detected layout; empty projects default to grouped. Never mix flat and grouped boundaries or add an aggregate `src/services/service.ts`. Across services and from routes, import only the destination's `service.ts`; Platform cannot import services or Routes. Ordinary helpers do not become independently discovered descriptors.
 
-Read [layout migration](references/layout-migration.md) before moving an existing app. Keep logical IDs, exposure, provider profiles, and durable contract versions stable during a source-only move.
+Read [layout migration](references/layout-migration.md) before moving an existing app. Keep logical IDs, exposure, `connection` names, and durable contract versions stable during a source-only move.
 
 ## Add application artifacts
 
 Inspect the existing `src/` tree and `relkit.config.ts` before scaffolding. Prefer `relkit add` for supported artifacts, then edit the generated source for the required behavior. An interactive terminal can prompt for missing choices; scripts and noninteractive runs should provide the kind, name, service, route mode, and mappings explicitly.
 
 Read [the CLI reference](references/cli.md) for commands and option patterns covering services, functions, routes, auth, database, and the other add kinds.
+
+## Stores and development services
+
+`relkit.config.ts` names the services the app connects to under four `defineApp` keys, each an object of named entries: `database` (`postgres()`, `sqlite()`), `cache` (`redis()`), `storage` (`s3()`) and `providers` (job services and models). A Postgres `database` entry also runs jobs, schedules and durable events; a `redis()` cache entry also serves realtime channels and agent state. A feature uses the entry `default` of its kind, or the only one; it names another with its `connection` prop (agents use `state` for their threads). See [configuration](references/config-environments.md) for the entries, their variables and the errors.
+
+Development and production use the same connections; nothing is swapped for a local substitute. For development services, run `bun run relkit docker`, then `docker compose up -d`: it writes a `compose.yaml` with Postgres, Redis or MinIO for the entries the config declares, and their values in `.env.local`, which `relkit dev` reads. A start with a missing store variable stops with `RELKIT_PROVIDER_ENV_MISSING` and names it. Tests need no services: `createTestApplication(config, { resourceProviders: "fake" })` from `@relkit/testing` uses in-process fakes.
 
 ## Authoring API references
 
@@ -70,13 +76,13 @@ Read only the reference relevant to the requested change. These examples describ
 - [Realtime channels](references/realtime-apis.md)
 - [Observability and tracing](references/observability-apis.md)
 - [Testing functions, routes, and providers](references/testing-apis.md)
-- [Deploying to Railway and other targets](references/deployment.md)
+- [Building and running the Docker image](references/deployment.md)
 
 ## Working conventions
 
 - Generic domain services own callable functions and public event contracts. Other domains and routes should import a service's public members through its `service.ts`.
 - A service route maps HTTP methods to existing public callable members. A raw route is a standalone handler. The CLI will not overwrite an existing route file.
-- Database and auth are singletons under `src/services/database` and `src/services/auth`; extend an existing one instead of creating another. Auth may create a database baseline if none exists. Scaffolding does not run migrations, create secrets, or provision cloud resources.
+- Database and auth are singletons under `src/services/database` and `src/services/auth`; extend an existing one instead of creating another. Auth may create a database baseline if none exists. Scaffolding does not run migrations, create secrets, or start services.
 - Preserve existing application configuration, environment fields, service members, routes, and user changes when specializing generated files.
 
 ## Verify the result

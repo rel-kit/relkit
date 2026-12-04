@@ -1,16 +1,16 @@
 # Agents, tools, and prompts
 
-| API                              | Import              | Role                                        |
-| -------------------------------- | ------------------- | ------------------------------------------- |
-| `defineAgent`                    | `relkit/agents`     | Agent declaration with a `runtime` adapter  |
-| `langchain`, `langchainModel`    | `@relkit/langchain` | LangChain adapter (Labs) and model profiles |
-| `defineGraph`, `defineGraphNode` | `@relkit/langchain` | Native LangGraph workflow (Labs)            |
-| `aiSdk`                          | `@relkit/ai-sdk`    | Optional Vercel AI SDK adapter (Labs)       |
-| `defineTool`                     | `relkit/tools`      | Policy-controlled view of a function        |
-| `definePrompt`                   | `relkit`            | Reusable instructions                       |
-| `z`                              | `zod`               | Agent and tool schemas                      |
+| API                              | Import              | Role                                       |
+| -------------------------------- | ------------------- | ------------------------------------------ |
+| `defineAgent`                    | `relkit/agents`     | Agent declaration with a `runtime` adapter |
+| `langchain`, `langchainModel`    | `@relkit/langchain` | LangChain adapter (Labs) and model entries |
+| `defineGraph`, `defineGraphNode` | `@relkit/langchain` | Native LangGraph workflow (Labs)           |
+| `aiSdk`, `aiSdkModel`            | `@relkit/ai-sdk`    | Optional AI SDK adapter (Labs)             |
+| `defineTool`                     | `relkit/tools`      | Policy-controlled view of a function       |
+| `definePrompt`                   | `relkit`            | Reusable instructions                      |
+| `z`                              | `zod`               | Agent and tool schemas                     |
 
-The native integration requires application-installed `@langchain/core`, `@langchain/langgraph`, `langchain` and `langsmith` at the supported versions. Add `deepagents` only for a deep-agent declaration. Check/build/start validate selected requirements before readiness; they do not install missing peers. Every agent selects its adapter with `runtime`; LangChain-native models, tools, middleware and persistence go in `langchain({ ... })`, and `model` names a model profile bound in `relkit.config.ts`. Apps that never select `aiSdk()` install no AI SDK package.
+The native integration requires application-installed `@langchain/core`, `@langchain/langgraph`, `langchain` and `langsmith` at the supported versions. Add `deepagents` only for a deep-agent declaration. Check/build/start validate selected requirements before readiness; they do not install missing peers. Every agent selects its adapter with `runtime`; LangChain-native models, tools, middleware and persistence go in `langchain({ ... })`, and `model` names a model entry of `providers` in `relkit.config.ts`; without it the agent uses the entry `default`, or the only model. Apps that never select `aiSdk()` install no AI SDK package.
 
 ## `defineAgent`
 
@@ -39,7 +39,7 @@ export default defineAgent({
 });
 ```
 
-Other generated projects bind a model profile instead, such as `model: { default: langchainModel({ model: "openai:gpt-5" }) }` in `relkit.config.ts`, and install that provider's package. `limits` requires positive `maxSteps`, `maxToolCalls`, and `timeoutMs`. `instructions` can be text or a `definePrompt` descriptor. A model can call only tools listed in the agent's `tools` array. A fixed sequence can be a function; a stateful explicit workflow can use `defineGraph` and `defineGraphNode`.
+Other projects bind a model entry instead, such as `providers: { default: langchainModel({ model: "openai:gpt-5" }) }` in `relkit.config.ts`, and install that provider's package; with several models, an agent names one with `model: "fast"`. A model reads its SDK's own key variable. `limits` requires positive `maxSteps`, `maxToolCalls`, and `timeoutMs`. `instructions` can be text or a `definePrompt` descriptor. A model can call only tools listed in the agent's `tools` array. A fixed sequence can be a function; a stateful explicit workflow can use `defineGraph` and `defineGraphNode`.
 
 ## `defineTool` and `definePrompt`
 
@@ -66,4 +66,4 @@ export default definePrompt("Answer using the available tools.", {
 ```
 
 `lookup.asTool({ ... })` is the alternate tool form. Choose accurate `sideEffect` (`none`, `read`, `write`, or `external`) and `approval` (`never`, `on-write`, or `always`) policies. Tools are available to MCP by default; set `mcp: false` when a tool should remain inside the app. Permission checks belong in application logic.
-If a browser client needs an agent, configure its explicit `client` contract. Keep provider credentials and native model instances on the server. A typed agent run uses a stable thread ID; resume the same thread instead of creating a replacement run.
+An agent keeps its threads and runs in a `cache` entry (`cache: { default: redis() }` from `@relkit/redis`): the entry `default`, or the only one; name another with `state: "live"`. A client-exposed agent always keeps them, so it needs a `cache` entry, and its threads live under that entry's key. For development, `bun run relkit docker`, then `docker compose up -d`, starts Redis and writes `REDIS_URL` to `.env.local`. If a browser client needs an agent, configure its explicit `client` contract. Keep provider credentials and native model instances on the server. A typed agent run uses a stable thread ID; resume the same thread instead of creating a replacement run.
