@@ -17,7 +17,11 @@ services:
     volumes: ["s3:/data"]
   inngest:
     image: inngest/inngest@sha256:d5365a31f8bf504dc2d54ddd114fcdc1a0413f8b57a450365c095ab6234ad8c2
-    command: inngest dev --no-discovery -u http://host.docker.internal:4000/api/inngest
+    # A self-hosted server, as RelKit's Inngest runtime expects; the keys are development values.
+    command: >-
+      inngest start --port 8288 --event-key dev-event-key
+      --signing-key signkey-dev-0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+      --sdk-url http://host.docker.internal:4000/api/inngest
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:8288:8288"]
 volumes: { redis: {}, s3: {} }
