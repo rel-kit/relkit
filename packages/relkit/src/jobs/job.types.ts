@@ -1,4 +1,10 @@
-import type { DescriptorBase, DescriptorMetadata, MaybePromise } from "../contracts/index.js";
+import type {
+  ConnectionName,
+  DescriptorBase,
+  DescriptorMetadata,
+  MaybePromise,
+  RemovedOption,
+} from "../contracts/index.js";
 import type {
   JobAccessGrant,
   JobAccessRequest,
@@ -105,10 +111,16 @@ export type JobClientAccess<Streams extends TaskStreamSchemas = TaskStreamSchema
       readonly streams?: readonly (keyof Streams & string)[];
     };
 
-/** Jobs service that runs the job. */
+/** The entry that runs the job. */
 export interface JobServiceSelection {
-  /** Name of the jobs service that runs the job; the application's default when omitted. */
-  readonly service?: string;
+  /** The job service in `providers`, or the Postgres `database` entry, that runs the job. When
+   * omitted: the only job service, else the entry `default` of `database`, else its only Postgres
+   * entry. */
+  readonly connection?: ConnectionName<"job">;
+  /** Removed: name the entry with `connection`. */
+  readonly service?: RemovedOption<"service", "connection">;
+  /** Removed: name the entry with `connection`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
 }
 
 type StreamsOf<Task extends TaskDescriptorAny> = [NonNullable<Task["streams"]>] extends [never]

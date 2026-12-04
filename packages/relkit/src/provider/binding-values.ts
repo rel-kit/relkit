@@ -27,40 +27,46 @@ export function createBindingValueRefEffect<
   const Name extends string,
   Value = unknown,
   const Type extends BindingValueType = BindingValueType,
->(name: Name, type: Type): Effect.Effect<BindingValueRef<Name, Value, Type>, ProviderError> {
+>(
+  name: Name,
+  type: Type,
+  fallback?: string,
+): Effect.Effect<BindingValueRef<Name, Value, Type>, ProviderError> {
   return observeProvider(
     "binding-value.create",
     providerCalculation("INVALID_ID", () =>
-      createBindingValueRefCore<Name, Value, Type>(name, type),
+      createBindingValueRefCore<Name, Value, Type>(name, type, fallback),
     ),
   );
 }
 /** Create a binding-local value reference synchronously.
  * @param name - Stable binding value name.
  * @param type - Expected value type.
+ * @param fallback - Name read when `name` is unset.
  * @returns A frozen reference.
  * @throws TypeError for an invalid name.
- * @example createBindingValueRef("CACHE_URL", "secret-string");
+ * @example createBindingValueRef("LIVE_REDIS_URL", "secret-string", "REDIS_URL");
  */
 export function createBindingValueRef<
   const Name extends string,
   Value = unknown,
   const Type extends BindingValueType = BindingValueType,
->(name: Name, type: Type): BindingValueRef<Name, Value, Type> {
-  return runProvider(createBindingValueRefEffect<Name, Value, Type>(name, type));
+>(name: Name, type: Type, fallback?: string): BindingValueRef<Name, Value, Type> {
+  return runProvider(createBindingValueRefEffect<Name, Value, Type>(name, type, fallback));
 }
 function createBindingValueRefCore<
   const Name extends string,
   Value = unknown,
   const Type extends BindingValueType = BindingValueType,
->(name: Name, type: Type): BindingValueRef<Name, Value, Type> {
+>(name: Name, type: Type, fallback?: string): BindingValueRef<Name, Value, Type> {
   const normalized = providerNormalizeId(name) as unknown as Name;
   return frozen({
     kind: "binding-value-ref",
     name: normalized,
     type,
     sensitive: type === "secret-string",
-  }) as BindingValueRef<Name, Value, Type>;
+    ...(fallback === undefined ? {} : { fallback: providerNormalizeId(fallback) }),
+  }) as unknown as BindingValueRef<Name, Value, Type>;
 }
 /** Check an exact binding-local reference in an Effect.
  * @param value - Candidate value.
@@ -87,9 +93,11 @@ export function isBindingValueRef(value: unknown): value is BindingValueRef {
  * @example isBindingValueRefCore({ kind: "binding-value-ref", name: "URL", type: "string", sensitive: false });
  */
 export function isBindingValueRefCore(value: unknown): value is BindingValueRef {
+  const fallback = isRecord(value) && Object.hasOwn(value, "fallback");
   return (
     isRecord(value) &&
-    Reflect.ownKeys(value).length === 4 &&
+    Reflect.ownKeys(value).length === (fallback ? 5 : 4) &&
+    (!fallback || isStableId(value.fallback)) &&
     value.kind === "binding-value-ref" &&
     isStableId(value.name) &&
     bindingValueTypes.includes(value.type as BindingValueType) &&

@@ -58,7 +58,11 @@ export const defineBucketEffect = Effect.fn("bucket.define")(
           return yield* new BucketValidationError({
             message: "Bucket visibility must be private or public",
           });
-        const profileInput = options.profile;
+        if (Object.prototype.hasOwnProperty.call(options, "profile"))
+          return yield* new BucketValidationError({
+            message: '"profile" is not a defineBucket option. Use connection.',
+          });
+        const profileInput = options.connection;
         const profile =
           profileInput === undefined
             ? undefined

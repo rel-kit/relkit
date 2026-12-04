@@ -1,4 +1,4 @@
-/** Authoring contracts for the Postgres jobs and events providers selected in `defineApp`. */
+/** Authoring contracts for the Postgres `database` entry of `defineApp`. */
 import type { JobsServiceOptions } from "relkit/jobs";
 import type { BindingValueRef } from "relkit/provider";
 import type { PostgresTableOptions } from "./schema.types.js";
@@ -9,18 +9,31 @@ export type PostgresUrlInput =
   | BindingValueRef<string, string, "string">
   | BindingValueRef<string, string, "secret-string">;
 
-/** Connection and table settings shared by the jobs and events providers. */
+/** Connection and table settings of the entry. */
 export interface PostgresConnectionOptions extends PostgresTableOptions {
-  /** Postgres connection string; at runtime `RELKIT_POSTGRES_URL` overrides it. */
+  /** Postgres connection string. Without it, the entry reads `DATABASE_URL`, or
+   * `<KEY>_DATABASE_URL` then `DATABASE_URL` for a key other than `default`. */
   readonly url?: PostgresUrlInput;
+}
+
+/** Lease and polling of the workers that run jobs or deliver events. */
+export interface PostgresTimingOptions {
   /** How long a worker owns a leased run or delivery before another may take it, in ms. */
   readonly leaseMs?: number;
   /** How often idle workers look for due work, in ms. */
   readonly pollIntervalMs?: number;
 }
 
-/** Options for `postgresJob()`: connection settings plus the common jobs service options. */
-export interface PostgresJobOptions extends PostgresConnectionOptions, JobsServiceOptions {}
+/** Options of the jobs the entry runs: timing plus the common jobs service options. */
+export interface PostgresJobOptions extends PostgresTimingOptions, JobsServiceOptions {}
 
-/** Options for `postgresEvent()`. */
-export interface PostgresEventOptions extends PostgresConnectionOptions {}
+/** Options of the durable events the entry delivers. */
+export interface PostgresEventOptions extends PostgresTimingOptions {}
+
+/** Options for `postgres()`. */
+export interface PostgresOptions extends PostgresConnectionOptions {
+  /** Timing and limits of the jobs and schedules this entry runs. */
+  readonly jobs?: PostgresJobOptions;
+  /** Timing of the durable events this entry delivers. */
+  readonly events?: PostgresEventOptions;
+}

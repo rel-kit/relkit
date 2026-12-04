@@ -46,11 +46,10 @@ export function prepareGraphDescriptor<
   );
   const limits = copyAgentLimits(options.limits);
   const client = copyAgentClientPolicy(options.client, stateKeys as Set<GraphStateKey<State>>);
-  if (client !== undefined && options.stateProfile === undefined) {
-    throw new TypeError("Client-exposed graphs require stateProfile");
-  }
+  if (Object.hasOwn(options, "stateProfile"))
+    throw new TypeError('"stateProfile" is not a defineGraph option. Use connection.');
   const stateProfile =
-    options.stateProfile === undefined ? undefined : normalizeId(options.stateProfile);
+    options.connection === undefined ? undefined : normalizeId(options.connection);
   const controls = copyAgentControls(options.controls);
   const workflow = graphWorkflow(nodes, operations);
 

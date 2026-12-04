@@ -13,6 +13,8 @@ import {
 } from "relkit/provider";
 
 const cache = defineProviderCapability("cache");
+const realtime = defineProviderCapability("realtime");
+const agentState = defineProviderCapability("agent-state");
 export const redisIntegration = defineIntegrationReference("redis");
 const atomicIncrement = defineProviderFeature(cache, "atomicIncrement");
 export const redisConnectionContract = defineConnectionContract({
@@ -49,17 +51,19 @@ export type RedisAdapter<Options extends RedisOptions = RedisOptions> = Provider
   typeof cache,
   "redis",
   RedisConnection<Options>,
-  ProviderBehavior<RedisBehavior<Options>>
+  ProviderBehavior<RedisBehavior<Options>>,
+  "realtime" | "agent-state"
 >;
 
 /**
- * Defines a Redis-compatible cache adapter. Omit `url` for a deferred local or infrastructure source.
+ * Defines a Redis connection for a `cache` entry of `defineApp`. It serves caches, realtime
+ * channels and agent state. Without `url` the entry `default` reads `REDIS_URL`, and another key
+ * reads `<KEY>_REDIS_URL`, then `REDIS_URL`.
  *
  * @example
  * ```ts
- * import { env } from "relkit/config";
  * import { redis } from "@relkit/redis";
- * const cache = redis({ url: env.secret("CACHE_URL") });
+ * export default defineApp({ env, cache: { default: redis() } });
  * ```
  * @category Integrations
  * @since 0.2.0
@@ -73,6 +77,7 @@ export function redis<const Options extends RedisOptions = RedisOptions>(
     options.connectionTimeoutMs === undefined
       ? {}
       : { connectionTimeoutMs: options.connectionTimeoutMs };
+  const roleBehavior = defineProviderBehavior(behavior);
   return defineProviderAdapter({
     integration: redisIntegration,
     capability: cache,
@@ -82,7 +87,17 @@ export function redis<const Options extends RedisOptions = RedisOptions>(
     behavior: defineProviderBehavior(behavior),
     features: [atomicIncrement],
     localRecipe: redisLocalRecipe,
-  }) as RedisAdapter<Options>;
+    roles: [
+      { capability: realtime, adapterId: "redis-realtime", behavior: roleBehavior, features: [] },
+      {
+        capability: agentState,
+        adapterId: "redis-agent-state",
+        behavior: roleBehavior,
+        features: [],
+      },
+    ],
+    variables: { url: { name: "REDIS_URL", type: "secret-string" } },
+  }) as unknown as RedisAdapter<Options>;
 }
 
 export function assertRedisOptions(options: RedisOptions): void {

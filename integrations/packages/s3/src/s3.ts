@@ -26,6 +26,14 @@ const connectionContract = defineConnectionContract({
   sessionToken: { required: false, sensitive: true, authoredValue: "fallback" },
 });
 const localRecipe = defineLocalRecipeReference(integration, "minio-docker", 1);
+/** The variables an entry reads for the connection fields no option gives. */
+export const s3Variables = {
+  endpoint: { name: "S3_ENDPOINT", type: "string" },
+  bucketName: { name: "S3_BUCKET", type: "string" },
+  region: { name: "S3_REGION", type: "string" },
+  accessKeyId: { name: "S3_ACCESS_KEY_ID", type: "secret-string" },
+  secretAccessKey: { name: "S3_SECRET_ACCESS_KEY", type: "secret-string" },
+} as const;
 const optionKeys = new Set([
   "endpoint",
   "bucketName",
@@ -68,12 +76,14 @@ export type S3Adapter = ProviderAdapter<
 >;
 
 /**
- * Defines an S3-compatible bucket adapter. Omit connection fields for local or infrastructure use.
+ * Defines an S3-compatible bucket connection for a `storage` entry of `defineApp`. Each field no
+ * option gives reads a variable: `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and
+ * `S3_SECRET_ACCESS_KEY` for the entry `default`, and `<KEY>_S3_*`, then `S3_*`, for another key.
  *
  * @example
  * ```ts
  * import { s3 } from "@relkit/s3";
- * const assets = s3({ endpoint: "https://s3.example.com", bucketName: "assets", region: "us-east-1" });
+ * export default defineApp({ env, storage: { default: s3() } });
  * ```
  * @category Integrations
  * @since 0.2.0
@@ -92,6 +102,7 @@ export function s3(options: S3Options = {}): S3Adapter {
     }),
     features: [signedReadUrl, signedWriteUrl],
     localRecipe,
+    variables: s3Variables,
   });
 }
 

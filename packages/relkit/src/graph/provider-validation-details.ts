@@ -98,6 +98,7 @@ export function validateNamedValues(
       !nonEmpty(entry.name) ||
       !(bindingValueTypes as readonly unknown[]).includes(entry.type) ||
       typeof entry.sensitive !== "boolean" ||
+      (Object.hasOwn(entry, "fallback") && !nonEmpty(entry.fallback)) ||
       Object.hasOwn(entry, "value")
     ) {
       fail(`Graph nodes[${index}].namedValues[${namedIndex}] is invalid.`);

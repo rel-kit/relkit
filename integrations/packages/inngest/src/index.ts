@@ -29,7 +29,7 @@ const integration = defineIntegrationReference("inngest");
 const localRecipe = defineLocalRecipeReference(integration, "inngest-docker", 2);
 const connectionContract = defineConnectionContract({
   appId: { required: false, authoredValue: "fallback", default: "relkit" },
-  baseUrl: { required: false, authoredValue: "fallback", default: "http://127.0.0.1:8288" },
+  baseUrl: { required: true, authoredValue: "fallback" },
   eventKey: { required: false, sensitive: true, authoredValue: "fallback" },
   signingKey: { required: false, sensitive: true, authoredValue: "fallback" },
   serveOrigin: { required: false, authoredValue: "fallback" },
@@ -67,7 +67,18 @@ export const inngestConnectionContract = connectionContract;
 /** @experimental */
 export const inngestLocalRecipe = localRecipe;
 
-/** Defines a native Inngest durable-jobs adapter without importing the SDK. @experimental */
+/** The variables an entry of `providers` reads for the fields no option gives, with no key
+ * prefix. `INNGEST_BASE_URL` is required. @experimental */
+export const inngestVariables = {
+  baseUrl: { name: "INNGEST_BASE_URL", type: "string" },
+  eventKey: { name: "INNGEST_EVENT_KEY", type: "secret-string" },
+  signingKey: { name: "INNGEST_SIGNING_KEY", type: "secret-string" },
+  serveOrigin: { name: "INNGEST_SERVE_ORIGIN", type: "string" },
+} as const;
+
+/** Defines an Inngest job service for `providers` without importing the SDK. Without options it
+ * reads `INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` and `INNGEST_SERVE_ORIGIN`;
+ * the address has no default. @experimental */
 export function inngest<const Options extends InngestOptions = InngestOptions>(
   options: Options = {} as Options,
 ): InngestAdapter<Options> {
@@ -88,6 +99,7 @@ export function inngest<const Options extends InngestOptions = InngestOptions>(
     behavior: defineProviderBehavior(serializeJobsServiceOptions(options, options.native)),
     features: [durable, retryable, observation, progress, schedules],
     localRecipe,
+    variables: inngestVariables,
   }) as InngestAdapter<Options>;
 }
 

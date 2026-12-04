@@ -7,6 +7,8 @@ import type {
   ProviderConnectionValues,
   ProviderFeature,
   ProviderLocalRecipeReference,
+  ProviderRole,
+  ProviderVariable,
 } from "./protocol.types.js";
 /** Inputs accepted by a provider adapter builder. */
 export interface DefineProviderAdapterOptions<
@@ -23,6 +25,10 @@ export interface DefineProviderAdapterOptions<
   readonly behavior: Behavior;
   readonly features?: readonly ProviderFeature<Capability["id"]>[];
   readonly localRecipe?: ProviderLocalRecipeReference;
+  /** Further capabilities the adapter serves, each under its own adapter id. */
+  readonly roles?: readonly ProviderRole[];
+  /** Variables read, by connection field, when the field has no authored value. */
+  readonly variables?: Readonly<Record<string, ProviderVariable>>;
 }
 /** Adapter produced from a typed builder input. */
 export type BuiltProviderAdapter<

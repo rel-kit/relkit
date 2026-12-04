@@ -1,6 +1,11 @@
 /** Exposes SDK-native agent authoring with inferred input and output types; validation and descriptor assembly are delegated to the integration's owning helpers. This companion preserves the native input and output types without starting runtime work. */
 
-import type { DescriptorBase, DescriptorMetadata } from "relkit/contracts";
+import type {
+  ConnectionName,
+  DescriptorBase,
+  DescriptorMetadata,
+  RemovedOption,
+} from "relkit/contracts";
 import type { AgentRef } from "relkit/functions";
 import type { StandardSchemaV1 } from "relkit/schema";
 import type { AgentChatMapping, AgentClientPolicy, AgentControl } from "relkit/agents/agent-client";
@@ -82,7 +87,11 @@ export interface DefineAgentOptions<
   readonly tools: Tools;
   readonly middleware?: Middleware;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the agent's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed agent always keeps them. */
+  readonly state?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `state`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "state">;
   readonly client?: AgentClientPolicy<(...args: any[]) => unknown, AgentClientStateKey<Middleware>>;
   readonly chat?: AgentChatMapping;
   readonly controls?: readonly AgentControl[];

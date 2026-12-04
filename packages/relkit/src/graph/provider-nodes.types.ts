@@ -60,6 +60,8 @@ export interface ProviderNamedValueProjection {
   readonly name: string;
   readonly type: string;
   readonly sensitive: boolean;
+  /** The name read when `name` is unset, for an entry whose key prefixes its variables. */
+  readonly fallback?: string;
 }
 
 /**

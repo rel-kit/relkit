@@ -33,7 +33,11 @@ export const buildGraphNodesEffect = Effect.fn("Compiler.buildGraphNodes")(
           if (descriptor.kind === "agent") nodes.push(generatedFunctionNode(descriptor, work));
           if (descriptor.kind === "app") {
             nodes.push(...environmentNodes(descriptor, work.input.sources));
-            nodes.push(...providerNodes(descriptor, work.input.sources));
+            nodes.push(
+              ...providerNodes(descriptor, work.input.sources).filter((provider) =>
+                usedRole(provider, work),
+              ),
+            );
           }
         }),
       { discard: true },
@@ -141,4 +145,26 @@ function taskHookNodes(descriptor: NormalizedDescriptor): GraphNode[] {
  */
 function isExecutableMarker(value: unknown): boolean {
   return typeof value === "function" || (isRecord(value) && value.$relkit === "function");
+}
+
+/**
+ * Keeps a realtime or agent-state binding only when a feature uses it: a `cache` entry serves
+ * both, and the graph builds a binding only for features it has.
+ * @param provider - A provider binding node of the application.
+ * @param work - Invocation-owned normalization state.
+ * @returns Whether the binding stays in the graph.
+ */
+function usedRole(provider: GraphNode, work: NormalizationWork): boolean {
+  const capability = (provider as { readonly capability?: unknown }).capability;
+  if (capability === "realtime")
+    return work.descriptors.some((descriptor) => descriptor.kind === "channel");
+  if (capability !== "agent-state") return true;
+  return work.descriptors.some((descriptor) => {
+    const value = descriptor.value as Readonly<Record<string, unknown>> | null;
+    return (
+      descriptor.kind === "agent" &&
+      value !== null &&
+      (value.stateProfile !== undefined || value.client !== undefined)
+    );
+  });
 }

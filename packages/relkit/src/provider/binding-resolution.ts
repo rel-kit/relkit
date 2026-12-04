@@ -88,13 +88,17 @@ function resolveField(
     const value = adapter.connection[name];
     if (!isBindingValueRefCore(value)) return value;
     if (own(options.values, value.name)) return options.values![value.name];
+    if (value.fallback !== undefined && own(options.values, value.fallback))
+      return options.values![value.fallback];
     if (own(field, "default")) return field.default;
     if (field.required)
       throw new ProviderBindingResolutionError(
         "MISSING_CONNECTION_VALUE",
         bindingId,
         name,
-        `requires binding value "${value.name}"`,
+        value.fallback === undefined
+          ? `requires binding value "${value.name}"`
+          : `requires binding value "${value.name}" or "${value.fallback}"`,
       );
     return undefined;
   }

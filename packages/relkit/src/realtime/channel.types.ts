@@ -3,7 +3,8 @@ import type {
   DescriptorMetadata,
   MaybePromise,
   OperationId,
-  ProviderProfileName,
+  ConnectionName,
+  RemovedOption,
 } from "../contracts/index.js";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "../schema/index.js";
 import type { CountPresence, MemberPresence, TriggerReceipt } from "./types.js";
@@ -111,8 +112,11 @@ export interface DefineChannelOptions<
   readonly params: ParamsSchema;
   /** Event names mapped to the schemas of their payloads. */
   readonly events: Events;
-  /** The realtime provider profile that carries the channel; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"realtime">;
+  /** The \`cache\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"realtime">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Browser access: omit for backend-only use, or set `public: true` or an `authorize` guard. */
   readonly client?: Client;
   /** Keeps recent events so that a reconnecting client receives the ones it missed. */

@@ -140,6 +140,8 @@ function rejectFields(options: Record<PropertyKey, unknown>): void {
     if (Object.hasOwn(options, field))
       throw new TypeError(`Event functions cannot declare ${field}`);
   }
+  if (Object.hasOwn(options, "profile"))
+    throw new TypeError('"profile" is not a defineEventFunction option. Use connection.');
 }
 
 function validate<A>(work: () => A): Effect.Effect<A, EventDefinitionError> {

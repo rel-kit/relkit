@@ -101,7 +101,9 @@ function buildEvent<
     throw new TypeError("Event input must be a Standard Schema v1 validator");
   const version = options.version ?? 1;
   validateVersion(version);
-  const profile = options.profile === undefined ? undefined : normalizeId(options.profile);
+  if (hasOwn(options, "profile"))
+    throw new TypeError('"profile" is not a defineEvent option. Use connection.');
+  const profile = options.connection === undefined ? undefined : normalizeId(options.connection);
   const sensitiveFields = copySensitiveFields(options.sensitiveFields);
   const base = createDescriptorBase("event", options.id, options);
 

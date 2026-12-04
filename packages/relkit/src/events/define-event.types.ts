@@ -1,7 +1,8 @@
 import type {
   DescriptorBase,
   DescriptorMetadata,
-  ProviderProfileName,
+  ConnectionName,
+  RemovedOption,
 } from "../contracts/index.js";
 import type { EventPublishResult, EventRef } from "../functions/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
@@ -67,8 +68,11 @@ export interface DefineEventOptions<
   readonly version?: Version;
   /** Schema of the data sent with the event. */
   readonly input: InputSchema;
-  /** The event provider profile that delivers the event; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"event">;
+  /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"event">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Payload fields recorded as `[REDACTED]` in traces and the Inspector; handlers get the values.
    * A name matches a key anywhere in the payload, a dotted path such as `customer.email` from its
    * root. */

@@ -27,11 +27,14 @@ export function agentNodeData(
       "model",
       requestedProviderProfile(descriptor.kind, value),
     ) ?? "default";
+  // A client-exposed agent keeps state even without `state`: the selection rule picks it.
   const stateProfile =
     typeof value.stateProfile === "string"
       ? (selectedProviderProfile(application, "agent-state", value.stateProfile) ??
         value.stateProfile)
-      : undefined;
+      : value.client !== undefined
+        ? (selectedProviderProfile(application, "agent-state") ?? "default")
+        : undefined;
   const topology = workflowTopology(value.workflow);
   const subagents = agentSubagents(value.subagents);
   const resources = agentResources(value, profile, stateProfile);

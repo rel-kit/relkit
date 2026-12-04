@@ -46,6 +46,13 @@ export function defineProviderAdapterEffect<
         );
       if (new Set(features.map((feature) => feature.id)).size !== features.length)
         throw new ProviderInputError("Duplicate provider feature");
+      for (const role of options.roles ?? [])
+        if (role.features.some((feature) => feature.capability !== role.capability.id))
+          throw new ProviderInputError(
+            `Provider role feature capability must be "${role.capability.id}"`,
+          );
+      for (const name of Object.keys(options.variables ?? {}))
+        if (!fields.has(name)) throw new ProviderInputError(`Unknown variable field "${name}"`);
       return frozen({
         kind: "provider-adapter",
         protocolVersion: PROVIDER_PROTOCOL_VERSION,
@@ -57,6 +64,8 @@ export function defineProviderAdapterEffect<
         behavior: options.behavior,
         features,
         ...(options.localRecipe === undefined ? {} : { localRecipe: options.localRecipe }),
+        ...(options.roles === undefined ? {} : { roles: options.roles }),
+        ...(options.variables === undefined ? {} : { variables: options.variables }),
       }) as unknown as BuiltProviderAdapter<Capability, AdapterId, Connection, Behavior>;
     }),
   );

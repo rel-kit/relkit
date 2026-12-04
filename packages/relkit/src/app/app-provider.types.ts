@@ -1,140 +1,112 @@
 import type {
   NormalizedProviderProfiles,
   ProviderAdapter,
-  ProviderCapability,
-  ProviderInput,
+  ProviderRole,
   ProviderSourceInput,
 } from "../provider/index.js";
 import type { APP_PROVIDER_CAPABILITIES } from "./app-provider-capabilities.js";
 
-/** Provider capabilities accepted by the application descriptor.
+/** Provider capabilities the application's entries normalize into.
  * @example const capability: AppProviderCapability = "cache";
  */
 export type AppProviderCapability = (typeof APP_PROVIDER_CAPABILITIES)[number];
 
-type CapabilityInput<Capability extends AppProviderCapability> = ProviderInput<
-  ProviderSourceInput<ProviderAdapter<ProviderCapability<Capability>>>
->;
-
-/** Optional provider bindings for every supported capability.
- * @example const providers: AppProviderInputs = { cache: redisAdapter };
+/** Named entries of one `defineApp` key: the key of an entry is its name.
+ * @example const cache: AppEntryMap = { default: redis() };
  */
-export interface AppProviderInputs {
-  /** Object storage for buckets: one adapter, or a map of named profiles. */
-  readonly bucket?: CapabilityInput<"bucket">;
-  /** Key-value storage for caches: one adapter, or a map of named profiles. */
-  readonly cache?: CapabilityInput<"cache">;
-  /** The backend that runs jobs and tasks: one adapter, or a map of named profiles. */
-  readonly jobs?: CapabilityInput<"job">;
-  /** The transport that delivers events: one adapter, or a map of named profiles. */
-  readonly event?: CapabilityInput<"event">;
-  /** Language models for agents: one adapter, or a map of named profiles. */
-  readonly model?: CapabilityInput<"model">;
-  /** The transport of realtime channels: one adapter, or a map of named profiles. */
-  readonly realtime?: CapabilityInput<"realtime">;
-  /** Storage for agent threads and runs: one adapter, or a map of named profiles. */
-  readonly "agent-state"?: CapabilityInput<"agent-state">;
+export type AppEntryMap = Readonly<Record<string, ProviderSourceInput>>;
+
+/** The entries of one `defineApp` call, as it infers them; a key the call leaves out is
+ * `undefined`.
+ * @example type Entries = AppEntries<undefined, { default: RedisAdapter }>;
+ */
+export interface AppEntries<
+  Database extends AppEntryMap | undefined = AppEntryMap | undefined,
+  Cache extends AppEntryMap | undefined = AppEntryMap | undefined,
+  Storage extends AppEntryMap | undefined = AppEntryMap | undefined,
+  Providers extends AppEntryMap | undefined = AppEntryMap | undefined,
+> {
+  readonly database: Database;
+  readonly cache: Cache;
+  readonly storage: Storage;
+  readonly providers: Providers;
 }
 
-/** Provider bindings as one `defineApp` call infers them: a capability the call leaves out is
- * `undefined`, which is how a default for it is told apart from a default for a bound one.
- * @example const bindings: AppProviderBindings = { cache: redisAdapter, bucket: undefined };
+/** The type an entry key gets when its value is one connection instead of named entries, so
+ * the error shows the form to write.
+ * @example const check: NamedEntriesRequired<"cache", "redis()"> = { "~entries": "…" };
  */
-export type AppProviderBindings = {
-  readonly [Key in keyof AppProviderInputs]?: AppProviderInputs[Key] | undefined;
-};
-
-/** The type a `defaults` entry has when the application binds no provider to its capability, so
- * the type error on that entry names the capability.
- * @example const missing: NoProviderConfigured<"cache"> = { capability: "cache" };
- */
-export interface NoProviderConfigured<Capability extends string> {
-  readonly capability: Capability;
+export interface NamedEntriesRequired<Store extends string, Example extends string> {
+  readonly "~entries": `${Store} takes named entries: ${Store}: { default: ${Example} }`;
 }
 
-type Profile<Input> = Input extends ProviderSourceInput ? "default" : Extract<keyof Input, string>;
-
-/** The binding of one capability among the bindings of a `defineApp` call, or `undefined`.
- * @example type Cache = AppProviderBinding<{ cache: typeof redisAdapter }, "cache">;
+/** Checks that an entry key holds named entries, not one connection.
+ * @example type Check = AppEntryCheck<typeof cache, "cache", "redis()">;
  */
-export type AppProviderBinding<Providers, Key> = Key extends keyof Providers
-  ? Providers[Key]
-  : undefined;
+export type AppEntryCheck<Map, Store extends string, Example extends string> = Map extends {
+  readonly kind: string;
+}
+  ? NamedEntriesRequired<Store, Example>
+  : unknown;
 
-type DefaultProfile<Input, Key extends string> = [Input] extends [undefined]
-  ? NoProviderConfigured<Key>
-  : Profile<NonNullable<Input>>;
+type AdapterOf<Entry> = Entry extends ProviderSourceInput<infer Adapter> ? Adapter : never;
 
-type ProviderInputFor<
-  Providers extends AppProviderBindings,
-  Capability extends AppProviderCapability,
-> = Capability extends "job"
-  ? "jobs" extends keyof Providers
-    ? NonNullable<Providers["jobs"]>
-    : never
-  : Capability extends keyof Providers
-    ? NonNullable<Providers[Capability]>
+type RoleNames<Adapter> = Adapter extends { readonly roles?: readonly ProviderRole<infer Role>[] }
+  ? string extends Role
+    ? never
+    : Role
+  : never;
+
+/** The capabilities one entry serves: its adapter's own and those of its roles.
+ * @example type Roles = EntryRoles<RedisAdapter>; // "cache" | "realtime" | "agent-state"
+ */
+export type EntryRoles<Entry> =
+  AdapterOf<Entry> extends ProviderAdapter
+    ? AdapterOf<Entry>["capability"]["id"] | RoleNames<AdapterOf<Entry>>
     : never;
 
-type ProfileFor<Providers extends AppProviderBindings, Capability extends AppProviderCapability> = [
-  ProviderInputFor<Providers, Capability>,
-] extends [never]
+type NamesFor<Map, Capability extends string> = [Map] extends [undefined]
   ? never
-  : Profile<ProviderInputFor<Providers, Capability>>;
+  : Extract<
+      {
+        [Key in keyof NonNullable<Map>]: Capability extends EntryRoles<NonNullable<Map>[Key]>
+          ? Key
+          : never;
+      }[keyof NonNullable<Map>],
+      string
+    >;
 
-/** The provider options of `defineApp`, one property per capability so that each binding is
- * inferred from its own property.
- * @example const options: AppProviderOptions<{ cache: typeof redisAdapter }> = { cache: redisAdapter };
+/** The entry names that can serve each kind of feature, from the entries of an application.
+ * @example type Names = ConnectionNamesOf<AppEntries<undefined, { default: RedisAdapter }>>;
  */
-export type AppProviderOptions<Providers extends AppProviderBindings> = {
-  readonly [Key in keyof AppProviderInputs]?: AppProviderBinding<Providers, Key>;
+export type ConnectionNamesOf<Entries extends AppEntries> = {
+  readonly bucket: NamesFor<Entries["storage"], "bucket">;
+  readonly cache: NamesFor<Entries["cache"], "cache">;
+  readonly realtime: NamesFor<Entries["cache"], "realtime">;
+  readonly "agent-state": NamesFor<Entries["cache"], "agent-state">;
+  readonly event: NamesFor<Entries["database"], "event">;
+  readonly job: NamesFor<Entries["providers"], "job"> | NamesFor<Entries["database"], "job">;
+  readonly model: NamesFor<Entries["providers"], "model">;
+  readonly database: NamesFor<Entries["database"], "database">;
 };
 
-/** Default profile per capability, named as the options are (`jobs`, not `job`). Each entry
- * accepts the profile names of that capability's binding, or `"default"` for a single adapter.
- * @example const defaults: AppProviderDefaults<typeof providers> = { cache: "default" };
+/** The entry names of an application per kind of feature, from the type of its descriptor. The
+ * generated context registry uses it to type `connection` on features, and `model` and `state`
+ * on agents. A kind without entries has no names.
+ * @example interface ApplicationConnections extends ApplicationConnectionsOf<typeof app> {}
  */
-export type AppProviderDefaults<Providers extends AppProviderBindings> = {
-  // NoInfer: a default never decides what a binding is; it is only checked against it.
-  readonly [Key in keyof AppProviderInputs]?: NoInfer<
-    DefaultProfile<AppProviderBinding<Providers, Key>, Key>
-  >;
-};
-
-/** Validated default profiles keyed by normalized capability names.
- * @example const defaults: NormalizedAppProviderDefaults<typeof providers> = { cache: "default" };
- */
-export type NormalizedAppProviderDefaults<Providers extends AppProviderBindings> = Readonly<{
-  [Capability in AppProviderCapability]?: ProfileFor<Providers, Capability>;
-}>;
-
-/** The profile names of an application per capability, from the type of its descriptor. The
- * generated context registry uses it to type `profile` in buckets, caches, events and channels.
- * A capability without a provider has no names.
- * @example interface ApplicationProfiles extends ApplicationProfilesOf<typeof app> {}
- */
-export type ApplicationProfilesOf<Application> = Application extends {
-  readonly defaults: infer Defaults;
+export type ApplicationConnectionsOf<Application> = Application extends {
+  readonly "~connections"?: infer Names;
 }
-  ? { readonly [Capability in keyof Defaults]-?: NonNullable<Defaults[Capability]> }
+  ? NonNullable<Names>
   : {};
 
-/** Provider profiles inferred from the authored provider bindings.
- * @example type Profiles = NormalizedProviders<typeof providers>;
- */
-export type NormalizedProviders<Providers extends AppProviderBindings> = {
-  readonly [
-    Capability in AppProviderCapability as [ProviderInputFor<Providers, Capability>] extends [never]
-      ? never
-      : Capability
-  ]: NormalizedProviderProfiles<AdapterOf<ProviderInputFor<Providers, Capability>>>;
+/** Normalized provider profiles by capability, with each entry key as a profile name. */
+export type NormalizedProviders = {
+  readonly [Capability in AppProviderCapability]?: NormalizedProviderProfiles;
 };
 
-type AdapterOf<Input> =
-  Input extends ProviderSourceInput<infer Adapter>
-    ? Adapter
-    : Input extends Readonly<Record<string, infer Binding>>
-      ? Binding extends ProviderSourceInput<infer Adapter>
-        ? Adapter
-        : never
-      : never;
+/** The profile a feature that names none uses, per capability, by the selection rule. */
+export type NormalizedAppProviderDefaults = Readonly<
+  Partial<Record<AppProviderCapability, string>>
+>;

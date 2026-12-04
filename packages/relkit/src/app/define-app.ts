@@ -12,14 +12,14 @@ import {
 } from "../observability/telemetry.js";
 import { Effect, Result } from "effect";
 import { observeApp } from "./app-observability.js";
-import { APP_PROVIDER_CAPABILITIES } from "./app-provider-capabilities.js";
-import { normalizeDefaultsEffect, normalizeProvidersEffect } from "./app-provider-normalization.js";
+import { assertNoRemovedAppKeys, normalizeAppEntries } from "./app-entry-normalization.js";
+import { APP_ENTRY_STORES } from "./app-entry-stores.js";
 import { normalizeAppRuntimeMetadataEffect } from "./app-runtime-metadata.js";
 import { AppValidationFailure, isEnvDefinitionEffect } from "./app-validation.js";
 import type {
+  AppEntries,
+  AppEntryMap,
   ApplicationDescriptor,
-  AppProviderBindings,
-  DefineAppBindings,
   DefineAppOptions,
 } from "./define-app.types.js";
 
@@ -32,48 +32,43 @@ const OPTION_KEYS = new Set([
   "description",
   "tags",
   "env",
-  "defaults",
   "telemetry",
   "server",
   "inspector",
   "deployment",
   "check",
-  ...APP_PROVIDER_CAPABILITIES.filter((capability) => capability !== "job"),
-  "jobs",
+  ...APP_ENTRY_STORES,
 ]);
 
 /** Defines one immutable application topology in Effect.
- * @param options - Environment, providers, defaults, and runtime metadata.
+ * @param options - Environment, entries, and runtime metadata.
  * @returns An application descriptor or AppValidationFailure.
  * @example Effect.runSync(defineAppEffect({ env: defineEnv({}) }));
  */
 export const defineAppEffect = Effect.fn("App.defineApp")(
   <
     const Shape extends EnvShape,
-    const Bucket extends AppProviderBindings["bucket"] = undefined,
-    const Cache extends AppProviderBindings["cache"] = undefined,
-    const Jobs extends AppProviderBindings["jobs"] = undefined,
-    const Event extends AppProviderBindings["event"] = undefined,
-    const Model extends AppProviderBindings["model"] = undefined,
-    const Realtime extends AppProviderBindings["realtime"] = undefined,
-    const AgentState extends AppProviderBindings["agent-state"] = undefined,
+    const Database extends AppEntryMap | undefined = undefined,
+    const Cache extends AppEntryMap | undefined = undefined,
+    const Storage extends AppEntryMap | undefined = undefined,
+    const Providers extends AppEntryMap | undefined = undefined,
     const Exporters extends TelemetryExporterMap = TelemetryExporterMap,
   >(
-    options: DefineAppOptions<
-      Shape,
-      DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-      Exporters
-    >,
+    options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
   ) =>
     observeApp(
       "define",
       Effect.gen(function* () {
         if (!isRecord(options) || !(yield* isEnvDefinitionEffect(options.env)))
           return yield* invalid("RelKit app requires an environment definition");
+        const authored = options as unknown as Readonly<Record<string, unknown>>;
+        yield* Effect.try({ try: () => assertNoRemovedAppKeys(authored), catch: fromCause });
         for (const key of Object.keys(options))
           if (!OPTION_KEYS.has(key)) return yield* invalid(`Unknown defineApp option "${key}"`);
-        const providers = yield* normalizeProvidersEffect(options);
-        const defaults = yield* normalizeDefaultsEffect(providers, options.defaults);
+        const { profiles, entries, defaults } = yield* Effect.try({
+          try: () => normalizeAppEntries(authored),
+          catch: fromCause,
+        });
         const id =
           options.id ?? (yield* createUnboundIdentityEffect().pipe(Effect.mapError(fromCause)));
         const base = yield* Effect.try({
@@ -89,12 +84,13 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
               });
         const { server, inspector, deployment, check } =
           yield* normalizeAppRuntimeMetadataEffect(options);
-        // Provider/default normalizers retain the authored generic profile keys.
+        // Entry keys become the profile names of each capability they serve.
         return deepFreeze({
           ...base,
           env: options.env,
-          ...providers,
+          ...profiles,
           defaults,
+          entries,
           ...(telemetry === undefined ? {} : { telemetry }),
           ...(server === undefined ? {} : { server }),
           ...(inspector === undefined ? {} : { inspector }),
@@ -102,7 +98,7 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
           ...(check === undefined ? {} : { check }),
         }) as ApplicationDescriptor<
           Shape,
-          DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
+          AppEntries<Database, Cache, Storage, Providers>,
           Exporters
         >;
       }),
@@ -110,7 +106,7 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
 );
 
 /** Defines one immutable application topology synchronously.
- * @param options - Environment, providers, defaults, and runtime metadata.
+ * @param options - Environment, entries, and runtime metadata.
  * @returns A frozen application descriptor.
  * @throws The original validation error for invalid options.
  * @example
@@ -124,25 +120,14 @@ export const defineAppEffect = Effect.fn("App.defineApp")(
  */
 export function defineApp<
   const Shape extends EnvShape,
-  const Bucket extends AppProviderBindings["bucket"] = undefined,
-  const Cache extends AppProviderBindings["cache"] = undefined,
-  const Jobs extends AppProviderBindings["jobs"] = undefined,
-  const Event extends AppProviderBindings["event"] = undefined,
-  const Model extends AppProviderBindings["model"] = undefined,
-  const Realtime extends AppProviderBindings["realtime"] = undefined,
-  const AgentState extends AppProviderBindings["agent-state"] = undefined,
+  const Database extends AppEntryMap | undefined = undefined,
+  const Cache extends AppEntryMap | undefined = undefined,
+  const Storage extends AppEntryMap | undefined = undefined,
+  const Providers extends AppEntryMap | undefined = undefined,
   const Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 >(
-  options: DefineAppOptions<
-    Shape,
-    DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-    Exporters
-  >,
-): ApplicationDescriptor<
-  Shape,
-  DefineAppBindings<Bucket, Cache, Jobs, Event, Model, Realtime, AgentState>,
-  Exporters
-> {
+  options: DefineAppOptions<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters>,
+): ApplicationDescriptor<Shape, AppEntries<Database, Cache, Storage, Providers>, Exporters> {
   const result = Effect.runSync(Effect.result(defineAppEffect(options)));
   if (Result.isFailure(result)) throw result.failure.cause;
   return result.success;

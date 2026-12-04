@@ -1,17 +1,17 @@
 declare global {
   namespace Relkit {
-    /** Generated: the profile names of the application's providers, per capability. */
-    interface ApplicationProfiles {}
+    /** Generated: the entry names of the application per kind of feature. */
+    interface ApplicationConnections {}
   }
 }
 
-/** A provider profile a descriptor may name for one capability, such as `bucket` or `cache`: one
- * the application configures (`"default"` for a single adapter), or any string when the generated
- * registry carries no names for the capability.
- * @example const profile: ProviderProfileName<"bucket"> = "uploads";
+/** An entry a feature may name with `connection` for one kind, such as `bucket` or `cache`: one
+ * the application declares that can serve the feature, or any string when the generated registry
+ * carries no names for the kind.
+ * @example const connection: ConnectionName<"bucket"> = "uploads";
  */
-export type ProviderProfileName<Capability extends string> = Relkit.ApplicationProfiles extends {
-  readonly [Key in Capability]: infer Name extends string;
+export type ConnectionName<Kind extends string> = Relkit.ApplicationConnections extends {
+  readonly [Key in Kind]: infer Name extends string;
 }
   ? [Name] extends [never]
     ? string

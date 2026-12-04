@@ -52,6 +52,7 @@ export const resolveProviderBindingConfigurationEffect = Effect.fn(
           name: named.name,
           type: named.type as BindingValueType,
           sensitive: named.sensitive,
+          ...(named.fallback === undefined ? {} : { fallback: named.fallback }),
         } as BindingValueRef;
       }
       const resolved = resolveProviderConnection(

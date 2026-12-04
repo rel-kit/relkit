@@ -24,6 +24,8 @@ export type BindingValueRef<
   name: Name;
   type: Type;
   sensitive: Type extends "secret-string" ? true : false;
+  /** A second name read when `name` is unset, such as `REDIS_URL` behind `LIVE_REDIS_URL`. */
+  fallback?: string;
   __value?: Value;
 }> &
   ProviderProtocolType<"binding-value-ref">;
@@ -103,12 +105,28 @@ export type ProviderConnectionValue = JsonValue | BindingValueRef;
 /** Authored connection field values. */
 export type ProviderConnectionValues = Readonly<Record<string, ProviderConnectionValue>>;
 
+/** Another capability one adapter serves under its own adapter id, such as Redis serving
+ * realtime channels beside caches. `defineApp` turns each role into its own binding. */
+export type ProviderRole<Capability extends string = string> = Readonly<{
+  capability: ProviderCapability<Capability>;
+  adapterId: string;
+  behavior: ProviderBehavior;
+  features: readonly ProviderFeature<Capability>[];
+}>;
+
+/** The variable an entry reads for one connection field that no option gives. */
+export type ProviderVariable = Readonly<{
+  name: string;
+  type: BindingValueType;
+}>;
+
 /** Immutable adapter descriptor for one integration capability. */
 export type ProviderAdapter<
   Capability extends ProviderCapability = ProviderCapability,
   AdapterId extends string = string,
   Connection extends ProviderConnectionValues = ProviderConnectionValues,
   Behavior extends ProviderBehavior = ProviderBehavior,
+  Roles extends string = string,
 > = Readonly<{
   kind: "provider-adapter";
   protocolVersion: ProviderProtocolVersion;
@@ -120,6 +138,11 @@ export type ProviderAdapter<
   behavior: Behavior;
   features: readonly ProviderFeature<Capability["id"]>[];
   localRecipe?: ProviderLocalRecipeReference;
+  /** Further capabilities the adapter serves; absent for an adapter with one capability. */
+  roles?: readonly ProviderRole<Roles>[];
+  /** Variables read, by connection field, when the field has no authored value. The entry key
+   * prefixes them in `defineApp`. */
+  variables?: Readonly<Record<string, ProviderVariable>>;
 }> &
   ProviderProtocolType<"adapter">;
 

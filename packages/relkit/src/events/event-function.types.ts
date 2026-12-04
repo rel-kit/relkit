@@ -2,7 +2,8 @@ import type {
   DescriptorBase,
   DescriptorMetadata,
   MaybePromise,
-  ProviderProfileName,
+  ConnectionName,
+  RemovedOption,
 } from "../contracts/index.js";
 import type {
   ErrorDescriptorAny,
@@ -88,8 +89,11 @@ export interface DefineEventFunctionOptions<
   readonly event: Event;
   /** `"durable"` (default) stores and retries each delivery; `"ephemeral"` keeps nothing. */
   readonly delivery?: EventDelivery;
-  /** The event provider profile whose deliveries the function handles. */
-  readonly profile?: ProviderProfileName<"event">;
+  /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"event">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Retry policy for failed durable deliveries. Defaults to one attempt, so no retry. */
   readonly retry?: Partial<EventRetryPolicy>;
   /** Most deliveries of the event that this function handles at once. */

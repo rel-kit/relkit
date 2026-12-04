@@ -2,7 +2,11 @@ import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
 import { providerProfiles } from "./normalize-compat.js";
-import { requestedProviderProfile, selectedProviderProfile } from "./normalize-graph-app.js";
+import {
+  providerMaps,
+  requestedProviderProfile,
+  selectedProviderProfile,
+} from "./normalize-graph-app.js";
 import {
   validateProviderSingletonsEffect,
   validateProviderReleaseSourcesEffect,
@@ -49,10 +53,10 @@ export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
                 work,
                 descriptor,
                 NORMALIZE_CODES.providerProfile,
-                // A named profile that does not exist is not an unqualified use.
+                // A named entry that does not exist is not an unqualified use.
                 requested === undefined
-                  ? `Unqualified ${profileCapability} use requires a default when multiple profiles exist.`
-                  : `Provider profile "${requested}" does not provide ${profileCapability}.`,
+                  ? `${descriptor.kind} "${descriptor.id}" needs a connection: ${entryList(application, profileCapability)} can serve it, and none is keyed "default".`
+                  : `No entry "${requested}" serves ${profileCapability}; use one of ${entryList(application, profileCapability)}.`,
               );
               return;
             }
@@ -94,6 +98,20 @@ export const passProvidersEffect = Effect.fn("Compiler.passProviders")(
  */
 export function passProviders(work: NormalizationWork): void {
   return runCompilerSync(passProvidersEffect(work));
+}
+
+/**
+ * Lists the entry names that serve a capability, for a check error.
+ * @param application - Application descriptor metadata.
+ * @param capability - Required provider capability.
+ * @returns The quoted names joined with commas, or `none`.
+ */
+function entryList(application: unknown, capability: string): string {
+  const profiles = new Map(
+    providerMaps(isRecord(application) ? (application as Record<string, unknown>) : {}),
+  ).get(capability);
+  const names = isRecord(profiles) ? Object.keys(profiles).sort() : [];
+  return names.length === 0 ? "none" : names.map((name) => `"${name}"`).join(", ");
 }
 
 /**
