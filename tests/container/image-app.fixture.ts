@@ -6,7 +6,7 @@
  * writes its lockfile, and `relkit docker` writes the Dockerfile. The Dockerfile copies `vendor/`
  * beside the manifest, as a user would for a project whose install reads files of its own.
  */
-import { mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runCli } from "../../packages/cli/src/main.ts";
 
@@ -23,13 +23,28 @@ type Manifest = {
 
 const workspace = process.cwd();
 
+/** Changes to the generated app before it is installed. */
+export interface ImageAppOptions {
+  /** Workspace packages added as dependencies. */
+  readonly packages?: readonly string[];
+  /** Directory copied over the generated app, such as a `relkit.config.ts` and its features. */
+  readonly overlay?: string;
+  /** `relkit.config.ts` written after the overlay. */
+  readonly config?: string;
+}
+
 /**
  * Creates, installs and prepares one application.
  * @param manager - Package manager that installs it and writes its lockfile.
  * @param roots - Collects the temporary directory for the caller's cleanup.
+ * @param options - Added packages and source.
  * @returns The application root with its `Dockerfile` and `.dockerignore`.
  */
-export async function createImageApp(manager: ImageManager, roots: string[]): Promise<string> {
+export async function createImageApp(
+  manager: ImageManager,
+  roots: string[],
+  options: ImageAppOptions = {},
+): Promise<string> {
   const parent = await mkdtemp(join("/tmp", `relkit-image-${manager}-`));
   roots.push(parent);
   const root = join(parent, "app");
@@ -49,9 +64,15 @@ export async function createImageApp(manager: ImageManager, roots: string[]): Pr
     ],
     parent,
   );
-  await vendor(root);
+  if (options.overlay !== undefined) await cp(options.overlay, root, { recursive: true });
+  if (options.config !== undefined) await writeFile(join(root, "relkit.config.ts"), options.config);
+  await vendor(root, options.packages ?? []);
   run(
-    manager === "bun" ? ["bun", "install"] : manager === "npm" ? ["npm", "install"] : ["pnpm", "install"],
+    manager === "bun"
+      ? ["bun", "install"]
+      : manager === "npm"
+        ? ["npm", "install"]
+        : ["pnpm", "install"],
     root,
   );
   const output: string[] = [];
@@ -63,7 +84,10 @@ export async function createImageApp(manager: ImageManager, roots: string[]): Pr
   if (code !== 0) throw new Error(`relkit docker failed: ${output.join("\n")}`);
   const dockerfile = join(root, "Dockerfile");
   const text = await readFile(dockerfile, "utf8");
-  await writeFile(dockerfile, text.replace(/^(COPY package\.json [^\n]*\n)/gmu, "$1COPY vendor/ ./vendor/\n"));
+  await writeFile(
+    dockerfile,
+    text.replace(/^(COPY package\.json [^\n]*\n)/gmu, "$1COPY vendor/ ./vendor/\n"),
+  );
   return root;
 }
 
@@ -71,12 +95,14 @@ export async function createImageApp(manager: ImageManager, roots: string[]): Pr
  * Packs every workspace package the application uses, with its first-party closure, into
  * `vendor/`, and pins each one to its archive.
  * @param root - Application root.
+ * @param added - Workspace packages added as dependencies first.
  * @returns After `package.json` names the archives.
  */
-async function vendor(root: string): Promise<void> {
+async function vendor(root: string, added: readonly string[]): Promise<void> {
   const packages = await workspacePackages();
   const path = join(root, "package.json");
   const manifest = JSON.parse(await readFile(path, "utf8")) as Manifest;
+  for (const name of added) manifest.dependencies = { ...manifest.dependencies, [name]: "*" };
   const pending = [
     ...Object.keys(manifest.dependencies ?? {}),
     ...Object.keys(manifest.devDependencies ?? {}),
@@ -94,7 +120,10 @@ async function vendor(root: string): Promise<void> {
   const overrides: Record<string, string> = {};
   for (const name of [...closure].sort()) {
     const before = new Set(await readdir(directory));
-    run(["bun", "pm", "pack", "--destination", directory, "--quiet"], packages.get(name)!.directory);
+    run(
+      ["bun", "pm", "pack", "--destination", directory, "--quiet"],
+      packages.get(name)!.directory,
+    );
     const archive = (await readdir(directory)).find((file) => !before.has(file));
     if (archive === undefined) throw new Error(`Packing ${name} wrote no archive.`);
     overrides[name] = `file:./vendor/${archive}`;

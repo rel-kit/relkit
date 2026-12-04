@@ -225,6 +225,20 @@ from our tests.
   manager is dropped. The test took 28 s for Bun and 163 s for npm and pnpm together, most of it the
   install on the host before the image build.
 
+**Decided under the owner's delegation, 2026-12-04** (task 1.3):
+
+- `production-image.test.ts` keeps only the local-durable-jobs guard test, on an image built from
+  the `relkit docker` files; its other checks and those of `node-runtime.test.ts` (removed) run in
+  `image-api.test.ts`, which the maturity coverage table now names for the Docker row.
+- The packed production acceptance builds the auth image from the developer source, which it now
+  moves aside instead of deleting. The build reaches the fixture registry at `host.docker.internal`,
+  so the proof rewrites that address in `bun.lock` as it already did in the Dockerfile. Two existing
+  breaks were fixed to reach the image: the fixture's `package.json` lacked `zod`, which the
+  `auth-drizzle` sample imports, and the container mounted local job state without
+  `RELKIT_ALLOW_LOCAL_DURABLE_STATE=1`, so the image guard refused it.
+- `bun run test:container` took 3.5 minutes here, 109 s of it the tests, inside the 10-minute
+  suite limit, so no timeout changed.
+
 ### 2. `defineApp`: named stores and providers
 
 ```ts

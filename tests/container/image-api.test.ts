@@ -1,12 +1,14 @@
 /**
  * Builds the image of a generated `api` app with no stores from the files `relkit docker` writes,
  * once per package manager: Bun with `bun.lock` and Node with npm by default, pnpm when
- * `RELKIT_IMAGE_MANAGERS` names it (release readiness). Each image builds, starts through the
- * build's start entry as a non-root user on a read-only root, answers `/healthz`, stops on
- * SIGTERM, and reuses its install layers when only a source file changed. Times are printed.
+ * `RELKIT_IMAGE_MANAGERS` names it (release readiness). Each image builds without the project's
+ * `.env`, starts through the build's start entry as a non-root user on a read-only root, answers
+ * `/healthz` with 503 while a provider starts and 200 once ready, turns healthy through its
+ * HEALTHCHECK, stops on SIGTERM, and reuses its install layers when only a source file changed.
+ * Times are printed.
  */
 import { afterEach, expect, test } from "bun:test";
-import { appendFile, rm } from "node:fs/promises";
+import { appendFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { createImageApp, IMAGE_MANAGERS, type ImageManager } from "./image-app.fixture.ts";
 import { containerLogs, docker, dockerOutput, freePort, waitForStatus } from "./docker.fixture.ts";
@@ -26,6 +28,7 @@ for (const manager of managers) {
   const runtime = IMAGE_MANAGERS[manager];
   test(`${runtime} image from ${manager} builds, starts, answers /healthz and stops on SIGTERM`, async () => {
     const root = await createImageApp(manager, roots);
+    await writeFile(join(root, ".env"), "RELKIT_SYNTHETIC_SECRET=container-secret\n");
     const image = `relkit-image-api-test:${manager}-${process.pid}-${Date.now()}`;
     images.push(image);
     const built = await timed(() => build(image, root));
@@ -33,26 +36,54 @@ for (const manager of managers) {
     expect(await dockerOutput(["image", "inspect", "--format", "{{.Config.User}}", image])).toBe(
       runtime,
     );
-    expect(await dockerOutput(["image", "inspect", "--format", "{{json .Config.Cmd}}", image])).toContain(
-      "server/start.js",
-    );
+    expect(
+      await dockerOutput(["image", "inspect", "--format", "{{json .Config.Cmd}}", image]),
+    ).toContain("server/start.js");
 
     const name = `${image.replace(/[:]/g, "-")}-run`;
     containers.push(name);
     const port = freePort();
     const started = await timed(async () => {
+      // A slow provider shows /healthz failing until readiness, while liveness already answers.
+      const delay = ["--env", "RELKIT_PROVIDER_READY_DELAY_MS=4000"];
+      const args = ["--read-only", "--tmpfs", "/tmp", "--name", name, ...delay];
       expect(
-        await docker(["run", "--detach", "--read-only", "--tmpfs", "/tmp", "--name", name, "-p", `127.0.0.1:${port}:3000`, image]),
+        await docker(["run", "--detach", ...args, "-p", `127.0.0.1:${port}:3000`, image]),
       ).toBe(0);
+      expect(await waitForStatus(`http://127.0.0.1:${port}/_relkit/v1/health/live`, 200)).toBe(
+        true,
+      );
+      const pending = await fetch(`http://127.0.0.1:${port}/healthz`);
+      expect(pending.status).toBe(503);
+      expect(await pending.json()).toEqual({ status: "not-ready", live: true, ready: false });
       return waitForStatus(`http://127.0.0.1:${port}/healthz`, 200);
     });
     expect(started.value, await containerLogs(name)).toBe(true);
+    expect(await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()).toEqual({
+      status: "ready",
+      live: true,
+      ready: true,
+    });
     expect(await dockerOutput(["exec", name, "id", "-u"])).not.toBe("0");
-    const stopped = await timed(() => docker(["stop", "--signal", "SIGTERM", "--timeout", "70", name]));
+    expect(await docker(["exec", name, "grep", "-rq", "container-secret", "/app"])).toBe(1);
+    const manifest = JSON.parse(await dockerOutput(["exec", name, "cat", "/app/manifest.json"]));
+    expect(manifest.runtime).toBe(runtime === "node" ? "node" : undefined);
+    if (runtime === "node") {
+      expect(await dockerOutput(["exec", name, "node", "--version"])).toBe("v24.22.0");
+      expect(
+        await dockerOutput(["exec", name, "head", "-c", "7", "/app/server/index.js"]),
+      ).not.toBe("// @bun");
+    }
+    expect(await waitForHealthy(name)).toBe(true);
+    const stopped = await timed(() =>
+      docker(["stop", "--signal", "SIGTERM", "--timeout", "70", name]),
+    );
     expect(stopped.value).toBe(0);
     // A drained server exits by itself well before Docker's 70-second kill.
     expect(stopped.seconds).toBeLessThan(65);
-    expect(await dockerOutput(["inspect", "--format", "{{.State.ExitCode}}", name])).not.toBe("137");
+    expect(await dockerOutput(["inspect", "--format", "{{.State.ExitCode}}", name])).not.toBe(
+      "137",
+    );
 
     // A source edit reuses the install layers of both stages.
     await appendFile(join(root, "src/platform/env.ts"), "\n// edited\n");
@@ -93,9 +124,25 @@ async function build(image: string, root: string) {
  */
 function installSteps(output: string): string[] {
   const ids = new Set<string>();
-  for (const match of output.matchAll(/^(#\d+) \[(?:build|dependencies) \d+\/\d+\] RUN (?:bun install|npm ci|npm install --global pnpm)/gmu))
+  for (const match of output.matchAll(
+    /^(#\d+) \[(?:build|dependencies) \d+\/\d+\] RUN (?:bun install|npm ci|npm install --global pnpm)/gmu,
+  ))
     ids.add(match[1]!);
   return [...ids];
+}
+
+/**
+ * Waits for Docker to report the container healthy through the image HEALTHCHECK.
+ * @param name - Container name.
+ * @returns Whether it turned healthy within 90 seconds.
+ */
+async function waitForHealthy(name: string): Promise<boolean> {
+  for (let attempt = 0; attempt < 90; attempt += 1) {
+    const status = await dockerOutput(["inspect", "--format", "{{.State.Health.Status}}", name]);
+    if (status === "healthy") return true;
+    await Bun.sleep(1_000);
+  }
+  return false;
 }
 
 /**

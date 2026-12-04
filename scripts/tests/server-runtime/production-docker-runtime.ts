@@ -1,6 +1,6 @@
-/** Runs a bounded generated image against actual production SQLite/auth. */
+/** Runs a bounded image, built from the `relkit docker` files, against actual production SQLite/auth. */
 import { strict as assert } from "node:assert";
-import { chmod, cp, mkdir, writeFile } from "node:fs/promises";
+import { chmod, cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { PRODUCTION_AUTH_SECRET, verifyProductionAuth } from "./production-auth-proof.js";
@@ -10,7 +10,8 @@ import { verifyProductionTask } from "./production-native-proof.js";
 
 /**
  * Builds once, releases the builder CPU/memory, then exercises one capped runtime.
- * @param root - Owned acceptance fixture or relocated application root.
+ * @param root - Relocated application root holding the pristine migrated database.
+ * @param context - Installed application source the image is built from.
  * @param registryPort - Actual listener port reachable by the fixture container through host.docker.internal.
  * @param original - Generated Dockerfile bytes restored after the fixture proof.
  * @param names - Unique fixture builder, image and container identities with ownership state.
@@ -18,11 +19,11 @@ import { verifyProductionTask } from "./production-native-proof.js";
  */
 export async function exerciseDockerImage(
   root: string,
+  context: string,
   registryPort: number,
   original: string,
   names: DockerOwner,
 ) {
-  const context = join(root, ".relkit/build");
   await createBuilder(names);
   await candidateDockerfile(context, original, registryPort);
   await docker([
@@ -59,19 +60,25 @@ export async function exerciseDockerImage(
 }
 
 /**
- * Only the copied test context's registry address differs from the generated Dockerfile.
- * @param context - Owned build directory used as the Docker context.
+ * Only the candidate registry address differs from the generated Dockerfile and the lockfile:
+ * both install stages read the candidate packages from the fixture registry, which the build
+ * reaches at host.docker.internal instead of the loopback address the host install recorded.
+ * @param context - Owned application source used as the Docker context.
  * @param original - Generated Dockerfile bytes restored after the fixture proof.
  * @param registryPort - Actual listener port reachable by the fixture container through host.docker.internal.
- * @returns After substituting only the candidate registry address in the copied fixture Dockerfile.
+ * @returns After substituting only the candidate registry address in the fixture files.
  */
 async function candidateDockerfile(context: string, original: string, registryPort: number) {
-  const install = "RUN bun install --production --network-concurrency 1";
-  assert.equal(original.split(install).length, 2);
+  const install = "RUN bun install --frozen-lockfile";
+  const registry = `http://host.docker.internal:${registryPort}`;
+  assert.equal(original.split(install).length, 3);
   await writeFile(
     join(context, "Dockerfile"),
-    original.replace(install, `${install} --registry http://host.docker.internal:${registryPort}`),
+    original.replaceAll(install, `${install} --registry ${registry}`),
   );
+  const lockfile = join(context, "bun.lock");
+  const locked = await readFile(lockfile, "utf8");
+  await writeFile(lockfile, locked.replaceAll(`http://127.0.0.1:${registryPort}/`, `${registry}/`));
 }
 
 /**
@@ -132,6 +139,9 @@ async function startContainer(name: string, image: string, state: string, port: 
     `BETTER_AUTH_SECRET=${PRODUCTION_AUTH_SECRET}`,
     "--env",
     "DATABASE_PATH=/app/.relkit/state/auth.sqlite",
+    // The jobs keep their local state on the mounted volume, which a single instance opts into.
+    "--env",
+    "RELKIT_ALLOW_LOCAL_DURABLE_STATE=1",
     image,
   ]);
 }

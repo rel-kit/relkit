@@ -1,9 +1,8 @@
 /** Owns isolated lifecycle source fixtures, exact artifact inventories and bounded runtime acknowledgement waits. */
 import { access, cp, mkdir, mkdtemp, readFile, readdir, symlink } from "node:fs/promises";
 import { join, relative } from "node:path";
+/** Build files compared byte for byte; the image is built from the `relkit docker` files instead. */
 export const ARTIFACTS = [
-  ".dockerignore",
-  "Dockerfile",
   "application.graph.json",
   "manifest.json",
   "openapi.json",
@@ -14,7 +13,10 @@ export const ARTIFACTS = [
   "server/runtime-integrations.plan.json",
   "server/runtime-integrations.ts",
   "server/runtime.manifest.ts",
+  "server/start.js",
 ] as const;
+/** Container files `relkit build` still writes until task 6.7 of docker-only-deploy-and-local-defaults. */
+export const BUILD_CONTAINER_FILES = [".dockerignore", "Dockerfile"] as const;
 export const roots: string[] = [];
 
 /** @returns A fixture-owned copy of the minimal application with its existing workspace links. */

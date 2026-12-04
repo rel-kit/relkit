@@ -6,6 +6,7 @@ import { buildProject } from "../../packages/cli/src/commands/build.ts";
 import { startProject } from "../../packages/cli/src/commands/start.ts";
 import {
   ARTIFACTS,
+  BUILD_CONTAINER_FILES,
   roots,
   copyProject,
   readArtifacts,
@@ -41,20 +42,11 @@ test("builds reproducible production context without local env or state", async 
   const firstBytes = await readArtifacts(first.buildDirectory);
   const secondBytes = await readArtifacts(second.buildDirectory);
   expect(secondBytes).toEqual(firstBytes);
-  expect(await filesIn(first.buildDirectory)).toEqual([...ARTIFACTS].sort());
-
-  const dockerfile = firstBytes.get("Dockerfile") ?? "";
-  const dockerignore = firstBytes.get(".dockerignore") ?? "";
-  expect(dockerfile).toContain("FROM oven/bun:1.3.10");
-  expect(dockerfile).toContain(
-    "RUN mkdir -p .relkit/state .relkit/observability && chown -R bun:bun .relkit",
+  expect(await filesIn(first.buildDirectory)).toEqual(
+    [...ARTIFACTS, ...BUILD_CONTAINER_FILES].sort(),
   );
-  expect(dockerfile).toContain("USER bun");
-  expect(dockerfile).toContain("STOPSIGNAL SIGTERM");
-  expect(dockerfile).not.toContain("COPY .");
-  expect(dockerignore).toContain(".env");
-  expect(dockerignore).toContain(".relkit/state");
-  expect(dockerignore).toContain(".relkit/observability");
+  // The image's own properties and its context without `.env` are proven in image-api.test.ts.
+  expect(firstBytes.get("server/start.js")).toContain("activateRelkitApplication()");
   expect([...firstBytes.values()].join("\n")).not.toContain("container-secret");
   for (const root of [firstRoot, secondRoot]) successful.add(root);
 });

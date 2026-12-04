@@ -1,7 +1,7 @@
 /** Prepares real SQLite/auth through candidate-only metadata, repairs and runtime installs. */
 import { strict as assert } from "node:assert";
 import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { Schema } from "effect";
 import { readManifests, readPackedManifest } from "../../pack-and-smoke-create-relkit-pack.js";
@@ -84,7 +84,7 @@ async function packedRepair(tarballs: ReadonlyMap<string, string>) {
  * @param registry - Candidate registry origin serving only verified first-party tarballs.
  * @param manifests - Current workspace release package identities and source locations.
  * @param tarballs - Candidate archive paths indexed by their first-party package name.
- * @returns The relocated production SQLite/auth installation after deleting its developer fixture.
+ * @returns The relocated production SQLite/auth installation, and its developer source moved aside.
  */
 export async function preparePackedAuth(
   root: string,
@@ -104,7 +104,12 @@ export async function preparePackedAuth(
       (name) => [name, manifests.get(name)!.manifest.version],
     ),
   );
+  // The sample's functions import zod directly, so it is installed at the sample's version.
+  const sample = JSON.parse(await readFile(join(example, "package.json"), "utf8")) as {
+    dependencies: Record<string, string>;
+  };
   Object.assign(dependencies, {
+    zod: sample.dependencies.zod,
     "better-auth": repair.catalog.dependencies["better-auth"],
     "drizzle-orm": repair.descriptor.version,
   });
@@ -135,8 +140,11 @@ export async function preparePackedAuth(
     { recursive: true },
   );
   await verifyCopiedRepair(production.root, repair.descriptor.hash);
-  await rm(developer, { recursive: true, force: true });
-  return production;
+  // The image is built from this source with the `relkit docker` files; moving it keeps the
+  // relocated installation from resolving anything through the developer's path.
+  const source = join(root, "auth-source");
+  await rename(developer, source);
+  return { ...production, source };
 }
 
 /**
