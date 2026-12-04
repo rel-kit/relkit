@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.12.2
+
+### Fixed
+
+- `relkit check` and `relkit dev` on Bun no longer list every loaded module before each import, which made the first start of a 500-function application about three times slower to evaluate.
+- chore(deps): bump the npm_and_yarn group across 8 directories with 3 updates
+
 ## 0.12.1
 
 ### Fixed

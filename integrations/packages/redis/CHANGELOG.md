@@ -1,5 +1,5 @@
 # @relkit/redis
 
-## 0.12.1
+## 0.12.2
 
 See the root CHANGELOG.md for this release batch.
