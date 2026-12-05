@@ -26,7 +26,7 @@
 
 - [x] 1.1 Get the user's approval of this change and of the Core and Labs split in design decision 19; record it under "Decided".
 - [x] 1.2 Write the decision record `docs/adr/0010-mikroorm-database-module.md`; verify it links this change and states what replaces Drizzle and why.
-- [ ] 1.3 After `docker-only-deploy-and-local-defaults` is archived, add the deferred deltas listed in `proposal.md`; verify `openspec validate replace-drizzle-with-mikroorm --strict`.
+- [x] 1.3 After `docker-only-deploy-and-local-defaults` is archived, add the deferred deltas listed in `proposal.md`; verify `openspec validate replace-drizzle-with-mikroorm --strict`.
 
 ## 2. Core module
 

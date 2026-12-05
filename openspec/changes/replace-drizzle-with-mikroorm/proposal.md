@@ -123,7 +123,10 @@ it, and says where it was changed to fit `docker-only-deploy-and-local-defaults`
 - `function-runtime`: activation, the context's `database` and `databases`, and one session per invocation.
 - `http-runtime`: readiness waits for the database service and for pending migrations.
 - `public-authoring`: `defineDatabase`, `defineEntity` and `defineView` replace `defineDrizzleService` and
-  `defineModel`.
+  `defineModel`; `connection` of `defineDatabase` is typed by the application's entries.
+- `release-stability`: the database module replaces Drizzle in the Core tier assignment.
+- `application-configuration`: the database service opens through `defineDatabase`, with no `client`;
+  `mysql()` and `mongo()` read their own variables.
 - `compiler-graph`: entities, views and databases are graph nodes; no ORM object is serialized.
 - `cli-scaffolding`: `relkit add database --driver`, auth scaffolding, the migration commands; the Drizzle
   repair is removed.
@@ -159,8 +162,9 @@ existing database.
 the entry functions `postgres()` and `sqlite()`, the `connection` prop, the selection rule, `relkit docker` with `compose.yaml`, and the
 rule that a breaking change before 1.0 needs only a changelog entry. It also removes the Workers runtime, so
 Workers is not a target here, removes `@relkit/effect-mq`, ships the pgvector image as the Postgres service
-of `compose.yaml`, and starts the image with the start entry that this change extends. It must be archived first. These deltas wait for that, because they modify
-requirements that only exist, or only take their final text, after it is archived (task 1.3):
+of `compose.yaml`, and starts the image with the start entry that this change extends. It must be archived first. These deltas waited for that, because they modify
+requirements that only exist, or only take their final text, after it is archived. It was archived on
+2026-12-05, and task 1.3 added them the same day:
 
 - `release-stability`, "Core tier assignment": "Drizzle" becomes the database module on SQLite, Postgres,
   MySQL and MongoDB, with vector search.
