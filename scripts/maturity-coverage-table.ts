@@ -118,8 +118,15 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   Testing: {
     kind: "tool",
-    tests: everywhere(tool("imports"), tool("test-application")),
-    paths: ["packages/testing/", tool("imports"), tool("test-application")],
+    // The test fakes run on relkit/providers-local, which its conformance suites cover.
+    tests: everywhere(tool("imports"), tool("test-application"), LOCAL, LOCAL_REALTIME),
+    paths: [
+      "packages/testing/",
+      ...relkit("providers-local"),
+      tool("imports"),
+      tool("test-application"),
+      LOCAL,
+    ],
   },
   CLI: {
     kind: "tool",
