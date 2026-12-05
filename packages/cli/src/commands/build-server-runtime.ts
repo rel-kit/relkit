@@ -40,10 +40,48 @@ function createDependencySources(providerRegistry) {
     // Each bucket node carries its declared limits; every bucket client built from these sources enforces them.
     buckets: Object.fromEntries(plan.buckets.map((node) => [node.id, bindBucketPolicy(provider(providerRegistry, "bucket", node.profile), node)])),
     cache: Object.fromEntries(plan.caches.map((node) => [node.id, provider(providerRegistry, "cache", node.profile)])),
-    jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.jobId ?? node.id, jobTriggerSource(node)])),
+    jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.jobId ?? node.id, heldTrigger(jobTriggerSource(node), node.jobId ?? node.id)])),
     tasks: Object.fromEntries(Object.entries(runtimeManifest.tasks ?? {})),
-    events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, provider(providerRegistry, "event", node.profile)])),
+    events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, heldPublish(provider(providerRegistry, "event", node.profile), node.id)])),
   };
+}
+
+/** The database sessions of the running invocation, when it writes per invocation. */
+function heldSendsInvocation() {
+  return typeof databaseSessionStorage === "undefined" ? undefined : databaseSessionStorage.getStore()?.invocation;
+}
+
+/** Holds a publish made inside an invocation until its writes commit; it is dropped on rollback. */
+function heldPublish(eventProvider, eventId) {
+  if (eventProvider === undefined || typeof eventProvider.publish !== "function") return eventProvider;
+  return { ...eventProvider, publish: (payload, options, context) => {
+    const invocation = heldSendsInvocation();
+    if (invocation === undefined) return eventProvider.publish(payload, options, context);
+    const instanceId = relkitDatabase.uuidv7();
+    invocation.hold({ kind: "publish", id: instanceId, target: eventId, send: async () => { await eventProvider.publish(payload, options, context); } });
+    return { accepted: true, instanceId };
+  } };
+}
+
+/**
+ * Holds a job trigger made inside an invocation until its writes commit. The handler receives the
+ * run id at once, a UUIDv7 that is also the job service's idempotency key; the handle's other
+ * methods wait for the submission, and fail when a rollback dropped it.
+ */
+function heldTrigger(source, jobId) {
+  if (source === undefined) return source;
+  return { ...source, trigger: (input, options) => {
+    const invocation = heldSendsInvocation();
+    if (invocation === undefined) return source.trigger(input, options);
+    const id = options?.idempotencyKey ?? relkitDatabase.uuidv7();
+    let settle;
+    const submitted = new Promise((resolve, reject) => { settle = { resolve, reject }; });
+    submitted.catch(() => {});
+    invocation.hold({ kind: "trigger", id, target: jobId,
+      send: async () => { try { settle.resolve(await source.trigger(input, { ...options, idempotencyKey: id })); } catch (error) { settle.reject(error); throw error; } },
+      dropped: () => settle.reject(new Error("The run " + id + " was not created: the invocation rolled back.")) });
+    return Promise.resolve(new Proxy({ id }, { get: (target, key) => key in target ? target[key] : key === "then" ? undefined : (...args) => submitted.then((handle) => handle[key](...args)) }));
+  } };
 }
 
 // A dependency and the manifest name a job by its authored id; a task-backed job's graph node id adds "job.".

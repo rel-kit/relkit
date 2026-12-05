@@ -51,6 +51,13 @@ export const databaseCodes = [
     fix: 'Set `transaction: "per-call"` on a function that waits on a model, an HTTP call or a stream, so each write commits on its own.',
   },
   {
+    code: "RELKIT_DB_HELD_SEND_FAILED",
+    title: "A publish or trigger failed after the commit",
+    happened:
+      "A publish or job trigger made in a handler was held until the handler's writes committed, and sending it then failed. Held sends are at most once: it was not retried, and the writes stay.",
+    fix: "Look up the event or run by the id in the message; publish or trigger it again if it is safe, or keep events and runs on the invocation's Postgres entry so they commit with the writes.",
+  },
+  {
     code: "RELKIT_DB_CROSS_DATABASE",
     title: "One invocation wrote to two databases",
     happened:

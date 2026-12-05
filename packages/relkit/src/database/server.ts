@@ -25,3 +25,5 @@ export type {
 } from "./database-invocation.types.js";
 export { openInvocationSession } from "./invocation-session.js";
 export type { InvocationSession } from "./invocation-session.types.js";
+export { createHeldSends, uuidv7 } from "./held-sends.js";
+export type { HeldSend, HeldSendReport } from "./held-sends.types.js";

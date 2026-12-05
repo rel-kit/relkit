@@ -8,6 +8,7 @@
  */
 import type { DatabaseActivation } from "./activate-database.types.js";
 import { openInvocationSession, type InvocationSession } from "./invocation-session.js";
+import { createHeldSends, type HeldSend } from "./held-sends.js";
 import type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
 export type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
 import type { TransactionModeSource } from "./database-invocation.types.js";
@@ -24,6 +25,7 @@ export function openDatabaseInvocation(
 ): DatabaseInvocation {
   const sessions = new Map<string, InvocationSession>();
   const contexts = new Map<string, object>();
+  const held = createHeldSends();
   const session = (id: string): InvocationSession => {
     const existing = sessions.get(id);
     if (existing !== undefined) return existing;
@@ -44,6 +46,9 @@ export function openDatabaseInvocation(
       return context;
     },
     written: () => [...sessions].filter(([, value]) => value.wrote()).map(([id]) => id),
+    hold: (send: HeldSend) => (parent === undefined ? held.hold(send) : parent.hold(send)),
+    flush: held.flush,
+    drop: () => void held.drop(),
     commit: async () => {
       for (const value of sessions.values()) await value.commit();
     },
@@ -121,6 +126,7 @@ export async function runDatabaseInvocation<Value>(
     options.signal?.throwIfAborted();
   } catch (error) {
     clearTimeout(watch);
+    invocation.drop();
     await invocation.rollback();
     throw error;
   }
@@ -131,6 +137,13 @@ export async function runDatabaseInvocation<Value>(
       code: "RELKIT_DB_CROSS_DATABASE",
       message: `One invocation wrote to ${written.join(" and ")}; their commits are separate, so one can keep its writes when the other fails.`,
     });
-  await invocation.commit();
+  try {
+    await invocation.commit();
+  } catch (error) {
+    invocation.drop();
+    throw error;
+  }
+  // Held publishes and triggers leave only after the commit, at most once.
+  if (options.parent === undefined) await invocation.flush(options.report);
   return value;
 }

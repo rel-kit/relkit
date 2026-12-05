@@ -1,4 +1,5 @@
 /** The sessions of one invocation and the options of running one. */
+import type { HeldSend, HeldSendReport } from "./held-sends.types.js";
 import type { InvocationSession } from "./invocation-session.types.js";
 
 /** The database sessions of one invocation, by service id. */
@@ -13,12 +14,19 @@ export interface DatabaseInvocation {
   readonly commit: () => Promise<void>;
   /** Rolls every opened transaction back. */
   readonly rollback: () => Promise<void>;
+  /** Holds a publish or trigger until the commit; a nested call holds on its caller's. */
+  readonly hold: (send: HeldSend) => void;
+  /** Sends what was held, after the commit. */
+  readonly flush: (report?: (report: HeldSendReport) => void) => Promise<void>;
+  /** Drops what was held, after a rollback. */
+  readonly drop: () => void;
 }
 
 /** A diagnostic of the invocation runner. */
 export interface DatabaseInvocationReport {
   /** The `RELKIT_DB_*` code. */
-  readonly code: "RELKIT_DB_CROSS_DATABASE" | "RELKIT_DB_LONG_TRANSACTION";
+  readonly code:
+    "RELKIT_DB_CROSS_DATABASE" | "RELKIT_DB_LONG_TRANSACTION" | "RELKIT_DB_HELD_SEND_FAILED";
   /** What happened, naming the services. */
   readonly message: string;
 }
