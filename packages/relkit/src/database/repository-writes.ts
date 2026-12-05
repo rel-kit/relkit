@@ -8,7 +8,13 @@
 import type { SqlEntityManager } from "@mikro-orm/sql";
 import type { EntityRuntime } from "./define-entity.types.js";
 import type { AnyField } from "./fields.types.js";
-import { bulkFilter, keyFilter, mysqlUpsertKeys, readFilter, type FilterRecord } from "./repository-keys.js";
+import {
+  bulkFilter,
+  keyFilter,
+  mysqlUpsertKeys,
+  readFilter,
+  type FilterRecord,
+} from "./repository-keys.js";
 import { toRow, type PlainRow, type RuntimeRepository } from "./repository.js";
 import type { RepositoryBinding } from "./session.types.js";
 
@@ -28,7 +34,8 @@ function withGenerated(record: EntityRuntime, data: DataRecord): DataRecord {
     const spec = (entry as AnyField).spec;
     if (spec.generated === "uuid") result[name] = crypto.randomUUID();
     else if (spec.generated === "now" || spec.generated === "now-update") result[name] = new Date();
-    else if (typeof spec.default === "function") result[name] = spec.default() as DataRecord[string];
+    else if (typeof spec.default === "function")
+      result[name] = spec.default() as DataRecord[string];
     else if (spec.default !== undefined) result[name] = spec.default;
     else if (spec.nullable) result[name] = null;
   }
@@ -44,7 +51,11 @@ function withGenerated(record: EntityRuntime, data: DataRecord): DataRecord {
 function withUpdatedAt(record: EntityRuntime, data: DataRecord): DataRecord {
   const result: DataRecord = { ...data };
   for (const [name, entry] of Object.entries(record.fields))
-    if (typeof entry !== "function" && (entry as AnyField).spec.generated === "now-update" && result[name] === undefined)
+    if (
+      typeof entry !== "function" &&
+      (entry as AnyField).spec.generated === "now-update" &&
+      result[name] === undefined
+    )
       result[name] = new Date();
   return result;
 }
@@ -56,7 +67,11 @@ function withUpdatedAt(record: EntityRuntime, data: DataRecord): DataRecord {
  */
 function rowFields(record: EntityRuntime): string[] {
   return Object.entries(record.fields)
-    .filter(([, entry]) => typeof entry !== "function" || (entry as () => { relation: string })().relation === "belongsTo")
+    .filter(
+      ([, entry]) =>
+        typeof entry !== "function" ||
+        (entry as () => { relation: string })().relation === "belongsTo",
+    )
     .map(([name]) => name);
 }
 
@@ -66,7 +81,9 @@ function rowFields(record: EntityRuntime): string[] {
  * @param query - A query builder whose `returning` lists the row's fields.
  * @returns The row, or null.
  */
-async function firstReturned(query: { execute(mode: "all"): Promise<PlainRow[]> }): Promise<PlainRow | null> {
+async function firstReturned(query: {
+  execute(mode: "all"): Promise<PlainRow[]>;
+}): Promise<PlainRow | null> {
   const rows = await query.execute("all");
   return rows[0] === undefined ? null : { ...rows[0] };
 }
@@ -79,16 +96,28 @@ async function firstReturned(query: { execute(mode: "all"): Promise<PlainRow[]> 
  * @param data - The new values.
  * @returns The updated row, or null.
  */
-async function updateOne(binding: RepositoryBinding, em: SqlEntityManager, where: FilterRecord, data: DataRecord) {
+async function updateOne(
+  binding: RepositoryBinding,
+  em: SqlEntityManager,
+  where: FilterRecord,
+  data: DataRecord,
+) {
   const { record, schema, session } = binding;
   const values = withUpdatedAt(record, data);
-  if (Object.keys(values).length === 0) return toRow(await em.findOne(schema, where, { disableIdentityMap: true }));
+  if (Object.keys(values).length === 0)
+    return toRow(await em.findOne(schema, where, { disableIdentityMap: true }));
   if (session.dialect === "mysql") {
     if ((await em.nativeUpdate(schema, where, values)) === 0) return null;
-    const key = Object.fromEntries(Object.keys(where).map((name) => [name, values[name] ?? where[name]]));
+    const key = Object.fromEntries(
+      Object.keys(where).map((name) => [name, values[name] ?? where[name]]),
+    );
     return toRow(await em.findOne(schema, key, { disableIdentityMap: true }));
   }
-  const query = em.createQueryBuilder(schema).update(values).where(where).returning(rowFields(record) as never);
+  const query = em
+    .createQueryBuilder(schema)
+    .update(values)
+    .where(where)
+    .returning(rowFields(record) as never);
   return firstReturned(query as never);
 }
 
@@ -146,7 +175,11 @@ export function writeMethods(binding: RepositoryBinding): RuntimeRepository {
     insertMany: ({ data }: { data: readonly DataRecord[] }) =>
       data.length === 0
         ? Promise.resolve(0)
-        : bulk(async (em) => (await em.insertMany(schema, data.map((row) => withGenerated(record, row)) as never)).length),
+        : bulk(
+            async (em) =>
+              (await em.insertMany(schema, data.map((row) => withGenerated(record, row)) as never))
+                .length,
+          ),
     update: async ({ where, data }: { where: FilterRecord; data: DataRecord }) => {
       keyFilter(record, where, "RELKIT_DB_WRITE_KEY");
       return session.write((em) => updateOne(binding, em, where, data));

@@ -86,7 +86,10 @@ export function soleNativeService<Kind extends "drizzle" | "better-auth">(
       service.capability !== null &&
       typeof service.capability === "object" &&
       "kind" in service.capability &&
-      service.capability.kind === kind,
+      // The Drizzle service's capability is `database` with `tables`, until it is removed.
+      (kind === "drizzle"
+        ? service.capability.kind === "database" && "tables" in service.capability
+        : service.capability.kind === kind),
   );
   if (matches.length > 1) throw new Error(`Test application has multiple ${kind} services`);
   // Branding and capability choose the SDK boundary; activation checks hidden native metadata.

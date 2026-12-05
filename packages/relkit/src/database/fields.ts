@@ -48,7 +48,9 @@ function field<Value, Flags extends RequiredFlags | GeneratedKeyFlags>(
  * @returns The required field.
  */
 function base<Value>(kind: FieldKind, extra: Partial<FieldSpec> = {}): Field<Value, RequiredFlags> {
-  return field(Object.freeze({ kind, nullable: false, unique: false, primary: false, index: false, ...extra }));
+  return field(
+    Object.freeze({ kind, nullable: false, unique: false, primary: false, index: false, ...extra }),
+  );
 }
 
 /**
@@ -58,10 +60,24 @@ function base<Value>(kind: FieldKind, extra: Partial<FieldSpec> = {}): Field<Val
 function timestamps(): TimestampFields {
   return {
     createdAt: field(
-      Object.freeze({ kind: "datetime", nullable: false, unique: false, primary: false, index: false, generated: "now" }),
+      Object.freeze({
+        kind: "datetime",
+        nullable: false,
+        unique: false,
+        primary: false,
+        index: false,
+        generated: "now",
+      }),
     ),
     updatedAt: field(
-      Object.freeze({ kind: "datetime", nullable: false, unique: false, primary: false, index: false, generated: "now-update" }),
+      Object.freeze({
+        kind: "datetime",
+        nullable: false,
+        unique: false,
+        primary: false,
+        index: false,
+        generated: "now-update",
+      }),
     ),
   } as never;
 }
@@ -77,7 +93,9 @@ function belongsTo<Target, Nullable extends boolean = false>(
   options: BelongsToOptions<Nullable> = {},
 ): BelongsTo<Target, Nullable> {
   if (target === undefined || target === null)
-    throw new TypeError("belongsTo needs an entity; write the relation as () => t.belongsTo(Entity)");
+    throw new TypeError(
+      "belongsTo needs an entity; write the relation as () => t.belongsTo(Entity)",
+    );
   return Object.freeze({
     relation: "belongsTo",
     target,
@@ -95,7 +113,9 @@ function belongsTo<Target, Nullable extends boolean = false>(
  */
 function hasMany<Target>(target: Target, inverse: string): HasMany<Target> {
   if (target === undefined || target === null)
-    throw new TypeError("hasMany needs an entity; write the relation as () => t.hasMany(Entity, field)");
+    throw new TypeError(
+      "hasMany needs an entity; write the relation as () => t.hasMany(Entity, field)",
+    );
   if (typeof inverse !== "string" || inverse === "")
     throw new TypeError("hasMany needs the name of the inverse belongsTo");
   return Object.freeze({ relation: "hasMany", target, inverse });
@@ -105,8 +125,26 @@ function hasMany<Target>(target: Target, inverse: string): HasMany<Target> {
 export const fieldBuilder: FieldBuilder = Object.freeze({
   id: (kind?: "uuid") =>
     kind === "uuid"
-      ? field(Object.freeze({ kind: "uuid", nullable: false, unique: true, primary: true, index: false, generated: "uuid" }))
-      : field(Object.freeze({ kind: "integer", nullable: false, unique: true, primary: true, index: false, generated: "increment" })),
+      ? field(
+          Object.freeze({
+            kind: "uuid",
+            nullable: false,
+            unique: true,
+            primary: true,
+            index: false,
+            generated: "uuid",
+          }),
+        )
+      : field(
+          Object.freeze({
+            kind: "integer",
+            nullable: false,
+            unique: true,
+            primary: true,
+            index: false,
+            generated: "increment",
+          }),
+        ),
   integer: () => base<number>("integer"),
   bigint: () => base<bigint>("bigint"),
   float: () => base<number>("float"),
@@ -120,7 +158,11 @@ export const fieldBuilder: FieldBuilder = Object.freeze({
   json: () => base<JsonValue>("json"),
   uuid: () => base<string>("uuid"),
   enum: (values: readonly string[]) => {
-    if (!Array.isArray(values) || values.length === 0 || values.some((value) => typeof value !== "string"))
+    if (
+      !Array.isArray(values) ||
+      values.length === 0 ||
+      values.some((value) => typeof value !== "string")
+    )
       throw new TypeError("enum needs a non-empty list of strings");
     return base<string>("enum", { values: Object.freeze([...values]) });
   },

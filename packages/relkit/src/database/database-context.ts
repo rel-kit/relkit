@@ -50,14 +50,18 @@ export function bindDatabase(state: DatabaseState, session: SessionPort): object
   for (const [name, entity] of Object.entries(state.declaration.entities)) {
     const record = entityRuntimeOf(entity);
     const schema = state.schemas.get(record)!;
-    repositories[name] = bindRepository({ record, schema, session }, state.declaration.extend[name]);
+    repositories[name] = bindRepository(
+      { record, schema, session },
+      state.declaration.extend[name],
+    );
   }
   const database = {
     ...repositories,
     transaction: <Value>(run: (tx: object) => Promise<Value> | Value) =>
       session.transaction(async (inner) => run(bindDatabase(state, inner))),
     query: async (statement: SqlStatement) => {
-      if (!isStatement(statement)) throw new TypeError("database.query takes a statement built with sql`…`");
+      if (!isStatement(statement))
+        throw new TypeError("database.query takes a statement built with sql`…`");
       const rows = await session.write((em) =>
         em.execute(statement.text, [...statement.parameters], "all", em.getTransactionContext()),
       );
@@ -85,7 +89,8 @@ export function autoSession(orm: MikroORM, dialect: DatabaseDialect): SessionPor
     write: (run) => run(fork()),
     clear: () => {},
     entityManager: fork,
-    transaction: (run) => fork().transactional((em) => run(transactionSession(em as SqlEntityManager, dialect))),
+    transaction: (run) =>
+      fork().transactional((em) => run(transactionSession(em as SqlEntityManager, dialect))),
   };
   return Object.freeze(session);
 }
@@ -104,7 +109,8 @@ export function transactionSession(em: SqlEntityManager, dialect: DatabaseDialec
     write: (run) => run(em),
     clear: () => em.clear(),
     entityManager: () => em,
-    transaction: (run) => em.transactional((inner) => run(transactionSession(inner as SqlEntityManager, dialect))),
+    transaction: (run) =>
+      em.transactional((inner) => run(transactionSession(inner as SqlEntityManager, dialect))),
   };
   return Object.freeze(session);
 }

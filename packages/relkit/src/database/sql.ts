@@ -49,7 +49,11 @@ export function sql<Row = Record<string, SqlParameter>>(
     }
     text += strings[index + 1] ?? "";
   });
-  return Object.freeze({ [SQL]: true, text, parameters: Object.freeze(parameters) }) as SqlStatement<Row>;
+  return Object.freeze({
+    [SQL]: true,
+    text,
+    parameters: Object.freeze(parameters),
+  }) as SqlStatement<Row>;
 }
 
 /**

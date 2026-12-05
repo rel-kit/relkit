@@ -10,7 +10,11 @@ const expectType = <T extends true>(): T => true as T;
 
 const Order = defineEntity(
   "Order",
-  (t) => ({ id: t.id(), number: t.string().unique(), status: t.enum(["open", "shipped"]).default("open") }),
+  (t) => ({
+    id: t.id(),
+    number: t.string().unique(),
+    status: t.enum(["open", "shipped"]).default("open"),
+  }),
   {
     extend: (repo) => ({
       open: () => repo.findMany({ where: { status: "open" } }),
@@ -43,7 +47,11 @@ void database.orders.update({ where: { id: 1 }, data: { id: 2 } });
 void database.orders.insert({ data: { number: 1 } });
 // @ts-expect-error -- a missing required field.
 void database.orders.insert({ data: {} });
-void database.orders.upsert({ where: { number: "A1" }, create: { number: "A1" }, update: { status: "shipped" } });
+void database.orders.upsert({
+  where: { number: "A1" },
+  create: { number: "A1" },
+  update: { status: "shipped" },
+});
 // @ts-expect-error -- an added method's argument is checked.
 void database.orders.open(1);
 
@@ -83,6 +91,11 @@ const Invoice = defineEntity("Invoice", (t) => ({ id: t.id(), status: t.string()
 });
 const billing = defineDatabase({ entities: { invoices: Invoice } });
 declare const billingDb: Database<typeof billing>;
-expectType<Equal<Awaited<ReturnType<typeof billingDb.invoices.open>>, Page<typeof Invoice, Row<typeof Invoice>>>>();
+expectType<
+  Equal<
+    Awaited<ReturnType<typeof billingDb.invoices.open>>,
+    Page<typeof Invoice, Row<typeof Invoice>>
+  >
+>();
 void billingDb.invoices.findMany({ page: 2 }).then((page) => page.rows.map((row) => row.status));
 void billingDb.invoices.findMany({ limit: 5 }).then((rows) => rows.map((row) => row.status));

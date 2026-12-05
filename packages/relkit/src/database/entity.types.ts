@@ -46,13 +46,17 @@ export interface Entity<
 export type AnyEntity = Entity<string, any, any, any>;
 
 /** The field map of an entity. */
-export type FieldsOf<E> = E extends { readonly "~entity"?: { readonly fields: infer F } } ? F : never;
+export type FieldsOf<E> = E extends { readonly "~entity"?: { readonly fields: infer F } }
+  ? F
+  : never;
 
 /** The composite unique keys of an entity. */
 export type KeysOf<E> = E extends { readonly "~entity"?: { readonly keys: infer K } } ? K : never;
 
 /** The `extend` methods of an entity. */
-export type MethodsOf<E> = E extends { readonly "~entity"?: { readonly methods: infer M } } ? M : never;
+export type MethodsOf<E> = E extends { readonly "~entity"?: { readonly methods: infer M } }
+  ? M
+  : never;
 
 /** The keys of a field map whose entries are plain fields. */
 type PlainKeys<F> = { [K in keyof F]: F[K] extends AnyField ? K : never }[keyof F];
@@ -63,7 +67,9 @@ export type BelongsToKeys<F> = {
 }[keyof F];
 
 /** The keys of a field map whose entries are `hasMany` relations. */
-export type HasManyKeys<F> = { [K in keyof F]: F[K] extends () => HasMany<any> ? K : never }[keyof F];
+export type HasManyKeys<F> = {
+  [K in keyof F]: F[K] extends () => HasMany<any> ? K : never;
+}[keyof F];
 
 /** The value type of the primary key of an entity. */
 export type PrimaryKeyOf<E> = {

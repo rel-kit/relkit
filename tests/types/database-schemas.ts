@@ -21,14 +21,19 @@ export const Membership = defineEntity("Membership", (t) => ({
   organizationId: t.string(),
   user: () => t.belongsTo(User),
 }));
-const service = defineDatabase({ entities: { users: User, memberships: Membership }, default: true });
+const service = defineDatabase({
+  entities: { users: User, memberships: Membership },
+  default: true,
+});
 declare const database: Database<typeof service>;
 
 type WithMemberships = InferOutput<ReturnType<typeof User.schema.row.with<"memberships">>>;
 expectType<Equal<WithMemberships["memberships"], Row<typeof Membership>[]>>();
 type WithUser = InferOutput<ReturnType<typeof Membership.schema.row.with<"user">>>;
 expectType<Equal<WithUser["user"], Row<typeof User>>>();
-expectType<Equal<keyof InferOutput<typeof User.schema.update>, "email" | "createdAt" | "updatedAt">>();
+expectType<
+  Equal<keyof InferOutput<typeof User.schema.update>, "email" | "createdAt" | "updatedAt">
+>();
 type InsertInput = Parameters<(typeof User.schema.insert)["~standard"]["validate"]>[0];
 void (null as unknown as InsertInput);
 

@@ -75,7 +75,8 @@ export type ServiceCapability =
       readonly entities: readonly DatabaseEntityMetadata[];
     }
   | {
-      readonly kind: "drizzle";
+      /** The Drizzle service, until it is removed: `tables` in place of `entities`. */
+      readonly kind: "database";
       readonly dialect: "pg" | "mysql" | "sqlite";
       readonly tables: readonly DrizzleTableMetadata[];
     }

@@ -24,7 +24,7 @@ const database = {
   kind: "service",
   id: "database",
   ref: { kind: "service", id: "database" },
-  capability: { kind: "drizzle", dialect: "sqlite", tables: [] },
+  capability: { kind: "database", dialect: "sqlite", tables: [] },
 };
 const plainService = { kind: "service", id: "plain", ref: { kind: "service", id: "plain" } };
 

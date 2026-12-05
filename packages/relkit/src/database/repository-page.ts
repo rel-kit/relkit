@@ -30,14 +30,21 @@ interface PageRecord {
  * @returns The page and the page size.
  * @throws DatabaseError `RELKIT_DB_PAGE`.
  */
-function pageProps(binding: RepositoryBinding, args: ReadArgs): { readonly page: number; readonly perPage: number } {
+function pageProps(
+  binding: RepositoryBinding,
+  args: ReadArgs,
+): { readonly page: number; readonly perPage: number } {
   const name = binding.record.name;
-  const fail = (message: string) => databaseError("RELKIT_DB_PAGE", `${name} findMany ${message}`, name);
+  const fail = (message: string) =>
+    databaseError("RELKIT_DB_PAGE", `${name} findMany ${message}`, name);
   if (args.page === undefined) throw fail("perPage needs page");
-  if (args.limit !== undefined || args.offset !== undefined) throw fail("takes page or limit and offset, not both");
-  if (!Number.isInteger(args.page) || args.page < 1) throw fail("page must be a whole number from 1");
+  if (args.limit !== undefined || args.offset !== undefined)
+    throw fail("takes page or limit and offset, not both");
+  if (!Number.isInteger(args.page) || args.page < 1)
+    throw fail("page must be a whole number from 1");
   const perPage = args.perPage ?? DEFAULT_PER_PAGE;
-  if (!Number.isInteger(perPage) || perPage < 1 || perPage > MAX_PER_PAGE) throw fail("perPage must be 1 to 100");
+  if (!Number.isInteger(perPage) || perPage < 1 || perPage > MAX_PER_PAGE)
+    throw fail("perPage must be 1 to 100");
   return { page: args.page, perPage };
 }
 
@@ -51,7 +58,11 @@ export async function findPage(binding: RepositoryBinding, args: ReadArgs): Prom
   const { page, perPage } = pageProps(binding, args);
   const where = readFilter(args.where);
   const [entities, total] = await binding.session.read((em) =>
-    em.findAndCount(binding.schema, where, { ...findOptions(args), limit: perPage, offset: (page - 1) * perPage }),
+    em.findAndCount(binding.schema, where, {
+      ...findOptions(args),
+      limit: perPage,
+      offset: (page - 1) * perPage,
+    }),
   );
   const lastPage = Math.max(1, Math.ceil(total / perPage));
   return {

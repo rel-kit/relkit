@@ -28,7 +28,8 @@ export function openDatabaseInvocation(
     if (existing !== undefined) return existing;
     const activation = activations.get(id);
     if (activation === undefined) throw new TypeError(`No database service "${id}" is open`);
-    const created = parent?.session(id).child() ?? openInvocationSession(activation.orm, activation.dialect);
+    const created =
+      parent?.session(id).child() ?? openInvocationSession(activation.orm, activation.dialect);
     sessions.set(id, created);
     return created;
   };
@@ -46,7 +47,9 @@ export function openDatabaseInvocation(
       for (const value of sessions.values()) await value.commit();
     },
     rollback: async () => {
-      const results = await Promise.allSettled([...sessions.values()].map((value) => value.rollback()));
+      const results = await Promise.allSettled(
+        [...sessions.values()].map((value) => value.rollback()),
+      );
       const failed = results.find((result) => result.status === "rejected");
       if (failed !== undefined) throw (failed as PromiseRejectedResult).reason;
     },

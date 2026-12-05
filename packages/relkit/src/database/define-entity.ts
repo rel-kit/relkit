@@ -48,7 +48,9 @@ export function defineEntity<
 ): Entity<Name, Fields, Keys, Methods> {
   if (typeof name !== "string" || name === "") throw new TypeError("An entity needs a name");
   if (typeof fields !== "function")
-    throw new TypeError(`Entity ${name} needs a field callback: defineEntity("${name}", (t) => ({ … }))`);
+    throw new TypeError(
+      `Entity ${name} needs a field callback: defineEntity("${name}", (t) => ({ … }))`,
+    );
   const settings = validateOptions(name, options ?? {});
   const map = Object.freeze({ ...fields(fieldBuilder) });
   validateFields(name, map, settings.uniques ?? []);
@@ -65,7 +67,10 @@ export function defineEntity<
   Object.defineProperty(entity, ENTITY_RUNTIME, { value: runtime });
   // Built on first read, when every entity its relations name exists.
   let schemas: object | undefined;
-  Object.defineProperty(entity, "schema", { enumerable: true, get: () => (schemas ??= buildEntitySchemas(entity)) });
+  Object.defineProperty(entity, "schema", {
+    enumerable: true,
+    get: () => (schemas ??= buildEntitySchemas(entity)),
+  });
   return Object.freeze(entity) as Entity<Name, Fields, Keys, Methods>;
 }
 
@@ -119,7 +124,11 @@ function validateOptions<O extends object>(name: string, options: O): EntityOpti
   const record = options as EntityOptionsRecord;
   if (record.table !== undefined && (typeof record.table !== "string" || record.table === ""))
     throw new TypeError(`Entity ${name} table must be a non-empty string`);
-  if (record.columns !== undefined && record.columns !== "preserve" && record.columns !== "snake_case")
+  if (
+    record.columns !== undefined &&
+    record.columns !== "preserve" &&
+    record.columns !== "snake_case"
+  )
     throw new TypeError(`Entity ${name} columns must be "preserve" or "snake_case"`);
   if (record.extend !== undefined && typeof record.extend !== "function")
     throw new TypeError(`Entity ${name} extend must be a callback: extend: (repo) => ({ … })`);
@@ -137,7 +146,11 @@ type EntityOptionsRecord = Partial<Omit<EntityRuntime, "name" | "fields">>;
  * @param uniques - The composite unique keys.
  * @returns Void after validation.
  */
-function validateFields(name: string, map: FieldMap, uniques: readonly (readonly string[])[]): void {
+function validateFields(
+  name: string,
+  map: FieldMap,
+  uniques: readonly (readonly string[])[],
+): void {
   let primary = 0;
   for (const [key, entry] of Object.entries(map)) {
     if (typeof entry === "function") continue;
@@ -150,5 +163,6 @@ function validateFields(name: string, map: FieldMap, uniques: readonly (readonly
   if (primary === 0) throw new TypeError(`Entity ${name} needs a primary key, such as id: t.id()`);
   for (const key of uniques)
     for (const field of key)
-      if (!(field in map)) throw new TypeError(`Entity ${name} unique key names no field "${field}"`);
+      if (!(field in map))
+        throw new TypeError(`Entity ${name} unique key names no field "${field}"`);
 }

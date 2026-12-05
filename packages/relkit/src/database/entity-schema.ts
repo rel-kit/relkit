@@ -24,7 +24,9 @@ type Relation = BelongsTo<object, boolean> | HasMany<object>;
  * @returns Its primary field's description.
  */
 function primarySpec(record: EntityRuntime): FieldSpec {
-  const entry = Object.values(record.fields).find((value) => typeof value !== "function" && (value as AnyField).spec.primary);
+  const entry = Object.values(record.fields).find(
+    (value) => typeof value !== "function" && (value as AnyField).spec.primary,
+  );
   return (entry as AnyField).spec;
 }
 
@@ -50,7 +52,11 @@ function payloadShape(record: EntityRuntime, mode: FieldMode): ShapeMap {
       const relation = (entry as () => Relation)();
       if (relation.relation !== "belongsTo") continue;
       const key = { ...primarySpec(entityRuntimeOf(relation.target)), nullable: relation.nullable };
-      shape[name] = fieldSchema(key, mode, mode === "update" || (mode === "insert" && relation.nullable));
+      shape[name] = fieldSchema(
+        key,
+        mode,
+        mode === "update" || (mode === "insert" && relation.nullable),
+      );
       continue;
     }
     const spec = (entry as AnyField).spec;
@@ -58,7 +64,11 @@ function payloadShape(record: EntityRuntime, mode: FieldMode): ShapeMap {
       shape[name] = primaryKeyRejected();
       continue;
     }
-    shape[name] = fieldSchema(spec, mode, mode === "update" || (mode === "insert" && insertOptional(spec)));
+    shape[name] = fieldSchema(
+      spec,
+      mode,
+      mode === "update" || (mode === "insert" && insertOptional(spec)),
+    );
   }
   return shape;
 }
@@ -68,12 +78,16 @@ function payloadShape(record: EntityRuntime, mode: FieldMode): ShapeMap {
  * @returns A schema that accepts only `undefined`.
  */
 function primaryKeyRejected(): StandardSchemaV1 {
-  return createSchema((value, path) => (value === undefined ? { value } : issue("The primary key cannot be updated", path)), {
-    jsonSchema: () => ({ not: {} }),
-    optional: true,
-    inputOptional: true,
-    outputOptional: true,
-  });
+  return createSchema(
+    (value, path) =>
+      value === undefined ? { value } : issue("The primary key cannot be updated", path),
+    {
+      jsonSchema: () => ({ not: {} }),
+      optional: true,
+      inputOptional: true,
+      outputOptional: true,
+    },
+  );
 }
 
 /**
@@ -91,16 +105,24 @@ function optionalOf(schema: StandardSchemaV1): StandardSchemaV1 {
  * @param relations - Builds the shape of `with`, for a row schema.
  * @returns The object schema.
  */
-function objectOf(shape: ShapeMap, relations?: (names: readonly string[]) => ShapeMap): Schema<object, object> {
+function objectOf(
+  shape: ShapeMap,
+  relations?: (names: readonly string[]) => ShapeMap,
+): Schema<object, object> {
   const base = s.object(shape as Record<string, StandardSchemaV1>) as Schema<object, object>;
   const keep = (test: (name: string) => boolean) =>
     Object.fromEntries(Object.entries(shape).filter(([name]) => test(name)));
   const methods = {
     pick: (...keys: string[]) => objectOf(keep((name) => keys.includes(name))),
     omit: (...keys: string[]) => objectOf(keep((name) => !keys.includes(name))),
-    partial: () => objectOf(Object.fromEntries(Object.entries(shape).map(([name, child]) => [name, optionalOf(child)]))),
+    partial: () =>
+      objectOf(
+        Object.fromEntries(Object.entries(shape).map(([name, child]) => [name, optionalOf(child)])),
+      ),
     extend: (extra: ShapeMap) => objectOf({ ...shape, ...extra }),
-    ...(relations === undefined ? {} : { with: (...names: string[]) => objectOf({ ...shape, ...relations(names) }) }),
+    ...(relations === undefined
+      ? {}
+      : { with: (...names: string[]) => objectOf({ ...shape, ...relations(names) }) }),
   };
   return Object.assign(Object.create(base) as Schema<object, object>, methods);
 }
@@ -170,4 +192,3 @@ export function buildEntitySchemas(entity: object): object {
     page: callablePage(row),
   });
 }
-

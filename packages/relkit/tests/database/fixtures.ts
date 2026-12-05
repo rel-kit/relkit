@@ -18,7 +18,8 @@ export const User = defineEntity(
   }),
   {
     extend: (repo) => ({
-      byEmailDomain: (domain: string) => repo.findMany({ where: { email: { $like: `%@${domain}` } } }),
+      byEmailDomain: (domain: string) =>
+        repo.findMany({ where: { email: { $like: `%@${domain}` } } }),
     }),
   },
 );

@@ -57,10 +57,7 @@ function validateSpecializedServices(work: NormalizationWork): void {
       isRecord(descriptor.value) && descriptor.value.capability?.kind === "better-auth",
   );
   const database = work.descriptors.filter(
-    (descriptor) =>
-      isRecord(descriptor.value) &&
-      (descriptor.value.capability?.kind === "database" ||
-        descriptor.value.capability?.kind === "drizzle"),
+    (descriptor) => isRecord(descriptor.value) && descriptor.value.capability?.kind === "database",
   );
   if (auth.length > 1) {
     add(

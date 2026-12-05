@@ -27,8 +27,12 @@ import { activateDatabaseService, type DatabaseActivation } from "relkit/databas
 export async function createTestDatabase<S extends DatabaseService<any, any>>(
   service: S,
 ): Promise<DatabaseActivation<S>> {
-  const runtime = typeof (globalThis as { readonly Bun?: object }).Bun === "undefined" ? "node" : "bun";
-  const dialects = runtime === "bun" ? await import("relkit/runtime/bun/sqlite") : await import("relkit/runtime/node/sqlite");
+  const runtime =
+    typeof (globalThis as { readonly Bun?: object }).Bun === "undefined" ? "node" : "bun";
+  const dialects =
+    runtime === "bun"
+      ? await import("relkit/runtime/bun/sqlite")
+      : await import("relkit/runtime/node/sqlite");
   const active = await activateDatabaseService(service, {
     connection: { entry: "test", adapterId: "sqlite", path: ":memory:" },
     sqliteDialect: (path) => dialects.sqliteDialect(path),

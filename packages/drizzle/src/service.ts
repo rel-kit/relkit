@@ -95,7 +95,8 @@ export function defineDrizzleService<
   if (options.default !== undefined && typeof options.default !== "boolean")
     throw new TypeError("Drizzle service default must be a boolean");
   const capability = Object.freeze({
-    kind: "drizzle" as const,
+    // The graph capability of every database service; `tables` marks the Drizzle service.
+    kind: "database" as const,
     dialect: inspection.dialect,
     ...(options.default === true ? { default: true as const } : {}),
     // The entry the service opens from; absent with a client, or when the rule picks it.

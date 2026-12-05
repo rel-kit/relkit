@@ -634,7 +634,7 @@ Pure compiler-visible dialect, tables, constraints and custom methods.
 
 ```ts
 export interface DrizzleCapability {
-  readonly kind: "drizzle";
+  readonly kind: "database";
   readonly dialect: "pg" | "mysql" | "sqlite";
   /** Set when the service is marked as the application's default database. */
   readonly default?: true;
@@ -3031,7 +3031,7 @@ TypeError for unbranded declarations.
 declare const drizzleRuntimeOf: (value: object) => DrizzleServiceRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.ts#L158)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.ts#L159)
 
 ## `service.types.ts`
 
@@ -3547,7 +3547,7 @@ Pure compiler-visible dialect, tables, constraints and custom methods.
 
 ```ts
 export interface DrizzleCapability {
-  readonly kind: "drizzle";
+  readonly kind: "database";
   readonly dialect: "pg" | "mysql" | "sqlite";
   /** Set when the service is marked as the application's default database. */
   readonly default?: true;

@@ -26,7 +26,9 @@ test("query runs bound statements, inside tx.query, and later reads see its writ
   const db = active.context;
   const evil = "x'); drop table users; --";
   await db.users.insert({ data: { email: "q@x" } });
-  expect(await db.query<{ n: number }>(sql`select count(*) as n from users where email = ${evil}`)).toEqual([{ n: 0 }]);
+  expect(
+    await db.query<{ n: number }>(sql`select count(*) as n from users where email = ${evil}`),
+  ).toEqual([{ n: 0 }]);
   expect(await db.users.count()).toBe(1);
   await expect(
     db.transaction(async (tx) => {

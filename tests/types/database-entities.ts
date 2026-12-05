@@ -40,9 +40,24 @@ expectType<
     { id: number; organizationId: string; role: "member" | "admin"; user: number }
   >
 >();
-expectType<Equal<Insert<typeof User>, { email: string; id?: number; active?: boolean; createdAt?: Date; updatedAt?: Date }>>();
-expectType<Equal<Insert<typeof Membership>, { organizationId: string; user: number; id?: number; role?: "member" | "admin" }>>();
-expectType<Equal<Update<typeof User>, { email?: string; active?: boolean; createdAt?: Date; updatedAt?: Date }>>();
+expectType<
+  Equal<
+    Insert<typeof User>,
+    { email: string; id?: number; active?: boolean; createdAt?: Date; updatedAt?: Date }
+  >
+>();
+expectType<
+  Equal<
+    Insert<typeof Membership>,
+    { organizationId: string; user: number; id?: number; role?: "member" | "admin" }
+  >
+>();
+expectType<
+  Equal<
+    Update<typeof User>,
+    { email?: string; active?: boolean; createdAt?: Date; updatedAt?: Date }
+  >
+>();
 expectType<
   Equal<KeyWhere<typeof Membership>, { id: number } | { organizationId: string; user: number }>
 >();
@@ -60,7 +75,10 @@ expectType<Equal<Row<typeof Category>, { id: string; name: string; parent: strin
 // A three-entity cycle.
 export const A = defineEntity("A", (t) => ({ id: t.id(), b: () => t.belongsTo(B) }));
 export const B = defineEntity("B", (t) => ({ id: t.id("uuid"), c: () => t.belongsTo(C) }));
-export const C = defineEntity("C", (t) => ({ id: t.id(), a: () => t.belongsTo(A, { nullable: true }) }));
+export const C = defineEntity("C", (t) => ({
+  id: t.id(),
+  a: () => t.belongsTo(A, { nullable: true }),
+}));
 expectType<Equal<Row<typeof A>, { id: number; b: string }>>();
 expectType<Equal<Row<typeof C>, { id: number; a: number | null }>>();
 

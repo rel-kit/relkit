@@ -13,7 +13,9 @@ import type { AnyField, BelongsTo, FieldKind, FieldSpec, HasMany } from "./field
 export type EntitySchemaClass = typeof EntitySchema;
 
 /** A property definition MikroORM's `EntitySchema` reads. */
-type PropertyDefinition = Readonly<Record<string, string | number | boolean | object | null | undefined>>;
+type PropertyDefinition = Readonly<
+  Record<string, string | number | boolean | object | null | undefined>
+>;
 
 const COLUMN_TYPES: Readonly<Record<FieldKind, string>> = {
   integer: "integer",
@@ -58,7 +60,12 @@ export function buildEntitySchemas(
     for (const [key, entry] of Object.entries(record.fields))
       properties[key] =
         typeof entry === "function"
-          ? relationProperty(record, key, entry as () => BelongsTo<object> | HasMany<object>, lookup)
+          ? relationProperty(
+              record,
+              key,
+              entry as () => BelongsTo<object> | HasMany<object>,
+              lookup,
+            )
           : fieldProperty(record, key, (entry as AnyField).spec);
     schemas.set(
       record,
@@ -103,7 +110,11 @@ function fieldProperty(record: EntityRuntime, key: string, spec: FieldSpec): Pro
  * @param pinned - The pinned name.
  * @returns A `fieldName` setting or nothing.
  */
-function columnName(record: EntityRuntime, key: string, pinned: string | undefined): PropertyDefinition {
+function columnName(
+  record: EntityRuntime,
+  key: string,
+  pinned: string | undefined,
+): PropertyDefinition {
   if (pinned !== undefined) return { fieldName: pinned };
   return record.columns === "preserve" ? { fieldName: key } : {};
 }
@@ -116,7 +127,8 @@ function columnName(record: EntityRuntime, key: string, pinned: string | undefin
 function generatedValue(spec: FieldSpec): PropertyDefinition {
   if (spec.generated === "uuid") return { onCreate: () => crypto.randomUUID() };
   if (spec.generated === "now") return { onCreate: () => new Date() };
-  if (spec.generated === "now-update") return { onCreate: () => new Date(), onUpdate: () => new Date() };
+  if (spec.generated === "now-update")
+    return { onCreate: () => new Date(), onUpdate: () => new Date() };
   const value = spec.default;
   if (value === undefined) return {};
   if (typeof value === "function") return { onCreate: value };

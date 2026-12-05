@@ -3,7 +3,11 @@
  * use to open a database service. Applications do not import it; they receive `context.database`.
  */
 export { activateDatabaseService } from "./activate-database.js";
-export type { DatabaseActivation, DatabaseActivationOptions, DriverModule } from "./activate-database.types.js";
+export type {
+  DatabaseActivation,
+  DatabaseActivationOptions,
+  DriverModule,
+} from "./activate-database.types.js";
 export { databaseEntryConnection } from "./database-connection.js";
 export type { DatabaseConnection } from "./database-connection.js";
 export { databaseRuntimeOf } from "./define-database.js";

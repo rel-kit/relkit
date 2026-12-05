@@ -13,7 +13,11 @@ import { buildEntitySchemas } from "./entity-metadata.js";
 import { bindDatabase, autoSession, type DatabaseState } from "./database-context.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
 import type { DatabaseActivation, DatabaseActivationOptions } from "./activate-database.types.js";
-export type { DatabaseActivation, DatabaseActivationOptions, DriverModule } from "./activate-database.types.js";
+export type {
+  DatabaseActivation,
+  DatabaseActivationOptions,
+  DriverModule,
+} from "./activate-database.types.js";
 
 /** How long a second process waits for SQLite's write lock, in milliseconds. */
 const SQLITE_BUSY_TIMEOUT_MS = 5_000;
@@ -41,7 +45,8 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     // The query-params logger namespace stays off in every mode (redaction).
     debug: false,
   } as Options);
-  if (dialect === "sqlite") await orm.em.getConnection().execute(`pragma busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
+  if (dialect === "sqlite")
+    await orm.em.getConnection().execute(`pragma busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
   const state: DatabaseState = { declaration, schemas, dialect };
   let closing: Promise<void> | undefined;
   return Object.freeze({
@@ -63,9 +68,11 @@ async function driverSettings(
   options: DatabaseActivationOptions,
 ): Promise<{ readonly dialect: DatabaseDialect; readonly settings: Partial<Options> }> {
   const { connection } = options;
-  if (connection.adapterId === "sqlite") return { dialect: "sqlite", settings: await sqliteSettings(connection, options) };
+  if (connection.adapterId === "sqlite")
+    return { dialect: "sqlite", settings: await sqliteSettings(connection, options) };
   if (connection.adapterId === "postgres" || connection.adapterId === "mysql") {
-    const source = connection.adapterId === "postgres" ? options.postgresDriver : options.mysqlDriver;
+    const source =
+      connection.adapterId === "postgres" ? options.postgresDriver : options.mysqlDriver;
     if (source === undefined || connection.url === undefined)
       throw new TypeError(
         `database.${connection.entry} is ${connection.adapterId}(): install @relkit/${connection.adapterId === "postgres" ? "postgres" : "mysql"} and set its URL`,
@@ -80,7 +87,9 @@ async function driverSettings(
       } as Partial<Options>,
     };
   }
-  throw new TypeError(`database.${connection.entry} is ${connection.adapterId}(), which the database service cannot open`);
+  throw new TypeError(
+    `database.${connection.entry} is ${connection.adapterId}(), which the database service cannot open`,
+  );
 }
 
 /**
@@ -89,10 +98,16 @@ async function driverSettings(
  * @param options - The driver sources.
  * @returns The options for `MikroORM.init`.
  */
-async function sqliteSettings(connection: DatabaseConnection, options: DatabaseActivationOptions): Promise<Partial<Options>> {
-  if (connection.path === undefined) throw new TypeError(`database.${connection.entry} is sqlite() without a path`);
+async function sqliteSettings(
+  connection: DatabaseConnection,
+  options: DatabaseActivationOptions,
+): Promise<Partial<Options>> {
+  if (connection.path === undefined)
+    throw new TypeError(`database.${connection.entry} is sqlite() without a path`);
   if (options.sqliteDialect === undefined)
-    throw new TypeError("The SQLite database needs the runtime's dialect: pass sqliteDialect from relkit/runtime/bun or relkit/runtime/node");
+    throw new TypeError(
+      "The SQLite database needs the runtime's dialect: pass sqliteDialect from relkit/runtime/bun or relkit/runtime/node",
+    );
   const { SqliteDriver } = await import("@mikro-orm/sql");
   return {
     driver: SqliteDriver,

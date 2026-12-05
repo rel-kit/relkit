@@ -51,12 +51,11 @@ export type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
 export type RelationNames<E> = (BelongsToKeys<FieldsOf<E>> | HasManyKeys<FieldsOf<E>>) & string;
 
 /** The row of a populated relation. */
-type PopulatedValue<Entry> =
-  Entry extends () => BelongsTo<infer T, infer N>
-    ? Row<T> | (N extends true ? null : never)
-    : Entry extends () => HasMany<infer T>
-      ? Row<T>[]
-      : never;
+type PopulatedValue<Entry> = Entry extends () => BelongsTo<infer T, infer N>
+  ? Row<T> | (N extends true ? null : never)
+  : Entry extends () => HasMany<infer T>
+    ? Row<T>[]
+    : never;
 
 /**
  * A row with the relations of `populate` loaded, one level deep. The row's own keys are mapped
@@ -162,7 +161,9 @@ export interface Repository<E> {
    * The rows that match, at most `limit` (100 by default); with `page`, a page of `perPage` rows
    * and the total.
    */
-  findMany<const A extends FindManyArgs<E, RelationNames<E>> | FindPageArgs<E, RelationNames<E>> = {}>(
+  findMany<
+    const A extends FindManyArgs<E, RelationNames<E>> | FindPageArgs<E, RelationNames<E>> = {},
+  >(
     args?: A,
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */

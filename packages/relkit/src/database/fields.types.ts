@@ -67,12 +67,7 @@ export type FieldValue = string | number | bigint | boolean | Date | null | Json
 
 /** A JSON value stored in a `json` field. */
 export type JsonValue =
-  | string
-  | number
-  | boolean
-  | null
-  | readonly JsonValue[]
-  | { readonly [key: string]: JsonValue };
+  string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 
 /** Replaces some flags of a flag set. */
 export type WithFlags<F extends FieldFlags, Patch extends Partial<FieldFlags>> = {

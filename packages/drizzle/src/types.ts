@@ -119,7 +119,7 @@ export type ApplicationEnv = keyof Relkit.ApplicationEnv extends never
 
 /** Pure compiler-visible dialect, tables, constraints and custom methods. */
 export interface DrizzleCapability {
-  readonly kind: "drizzle";
+  readonly kind: "database";
   readonly dialect: "pg" | "mysql" | "sqlite";
   /** Set when the service is marked as the application's default database. */
   readonly default?: true;

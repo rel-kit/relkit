@@ -94,8 +94,5 @@ export {
  */
 function isDatabaseService(descriptor: NormalizedDescriptor): boolean {
   const value = isRecord(descriptor.value) ? descriptor.value : {};
-  return (
-    isRecord(value.capability) &&
-    (value.capability.kind === "database" || value.capability.kind === "drizzle")
-  );
+  return isRecord(value.capability) && value.capability.kind === "database";
 }

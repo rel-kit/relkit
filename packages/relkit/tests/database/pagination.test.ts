@@ -10,16 +10,33 @@ let active: Awaited<ReturnType<typeof openMemory>>;
 beforeAll(async () => {
   active = await openMemory();
   await active.context.users.insertMany({
-    data: Array.from({ length: 100 }, (_, index) => ({ email: `${index}@x`, status: index < 95 ? ("open" as const) : ("closed" as const) })),
+    data: Array.from({ length: 100 }, (_, index) => ({
+      email: `${index}@x`,
+      status: index < 95 ? ("open" as const) : ("closed" as const),
+    })),
   });
 });
 afterAll(() => active.close());
 
 test("a page, the last page and a page past the end", async () => {
   const db = active.context;
-  const page = await db.users.findMany({ where: { status: "open" }, orderBy: { id: "asc" }, page: 3, perPage: 20 });
-  expect(page.rows.map((row) => row.id)).toEqual(Array.from({ length: 20 }, (_, index) => 41 + index));
-  expect({ ...page, rows: undefined }).toEqual({ rows: undefined, total: 95, page: 3, perPage: 20, lastPage: 5, nextPage: 4 });
+  const page = await db.users.findMany({
+    where: { status: "open" },
+    orderBy: { id: "asc" },
+    page: 3,
+    perPage: 20,
+  });
+  expect(page.rows.map((row) => row.id)).toEqual(
+    Array.from({ length: 20 }, (_, index) => 41 + index),
+  );
+  expect({ ...page, rows: undefined }).toEqual({
+    rows: undefined,
+    total: 95,
+    page: 3,
+    perPage: 20,
+    lastPage: 5,
+    nextPage: 4,
+  });
   const last = await db.users.findMany({ where: { status: "open" }, page: 5, perPage: 20 });
   expect([last.rows.length, last.nextPage]).toEqual([15, null]);
   const past = await db.users.findMany({ where: { status: "open" }, page: 9, perPage: 20 });
@@ -46,7 +63,8 @@ test("an optional page is typed as a page or rows, and Pagination passes on", as
   // @ts-expect-error -- a page or rows, so rows is not known to exist.
   void either.rows;
   expect(Array.isArray(either)).toBe(true);
-  const open = (pagination: Pagination) => db.users.findMany({ where: { status: "open" }, ...pagination });
+  const open = (pagination: Pagination) =>
+    db.users.findMany({ where: { status: "open" }, ...pagination });
   const typed = await open({ page: 2, perPage: 50 });
   expect([typed.rows.length, typed.nextPage]).toEqual([45, null]);
 });

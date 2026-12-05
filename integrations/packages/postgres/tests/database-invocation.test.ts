@@ -8,7 +8,11 @@ import { defineDatabase, defineEntity, sql } from "relkit/database";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { acquirePostgres, postgresAvailable } from "./postgres-harness.js";
 
-const Ticket = defineEntity("Ticket", (t) => ({ id: t.id(), code: t.string().unique(), note: t.string().default("") }));
+const Ticket = defineEntity("Ticket", (t) => ({
+  id: t.id(),
+  code: t.string().unique(),
+  note: t.string().default(""),
+}));
 const service = defineDatabase({ entities: { tickets: Ticket } });
 
 describe.skipIf(!postgresAvailable)("invocation session on Postgres", () => {
@@ -34,10 +38,14 @@ describe.skipIf(!postgresAvailable)("invocation session on Postgres", () => {
       await expect(db.tickets.insert({ data: { code: "A" } })).rejects.toThrow();
       await db.tickets.insert({ data: { code: "B" } });
     });
-    expect((await active.context.tickets.findMany({ orderBy: { code: "asc" } })).map((row) => row.code)).toEqual(["A", "B"]);
+    expect(
+      (await active.context.tickets.findMany({ orderBy: { code: "asc" } })).map((row) => row.code),
+    ).toEqual(["A", "B"]);
     // A deferred constraint is checked at commit, so the commit itself fails.
     await active.context.query(sql`update tickets set note = code`);
-    await active.context.query(sql`alter table tickets add constraint note_once unique (note) deferrable initially deferred`);
+    await active.context.query(
+      sql`alter table tickets add constraint note_once unique (note) deferrable initially deferred`,
+    );
     const failed = runDatabaseInvocation(services, {}, async (invocation) => {
       const db = invocation.database("main") as Db;
       await db.tickets.insert({ data: { code: "C", note: "A" } });

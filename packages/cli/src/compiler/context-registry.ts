@@ -37,9 +37,9 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const fields = [
       database === undefined
         ? undefined
-        : hasCapability(database, "database")
-          ? `    readonly database: import("relkit/database").Database<${importType(database, output, root)}>;`
-          : `    readonly database: import("@relkit/drizzle").DatabaseContext<${importType(database, output, root)}>;`,
+        : isDrizzleService(database)
+          ? `    readonly database: import("@relkit/drizzle").DatabaseContext<${importType(database, output, root)}>;`
+          : `    readonly database: import("relkit/database").Database<${importType(database, output, root)}>;`,
       auth === undefined
         ? undefined
         : `    readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<${importType(auth, output, root)}["handler"]>>;`,
@@ -213,7 +213,18 @@ function importPath(output: string, root: string, module: string): string {
  * @returns True for a database service.
  */
 function isDatabaseService(entry: ExtractedDescriptor, isDefault = false): boolean {
-  return hasCapability(entry, "database", isDefault) || hasCapability(entry, "drizzle", isDefault);
+  return hasCapability(entry, "database", isDefault);
+}
+
+/**
+ * Recognizes the Drizzle service, whose database capability lists `tables`, until it is removed.
+ * @param entry - Extracted descriptor.
+ * @returns True for a Drizzle service.
+ */
+function isDrizzleService(entry: ExtractedDescriptor): boolean {
+  const metadata = entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
+  const capability = isRecord(metadata) ? metadata.capability : undefined;
+  return isRecord(capability) && Array.isArray(capability.tables);
 }
 
 /**

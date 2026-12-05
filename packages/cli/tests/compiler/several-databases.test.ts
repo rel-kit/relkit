@@ -8,7 +8,7 @@ const drizzle = (id: string, isDefault?: true) => ({
   id,
   ref: { kind: "service", id },
   capability: {
-    kind: "drizzle",
+    kind: "database",
     dialect: "sqlite",
     tables: [],
     ...(isDefault === undefined ? {} : { default: isDefault }),

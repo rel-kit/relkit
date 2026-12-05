@@ -25,7 +25,7 @@ export function capabilityKind(node: GraphNode): string | undefined {
 export function capabilityDetail(node: GraphNode): string | undefined {
   const capability = record(meta(node).capability);
   if (capability === undefined) return undefined;
-  if (capability.kind === "drizzle") {
+  if ((capability.kind === "drizzle" || capability.kind === "database") && "tables" in capability) {
     const dialect = text(capability.dialect);
     const tables = databaseTables(node).length;
     return `${dialect ?? "drizzle"} · ${tables} ${tables === 1 ? "table" : "tables"}`;
@@ -36,7 +36,11 @@ export function capabilityDetail(node: GraphNode): string | undefined {
 
 export function databaseTables(node: GraphNode): readonly TableSpec[] {
   const capability = record(meta(node).capability);
-  if (capability?.kind !== "drizzle") return [];
+  if (
+    (capability?.kind !== "drizzle" && capability?.kind !== "database") ||
+    !("tables" in capability)
+  )
+    return [];
   return records(capability.tables).flatMap((table) => {
     const name = text(table.name);
     if (name === undefined) return [];

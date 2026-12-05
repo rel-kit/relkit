@@ -86,7 +86,9 @@ describe("a feature without its store fails the check", () => {
     expect(missing([bare, entities])).toEqual([
       expect.stringContaining("needs database. Add database: { default: postgres() }"),
     ]);
-    expect(missing([defineApp({ id: "db", env, database: { default: sqlite() } }), entities])).toEqual([]);
+    expect(
+      missing([defineApp({ id: "db", env, database: { default: sqlite() } }), entities]),
+    ).toEqual([]);
   });
 
   test("jobs and schedules: need a job service or a Postgres database", () => {

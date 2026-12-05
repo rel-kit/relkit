@@ -47,7 +47,8 @@ export function databaseEntryConnection(
   const profiles = entries?.database?.profiles ?? {};
   const names = Object.keys(profiles).sort();
   if (names.length === 0) return undefined;
-  const entry = requested ?? entries?.defaults?.database ?? (names.length === 1 ? names[0] : undefined);
+  const entry =
+    requested ?? entries?.defaults?.database ?? (names.length === 1 ? names[0] : undefined);
   const source = entry === undefined ? undefined : profiles[entry];
   if (entry === undefined || source === undefined)
     throw new TypeError(

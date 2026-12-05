@@ -12,7 +12,9 @@ import type { FieldSpec } from "./fields.types.js";
 export type FieldMode = "row" | "insert" | "update";
 
 /** The JSON Schema of a field's value, without `null`. */
-type JsonSchemaRecord = { readonly [key: string]: string | number | boolean | readonly string[] | JsonSchemaRecord };
+type JsonSchemaRecord = {
+  readonly [key: string]: string | number | boolean | readonly string[] | JsonSchemaRecord;
+};
 
 /**
  * The JSON Schema of one field kind.
@@ -39,7 +41,9 @@ function jsonOf(spec: FieldSpec): JsonSchemaRecord {
     case "enum":
       return { type: "string", enum: [...(spec.values ?? [])] };
     default:
-      return spec.length === undefined ? { type: "string" } : { type: "string", maxLength: spec.length };
+      return spec.length === undefined
+        ? { type: "string" }
+        : { type: "string", maxLength: spec.length };
   }
 }
 
@@ -53,12 +57,18 @@ type FieldInput = string | number | bigint | boolean | Date | null | undefined |
  * @param value - The value.
  * @returns The value, a `Date` for an ISO string in an insert or update, or a failure message.
  */
-function check(spec: FieldSpec, mode: FieldMode, value: FieldInput): { readonly value: FieldInput } | string {
+function check(
+  spec: FieldSpec,
+  mode: FieldMode,
+  value: FieldInput,
+): { readonly value: FieldInput } | string {
   switch (spec.kind) {
     case "integer":
       return Number.isInteger(value) ? { value } : "Expected an integer";
     case "bigint":
-      return typeof value === "bigint" || Number.isInteger(value) ? { value } : "Expected an integer";
+      return typeof value === "bigint" || Number.isInteger(value)
+        ? { value }
+        : "Expected an integer";
     case "float":
       return typeof value === "number" && Number.isFinite(value) ? { value } : "Expected a number";
     case "boolean":
@@ -73,7 +83,9 @@ function check(spec: FieldSpec, mode: FieldMode, value: FieldInput): { readonly 
         : `Expected one of ${(spec.values ?? []).join(", ")}`;
     default:
       if (typeof value !== "string") return "Expected a string";
-      return spec.length !== undefined && value.length > spec.length ? `Expected at most ${spec.length} characters` : { value };
+      return spec.length !== undefined && value.length > spec.length
+        ? `Expected at most ${spec.length} characters`
+        : { value };
   }
 }
 
@@ -99,7 +111,11 @@ function dateValue(mode: FieldMode, value: FieldInput): { readonly value: Date }
  * @param optional - Whether the payload may leave it out.
  * @returns The Standard Schema of the field.
  */
-export function fieldSchema(spec: FieldSpec, mode: FieldMode, optional: boolean): Schema<FieldInput, FieldInput> {
+export function fieldSchema(
+  spec: FieldSpec,
+  mode: FieldMode,
+  optional: boolean,
+): Schema<FieldInput, FieldInput> {
   const json = jsonOf(spec);
   const projection = () => (spec.nullable ? { anyOf: [json, { type: "null" }] } : json);
   return createSchema<FieldInput, FieldInput>(
@@ -109,6 +125,13 @@ export function fieldSchema(spec: FieldSpec, mode: FieldMode, optional: boolean)
       const result = check(spec, mode, value as FieldInput);
       return typeof result === "string" ? issue(result, path) : { value: result.value };
     },
-    { jsonSchema: projection, inputJsonSchema: projection, outputJsonSchema: projection, optional, inputOptional: optional, outputOptional: optional },
+    {
+      jsonSchema: projection,
+      inputJsonSchema: projection,
+      outputJsonSchema: projection,
+      optional,
+      inputOptional: optional,
+      outputOptional: optional,
+    },
   ) as Schema<FieldInput, FieldInput>;
 }

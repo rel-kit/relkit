@@ -105,7 +105,7 @@ async function invocationContext({ invocation, signal, env, time }, spanId) {
   const sessions = invocationDatabaseSessions(invocation.id);
   const database = databaseStartup === undefined
     ? Object.freeze({})
-    : sessions !== undefined && databaseNode.capability.kind === "database"
+    : sessions !== undefined && databaseNode.capability.entities !== undefined
       ? sessions.database(databaseNode.id)
       : (await databaseStartup).context;
   const databases = await activeDatabases(sessions);
@@ -197,7 +197,7 @@ function createDatabaseRegistration(node, services, env) {
   if (node === undefined) return undefined;
   const service = services?.[node.id];
   if (service === undefined) return Promise.reject(new Error("Database service is unavailable."));
-  if (node.capability.kind === "database") return openRelkitDatabase(node, service);
+  if (node.capability.entities !== undefined) return openRelkitDatabase(node, service);
   // A service without a client opens from its database entry, with the entry's variables.
   // The provider startup reports a missing or shared store; the service only stays closed.
   if (storeError !== undefined) return Promise.reject(storeError);

@@ -79,7 +79,12 @@ export interface DatabaseEntityNode {
   /** The table name. */
   readonly table: string;
   /** The plain fields and relations. */
-  readonly fields: readonly { readonly name: string; readonly kind: string; readonly unique: boolean; readonly primary: boolean }[];
+  readonly fields: readonly {
+    readonly name: string;
+    readonly kind: string;
+    readonly unique: boolean;
+    readonly primary: boolean;
+  }[];
   /** The names of its `extend` methods. */
   readonly methods: readonly string[];
 }
@@ -89,8 +94,10 @@ export interface DatabaseEntityNode {
  * @typeParam Entities - The registered entities.
  * @typeParam Extend - The service-level `extend` callbacks.
  */
-export interface DatabaseService<Entities extends EntityMap = EntityMap, Extend = {}>
-  extends DescriptorBase<"service", string> {
+export interface DatabaseService<
+  Entities extends EntityMap = EntityMap,
+  Extend = {},
+> extends DescriptorBase<"service", string> {
   readonly capability: DatabaseCapability;
   /** Type-level entities and extensions; never present at run time. */
   readonly "~database"?: { readonly entities: Entities; readonly extend: Extend };
@@ -108,7 +115,10 @@ type ServiceRepository<E, M> = [M] extends [never]
 export type Database<S> =
   S extends DatabaseService<infer Entities, infer Extend>
     ? {
-        readonly [K in keyof Entities]: ServiceRepository<Entities[K], K extends keyof Extend ? Extend[K] : never>;
+        readonly [K in keyof Entities]: ServiceRepository<
+          Entities[K],
+          K extends keyof Extend ? Extend[K] : never
+        >;
       } & {
         /**
          * Runs the callback in a transaction; its repositories, and their `extend` methods, use it.

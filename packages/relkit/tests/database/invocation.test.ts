@@ -21,8 +21,13 @@ beforeEach(async () => {
 });
 afterEach(() => active.close());
 
-const invoke = <Value>(run: (db: Db) => Promise<Value>, options: Parameters<typeof runDatabaseInvocation>[1] = {}) =>
-  runDatabaseInvocation(services as never, options, (invocation) => run(invocation.database("main") as Db));
+const invoke = <Value>(
+  run: (db: Db) => Promise<Value>,
+  options: Parameters<typeof runDatabaseInvocation>[1] = {},
+) =>
+  runDatabaseInvocation(services as never, options, (invocation) =>
+    run(invocation.database("main") as Db),
+  );
 
 test("a returned value commits every write together; a throw rolls them back", async () => {
   await invoke(async (db) => {
@@ -42,10 +47,13 @@ test("a returned value commits every write together; a throw rolls them back", a
 test("an abort after the handler returned leaves no row", async () => {
   const controller = new AbortController();
   await expect(
-    invoke(async (db) => {
-      await db.users.insert({ data: { email: "aborted@x" } });
-      controller.abort(new Error("client aborted"));
-    }, { signal: controller.signal }),
+    invoke(
+      async (db) => {
+        await db.users.insert({ data: { email: "aborted@x" } });
+        controller.abort(new Error("client aborted"));
+      },
+      { signal: controller.signal },
+    ),
   ).rejects.toThrow("client aborted");
   expect(await active.context.users.count()).toBe(0);
 });
@@ -57,7 +65,12 @@ test("a caught unique-key failure undoes one call and a later write commits", as
     await db.users.insert({ data: { email: "after@x" } });
     await db.query(sql`update users set active = ${false} where email = ${"after@x"}`);
   });
-  expect((await active.context.users.findMany({ orderBy: { id: "asc" } })).map((row) => [row.email, row.active])).toEqual([
+  expect(
+    (await active.context.users.findMany({ orderBy: { id: "asc" } })).map((row) => [
+      row.email,
+      row.active,
+    ]),
+  ).toEqual([
     ["dup@x", true],
     ["after@x", false],
   ]);
@@ -82,15 +95,15 @@ test("a nested call joins in a savepoint: its failure leaves the caller's writes
       ),
     );
   });
-  expect((await active.context.users.findMany({ orderBy: { id: "asc" } })).map((row) => row.email)).toEqual([
-    "caller@x",
-    "one@x",
-    "two@x",
-  ]);
+  expect(
+    (await active.context.users.findMany({ orderBy: { id: "asc" } })).map((row) => row.email),
+  ).toEqual(["caller@x", "one@x", "two@x"]);
   await expect(
     runDatabaseInvocation(services as never, {}, async (outer) => {
       await runDatabaseInvocation(services as never, { parent: outer }, async (inner) => {
-        await (inner.database("main") as Db).users.insert({ data: { email: "kept-then-undone@x" } });
+        await (inner.database("main") as Db).users.insert({
+          data: { email: "kept-then-undone@x" },
+        });
       });
       throw new Error("caller failed after the nested call");
     }),
@@ -128,10 +141,17 @@ test("writing to two databases in one invocation is reported", async () => {
   await other.createSchema();
   const reports: string[] = [];
   try {
-    await runDatabaseInvocation(new Map([["main", active], ["other", other]]) as never, { report: (report) => reports.push(report.code) }, async (invocation) => {
-      await (invocation.database("main") as Db).users.insert({ data: { email: "m@x" } });
-      await (invocation.database("other") as Db).users.insert({ data: { email: "o@x" } });
-    });
+    await runDatabaseInvocation(
+      new Map([
+        ["main", active],
+        ["other", other],
+      ]) as never,
+      { report: (report) => reports.push(report.code) },
+      async (invocation) => {
+        await (invocation.database("main") as Db).users.insert({ data: { email: "m@x" } });
+        await (invocation.database("other") as Db).users.insert({ data: { email: "o@x" } });
+      },
+    );
     expect(reports).toEqual(["RELKIT_DB_CROSS_DATABASE"]);
     expect(await other.context.users.count()).toBe(1);
   } finally {

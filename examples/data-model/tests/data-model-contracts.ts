@@ -40,10 +40,14 @@ export const verifyDataModelContracts = Effect.fn("test.dataModel.contracts")(fu
     }),
   );
   expect(
-    (yield* Effect.tryPromise(() => context.users.byEmailDomain("example.com"))).map((row) => row.email),
+    (yield* Effect.tryPromise(() => context.users.byEmailDomain("example.com"))).map(
+      (row) => row.email,
+    ),
   ).toContain("outer@example.com");
   expect(
-    yield* Effect.tryPromise(() => context.users.findMany({ where: { email: "inner@example.com" } })),
+    yield* Effect.tryPromise(() =>
+      context.users.findMany({ where: { email: "inner@example.com" } }),
+    ),
   ).toEqual([]);
 });
 
@@ -68,7 +72,11 @@ export const verifyDataModelFunctions = Effect.fn("test.dataModel.functions")(fu
   ).toMatchObject({ id: member.membershipId, role: "member" });
   expect(
     yield* Effect.tryPromise(() =>
-      invokeFunction(updateUserEmail, { userId: member.userId, email: "changed@example.com" }, options),
+      invokeFunction(
+        updateUserEmail,
+        { userId: member.userId, email: "changed@example.com" },
+        options,
+      ),
     ),
   ).toEqual({ userId: member.userId, email: "changed@example.com" });
   expect(

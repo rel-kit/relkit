@@ -42,8 +42,14 @@ export function allowedSourceDependency(
  * @param targetFile - The imported file.
  * @returns True for the boundary or an `entities/*.entity.ts` file directly under the root.
  */
-function isPublicFile(service: { readonly root: string; readonly boundary: string }, targetFile: string): boolean {
+function isPublicFile(
+  service: { readonly root: string; readonly boundary: string },
+  targetFile: string,
+): boolean {
   if (targetFile === service.boundary) return true;
   const root = service.root.endsWith("/") ? service.root : `${service.root}/`;
-  return targetFile.startsWith(`${root}entities/`) && /^[^/]+\.entity\.ts$/.test(targetFile.slice(root.length + 9));
+  return (
+    targetFile.startsWith(`${root}entities/`) &&
+    /^[^/]+\.entity\.ts$/.test(targetFile.slice(root.length + 9))
+  );
 }

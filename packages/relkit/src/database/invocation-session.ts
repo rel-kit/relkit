@@ -62,7 +62,10 @@ async function statement(em: SqlEntityManager, text: string): Promise<void> {
  * @param run - The work.
  * @returns Its result.
  */
-async function inSavepoint<Value>(state: SharedState, run: (em: SqlEntityManager) => Promise<Value>): Promise<Value> {
+async function inSavepoint<Value>(
+  state: SharedState,
+  run: (em: SqlEntityManager) => Promise<Value>,
+): Promise<Value> {
   const em = await opened(state);
   const name = `relkit_${(state.savepoints += 1)}`;
   await statement(em, `savepoint ${name}`);
@@ -145,7 +148,8 @@ export function openInvocationSession(orm: MikroORM, dialect: DatabaseDialect): 
       await em.rollback().catch(() => undefined);
       throw new DatabaseError({
         code: "RELKIT_DB_COMMIT_FAILED",
-        message: "RELKIT_DB_COMMIT_FAILED: the invocation's transaction failed to commit; none of its writes were kept",
+        message:
+          "RELKIT_DB_COMMIT_FAILED: the invocation's transaction failed to commit; none of its writes were kept",
         cause: cause instanceof Error ? cause : new Error(String(cause)),
       });
     }
@@ -195,12 +199,15 @@ function openChildSession(state: SharedState): InvocationSession {
     write: <Value>(run: (em: SqlEntityManager) => Promise<Value>) =>
       enter(() => inSavepoint(state, run) as never) as Promise<Value>,
     transaction: <Value>(run: (session: SessionPort) => Promise<Value>) =>
-      enter(() => inSavepoint(state, (em) => run(transactionSession(em, state.dialect))) as never) as Promise<Value>,
+      enter(
+        () => inSavepoint(state, (em) => run(transactionSession(em, state.dialect))) as never,
+      ) as Promise<Value>,
   });
   const end = (action: "release" | "rollback to") =>
     queued(state, async () => {
       try {
-        if (scope !== undefined && state.em !== undefined) await statement(state.em, `${action} savepoint ${scope}`);
+        if (scope !== undefined && state.em !== undefined)
+          await statement(state.em, `${action} savepoint ${scope}`);
       } finally {
         scope = undefined;
         release?.();

@@ -30,7 +30,10 @@ export function buildHierarchy(snapshot: GraphSnapshot): AppHierarchy {
   );
 
   const services = baseNodes.filter((node) => node.kind === "service");
-  const database = services.find((node) => capabilityKind(node) === "drizzle");
+  const database = services.find((node) => {
+    const kind = capabilityKind(node);
+    return kind === "database" || kind === "drizzle";
+  });
   const auth = services.find((node) => capabilityKind(node) === "better-auth");
   const domainServices = services.filter(
     (node) => node !== database && node !== auth && capabilityKind(node) === undefined,

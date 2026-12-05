@@ -19,7 +19,8 @@ import type { AnyField } from "./fields.types.js";
 const DATABASE_RUNTIME = Symbol.for("relkit.database.service");
 const OPTION_NAMES = new Set(["entities", "connection", "default", "id", "extend"]);
 const REMOVED: Readonly<Record<string, string>> = {
-  client: "the database service opens from its `database` entry in defineApp, such as database: { default: postgres() }",
+  client:
+    "the database service opens from its `database` entry in defineApp, such as database: { default: postgres() }",
   dispose: "RelKit closes the connection of the `database` entry",
   schema: "register entities with entities: { users: User }",
   models: "add methods with extend on defineEntity",
@@ -53,10 +54,9 @@ export interface DatabaseServiceRuntime {
  * @category Database
  * @since 0.13.0
  */
-export function defineDatabase<
-  const Entities extends EntityMap,
-  Extend = {},
->(options: DefineDatabaseOptions<Entities, Extend>): DatabaseService<Entities, Extend> {
+export function defineDatabase<const Entities extends EntityMap, Extend = {}>(
+  options: DefineDatabaseOptions<Entities, Extend>,
+): DatabaseService<Entities, Extend> {
   validate(options);
   const entities = Object.freeze({ ...options.entities });
   const extend = Object.freeze({ ...(options.extend ?? {}) }) as DatabaseServiceRuntime["extend"];
@@ -65,10 +65,17 @@ export function defineDatabase<
     opensFrom: "database",
     ...(options.connection === undefined ? {} : { connection: options.connection }),
     ...(options.default === true ? { default: true as const } : {}),
-    entities: Object.freeze(Object.entries(entities).map(([name, entity]) => entityNode(name, entity, extend[name]))),
+    entities: Object.freeze(
+      Object.entries(entities).map(([name, entity]) => entityNode(name, entity, extend[name])),
+    ),
   });
-  const descriptor = { ...createDescriptorBase("service", options.id ?? createUnboundIdentity()), capability };
-  Object.defineProperty(descriptor, DATABASE_RUNTIME, { value: Object.freeze({ entities, extend }) });
+  const descriptor = {
+    ...createDescriptorBase("service", options.id ?? createUnboundIdentity()),
+    capability,
+  };
+  Object.defineProperty(descriptor, DATABASE_RUNTIME, {
+    value: Object.freeze({ entities, extend }),
+  });
   return Object.freeze(descriptor) as DatabaseService<Entities, Extend>;
 }
 
@@ -79,7 +86,9 @@ export function defineDatabase<
  * @throws TypeError when the value is not a database service.
  */
 export function databaseRuntimeOf(value: object): DatabaseServiceRuntime {
-  const runtime = (value as Record<PropertyKey, DatabaseServiceRuntime | undefined>)[DATABASE_RUNTIME];
+  const runtime = (value as Record<PropertyKey, DatabaseServiceRuntime | undefined>)[
+    DATABASE_RUNTIME
+  ];
   if (runtime === undefined) throw new TypeError("Expected a database service from defineDatabase");
   return runtime;
 }
@@ -90,23 +99,31 @@ export function databaseRuntimeOf(value: object): DatabaseServiceRuntime {
  * @returns Void after validation.
  */
 function validate(options: object): void {
-  if (typeof options !== "object" || options === null) throw new TypeError("defineDatabase needs options");
+  if (typeof options !== "object" || options === null)
+    throw new TypeError("defineDatabase needs options");
   for (const key of Object.keys(options)) {
     if (key in REMOVED) throw new TypeError(`defineDatabase ${key} is removed: ${REMOVED[key]}`);
-    if (!OPTION_NAMES.has(key)) throw new TypeError(`defineDatabase has an unknown option "${key}"`);
+    if (!OPTION_NAMES.has(key))
+      throw new TypeError(`defineDatabase has an unknown option "${key}"`);
   }
   const record = options as DefineDatabaseOptions<EntityMap, Record<string, object>>;
   const entries = Object.entries(record.entities ?? {});
   if (entries.length === 0) throw new TypeError("defineDatabase needs entities: { users: User }");
   for (const [name, entity] of entries)
-    if (!isEntity(entity)) throw new TypeError(`defineDatabase entity "${name}" is not from defineEntity`);
-  if (record.connection !== undefined && (typeof record.connection !== "string" || record.connection === ""))
+    if (!isEntity(entity))
+      throw new TypeError(`defineDatabase entity "${name}" is not from defineEntity`);
+  if (
+    record.connection !== undefined &&
+    (typeof record.connection !== "string" || record.connection === "")
+  )
     throw new TypeError("defineDatabase connection must name a database entry");
   if (record.default !== undefined && typeof record.default !== "boolean")
     throw new TypeError("defineDatabase default must be a boolean");
   for (const [name, callback] of Object.entries(record.extend ?? {})) {
-    if (!(name in record.entities)) throw new TypeError(`defineDatabase extend names no entity "${name}"`);
-    if (typeof callback !== "function") throw new TypeError(`defineDatabase extend.${name} must be a callback`);
+    if (!(name in record.entities))
+      throw new TypeError(`defineDatabase extend names no entity "${name}"`);
+    if (typeof callback !== "function")
+      throw new TypeError(`defineDatabase extend.${name} must be a callback`);
   }
 }
 
@@ -117,7 +134,11 @@ function validate(options: object): void {
  * @param serviceExtend - The service's `extend` for it.
  * @returns A node that holds no ORM object.
  */
-function entityNode(name: string, entity: object, serviceExtend: object | undefined): DatabaseEntityNode {
+function entityNode(
+  name: string,
+  entity: object,
+  serviceExtend: object | undefined,
+): DatabaseEntityNode {
   const record = entityRuntimeOf(entity);
   const fields = Object.entries(record.fields).map(([field, entry]) => {
     if (typeof entry === "function") {
@@ -125,10 +146,22 @@ function entityNode(name: string, entity: object, serviceExtend: object | undefi
       return Object.freeze({ name: field, kind: relation, unique: false, primary: false });
     }
     const spec = (entry as AnyField).spec;
-    return Object.freeze({ name: field, kind: spec.kind, unique: spec.unique, primary: spec.primary });
+    return Object.freeze({
+      name: field,
+      kind: spec.kind,
+      unique: spec.unique,
+      primary: spec.primary,
+    });
   });
-  const methods = serviceExtend === undefined && record.extend === undefined ? [] : extendNames(record.extend);
-  return Object.freeze({ name, entity: record.name, table: record.table, fields: Object.freeze(fields), methods: Object.freeze(methods) });
+  const methods =
+    serviceExtend === undefined && record.extend === undefined ? [] : extendNames(record.extend);
+  return Object.freeze({
+    name,
+    entity: record.name,
+    table: record.table,
+    fields: Object.freeze(fields),
+    methods: Object.freeze(methods),
+  });
 }
 
 /**

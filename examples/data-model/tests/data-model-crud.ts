@@ -48,7 +48,10 @@ const verifyUserMutation = Effect.fn("test.dataModel.mutation")(function* (
       update: { active },
     });
   const second = yield* Effect.tryPromise(() => upsert(true));
-  expect(yield* Effect.tryPromise(() => upsert(false))).toMatchObject({ id: second.id, active: false });
+  expect(yield* Effect.tryPromise(() => upsert(false))).toMatchObject({
+    id: second.id,
+    active: false,
+  });
   expect(
     yield* Effect.tryPromise(() =>
       context.users.update({ where: { id: second.id }, data: { active: true } }),
@@ -56,7 +59,12 @@ const verifyUserMutation = Effect.fn("test.dataModel.mutation")(function* (
   ).toMatchObject({ active: true });
   expect(
     yield* Effect.tryPromise(() =>
-      context.users.findMany({ where: { active: true }, orderBy: { id: "asc" }, limit: 10, offset: 0 }),
+      context.users.findMany({
+        where: { active: true },
+        orderBy: { id: "asc" },
+        limit: 10,
+        offset: 0,
+      }),
     ),
   ).toHaveLength(1);
   expect(

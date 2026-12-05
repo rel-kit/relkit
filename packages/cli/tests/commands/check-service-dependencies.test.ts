@@ -23,12 +23,12 @@ describe("graph-selected native services", () => {
         {
           kind: "service",
           source: { file: "src/services/db/service.ts" },
-          capability: { kind: "drizzle", dialect: "mysql" },
+          capability: { kind: "database", dialect: "mysql", tables: [] },
         },
         {
           kind: "service",
           source: { file: "src/services/sqlite/service.ts" },
-          capability: { kind: "drizzle", dialect: "sqlite" },
+          capability: { kind: "database", dialect: "sqlite", tables: [] },
         },
         {
           kind: "service",

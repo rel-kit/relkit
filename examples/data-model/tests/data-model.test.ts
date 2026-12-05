@@ -47,5 +47,8 @@ test("runs CRUD, extend methods, composite keys, transactions and functions on t
 
 test("a database service opens nothing until it is activated", () => {
   expect(database.capability).toMatchObject({ kind: "database", opensFrom: "database" });
-  expect(database.capability.entities.map((entity) => entity.name)).toEqual(["users", "memberships"]);
+  expect(database.capability.entities.map((entity) => entity.name)).toEqual([
+    "users",
+    "memberships",
+  ]);
 });

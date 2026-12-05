@@ -8,7 +8,11 @@ const Graph = Schema.Struct({ nodes: Schema.Array(Schema.Json) });
 const Service = Schema.Struct({
   kind: Schema.Literal("service"),
   source: Schema.optional(Schema.Struct({ file: Schema.String })),
-  capability: Schema.Struct({ kind: Schema.String, dialect: Schema.optional(Schema.String) }),
+  capability: Schema.Struct({
+    kind: Schema.String,
+    dialect: Schema.optional(Schema.String),
+    tables: Schema.optional(Schema.Array(Schema.Json)),
+  }),
 });
 
 /**
@@ -66,18 +70,23 @@ export const checkSelectedServiceRequirements = Effect.fn("Project.serviceDepend
   );
   const services = graph.nodes
     .filter(Schema.is(Service))
-    .filter((node) => node.capability.kind === "better-auth" || node.capability.kind === "drizzle");
+    // The Drizzle service is the database capability with `tables`; relkit/database needs no package.
+    .filter(
+      (node) => node.capability.kind === "better-auth" || node.capability.tables !== undefined,
+    );
   const checker = yield* SelectedDependencies;
   yield* Effect.forEach(
     services,
     (node) =>
       checker.check({
         projectRoot,
-        adapter: `@relkit/${node.capability.kind}`,
+        adapter: node.capability.kind === "better-auth" ? "@relkit/better-auth" : "@relkit/drizzle",
         capabilities:
-          node.capability.kind === "drizzle" && node.capability.dialect === "mysql"
-            ? ["drizzle", "mysql"]
-            : [node.capability.kind],
+          node.capability.kind === "better-auth"
+            ? ["better-auth"]
+            : node.capability.dialect === "mysql"
+              ? ["drizzle", "mysql"]
+              : ["drizzle"],
         phase: "check",
         ...(node.source === undefined ? {} : { source: node.source.file }),
       }),

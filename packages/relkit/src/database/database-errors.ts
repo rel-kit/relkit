@@ -33,6 +33,14 @@ export class DatabaseError extends Data.TaggedError("DatabaseError")<{
  * @param entity - The entity name.
  * @returns The error, ready to throw.
  */
-export function databaseError(code: DatabaseErrorCode, message: string, entity?: string): DatabaseError {
-  return new DatabaseError({ code, message: `${code}: ${message}`, ...(entity === undefined ? {} : { entity }) });
+export function databaseError(
+  code: DatabaseErrorCode,
+  message: string,
+  entity?: string,
+): DatabaseError {
+  return new DatabaseError({
+    code,
+    message: `${code}: ${message}`,
+    ...(entity === undefined ? {} : { entity }),
+  });
 }

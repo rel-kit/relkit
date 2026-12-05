@@ -66,7 +66,11 @@ function candidateKeys(record: EntityRuntime): readonly string[] {
     if (spec.primary) primary.push(name);
     else if (spec.unique) keys.push(name);
   }
-  return [primary.sort().join(","), ...keys, ...record.uniques.map((key) => [...key].sort().join(","))];
+  return [
+    primary.sort().join(","),
+    ...keys,
+    ...record.uniques.map((key) => [...key].sort().join(",")),
+  ];
 }
 
 /**
@@ -84,7 +88,9 @@ export function keyFilter(
 ): readonly string[] {
   const names = Object.keys(where ?? {}).sort();
   const defined = names.every((name) => where[name] !== undefined && where[name] !== null);
-  const plain = names.every((name) => typeof where[name] !== "object" || where[name] instanceof Date);
+  const plain = names.every(
+    (name) => typeof where[name] !== "object" || where[name] instanceof Date,
+  );
   if (!defined || !plain || !candidateKeys(record).includes(names.join(",")))
     throw databaseError(
       code,
@@ -103,7 +109,11 @@ export function keyFilter(
  * @returns Void when no other key column is set.
  * @throws DatabaseError `RELKIT_DB_UPSERT_KEY`.
  */
-export function mysqlUpsertKeys(record: EntityRuntime, keyNames: readonly string[], create: FilterRecord): void {
+export function mysqlUpsertKeys(
+  record: EntityRuntime,
+  keyNames: readonly string[],
+  create: FilterRecord,
+): void {
   const outside = candidateKeys(record)
     .flatMap((key) => key.split(","))
     .filter((name) => name !== "" && !keyNames.includes(name) && create[name] !== undefined);

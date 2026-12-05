@@ -34,7 +34,9 @@ export interface EntityOptions<
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
    */
-  readonly extend?: (repo: Repository<Entity<Name, Fields, Keys>>) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
+  readonly extend?: (
+    repo: Repository<Entity<Name, Fields, Keys>>,
+  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
 }
 
 /** An `extend` callback as the run time calls it. */

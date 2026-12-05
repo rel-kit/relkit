@@ -64,7 +64,7 @@ export function nodeCategory(node: GraphNode): NodeCategory {
       return "app";
     case "service": {
       const capability = capabilityKind(node);
-      if (capability === "drizzle") return "database";
+      if (capability === "drizzle" || capability === "database") return "database";
       if (capability === "better-auth") return "auth";
       return "service";
     }
