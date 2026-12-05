@@ -27,6 +27,7 @@ const assertKey = (em: EntityManager, schema: EntitySchema, where: Where) => {
   const keys = Object.keys(where).sort().join(",");
   const candidates = [
     meta.primaryKeys.map(String),
+    ...(meta.serializedPrimaryKey ? [[String(meta.serializedPrimaryKey)]] : []),
     ...Object.values(meta.properties).filter((prop) => prop.unique === true).map((prop) => [prop.name]),
     ...(meta.uniques ?? []).map((unique) => [unique.properties ?? []].flat().map(String)),
   ].map((names) => names.sort().join(","));
@@ -71,8 +72,8 @@ const builtIn = (em: EntityManager, schema: EntitySchema, mongo: boolean): Repo 
       assertKey(em, schema, where);
       if (mongo) {
         const collection = (em as never as { getCollection(e: unknown): any }).getCollection(entity);
-        const onInsert = Object.fromEntries(Object.entries({ ...where, ...create }).filter(([name]) => !(name in update)));
-        const defaults = { active: true, ...onInsert };
+        // Defaults of the entity are written on insert only, and never a field that `update` sets.
+        const defaults = Object.fromEntries(Object.entries({ active: true, ...where, ...create }).filter(([name]) => !(name in update)));
         await collection.findOneAndUpdate(where, { $set: update, $setOnInsert: defaults }, { upsert: true, session: (em as any).getTransactionContext?.() });
       } else {
         await (em as any).createQueryBuilder(entity).insert({ ...where, ...create }).onConflict(Object.keys(where)).merge(update).execute();

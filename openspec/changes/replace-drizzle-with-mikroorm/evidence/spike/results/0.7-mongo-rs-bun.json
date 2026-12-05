@@ -1,0 +1,19 @@
+{
+ "kind": "mongo",
+ "runtime": "bun 1.3.10",
+ "plainWrite": "ok",
+ "commit": "ok",
+ "rollback": "Error: rollback",
+ "afterCommitAndRollback": [
+  "commit@example.com"
+ ],
+ "nestedFailureCaught": "ok",
+ "afterNested": [
+  "after-nested@example.com",
+  "outer@example.com"
+ ],
+ "callerFailsAfterNested": "MongoTransactionError: Transaction already in progress",
+ "afterCallerFails": [],
+ "caughtDuplicateThenWrite": "DriverException: Transaction with { txnNumber: 6 } has been aborted.\nQuery: ",
+ "afterDuplicate": []
+}

@@ -195,3 +195,26 @@ Two findings for phase 4 and the adoption in 6.1:
   `AbstractMigrator`). The decided migrator lock is RelKit's own: `pg_advisory_lock` on Postgres,
   `GET_LOCK` on MySQL, a lock row or `begin immediate` on SQLite, around `relkit db migrate up` and the start
   entry.
+
+## 0.7 Live MongoDB
+
+Pass: MongoDB stays Core. `mongo:8` as a single-node replica set (`rs.initiate`, `directConnection=true`),
+`@mikro-orm/mongodb` 7.2.13 with the `mongodb` 7.9.1 driver, on Node 22.23.2 and Bun 1.3.10:
+
+- The ported example's repository methods and functions pass (`results/0.7-data-model-mongo.jsonl`): `id` is
+  the serialized `_id`; `upsert` runs as `findOneAndUpdate` with `$set` for `update` and `$setOnInsert` for
+  `create` and the entity defaults, in the transaction's session. MikroORM's entity defaults do not apply to
+  that raw call, so RelKit fills them itself.
+- `src/mongo.ts` (`results/0.7-mongo-rs-*.json`): a commit keeps the row and a rollback leaves none. A
+  duplicate-key error caught by the handler aborts the transaction: the next write fails with
+  "Transaction … has been aborted" and nothing commits, which is decision 21's
+  `RELKIT_DB_TRANSACTION_ABORTED` case.
+- A nested `em.transactional` inside a transaction does not nest on MongoDB: with a write inside it fails with
+  `MongoTransactionError: Transaction already in progress`. RelKit's nested call joins by running on the
+  caller's session without calling `transactional`, as decision 21 states (no savepoint; its failure fails the
+  caller).
+
+Standalone `mongo:8` (`results/0.7-mongo-standalone-*.json`): a plain write outside a transaction works; every
+transaction, a commit included, fails with "This MongoDB deployment does not support retryable writes". This
+confirms the proposed refusal to start on a standalone server (`RELKIT_DB_TRANSACTIONS_REQUIRED`): without it
+the first write of every invocation would fail.

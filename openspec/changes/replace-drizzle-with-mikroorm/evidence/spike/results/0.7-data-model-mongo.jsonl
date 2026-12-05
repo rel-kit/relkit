@@ -1,0 +1,2 @@
+{"kind":"mongo","runtime":"bun 1.3.10","passed":["crud, added and replaced methods, upsert, update, delete","composite selectors and invalid arguments","transaction rollback and nested savepoint","reg
+{"kind":"mongo","runtime":"node v22.23.2","passed":["crud, added and replaced methods, upsert, update, delete","composite selectors and invalid arguments","transaction rollback and nested savepoint","
