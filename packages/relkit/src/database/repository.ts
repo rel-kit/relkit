@@ -9,6 +9,7 @@ import type { FindOptions } from "@mikro-orm/core";
 import { databaseError } from "./database-errors.js";
 import { readFilter, type FilterRecord } from "./repository-keys.js";
 import { writeMethods } from "./repository-writes.js";
+import { findPage } from "./repository-page.js";
 import type { RepositoryBinding } from "./session.types.js";
 
 /** A plain row as the run time returns it. */
@@ -18,12 +19,14 @@ export type PlainRow = Record<string, unknown>;
 export type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
 
 /** The read arguments as the run time sees them. */
-interface ReadArgs {
+export interface ReadArgs {
   readonly where?: FilterRecord;
   readonly orderBy?: object;
   readonly populate?: readonly string[];
   readonly limit?: number;
   readonly offset?: number;
+  readonly page?: number;
+  readonly perPage?: number;
 }
 
 /**
@@ -40,7 +43,7 @@ export function toRow(entity: object | null): PlainRow | null {
  * @param args - The read arguments.
  * @returns Options that bypass the identity map, so each read returns current values.
  */
-function findOptions(args: ReadArgs): FindOptions<object> {
+export function findOptions(args: ReadArgs): FindOptions<object> {
   return {
     disableIdentityMap: true,
     ...(args.populate === undefined ? {} : { populate: args.populate as never }),
@@ -78,7 +81,9 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
       return row;
     },
     findMany: (args: ReadArgs = {}) =>
-      session.read(async (em) => {
+      args.page !== undefined || args.perPage !== undefined
+        ? findPage(binding, args)
+        : session.read(async (em) => {
         const options = {
           ...findOptions(args),
           limit: rowLimit(binding, args.limit),

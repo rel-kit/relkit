@@ -80,7 +80,70 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   /** At most 1000; 100 when it is left out. */
   readonly limit?: number;
   readonly offset?: number;
+  readonly page?: never;
+  readonly perPage?: never;
 }
+
+/** The page props of `findMany`: `page` from 1, `perPage` up to 100 and 20 by default. */
+export interface Pagination {
+  readonly page: number;
+  readonly perPage?: number;
+}
+
+/** The arguments of `findMany` that return a page. */
+export interface FindPageArgs<E, P extends RelationNames<E>> {
+  readonly where?: Where<E>;
+  readonly orderBy?: OrderBy<E> | readonly OrderBy<E>[];
+  readonly populate?: readonly P[];
+  /** The page number, from 1. */
+  readonly page: number | undefined;
+  /** Rows per page: 20 by default, at most 100. */
+  readonly perPage?: number | undefined;
+  readonly limit?: never;
+  readonly offset?: never;
+}
+
+/**
+ * A page of rows: the rows, the number of rows the filter selects, and where the page sits.
+ * @typeParam E - The entity.
+ * @typeParam R - The row shape.
+ */
+// E only picks the default row shape: a page of one entity is structurally a page of its rows.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export interface Page<E, R = Row<E>> {
+  readonly rows: R[];
+  /** Every row the `where` selects. */
+  readonly total: number;
+  readonly page: number;
+  readonly perPage: number;
+  /** The number of the last page; 1 when there are no rows. */
+  readonly lastPage: number;
+  /** The next page number, or `null` on the last page and past it. */
+  readonly nextPage: number | null;
+}
+
+/** The populated relations a `findMany` argument names. */
+type PopulateOf<A> = "populate" extends keyof A
+  ? A extends { readonly populate?: readonly (infer P)[] }
+    ? P & PropertyKey
+    : never
+  : never;
+
+/**
+ * What `findMany` returns: a page when `page` is a number, rows when it is absent, and either
+ * when it may be `undefined`.
+ */
+export type FindManyResult<E, A> = "page" extends keyof A
+  ? A extends { readonly page?: infer N }
+    ? [N] extends [undefined]
+      ? WithRelations<E, PopulateOf<A>>[]
+      : {} extends Pick<A, "page" & keyof A>
+        ? Page<E, WithRelations<E, PopulateOf<A>>> | WithRelations<E, PopulateOf<A>>[]
+        : [undefined] extends [N]
+          ? Page<E, WithRelations<E, PopulateOf<A>>> | WithRelations<E, PopulateOf<A>>[]
+          : Page<E, WithRelations<E, PopulateOf<A>>>
+    : WithRelations<E, PopulateOf<A>>[]
+  : WithRelations<E, PopulateOf<A>>[];
 
 /**
  * The built-in methods of one entity's repository.
@@ -95,10 +158,13 @@ export interface Repository<E> {
   findOneOrFail<const P extends RelationNames<E> = never>(
     args: FindOneArgs<E, P>,
   ): Promise<WithRelations<E, P>>;
-  /** The rows that match, at most `limit` (100 by default). */
-  findMany<const P extends RelationNames<E> = never>(
-    args?: FindManyArgs<E, P>,
-  ): Promise<WithRelations<E, P>[]>;
+  /**
+   * The rows that match, at most `limit` (100 by default); with `page`, a page of `perPage` rows
+   * and the total.
+   */
+  findMany<const A extends FindManyArgs<E, RelationNames<E>> | FindPageArgs<E, RelationNames<E>> = {}>(
+    args?: A,
+  ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
   count(args?: { readonly where?: Where<E> }): Promise<number>;
   /** Inserts one row and returns it with its generated values. */

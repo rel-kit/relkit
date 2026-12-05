@@ -72,3 +72,17 @@ export const listOpen = defineFunction({
     return rows.map(({ id, number }) => ({ id, number }));
   },
 });
+
+// Pagination: an added method passes Pagination on, and a replaced findMany keeps both forms.
+import type { Page, Pagination } from "relkit/database";
+const Invoice = defineEntity("Invoice", (t) => ({ id: t.id(), status: t.string() }), {
+  extend: (repo) => ({
+    open: (pagination: Pagination) => repo.findMany({ where: { status: "open" }, ...pagination }),
+    findMany: async (args) => repo.findMany(args),
+  }),
+});
+const billing = defineDatabase({ entities: { invoices: Invoice } });
+declare const billingDb: Database<typeof billing>;
+expectType<Equal<Awaited<ReturnType<typeof billingDb.invoices.open>>, Page<typeof Invoice, Row<typeof Invoice>>>>();
+void billingDb.invoices.findMany({ page: 2 }).then((page) => page.rows.map((row) => row.status));
+void billingDb.invoices.findMany({ limit: 5 }).then((rows) => rows.map((row) => row.status));

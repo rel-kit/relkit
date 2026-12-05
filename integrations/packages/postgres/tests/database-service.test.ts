@@ -74,5 +74,10 @@ describe.skipIf(!postgresAvailable)("database service on Postgres", () => {
     // RelKit builds the text with `?` placeholders; MikroORM binds them as Postgres parameters.
     const evil = "c@x' or '1'='1";
     expect(await db.query(sql`select count(*)::int as n from accounts where email = ${evil}`)).toEqual([{ n: 0 }]);
+    // A page and its total on Postgres: 2 rows exist, so page 2 of 1 row is the last.
+    const page = await db.accounts.findMany({ orderBy: { id: "asc" }, page: 2, perPage: 1 });
+    expect([page.rows.length, page.total, page.lastPage, page.nextPage]).toEqual([1, 2, 2, null]);
+    const past = await db.accounts.findMany({ page: 3, perPage: 1 });
+    expect([past.rows.length, past.total, past.nextPage]).toEqual([0, 2, null]);
   });
 });
