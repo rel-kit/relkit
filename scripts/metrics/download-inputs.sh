@@ -34,7 +34,7 @@ download() {
 
 if test -z "$checks_run"; then checks_run="$(latest_run checks.yml --branch main)"; fi
 download checks.yml "$checks_run" --pattern 'metrics-runtime-http-*' \
-  --pattern 'dev-loop-benchmark-*' --pattern 'agent-evals-*'
+  --pattern 'dev-loop-benchmark-*' --pattern 'agent-evals-*' --pattern 'metrics-image-test'
 download creation-canary.yml "$(latest_run creation-canary.yml --branch main)" \
   --pattern 'metrics-creation-canary-*' --pattern 'metrics-node-canary-*'
 download walkthrough.yml "$(latest_run walkthrough.yml)" --pattern 'metrics-walkthrough-*'

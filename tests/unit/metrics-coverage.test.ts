@@ -46,12 +46,8 @@ test("a metric without a value names the CI job that measures it", () => {
 test("every job or release step a metric names exists", async () => {
   for (const job of new Set([...Object.values(MEASURED_BY), RUNNER_JOB])) {
     const match = /`(.+)` of (\S+\.(?:yml|md))$/u.exec(job);
-    // Only the Railway metric, whose workflow is removed, names no job.
-    if (match === null) {
-      expect(job).toBe(MEASURED_BY["time-to-railway"]);
-      continue;
-    }
-    const [, name, file] = match;
+    expect(match, job).not.toBeNull();
+    const [, name, file] = match!;
     if (file!.endsWith(".md")) {
       expect(await readFile(resolve(root, file!), "utf8")).toContain(`- [ ] ${name}.`);
       continue;
@@ -89,7 +85,7 @@ test("a stubbed walkthrough and the runner's benchmark are not measured results"
   expect(measuredMetrics(readMetricInputs(join(fixtures, "complete")))).toEqual([
     "creation-success",
     "time-to-first-route",
-    "time-to-railway",
+    "image-test",
     "runtimes-http",
     "creation-node",
     "core-nightly",

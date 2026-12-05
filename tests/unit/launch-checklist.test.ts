@@ -21,7 +21,7 @@ test("every item is done when the metrics, files and GitHub state are ready", as
     "p0",
     "p0",
     "p0",
-    "railway",
+    "image",
     "community",
     "community",
     "community",
@@ -34,28 +34,26 @@ test("without metrics or GitHub, the metric and community items stay open with t
   const open = items.filter((entry) => entry.status === "open").map((entry) => entry.id);
   expect(open).toEqual([
     "p0-create",
-    "railway-15-minutes",
+    "image-test",
     "community-discussions",
     "community-description",
     "community-good-first-issues",
   ]);
-  expect(items.find((entry) => entry.id === "railway-15-minutes")?.detail).toContain(
-    "No metrics report",
-  );
+  expect(items.find((entry) => entry.id === "image-test")?.detail).toContain("No metrics report");
 });
 
-test("a Railway newcomer time over 15 minutes keeps the item open", async () => {
+test("a failed image test keeps the item open", async () => {
   const report = buildMetricsReport(resolve(fixtures, "complete"), at, undefined);
   const slow = {
     ...report,
     metrics: report.metrics.map((metric) =>
-      metric.id === "time-to-railway"
-        ? { ...metric, status: "not-met" as const, value: "16 min", numeric: 960 }
+      metric.id === "image-test"
+        ? { ...metric, status: "not-met" as const, value: "failed", numeric: 0 }
         : metric,
     ),
   };
   const items = await evaluateChecklist(root, slow, ready);
-  expect(items.find((entry) => entry.id === "railway-15-minutes")?.status).toBe("open");
+  expect(items.find((entry) => entry.id === "image-test")?.status).toBe("open");
 });
 
 test("the markdown names the mode and counts open items", async () => {

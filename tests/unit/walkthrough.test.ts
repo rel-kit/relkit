@@ -33,15 +33,15 @@ test("a walkthrough result written to disk feeds the metrics report", async () =
 test("a walkthrough that ran only against the stub has no timing", async () => {
   const directory = await mkdtemp(join(tmpdir(), "relkit-walkthrough-"));
   try {
-    await writeWalkthroughResult(join(directory, "railway.json"), {
-      kind: "create-to-railway",
+    await writeWalkthroughResult(join(directory, "first-route.json"), {
+      kind: "create-to-first-route",
       outcome: "stubbed",
       seconds: null,
       steps: [],
-      note: "No live deploy.",
+      note: "No live run.",
     });
     const metric = buildMetricsReport(directory, new Date().toISOString(), undefined).metrics.find(
-      ({ id }) => id === "time-to-railway",
+      ({ id }) => id === "time-to-first-route",
     );
     expect(metric).toMatchObject({ status: "no-data", value: "no data" });
   } finally {

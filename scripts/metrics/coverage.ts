@@ -22,7 +22,7 @@ export function measuredMetrics(inputs: MetricInputs): MetricId[] {
   const live = (kind: string) =>
     inputs.walkthroughs.some((item) => item.kind === kind && item.outcome !== "stubbed");
   if (live("create-to-first-route")) measured.push("time-to-first-route");
-  if (live("create-to-railway")) measured.push("time-to-railway");
+  if (inputs.imageTest !== undefined) measured.push("image-test");
   if (inputs.runtimes.length > 0) measured.push("runtimes-http");
   if (inputs.nodeCanary.length > 0) measured.push("creation-node");
   if (inputs.coreNightly !== undefined) measured.push("core-nightly");

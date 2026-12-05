@@ -26,15 +26,13 @@
       "measuredAt": "2026-12-02T15:50:31.461Z"
     },
     {
-      "id": "time-to-railway",
-      "name": "Time from `create` to an app deployed on Railway",
-      "target": "Under 15 min",
-      "status": "met",
-      "value": "1 min 40 s",
-      "numeric": 100,
-      "detail": "Railway newcomer test (bun image): creation and install 33 s, then deploy until the app answers over HTTPS; packing the candidate (12 s) is excluded.",
-      "host": "Apple silicon Mac",
-      "measuredAt": "2026-11-06T14:52:11.281Z"
+      "id": "image-test",
+      "name": "Image of a generated app on Postgres, on Bun and Node",
+      "target": "Jobs, events and schedules run",
+      "status": "no-data",
+      "value": "no data",
+      "numeric": null,
+      "detail": "No release-readiness result of the image test was found. Measured by the job `Image test` of release-readiness.yml."
     },
     {
       "id": "runtimes-http",

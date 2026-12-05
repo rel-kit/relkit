@@ -23,8 +23,8 @@
       "detail": "create-relkit --template minimal --install from the packed candidate, one route added, relkit dev answering it; packing the candidate (7 s) is excluded."
     },
     {
-      "id": "time-to-railway",
-      "name": "Time from `create` to an app deployed on Railway",
+      "id": "image-test",
+      "name": "Image of a generated app on Postgres, on Bun and Node",
       "target": "Under 15 min",
       "status": "no-data",
       "value": "no data",

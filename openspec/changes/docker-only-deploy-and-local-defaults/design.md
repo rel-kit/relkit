@@ -1389,3 +1389,17 @@ By the user on 2026-12-04, after a second review ("apply all"):
   supported, and the error says so.
 - The Postgres service of `compose.yaml` is the pgvector image from the first release.
 - Task 7.4 compares the 1.0 criteria with the target date.
+
+## Phase 7 decisions
+
+**Decided under the owner's delegation, 2026-12-05** (tasks 7.1, 7.2 and 7.4):
+
+- The before and after table lives in the `## Unreleased` section of `CHANGELOG.md`, which
+  `scripts/version-packages.ts` carries into the release section. It adds rows for the removals that
+  section 10 does not list.
+- The `image-test` metric replaces `time-to-railway`. The release-readiness job `Image test` builds
+  and runs the image with Bun, npm and pnpm and writes the result the metrics report reads. It shows
+  no data until the first such run on GitHub. The launch checklist's Railway item is replaced by it.
+- The target date stays: the first quarter of 2027. No criterion is expected to miss it. Eight are met,
+  the image test has no GitHub run yet but passes locally, and `replace-drizzle-with-mikroorm` has
+  almost four months before the quarter ends. 1.0 still waits if a criterion is not met by then.

@@ -1,5 +1,5 @@
 /**
- * The launch checklist: the P0 items of the plan, the Railway newcomer test, the community channels
+ * The launch checklist: the P0 items of the plan, the image test, the community channels
  * and the roadmap. Each item is `done` or `open` with the evidence behind it. Items about numbers
  * read the metrics report (`metrics.json`); items about files read the checkout; items about
  * GitHub read a state the caller fetched, and stay open when it could not be read.
@@ -13,7 +13,7 @@ import type { MetricResult, MetricsReport } from "../metrics/types.js";
 /** One checklist item. */
 export interface ChecklistItem {
   readonly id: string;
-  readonly group: "p0" | "railway" | "community" | "roadmap";
+  readonly group: "p0" | "image" | "community" | "roadmap";
   readonly title: string;
   readonly status: "done" | "open";
   /** The evidence, or what is missing. */
@@ -29,8 +29,6 @@ export interface GitHubState {
 
 /** Fewest open `good first issue` issues that count as "about ten". */
 export const MIN_GOOD_FIRST_ISSUES = 8;
-
-const MAX_RAILWAY_SECONDS = 900;
 
 function item(
   id: string,
@@ -77,7 +75,7 @@ export async function evaluateChecklist(
   const mismatches = positioningMismatches(await readLocalSurfaces(root));
   const problems = maturityProblems(root);
   const unread = "GitHub could not be read.";
-  const railway = metrics?.metrics.find((entry) => entry.id === "time-to-railway");
+  const image = metrics?.metrics.find((entry) => entry.id === "image-test");
   return [
     metricItem(
       metrics,
@@ -120,13 +118,13 @@ export async function evaluateChecklist(
         : `${problems.length} disagreement(s); first: ${problems[0]}`,
     ),
     item(
-      "railway-15-minutes",
-      "railway",
-      "A newcomer deploys to Railway in under 15 minutes",
-      railway?.status === "met" && (railway.numeric ?? Infinity) < MAX_RAILWAY_SECONDS,
-      railway === undefined
+      "image-test",
+      "image",
+      "A generated app's image runs jobs, events and schedules on Postgres",
+      image?.status === "met",
+      image === undefined
         ? "No metrics report was found."
-        : `${railway.name}: ${railway.value} (target: ${railway.target}); ${railway.detail}`,
+        : `${image.name}: ${image.value} (target: ${image.target}); ${image.detail}`,
     ),
     item(
       "community-discussions",

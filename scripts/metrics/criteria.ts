@@ -37,7 +37,10 @@ const METRIC_CRITERIA: readonly (readonly [MetricId, string])[] = [
   ["core-nightly", "The Core features' tests pass on every Tier 1 runtime, nightly"],
   ["creation-success", "Every template is created on the latest Bun, nightly"],
   ["creation-node", "Every template is created and served on Node 22 and 24, nightly"],
-  ["time-to-railway", "A newcomer deploys to Railway in under 15 minutes"],
+  [
+    "image-test",
+    "A generated app's image runs jobs, events and schedules on Postgres, on Bun and Node",
+  ],
   ["time-to-first-route", "A newcomer reaches a first route in under 5 minutes"],
   ["runtimes-http", "The HTTP test suite passes on Bun and Node"],
 ];

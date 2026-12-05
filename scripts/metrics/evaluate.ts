@@ -8,7 +8,7 @@ import type { ContainerReport } from "../dev-loop-benchmark/container.types.js";
 import type { MetricInputs, MetricResult, WalkthroughResult } from "./types.js";
 import { agentEvalMetric, contributionsMetric } from "./measured-metrics.js";
 import { devLoopMetrics } from "./dev-loop-metrics.js";
-import { coreNightly, creationNode } from "./nightly-metrics.js";
+import { coreNightly, creationNode, imageTest } from "./nightly-metrics.js";
 import { CI_HOST, duration, latestTime, missing, TARGETS } from "./metric-support.js";
 import { packagesMetric, type PackageCounts } from "./packages.js";
 
@@ -43,7 +43,7 @@ function creationSuccess(inputs: MetricInputs): MetricResult {
 function walkthroughMetric(
   inputs: MetricInputs,
   kind: WalkthroughResult["kind"],
-  spec: { id: "time-to-first-route" | "time-to-railway"; name: string; limit: number },
+  spec: { id: "time-to-first-route"; name: string; limit: number },
 ): MetricResult {
   const target = `Under ${duration(spec.limit)}`;
   const live = inputs.walkthroughs.find((item) => item.kind === kind && item.outcome !== "stubbed");
@@ -131,11 +131,7 @@ export function evaluateMetrics(
       name: "Time from `create` to a first route",
       limit: TARGETS.firstRouteSeconds,
     }),
-    walkthroughMetric(inputs, "create-to-railway", {
-      id: "time-to-railway",
-      name: "Time from `create` to an app deployed on Railway",
-      limit: TARGETS.railwaySeconds,
-    }),
+    imageTest(inputs),
     runtimesHttp(inputs),
     creationNode(inputs),
     coreNightly(inputs),

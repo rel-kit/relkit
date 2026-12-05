@@ -6,10 +6,12 @@
  *     --bun 1.3.10 --source published --output <file>
  *   bun scripts/metrics/write-result.ts runtime-http --runtime node --version v22.12.0
  *     --outcome success --output <file>
+ *   bun scripts/metrics/write-result.ts image-test --managers bun,npm,pnpm --outcome success
+ *     --output <file>
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
-import type { CreationCanaryResult, RuntimeHttpResult } from "./types.js";
+import type { CreationCanaryResult, ImageTestResult, RuntimeHttpResult } from "./types.js";
 
 /**
  * Reads one required `--name value` option.
@@ -42,7 +44,7 @@ function outcomeOf(value: string): "success" | "failure" {
 export function resultFor(
   args: readonly string[],
   createdAt: string,
-): CreationCanaryResult | RuntimeHttpResult {
+): CreationCanaryResult | RuntimeHttpResult | ImageTestResult {
   const [kind] = args;
   if (kind === "creation-canary") {
     const source = required(args, "source");
@@ -68,7 +70,14 @@ export function resultFor(
       createdAt,
     };
   }
-  throw new Error("The first argument must be creation-canary or runtime-http");
+  if (kind === "image-test")
+    return {
+      protocol: "relkit.image-test-result",
+      outcome: outcomeOf(required(args, "outcome")),
+      managers: required(args, "managers").split(","),
+      createdAt,
+    };
+  throw new Error("The first argument must be creation-canary, runtime-http or image-test");
 }
 
 if (import.meta.main) {

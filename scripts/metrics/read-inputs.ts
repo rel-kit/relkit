@@ -12,6 +12,7 @@ import type {
   ContributionsResult,
   CreationCanaryResult,
   CoreNightlyResult,
+  ImageTestResult,
   MetricInputs,
   NodeCanaryResult,
   RuntimeHttpResult,
@@ -78,6 +79,7 @@ export function readMetricInputs(directory: string): MetricInputs {
   const nodeCanary: NodeCanaryResult[] = [];
   let coreNightly: CoreNightlyResult | undefined;
   let devLoop: ContainerReport | undefined;
+  let imageTest: ImageTestResult | undefined;
   let agentEvals: AgentEvalSummaryFile | undefined;
   let contributions: ContributionsResult | undefined;
   for (const file of jsonFiles(directory)) {
@@ -92,6 +94,9 @@ export function readMetricInputs(directory: string): MetricInputs {
         break;
       case "relkit.core-nightly-result":
         coreNightly = record as unknown as CoreNightlyResult;
+        break;
+      case "relkit.image-test-result":
+        imageTest = record as unknown as ImageTestResult;
         break;
       case "relkit.runtime-http-result":
         runtimes.push(record as unknown as RuntimeHttpResult);
@@ -117,6 +122,7 @@ export function readMetricInputs(directory: string): MetricInputs {
     walkthroughs: latest(walkthroughs, (item) => `${item.kind}:${item.outcome}`),
     nodeCanary: latest(nodeCanary, (item) => `${item.node}:${item.template}`),
     coreNightly,
+    imageTest,
     devLoop,
     agentEvals,
     contributions,

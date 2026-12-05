@@ -6,5 +6,5 @@ never be published as RelKit's numbers.
 
 - `complete/`: every kind of input, all targets met.
 - `dev-loop-reference.json`: a reference machine's measurement within the 100-function budgets.
-- `partial/`: a failing template, one runtime, a stubbed Railway walkthrough and no benchmark.
+- `partial/`: a failing template, one runtime, no image test result and no benchmark.
 - `unreported/`: one creation canary result and two reports, with and without creation success.
