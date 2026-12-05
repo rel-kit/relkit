@@ -156,12 +156,7 @@ async function main(): Promise<void> {
     1,
     "Update the certification driver for additional supported tuples",
   );
-  assert.ok(
-    previous?.template === "minimal" &&
-      previous.cloud === "none" &&
-      previous.deploy === "none" &&
-      previous.examples,
-  );
+  assert.ok(previous?.template === "minimal" && previous.examples);
   const identity = currentCreateCapabilityIdentity();
   const entry: CreateCapabilityEvidence = {
     ...previous,

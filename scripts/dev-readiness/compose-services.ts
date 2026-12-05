@@ -7,6 +7,7 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ownedNativePromise } from "@relkit/cli/tooling";
 import { Effect } from "effect";
@@ -62,7 +63,8 @@ export async function startCompose(projectRoot: string): Promise<() => Promise<v
     env = env.replaceAll(`127.0.0.1:${mapping.host}`, `127.0.0.1:${mapping.free}`);
   await writeFile(envPath, env);
   await compose(projectRoot, project, ["up", "--detach", "--wait"]);
-  return () => compose(projectRoot, project, ["down", "--volumes"]);
+  // The project name alone identifies the services, so removal works after the root is deleted.
+  return () => compose(tmpdir(), project, ["down", "--volumes"]);
 }
 
 /**
