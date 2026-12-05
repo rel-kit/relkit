@@ -25,11 +25,7 @@ export const currentTopology = [
   "port `3210`",
 ];
 
-export const readmeTopology = [
-  "apps/docs",
-  "apps/inspector",
-  "integrations/packages",
-];
+export const readmeTopology = ["apps/docs", "apps/inspector", "integrations/packages"];
 
 export const inspectorGuidance = [
   "inspector: { enabled: true }",
