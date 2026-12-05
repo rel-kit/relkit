@@ -1,0 +1,17 @@
+{
+ "kind": "sqlite",
+ "tables": [
+  "user",
+  "session",
+  "account",
+  "verification",
+  "organization",
+  "member",
+  "invitation"
+ ],
+ "flow": "sign-up, sign-in, getSession, createOrganization, listMembers, wrong password rejected",
+ "registeredCheck": "function",
+ "cleanCheck": "passes",
+ "checkOnMissingColumn": "Database schema mismatch\n\n  Missing columns\n    session.ipAddress\n\n  help: Run `npx auth migrate` to add the missing tables and columns.",
+ "missingColumn": "Database schema mismatch\n\n  Missing columns\n    session.ipAddress\n\n  help: Run `npx auth migrate` to add the missing tables and columns."
+}

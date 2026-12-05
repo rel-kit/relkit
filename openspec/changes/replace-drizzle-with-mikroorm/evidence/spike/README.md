@@ -37,3 +37,35 @@ rule is necessary but not sufficient there: a `create` that also holds another u
 different row. Way on (lead, under delegation, to revisit): on a `mysql()` entry RelKit's `upsert` drops
 every unique column other than the `where` key from `create`'s conflict scope by checking for a row with
 `select … for update` on the `where` key first, or documents the limit; task 2.3 decides with a test.
+
+## 0.2 Better Auth adapter
+
+Pass. `src/auth-adapter.ts` is a RelKit-owned adapter on `createAdapterFactory` (better-auth 1.7.7's
+`createAdapter` is deprecated in favour of it) over MikroORM, with `create`, `findOne`, `findMany`, `count`,
+`update`, `updateMany`, `delete` and `deleteMany`, each on its own forked session. `src/auth-entities.ts` turns
+`getAuthTables` into entities by the rules of decision 10. With `emailAndPassword` and `organization()`
+(seven tables), sign-up, sign-in, `getSession`, `createOrganization`, `listMembers` and a rejected wrong
+password pass on SQLite and Postgres, on Node 22.23.2 and Bun 1.3.10 (`results/0.2-auth-*.json`).
+
+Schema check: the adapter registers one with `registerSchemaCheck(adapter, createSchemaCheck(find, "database"))`,
+where `find` introspects the tables through MikroORM's `DatabaseSchema.create` and returns
+`diffSchema(getExpectedSchema(options), tables)`. After `alter table session drop column ipAddress`, both the
+explicit check and Better Auth's own runtime check before the next sign-in fail with "Database schema
+mismatch … Missing columns session.ipAddress". Those helpers come from `@better-auth/core/db/internal`, an
+internal entry: RelKit pins `better-auth` and wraps the error as `RELKIT_AUTH_SCHEMA_MISMATCH` with its own fix
+(`relkit auth generate`, then `relkit db migrate up`) instead of Better Auth's `npx auth migrate`.
+
+Mapping rows of decision 10 against better-auth 1.7.7's `DBFieldType` and `DBFieldAttributeConfig`
+(`results/0.2-auth-mapping-postgres.json`, Postgres DDL and a sign-up round trip with numeric ids):
+
+| Field | Finding | Correction |
+| --- | --- | --- |
+| `type` union | `"string" \| "number" \| "boolean" \| "date" \| "json" \| "string[]" \| "number[]" \| string literal array` | None; every member has a row |
+| `"json"` | `jsonb`; `{ theme: "dark" }` round-trips | None |
+| `"string[]"`, `"number[]"` | No portable array column; with the adapter's `supportsArrays: true` a `t.json()` column stores a real JSON array and round-trips. With `false`, Better Auth writes a JSON string into it | Map to `t.json()`, not `t.array(...)`; the adapter declares `supportsArrays: true` |
+| `bigint: true` | `bigint`; `9007199254740993` round-trips exactly and Better Auth returns a `bigint` | None |
+| numeric ids | `advanced.database.generateId: "serial"`: `id` becomes `serial`, every reference column `int`; Better Auth returns ids as strings (`"1"`). `session.activeOrganizationId` has no `references` and stays a string column | Row names `generateId: "serial"` |
+| `references.onDelete` | Type allows `"no action" \| "restrict" \| "cascade" \| "set null" \| "set default"`; absent on most plugin fields (only `session.userId` and `account.userId` set `cascade`). Better Auth's own migrator writes `cascade` when it is absent | An absent `onDelete` maps to `cascade`, as Better Auth's migrator does |
+| enum (`["user", "admin"]`) | `text` with a check constraint | None |
+| Table `indexes` | `DBTableIndex` (`fields`, `unique`, `name`) exists on a table; none of the tested plugins set it | New row: table `indexes` map to entity-level `indexes` and `uniques` |
+| `sortable`, `validator`, `transform`, `onUpdate`, `returned`, `input` | JavaScript-layer only | New row: not written to the entity |

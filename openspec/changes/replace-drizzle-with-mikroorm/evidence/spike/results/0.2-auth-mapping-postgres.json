@@ -1,0 +1,52 @@
+{
+ "roundTrip": {
+  "id": "1",
+  "settings": {
+   "theme": "dark"
+  },
+  "tags": [
+   "a",
+   "b"
+  ],
+  "scores": [
+   1,
+   2
+  ],
+  "visits": "9007199254740993n",
+  "role": "admin"
+ },
+ "stored": {
+  "settings": {
+   "theme": "dark"
+  },
+  "tags": [
+   "a",
+   "b"
+  ],
+  "scores": [
+   1,
+   2
+  ],
+  "visits": "9007199254740993",
+  "role": "admin"
+ },
+ "types": [
+  "string",
+  "boolean",
+  "date",
+  "json",
+  "string[]",
+  "number[]",
+  "number+bigint",
+  "enum[]",
+  "number"
+ ],
+ "onDelete": [
+  "cascade",
+  "(none)"
+ ],
+ "tableIndexes": {},
+ "userDdl": "create table \"user\" (\"id\" serial primary key, \"name\" varchar(255) not null, \"email\" varchar(255) not null, \"emailVerified\" boolean not null, \"image\" varchar(255) null, \"createdAt\" timestamptz not null, \"updatedAt\" timestamptz not null, \"settings\" jsonb null, \"tags\" jsonb null, \"scores\" jsonb null, \"visits\" bigint null, \"role\" text null);\nalter table \"user\" add constraint \"user_email_unique\" unique (\"email\");\nalter table \"user\" add constraint \"user_role_check\" check (\"role\" in ('user', 'admin'));\nalter table \"teamMember\" add constraint \"teamMember_userId_foreign\" foreign key (\"userId\") references \"user\" (\"id\") on delete cascade;\nalter table \"session\" add constraint \"session_userId_foreign\" foreign key (\"userId\") references \"user\" (\"id\") on delete cascade;\nalter table \"member\" add constraint \"member_userId_foreign\" foreign key (\"userId\") references \"user\" (\"id\") on delete cascade;\nalter table \"invitation\" add constraint \"invitation_inviterId_foreign\" foreign key (\"inviterId\") references \"user\" (\"id\") on delete cascade;\nalter table \"account\" add constraint \"account_userId_foreign\" foreign key (\"userId\") references \"user\" (\"id\") on delete cascade",
+ "sessionDdl": "create table \"session\" (\"id\" serial primary key, \"expiresAt\" timestamptz not null, \"token\" varchar(255) not null, \"createdAt\" timestamptz not null, \"updatedAt\" timestamptz not null, \"ipAddress\" varchar(255) null, \"userAgent\" varchar(255) null, \"userId\" int not null, \"activeOrganizationId\" varchar(255) null, \"activeTeamId\" varchar(255) null);\nalter table \"session\" add constraint \"session_token_unique\" unique (\"token\");\ncreate index \"session_userId_index\" on \"session\" (\"userId\");\nalter table \"session\" add constraint \"session_userId_foreign\" foreign key (\"userId\") references \"user\" (\"id\") on delete cascade",
+ "memberDdl": "create table \"member\" (\"id\" serial primary key, \"organizationId\" int not null, \"userId\" int not null, \"role\" varchar(255) not null, \"createdAt\" timestamptz not null);\ncreate index \"member_organizationId_index\" on \"member\" (\"organizationId\");\ncreate index \"member_userId_index\" on \"member\" (\"userId\");\nalter table \"member\" add constraint \"member_organizationId_foreign\" foreign key (\"organizationId\") references \"organization\" (\"id\") on delete cascade;\nalter table \"member\" add constraint \"member_userId_foreign\" foreign key (\"userId\") references \"user\" (\"id\") on delete cascade"
+}
