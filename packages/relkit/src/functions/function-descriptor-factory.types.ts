@@ -19,6 +19,8 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly access?: AccessRule<never, unknown>;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How the database writes of one call commit: together, or each on its own. */
+  readonly transaction?: "per-call" | "invocation";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;
   readonly onAfter?: (...args: any[]) => unknown;

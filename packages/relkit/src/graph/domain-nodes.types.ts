@@ -27,6 +27,8 @@ export interface FunctionNode extends GraphNodeBase<"function"> {
   readonly dependencies?: JsonValue;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How its database writes commit; absent means together, per invocation. */
+  readonly transaction?: "per-call" | "invocation";
   readonly generated?: GeneratedFunctionMarker;
 }
 

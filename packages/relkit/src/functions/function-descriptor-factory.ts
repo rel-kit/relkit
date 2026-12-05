@@ -37,6 +37,7 @@ export const createFunctionDescriptorEffect = Effect.fn("functions.function.crea
       assertHook(options.onAfter, "onAfter");
       validateLimit(options.timeoutMs, "timeoutMs");
       validateLimit(options.concurrency, "concurrency");
+      const transaction = transactionMode(options);
       const access = copyAccess(options.access);
       if (options.invocationMode === "event-only" && options.tool !== undefined) {
         throw new FunctionInputError("Event functions cannot declare tool metadata");
@@ -61,6 +62,7 @@ export const createFunctionDescriptorEffect = Effect.fn("functions.function.crea
         ...(access === undefined ? {} : { access }),
         ...(options.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
         ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
+        ...(transaction === undefined ? {} : { transaction }),
         ...(tool === undefined ? {} : { tool }),
         ...(options.onBefore === undefined ? {} : { onBefore: options.onBefore }),
         ...(options.onAfter === undefined ? {} : { onAfter: options.onAfter }),
@@ -70,6 +72,22 @@ export const createFunctionDescriptorEffect = Effect.fn("functions.function.crea
       return deepFreeze(descriptor);
     }),
 );
+
+/**
+ * The transaction mode of a function: the authored one, else `"per-call"` for a streaming output,
+ * whose writes must not hold a transaction while the stream is read.
+ * @param options - The authored options.
+ * @returns The mode, or undefined for the default `"invocation"`.
+ * @throws FunctionInputError for another value.
+ */
+function transactionMode(
+  options: FunctionDescriptorFactoryOptions,
+): "per-call" | "invocation" | undefined {
+  const mode = options.transaction;
+  if (mode !== undefined && mode !== "per-call" && mode !== "invocation")
+    throw new FunctionInputError('Function transaction must be "per-call" or "invocation"');
+  return mode ?? (isStreamOutputSchema(options.output) ? "per-call" : undefined);
+}
 
 /** Creates a frozen function descriptor for an authoring package.
  * @param options - Definition, handler, and metadata.

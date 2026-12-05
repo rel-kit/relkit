@@ -55,13 +55,11 @@ test("update leaves every field optional and rejects the primary key", () => {
 });
 
 test("pick, omit, partial and extend with Zod, Valibot and ArkType fields", () => {
-  const input = User.schema.insert
-    .pick("email")
-    .extend({
-      organizationId: z.string().min(1),
-      note: v.optional(v.string()),
-      score: type("number"),
-    });
+  const input = User.schema.insert.pick("email").extend({
+    organizationId: z.string().min(1),
+    note: v.optional(v.string()),
+    score: type("number"),
+  });
   expect(parse(input, { email: "a@x", organizationId: "org", score: 1 })).toEqual({
     email: "a@x",
     organizationId: "org",

@@ -18,7 +18,7 @@ export interface DatabaseInvocation {
 /** A diagnostic of the invocation runner. */
 export interface DatabaseInvocationReport {
   /** The `RELKIT_DB_*` code. */
-  readonly code: "RELKIT_DB_CROSS_DATABASE";
+  readonly code: "RELKIT_DB_CROSS_DATABASE" | "RELKIT_DB_LONG_TRANSACTION";
   /** What happened, naming the services. */
   readonly message: string;
 }
@@ -31,4 +31,14 @@ export interface DatabaseInvocationOptions {
   readonly parent?: DatabaseInvocation;
   /** Receives the runner's diagnostics. */
   readonly report?: (report: DatabaseInvocationReport) => void;
+  /** The function, for diagnostics. */
+  readonly functionId?: string;
+  /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
+  readonly longTransactionMs?: number;
+}
+
+/** What a function's graph node says about its transaction. */
+export interface TransactionModeSource {
+  readonly transaction?: "per-call" | "invocation";
+  readonly generated?: { readonly generatedBy?: string };
 }

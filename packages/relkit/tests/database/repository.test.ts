@@ -47,8 +47,8 @@ test("update, upsert and delete take one complete key", async () => {
     { status: "open" },
   );
   expect(await db.users.update({ where: { id: 99 }, data: { status: "open" } })).toBeNull();
-  // @ts-expect-error -- status is not a unique key.
   await expect(
+    // @ts-expect-error -- status is not a unique key.
     db.users.update({ where: { status: "open" }, data: { active: false } }),
   ).rejects.toThrow("RELKIT_DB_WRITE_KEY");
   // @ts-expect-error -- id must be defined.
@@ -68,8 +68,8 @@ test("update, upsert and delete take one complete key", async () => {
     update: { active: false },
   });
   expect(updated).toMatchObject({ id: created.id, active: false });
-  // @ts-expect-error -- active is not a unique key.
   await expect(
+    // @ts-expect-error -- active is not a unique key.
     db.users.upsert({ where: { active: true }, create: { email: "d@x" }, update: {} }),
   ).rejects.toThrow("RELKIT_DB_UPSERT_KEY");
   expect(

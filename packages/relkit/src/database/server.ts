@@ -12,11 +12,16 @@ export { databaseEntryConnection } from "./database-connection.js";
 export type { DatabaseConnection } from "./database-connection.js";
 export { databaseRuntimeOf } from "./define-database.js";
 export type { DatabaseDialect, SessionPort } from "./session.types.js";
-export { openDatabaseInvocation, runDatabaseInvocation } from "./database-invocation.js";
+export {
+  openDatabaseInvocation,
+  runDatabaseInvocation,
+  transactionModeOf,
+} from "./database-invocation.js";
 export type {
   DatabaseInvocation,
   DatabaseInvocationOptions,
   DatabaseInvocationReport,
+  TransactionModeSource,
 } from "./database-invocation.types.js";
 export { openInvocationSession } from "./invocation-session.js";
 export type { InvocationSession } from "./invocation-session.types.js";

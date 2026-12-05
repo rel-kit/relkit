@@ -10,6 +10,7 @@ import type { DatabaseActivation } from "./activate-database.types.js";
 import { openInvocationSession, type InvocationSession } from "./invocation-session.js";
 import type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
 export type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
+import type { TransactionModeSource } from "./database-invocation.types.js";
 
 /**
  * Opens the sessions of one invocation; each opens nothing until its first query.
@@ -56,6 +57,47 @@ export function openDatabaseInvocation(
   });
 }
 
+/** How long a transaction may stay open before it is reported, in milliseconds. */
+const LONG_TRANSACTION_MS = 5_000;
+
+/**
+ * Reports, once, a transaction still open past the threshold; the transaction is not cut.
+ * @param invocation - The invocation's sessions.
+ * @param options - The threshold, the function and the sink.
+ * @returns The timer, cleared when the invocation ends.
+ */
+function watchLongTransaction(
+  invocation: DatabaseInvocation,
+  options: DatabaseInvocationOptions,
+): ReturnType<typeof setTimeout> {
+  const limit = options.longTransactionMs ?? LONG_TRANSACTION_MS;
+  const started = Date.now();
+  const timer = setTimeout(() => {
+    const written = invocation.written();
+    if (written.length === 0) return;
+    options.report?.({
+      code: "RELKIT_DB_LONG_TRANSACTION",
+      message: `${options.functionId ?? "An invocation"} has held a transaction on ${written.join(" and ")} for ${Date.now() - started} ms; set transaction: "per-call" for long work.`,
+    });
+  }, limit);
+  // The timer must not keep a process alive that is otherwise done.
+  (timer as { unref?: () => void }).unref?.();
+  return timer;
+}
+
+/**
+ * The transaction mode of a function: the declared one, else `"per-call"` for an agent function
+ * and `"invocation"` for every other function.
+ * @param node - The function's graph node.
+ * @returns The mode.
+ */
+export function transactionModeOf(
+  node: TransactionModeSource | undefined,
+): "per-call" | "invocation" {
+  if (node?.transaction !== undefined) return node.transaction;
+  return node?.generated?.generatedBy === "agent" ? "per-call" : "invocation";
+}
+
 /**
  * Runs an invocation's handler with its database sessions and ends them by its outcome.
  * @typeParam Value - The handler's result.
@@ -71,15 +113,18 @@ export async function runDatabaseInvocation<Value>(
   run: (invocation: DatabaseInvocation) => Promise<Value>,
 ): Promise<Value> {
   const invocation = openDatabaseInvocation(activations, options.parent);
+  const watch = watchLongTransaction(invocation, options);
   let value: Value;
   try {
     value = await run(invocation);
     // An abort that lands after the handler returned still discards its writes.
     options.signal?.throwIfAborted();
   } catch (error) {
+    clearTimeout(watch);
     await invocation.rollback();
     throw error;
   }
+  clearTimeout(watch);
   const written = invocation.written();
   if (written.length > 1)
     options.report?.({

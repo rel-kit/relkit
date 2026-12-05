@@ -44,6 +44,13 @@ export const databaseCodes = [
     fix: "Read the cause; retry the call when the failure is transient, such as a serialization failure or a lost connection.",
   },
   {
+    code: "RELKIT_DB_LONG_TRANSACTION",
+    title: "A transaction stayed open too long",
+    happened:
+      "An invocation held its database transaction past `telemetry.database.longTransactionMs` (5000 ms by default), which keeps row locks on Postgres and MySQL and the only write lock on SQLite. The transaction was not cut.",
+    fix: 'Set `transaction: "per-call"` on a function that waits on a model, an HTTP call or a stream, so each write commits on its own.',
+  },
+  {
     code: "RELKIT_DB_CROSS_DATABASE",
     title: "One invocation wrote to two databases",
     happened:

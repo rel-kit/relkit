@@ -159,7 +159,12 @@ async function withDatabaseSessions(request, run) {
   if (databaseSessionStorage.getStore() !== undefined) return run();
   const activations = await relkitDatabaseActivations();
   if (activations.size === 0) return run();
+  // transaction: "per-call" (the default of agent functions and streaming outputs) commits each write on its own.
+  const node = graph.nodes.find((candidate) => candidate.kind === "function" && candidate.id === request.functionId);
+  if (relkitDatabase.transactionModeOf(node) === "per-call") return run();
   return relkitDatabase.runDatabaseInvocation(activations, {
+    functionId: request.functionId,
+    ...(typeof application?.telemetry?.database?.longTransactionMs === "number" ? { longTransactionMs: application.telemetry.database.longTransactionMs } : {}),
     // A client abort, a timeout or shutdown past its grace period rolls the writes back.
     signal: request.signal === undefined ? shutdownController.signal : AbortSignal.any([request.signal, shutdownController.signal]),
     report: (report) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.database", message: report.message, fields: { code: report.code }, functionId: request.functionId }),

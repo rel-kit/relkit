@@ -90,6 +90,7 @@ export const graphNodeForEffect = Effect.fn("Compiler.graphNodeFor")(
           publishes: publishedEvents(value.dependencies),
           timeoutMs: clean(value.timeoutMs),
           concurrency: clean(value.concurrency),
+          ...(value.transaction === undefined ? {} : { transaction: value.transaction }),
           generated: clean(value.generated),
         };
       case "task":
