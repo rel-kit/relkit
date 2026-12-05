@@ -31,7 +31,10 @@ try {
   const project = join(directory, "app");
   assert.ok(existsSync(join(project, "relkit.config.ts")));
   run(project, [cli, "add", "jobs", "--provider", "postgres", "--no-install", "--json"]);
-  assert.match(await readFile(join(project, "relkit.config.ts"), "utf8"), /postgresJob\(/u);
+  assert.match(
+    await readFile(join(project, "relkit.config.ts"), "utf8"),
+    /database: \{ "default": postgres\(\) \}/u,
+  );
   assert.match(await readFile(join(project, "package.json"), "utf8"), /@relkit\/postgres/u);
   const name = process.versions.bun
     ? `bun ${process.versions.bun}`

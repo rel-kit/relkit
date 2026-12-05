@@ -113,6 +113,28 @@ test("keeps command and create failures structured in JSON", async () => {
     error: { code: "RELKIT_CLI_USAGE", message: "name is required" },
   });
 
+  for (const removed of [
+    ["--cloud", "aws"],
+    ["--deploy", "pulumi"],
+  ]) {
+    const removedUsage = io();
+    let generated = false;
+    expect(
+      await runCli(["--json", "create", "demo", ...removed], {
+        io: removedUsage.io,
+        installSignalHandlers: false,
+        loadCreateRelkit: async () => ({
+          normalizeCreateOptions: () => ({ name: "demo" }),
+          generateProject: async () => {
+            generated = true;
+          },
+        }),
+      }),
+    ).toBe(CLI_EXIT_CODES.usage);
+    expect(generated).toBe(false);
+    expect(JSON.parse(removedUsage.stdout[0]!)).toMatchObject({ ok: false });
+  }
+
   const createFailure = io();
   expect(
     await runCli(["--json", "create", "demo"], {
@@ -173,24 +195,12 @@ test("renders focused help for every command and nested subcommand", async () =>
   const addKinds = model.commands.find(({ name }) => name === "add")!.commands;
   const paths = [
     [],
-    ...[
-      "create",
-      "dev",
-      "check",
-      "build",
-      "start",
-      "graph",
-      "env",
-      "local",
-      "doctor",
-      "deploy",
-      "add",
-    ].map((name) => [name]),
+    ...["create", "dev", "check", "build", "start", "graph", "env", "doctor", "add"].map((name) => [
+      name,
+    ]),
     ...addKinds.map(({ name }) => ["add", name]),
     ...["print", "check", "diff"].map((name) => ["graph", name]),
     ...["check", "list", "explain", "example"].map((name) => ["env", name]),
-    ...["init", "preview", "up", "refresh", "outputs", "destroy"].map((name) => ["deploy", name]),
-    ...["up", "status", "stop", "reset"].map((name) => ["local", name]),
   ];
   for (const path of paths) {
     const captured = io();
@@ -221,15 +231,14 @@ test("renders focused help for every command and nested subcommand", async () =>
   }
 });
 
-test("parses local lifecycle commands and disables dev reconciliation explicitly", async () => {
-  expect((await parseEffectCli(["dev", "--local=off"], "test")).invocation).toEqual({
-    command: "dev",
-    args: ["--local", "off"],
+test("rejects the removed dev --local option", async () => {
+  const output: string[] = [];
+  const exit = await runCli(["dev", "--local=off"], {
+    io: { stdout: (line) => output.push(line), stderr: (line) => output.push(line) },
+    installSignalHandlers: false,
   });
-  expect((await parseEffectCli(["local", "up", "--detach"], "test")).invocation).toEqual({
-    command: "local",
-    args: ["up", "--detach"],
-  });
+  expect(exit).toBe(CLI_EXIT_CODES.usage);
+  expect(output.join("\n")).toContain("--local");
 });
 
 test("forwards tool function creation through the CLI parser", async () => {

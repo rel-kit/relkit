@@ -1,10 +1,8 @@
 /**
- * Plans `relkit add jobs` and `relkit add events`: a provider profile in
- * relkit.config.ts (Postgres or local), its package dependency, and for
- * Postgres the `DATABASE_URL` secret declaration. The profile becomes the
- * default when the app has none; otherwise a warning names the existing
- * default. Planning only records edits; the add transaction writes, installs
- * and verifies them, and restores every file when a later step fails.
+ * Plans `relkit add jobs` and `relkit add events`: a Postgres `database` entry in
+ * relkit.config.ts, unless one exists, and its package dependency. The entry reads
+ * `DATABASE_URL`, listed blank in `.env.example`. Planning only records edits; the add
+ * transaction writes, installs and verifies them, and restores every file when a later step fails.
  */
 import { Effect } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
@@ -36,13 +34,12 @@ export const renderDurableProviderEffect = Effect.fn("Scaffold.renderDurableProv
     if (profile?.isDefault !== true && fallback !== undefined && fallback.name !== name)
       yield* builder.warningEffect(
         "provider-profile-not-default",
-        `${request.kind === "jobs" ? "Jobs" : "Events"} still use the default profile ${fallback.name}; select ${name} with a profile option or change defaults.${request.kind === "jobs" ? "jobs" : "event"}.`,
+        `${request.kind === "jobs" ? "Jobs" : "Events"} that name no connection still use ${fallback.name}; select ${name} with connection: "${name}".`,
       );
-    if (request.provider === "postgres")
-      yield* builder.warningEffect(
-        "database-url-required",
-        "Set DATABASE_URL to the Postgres connection string before starting the app.",
-      );
+    yield* builder.warningEffect(
+      "database-url-required",
+      "Set DATABASE_URL to the Postgres connection string before starting the app.",
+    );
   },
   (effect) =>
     observeExecution("generator", "planning.renderDurableProvider", scaffoldErrors(effect)),

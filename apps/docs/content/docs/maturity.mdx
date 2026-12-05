@@ -5,7 +5,7 @@ sidebar:
   icon: flask-conical
 ---
 
-Every RelKit package, integration, runtime and deploy target is either **Core** or **Labs**.
+Every RelKit package, integration and runtime is either **Core** or **Labs**.
 
 - **Core** features are tested on every supported runtime. From 1.0 they follow semantic versioning:
   an incompatible change ships only in a major release.
@@ -24,9 +24,8 @@ no test for one of them, or when no nightly run executes a listed test.
 
 ## Moving a feature to Core
 
-A Labs feature moves to Core when it meets the Core bar: tests on every supported runtime, a docs
-guide, and for a deploy target, three passing runs of its newcomer deploy test. The move is a change to
-this table, the package's `relkit.maturity` field, its tags and its docs badges, made in one pull
+A Labs feature moves to Core when it meets the Core bar: tests on every supported runtime and a docs
+guide. The move is a change to this table, the package's `relkit.maturity` field, its tags and its docs badges, made in one pull
 request.
 
 ## No new feature areas before 1.0

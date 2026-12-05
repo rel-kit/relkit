@@ -1,9 +1,14 @@
-/** Checks that measurement pre-pulls exactly the pinned images of the tasks template's local services. */
+/** Checks that measurement pre-pulls exactly the pinned images of each template's compose.yaml. */
 import { expect, test } from "bun:test";
-import { localRecipeImages } from "../../scripts/local-images.ts";
+import { composeImages } from "../../scripts/local-images.ts";
 
-test("the tasks template's Inngest recipe images are pinned by digest", async () => {
-  const images = await localRecipeImages("inngest-docker");
-  expect(images.length).toBe(4);
-  for (const image of images) expect(image).toMatch(/@sha256:[a-f0-9]{64}$/u);
+test("templates with stores pin their development services by digest", async () => {
+  expect(await composeImages("tasks")).toEqual([
+    expect.stringMatching(/^pgvector\/pgvector:pg16@sha256:[a-f0-9]{64}$/u),
+  ]);
+  for (const template of ["agent", "fullstack"] as const)
+    expect(await composeImages(template)).toEqual([
+      expect.stringMatching(/^redis:7\.4\.2-alpine@sha256:[a-f0-9]{64}$/u),
+    ]);
+  expect(await composeImages("minimal")).toEqual([]);
 });

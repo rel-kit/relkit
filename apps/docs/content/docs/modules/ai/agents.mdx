@@ -20,9 +20,9 @@ typing boundary, and deep-agent limitations. For explicit workflows and durable 
 
 ## Pre-setup
 
-Complete [agent setup](/docs/modules/ai#pre-setup) to install the native runtime and configure
-Docker Redis for `agent-state` and `realtime`. Keep the agent's `stateProfile` aligned with
-the configured default. A hosted model additionally needs its SDK and secret environment
+Complete [agent setup](/docs/modules/ai#pre-setup) to install the native runtime and add a Redis
+`cache` entry, which keeps agent state and realtime. With more than one `cache` entry, the agent's
+`state` names the one it uses. A hosted model additionally needs its SDK and secret environment
 value; the deterministic example needs no model key. Filesystem state remains an explicit
 alternative in the offline tutorial.
 

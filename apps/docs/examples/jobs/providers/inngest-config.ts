@@ -1,7 +1,6 @@
-/** Declares task application defaults with inspection disabled until selected. */
+/** Declares the Inngest job service, which reads INNGEST_BASE_URL, with inspection disabled until selected. */
 import { defineApp } from "relkit/config";
 import env from "@app/platform/env.js";
-import { docker } from "@relkit/docker";
 import { inngest } from "@relkit/inngest";
 
 export default defineApp({
@@ -9,6 +8,5 @@ export default defineApp({
   env,
   server: { port: 3000, maxBodyBytes: 1_048_576, apiDocs: { ui: "scalar" } },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },
-  jobs: { default: docker(inngest()) },
-  defaults: { jobs: "default" },
+  providers: { inngest: inngest() },
 });

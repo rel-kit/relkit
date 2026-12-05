@@ -1,15 +1,12 @@
 /** Selects backend agent bindings independently of the web app and inspection. */
 import { defineApp } from "relkit/config";
-import { localAgentState, localRealtime } from "@relkit/local";
+import { redis } from "@relkit/redis";
 import env from "@app/platform/env.js";
-// relkit:create:deployment-imports
 
 export default defineApp({
   env,
-  realtime: localRealtime(),
-  "agent-state": localAgentState(),
-  defaults: { realtime: "default", "agent-state": "default" },
+  // Channels and agent threads use this Redis; it reads REDIS_URL.
+  cache: { default: redis() },
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },
   server: { port: 3000, maxBodyBytes: 1_048_576, apiDocs: { ui: "scalar" } },
-  // relkit:create:deployment
 });

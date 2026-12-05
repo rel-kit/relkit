@@ -4,15 +4,16 @@
   "type": "module",
   "packageManager": "bun@1.3.10",
   "scripts": {
-    "dev": "relkit dev",
-    "check": "relkit check",
-    "typecheck": "tsc --noEmit",
-    "test": "bun test",
     "build": "relkit build",
+    "check": "relkit check",
+    "dev": "relkit dev",
+    "jobs:trigger": "relkit jobs trigger --job exportOrders --input-file examples/export-orders.json --operation-id example-trigger",
     "start": "relkit start",
-    "jobs:trigger": "relkit jobs trigger --job exportOrders --input-file examples/export-orders.json --operation-id example-trigger"
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@relkit/postgres": "0.12.2",
     "@scalar/hono-api-reference": "0.12.9",
     "relkit": "0.12.2",
     "zod": "4.6.7"

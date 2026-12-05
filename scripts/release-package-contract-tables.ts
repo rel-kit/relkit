@@ -36,7 +36,7 @@ export const relkitAreas = [
   "cache",
   "config",
   "contracts",
-  "deploy",
+  "database",
   "diagnostics",
   "engine",
   "events",
@@ -45,7 +45,6 @@ export const relkitAreas = [
   "inspector-api",
   "invocation",
   "jobs",
-  "local-service",
   "observability",
   "openapi",
   "provider",
@@ -64,23 +63,16 @@ export const relkitAreas = [
 export const mergedAreas: Readonly<Record<string, readonly string[]>> = {
   cli: ["compiler", "client-generator", "supervisor"],
   inspector: ["observability-local"],
-  pulumi: ["deploy-pulumi"],
 };
 
 /** Integration packages expose finite capability leaves beside their catalog root. */
 export const integrationSubpaths: Readonly<Record<string, readonly string[]>> = {
-  "@relkit/aws": ["host", "infrastructure", "access"],
-  "@relkit/cloudflare": ["runtime", "workers"],
-  "@relkit/docker": ["runtime"],
-  "@relkit/local": ["runtime"],
   "@relkit/otlp": ["runtime"],
-  "@relkit/pulumi": ["engine"],
-  "@relkit/redis": ["runtime", "local-recipe"],
-  "@relkit/s3": ["runtime", "local-recipe"],
+  "@relkit/redis": ["runtime"],
+  "@relkit/s3": ["runtime"],
   "@relkit/sentry": ["runtime"],
-  "@relkit/inngest": ["runtime", "local-recipe", "deployment"],
-  "@relkit/trigger": ["runtime", "local-recipe", "deployment"],
-  "@relkit/effect-mq": ["runtime", "local-recipe", "deployment"],
+  "@relkit/inngest": ["runtime", "deployment"],
+  "@relkit/trigger": ["runtime", "deployment"],
   "@relkit/postgres": ["runtime", "drizzle"],
   "@relkit/ai-sdk": ["runtime"],
 };

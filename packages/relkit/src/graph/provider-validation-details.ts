@@ -66,14 +66,8 @@ export function validateProviderSource(
   index: number,
   fail: (message: string) => never,
 ): void {
-  if (source.kind === "connected" || source.kind === "local-only") return;
-  if (
-    source.kind !== "infrastructure" ||
-    !nonEmpty(source.integrationId) ||
-    !Object.hasOwn(source, "options")
-  ) {
+  if (source.kind !== "connected" || Object.keys(source).length !== 1)
     fail(`Graph nodes[${index}].providerSource is invalid.`);
-  }
 }
 /** Validates named connection values against their contract.
  * @param value - Provider projection to check.
@@ -98,6 +92,7 @@ export function validateNamedValues(
       !nonEmpty(entry.name) ||
       !(bindingValueTypes as readonly unknown[]).includes(entry.type) ||
       typeof entry.sensitive !== "boolean" ||
+      (Object.hasOwn(entry, "fallback") && !nonEmpty(entry.fallback)) ||
       Object.hasOwn(entry, "value")
     ) {
       fail(`Graph nodes[${index}].namedValues[${namedIndex}] is invalid.`);
@@ -115,29 +110,6 @@ export function validateNamedValues(
     seen.add(field);
   });
 }
-/** Validates an optional local provider recipe.
- * @param value - Provider projection to check.
- * @param index - Provider node index for diagnostics.
- * @param fail - Expected-failure callback.
- * @returns Void when the projection is valid.
- * @example validateLocal(value, 0, fail);
- */
-export function validateLocal(
-  value: unknown,
-  index: number,
-  fail: (message: string) => never,
-): void {
-  if (value === undefined) return;
-  if (
-    !isRecord(value) ||
-    !nonEmpty(value.integrationId) ||
-    !nonEmpty(value.recipeId) ||
-    !Number.isSafeInteger(value.recipeVersion) ||
-    (value.recipeVersion as number) < 1
-  ) {
-    fail(`Graph nodes[${index}].local is invalid.`);
-  }
-}
 /** Checks deployment roles against provider source.
  * @param value - Provider projection to check.
  * @param index - Provider node index for diagnostics.
@@ -150,15 +122,7 @@ export function validateRoleConsistency(
   index: number,
   fail: (message: string) => never,
 ): void {
-  const source = value.providerSource as Record<string, unknown>;
-  const roles = value.deploymentRoles as Record<string, unknown>[];
-  const infrastructure = roles.find((entry) => entry.role === "infrastructure");
-  const access = roles.find((entry) => entry.role === "access");
-  if (
-    (source.kind === "infrastructure") !== (infrastructure !== undefined) ||
-    (infrastructure !== undefined && infrastructure.integrationId !== source.integrationId) ||
-    (value.access !== undefined) !== (access !== undefined)
-  ) {
+  // Only an infrastructure source gave a provider deployment roles, and none is left.
+  if ((value.deploymentRoles as unknown[]).length > 0)
     fail(`Graph nodes[${index}] deployment roles do not match its provider source.`);
-  }
 }

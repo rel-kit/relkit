@@ -1,9 +1,8 @@
-/** Demonstrates a Redis cache selected through its standalone Docker integration. */
+/** Demonstrates a Redis cache entry; the `default` entry reads REDIS_URL. */
 import { defineApp, defineEnv } from "relkit/config";
-import { docker } from "@relkit/docker";
 import { redis } from "@relkit/redis";
 
 export default defineApp({
   env: defineEnv({}),
-  cache: docker(redis()),
+  cache: { default: redis() },
 });

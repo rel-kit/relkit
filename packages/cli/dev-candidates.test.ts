@@ -73,8 +73,8 @@ test("retains fingerprints only for active or draining generations across failed
 test("preserves the initial candidate failure", async () => {
   const root = await makeRoot();
   const logs: Parameters<NonNullable<DevOptions["onLog"]>>[0][] = [];
-  const failure = Object.assign(new Error("local lease held"), {
-    code: "RELKIT_LOCAL_LEASE_HELD",
+  const failure = Object.assign(new Error("initial build failed"), {
+    code: "RELKIT_BUILD_FAILED",
   });
 
   await expect(

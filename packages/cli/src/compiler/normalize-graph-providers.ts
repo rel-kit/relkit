@@ -1,10 +1,5 @@
 import type { BindingProjection } from "./normalize-graph-providers.types.js";
-import type {
-  DeploymentRoleProjection,
-  ProviderAdapterProjection,
-  ProviderBindingNode,
-  ProviderSourceProjection,
-} from "relkit/graph";
+import type { ProviderAdapterProjection, ProviderSourceProjection } from "relkit/graph";
 import { providerMaps } from "./normalize-graph-app.js";
 import {
   projectConnection,
@@ -84,17 +79,13 @@ function projectBinding(
   const providerSource = projectSource(candidate.source);
   if (adapter === undefined || providerSource === undefined) return undefined;
   const namedValues = projectNamedValues(candidate.adapter, adapter.connectionContract);
-  const local = projectLocal(candidate.local);
-  const access = candidate.access === undefined ? undefined : clean(candidate.access);
   return {
     capability: capability as BindingProjection["capability"],
     profile,
     adapter: { ...adapter, connection: projectConnection(candidate.adapter, adapter) },
     providerSource,
     namedValues,
-    ...(local === undefined ? {} : { local }),
-    ...(access === undefined ? {} : { access }),
-    deploymentRoles: providerDeploymentRoles(providerSource, access),
+    deploymentRoles: [],
   };
 }
 
@@ -147,58 +138,5 @@ function projectAdapter(
  * @returns Data-only provider source metadata, or undefined.
  */
 function projectSource(value: unknown): ProviderSourceProjection | undefined {
-  if (!isRecord(value)) return undefined;
-  if (value.kind === "connected" || value.kind === "local-only") return { kind: value.kind };
-  return value.kind === "infrastructure" && typeof value.integrationId === "string"
-    ? { kind: "infrastructure", integrationId: value.integrationId, options: clean(value.options) }
-    : undefined;
-}
-
-/**
- * Projects local provider service metadata.
- * @param value - Declared metadata inspected without coercion.
- * @returns The provider's local service projection, or undefined.
- */
-function projectLocal(value: unknown): ProviderBindingNode["local"] {
-  return isRecord(value) &&
-    typeof value.integrationId === "string" &&
-    typeof value.recipeId === "string" &&
-    Number.isSafeInteger(value.recipeVersion)
-    ? {
-        integrationId: value.integrationId,
-        recipeId: value.recipeId,
-        recipeVersion: value.recipeVersion,
-      }
-    : undefined;
-}
-
-/**
- * Projects infrastructure and access role metadata for a provider.
- * @param source - Source provenance or exact generated content.
- * @param access - Selected access deployment role metadata.
- * @returns Infrastructure and access roles declared for the selected provider.
- */
-function providerDeploymentRoles(
-  source: ProviderSourceProjection,
-  access: ReturnType<typeof clean> | undefined,
-): readonly DeploymentRoleProjection[] {
-  if (source.kind !== "infrastructure") return [];
-  return [
-    {
-      role: "infrastructure",
-      integrationId: source.integrationId,
-      protocolVersion: 1,
-      configuration: source.options,
-    },
-    ...(access === undefined
-      ? []
-      : [
-          {
-            role: "access" as const,
-            integrationId: source.integrationId,
-            protocolVersion: 1 as const,
-            configuration: access,
-          },
-        ]),
-  ];
+  return isRecord(value) && value.kind === "connected" ? { kind: "connected" } : undefined;
 }

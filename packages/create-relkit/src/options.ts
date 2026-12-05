@@ -6,26 +6,9 @@ import { PACKAGE_MANAGERS, type PackageManagerName } from "./package-manager.js"
 export const CREATE_TEMPLATES = ["minimal", "api", "agent", "fullstack", "tasks"] as const;
 /** Supported template selected by an explicit creation flag. */
 export type CreateTemplate = (typeof CREATE_TEMPLATES)[number];
-/** Supported cloud selections; none is the default. */
-export const CREATE_CLOUDS = ["aws", "none"] as const;
-/** Supported cloud choice for project generation. */
-export type CreateCloud = (typeof CREATE_CLOUDS)[number];
-/** Supported deployment selections; none is the default. */
-export const CREATE_DEPLOYMENTS = ["pulumi", "none"] as const;
-/** Supported deployment choice for project generation. */
-export type CreateDeployment = (typeof CREATE_DEPLOYMENTS)[number];
-/** Supported explicit local job-provider selections. */
-export const CREATE_JOBS = ["inngest-docker", "effect-mq-docker", "trigger-docker"] as const;
-/** Supported local job provider selected by an explicit creation flag. */
-export type CreateJobs = (typeof CREATE_JOBS)[number];
-/** Job provider used by the tasks template when --jobs is omitted. */
-export const CREATE_TASKS_DEFAULT_JOBS: CreateJobs = "inngest-docker";
 /** Minimal local defaults applied before explicit create flags are parsed. */
 export const CREATE_OPTION_DEFAULTS = Object.freeze({
   template: "minimal" as CreateTemplate,
-  cloud: "none" as CreateCloud,
-  deploy: "none" as CreateDeployment,
-  jobs: undefined as CreateJobs | undefined,
   install: true as boolean,
   git: true as boolean,
   examples: true as boolean,
@@ -33,13 +16,10 @@ export const CREATE_OPTION_DEFAULTS = Object.freeze({
   strict: false as boolean,
   json: false as boolean,
 });
-/** Normalized creation flags preserving omitted directory and job-provider fields. */
+/** Normalized creation flags preserving an omitted directory field. */
 export interface CreateOptions {
   readonly name: string;
   readonly template: CreateTemplate;
-  readonly cloud: CreateCloud;
-  readonly deploy: CreateDeployment;
-  readonly jobs?: CreateJobs;
   readonly install: boolean;
   readonly git: boolean;
   readonly examples: boolean;
@@ -75,10 +55,10 @@ export class CreateOptionsError extends Error {
   }
 }
 /**
- * Parses non-interactive create flags and applies the cloud-free defaults.
+ * Parses non-interactive create flags and applies the defaults.
  * @param args - Literal flag and positional arguments.
  * @param context - Optional JSON output policy applied before argument parsing.
- * @returns Validated creation flags using minimal defaults and preserving omitted directory/jobs fields.
+ * @returns Validated creation flags using minimal defaults and preserving an omitted directory field.
  */
 export function normalizeCreateOptions(
   args: readonly string[],
@@ -92,18 +72,6 @@ export function normalizeCreateOptions(
       const option = readValue(args, index, argument, "--template");
       index = option.index;
       state.template = choice(option.value, "--template", CREATE_TEMPLATES);
-    } else if (argument === "--cloud" || argument.startsWith("--cloud=")) {
-      const option = readValue(args, index, argument, "--cloud");
-      index = option.index;
-      state.cloud = choice(option.value, "--cloud", CREATE_CLOUDS);
-    } else if (argument === "--deploy" || argument.startsWith("--deploy=")) {
-      const option = readValue(args, index, argument, "--deploy");
-      index = option.index;
-      state.deploy = choice(option.value, "--deploy", CREATE_DEPLOYMENTS);
-    } else if (argument === "--jobs" || argument.startsWith("--jobs=")) {
-      const option = readValue(args, index, argument, "--jobs");
-      index = option.index;
-      state.jobs = choice(option.value, "--jobs", CREATE_JOBS);
     } else if (argument === "--package-manager" || argument.startsWith("--package-manager=")) {
       const option = readValue(args, index, argument, "--package-manager");
       index = option.index;
@@ -119,14 +87,9 @@ export function normalizeCreateOptions(
   }
   if (state.name === undefined)
     throw new CreateOptionsError("Usage: create-relkit <name> [options]");
-  if (state.template === "tasks" && state.jobs === undefined)
-    state.jobs = CREATE_TASKS_DEFAULT_JOBS;
   return Object.freeze({
     name: state.name,
     template: state.template,
-    cloud: state.cloud,
-    deploy: state.deploy,
-    ...(state.jobs === undefined ? {} : { jobs: state.jobs }),
     install: state.install,
     git: state.git,
     examples: state.examples,

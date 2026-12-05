@@ -7,7 +7,6 @@ import { domainError } from "./generator-errors.js";
 import type { GeneratorDomainError, GeneratorIoError } from "./generator-errors.js";
 import { runGeneratorPromise } from "./generator-runtime.js";
 import type { CreateOptions } from "./options.js";
-import { customizeDeploymentEffect } from "./generate-deployment.js";
 import {
   creationPackageManager,
   packageManagerFromUserAgent,
@@ -37,6 +36,11 @@ export {
   type StageCleanupResult,
 } from "./generate-files-utilities.js";
 
+const TEMPLATE_DOTFILES: Readonly<Record<string, string>> = {
+  gitignore: ".gitignore",
+  "env.local": ".env.local",
+};
+
 /**
  * Copies template entries in order and rejects unsupported entries before publication.
  * @param source - Template directory copied without executing its source files.
@@ -53,7 +57,9 @@ export const copyTemplateEffect = Effect.fn("ProjectFiles.copy")(
     yield* fs.chmod(target, 0o755);
     for (const entry of [...(yield* fs.entries(source))].sort(compareNames)) {
       const from = join(source, entry.name);
-      const to = join(target, entry.name === "gitignore" ? ".gitignore" : entry.name);
+      // `env.local` holds the values of the template's compose.yaml services; the repository
+      // ignores `.env.local`, so the template keeps it under a name Git tracks.
+      const to = join(target, TEMPLATE_DOTFILES[entry.name] ?? entry.name);
       if (entry.kind === "directory") yield* copyTemplateEffect(from, to);
       else if (entry.kind === "file") {
         yield* fs.write(to, yield* fs.readBytes(from), { mode: 0o644 });
@@ -73,10 +79,10 @@ export const copyTemplateEffect = Effect.fn("ProjectFiles.copy")(
 );
 
 /**
- * Applies name, application identity, deployment and example choices inside the owned stage.
+ * Applies name, application identity, package manager and example choices inside the owned stage.
  * @param root - Absolute project or owned resource root.
  * @param options - Explicit options retaining existing defaults.
- * @returns Completion after project name, ID, deployment choices and example selection are materialized.
+ * @returns Completion after project name, ID, package manager and example selection are materialized.
  */
 export const customizeProjectEffect = Effect.fn("ProjectFiles.customize")(
   function* (root: string, options: CreateOptions) {
@@ -92,7 +98,6 @@ export const customizeProjectEffect = Effect.fn("ProjectFiles.customize")(
       `export default defineApp({\n  id: ${JSON.stringify(projectId(options.name))},`,
     );
     yield* customizePackageManagerEffect(root, options);
-    yield* customizeDeploymentEffect(root, options);
     if (!options.examples) yield* removeExamplesEffect(root);
   },
   (effect) => observeExecution("generator", "generation.customize", effect),

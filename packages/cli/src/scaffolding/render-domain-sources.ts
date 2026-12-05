@@ -1,5 +1,6 @@
 /** Renders callable, event and job source fragments from normalized domain planning inputs without performing filesystem mutations. */
 
+import { connectionLine } from "./render-resource-sources.js";
 import { sourceImport, sourceModule, type DomainArtifact } from "./domain-planning.js";
 /**
  * Renders function Source as source text without executing user modules.
@@ -73,7 +74,7 @@ import { s } from "relkit/schema";
 const ${artifact.binding} = defineEvent({
   id: "${artifact.id}",
   version: 1,
-  input: s.object({ value: s.string() }),${profile ? `\n  profile: "${profile}",` : ""}
+  input: s.object({ value: s.string() }),${connectionLine(profile)}
 });
 declare global {
   namespace Relkit {
@@ -103,7 +104,7 @@ export function eventFunctionSource(
 const ${artifact.binding} = defineEventFunction({
   id: "${artifact.id}",
   event: "${eventId}",
-  delivery: "${delivery}",${profile ? `\n  profile: "${profile}",` : ""}
+  delivery: "${delivery}",${connectionLine(profile)}
   handler: async ({ value }, context) => {
     context.log.info("${artifact.name.fileStem}", { value });
   },

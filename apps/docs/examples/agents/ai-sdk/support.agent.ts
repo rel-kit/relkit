@@ -14,7 +14,7 @@ export default defineAgent({
   instructions: "Help with refunds. Refund an order only when the customer asks for it.",
   tools: [refundOrder],
 
-  stateProfile: "default",
+  state: "default",
   client: { public: true },
   chat: { input: "message", output: "answer" },
   controls: ["stop", "approve"],

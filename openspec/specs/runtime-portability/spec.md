@@ -6,19 +6,6 @@ supports, and how portability is verified.
 
 ## Requirements
 
-### Requirement: Runtime tiers
-
-RelKit SHALL support every Core feature on Tier 1 runtimes (Bun, and Node LTS 22 and 24), HTTP with
-external durable backends on the Tier 2 runtime (Cloudflare Workers), and SHALL label other runtimes
-Labs until they pass the runtime tests.
-
-#### Scenario: Tier 2 graph needs local state
-
-- **WHEN** an application built for Workers selects a provider that needs a local filesystem or a
-  long-lived process
-- **THEN** `relkit check` fails with a coded diagnostic that names the provider and a supported
-  alternative
-
 ### Requirement: Production server runs on Node
 
 `relkit build` SHALL produce a production server that runs on Node LTS with the same HTTP behavior
@@ -38,16 +25,6 @@ package manager.
 
 - **WHEN** a developer runs `npx create-relkit my-app` on a machine without Bun
 - **THEN** the project is created with npm, and `npm run dev` starts the backend
-
-### Requirement: Workers HTTP target
-
-`relkit build` SHALL produce a Cloudflare Workers bundle for an application whose graph uses only
-Workers-compatible providers.
-
-#### Scenario: HTTP-only app on Workers
-
-- **WHEN** an HTTP-only app is built for Workers and run in the Workers runtime
-- **THEN** its HTTP test suite passes
 
 ### Requirement: Runtime-specific code behind adapters
 
@@ -85,8 +62,8 @@ CI SHALL run the HTTP suite on every Tier 1 runtime for each run on `main` and f
 whose paths can affect it, and the tests of every Core feature a pull request changes on every Tier 1
 runtime. A path that the CI selection does not name SHALL count as affecting every job, and only a run
 of every job SHALL verify a release. A nightly run on `main` SHALL run the
-tests of every Core feature on every Tier 1 runtime and SHALL open or update an issue when one
-fails. Tier 2 SHALL run nightly once its deploy target ships.
+tests of every Core feature on every Tier 1 runtime, the image test included, and SHALL open or update an
+issue when one fails.
 
 #### Scenario: Node regression
 
@@ -172,3 +149,13 @@ test for a runtime.
 
 - **WHEN** the table lists a test file that no workflow runs, or that does not exist
 - **THEN** the repository check fails and names the file
+
+### Requirement: Supported runtimes
+
+RelKit SHALL support every Core feature on Tier 1 runtimes (Bun, and Node LTS 22 and 24) and SHALL label
+other runtimes Labs until they pass the runtime tests.
+
+#### Scenario: Unsupported runtime is requested
+
+- **WHEN** `relkit build` receives a runtime other than `bun` or `node`
+- **THEN** it fails with a usage error that names both

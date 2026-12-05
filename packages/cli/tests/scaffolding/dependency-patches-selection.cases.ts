@@ -56,15 +56,15 @@ export async function caseLeavesGenericTestingDependenciesFreeOfA() {
   );
 }
 
-/** Verifies that adding Effect MQ delivers its transitive Drizzle repair and reports only the new provider.
+/** Verifies that adding @relkit/drizzle delivers its transitive Drizzle repair and reports only the new provider.
  * @returns Completion after fixture assertions and owned cleanup settle.
  */
-export async function caseAddingEffectMQDeliversItsTransitiveDrizzle() {
+export async function caseAddingRelkitDrizzleDeliversItsTransitiveDrizzle() {
   await withProject(
     async (root) => {
-      const plan = await patchBuilder(root, true, ["@relkit/effect-mq"]).finish();
+      const plan = await patchBuilder(root, true, ["@relkit/drizzle"]).finish();
       expect(plan.dependencies).toEqual({
-        "@relkit/effect-mq": SCAFFOLD_DEPENDENCIES["@relkit/effect-mq"].version,
+        "@relkit/drizzle": SCAFFOLD_DEPENDENCIES["@relkit/drizzle"].version,
       });
       const result = await applyScaffoldPlan(plan, {
         relkitExecutable: "relkit",
@@ -74,7 +74,7 @@ export async function caseAddingEffectMQDeliversItsTransitiveDrizzle() {
       expect(manifest.dependencies).not.toHaveProperty("drizzle-orm");
       const patch = await readDrizzlePatch();
       expect(manifest.patchedDependencies[patch.key]).toBe(patch.path);
-      expect(result.installedPackages).toEqual(["@relkit/effect-mq"]);
+      expect(result.installedPackages).toEqual(["@relkit/drizzle"]);
     },
     { dependencies: {} },
   );

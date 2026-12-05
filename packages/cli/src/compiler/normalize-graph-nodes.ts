@@ -1,7 +1,8 @@
 import { Effect } from "effect";
 import { runCompilerSync } from "./compatibility.js";
 import { observeCompiler } from "./observability.js";
-import { environmentNodes } from "./normalize-graph-app.js";
+import { environmentNodes, selectedProviderProfile } from "./normalize-graph-app.js";
+import { providerCapabilities } from "./normalize-graph-edge-helpers.js";
 import { providerNodes } from "./normalize-graph-providers.js";
 import { generatedFunctionNode } from "./normalize-generated-function.js";
 import { graphNodeForEffect } from "./normalize-graph-node.js";
@@ -33,7 +34,11 @@ export const buildGraphNodesEffect = Effect.fn("Compiler.buildGraphNodes")(
           if (descriptor.kind === "agent") nodes.push(generatedFunctionNode(descriptor, work));
           if (descriptor.kind === "app") {
             nodes.push(...environmentNodes(descriptor, work.input.sources));
-            nodes.push(...providerNodes(descriptor, work.input.sources));
+            nodes.push(
+              ...providerNodes(descriptor, work.input.sources).filter((provider) =>
+                usedRole(provider, work),
+              ),
+            );
           }
         }),
       { discard: true },
@@ -141,4 +146,29 @@ function taskHookNodes(descriptor: NormalizedDescriptor): GraphNode[] {
  */
 function isExecutableMarker(value: unknown): boolean {
   return typeof value === "function" || (isRecord(value) && value.$relkit === "function");
+}
+
+/** The capabilities a `cache` entry serves; their bindings exist only where a feature uses them. */
+const CACHE_ROLES = new Set(["cache", "realtime", "agent-state"]);
+
+/**
+ * Keeps a cache, realtime or agent-state binding only when a feature uses it: one `cache` entry
+ * serves all three, and the graph builds a binding only for the features it has.
+ * @param provider - A provider binding node of the application.
+ * @param work - Invocation-owned normalization state.
+ * @returns Whether the binding stays in the graph.
+ */
+function usedRole(provider: GraphNode, work: NormalizationWork): boolean {
+  const binding = provider as { readonly capability?: unknown; readonly profile?: unknown };
+  if (typeof binding.capability !== "string" || !CACHE_ROLES.has(binding.capability)) return true;
+  const application = work.descriptors.find((entry) => entry.kind === "app")?.value;
+  return work.descriptors.some((descriptor) => {
+    const value = isRecord(descriptor.value) ? descriptor.value : {};
+    return providerCapabilities(descriptor.kind, value).some(
+      ([capability, requested]) =>
+        capability === binding.capability &&
+        (selectedProviderProfile(application, capability, requested) ?? "default") ===
+          binding.profile,
+    );
+  });
 }

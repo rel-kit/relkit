@@ -19,10 +19,10 @@ Create the files shown below. If your app already has the Orders example, update
 
 ## 1. Install and bind the selected event runtime [#install-and-bind-the-selected-event-runtime]
 
-The manual path below uses the file-backed local event integration, which is not selected by the
-minimal app. Install its owner first; no Docker or model SDK is needed:
+Durable event functions store their deliveries in a Postgres `database` entry, which the minimal
+app does not have. Install its owner first:
 
-<include>/_snippets/generated/installations/local.mdx</include>
+<include>/_snippets/generated/installations/postgres.mdx</include>
 
 Create `src/platform/events.ts` from this descriptor:
 
@@ -34,9 +34,10 @@ Create `src/platform/events.ts` from this descriptor:
   /_snippets/source/apps/docs/examples/events/profile.ts
 </include>
 
-Import `event` from `@app/platform/events.js` into the existing `relkit.config.ts`. Add it as the
-singular `event` option and merge `event: "default"` into `defaults`, preserving other profiles and
-settings. The event scaffold can install/configure this selected baseline automatically; manual
+Import `database` from `@app/platform/events.js` into the existing `relkit.config.ts` and add it as
+the `database` option, preserving other entries and settings. It reads `DATABASE_URL`: run
+`bun x relkit docker` and `docker compose up -d --wait` for a local Postgres and its value in
+`.env.local`. The event scaffold can install/configure this selected baseline automatically; manual
 source copying does not. With `--no-install`, complete `bun install` and `bun run check` first.
 
 </Step>
@@ -116,14 +117,15 @@ Connect it to `POST /orders`:
 
 ### Check and test delivery
 
-Configure a compatible event adapter under singular `event`, then check the graph:
+With the `database` entry in place and its Postgres running, check the graph:
 
 ```sh
 bun run check
 bun run typecheck
 ```
 
-No environment mode silently substitutes an event provider. For a credential-free behavior test, use
+A durable function without a Postgres `database` entry fails the check with `RELKIT_APP_STORE_REQUIRED`;
+no environment substitutes a store. For a credential-free behavior test, use
 the deterministic event harness:
 
 [Event-harness regression test](https://github.com/rel-kit/relkit/blob/main/packages/testing/tests/compatibility/events.test.ts)

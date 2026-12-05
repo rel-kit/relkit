@@ -33,13 +33,8 @@ export interface ServerSourceConfiguration {
 /** Pure source fragments derived from activation identities and declared features. */
 export interface ServerSourceOptions {
   readonly specializedImports: string;
-  readonly localServicesImport: string;
   readonly jobsManifestImport: string;
   readonly jobsManifestVerification: string;
-  readonly localServicesVerification: string;
-  readonly localServicesInspectorSource: string;
-  readonly providerOverridesImport: string;
-  readonly providerOverridesSource: string;
 }
 
 /** Optional agent dependencies participate only when the graph declares agents. */

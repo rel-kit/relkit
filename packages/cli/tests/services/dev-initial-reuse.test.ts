@@ -19,7 +19,6 @@ const checked: CheckResult = {
     runtimeActivation: "",
     runtimeIntegrations: "",
     runtimeIntegrationImports: "",
-    localServices: "",
     diagnostics: "",
     openapi: "",
     client: "",

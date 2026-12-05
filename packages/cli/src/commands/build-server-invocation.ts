@@ -141,7 +141,16 @@ function createDatabaseRegistration(node, services, env) {
   if (node === undefined) return undefined;
   const service = services?.[node.id];
   if (service === undefined) return Promise.reject(new Error("Drizzle service is unavailable."));
-  return activateDrizzleService(service, env, { instrumentation: specializedInstrumentation });
+  // A service without a client opens from its database entry, with the entry's variables.
+  // The provider startup reports a missing or shared store; the service only stays closed.
+  if (storeError !== undefined) return Promise.reject(storeError);
+  let connection;
+  try {
+    connection = node.capability.opensFrom === "database" ? databaseEntryConnection(application, node.capability.connection, storeValues) : undefined;
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return activateDrizzleService(service, env, { instrumentation: specializedInstrumentation, ...(connection === undefined ? {} : { connection }) });
 }
 
 function createBetterAuthRegistration(node, services, database) {

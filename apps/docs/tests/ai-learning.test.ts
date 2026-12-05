@@ -84,7 +84,6 @@ test("documents native compatibility, typed state, graphs, persistence, and resu
   expect(deep).toContain("RELKIT_DEEPAGENTS_UNAVAILABLE");
   expect(deep).toContain("examples/agents/deepagents/research.agent.test.ts#interrupt");
   expect(deep).toContain("never calls a saver's or a store's `.setup()`");
-  expect(deep).toContain("RELKIT_WORKERS_PROVIDER_UNSUPPORTED");
   const installation = await Bun.file(
     resolve(content, "_snippets/generated/installations/agent.mdx"),
   ).text();

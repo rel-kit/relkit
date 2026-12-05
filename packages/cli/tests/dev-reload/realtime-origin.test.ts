@@ -3,6 +3,7 @@
  * WebSocket that announces the server's public origin subscribes to a channel through the
  * development proxy and receives an event that a same-origin `POST` publishes. The channel's
  * guard calls `getRelkit()`, so it is admitted only when socket messages run in the application.
+ * The channel runs on a Redis `cache` entry, served by a throwaway Redis container.
  */
 import { mkdirSync, realpathSync, symlinkSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -10,27 +11,30 @@ import { createWebSocketClient } from "@relkit/client";
 import { afterAll, expect, test } from "bun:test";
 import { createDevFixture, startDev } from "./dev-reload.fixture.js";
 import type { DevProcess } from "./dev-reload.fixture.types.js";
+import { startRedis } from "../../../../tests/fixtures/services/containers.js";
 
 const fixture = createDevFixture();
-const local = join(fixture.root, "node_modules/@relkit/local");
-mkdirSync(dirname(local), { recursive: true });
+const redisPackage = join(fixture.root, "node_modules/@relkit/redis");
+mkdirSync(dirname(redisPackage), { recursive: true });
 symlinkSync(
   realpathSync(
-    resolve(import.meta.dir, "../../../../examples/commerce/node_modules/@relkit/local"),
+    resolve(import.meta.dir, "../../../../examples/commerce/node_modules/@relkit/redis"),
   ),
-  local,
+  redisPackage,
   "dir",
 );
+const redis = startRedis();
+// `bun test` sets NODE_ENV=test, and test mode reads `.env`, not `.env.local`.
+fixture.write(".env", `REDIS_URL=${redis.url}\n`);
 fixture.write(
   "relkit.config.ts",
   `import { defineApp } from "relkit";
-import { localRealtime } from "@relkit/local";
+import { redis } from "@relkit/redis";
 import env from "./src/platform/env.js";
 
 export default defineApp({
   env,
-  realtime: localRealtime(),
-  defaults: { realtime: "default" },
+  cache: { default: redis() },
   server: { port: 3000 },
 });
 `,
@@ -84,6 +88,7 @@ let running: DevProcess | undefined;
 
 afterAll(async () => {
   await running?.stop();
+  redis.stop();
   fixture.remove();
 }, 60_000);
 

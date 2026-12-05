@@ -20,7 +20,6 @@ The generator templates are smaller maintained fixtures; creation offers the
 | Zod 4, ArkType, Valibot and Effect Schema     | `schema-libraries/src/services/orders/`                                          | `schema-libraries/tests/schema-libraries.test.ts`                                                      |
 | Better Auth and protected routes              | `auth-drizzle/src/services/auth/`, `auth-drizzle/src/routes/`                    | `auth-drizzle/tests/auth.test.ts`                                                                      |
 | Inspector and observability                   | Compiled commerce graph                                                          | `tests/inspector/`, `tests/integration/commerce-example-consistency.test.ts`                           |
-| Offline deployment plans                      | `commerce/relkit.config.ts`                                                      | `tests/deployment/`; real AWS acceptance requires separate authorization                               |
 
 Services own immediate `src/services/<name>/service.ts` boundaries and local helpers,
 schemas, assets and descriptors. Routes stay in `src/routes/`; shared configuration

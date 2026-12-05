@@ -47,7 +47,6 @@ export function patchBuilder(
       services: [],
       artifacts: [],
       profiles: [],
-      awsPulumiDeployment: false,
     },
   );
   for (const name of dependencies) builder.dependency(name);

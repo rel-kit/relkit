@@ -3024,7 +3024,7 @@ assertAgentDescriptor(candidate);
 declare const assertAgentDescriptor: (value: unknown) => asserts value is AgentAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L77)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L76)
 
 ### assertAgentDescriptorEffect
 
@@ -3044,7 +3044,7 @@ declare const assertAgentDescriptorEffect: (
 ) => Effect.Effect<void, AgentDefinitionFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L59)
 
 ### isAgentDescriptor
 
@@ -3102,7 +3102,7 @@ const model = normalizeAgentModel("openai:gpt");
 declare const normalizeAgentModel: (value: AgentModel | undefined) => AgentModel | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L106)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L105)
 
 ### normalizeAgentModelEffect
 
@@ -3126,7 +3126,7 @@ declare const normalizeAgentModelEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L90)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent-validation.ts#L89)
 
 ## `define-agent.ts`
 
@@ -3212,7 +3212,7 @@ export interface AgentDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L46)
 
 ### AgentFilesystemBackend
 
@@ -3237,7 +3237,7 @@ Instructions an agent accepts: text, a template or a declared prompt.
 type AgentInstructions = string | PromptTemplate | PromptInstructions;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L36)
 
 ### AgentLimits
 
@@ -3253,7 +3253,7 @@ export interface AgentLimits {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L39)
 
 ### AgentMiddleware
 
@@ -3379,14 +3379,18 @@ export interface DefineAgentOptions<
   readonly tools: Tools;
   readonly middleware?: Middleware;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the agent's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed agent always keeps them. */
+  readonly state?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `state`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "state">;
   readonly client?: AgentClientPolicy<(...args: any[]) => unknown, AgentClientStateKey<Middleware>>;
   readonly chat?: AgentChatMapping;
   readonly controls?: readonly AgentControl[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L74)
 
 ### NativeAgentTool
 
@@ -3415,7 +3419,7 @@ export interface PromptInstructions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L28)
 
 ### PromptTemplate
 
@@ -3430,7 +3434,7 @@ export interface PromptTemplate {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L22)
 
 ### assertAgentDescriptor
 
@@ -3517,7 +3521,7 @@ export interface AgentDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L46)
 
 ### AgentInstructions (type alias)
 
@@ -3529,7 +3533,7 @@ Instructions an agent accepts: text, a template or a declared prompt.
 type AgentInstructions = string | PromptTemplate | PromptInstructions;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L36)
 
 ### AgentLimits (interface)
 
@@ -3545,7 +3549,7 @@ export interface AgentLimits {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L39)
 
 ### DefineAgentOptions (interface)
 
@@ -3570,14 +3574,18 @@ export interface DefineAgentOptions<
   readonly tools: Tools;
   readonly middleware?: Middleware;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the agent's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed agent always keeps them. */
+  readonly state?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `state`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "state">;
   readonly client?: AgentClientPolicy<(...args: any[]) => unknown, AgentClientStateKey<Middleware>>;
   readonly chat?: AgentChatMapping;
   readonly controls?: readonly AgentControl[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L74)
 
 ### PromptInstructions (interface)
 
@@ -3594,7 +3602,7 @@ export interface PromptInstructions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L28)
 
 ### PromptTemplate (interface)
 
@@ -3609,7 +3617,7 @@ export interface PromptTemplate {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L22)
 
 ## `define-graph-build.ts`
 
@@ -4167,7 +4175,12 @@ export interface DefineGraphOptions<
     graph: GraphEdgeBuilder<NoInfer<Extract<GraphNodeId<Nodes>, string>>, GraphState<State>>,
   ) => unknown;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the graph's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed graph always keeps them. `state` is the graph's
+   * state schema, so the store is named with `connection`. */
+  readonly connection?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `connection`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "connection">;
   readonly client?: AgentClientPolicy<(...args: any[]) => unknown, GraphStateKey<State>>;
   readonly controls?: readonly AgentControl[];
   readonly checkpointer?: BaseCheckpointSaver | CheckpointerResource;
@@ -4175,7 +4188,7 @@ export interface DefineGraphOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L79)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L84)
 
 ### GraphDescriptor (interface)
 
@@ -4212,7 +4225,7 @@ export interface GraphDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L56)
 
 ### GraphExecution (interface)
 
@@ -4229,7 +4242,7 @@ export interface GraphExecution<State = any> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L48)
 
 ### GraphInput (type alias)
 
@@ -4241,7 +4254,7 @@ Input inferred from a graph descriptor.
 type GraphInput<Graph extends GraphDescriptor> = InferInput<Graph["input"]>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L113)
 
 ### GraphNodeId (type alias)
 
@@ -4253,7 +4266,7 @@ ID union of a graph's authored nodes.
 type GraphNodeId<Nodes extends readonly GraphNodeLike[]> = Nodes[number]["id"];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L26)
 
 ### GraphNodeLike (type alias)
 
@@ -4265,7 +4278,7 @@ Authored node accepted by a graph descriptor.
 type GraphNodeLike = GraphNodeAny | FunctionGraphNodeDescriptor | SubgraphNodeDescriptor;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L23)
 
 ### GraphOutput (type alias)
 
@@ -4277,7 +4290,7 @@ Output inferred from a graph descriptor.
 type GraphOutput<Graph extends GraphDescriptor> = InferOutput<Graph["output"]>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L106)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L116)
 
 ### GraphState (type alias)
 
@@ -4289,7 +4302,7 @@ State value inferred from a LangGraph StateSchema.
 type GraphState<State extends AnyStateSchema> = State["State"];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L29)
 
 ### GraphStateKey (type alias)
 
@@ -4301,7 +4314,7 @@ Public state keys selected from a LangGraph StateSchema.
 type GraphStateKey<State extends AnyStateSchema> = Extract<keyof GraphState<State>, string>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-graph.types.ts#L32)
 
 ## `define-persistence-guards.ts`
 
@@ -7532,7 +7545,7 @@ export interface AgentDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L46)
 
 ### AgentFilesystemBackend
 
@@ -7557,7 +7570,7 @@ Instructions an agent accepts: text, a template or a declared prompt.
 type AgentInstructions = string | PromptTemplate | PromptInstructions;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L36)
 
 ### AgentLimits
 
@@ -7573,7 +7586,7 @@ export interface AgentLimits {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L39)
 
 ### AgentMiddleware
 
@@ -7709,14 +7722,18 @@ export interface DefineAgentOptions<
   readonly tools: Tools;
   readonly middleware?: Middleware;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the agent's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed agent always keeps them. */
+  readonly state?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `state`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "state">;
   readonly client?: AgentClientPolicy<(...args: any[]) => unknown, AgentClientStateKey<Middleware>>;
   readonly chat?: AgentChatMapping;
   readonly controls?: readonly AgentControl[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L74)
 
 ### GraphInterruptedError
 
@@ -7779,7 +7796,7 @@ export interface PromptInstructions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L28)
 
 ### PromptTemplate
 
@@ -7794,7 +7811,7 @@ export interface PromptTemplate {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/langchain/src/define-agent.types.ts#L22)
 
 ### createAgentRuntime
 
@@ -7944,8 +7961,8 @@ declare const langchainModelRegistration: RuntimeProviderRegistration;
 
 ## `model-profile.ts`
 
-Binds a model profile in `relkit.config.ts` to a LangChain model name. Agents reference the
-profile (`model: "default"`), so rebinding it changes their model without code changes.
+Binds a model entry of `providers` in `relkit.config.ts` to a LangChain model name. Agents name
+the entry (`model: "default"`), so rebinding it changes their model without code changes.
 
 ### langchainModel
 

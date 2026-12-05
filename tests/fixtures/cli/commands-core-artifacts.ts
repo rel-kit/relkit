@@ -1,4 +1,4 @@
-/** Verifies concrete native container/build source obligations while respecting optional agent wiring in a minimal graph. */
+/** Verifies concrete native build source obligations while respecting optional agent wiring in a minimal graph. */
 import { expect } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -6,8 +6,6 @@ import { Effect } from "effect";
 import { scaffoldNative } from "../../../scripts/scaffold-native.js";
 
 const artifactPaths = [
-  ".dockerignore",
-  "Dockerfile",
   "application.graph.json",
   "manifest.json",
   "openapi.json",
@@ -38,15 +36,7 @@ export function readBuildArtifacts(root: string): Promise<readonly string[]> {
  * @returns Completion or an assertion defect naming the missing obligation.
  */
 export function assertBuildArtifacts(artifacts: readonly string[]): void {
-  const docker = artifacts[1],
-    ignore = artifacts[0],
-    server = artifacts[6];
-  expect(docker).toContain("FROM oven/bun:1.3.10");
-  for (const text of ["USER bun", "STOPSIGNAL SIGTERM", "COPY server/ ./server/"])
-    expect(docker).toContain(text);
-  expect(docker).not.toContain("COPY .");
-  expect(ignore).toContain(".env");
-  expect(ignore).toContain(".relkit/state");
+  const server = artifacts[4];
   for (const text of [
     "createObservabilityRuntime",
     "materializeEvents",

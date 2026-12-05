@@ -23,7 +23,6 @@ const outputs: GeneratedOutputs = {
   runtimeActivation: "{}\n",
   runtimeIntegrations: "{}\n",
   runtimeIntegrationImports: "export const runtimeIntegrationModules = [];\n",
-  localServices: "{}\n",
   diagnostics: "[]\n",
   openapi: "{}\n",
   client: "export const client = {};\n",

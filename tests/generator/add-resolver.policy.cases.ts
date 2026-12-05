@@ -17,16 +17,15 @@ export async function case8Policy() {
         confirm: unexpected,
         select: async (options) => {
           questions.push(options.message);
-          const selected = options.options.find((option) => option.value === "none");
-          if (!selected) throw new Error("Missing jobs default.");
-          return selected.value;
+          return unexpected();
         },
       },
     },
   );
   expect(resolved.options.template).toBe("agent");
   expect(resolved.warnings).toMatchObject([{ code: "RELKIT_CREATE_UNTESTED" }]);
-  expect(questions).toEqual(["Jobs service"]);
+  // Creation asks no jobs question: a job service is added later with relkit add.
+  expect(questions).toEqual([]);
 }
 
 export async function case9Policy() {
@@ -36,15 +35,13 @@ export async function case9Policy() {
       interactive: true,
       promptDriver: {
         ...driver({}),
-        select: async (options) => {
-          expect(options.message).toBe("Jobs service");
-          expect(options.options).toEqual([{ value: "none", label: "None" }]);
-          return "none" as never;
+        select: async () => {
+          throw new Error("Unexpected setup question.");
         },
       },
     },
   );
-  expect(resolved.options.jobs).toBeUndefined();
+  expect(resolved.options).not.toHaveProperty("jobs");
 }
 
 export async function case10Policy() {
@@ -63,7 +60,7 @@ export async function case10Policy() {
   });
   expect(resolved).toMatchObject({
     prompted: false,
-    options: { template: "minimal", cloud: "none", deploy: "none", git: true, json: true },
+    options: { template: "minimal", git: true, json: true },
   });
   expect(resolved.options.jobs).toBeUndefined();
   expect(resolved.options.directory).toBeUndefined();

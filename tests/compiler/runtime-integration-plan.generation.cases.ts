@@ -63,9 +63,9 @@ export function case4Generation() {
     version: 1,
     graphHash: "sha256:graph",
     integrations: [
-      planEntry("cloudflare", "cache", "cloudflare-kv"),
+      planEntry("acme", "cache", "acme-kv"),
       planEntry("redis", "cache", "redis"),
-      planEntry("cloudflare", "bucket", "cloudflare-r2"),
+      planEntry("acme", "bucket", "acme-r2"),
     ],
   };
   const source = generateRuntimeIntegrationImports(plan);
@@ -76,7 +76,7 @@ export function case4Generation() {
     }),
   ).toBe(source);
   expect(source.match(/await import\(/g)).toHaveLength(2);
-  expect(source).toContain('await import("@relkit/cloudflare/runtime")');
+  expect(source).toContain('await import("@relkit/acme/runtime")');
   expect(source).toContain('await import("@relkit/redis/runtime")');
   expect(source.indexOf("await checkRuntimeIntegrations(")).toBeLessThan(
     source.indexOf("await import("),

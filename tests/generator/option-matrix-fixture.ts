@@ -27,8 +27,6 @@ export function createOptions(
   return {
     name,
     template: "minimal",
-    cloud: "none",
-    deploy: "none",
     install: true,
     git: true,
     examples: true,

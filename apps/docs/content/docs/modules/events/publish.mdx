@@ -13,8 +13,8 @@ Publish an event from the function that performs the operation, so other functio
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Complete the [event runtime installation and
   binding](/guides/events/react-to-order-events#install-and-bind-the-selected-event-runtime) before
-  publishing. Acceptance requires the selected profile; a function's `dependencies.events` entry
-  grants a checked capability but does not install its runtime package.
+  publishing. A durable event function needs a Postgres `database` entry; a function's
+  `dependencies.events` entry grants a checked capability but does not install its runtime package.
 </Callout>
 
 First, [define `orders.created`](/docs/modules/events/define). Then publish it from the `defineFunction` that creates the order:

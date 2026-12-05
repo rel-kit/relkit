@@ -49,11 +49,11 @@ test("native engines own only their enumerated implementations", () => {
     name: "@relkit/langchain",
     dependencies: { relkit: "workspace:*" },
   });
-  const pulumi = scope("integrations/packages/pulumi", {
-    name: "@relkit/pulumi",
+  const aiSdk = scope("integrations/packages/ai-sdk", {
+    name: "@relkit/ai-sdk",
     dependencies: { relkit: "workspace:*" },
   });
-  expect(dependencyDirectionViolations("/repo", [native, pulumi])).toEqual([]);
+  expect(dependencyDirectionViolations("/repo", [native, aiSdk])).toEqual([]);
   const redis = scope("integrations/packages/redis", {
     name: "@relkit/redis",
     dependencies: { relkit: "workspace:*", "@relkit/cli": "workspace:*" },

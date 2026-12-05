@@ -20,7 +20,7 @@ export interface CacheConformanceOptions {
    * missing binding, a fault switch). The `backend-failure` case is skipped without it.
    */
   readonly failing?: () => CacheConformanceProvider;
-  /** Smallest TTL the backend accepts, such as 60 000 ms on Cloudflare KV; 0 by default. */
+  /** Smallest TTL the backend accepts, such as 60 000 ms on a hosted key-value store; 0 by default. */
   readonly minTtlMs?: number;
 }
 

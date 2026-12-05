@@ -40,7 +40,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
       default: "./dist/catalog-resolution.js",
     },
   },
-  "cloud-aws": { "./runtime": esm("runtime/index") },
   contracts: { "./operation": esm("operation"), "./jobs": esm("jobs") },
   "runtime-effect": { "./logger": esm("logger") },
   "inspector-api": { "./connection": esm("connection") },
@@ -51,7 +50,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./help": esm("cli-help-model"),
     "./editor": { types: "./dist/editor.d.ts", require: "./dist/editor.cjs" },
     "./tooling": esm("tooling"),
-    "./deploy-targets": esm("commands/deploy-targets"),
   },
   compiler: { "./editor": esm("editor") },
   diagnostics: { "./codes": esm("codes/index") },
@@ -87,7 +85,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
   runtime: {
     "./bun": esm("bun/index"),
     "./node": esm("node/index"),
-    "./workers": esm("workers/index"),
   },
   "runtime-hono": {
     "./prepared": esm("prepared-app"),
@@ -135,7 +132,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./events-conformance": esm("events-conformance"),
     "./jobs-conformance": esm("jobs-conformance"),
     "./runtime-conformance": esm("runtime-conformance"),
-    "./deploy-target-conformance": esm("deploy-target-conformance"),
     "./jobs-utils": esm("jobs-utils"),
     "./runtime-clock": esm("runtime-clock"),
     "./testing-owner": esm("testing-owner"),

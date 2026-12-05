@@ -6,7 +6,6 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { LocalServiceRecipe } from "relkit/local-service";
 import {
   freePort,
   run,
@@ -20,14 +19,13 @@ const REDIS =
   "redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952";
 const POSTGRES =
   "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
+/** The MinIO image of the generated `compose.yaml`; each folder under `/data` is a bucket. */
+const MINIO =
+  "ghcr.io/teableio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e";
+const BUCKET = "relkit";
 
 /** Project root of the Core application. */
 const CORE_APP = join(root, "tests/core-app");
-
-/** The recipe of the S3 package that starts and initializes MinIO. */
-type S3Recipe = LocalServiceRecipe<"s3"> & {
-  readonly initialize: (context: unknown) => Promise<void>;
-};
 
 /** The services and environment of one Core application run. */
 interface CoreAppRun {
@@ -49,10 +47,6 @@ async function prepareCoreApp(port: number): Promise<CoreAppRun> {
     if (containers.length > 0) docker(["rm", "--force", "--volumes", ...containers]);
     await rm(directory, { recursive: true, force: true });
   };
-  // The application declares the S3 package, so its recipe is loaded from there.
-  const { localRecipe } = (await import(Bun.resolveSync("@relkit/s3/local-recipe", CORE_APP))) as {
-    readonly localRecipe: S3Recipe;
-  };
   const start = (image: string, containerPort: number, extra: readonly string[] = []) => {
     const [options, command] = splitCommand(extra);
     const id = docker([
@@ -71,15 +65,13 @@ async function prepareCoreApp(port: number): Promise<CoreAppRun> {
     const redis = start(REDIS, 6379);
     const postgres = start(POSTGRES, 5432, ["--env", "POSTGRES_PASSWORD=relkit"]);
     const secrets = { accessKeyId: "relkit-core-app", secretAccessKey: crypto.randomUUID() };
-    const s3 = start(localRecipe.image, 9000, [
+    const s3 = start(MINIO, 9000, [
       ...["--env", `MINIO_ROOT_USER=${secrets.accessKeyId}`],
       ...["--env", `MINIO_ROOT_PASSWORD=${secrets.secretAccessKey}`],
-      ...["--", ...localRecipe.command],
+      ...["--entrypoint", "sh"],
+      ...["--", "-c", `mkdir -p /data/${BUCKET} && minio server /data`],
     ]);
-    const bucket = { ports: { api: s3, console: s3 }, secrets };
     await untilReady(`http://127.0.0.1:${s3}/minio/health/ready`);
-    await localRecipe.initialize(bucket);
-    const storage = localRecipe.outputs(bucket);
     const database = containers[1]!;
     await until("Postgres", () =>
       // The image starts a first server on a socket only; TCP answers once the real one runs.
@@ -96,9 +88,9 @@ async function prepareCoreApp(port: number): Promise<CoreAppRun> {
         RELKIT_INTERNAL_ENDPOINT_TOKEN: crypto.randomUUID(),
         CORE_REDIS_URL: `redis://127.0.0.1:${redis}`,
         CORE_POSTGRES_URL: `postgres://postgres:relkit@127.0.0.1:${postgres}/postgres`,
-        CORE_S3_ENDPOINT: String(storage.endpoint),
-        CORE_S3_BUCKET: String(storage.bucketName),
-        CORE_S3_REGION: String(storage.region),
+        CORE_S3_ENDPOINT: `http://127.0.0.1:${s3}`,
+        CORE_S3_BUCKET: BUCKET,
+        CORE_S3_REGION: "us-east-1",
         CORE_S3_ACCESS_KEY_ID: secrets.accessKeyId,
         CORE_S3_SECRET_ACCESS_KEY: secrets.secretAccessKey,
       },
@@ -110,8 +102,8 @@ async function prepareCoreApp(port: number): Promise<CoreAppRun> {
 }
 
 /**
- * The commands that migrate and build the application and test it on one runtime. The state of the
- * local providers lives in `.relkit/state`, so a run starts by removing it.
+ * The commands that migrate and build the application and test it on one runtime. Its services
+ * start fresh in Docker for each run; a run also removes what earlier runs left in `.relkit/state`.
  * @param runtime - Runtime under test. @param executable - Its executable.
  * @param tests - Feature tests to run; all of them when empty.
  * @returns Commands in order, the last being the tests.
@@ -145,7 +137,7 @@ function coreAppCommands(
   };
 }
 
-/** Removes what earlier runs left in the application's local providers. */
+/** Removes what earlier runs left in the application's `.relkit/state`. */
 async function resetCoreApp(): Promise<void> {
   await rm(join(CORE_APP, ".relkit/state"), { recursive: true, force: true });
 }
@@ -156,7 +148,6 @@ async function resetCoreApp(): Promise<void> {
  * @param tests - Comma-separated feature tests; all of them when undefined.
  */
 export async function runCoreApp(suite: SuiteTarget, tests: string | undefined): Promise<void> {
-  if (suite.runtime === "workers") throw new Error("--app core runs on bun and node");
   const port = freePort();
   const core = await prepareCoreApp(port);
   const commands = coreAppCommands(

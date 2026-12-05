@@ -10,12 +10,3 @@ export const RestartAgentReport = Schema.Struct({
   assistant: Schema.optionalKey(Schema.Array(Schema.Json)),
   terminal: Schema.optionalKey(Schema.Array(Schema.Json)),
 });
-
-/** Native provider receipt and reconciled schedule observations; prior acceptance metadata remains provider-owned. */
-export const RestartScheduleReport = Schema.Struct({
-  id: Schema.String,
-  scheduleCount: Schema.Number,
-  state: Schema.optionalKey(Schema.String),
-  value: Schema.optionalKey(Schema.String),
-  buildId: Schema.optionalKey(Schema.String),
-});

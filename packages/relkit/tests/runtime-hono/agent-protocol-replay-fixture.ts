@@ -77,7 +77,7 @@ export async function protocolFixture(
     instructions: "Echo.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },
-    stateProfile: "default",
+    state: "default",
     client: { authorize: () => true },
     chat: { input: "message", output: "answer" },
   });

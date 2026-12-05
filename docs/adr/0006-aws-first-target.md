@@ -1,9 +1,12 @@
 # RELKIT-ADR-006: AWS-first target
 
-- Status: Accepted — reviewed Phase 0 baseline
+- Status: Superseded — 2026-12-04
 - Date: 2026-08-12
 - Owner: RelKit maintainers
-- Supersession: None; a future change must explicitly supersede this ADR.
+- Supersession: Superseded by the OpenSpec change `docker-only-deploy-and-local-defaults`. RelKit
+  ships one container image written by `relkit docker`; `relkit deploy`, `@relkit/aws` and
+  `@relkit/pulumi` are removed, and existing stacks keep running under Pulumi itself. The text
+  below is kept as history.
 
 ## Context
 

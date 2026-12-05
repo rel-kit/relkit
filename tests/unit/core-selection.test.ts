@@ -16,7 +16,7 @@ test("a change to one feature selects that feature's tests", () => {
   });
   expect(selectCore(root, ["integrations/packages/s3/src/s3.ts"])).toEqual({
     features: ["Buckets"],
-    suites: ["local-conformance", "s3-conformance", "core-app"],
+    suites: ["s3-conformance", "core-app"],
     coreTests: ["buckets"],
   });
 });

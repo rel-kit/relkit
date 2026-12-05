@@ -54,9 +54,6 @@ export async function measureTemplate(
   await mkdir(directory, { recursive: true });
   const entry: CreateCapabilityEvidence = {
     template,
-    cloud: "none",
-    deploy: "none",
-    ...(template === "tasks" ? { jobs: "inngest-docker" as const } : {}),
     examples: true,
     identity,
     templateDigest: await templateDigest(join(root, "templates/default/v1", template)),

@@ -20,7 +20,6 @@ export function devLogDetails(record: LogRecord, verbose: boolean): string[] {
       );
     if (
       typeof error.stack === "string" &&
-      code !== "RELKIT_LOCAL_LEASE_HELD" &&
       (verbose ||
         !["cli.dev", "runtime.provider", "runtime.database", "runtime.auth"].includes(
           record.component,

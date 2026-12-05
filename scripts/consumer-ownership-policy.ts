@@ -19,8 +19,6 @@ export function dependencyOwner(dependency: string, consumer: string, developmen
     return { capability: "agent-execution", finalOwner: "@relkit/langchain" };
   if (dependency.startsWith("@duckdb/"))
     return { capability: "inspection-history", finalOwner: "@relkit/inspector" };
-  if (/^@pulumi\//.test(dependency))
-    return { capability: "deployment", finalOwner: "@relkit/pulumi" };
   if (/^(?:react(?:-dom)?|next)$/.test(dependency) && consumer === "@relkit/cli")
     return { capability: "legacy-inspector-ui", finalOwner: "@relkit/inspector (Stage 2)" };
   if (/^(?:@tanstack\/|@orpc\/tanstack-query$|react(?:-dom)?$)/.test(dependency))
@@ -37,7 +35,7 @@ export function dependencyOwner(dependency: string, consumer: string, developmen
     return { capability: "selected-auth-database", finalOwner: consumer };
   if (dependency === "typescript" && consumer === "create-relkit")
     return { capability: "existing-project-editing", finalOwner: "@relkit/cli" };
-  if (/^(?:inngest|effect-mq|@trigger.dev\/sdk|@sentry\/)/.test(dependency))
+  if (/^(?:inngest|@trigger.dev\/sdk|@sentry\/)/.test(dependency))
     return { capability: "selected-integration", finalOwner: consumer };
   return { capability: "required-implementation", finalOwner: consumer };
 }

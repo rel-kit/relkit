@@ -54,8 +54,8 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         ? []
         : [
             `type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<${importType(application, output, root)}["env"]["shape"]>;`,
-            // The profile names of each capability, so a descriptor's `profile` accepts only those.
-            `type RelkitApplicationProfiles = import("relkit/config").ApplicationProfilesOf<${importType(application, output, root)}>;`,
+            // The entry names per kind of feature, so `connection` accepts only those.
+            `type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<${importType(application, output, root)}>;`,
           ]),
       // The names of the access control, so function access rules accept only names it declares.
       ...(auth === undefined
@@ -70,7 +70,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         ? ["    interface ApplicationEnv {}"]
         : [
             "    interface ApplicationEnv extends RelkitApplicationEnv {}",
-            "    interface ApplicationProfiles extends RelkitApplicationProfiles {}",
+            "    interface ApplicationConnections extends RelkitApplicationConnections {}",
           ]),
       "    interface ApplicationContextRegistry {",
       ...fields,

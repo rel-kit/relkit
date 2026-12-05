@@ -2,63 +2,15 @@ import type { JsonValue } from "relkit/contracts";
 import { isRecord, safeJson, stringValue, type ResolvedActiveGeneration } from "./shared.js";
 
 /**
- * Projects public local-service and telemetry runtime evidence without private provider internals.
+ * Projects public telemetry runtime evidence without private provider internals.
  * @param generation - Authorized active generation supplying declaration metadata and native authorities.
  * @returns Redacted runtime metadata.
  */
 export function projectRuntimeMetadata(
   generation: ResolvedActiveGeneration,
 ): Record<string, JsonValue> {
-  const localServices = projectLocalServices(generation.localServices);
   const telemetry = projectTelemetry(generation.telemetry);
-  return {
-    ...(localServices === undefined ? {} : { localServices }),
-    ...(telemetry === undefined ? {} : { telemetry }),
-  };
-}
-
-/**
- * Selects local-service health, phase, lease and recipe evidence.
- * @param value - Candidate metadata value, checked before selecting public fields.
- * @returns Public local-service records in stable order.
- */
-function projectLocalServices(value: unknown): JsonValue | undefined {
-  if (!isRecord(value)) return undefined;
-  const plan = isRecord(value.plan) ? value.plan : undefined;
-  const runtime = isRecord(value.runtime) ? value.runtime : undefined;
-  const state = runtime && isRecord(runtime.state) ? runtime.state : undefined;
-  const lease = runtime && isRecord(runtime.lease) ? safeLease(runtime.lease) : undefined;
-  const stateByBinding = new Map(
-    (Array.isArray(state?.services) ? state.services : []).flatMap((entry) =>
-      isRecord(entry) && stringValue(entry.bindingId) !== undefined
-        ? [[entry.bindingId as string, entry] as const]
-        : [],
-    ),
-  );
-  const items = (Array.isArray(plan?.services) ? plan.services : []).flatMap((entry) => {
-    if (!isRecord(entry) || stringValue(entry.bindingId) === undefined) return [];
-    const active = stateByBinding.get(entry.bindingId as string);
-    return [
-      safeJson({
-        bindingId: entry.bindingId,
-        capability: stringValue(entry.capability) ?? "unknown",
-        profile: stringValue(entry.profile) ?? "default",
-        materializerId: stringValue(entry.materializerId) ?? "unknown",
-        ...(safeRecipe(entry.recipe) === undefined ? {} : { recipe: safeRecipe(entry.recipe) }),
-        requiredBy: strings(entry.requiredBy),
-        phase: safePhase(active?.phase) ?? "planned",
-        ...(stringValue(active?.message) === undefined ? {} : { message: active?.message }),
-      }),
-    ];
-  });
-  return safeJson({
-    ...(stringValue(state?.applicationId) === undefined
-      ? {}
-      : { applicationId: state?.applicationId }),
-    ...(stringValue(state?.planHash) === undefined ? {} : { planHash: state?.planHash }),
-    ...(lease === undefined ? {} : { lease }),
-    items,
-  });
+  return telemetry === undefined ? {} : { telemetry };
 }
 
 /**
@@ -128,60 +80,6 @@ function numericFields(value: Record<string, unknown>): Record<string, number> {
       nonnegative(value[key]) === undefined ? [] : [[key, nonnegative(value[key])!]],
     ),
   );
-}
-
-/**
- * Selects public lease ownership and expiration metadata.
- * @param value - Candidate metadata value, checked before selecting public fields.
- * @returns Redacted lease evidence.
- */
-function safeLease(value: Record<string, unknown>): Record<string, unknown> | undefined {
-  const mode = value.mode === "attached" || value.mode === "detached" ? value.mode : undefined;
-  const status = ["acquired", "adopted", "recovered", "blocked"].includes(String(value.status))
-    ? value.status
-    : undefined;
-  return mode === undefined && status === undefined
-    ? undefined
-    : { ...(mode ? { mode } : {}), ...(status ? { status } : {}) };
-}
-
-/**
- * Selects public local-service recipe metadata without native configuration values.
- * @param value - Candidate metadata value, checked before selecting public fields.
- * @returns A public recipe declaration.
- */
-function safeRecipe(value: unknown): Record<string, unknown> | undefined {
-  if (!isRecord(value)) return undefined;
-  const integrationId = stringValue(value.integrationId);
-  const recipeId = stringValue(value.recipeId);
-  const recipeVersion = nonnegative(value.recipeVersion);
-  return integrationId && recipeId && recipeVersion && recipeVersion > 0
-    ? { integrationId, recipeId, recipeVersion }
-    : undefined;
-}
-
-/**
- * Selects local-service phase and bounded failure metadata.
- * @param value - Candidate metadata value, checked before selecting public fields.
- * @returns Public phase evidence.
- */
-function safePhase(value: unknown): string | undefined {
-  return ["pending", "starting", "healthy", "unhealthy", "stopped", "planned"].includes(
-    String(value),
-  )
-    ? String(value)
-    : undefined;
-}
-
-/**
- * Accepts only stored string metadata from the selected collection.
- * @param value - Candidate metadata value, checked before selecting public fields.
- * @returns The accepted string values.
- */
-function strings(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((entry): entry is string => typeof entry === "string").sort()
-    : [];
 }
 
 /**

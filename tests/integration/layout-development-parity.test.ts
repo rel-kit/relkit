@@ -24,10 +24,7 @@ test(
         yield* scaffoldNative("layout.development.destinations", () =>
           mkdir(join(root, ".relkit/matrix"), { recursive: true }),
         );
-        const compiler = yield* makeDevLocalCompilerEffect({
-          projectRoot: root,
-          localEnabled: false,
-        });
+        const compiler = yield* makeDevLocalCompilerEffect({ projectRoot: root });
         const watcher = yield* layoutDevelopmentWatch(root);
         let epoch = 1;
         yield* compareCurrentBuild(root, compiler, epoch);
@@ -78,7 +75,7 @@ const compareCurrentBuild = Effect.fn("LayoutDevelopment.compare")(function* (
   yield* compiler.compileEffect(request(incremental));
   yield* Effect.scoped(
     Effect.gen(function* () {
-      const fresh = yield* makeDevLocalCompilerEffect({ projectRoot: root, localEnabled: false });
+      const fresh = yield* makeDevLocalCompilerEffect({ projectRoot: root });
       yield* fresh.compileEffect(request(clean));
     }),
   );

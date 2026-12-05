@@ -50,7 +50,8 @@ async function readStatus(): Promise<ChangesetStatus> {
  * Groups a changeset: a summary starting with `Breaking:`, `New:` or `Fixed:` names its group;
  * otherwise a major bump is Breaking, a minor bump New and a patch Fixed.
  * @param changeset - Summary and the package bumps it declares.
- * @returns The change as one changelog line; a Breaking change must link its migration note.
+ * @returns The change as one changelog line; a Breaking change must link its migration note or,
+ * before 1.0, show the new form as `Before:` and `After:` code spans.
  */
 export function classifyChange(changeset: ChangesetStatus["changesets"][number]): ChangelogChange {
   const text = changeset.summary.trim().replace(/\s+/g, " ");
@@ -64,8 +65,12 @@ export function classifyChange(changeset: ChangesetStatus["changesets"][number])
         ? "New"
         : "Fixed";
   const summary = prefix ? text.slice(prefix[0].length) : text;
-  if (kind === "Breaking" && !/\]\([^)]*migrat[^)]*\)/i.test(summary))
-    throw new Error(`Breaking change has no migration link: ${summary}`);
+  if (
+    kind === "Breaking" &&
+    !/\]\([^)]*migrat[^)]*\)/i.test(summary) &&
+    !/\bBefore:\s*`[^`]+`.*\bAfter:\s*`[^`]+`/.test(summary)
+  )
+    throw new Error(`Breaking change has no migration link or new form: ${summary}`);
   return { kind, summary };
 }
 

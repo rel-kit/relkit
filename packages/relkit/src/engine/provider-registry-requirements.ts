@@ -107,13 +107,35 @@ function assertCoveredProviderConsumers(
   nodes: ApplicationGraph["nodes"],
   covered: ReadonlySet<string>,
 ): void {
+  const bound = new Set(
+    nodes.flatMap((node) => (isProviderNode(node) ? [key(node.capability, node.profile)] : [])),
+  );
   for (const node of nodes) {
     for (const expected of expectedProviders(node)) {
       if (covered.has(`${node.id}\0${expected.capability}\0${expected.profile}`)) continue;
+      // An event, or an ephemeral event function, without an event binding runs in process.
+      if (
+        expected.capability === "event" &&
+        !bound.has(key("event", expected.profile)) &&
+        (node.kind === "event" || isEphemeralTrigger(node))
+      )
+        continue;
       invalidRequirement(
         node,
         `Provider consumer "${node.id}" has no ${expected.capability}.${expected.profile} binding.`,
       );
     }
   }
+}
+
+/** Recognize an event trigger whose delivery keeps nothing.
+ * @param node - Graph node.
+ * @returns Whether the node is an ephemeral event trigger.
+ */
+function isEphemeralTrigger(node: GraphNode): boolean {
+  return (
+    node.kind === "trigger" &&
+    node.triggerType === "event" &&
+    (node.config as { readonly delivery?: unknown }).delivery === "ephemeral"
+  );
 }

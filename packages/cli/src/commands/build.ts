@@ -8,8 +8,6 @@ import { cleanupEffect } from "../services/cleanup.service.js";
 import { buildCapabilitiesLayer } from "../services/project-capabilities.js";
 import { checkProjectEffect } from "./check.js";
 import { buildFailure } from "./build-result.js";
-import { localDurableProviderWarnings } from "./build-durable-warnings.js";
-import { vercelBuildErrors } from "./build-vercel-guard.js";
 import { stageBuildEffect } from "./build-stage.js";
 import { errorMessage } from "./build-support.js";
 import type { BuildOptions } from "./build.types.js";
@@ -33,16 +31,7 @@ export const buildProjectEffect = Effect.fn("Project.build")(
     const graphHash = checked.graphHash;
     if (!checked.ok || graphHash === undefined)
       return buildFailure(projectRoot, buildDirectory, checked.diagnostics);
-    // Production builds warn, without failing, when durable work would live on one machine.
-    const diagnostics = [
-      ...checked.diagnostics,
-      ...localDurableProviderWarnings(checked.outputs.graph),
-    ];
-    if (options.target === "vercel") {
-      const errors = yield* vercelBuildErrors(projectRoot, checked.outputs.graph);
-      if (errors.length > 0)
-        return buildFailure(projectRoot, buildDirectory, [...diagnostics, ...errors]);
-    }
+    const diagnostics = [...checked.diagnostics];
     const files = yield* CliFileSystem;
     const work = Effect.scoped(
       Effect.gen(function* () {

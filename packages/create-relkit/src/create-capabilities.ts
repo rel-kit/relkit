@@ -31,18 +31,16 @@ export const CREATE_UNTESTED_DOCS =
 const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
   Object.freeze({
     template: "minimal",
-    cloud: "none",
-    deploy: "none",
     examples: true,
     identity: Object.freeze({
       release: "0.12.2",
       bun: "1.3.10",
       typescript: "5.9.3",
-      packageCatalogDigest: "58c14e3255e400e1888694571f9aee48e2d89703d59357383334cc2f55fc2260",
+      packageCatalogDigest: "925876df0cdf5cbfdc78bed438e3868419b16b8a8e76fd87a0dbb5700bb1cfa1",
       template: "default/v1/minimal",
       snapshotProtocol: 1,
     }),
-    templateDigest: "790dc3314c8eb303b04c6c79ac9a074c2097a7f2c8295daa0572f7301aad52f3",
+    templateDigest: "e0c6d6dcbbfeb9dfdb42804ba7a244164bbda566e878a6f545b42b659488959b",
     freshEvidence: "create-capabilities/0.12.2/fresh.json",
     restartEvidence: "create-capabilities/0.12.2/restart.json",
   }),
@@ -97,7 +95,7 @@ export function currentCreateCapabilityIdentity(
  * @throws CreateUntestedError when strict mode is set and the combination is untested.
  */
 export function checkCreateCapability(
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples">,
   settings: { readonly strict?: boolean; readonly identity?: CreateCapabilityIdentity } = {},
 ): CreateCapabilityWarning | undefined {
   const identity = settings.identity ?? currentCreateCapabilityIdentity(options.template);
@@ -123,7 +121,7 @@ export function checkCreateCapability(
  * @returns When current evidence covers the complete combination.
  */
 export function assertCreateCapability(
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples">,
   identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
 ): void {
   checkCreateCapability(options, { strict: true, identity });
@@ -155,16 +153,13 @@ export function supportedCreateTemplates(
  * @returns Whether current evidence covers this choice.
  */
 export function supported(
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples">,
   identity: CreateCapabilityIdentity = currentCreateCapabilityIdentity(options.template),
 ): boolean {
   return CREATE_CAPABILITY_TABLE.entries.some(
     (entry) =>
       current(entry.identity, identity) &&
       entry.template === options.template &&
-      entry.cloud === options.cloud &&
-      entry.deploy === options.deploy &&
-      entry.jobs === options.jobs &&
       entry.examples === options.examples,
   );
 }
@@ -223,26 +218,17 @@ function templateIdentity(template: CreateTemplate): string {
 function matchesPartial(entry: CreateCapabilityTuple, options: PartialCreateCapability): boolean {
   return (
     (options.template === undefined || entry.template === options.template) &&
-    (options.cloud === undefined || entry.cloud === options.cloud) &&
-    (options.deploy === undefined || entry.deploy === options.deploy) &&
-    (options.jobs === undefined || entry.jobs === options.jobs) &&
     (options.examples === undefined || entry.examples === options.examples)
   );
 }
 
 /**
- * Describes native options using the public no-jobs and wildcard semantics.
+ * Describes native options using the public wildcard semantics.
  * @param options - Complete or partially resolved tuple.
  * @returns One portable diagnostic string.
  */
 function formatTuple(options: PartialCreateCapability): string {
   let examples = "*";
   if (options.examples !== undefined) examples = options.examples ? "on" : "off";
-  return [
-    `template=${options.template ?? "*"}`,
-    `jobs=${options.jobs ?? "none"}`,
-    `cloud=${options.cloud ?? "*"}`,
-    `deploy=${options.deploy ?? "*"}`,
-    `examples=${examples}`,
-  ].join("/");
+  return [`template=${options.template ?? "*"}`, `examples=${examples}`].join("/");
 }

@@ -57,12 +57,6 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
     ...[...externalPackages].flatMap((name) => [name, `${name}/*`]),
     ...optionalLeaves,
   ];
-  // A Worker cannot install packages beside its script, so its bundle includes them all; only the
-  // optional transports the server imports by name stay external (and are unavailable there).
-  if (runtime === "workers")
-    return yield* cliPromise("build.bundle", () =>
-      bundleWithEsbuild({ directory, root, development, external: optionalLeaves, runtime }),
-    );
   if (bundler === "esbuild")
     return yield* cliPromise("build.bundle", () =>
       bundleWithEsbuild({

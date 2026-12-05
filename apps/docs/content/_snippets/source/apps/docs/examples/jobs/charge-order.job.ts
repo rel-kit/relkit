@@ -25,7 +25,7 @@ const chargeOrderJob = defineJob({
   id: "orders.charge-job",
   name: "chargeOrder",
   task: chargeOrderTask,
-  service: "queue",
+  connection: "queue",
 });
 
 export default chargeOrderJob;

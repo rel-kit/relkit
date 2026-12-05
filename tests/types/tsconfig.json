@@ -63,7 +63,6 @@
       "relkit/contracts": ["../../packages/relkit/src/contracts/index.ts"],
       "relkit/contracts/jobs": ["../../packages/relkit/src/contracts/jobs.ts"],
       "relkit/contracts/operation": ["../../packages/relkit/src/contracts/operation.ts"],
-      "relkit/deploy": ["../../packages/relkit/src/deploy/index.ts"],
       "relkit/diagnostics": ["../../packages/relkit/src/diagnostics/index.ts"],
       "relkit/diagnostics/codes": ["../../packages/relkit/src/diagnostics/codes/index.ts"],
       "relkit/engine": ["../../packages/relkit/src/engine/index.ts"],
@@ -80,7 +79,6 @@
       "relkit/jobs": ["../../packages/relkit/src/app/jobs.ts"],
       "relkit/jobs/adapter": ["../../packages/relkit/src/jobs/adapter.ts"],
       "relkit/jobs/server": ["../../packages/relkit/src/jobs/server.ts"],
-      "relkit/local-service": ["../../packages/relkit/src/local-service/index.ts"],
       "relkit/observability": ["../../packages/relkit/src/observability/index.ts"],
       "relkit/observability/early": [
         "../../packages/relkit/src/observability/early-records.service.ts"
@@ -117,7 +115,6 @@
       "relkit/runtime-hono/ag-ui": ["../../packages/relkit/src/runtime-hono/agent-protocol.ts"],
       "relkit/runtime/bun": ["../../packages/relkit/src/runtime/bun/index.ts"],
       "relkit/runtime/node": ["../../packages/relkit/src/runtime/node/index.ts"],
-      "relkit/runtime/workers": ["../../packages/relkit/src/runtime/workers/index.ts"],
       "relkit/runtime-hono/prepared": ["../../packages/relkit/src/runtime-hono/prepared-app.ts"],
       "relkit/runtime-hono/mcp": ["../../packages/relkit/src/runtime-hono/mcp.ts"],
       "relkit/runtime-hono/scalar": ["../../packages/relkit/src/runtime-hono/scalar.ts"],
@@ -128,7 +125,6 @@
       "@relkit/client": ["../../packages/client/src/index.ts"],
       "@relkit/client/jobs": ["../../packages/client/src/jobs/index.ts"],
       "@relkit/client/react": ["../../packages/client/src/react/index.ts"],
-      "@relkit/cloudflare": ["../../integrations/packages/cloudflare/src/index.ts"],
       "@relkit/better-auth": ["../../packages/better-auth/src/index.ts"],
       "@relkit/better-auth/drizzle": ["../../packages/better-auth/src/drizzle.ts"],
       "@relkit/drizzle": ["../../packages/drizzle/src/index.ts"],
@@ -136,7 +132,6 @@
       "@relkit/drizzle/pg": ["../../packages/drizzle/src/pg.ts"],
       "@relkit/drizzle/mysql": ["../../packages/drizzle/src/mysql.ts"],
       "@relkit/drizzle/server": ["../../packages/drizzle/src/server.ts"],
-      "@relkit/docker": ["../../integrations/packages/docker/src/index.ts"],
       "langchain": ["../../integrations/packages/langchain/node_modules/langchain/dist/index.d.ts"],
       "@relkit/ai-sdk": ["../../integrations/packages/ai-sdk/src/index.ts"],
       "@relkit/langchain": ["../../integrations/packages/langchain/src/index.ts"],
@@ -151,15 +146,11 @@
       ],
       "@relkit/testing/events-conformance": ["../../packages/testing/src/events-conformance.ts"],
       "@relkit/testing/jobs-conformance": ["../../packages/testing/src/jobs-conformance.ts"],
-      "@relkit/cli/deploy-targets": ["../../packages/cli/src/commands/deploy-targets.ts"],
       "@relkit/testing/runtime-conformance": ["../../packages/testing/src/runtime-conformance.ts"],
-      "@relkit/testing/deploy-target-conformance": [
-        "../../packages/testing/src/deploy-target-conformance.ts"
-      ],
       "@relkit/testing/drizzle": ["../../packages/testing/src/drizzle.ts"],
       "@relkit/testing/better-auth": ["../../packages/testing/src/better-auth.ts"],
       "@relkit/redis": ["../../integrations/packages/redis/src/index.ts"],
-      "@relkit/local": ["../../integrations/packages/local/src/index.ts"],
+      "@relkit/postgres": ["../../integrations/packages/postgres/src/index.ts"],
       "@relkit/otlp": ["../../integrations/packages/otlp/src/index.ts"],
       "@relkit/inngest": ["../../integrations/packages/inngest/src/index.ts"],
       "better-auth/plugins/access": [

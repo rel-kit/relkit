@@ -23,8 +23,8 @@
       "detail": "create-relkit --template minimal --install from the packed candidate, one route added, relkit dev answering it; packing the candidate (7 s) is excluded."
     },
     {
-      "id": "time-to-railway",
-      "name": "Time from `create` to an app deployed on Railway",
+      "id": "image-test",
+      "name": "Image of a generated app on Postgres, on Bun and Node",
       "target": "Under 15 min",
       "status": "no-data",
       "value": "no data",
@@ -34,11 +34,11 @@
     {
       "id": "runtimes-http",
       "name": "Runtimes passing the HTTP suite",
-      "target": "Bun and Node, then Workers",
+      "target": "Bun and Node",
       "status": "met",
       "value": "Bun 1.3.10, Node 22, Node 24",
       "numeric": 3,
-      "detail": "Workers joins the matrix with its Tier 2 target."
+      "detail": "Both Tier 1 runtimes pass."
     },
     {
       "id": "reload-p95",

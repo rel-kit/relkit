@@ -135,7 +135,7 @@ async function application(options: ReactionOptions = {}) {
     const generationId = "${identity.generationId}", graphHash = "${identity.graphHash}";
     const activationFingerprint = undefined, graph = { nodes: [], edges: [] };
     const environment = "test", internalEndpointsEnabled = true;
-    const runtimeIntegrationsPlan = {}, localServicesInspector = {};
+    const runtimeIntegrationsPlan = {};
     const telemetryConfiguration = {}, telemetry = { exportCounters: () => ({}), exporterStats: () => [] };
     ${SERVER_RUNTIME_SUPPORT_SOURCE}
     ${inspectorEndpointsSource({ maxPreviewBytes: 1024 } as never).replace("installInspectorEndpoints(app,", "module.installInspectorEndpoints(app,")}

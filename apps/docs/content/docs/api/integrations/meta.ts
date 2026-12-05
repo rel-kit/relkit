@@ -3,22 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Integrations",
   icon: "plug",
-  pages: [
-    "langchain",
-    "ai-sdk",
-    "aws",
-    "cloudflare",
-    "docker",
-    "local",
-    "otlp",
-    "pulumi",
-    "redis",
-    "s3",
-    "sentry",
-    "inngest",
-    "trigger",
-    "effect-mq",
-    "postgres",
-  ],
+  pages: ["langchain", "ai-sdk", "otlp", "redis", "s3", "sentry", "inngest", "trigger", "postgres"],
   display: "page",
 });

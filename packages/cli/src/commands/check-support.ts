@@ -12,6 +12,7 @@ import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { bunRuntimeFailures } from "./check-runtime-imports.js";
 import { buildErrorDiagnostic, rootCauseKey } from "./check-build-errors.js";
+import { withRemovedPackageHint } from "../compiler/discovery/removed-packages.js";
 
 /** Projects evaluator evidence into compiler diagnostics with source locations.
  * @param failures - Complete evaluator evidence.
@@ -151,7 +152,6 @@ export function emptyCheckOutputs(diagnostics: readonly Diagnostic[]): Generated
     runtimeActivation: "",
     runtimeIntegrations: "",
     runtimeIntegrationImports: "",
-    localServices: "",
     diagnostics: `${canonicalJson(diagnostics)}\n`,
     openapi: "",
     client: "",
@@ -177,7 +177,7 @@ export const checkFailureDiagnosticsEffect = Effect.fn("Project.failureDiagnosti
         createDiagnostic({
           code: "RELKIT_CHECK_FAILED",
           severity: "error",
-          message: safeMessage(error, projectRoot),
+          message: withRemovedPackageHint(safeMessage(error, projectRoot)),
         }),
       ];
     }

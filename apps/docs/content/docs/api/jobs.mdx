@@ -4964,7 +4964,7 @@ Jitter strategy for a retry policy.
 type RetryJitter = "none" | "full" | "equal";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L55)
 
 ### RetryPolicy
 
@@ -4982,7 +4982,7 @@ export interface RetryPolicy {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L57)
 
 ### assertJobDescriptor
 
@@ -6281,7 +6281,7 @@ type DefineJobOptions<
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L121)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L133)
 
 ### DurationInput
 
@@ -6429,7 +6429,7 @@ export interface JobAdmission<Input = unknown> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L66)
 
 ### JobAuthorizationContext
 
@@ -6448,7 +6448,7 @@ export interface JobAuthorizationContext {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L73)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L79)
 
 ### JobClientAccess
 
@@ -6484,7 +6484,7 @@ type JobClientAccess<Streams extends TaskStreamSchemas = TaskStreamSchemas> =
     };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L82)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L88)
 
 ### JobClientField
 
@@ -6496,7 +6496,7 @@ Run fields that authorization may expose to a client.
 type JobClientField = "status" | "input" | "progress" | "output" | "error";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L77)
 
 ### JobClientOperation
 
@@ -6544,7 +6544,7 @@ type JobDescriptor<
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L144)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L156)
 
 ### JobDescriptorAny
 
@@ -6562,7 +6562,7 @@ type JobDescriptorAny = Omit<
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L176)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L188)
 
 ### JobErrorEnvelope
 
@@ -6652,18 +6652,24 @@ export interface JobScheduleClient<Definition = ScheduleDefinition> {
 
 ### JobServiceSelection
 
-Jobs service that runs the job.
+The entry that runs the job.
 
 **Signature**
 
 ```ts
 export interface JobServiceSelection {
-  /** Name of the jobs service that runs the job; the application's default when omitted. */
-  readonly service?: string;
+  /** The job service in `providers`, or the Postgres `database` entry, that runs the job. When
+   * omitted: the only job service, else the entry `default` of `database`, else its only Postgres
+   * entry. */
+  readonly connection?: ConnectionName<"job">;
+  /** Removed: name the entry with `connection`. */
+  readonly service?: RemovedOption<"service", "connection">;
+  /** Removed: name the entry with `connection`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L109)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L115)
 
 ### JobUnknownOutcome
 
@@ -7953,7 +7959,7 @@ type DefineJobOptions<
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L121)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L133)
 
 ### JobAdmission (interface)
 
@@ -7973,7 +7979,7 @@ export interface JobAdmission<Input = unknown> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L66)
 
 ### JobAuthorizationContext (interface)
 
@@ -7992,7 +7998,7 @@ export interface JobAuthorizationContext {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L73)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L79)
 
 ### JobClientAccess (type alias)
 
@@ -8028,7 +8034,7 @@ type JobClientAccess<Streams extends TaskStreamSchemas = TaskStreamSchemas> =
     };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L82)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L88)
 
 ### JobClientField (type alias)
 
@@ -8040,7 +8046,7 @@ Run fields that authorization may expose to a client.
 type JobClientField = "status" | "input" | "progress" | "output" | "error";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L77)
 
 ### JobDescriptor (type alias)
 
@@ -8078,7 +8084,7 @@ type JobDescriptor<
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L144)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L156)
 
 ### JobDescriptorAny (type alias)
 
@@ -8096,7 +8102,7 @@ type JobDescriptorAny = Omit<
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L176)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L188)
 
 ### JobRunResultOptions (type alias)
 
@@ -8108,7 +8114,7 @@ Options accepted for job run result operations.
 type JobRunResultOptions = RunResultOptions;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L173)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L185)
 
 ### JobScheduleClient
 
@@ -8146,18 +8152,24 @@ export interface JobScheduleClient<Definition = ScheduleDefinition> {
 
 ### JobServiceSelection (interface)
 
-Jobs service that runs the job.
+The entry that runs the job.
 
 **Signature**
 
 ```ts
 export interface JobServiceSelection {
-  /** Name of the jobs service that runs the job; the application's default when omitted. */
-  readonly service?: string;
+  /** The job service in `providers`, or the Postgres `database` entry, that runs the job. When
+   * omitted: the only job service, else the entry `default` of `database`, else its only Postgres
+   * entry. */
+  readonly connection?: ConnectionName<"job">;
+  /** Removed: name the entry with `connection`. */
+  readonly service?: RemovedOption<"service", "connection">;
+  /** Removed: name the entry with `connection`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L109)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L115)
 
 ### RetryJitter (type alias)
 
@@ -8169,7 +8181,7 @@ Jitter strategy for a retry policy.
 type RetryJitter = "none" | "full" | "equal";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L55)
 
 ### RetryPolicy (interface)
 
@@ -8187,7 +8199,7 @@ export interface RetryPolicy {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/job.types.ts#L57)
 
 ### RunResultOptions
 

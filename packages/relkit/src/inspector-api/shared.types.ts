@@ -34,7 +34,6 @@ export interface InspectorGenerationServices extends InspectorRuntimeServices {
   readonly environment?: unknown;
   readonly diagnostics?: unknown;
   readonly integrations?: unknown;
-  readonly localServices?: unknown;
   readonly telemetry?: unknown;
   readonly candidate?: unknown;
   readonly candidateGeneration?: unknown;
@@ -77,7 +76,6 @@ export interface ResolvedActiveGeneration {
   readonly diagnostics?: unknown;
   readonly observedEdges?: unknown;
   readonly integrations?: unknown;
-  readonly localServices?: unknown;
   readonly telemetry?: unknown;
   readonly runtime?: InspectorRuntimeServices;
   readonly jobs?: InspectorJobsServices;

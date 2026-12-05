@@ -95,7 +95,7 @@ type InngestAdapter<Options extends InngestOptions = InngestOptions> = ProviderA
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L54)
 
 ### InngestBehavior (type alias)
 
@@ -105,7 +105,7 @@ type InngestAdapter<Options extends InngestOptions = InngestOptions> = ProviderA
 type InngestBehavior = JobsServiceBehavior;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L52)
 
 ### InngestOptions (interface)
 
@@ -123,11 +123,13 @@ export interface InngestOptions extends JobsServiceOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L41)
 
 ### inngest
 
-Defines a native Inngest durable-jobs adapter without importing the SDK. @experimental
+Defines an Inngest job service for `providers` without importing the SDK. Without options it
+reads `INNGEST_BASE_URL`, `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` and `INNGEST_SERVE_ORIGIN`;
+the address has no default. @experimental
 
 **Signature**
 
@@ -137,7 +139,7 @@ declare const inngest: <const Options extends InngestOptions = InngestOptions>(
 ) => InngestAdapter<Options>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L78)
 
 ### inngestConnectionContract
 
@@ -147,7 +149,7 @@ declare const inngest: <const Options extends InngestOptions = InngestOptions>(
 declare const inngestConnectionContract: ProviderConnectionContract;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L64)
 
 ### inngestIntegration
 
@@ -157,269 +159,25 @@ declare const inngestConnectionContract: ProviderConnectionContract;
 declare const inngestIntegration: IntegrationReference<"inngest">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L64)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L62)
 
-### inngestLocalRecipe
+### inngestVariables
+
+The variables an entry of `providers` reads for the fields no option gives, with no key
+prefix. `INNGEST_BASE_URL` is required. @experimental
 
 **Signature**
 
 ```ts
-declare const inngestLocalRecipe: ProviderLocalRecipeReference;
+declare const inngestVariables: {
+  readonly baseUrl: { readonly name: "INNGEST_BASE_URL"; readonly type: "string" };
+  readonly eventKey: { readonly name: "INNGEST_EVENT_KEY"; readonly type: "secret-string" };
+  readonly signingKey: { readonly name: "INNGEST_SIGNING_KEY"; readonly type: "secret-string" };
+  readonly serveOrigin: { readonly name: "INNGEST_SERVE_ORIGIN"; readonly type: "string" };
+};
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/index.ts#L68)
-
-## `local-readiness.ts`
-
-### waitForInngestReadiness
-
-**Signature**
-
-```ts
-declare const waitForInngestReadiness: (context: LocalServiceRecipeOutputContext) => Promise<void>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/local-readiness.ts#L5)
-
-## `index.ts`
-
-### localRecipe
-
-**Signature**
-
-```ts
-declare const localRecipe: Readonly<{
-  kind: "local-service-recipe";
-  protocolVersion: 2;
-  integrationId: "inngest";
-  recipeId: "inngest-docker";
-  recipeVersion: 2;
-  materializerId: "docker";
-  containers: ReadonlyArray<
-    | Readonly<{
-        id: "postgres";
-        image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-        ports: Readonly<{}>;
-        volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-        environment: Readonly<{
-          POSTGRES_DB: Readonly<{ value: "inngest" }>;
-          POSTGRES_USER: Readonly<{ value: "inngest" }>;
-          POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-      }>
-    | Readonly<{
-        id: "redis";
-        image: "redis:7-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf";
-        command: ReadonlyArray<string>;
-        ports: Readonly<{}>;
-        volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-      }>
-    | Readonly<{
-        id: "inngest";
-        image: "inngest/inngest@sha256:d5365a31f8bf504dc2d54ddd114fcdc1a0413f8b57a450365c095ab6234ad8c2";
-        command: ReadonlyArray<string>;
-        dependsOn: ReadonlyArray<string>;
-        ports: Readonly<{ api: 8288 }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 500; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-        hostAliases: Readonly<{ "host.docker.internal": "host-gateway" }>;
-        environment: Readonly<{
-          INNGEST_EVENT_KEY: Readonly<{ secret: "eventKey" }>;
-          INNGEST_SIGNING_KEY: Readonly<{ secret: "signingKey" }>;
-          POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        }>;
-      }>
-  >;
-  workers: ReadonlyArray<
-    Readonly<{
-      id: "worker";
-      image: "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
-      command: ReadonlyArray<string>;
-      dependsOn: ReadonlyArray<string>;
-      ports: Readonly<{ api: 3000 }>;
-      health: Readonly<{
-        command: Array<string>;
-        intervalMs: 500;
-        timeoutMs: 2000;
-        retries: number;
-      }>;
-      networkAliases: ReadonlyArray<string>;
-      hostAliases: Readonly<{ "host.docker.internal": "host-gateway" }>;
-    }>
-  >;
-  init: ReadonlyArray<
-    Readonly<{
-      id: "postgres-ready";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      dependsOn: ReadonlyArray<string>;
-      command: ReadonlyArray<string>;
-      environment: Readonly<{ POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }> }>;
-    }>
-  >;
-  volumes: Readonly<{
-    postgres: Readonly<{ mountPath: "/var/lib/postgresql/data"; persistent: true }>;
-    redis: Readonly<{ mountPath: "/data"; persistent: true }>;
-  }>;
-  generatedSecrets: Readonly<{
-    eventKey: Readonly<{ bytes: 24; encoding: "hex" }>;
-    signingKey: Readonly<{ bytes: 32; encoding: "hex" }>;
-    postgresPassword: Readonly<{ bytes: 24; encoding: "hex" }>;
-  }>;
-  network: Readonly<{ internal: false }>;
-  ownership: Readonly<{ scope: "project"; retainVolumes: true }>;
-  outputs: ({ ports, secrets, endpoints }: LocalServiceRecipeOutputContext) => Readonly<{
-    baseUrl: `http://127.0.0.1:${number}`;
-    eventKey: string;
-    signingKey: string;
-    serveOrigin: string;
-  }>;
-  initialize: (context: LocalServiceRecipeOutputContext) => Promise<void>;
-}>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/local-recipe/index.ts#L1)
-
-## `local-timeouts.ts`
-
-Startup budget shared by the Docker worker health check and readiness probes.
-
-### INNGEST_LOCAL_HEALTH_INTERVAL_MS
-
-**Signature**
-
-```ts
-declare const INNGEST_LOCAL_HEALTH_INTERVAL_MS: 500;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/local-timeouts.ts#L3)
-
-### INNGEST_LOCAL_HEALTH_RETRIES
-
-**Signature**
-
-```ts
-declare const INNGEST_LOCAL_HEALTH_RETRIES: number;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/local-timeouts.ts#L4)
-
-### INNGEST_LOCAL_STARTUP_TIMEOUT_MS
-
-Startup budget shared by the Docker worker health check and readiness probes.
-
-**Signature**
-
-```ts
-declare const INNGEST_LOCAL_STARTUP_TIMEOUT_MS: 300000;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/local-timeouts.ts#L2)
-
-## `local.ts`
-
-### localRecipe
-
-**Signature**
-
-```ts
-declare const localRecipe: Readonly<{
-  kind: "local-service-recipe";
-  protocolVersion: 2;
-  integrationId: "inngest";
-  recipeId: "inngest-docker";
-  recipeVersion: 2;
-  materializerId: "docker";
-  containers: ReadonlyArray<
-    | Readonly<{
-        id: "postgres";
-        image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-        ports: Readonly<{}>;
-        volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-        environment: Readonly<{
-          POSTGRES_DB: Readonly<{ value: "inngest" }>;
-          POSTGRES_USER: Readonly<{ value: "inngest" }>;
-          POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-      }>
-    | Readonly<{
-        id: "redis";
-        image: "redis:7-alpine@sha256:ff02b58f971e7d7d156a1267e283fcbbeee91773b6aa36c49dac28ecfe28eadf";
-        command: ReadonlyArray<string>;
-        ports: Readonly<{}>;
-        volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-      }>
-    | Readonly<{
-        id: "inngest";
-        image: "inngest/inngest@sha256:d5365a31f8bf504dc2d54ddd114fcdc1a0413f8b57a450365c095ab6234ad8c2";
-        command: ReadonlyArray<string>;
-        dependsOn: ReadonlyArray<string>;
-        ports: Readonly<{ api: 8288 }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 500; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-        hostAliases: Readonly<{ "host.docker.internal": "host-gateway" }>;
-        environment: Readonly<{
-          INNGEST_EVENT_KEY: Readonly<{ secret: "eventKey" }>;
-          INNGEST_SIGNING_KEY: Readonly<{ secret: "signingKey" }>;
-          POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        }>;
-      }>
-  >;
-  workers: ReadonlyArray<
-    Readonly<{
-      id: "worker";
-      image: "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
-      command: ReadonlyArray<string>;
-      dependsOn: ReadonlyArray<string>;
-      ports: Readonly<{ api: 3000 }>;
-      health: Readonly<{
-        command: Array<string>;
-        intervalMs: 500;
-        timeoutMs: 2000;
-        retries: number;
-      }>;
-      networkAliases: ReadonlyArray<string>;
-      hostAliases: Readonly<{ "host.docker.internal": "host-gateway" }>;
-    }>
-  >;
-  init: ReadonlyArray<
-    Readonly<{
-      id: "postgres-ready";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      dependsOn: ReadonlyArray<string>;
-      command: ReadonlyArray<string>;
-      environment: Readonly<{ POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }> }>;
-    }>
-  >;
-  volumes: Readonly<{
-    postgres: Readonly<{ mountPath: "/var/lib/postgresql/data"; persistent: true }>;
-    redis: Readonly<{ mountPath: "/data"; persistent: true }>;
-  }>;
-  generatedSecrets: Readonly<{
-    eventKey: Readonly<{ bytes: 24; encoding: "hex" }>;
-    signingKey: Readonly<{ bytes: 32; encoding: "hex" }>;
-    postgresPassword: Readonly<{ bytes: 24; encoding: "hex" }>;
-  }>;
-  network: Readonly<{ internal: false }>;
-  ownership: Readonly<{ scope: "project"; retainVolumes: true }>;
-  outputs: ({ ports, secrets, endpoints }: LocalServiceRecipeOutputContext) => Readonly<{
-    baseUrl: `http://127.0.0.1:${number}`;
-    eventKey: string;
-    signingKey: string;
-    serveOrigin: string;
-  }>;
-  initialize: (context: LocalServiceRecipeOutputContext) => Promise<void>;
-}>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/local.ts#L19)
 
 ## `index.ts`
 
@@ -433,7 +191,7 @@ Re-exports all named exports from the "./observe.js" module.
 export * from "./observe.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L194)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L192)
 
 ### "./runs.js" (namespace export)
 
@@ -445,7 +203,7 @@ Re-exports all named exports from the "./runs.js" module.
 export * from "./runs.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L195)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L193)
 
 ### "./task-binding.js" (namespace export)
 
@@ -457,7 +215,7 @@ Re-exports all named exports from the "./task-binding.js" module.
 export * from "./task-binding.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L196)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/inngest/src/runtime/index.ts#L194)
 
 ### InngestRuntime (interface)
 

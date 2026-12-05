@@ -89,12 +89,6 @@ const finishOwners = Effect.fn("Dev.finishOwners")(function* (
       controllers: new Set<AbortController>(),
     }));
   }
-  const local = session.options.localServices;
-  if (session.options.localServicesEffect)
-    yield* cleanupEffect("dev.local-services.release", session.options.localServicesEffect);
-  else if (local)
-    yield* cleanupEffect(
-      "dev.local-services.release",
-      cliPromise("dev.local-services.close", () => local.close()),
-    );
+  if (session.options.compilerCloseEffect)
+    yield* cleanupEffect("dev.compiler.release", session.options.compilerCloseEffect);
 });

@@ -20,16 +20,6 @@ export const storageGuideRelations = storageGuideGroup.pages.map((page) => ({
 
 export const uploadGuideRelation = relation(
   "guides/storage/upload-product-images",
-  [
-    "buckets",
-    "functions",
-    "app",
-    "config",
-    "schema",
-    "routes",
-    "services",
-    "integrations/s3",
-    "integrations/docker",
-  ],
+  ["buckets", "functions", "app", "config", "schema", "routes", "services", "integrations/s3"],
   ["examples/commerce/src/services/assets/functions/upload-assets.function.ts"],
 );

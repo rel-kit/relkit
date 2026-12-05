@@ -1,25 +1,18 @@
 import { assertRuntimeIntegrationPlanVersion } from "relkit/contracts";
-import { assertLocalServicePlanVersion } from "relkit/local-service";
 
 /**
- * Checks generated plan versions and graph identities before copying a local cohort.
+ * Checks the generated runtime-integration plan's version and graph identity before copying it.
  * @param graphHash - Accepted compiled graph identity.
  * @param runtimeIntegrationsSource - Compiler-produced versioned integration bytes.
- * @param localServicesSource - Compiler-produced versioned local-service bytes.
- * @returns Original local plan bytes when services exist, otherwise absence.
+ * @returns Nothing when the plan belongs to the compiled graph.
+ * @throws TypeError when the plan is from another graph; the version check throws its own error.
  */
-export function selectedLocalServicePlan(
+export function assertRuntimeIntegrationPlan(
   graphHash: string,
   runtimeIntegrationsSource: string,
-  localServicesSource: string,
-): string | undefined {
+): void {
   const runtimeIntegrations: unknown = JSON.parse(runtimeIntegrationsSource);
   assertRuntimeIntegrationPlanVersion(runtimeIntegrations);
   if (runtimeIntegrations.graphHash !== graphHash)
     throw new TypeError("Runtime-integration plan does not match the compiled graph.");
-  const localServices: unknown = JSON.parse(localServicesSource);
-  assertLocalServicePlanVersion(localServices);
-  if (localServices.graphHash !== graphHash)
-    throw new TypeError("Local-service plan does not match the compiled graph.");
-  return localServices.services.length === 0 ? undefined : localServicesSource;
 }

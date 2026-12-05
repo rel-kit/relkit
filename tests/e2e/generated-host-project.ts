@@ -1,4 +1,5 @@
 /** Stages an owned maintained minimal application with exact borrowed SDK dependencies and controlled offline browser descriptors. */
+import { startRedis } from "../fixtures/services/containers.js";
 import { cp, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -23,6 +24,10 @@ export const generatedBrowserProject = Effect.gen(function* () {
       ),
   );
   const root = join(parent, "app");
+  // Channels and agent threads run on Redis in development too.
+  const redis = yield* Effect.acquireRelease(Effect.sync(startRedis), (service) =>
+    Effect.sync(service.stop),
+  );
   yield* scaffoldNative("browser.host.stage", async () => {
     await cp(join(repository, "templates/default/v1/minimal"), root, { recursive: true });
     await prepareProjectDependencyPatch(root);
@@ -48,6 +53,7 @@ export const generatedBrowserProject = Effect.gen(function* () {
       await mkdir(dirname(join(root, file)), { recursive: true });
       await writeFile(join(root, file), source);
     }
+    await writeFile(join(root, ".env.local"), `REDIS_URL=${redis.url}\n`);
   });
   return root;
 });

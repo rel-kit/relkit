@@ -49,11 +49,15 @@ export const defineCacheEffect = Effect.fn("cache.define")(
           return yield* new CacheDescriptorError({
             reason: "value must be a Standard Schema v1 validator",
           });
+        if (hasOwn(options, "profile"))
+          return yield* new CacheDescriptorError({
+            reason: '"profile" is not a defineCache option. Use connection.',
+          });
         const profile =
-          options.profile === undefined
+          options.connection === undefined
             ? undefined
             : yield* Effect.try({
-                try: () => normalizeId(options.profile),
+                try: () => normalizeId(options.connection),
                 catch: (cause) => new CacheDescriptorError({ reason: errorMessage(cause), cause }),
               });
         const defaultTtlMs = yield* validateTtlEffect(options.defaultTtlMs, "defaultTtlMs");

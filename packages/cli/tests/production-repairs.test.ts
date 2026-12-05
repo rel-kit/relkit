@@ -1,7 +1,6 @@
 /** Prevents portable production installs from dropping selected native dependency repairs. */
 import { expect, test } from "vitest";
-import { buildProductionManifest } from "../src/commands/build-manifest.js";
-import { dockerfile, dockerignore } from "../src/commands/build-container.js";
+import { buildArtifacts, buildProductionManifest } from "../src/commands/build-manifest.js";
 import { captureProductionRepairs } from "../src/commands/build-production-repairs.js";
 import { Effect } from "effect";
 import { readFile } from "node:fs/promises";
@@ -52,11 +51,7 @@ test("minimal production leaves unselected native repairs absent", () => {
   expect(manifest.patchedDependencies).toBeUndefined();
 });
 
-test("selected patch assets enter the image before production installation", () => {
-  const source = dockerfile(false, true);
-  expect(source).toContain("COPY patches/ ./patches/");
-  expect(source.indexOf("COPY patches/")).toBeLessThan(source.indexOf("RUN bun install"));
-  expect(dockerignore(false, true)).toContain("!patches/**");
-  expect(dockerfile()).not.toContain("COPY patches/");
-  expect(dockerignore()).not.toContain("!patches/**");
+test("selected patch assets are listed with the build artifacts", () => {
+  expect(buildArtifacts(false, true)).toContain("patches/");
+  expect(buildArtifacts(false)).not.toContain("patches/");
 });

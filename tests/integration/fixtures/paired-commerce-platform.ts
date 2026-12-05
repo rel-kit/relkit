@@ -1,7 +1,7 @@
 /** Splits an owned acceptance fixture's unchanged native configuration into explicit Platform fragments without registration or autoloading. */
 import * as ts from "relkit-typescript";
 
-const providerKeys = new Set(["bucket", "cache", "realtime", "agent-state", "jobs", "defaults"]);
+const providerKeys = new Set(["database", "cache", "storage", "providers"]);
 
 /**
  * Retains every original native property expression while changing only its explicit configuration placement.
@@ -41,7 +41,12 @@ export function commercePlatformFragments(text: string) {
     `/** Explicit native provider metadata without activation. */\n${imports}\nexport default {${providers.join(",\n")}} as const;\n`;
   fragments["src/platform/config/unused.ts"] =
     '/** Ordinary unimported Platform source must never be automatically evaluated. */\nthrow new Error("Unused Platform fragment was automatically loaded");\nexport {};\n';
-  const names = ["server", "inspector", "telemetry", "deployment", "providers"];
-  const root = `${imports}\nimport { localEvent } from "@relkit/local";\n${names.map((name) => `import ${name} from "./src/platform/config/${name}.js";`).join("\n")}\nexport default defineApp({${retained.join(",\n")}, server, inspector, telemetry, deployment, ...providers, event: localEvent(), defaults: {...providers.defaults, event: "default"}});\n`;
+  const names = [
+    ...["server", "inspector", "telemetry", "deployment"].filter(
+      (name) => fragments[`src/platform/config/${name}.ts`] !== undefined,
+    ),
+    "providers",
+  ];
+  const root = `${imports}\n${names.map((name) => `import ${name} from "./src/platform/config/${name}.js";`).join("\n")}\nexport default defineApp({${retained.join(",\n")}, ${names.filter((name) => name !== "providers").join(", ")}, ...providers});\n`;
   return { root, fragments };
 }

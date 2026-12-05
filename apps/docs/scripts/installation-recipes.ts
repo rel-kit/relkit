@@ -6,8 +6,9 @@
 import type { InstallationRecipe } from "./installation-catalog.types.js";
 
 const database = { name: "@relkit/drizzle", capabilities: ["drizzle"] } as const;
-const local = { name: "@relkit/local" } as const;
 const nativeAgent = { name: "@relkit/langchain", capabilities: ["agent-execution"] } as const;
+// Channels and agent threads use a Redis `cache` entry.
+const agentState = { name: "@relkit/redis" } as const;
 const client = { name: "@relkit/client", peers: [] } as const;
 
 export const installationRecipes = {
@@ -35,16 +36,19 @@ export const installationRecipes = {
     ],
     betterFetch: true,
   },
-  agent: { title: "Native agent", selections: [nativeAgent, local] },
+  agent: { title: "Native agent", selections: [nativeAgent, agentState] },
   "ai-sdk-agent": {
     title: "AI SDK agent",
-    selections: [{ name: "@relkit/ai-sdk", capabilities: ["agent-execution", "model"] }, local],
+    selections: [
+      { name: "@relkit/ai-sdk", capabilities: ["agent-execution", "model"] },
+      agentState,
+    ],
   },
   "deep-agent": {
     title: "Native deep agent",
     selections: [
       { name: "@relkit/langchain", capabilities: ["agent-execution", "agent-deep"] },
-      local,
+      agentState,
     ],
   },
   tools: { title: "Function tools", selections: [{ name: "relkit" }] },
@@ -96,63 +100,30 @@ export const installationRecipes = {
   },
   redis: {
     title: "Redis cache",
-    selections: [{ name: "@relkit/redis" }, { name: "@relkit/docker" }],
+    selections: [{ name: "@relkit/redis" }],
+  },
+  postgres: {
+    title: "Postgres jobs, events and schedules",
+    selections: [{ name: "@relkit/postgres" }],
   },
   "redis-connected": { title: "Connected Redis", selections: [{ name: "@relkit/redis" }] },
   s3: {
     title: "S3-compatible bucket",
-    selections: [{ name: "@relkit/s3" }, { name: "@relkit/docker" }],
+    selections: [{ name: "@relkit/s3" }],
   },
   "s3-connected": { title: "Connected S3", selections: [{ name: "@relkit/s3" }] },
-  cloudflare: { title: "Connected Cloudflare", selections: [{ name: "@relkit/cloudflare" }] },
-  local: { title: "Local runtime", selections: [local] },
-  docker: { title: "Docker resources", selections: [{ name: "@relkit/docker" }] },
   inngest: {
     title: "Inngest jobs",
-    selections: [
-      { name: "@relkit/inngest", capabilities: ["job"] },
-      { name: "@relkit/docker" },
-      local,
-    ],
-  },
-  "effect-mq": {
-    title: "Effect MQ jobs",
-    selections: [
-      { name: "@relkit/effect-mq", capabilities: ["job"] },
-      { name: "@relkit/docker" },
-      local,
-    ],
-    drizzlePatch: true,
+    selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],
   },
   trigger: {
     title: "Trigger jobs",
-    selections: [
-      { name: "@relkit/trigger", capabilities: ["job"] },
-      { name: "@relkit/docker" },
-      local,
-    ],
+    selections: [{ name: "@relkit/trigger", capabilities: ["job"] }],
   },
   otlp: { title: "OTLP export", selections: [{ name: "@relkit/otlp" }] },
   sentry: {
     title: "Sentry export",
     selections: [{ name: "@relkit/sentry", capabilities: ["telemetry"] }],
-  },
-  deployment: {
-    title: "Existing AWS/Pulumi deployment",
-    selections: [
-      {
-        name: "@relkit/aws",
-        capabilities: ["host", "infrastructure", "access"],
-        phases: ["deploy"],
-        section: "devDependencies",
-      },
-      {
-        name: "@relkit/pulumi",
-        capabilities: ["engine"],
-        phases: ["deploy"],
-        section: "devDependencies",
-      },
-    ],
   },
   inspector: {
     title: "Standalone Inspector",

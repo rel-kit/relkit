@@ -18,7 +18,7 @@ const scripted = new MockLanguageModelV4({
     },
   ],
 });
-// Every model ID the app's profiles bind resolves to the scripted model; nothing leaves the process.
+// Every model ID the app's entries bind resolves to the scripted model; nothing leaves the process.
 globalThis.AI_SDK_DEFAULT_PROVIDER = customProvider({
   languageModels: { "openai/gpt-5": scripted },
 });

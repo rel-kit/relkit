@@ -20,6 +20,7 @@ export default defineMeta({
     "functions",
     "services",
     "drizzle",
+    "database",
     "better-auth",
     "routes",
     "events",

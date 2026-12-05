@@ -1,6 +1,11 @@
 import { observeExecution } from "../runtime-effect/index.js";
 import { Context, Effect, Exit, Layer, Ref, Scope } from "effect";
 import { enginePromise, engineTry, runEnginePromise, runEngineSync } from "./engine-runtime.js";
+import {
+  createInProcessEventProvider,
+  inProcessEventBinding,
+  inProcessEventProfiles,
+} from "./in-process-events.js";
 import { validateModelReadiness } from "./model-readiness.js";
 import {
   configurationFor,
@@ -112,6 +117,13 @@ export const acquireProviderRegistry = Effect.fn("Engine.providers.acquire")(
         }).pipe(Effect.mapError((cause) => constructionFailure(cause, requirement))),
       { discard: true },
     ).pipe(Effect.provideService(Scope.Scope, owner));
+    for (const profile of inProcessEventProfiles(options.graph))
+      handles[key("event", profile)] ??= Object.freeze({
+        capability: "event" as const,
+        profile,
+        binding: inProcessEventBinding(options.graph, profile),
+        value: createInProcessEventProvider(),
+      });
     yield* engineTry(() =>
       validateModelReadiness(options.graph, (profile) => handles[key("model", profile)]?.value),
     );

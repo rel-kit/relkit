@@ -412,6 +412,25 @@ declare const cleanup: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-cleanup.ts#L5)
 
+## `application-database-entry.ts`
+
+Resolves the `database` entry a test application's database service opens from.
+
+### entryConnection
+
+Picks the entry of a database service without a client, as the generated server does.
+
+**Signature**
+
+```ts
+declare const entryConnection: (
+  declaration: unknown,
+  entries: TestServiceEntries | undefined,
+) => { readonly connection?: DatabaseConnection };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-entry.ts#L11)
+
 ## `application-drizzle-services.ts`
 
 Selected database-only test acquisition; authentication SDKs are never imported.
@@ -426,7 +445,7 @@ Acquires the sole database and releases it exactly once with the returned owner.
 declare const activateDrizzleTestServices: TestServiceActivator;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L24)
 
 ## `application-errors.ts`
 
@@ -1019,7 +1038,7 @@ Database and authentication authorities whose lifetime follows their Layer.
 declare class TestServices
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L45)
 
 ### TestServicesPlatform (class)
 
@@ -1031,7 +1050,7 @@ Native activation dependencies acquired once per application owner.
 declare class TestServicesPlatform
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L27)
 
 ### TestServicesPlatformLive
 
@@ -1043,7 +1062,7 @@ Live native adapters; no database or auth client is acquired by this Layer.
 declare const TestServicesPlatformLive: Layer.Layer<TestServicesPlatform, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L91)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L106)
 
 ### activateTestServices
 
@@ -1056,10 +1075,11 @@ declare const activateTestServices: (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Promise<TestApplicationServices>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L118)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L136)
 
 ### testServicesLayer
 
@@ -1072,10 +1092,11 @@ declare const testServicesLayer: (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Layer.Layer<TestServices, Error, TestServicesPlatform>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L119)
 
 ## `application-services.types.ts`
 
@@ -1123,10 +1144,26 @@ type TestServiceActivator = (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Promise<TestApplicationServices>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.types.ts#L20)
+
+### TestServiceEntries (interface)
+
+The application and variable values a database service without a client opens from.
+
+**Signature**
+
+```ts
+export interface TestServiceEntries {
+  readonly application: unknown;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.types.ts#L28)
 
 ## `application-source-files.ts`
 
@@ -1615,8 +1652,8 @@ declare const signedUploadCase: (
 
 ## `buckets-conformance.ts`
 
-Shared bucket provider conformance suite. Every first-party bucket provider (local, S3,
-Cloudflare R2) runs these cases, and provider authors run the same ones.
+Shared bucket provider conformance suite. Every first-party bucket provider (local, S3) runs
+these cases, and provider authors run the same ones.
 
 ### "./buckets-conformance.types.js" (namespace export)
 
@@ -1930,7 +1967,7 @@ export interface TestBucketObject {
 ## `cache-conformance.ts`
 
 Shared cache provider conformance suite. Every first-party cache provider (local, Redis, Redis
-over HTTP, Cloudflare KV) runs these cases, and provider authors run the same ones.
+over HTTP) runs these cases, and provider authors run the same ones.
 
 ### "./cache-conformance.types.js" (namespace export)
 
@@ -2038,7 +2075,7 @@ export interface CacheConformanceOptions {
    * missing binding, a fault switch). The `backend-failure` case is skipped without it.
    */
   readonly failing?: () => CacheConformanceProvider;
-  /** Smallest TTL the backend accepts, such as 60 000 ms on Cloudflare KV; 0 by default. */
+  /** Smallest TTL the backend accepts, such as 60 000 ms on a hosted key-value store; 0 by default. */
   readonly minTtlMs?: number;
 }
 ```
@@ -2462,7 +2499,7 @@ export interface TestCacheSnapshot {
 ## `conformance.ts`
 
 Shared runner and assertions of the RelKit conformance suites. The suites use no Node or Bun
-built-ins, so the same cases run on Bun, Node and inside workerd.
+built-ins, so the same cases run on Bun and Node.
 
 ### "./conformance.types.js" (namespace export)
 
@@ -2699,120 +2736,6 @@ export interface ConformanceReport {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/conformance.types.ts#L30)
-
-## `deploy-target-conformance.ts`
-
-Shared deploy-target conformance suite. The Railway, Vercel and Cloudflare targets of
-`relkit deploy init` run these cases, and a new target runs the same ones.
-
-### "./deploy-target-conformance.types.js" (namespace export)
-
-Re-exports all named exports from the "./deploy-target-conformance.types.js" module.
-
-**Signature**
-
-```ts
-export * from "./deploy-target-conformance.types.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.ts#L14)
-
-### DEPLOY_TARGET_CONFORMANCE_CASES
-
-The cases every deploy target passes.
-
-**Signature**
-
-```ts
-declare const DEPLOY_TARGET_CONFORMANCE_CASES: ReadonlyArray<DeployTargetConformanceCase>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.ts#L17)
-
-### createDeployTargetConformanceHarness
-
-Creates the deploy-target conformance harness for one target.
-
-**Example**
-
-```ts
-import { railwayDeployTarget } from "@relkit/cli/deploy-targets";
-import { runConformance } from "@relkit/testing/conformance";
-import { createDeployTargetConformanceHarness } from "@relkit/testing/deploy-target-conformance";
-
-const harness = createDeployTargetConformanceHarness({
-  target: railwayDeployTarget,
-  root: process.cwd(),
-});
-console.log((await runConformance(harness)).passed);
-```
-
-**Signature**
-
-```ts
-declare const createDeployTargetConformanceHarness: (
-  options: DeployTargetConformanceOptions,
-) => ConformanceHarness<DeployTargetConformanceCaseId>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.ts#L45)
-
-## `deploy-target-conformance.types.ts`
-
-Inputs of the shared deploy-target conformance suite.
-
-### DeployTargetConformanceCase (type alias)
-
-One deploy-target conformance case.
-
-**Signature**
-
-```ts
-type DeployTargetConformanceCase = ConformanceCase<DeployTargetConformanceCaseId>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.types.ts#L29)
-
-### DeployTargetConformanceCaseId (type alias)
-
-Case ids of the deploy-target suite.
-
-**Signature**
-
-```ts
-type DeployTargetConformanceCaseId =
-  | "naming"
-  | "every-runtime"
-  | "deterministic"
-  | "relative-paths"
-  | "ci-workflow"
-  | "next-steps"
-  | "graph-required";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.types.ts#L19)
-
-### DeployTargetConformanceOptions (interface)
-
-What a deploy target supplies to run the suite.
-
-**Signature**
-
-```ts
-export interface DeployTargetConformanceOptions {
-  /** The target under test, such as `railwayDeployTarget` from `@relkit/cli/deploy-targets`. */
-  readonly target: DeployTarget;
-  /** Project root passed to `plan`; it holds whatever project files the target reads. */
-  readonly root: string;
-  /**
-   * A compiled application graph for targets that set `needsGraph`. The suite passes it as text
-   * and also checks that a missing or broken graph is refused.
-   */
-  readonly graph?: unknown;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.types.ts#L6)
 
 ## `drizzle.ts`
 
@@ -3748,6 +3671,52 @@ export interface TestEventTriggerOptions<Output = unknown> {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/events.types.ts#L25)
+
+## `fake-durable-providers.ts`
+
+In-process stand-ins for the event, job, realtime and agent-state bindings of a test application
+that runs with `resourceProviders: "fake"`, so its tests need no Postgres or Redis. They are the
+local providers of `relkit/providers-local`, kept under one temporary root per binding and
+removed when the application closes. An application cannot select them outside tests.
+
+### DURABLE_FAKE_CAPABILITIES
+
+The capabilities whose bindings get an in-process stand-in.
+
+**Signature**
+
+```ts
+declare const DURABLE_FAKE_CAPABILITIES: readonly ["event", "job", "realtime", "agent-state"];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L18)
+
+### DurableFakeCapability (type alias)
+
+One of `DURABLE_FAKE_CAPABILITIES`.
+
+**Signature**
+
+```ts
+type DurableFakeCapability = (typeof DURABLE_FAKE_CAPABILITIES)[number];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L21)
+
+### createDurableFake
+
+Creates the stand-in of one binding.
+
+**Signature**
+
+```ts
+declare const createDurableFake: (
+  capability: DurableFakeCapability,
+  profile: string,
+) => Promise<{ readonly provider: unknown; readonly close: () => Promise<void> }>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L29)
 
 ## `fake-utils.ts`
 
@@ -6652,7 +6621,7 @@ declare const activateTestProviders: (
 ) => Promise<ProviderRegistry | undefined>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L55)
 
 ### copyTestProviderReplacements
 
@@ -6666,7 +6635,7 @@ declare const copyTestProviderReplacements: (
 ) => TestProviderReplacements;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L26)
 
 ## `provider-replacements.types.ts`
 
@@ -6839,9 +6808,8 @@ declare const scopeFor: (
 
 ## `realtime-conformance.ts`
 
-Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis,
-Cloudflare Durable Objects) runs these cases with two instances on one backend, and provider
-authors run the same ones.
+Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis)
+runs these cases with two instances on one backend, and provider authors run the same ones.
 
 ### "./realtime-conformance.types.js" (namespace export)
 
@@ -6853,7 +6821,7 @@ Re-exports all named exports from the "./realtime-conformance.types.js" module.
 export * from "./realtime-conformance.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L18)
 
 ### REALTIME_CONFORMANCE_CASES
 
@@ -6865,7 +6833,7 @@ The cases every realtime provider passes.
 declare const REALTIME_CONFORMANCE_CASES: ReadonlyArray<RealtimeConformanceCase>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L21)
 
 ### createRealtimeConformanceHarness
 
@@ -6892,7 +6860,7 @@ declare const createRealtimeConformanceHarness: (
 ) => ConformanceHarness<RealtimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L55)
 
 ## `realtime-conformance.types.ts`
 
@@ -7098,7 +7066,7 @@ declare const closeRuntime: (
 
 ## `runtime-conformance.ts`
 
-Shared runtime adapter conformance suite. The Bun, Node and Workers adapters run these cases
+Shared runtime adapter conformance suite. The Bun and Node adapters run these cases
 inside the runtime they adapt, and a new adapter runs the same ones. The full HTTP behavior of a
 built application (static files, WebSocket echo, streaming) stays in the runtime HTTP suite.
 
@@ -7170,7 +7138,7 @@ One runtime conformance case.
 type RuntimeConformanceCase = ConformanceCase<RuntimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L36)
 
 ### RuntimeConformanceCaseId (type alias)
 
@@ -7190,7 +7158,7 @@ type RuntimeConformanceCaseId =
   | "modules";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L25)
 
 ### RuntimeConformanceOptions (interface)
 
@@ -7204,8 +7172,7 @@ export interface RuntimeConformanceOptions {
   readonly adapter: RuntimeAdapter;
   /**
    * `process` for runtimes with a listener, a filesystem and child processes (Bun, Node);
-   * `isolate` for runtimes without them (Cloudflare Workers), whose adapter must refuse those
-   * operations instead.
+   * `isolate` for runtimes without them, whose adapter must refuse those operations instead.
    */
   readonly kind: "process" | "isolate";
   /** A variable set in the environment of the run, read back through the adapter. */

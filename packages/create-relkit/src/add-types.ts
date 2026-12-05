@@ -30,7 +30,7 @@ export type ServiceInclude = Exclude<
   "service" | "database" | "auth" | "inspector" | "jobs" | "events" | "middleware" | "transform"
 >;
 /** Provider a `relkit add jobs` or `relkit add events` request selects. */
-export type DurableProvider = "postgres" | "local";
+export type DurableProvider = "postgres";
 /** Supported HTTP method used by generated route mappings. */
 export type RouteMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
 /** Supported database dialect for Drizzle and authentication scaffolds. */
@@ -66,16 +66,14 @@ export type AddRequest =
       "cache",
       {
         profile?: string;
-        provider?: "redis" | "cloudflare-kv";
-        source?: "docker" | "connected" | "aws";
+        provider?: "redis";
       }
     >
   | NamedRequest<
       "bucket",
       {
         profile?: string;
-        provider?: "s3" | "cloudflare-r2";
-        source?: "docker" | "connected" | "aws";
+        provider?: "s3";
       }
     >
   | NamedRequest<

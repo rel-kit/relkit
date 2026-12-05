@@ -1,14 +1,14 @@
 ## Pre-setup
 
-Use Redis in local Docker for replay, fanout, and presence. Start from an existing RelKit app and a running Docker daemon.
+Use Redis from the generated `compose.yaml` for replay, fanout, and presence. Start from an existing RelKit app and a running Docker daemon.
 
 <Steps>
-<Step title="Install Redis and Docker support" icon="package">
+<Step title="Install Redis support" icon="package">
 
 <include>/_snippets/generated/installations/redis.mdx</include>
 
 </Step>
-<Step title="Configure the default realtime profile" icon="settings">
+<Step title="Add the Redis cache entry" icon="settings">
 
 <include>/_setup/local-config.mdx</include>
 
@@ -16,8 +16,9 @@ Use Redis in local Docker for replay, fanout, and presence. Start from an existi
   /_snippets/source/apps/docs/examples/setup/realtime.ts
 </include>
 
-Channels without `profile` use `default`. Docker supplies Redis's connection values, so there
-are no additional application environment fields. Agent checkpoints need the separate
+Channels use the `redis()` cache entry; with more than one, a channel's `connection` names it. The
+entry reads `REDIS_URL`, which `relkit docker` writes for development, so there are no additional
+application environment fields. Agent checkpoints need the separate
 [agent-state configuration](/docs/modules/ai#pre-setup).
 
 </Step>

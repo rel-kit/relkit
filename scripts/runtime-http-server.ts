@@ -1,12 +1,8 @@
 /** Processes of the runtime HTTP suite: commands, free ports and the production server under test. */
-import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-/** Wrangler release that serves the Workers bundle locally (workerd); the generator pins the same. */
-export const RUNTIME_SUITE_WRANGLER = "wrangler@4.151.3";
-
 /** Runtimes the suite runs on. */
-export type SuiteRuntime = "bun" | "node" | "workers";
+export type SuiteRuntime = "bun" | "node";
 
 /** The runtime under test and the executable that serves it. */
 export interface SuiteTarget {
@@ -61,25 +57,21 @@ export async function startServer(
 ) {
   const entry = join(project, ".relkit/build/server/index.js");
   const command =
-    suite.runtime === "workers"
-      ? await workersCommand(project, port)
-      : suite.runtime === "node"
-        ? [suite.executable, entry]
-        : [suite.executable, "run", "--no-env-file", entry];
+    suite.runtime === "node"
+      ? [suite.executable, entry]
+      : [suite.executable, "run", "--no-env-file", entry];
   const child = Bun.spawn(command, {
     cwd: project,
     env: {
       ...process.env,
       NODE_ENV: "production",
       PORT: String(port),
-      WRANGLER_SEND_METRICS: "false",
       ...env,
     },
     stdout: log === undefined ? "inherit" : Bun.file(log),
     stderr: log === undefined ? "inherit" : Bun.file(`${log}.stderr`),
   });
-  // The first Workers run may download wrangler and workerd before serving.
-  const budgetSeconds = suite.runtime === "workers" ? 180 : 60;
+  const budgetSeconds = 60;
   const deadline = Date.now() + budgetSeconds * 1000;
   while (Date.now() < deadline) {
     if (child.exitCode !== null)
@@ -95,45 +87,6 @@ export async function startServer(
   }
   child.kill();
   throw new Error(`The ${suite.runtime} server was not ready within ${budgetSeconds} seconds.`);
-}
-
-/**
- * Writes the minimal wrangler configuration for the built Workers bundle and returns the command
- * that serves it locally in workerd.
- * @param project - Built project root.
- * @param port - Listener port.
- * @returns `bunx wrangler dev` with the configuration and address.
- */
-async function workersCommand(project: string, port: number): Promise<string[]> {
-  const directory = join(project, ".relkit/runtime-http-suite");
-  await mkdir(directory, { recursive: true });
-  const config = join(directory, "wrangler.jsonc");
-  await writeFile(
-    config,
-    `${JSON.stringify(
-      {
-        name: "relkit-runtime-http-suite",
-        main: "../build/server/index.js",
-        compatibility_date: "2026-10-01",
-        compatibility_flags: ["nodejs_compat"],
-        assets: { directory: "../build/public" },
-      },
-      null,
-      2,
-    )}\n`,
-  );
-  return [
-    process.execPath,
-    "x",
-    RUNTIME_SUITE_WRANGLER,
-    "dev",
-    "--config",
-    config,
-    "--ip",
-    "127.0.0.1",
-    "--port",
-    String(port),
-  ];
 }
 
 /**

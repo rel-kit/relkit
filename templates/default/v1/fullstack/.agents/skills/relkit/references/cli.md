@@ -39,11 +39,11 @@ Run `bun run relkit add <kind> --help` for each kind's flags and requirements:
 | --------------- | ---------------------------------------- |
 | Domain behavior | `function`, `task`, `error`, `constants` |
 | Events and work | `event`, `event-function`, `job`         |
-| Providers       | `cache`, `bucket`                        |
+| Stores          | `cache`, `bucket`, `jobs`, `events`      |
 | AI              | `tool`, `prompt`, `agent`                |
 | HTTP            | `middleware`, `transform`, `route`       |
 
-For example, jobs need a target task, tools need an existing or newly created function, and agents need a prompt or inline instructions. Check the existing service and profile before selecting one. `--no-install` skips installing newly required packages and may skip verification; `--project-root <directory>` targets another app. `bun run relkit --json add ...` disables prompts and emits structured results for automation.
+For example, jobs need a target task, tools need an existing or newly created function, and agents need a prompt or inline instructions. `cache` and `bucket` scaffold a descriptor and add a `cache: { default: redis() }` or `storage: { default: s3() }` entry when none exists; `jobs` and `events` add a Postgres `database: { default: postgres() }` entry (`--provider postgres` is the only choice). New entries list their variables blank in `.env.example`. Check the existing service and `defineApp` entries before selecting one. `--no-install` skips installing newly required packages and may skip verification; `--project-root <directory>` targets another app. `bun run relkit --json add ...` disables prompts and emits structured results for automation.
 
 There is no `relkit add channel` or `relkit add observability` kind. Author channels with `defineChannel` and configure observability in `defineApp({ telemetry })`; see the [realtime](realtime-apis.md) and [observability](observability-apis.md) references.
 
@@ -64,9 +64,9 @@ For streaming responses, scaffold a function and route, then edit the function's
 | Explain one environment declaration               | `bun run relkit env explain NAME`   |
 | Render a safe environment example                 | `bun run relkit env example`        |
 | Check local prerequisites                         | `bun run relkit doctor`             |
-| Inspect local service status                      | `bun run relkit local status`       |
+| Write the Dockerfile and development services     | `bun run relkit docker`             |
 | Build or start a built app                        | `bun run build`, `bun run start`    |
 
-Use `bun run relkit --help` to discover additional `graph`, `env`, `local`, `jobs`, `client`, and deployment commands. Start Docker-backed local services with `bun run relkit local up --detach` only when the app actually declares and needs them. Deployment commands require a configured deployment target.
+Use `bun run relkit --help` to discover additional `graph`, `env`, `jobs`, `client`, `db`, and `docker` commands. `bun run relkit docker` writes `Dockerfile` and `.dockerignore`, and for a config with `database`, `cache` or `storage` entries a `compose.yaml` (Postgres, Redis, MinIO) with their values in `.env.local`; start those services with `docker compose up -d` only when the app declares them. `--runtime bun|node` picks the image runtime and `--force` replaces a differing `Dockerfile` or `.dockerignore`. See [deployment](deployment.md).
 
 For optional flat-to-grouped migration, use `bun run relkit migrate layout` for preview, `--write` for validated publication, and `--rollback <receipt>` for guarded restoration. See [layout migration](layout-migration.md). After `--no-install`, install dependencies and run `bun run relkit dev --prepare` before evaluating prepared-start readiness.

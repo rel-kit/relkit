@@ -82,8 +82,8 @@ describe("inspector accessibility contract", () => {
     ]);
 
     expect(provider).toContain('aria-labelledby="provider-topology-heading"');
-    expect(provider).toContain('aria-labelledby="provider-local-heading"');
-    expect(runtime).toContain('aria-labelledby="local-services-heading"');
+    expect(provider).not.toContain("provider-local-heading");
+    expect(runtime).not.toContain("local-services-heading");
     expect(runtime).toContain('aria-labelledby="telemetry-export-heading"');
     expect(cohort).toContain('aria-labelledby="activation-cohort-heading"');
     expect(cohort).toContain('role="alert"');

@@ -1,7 +1,8 @@
 import type {
   DescriptorBase,
   DescriptorMetadata,
-  ProviderProfileName,
+  ConnectionName,
+  RemovedOption,
 } from "../contracts/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 /** Frozen cache descriptor with phantom key and value types.
@@ -36,8 +37,11 @@ export interface DefineCacheOptions<
 > extends DescriptorMetadata {
   /** Stable, unique name of the cache. */
   readonly id: Id;
-  /** The cache provider profile that holds the entries; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"cache">;
+  /** The \`cache\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"cache">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Schema of the key that identifies one entry. */
   readonly key: KeySchema;
   /** Schema of the stored value. */

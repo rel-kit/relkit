@@ -46,7 +46,6 @@ export const EMPTY_OUTPUTS: GeneratedOutputs = Object.freeze({
   runtimeActivation: "",
   runtimeIntegrations: "",
   runtimeIntegrationImports: "",
-  localServices: "",
   diagnostics: "",
   openapi: "",
   client: "",

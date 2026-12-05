@@ -1,5 +1,5 @@
-import { argument, command, option, title } from "./cli-help-builders.js";
-import { deployOptions, environment, projectRoot } from "./cli-help-options.js";
+import { argument, command, option } from "./cli-help-builders.js";
+import { environment, projectRoot } from "./cli-help-options.js";
 
 /** Static graph command metadata; no application graph is read to render help. */
 export const graph = command(
@@ -62,93 +62,6 @@ export const env = command(
           option("write", "boolean", "Write the rendered example"),
         ],
       }),
-    ],
-  },
-);
-
-/** Static deployment metadata; native workspaces are acquired only by deployment services. */
-export const deploy = command("deploy", "Manage deployments", "relkit deploy <command>", {
-  commands: [
-    command(
-      "init",
-      "Write a deploy target's files, or initialize the Pulumi stack",
-      "relkit deploy init [target]",
-      {
-        options: [
-          ...deployOptions,
-          option(
-            "runtime",
-            "choice",
-            "Server runtime (railway: bun or node; vercel: node; cloudflare: workers)",
-            [],
-            ["bun", "node", "workers"],
-          ),
-          option(
-            "force",
-            "boolean",
-            "Replace existing deploy files that differ (railway, vercel, cloudflare)",
-          ),
-        ],
-        arguments: [
-          argument(
-            "target",
-            false,
-            "railway, vercel, cloudflare, or aws for the Pulumi stack (default: aws)",
-          ),
-        ],
-      },
-    ),
-    ...["preview", "up", "refresh", "outputs", "destroy"].map((name) =>
-      command(name, `${title(name)} the Pulumi stack`, `relkit deploy ${name}`, {
-        options: deployOptions,
-      }),
-    ),
-  ],
-});
-
-/** Static local-service command tree; container and lease ownership remains in the service. */
-export const local = command(
-  "local",
-  "Manage project-scoped local services",
-  "relkit local <command>",
-  {
-    commands: [
-      command("up", "Start all declared local services", "relkit local up", {
-        options: [
-          projectRoot,
-          environment,
-          option("service", "string", "Limit to one service binding"),
-          option("detach", "boolean", "Keep services running after exit"),
-        ],
-      }),
-      command("status", "Show local service and lease status", "relkit local status", {
-        options: [
-          projectRoot,
-          environment,
-          option("service", "string", "Limit to one service binding"),
-        ],
-      }),
-      command("stop", "Stop project local containers and preserve volumes", "relkit local stop", {
-        options: [
-          projectRoot,
-          environment,
-          option("service", "string", "Limit to one service binding"),
-        ],
-      }),
-      command(
-        "reset",
-        "Remove project local containers, volumes, and state",
-        "relkit local reset",
-        {
-          options: [
-            projectRoot,
-            environment,
-            option("service", "string", "Limit to one service binding"),
-            option("yes", "boolean", "Confirm reset without prompting"),
-            option("dry-run", "boolean", "Show owned resources without removing them"),
-          ],
-        },
-      ),
     ],
   },
 );

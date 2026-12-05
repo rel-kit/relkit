@@ -1,4 +1,4 @@
-/** Compiles the native commerce application and compares one validated graph/hash across registration, deployment and generated transport consumers. */
+/** Compiles the native commerce application and compares one validated graph/hash across registration and generated transport consumers. */
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
 import { Effect } from "effect";
@@ -23,14 +23,11 @@ test(
         const graph = JSON.parse(compiled.graphBytes) as ApplicationGraph;
         yield* validateGraphShapeEffect(graph);
         const graphHash = hashGraph(graph);
-        const { registration, deployment, pulumi } = commerceConsumerOutputs(graph);
+        const { registration } = commerceConsumerOutputs(graph);
         expect(compiled.diagnostics).toEqual([]);
         expect(compiled.exitCode).toBe(0);
         expect(compiled.graphHash).toBe(graphHash);
         expect(registration.graphHash).toBe(graphHash);
-        expect(deployment.graphHash).toBe(graphHash);
-        expect(JSON.parse(pulumi.planJson).graphHash).toBe(graphHash);
-        expect(pulumi.indexTs).toContain("export const graphHash = plan.graphHash;");
         expect(compiled.manifest).toContain(`manifestGraphHash = ${JSON.stringify(graphHash)}`);
         expect(compiled.normalization.outputs.openapi).toBe(generateOpenApiJson(graph));
         expect(compiled.normalization.outputs.client).toBe(generateClient(graph));

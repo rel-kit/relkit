@@ -506,7 +506,7 @@
   },
   {
     "from": "/docs/jobs/providers/effect-mq",
-    "to": "/docs/modules/jobs/providers/effect-mq",
+    "to": "/docs/modules/jobs/providers/postgres",
     "status": 301
   },
   {
@@ -571,12 +571,12 @@
   },
   {
     "from": "/docs/operations/deployment",
-    "to": "/docs/modules/deployment/aws",
+    "to": "/docs/modules/deployment/docker",
     "status": 301
   },
   {
     "from": "/docs/modules/operations/deployment",
-    "to": "/docs/modules/deployment/aws",
+    "to": "/docs/modules/deployment/docker",
     "status": 301
   },
   {
@@ -817,6 +817,71 @@
   {
     "from": "/docs/api/relkit",
     "to": "/docs/modules/cli/automation",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/local-docker",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/vercel",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/cloudflare",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/cloudflare",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/railway",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/aws",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/providers",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/aws",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/pulumi",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/docker",
+    "to": "/docs/modules/deployment/docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/local",
+    "to": "/docs/modules/integrations/local-docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/effect-mq",
+    "to": "/docs/modules/jobs/providers/postgres",
+    "status": 301
+  },
+  {
+    "from": "/docs/api/integrations/effect-mq",
+    "to": "/docs/modules/jobs/providers/postgres",
     "status": 301
   }
 ]

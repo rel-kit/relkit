@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+### Breaking changes at a glance
+
+`defineApp` has four keys of named entries, RelKit runs no development services, and `relkit docker`
+replaces every deploy target. Rewrite by hand; there is no `relkit migrate` rule before 1.0. Files
+that belong to you (`railway.json`, `vercel.json`, `wrangler.jsonc`, workflows, Pulumi stacks) and
+data in `.relkit/state` are never touched. An entry key is the name its data is stored under: keep
+your old profile name as the key, and old jobs, event deliveries and agent threads stay visible. Run
+`relkit build` again before `relkit start`.
+
+| Before                                                                                                                                                              | After                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `cache: docker(redis())`, `cache: redis({ url })`                                                                                                                   | `cache: { default: redis() }`                                               |
+| `realtime: redisRealtime()`, `"agent-state": redisAgentState()`                                                                                                     | nothing: they use `cache`                                                   |
+| `jobs: postgresJob()`, `event: postgresEvent()`                                                                                                                     | `database: { default: postgres() }`                                         |
+| `jobs: docker(inngest())`                                                                                                                                           | `providers: { inngest: inngest() }`, with `INNGEST_BASE_URL`                |
+| `bucket: { assets: s3({ … }) }`                                                                                                                                     | `storage: { assets: s3() }`                                                 |
+| `model: { default: langchainModel({ … }) }`                                                                                                                         | `providers: { default: langchainModel({ … }) }`                             |
+| `aws(s3(), { … })`, `r2()`, `kv()`                                                                                                                                  | `s3()` with your endpoint; `redis()`                                        |
+| `localJob()`, `localEvent()`, `localRealtime()`, `localAgentState()`                                                                                                | a Postgres `database` or a `cache` entry                                    |
+| `defaults: { … }`, `deployment: { … }`                                                                                                                              | removed                                                                     |
+| `profile`, `service` on a feature                                                                                                                                   | `connection`                                                                |
+| `stateProfile` on an agent                                                                                                                                          | `state`                                                                     |
+| `defineDrizzleService({ schema, client, dispose })`                                                                                                                 | `defineDrizzleService({ schema })`                                          |
+| `docker()`, `@relkit/docker`                                                                                                                                        | an entry of `defineApp` and `relkit docker`                                 |
+| `relkit local` (`up`, `status`, `stop`, `reset`), `relkit dev --local`                                                                                              | `relkit docker`, then `docker compose up -d`                                |
+| `@relkit/local`, `relkit/local-service`, `defineLocalProviderSource`, `defineLocalRecipeReference`, `defineInfrastructureProviderSource`, `defineProviderAccess`    | removed; use `relkit docker`                                                |
+| `@relkit/redis/local-recipe`, `@relkit/s3/local-recipe`, `@relkit/inngest/local-recipe`, `@relkit/trigger/local-recipe`                                             | removed; use `relkit docker` or the service's own development server        |
+| `RELKIT_INNGEST_BASE_URL`, `RELKIT_INNGEST_SERVE_ORIGIN`                                                                                                            | `INNGEST_BASE_URL`, `INNGEST_SERVE_ORIGIN`                                  |
+| `RELKIT_POSTGRES_URL`                                                                                                                                               | `DATABASE_URL`, or the `url` option of the entry                            |
+| `effectMq()`, `@relkit/effect-mq`                                                                                                                                   | `database: { default: postgres() }`: jobs run on Postgres                   |
+| `create --jobs inngest-docker` and the other Docker choices                                                                                                         | the `tasks` template runs jobs on Postgres; `relkit add` adds a job service |
+| `create --cloud`, `create --deploy`                                                                                                                                 | `create`, then `relkit docker`                                              |
+| `relkit add cache` or `add bucket` with `--source`                                                                                                                  | `relkit add`, then `relkit docker`                                          |
+| `relkit deploy` (`init`, `preview`, `up`, `refresh`, `outputs`, `destroy`), `relkit deploy init railway`                                                            | `relkit docker`                                                             |
+| `relkit/deploy`, `@relkit/aws`, `@relkit/pulumi`, `@relkit/cli/deploy-targets`, `@relkit/testing/deploy-target-conformance`                                         | removed; run `relkit docker`                                                |
+| `relkit build --target vercel`, the Vercel target                                                                                                                   | `relkit docker` on a container host                                         |
+| `relkit build --runtime workers`, the Cloudflare target, `@relkit/cloudflare`, `relkit/runtime/workers`                                                             | `relkit docker` on a container host                                         |
+| `.relkit/build/Dockerfile`, `docker build .relkit/build`                                                                                                            | `relkit docker`, then `docker build .`                                      |
+| `relkit doctor --pulumi`, `--no-pulumi`                                                                                                                             | removed                                                                     |
+| `RELKIT_DURABLE_STATE`, `RELKIT_INFRASTRUCTURE_BINDINGS`, `RELKIT_PROVIDER_OVERRIDES_FILE`, `RELKIT_LOCAL_SERVICE_INSPECTOR_STATE`, `RELKIT_EFFECT_MQ_DATABASE_URL` | removed                                                                     |
+
 ## 0.12.2
 
 ### Fixed

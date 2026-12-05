@@ -34,7 +34,7 @@ test("native agents install the execution owner and full SDK cohort without deep
   const source = fragment("agent");
   for (const name of [
     "@relkit/langchain@",
-    "@relkit/local@",
+    "@relkit/redis@",
     "@langchain/core@",
     "@langchain/langgraph@",
     "langchain@",
@@ -49,15 +49,6 @@ test("native agents install the execution owner and full SDK cohort without deep
 test("provider recipes install selected native SDKs rather than wrappers alone", async () => {
   expect(fragment("inngest")).toContain("inngest@4.20.0");
   expect(fragment("trigger")).toContain("@trigger.dev/sdk@4.7.2");
-  expect(fragment("effect-mq")).toContain("effect-mq@0.7.0");
-  expect(fragment("effect-mq")).toContain("dist/patches/drizzle-orm.patch");
-});
-
-test("deployment requirements remain in development dependencies", async () => {
-  const source = fragment("deployment");
-  expect(source).toMatch(/bun add --dev[^\n]*@pulumi\/aws@/);
-  expect(source).toMatch(/bun add --dev[^\n]*@pulumi\/pulumi@/);
-  expect(source).not.toMatch(/\nbun add (?!\-\-dev)[^\n]*@pulumi\//);
 });
 
 test("tool-only MCP and independently selected HTTP transports do not acquire a native agent", async () => {

@@ -1,0 +1,6 @@
+{
+  "protocol": "relkit.image-test-result",
+  "outcome": "success",
+  "managers": ["bun", "npm", "pnpm"],
+  "createdAt": "2026-11-05T10:00:00.000Z"
+}

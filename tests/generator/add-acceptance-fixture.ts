@@ -16,7 +16,7 @@ import { AddFixtureFailure } from "./add-acceptance-fixture.errors.js";
 
 const repository = resolve(import.meta.dir, "../..");
 const templateRoot = join(repository, "templates/default/v1");
-export const releaseVersion = SCAFFOLD_DEPENDENCIES["@relkit/local"].version;
+export const releaseVersion = SCAFFOLD_DEPENDENCIES["@relkit/postgres"].version;
 
 /** The test-runner owner captures one scope; every requested app root registers its finalizer there. */
 class AddFixture extends Context.Service<AddFixture>()("relkit.tests.AddFixture", {
@@ -139,7 +139,7 @@ const linkInstalledDependencies = Effect.fn("AddFixture.dependencies")(function*
   const relkit = join(root, "node_modules/@relkit");
   for (const name of ["app", "testing", "drizzle", "better-auth"])
     yield* link(join(repository, "packages", name), join(relkit, name));
-  for (const name of ["docker", "local", "redis", "s3", "langchain"])
+  for (const name of ["docker", "local", "postgres", "redis", "s3", "langchain"])
     yield* link(join(repository, "integrations/packages", name), join(relkit, name));
   const aliases = [
     ["packages/relkit", "relkit"],

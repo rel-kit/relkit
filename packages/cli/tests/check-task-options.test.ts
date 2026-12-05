@@ -1,7 +1,7 @@
 /**
  * A task limit that the selected jobs backend does not enforce is reported by name: as a warning
  * of `relkit check`, through the real check pipeline, and as a warning the generated server logs
- * when it starts. The local backend enforces both limits and is not reported.
+ * when it starts.
  */
 import { expect, test } from "bun:test";
 import { mkdir, realpath, symlink, writeFile } from "node:fs/promises";
@@ -27,7 +27,7 @@ const CODE = "RELKIT_JOB_TASK_OPTION_UNSUPPORTED";
  * @returns The project root.
  */
 async function projectWithLimits(
-  backend: { readonly from: string; readonly call: string },
+  backend: { readonly from: string; readonly call: string; readonly store: string },
   options = 'maxDuration: "30 seconds",\n  maxElapsed: "5 minutes",',
 ): Promise<string> {
   const root = await copyProject("tests/compiler/fixtures/valid-minimal");
@@ -42,8 +42,7 @@ const env = defineEnv({ SERVICE_PORT: envFactory.port().default(3000) });
 export default defineApp({
   id: "minimal-app",
   env,
-  jobs: { default: ${backend.call} },
-  defaults: { jobs: "default" },
+  ${backend.store}: { default: ${backend.call} },
 });
 `,
   );
@@ -88,7 +87,7 @@ function check(projectRoot: string) {
 
 test("check warns for each limit the jobs backend does not enforce", async () => {
   const result = await check(
-    await projectWithLimits({ from: "@relkit/inngest", call: "inngest()" }),
+    await projectWithLimits({ from: "@relkit/inngest", call: "inngest()", store: "providers" }),
   );
   expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
   const reported = result.diagnostics.filter(({ code }) => code === CODE);
@@ -98,11 +97,15 @@ test("check warns for each limit the jobs backend does not enforce", async () =>
     'Task "hello.export" declares maxElapsed, which the inngest jobs backend (profile "default") does not enforce.',
   ]);
   expect(reported[0]).toMatchObject({ file: "src/hello/tasks/export.task.ts" });
-  expect(reported[0]!.suggestion).toContain("@relkit/local");
+  expect(reported[0]!.suggestion).toContain("signal");
 });
 
 test("the check command prints the warnings of a check that passes", async () => {
-  const root = await projectWithLimits({ from: "@relkit/inngest", call: "inngest()" });
+  const root = await projectWithLimits({
+    from: "@relkit/inngest",
+    call: "inngest()",
+    store: "providers",
+  });
   const stdout: string[] = [];
   const code = await runCli(["check", "--project-root", root], {
     io: { stdout: (line) => stdout.push(line), stderr: () => undefined },
@@ -117,14 +120,6 @@ test("the check command prints the warnings of a check that passes", async () =>
   expect(text.trimEnd().split("\n").at(-1)).toStartWith("Checked ");
 });
 
-test("check does not warn on the local backend, which enforces both limits", async () => {
-  const result = await check(
-    await projectWithLimits({ from: "@relkit/local", call: "localJob()" }),
-  );
-  expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
-  expect(result.diagnostics.map(({ code }) => code)).not.toContain(CODE);
-});
-
 test("the generated server logs each unenforced limit as a warning when it starts", () => {
   const entry = {
     taskId: "hello.export",
@@ -134,9 +129,10 @@ test("the generated server logs each unenforced limit as a warning when it start
     message:
       'Task "hello.export" declares maxElapsed, which the inngest jobs backend (profile "default") does not enforce.',
   };
-  const source = serverProviderSource([], [entry]);
-  const start = source.indexOf("const unsupportedTaskOptions");
-  const end = source.indexOf("const localDurableStateError");
+  const source = serverProviderSource([entry]);
+  // The report also prints the variables each entry used, defined before it.
+  const start = source.indexOf("const entryVariables");
+  const end = source.indexOf("const providerStartup");
   expect(start).toBeGreaterThan(-1);
   expect(end).toBeGreaterThan(start);
   // The report runs once the jobs workers have started, never for an embedded handle.
@@ -169,7 +165,7 @@ test("the generated server logs each unenforced limit as a warning when it start
 test("check warns that logging of a task is deprecated, names the task, and passes", async () => {
   const result = await check(
     await projectWithLimits(
-      { from: "@relkit/local", call: "localJob()" },
+      { from: "@relkit/postgres", call: "postgres()", store: "database" },
       'logging: { level: "info" },',
     ),
   );

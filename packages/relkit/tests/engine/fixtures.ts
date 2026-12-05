@@ -51,7 +51,7 @@ export function providerBinding(
       connection: {},
       features: [],
     },
-    providerSource: { kind: "local-only" },
+    providerSource: { kind: "connected" },
     namedValues: [],
     deploymentRoles: [],
   };

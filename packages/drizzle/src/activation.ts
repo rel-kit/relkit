@@ -102,7 +102,9 @@ async function activate<Service extends DrizzleServiceDescriptor<any, any, any, 
     ),
   );
   const runtime = ManagedRuntime.make(
-    drizzleOwnerLayer(declaration, env).pipe(Layer.provide(Layer.succeedContext(instrumentation))),
+    drizzleOwnerLayer(declaration, env, options.connection).pipe(
+      Layer.provide(Layer.succeedContext(instrumentation)),
+    ),
   );
   const owner = await runDrizzlePromise(runtime, DrizzleOwner).catch(async (error: unknown) => {
     await runtime.dispose();

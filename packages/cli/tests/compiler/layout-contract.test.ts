@@ -76,7 +76,7 @@ it("retains ownership/deployment data and every dependency edge", () => {
         deploymentRoles: [
           {
             role: "host",
-            integrationId: "aws",
+            integrationId: "example-host",
             protocolVersion: 1,
             configuration: { name: "application", path: "keep-this" },
           },
@@ -91,7 +91,7 @@ it("retains ownership/deployment data and every dependency edge", () => {
       deploymentRoles: [
         {
           role: "host",
-          integrationId: "aws",
+          integrationId: "example-host",
           protocolVersion: 1,
           configuration: { name: "application", path: "keep-this" },
         },

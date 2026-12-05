@@ -13,8 +13,8 @@ export type CiGroup = (typeof CI_GROUPS)[number];
  *   positioning.ts, release-evidence.ts).
  * - The generated API pages link to the first test that uses a symbol (public-api-examples.ts), so a
  *   test change can make them stale.
- * - The listed integrations are not a dependency of a template, the CLI or RelKit. `langchain`,
- *   `local` and `pulumi` are, so they have no row.
+ * - The listed integrations are not a dependency of a template, the CLI or RelKit. `langchain` is,
+ *   so it has no row.
  */
 export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])[] = [
   [/^(README|CHANGELOG|RELEASE_NOTES|RELEASE_CHECKLIST)\.md$/u, ["packaging"]],
@@ -27,18 +27,10 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
     [],
   ],
   [/^\.github\/(codeql\/|dependabot\.yml$|actionlint\.yaml$)/u, []],
-  [
-    /^\.github\/workflows\/(cloudflare-newcomer|codeql|metrics|performance|railway-newcomer|upstream-agents|vercel-newcomer|walkthrough|workers-runtime)\.yml$/u,
-    [],
-  ],
+  [/^\.github\/workflows\/(codeql|metrics|performance|upstream-agents|walkthrough)\.yml$/u, []],
   [/^apps\/docs\//u, ["docs", "packaging"]],
   [/^tests\/(compiler|contracts|security|types|unit)\//u, ["docs"]],
-  [/^integrations\/packages\/postgres\//u, ["docs", "packaging", "postgres"]],
-  [/^integrations\/packages\/docker\//u, ["docs", "packaging", "container"]],
-  [
-    /^integrations\/packages\/(ai-sdk|aws|cloudflare|effect-mq|inngest|otlp|redis|s3|sentry|trigger)\//u,
-    ["docs", "packaging"],
-  ],
+  [/^integrations\/packages\/(ai-sdk|inngest|otlp|s3|sentry|trigger)\//u, ["docs", "packaging"]],
 ];
 
 /**
@@ -46,7 +38,7 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
  * runs scripts/dev-loop-benchmark on the built packages. The benchmark takes as long as all other jobs.
  */
 export const NOT_MEASURED_PATHS: readonly RegExp[] = [
-  /^scripts\/(auto-changeset|certify|ci-local|ci-scope|cloudflare-newcomer|contributor-quickstart|core-selection|creation-canary|fresh-clone|launch\/|maturity|newcomer|node-creation|openspec-progress|pr-automation|publish-release|railway-newcomer|rehearse|release-|runtime-|select-release|upstream|vercel-newcomer|walkthrough|workflow-lint)/u,
+  /^scripts\/(auto-changeset|certify|ci-local|ci-scope|contributor-quickstart|core-selection|creation-canary|fresh-clone|launch\/|maturity|node-creation|openspec-progress|pr-automation|publish-release|rehearse|release-|runtime-|select-release|upstream|walkthrough|workflow-lint)/u,
   /^\.github\/workflows\/(?!checks\.yml$|release-readiness\.yml$)/u,
   /^(apps\/inspector|tests)\//u,
 ];
@@ -55,9 +47,11 @@ export const NOT_MEASURED_PATHS: readonly RegExp[] = [
 export const WORKFLOW_PATHS =
   /^(\.github\/(workflows\/|actions\/|actionlint\.yaml$)|scripts\/workflow-lint\.ts$)/u;
 
-/** Paths that can change what a created project is; they add the creation jobs to the run. */
+/** Paths that can change what a created project is; they add the creation jobs to the run. The
+ * tasks template depends on `@relkit/postgres`, and the agent and fullstack templates on
+ * `@relkit/redis`. */
 export const CREATION_PATHS =
-  /^(packages\/create-relkit\/|packages\/cli\/|templates\/|scripts\/creation-canary\.ts$|scripts\/fresh-clone-typecheck\.ts$|\.github\/workflows\/(creation-canary|checks))/u;
+  /^(packages\/create-relkit\/|packages\/cli\/|integrations\/packages\/(postgres|redis)\/|templates\/|scripts\/creation-canary\.ts$|scripts\/fresh-clone-typecheck\.ts$|\.github\/workflows\/(creation-canary|checks))/u;
 
 /** Paths the contributor quickstart runs or reads; they add it to the run. */
 export const QUICKSTART_PATHS =

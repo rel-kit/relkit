@@ -147,6 +147,10 @@
       "types": "./dist/app/config.d.ts",
       "import": "./dist/app/config.js"
     },
+    "./database": {
+      "types": "./dist/database/index.d.ts",
+      "import": "./dist/database/index.js"
+    },
     "./config/resolution": {
       "types": "./dist/config/resolution.d.ts",
       "import": "./dist/config/resolution.js"
@@ -162,10 +166,6 @@
     "./contracts/operation": {
       "types": "./dist/contracts/operation.d.ts",
       "import": "./dist/contracts/operation.js"
-    },
-    "./deploy": {
-      "types": "./dist/deploy/index.d.ts",
-      "import": "./dist/deploy/index.js"
     },
     "./diagnostics": {
       "types": "./dist/diagnostics/index.d.ts",
@@ -234,10 +234,6 @@
     "./jobs/server": {
       "types": "./dist/jobs/server.d.ts",
       "import": "./dist/jobs/server.js"
-    },
-    "./local-service": {
-      "types": "./dist/local-service/index.d.ts",
-      "import": "./dist/local-service/index.js"
     },
     "./observability": {
       "types": "./dist/observability/index.d.ts",
@@ -318,10 +314,6 @@
     "./runtime/node": {
       "types": "./dist/runtime/node/index.d.ts",
       "import": "./dist/runtime/node/index.js"
-    },
-    "./runtime/workers": {
-      "types": "./dist/runtime/workers/index.d.ts",
-      "import": "./dist/runtime/workers/index.js"
     },
     "./runtime-effect": {
       "types": "./dist/runtime-effect/index.d.ts",

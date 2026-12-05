@@ -91,7 +91,7 @@ const tied = defineAgent({
   id: "types.tied",
   runtime: langchain({ middleware: [todoListMiddleware()] }),
   ...portable,
-  stateProfile: "default",
+  state: "default",
   client: { public: true, state: ["todos"] },
 });
 const middleware: readonly [ReturnType<typeof todoListMiddleware>] = tied.middleware;
@@ -100,7 +100,7 @@ defineAgent({
   id: "types.untied",
   runtime: aiSdk(),
   ...portable,
-  stateProfile: "default",
+  state: "default",
   // @ts-expect-error The AI SDK adapter exposes no middleware state.
   client: { public: true, state: ["todos"] },
 });

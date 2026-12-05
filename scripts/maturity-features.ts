@@ -51,8 +51,8 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Env and config", ["relkit/config"], ["/docs/learn/concepts/environment"]),
   core("Events", ["relkit/events"], ["/docs/modules/events"]),
   core(
-    "Jobs with local and Postgres backends, schedules with Postgres",
-    ["relkit/jobs", "@relkit/local", "relkit/providers-local", "relkit/local-service"],
+    "Jobs and schedules with Postgres",
+    ["relkit/jobs", "@relkit/postgres"],
     ["/docs/modules/jobs"],
   ),
   core(
@@ -62,7 +62,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
-  core("Drizzle", ["@relkit/drizzle"], ["/docs/modules/database/drizzle"]),
+  core("Drizzle", ["@relkit/drizzle", "relkit/database"], ["/docs/modules/database/drizzle"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/modules/auth/better-auth"]),
   core(
     "Built-in telemetry",
@@ -70,7 +70,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/operations/observability"],
   ),
   core("Typed client", ["@relkit/client"], ["/docs/modules/client"]),
-  core("Testing", ["@relkit/testing"], ["/docs/modules/operations/testing"]),
+  core(
+    "Testing",
+    ["@relkit/testing", "relkit/providers-local"],
+    ["/docs/modules/operations/testing"],
+  ),
   core("CLI", ["relkit", "@relkit/cli", "create-relkit"], ["/docs/modules/cli"]),
   core(
     "Inspector",
@@ -108,7 +112,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/modules/realtime/providers",
       "/docs/api/realtime",
     ],
-    "The local and Redis providers, on Bun and Node; the Durable Object provider follows the Cloudflare Workers runtime",
+    "The Redis provider, on Bun and Node",
   ),
   core(
     "Agent adapters (LangChain, DeepAgents and AI SDK)",
@@ -122,7 +126,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/api/integrations/langchain",
       "/docs/api/integrations/ai-sdk",
     ],
-    "Adapter protocol version 1, on Bun and Node, with each SDK inside the supported range its package declares; agent state is refused on Cloudflare Workers",
+    "Adapter protocol version 1, on Bun and Node, with each SDK inside the supported range its package declares",
   ),
   core(
     "Graph workflows",
@@ -130,22 +134,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/ai/graphs-persistence"],
     "With the checkpoint and memory drivers the guide lists as supported",
   ),
-  core(
-    "Docker deploy",
-    ["@relkit/docker", "relkit/deploy"],
-    ["/docs/modules/deployment/local-docker"],
-  ),
-
-  core("Railway deploy", [], ["/docs/modules/deployment/railway"]),
-  core("Vercel deploy", [], ["/docs/modules/deployment/vercel"]),
-  labs("Cloudflare deploy", [], ["/docs/modules/deployment/cloudflare"]),
-  labs("Cloudflare Workers runtime", [], ["/docs/modules/deployment/cloudflare"]),
-  labs(
-    "AWS hosting",
-    ["@relkit/aws", "@relkit/pulumi"],
-    ["/docs/modules/deployment/aws", "/docs/api/integrations/aws", "/docs/api/integrations/pulumi"],
-  ),
-  labs("Cloudflare bindings", ["@relkit/cloudflare"], ["/docs/api/integrations/cloudflare"]),
+  core("Docker image of relkit docker", ["@relkit/cli"], ["/docs/modules/deployment/docker"]),
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],
@@ -155,11 +144,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     "Trigger.dev job adapter",
     ["@relkit/trigger"],
     ["/docs/modules/jobs/providers/trigger", "/docs/api/integrations/trigger"],
-  ),
-  labs(
-    "Effect MQ job adapter",
-    ["@relkit/effect-mq"],
-    ["/docs/modules/jobs/providers/effect-mq", "/docs/api/integrations/effect-mq"],
   ),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),

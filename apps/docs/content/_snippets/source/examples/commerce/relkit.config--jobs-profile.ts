@@ -1,8 +1,2 @@
-jobs: { default: docker(inngest()) },
-defaults: {
-  bucket: "assets",
-  cache: "requests",
-  realtime: "default",
-  "agent-state": "agents",
-  jobs: "default",
-},
+// The one job service runs every job; INNGEST_BASE_URL names its address.
+providers: { default: inngest() },

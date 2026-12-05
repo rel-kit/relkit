@@ -35,6 +35,16 @@ const application = runtimeManifest.application;
 if (application === undefined) throw new Error("Runtime application metadata is unavailable.");
 const environmentResolution = resolveRuntimeEnvironment(application.env, environment, sourceValues);
 const values = environmentResolution.values;
+// Development and production read the same store variables; an empty value counts as unset, and a
+// missing one stops the providers and database services before they open anything.
+const storeValues = Object.fromEntries(Object.entries(sourceValues).filter((entry) => typeof entry[1] === "string" && entry[1].trim() !== ""));
+const storeError = storeEnvironmentError({
+  graph,
+  application,
+  values: storeValues,
+  databaseServices: databaseNodes.filter((node) => node.capability.opensFrom === "database").map((node) => ({ id: node.id, ...(typeof node.capability.connection === "string" ? { connection: node.capability.connection } : {}) })),
+  development: process.env.RELKIT_GENERATION_TOKEN !== undefined,
+});
 const specializedInstrumentation = await Effect.runPromise(
   Effect.context().pipe(
     Effect.annotateLogs({ generationId, graphHash, source: "direct" }),

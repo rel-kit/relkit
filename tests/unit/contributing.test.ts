@@ -48,7 +48,6 @@ test("the stop-doing rules appear in CONTRIBUTING and the review checklist", () 
     /--strict/u,
     /raw evidence or bug-fix report files/u,
     /only one example application/u,
-    /AWS is not presented as the lead deploy target/u,
   ])
     expect(checklist).toMatch(rule);
 });

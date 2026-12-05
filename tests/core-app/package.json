@@ -14,7 +14,6 @@
     "@relkit/client": "workspace:*",
     "@relkit/drizzle": "workspace:*",
     "@relkit/langchain": "workspace:*",
-    "@relkit/local": "workspace:*",
     "@relkit/postgres": "workspace:*",
     "@relkit/redis": "workspace:*",
     "@relkit/s3": "workspace:*",

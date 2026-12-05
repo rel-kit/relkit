@@ -68,7 +68,10 @@ function route(
     config: {
       method,
       path: "/announcements",
-      request: { kind: "input" },
+      request: {
+        kind: "input",
+        fields: method === "POST" ? { message: { kind: "body", name: "message" } } : {},
+      },
       responses: [],
       middleware: [],
       transforms: [],

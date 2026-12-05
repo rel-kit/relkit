@@ -64,7 +64,6 @@ export function ProviderDetail() {
     );
   const { node } = state;
   const adapter = record(node.adapter);
-  const local = record(node.local);
   const features = strings(adapter?.features);
   const namedValues = records(node.namedValues);
   const deploymentRoles = records(node.deploymentRoles);
@@ -89,48 +88,17 @@ export function ProviderDetail() {
         ),
       }}
       aside={
-        <>
-          <section
-            className="min-w-0 overflow-hidden rounded-lg border border-border bg-card"
-            aria-labelledby="provider-local-heading"
-          >
-            <SectionHead
-              id="provider-local-heading"
-              title="Service recipe"
-              label="LOCAL LIFECYCLE"
-            />
-            <div className="p-4">
-              {local === undefined ? (
-                <p className="m-0 text-xs text-muted-foreground">
-                  No local service recipe declared.
-                </p>
-              ) : (
-                <DetailList
-                  items={[
-                    { label: "Integration", value: label(local.integrationId), mono: true },
-                    { label: "Recipe", value: label(local.recipeId), mono: true },
-                    {
-                      label: "Recipe version",
-                      value: String(local.recipeVersion ?? "Unavailable"),
-                      mono: true,
-                    },
-                  ]}
-                />
-              )}
-            </div>
-          </section>
-          <ProviderListSection
-            id="provider-deployment-ownership"
-            label="DEPLOYMENT OWNERSHIP"
-            title="Integration roles"
-            empty="No deployment integration roles declared."
-            items={deploymentRoles.map((value) => ({
-              id: `${label(value.role)}:${label(value.integrationId)}`,
-              label: label(value.role),
-              detail: `${label(value.integrationId)} · protocol ${String(value.protocolVersion ?? "Unavailable")}`,
-            }))}
-          />
-        </>
+        <ProviderListSection
+          id="provider-deployment-ownership"
+          label="DEPLOYMENT OWNERSHIP"
+          title="Integration roles"
+          empty="No deployment integration roles declared."
+          items={deploymentRoles.map((value) => ({
+            id: `${label(value.role)}:${label(value.integrationId)}`,
+            label: label(value.role),
+            detail: `${label(value.integrationId)} · protocol ${String(value.protocolVersion ?? "Unavailable")}`,
+          }))}
+        />
       }
     >
       <section

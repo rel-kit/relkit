@@ -2,13 +2,17 @@
 
 A RelKit TypeScript/Bun project with a bounded native LangChain agent and a
 native LangGraph review workflow. The starter uses LangChain's deterministic
-model plus local realtime and thread-state providers, so it runs without an API
-key. Replace the model when connecting a production provider.
+model, so it runs without an API key, and keeps channels and agent threads in
+Redis. Replace the model when connecting a production provider.
+
+`compose.yaml` runs that Redis in Docker, and `.env.local` holds its `REDIS_URL`.
+Start it before `relkit dev`; the tests use fakes and need no service.
 
 ## Commands
 
 ```sh
 bun install
+docker compose up -d
 bun run dev
 bun run test
 bun run check

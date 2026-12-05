@@ -1,5 +1,5 @@
 /**
- * Redis over HTTP, for runtimes without raw TCP such as Cloudflare Workers. Each command is one
+ * Redis over HTTP, for hosted Redis that serves a REST endpoint. Each command is one
  * `fetch` POST of the JSON array `[command, ...args]` to the endpoint, answered with `{ result }` or
  * `{ error }`: the REST protocol Upstash Redis and compatible proxies serve. The URL carries the
  * access token as its password (`https://:<token>@host`); the client sends it as a bearer token and

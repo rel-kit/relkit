@@ -88,7 +88,6 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [jobs/progress-and-streams.mdx](../apps/docs/content/docs/modules/jobs/progress-and-streams.mdx)                       | Keep             |
 | [jobs/providers.mdx](../apps/docs/content/docs/modules/jobs/providers/index.mdx)                                       | Refine complete  |
 | [jobs/providers/comparison.mdx](../apps/docs/content/docs/modules/jobs/providers/comparison.mdx)                       | Keep             |
-| [jobs/providers/effect-mq.mdx](../apps/docs/content/docs/modules/jobs/providers/effect-mq.mdx)                         | Keep             |
 | [jobs/providers/inngest.mdx](../apps/docs/content/docs/modules/jobs/providers/inngest.mdx)                             | Keep             |
 | [jobs/providers/trigger.mdx](../apps/docs/content/docs/modules/jobs/providers/trigger.mdx)                             | Keep             |
 | [jobs/quickstart.mdx](../apps/docs/content/docs/modules/jobs/quickstart.mdx)                                           | Rewrite complete |
@@ -98,7 +97,7 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [jobs/tasks.mdx](../apps/docs/content/docs/modules/jobs/tasks.mdx)                                                     | Refine complete  |
 | [jobs/testing.mdx](../apps/docs/content/docs/modules/jobs/testing.mdx)                                                 | Refine complete  |
 | [jobs/troubleshooting.mdx](../apps/docs/content/docs/modules/jobs/troubleshooting.mdx)                                 | Refine complete  |
-| [operations/deployment.mdx](../apps/docs/content/docs/modules/deployment/aws.mdx)                               | Refine complete  |
+| [operations/deployment.mdx](../apps/docs/content/docs/modules/deployment/docker.mdx)                            | Refine complete  |
 | [operations/index.mdx](../apps/docs/content/docs/modules/operations/index.mdx)                                         | Keep             |
 | [operations/inspector.mdx](../apps/docs/content/docs/modules/operations/inspector.mdx)                                 | Keep             |
 | [operations/observability.mdx](../apps/docs/content/docs/modules/operations/observability.mdx)                         | Keep             |

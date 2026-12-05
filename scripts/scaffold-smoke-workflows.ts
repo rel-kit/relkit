@@ -35,30 +35,16 @@ const workflowLayer = Layer.effect(ScaffoldWorkflows, ScaffoldWorkflows.make).pi
 );
 
 /**
- * Verifies production bundling and the existing local-only provider refusal.
+ * Verifies production bundling.
  * @param run - Captured finite command operation.
  * @param root - Standalone application.
- * @returns Completion after native build behavior is asserted.
+ * @returns Completion after the build succeeds.
  */
 const buildScaffold = Effect.fn("ScaffoldWorkflows.build")(function* (
   run: Effect.Success<typeof ScaffoldProcess.make>["run"],
   root: string,
 ) {
-  if (process.env.RELKIT_TEST_DOCKER !== "1") {
-    yield* run({ args: ["run", "build"], cwd: root });
-    return;
-  }
-  const exit = yield* Effect.exit(run({ args: ["run", "build"], cwd: root }));
-  if (exit._tag !== "Failure")
-    throw new Error("Local-only provider production build unexpectedly succeeded");
-  const reason = exit.cause.reasons[0];
-  if (
-    exit.cause.reasons.length !== 1 ||
-    reason?._tag !== "Fail" ||
-    !(reason.error instanceof ScaffoldProcessFailure)
-  )
-    return yield* Effect.failCause(exit.cause);
-  assert.match(reason.error.message, /RELKIT_PROVIDER_RELEASE_SOURCE_REQUIRED/);
+  yield* run({ args: ["run", "build"], cwd: root });
 });
 
 /**

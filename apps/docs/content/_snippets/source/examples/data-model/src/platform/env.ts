@@ -1,3 +1,4 @@
-import { defineEnv, env } from "relkit/config";
+import { defineEnv } from "relkit/config";
 
-export default defineEnv({ DATABASE_PATH: env.string().default("./data-model.sqlite") });
+// The database service reads DATABASE_PATH through its `database` entry, not through `env`.
+export default defineEnv({});

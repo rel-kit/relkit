@@ -97,7 +97,7 @@ type TriggerAdapter<Options extends TriggerOptions = TriggerOptions> = ProviderA
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L45)
 
 ### TriggerBehavior (type alias)
 
@@ -107,7 +107,7 @@ type TriggerAdapter<Options extends TriggerOptions = TriggerOptions> = ProviderA
 type TriggerBehavior = JobsServiceBehavior;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L43)
 
 ### TriggerOptions (interface)
 
@@ -122,9 +122,12 @@ export interface TriggerOptions extends JobsServiceOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L35)
 
 ### trigger
+
+Defines a Trigger.dev job service for `providers`. Without options it reads `TRIGGER_API_URL`,
+`TRIGGER_PROJECT_REF` and `TRIGGER_SECRET_KEY`; the address has no default. @experimental
 
 **Signature**
 
@@ -134,7 +137,7 @@ declare const trigger: <const Options extends TriggerOptions = TriggerOptions>(
 ) => TriggerAdapter<Options>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L68)
 
 ### triggerConnectionContract
 
@@ -144,7 +147,7 @@ declare const trigger: <const Options extends TriggerOptions = TriggerOptions>(
 declare const triggerConnectionContract: ProviderConnectionContract;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L55)
 
 ### triggerIntegration
 
@@ -154,197 +157,24 @@ declare const triggerConnectionContract: ProviderConnectionContract;
 declare const triggerIntegration: IntegrationReference<"trigger">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L53)
 
-### triggerLocalRecipe
+### triggerVariables
 
-**Signature**
-
-```ts
-declare const triggerLocalRecipe: ProviderLocalRecipeReference;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L59)
-
-## `index.ts`
-
-### localRecipe
+The variables an entry of `providers` reads for the fields no option gives, with no key
+prefix. `TRIGGER_API_URL` is required. @experimental
 
 **Signature**
 
 ```ts
-declare const localRecipe: Readonly<{
-  kind: "local-service-recipe";
-  protocolVersion: 2;
-  integrationId: "trigger";
-  recipeId: "trigger-docker";
-  recipeVersion: 2;
-  materializerId: "docker";
-  containers: ReadonlyArray<
-    | Readonly<{
-        id: "postgres";
-        image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-        ports: Readonly<{}>;
-        volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-        environment: Readonly<{
-          POSTGRES_DB: Readonly<{ value: "trigger" }>;
-          POSTGRES_USER: Readonly<{ value: "trigger" }>;
-          POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-      }>
-    | Readonly<{
-        id: "trigger";
-        image: "triggerdotdev/trigger.dev@sha256:3563088912cf4b880602d99815ddd787274c4ce5fc77738adf1e5bad287fbd1e";
-        dependsOn: ReadonlyArray<string>;
-        ports: Readonly<{ api: 8030 }>;
-        health: Readonly<{
-          command: Array<string>;
-          intervalMs: 500;
-          timeoutMs: 2000;
-          retries: 120;
-        }>;
-        networkAliases: ReadonlyArray<string>;
-        environment: Readonly<{
-          DATABASE_URL: Readonly<{
-            value: "postgres://trigger:$POSTGRES_PASSWORD@postgres:5432/trigger";
-          }>;
-          TRIGGER_ACCOUNT_FREE: Readonly<{ value: "1" }>;
-          TRIGGER_PROJECT_REF: Readonly<{ secret: "projectRef" }>;
-          TRIGGER_SECRET_KEY: Readonly<{ secret: "secretKey" }>;
-        }>;
-      }>
-  >;
-  init: ReadonlyArray<
-    Readonly<{
-      id: "postgres-ready";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      dependsOn: ReadonlyArray<string>;
-      command: ReadonlyArray<string>;
-      environment: Readonly<{ POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }> }>;
-    }>
-  >;
-  workers: ReadonlyArray<
-    Readonly<{
-      id: "worker";
-      image: "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
-      command: ReadonlyArray<string>;
-      dependsOn: ReadonlyArray<string>;
-      ports: Readonly<{ api: 3000 }>;
-      health: Readonly<{ command: Array<string>; intervalMs: 500; timeoutMs: 2000; retries: 120 }>;
-      networkAliases: ReadonlyArray<string>;
-    }>
-  >;
-  volumes: Readonly<{
-    postgres: Readonly<{ mountPath: "/var/lib/postgresql/data"; persistent: true }>;
-  }>;
-  generatedSecrets: Readonly<{
-    postgresPassword: Readonly<{ bytes: 24; encoding: "hex" }>;
-    projectRef: Readonly<{ bytes: 12; encoding: "hex" }>;
-    secretKey: Readonly<{ bytes: 32; encoding: "hex" }>;
-  }>;
-  network: Readonly<{ internal: false }>;
-  ownership: Readonly<{ scope: "project"; retainVolumes: true }>;
-  outputs: ({ ports, secrets }: LocalServiceRecipeOutputContext) => Readonly<{
-    baseUrl: string;
-    projectRef: string;
-    secretKey: string;
-  }>;
-}>;
+declare const triggerVariables: {
+  readonly baseUrl: { readonly name: "TRIGGER_API_URL"; readonly type: "string" };
+  readonly projectRef: { readonly name: "TRIGGER_PROJECT_REF"; readonly type: "string" };
+  readonly secretKey: { readonly name: "TRIGGER_SECRET_KEY"; readonly type: "secret-string" };
+};
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/local-recipe/index.ts#L1)
-
-## `local.ts`
-
-### localRecipe
-
-**Signature**
-
-```ts
-declare const localRecipe: Readonly<{
-  kind: "local-service-recipe";
-  protocolVersion: 2;
-  integrationId: "trigger";
-  recipeId: "trigger-docker";
-  recipeVersion: 2;
-  materializerId: "docker";
-  containers: ReadonlyArray<
-    | Readonly<{
-        id: "postgres";
-        image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-        ports: Readonly<{}>;
-        volumes: ReadonlyArray<{ name: string; mountPath: string }>;
-        environment: Readonly<{
-          POSTGRES_DB: Readonly<{ value: "trigger" }>;
-          POSTGRES_USER: Readonly<{ value: "trigger" }>;
-          POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }>;
-        }>;
-        health: Readonly<{ command: Array<string>; intervalMs: 250; timeoutMs: 2000; retries: 60 }>;
-        networkAliases: ReadonlyArray<string>;
-      }>
-    | Readonly<{
-        id: "trigger";
-        image: "triggerdotdev/trigger.dev@sha256:3563088912cf4b880602d99815ddd787274c4ce5fc77738adf1e5bad287fbd1e";
-        dependsOn: ReadonlyArray<string>;
-        ports: Readonly<{ api: 8030 }>;
-        health: Readonly<{
-          command: Array<string>;
-          intervalMs: 500;
-          timeoutMs: 2000;
-          retries: 120;
-        }>;
-        networkAliases: ReadonlyArray<string>;
-        environment: Readonly<{
-          DATABASE_URL: Readonly<{
-            value: "postgres://trigger:$POSTGRES_PASSWORD@postgres:5432/trigger";
-          }>;
-          TRIGGER_ACCOUNT_FREE: Readonly<{ value: "1" }>;
-          TRIGGER_PROJECT_REF: Readonly<{ secret: "projectRef" }>;
-          TRIGGER_SECRET_KEY: Readonly<{ secret: "secretKey" }>;
-        }>;
-      }>
-  >;
-  init: ReadonlyArray<
-    Readonly<{
-      id: "postgres-ready";
-      image: "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
-      dependsOn: ReadonlyArray<string>;
-      command: ReadonlyArray<string>;
-      environment: Readonly<{ POSTGRES_PASSWORD: Readonly<{ secret: "postgresPassword" }> }>;
-    }>
-  >;
-  workers: ReadonlyArray<
-    Readonly<{
-      id: "worker";
-      image: "oven/bun:1.3.10@sha256:b86c67b531d87b4db11470d9b2bd0c519b1976eee6fcd71634e73abfa6230d2e";
-      command: ReadonlyArray<string>;
-      dependsOn: ReadonlyArray<string>;
-      ports: Readonly<{ api: 3000 }>;
-      health: Readonly<{ command: Array<string>; intervalMs: 500; timeoutMs: 2000; retries: 120 }>;
-      networkAliases: ReadonlyArray<string>;
-    }>
-  >;
-  volumes: Readonly<{
-    postgres: Readonly<{ mountPath: "/var/lib/postgresql/data"; persistent: true }>;
-  }>;
-  generatedSecrets: Readonly<{
-    postgresPassword: Readonly<{ bytes: 24; encoding: "hex" }>;
-    projectRef: Readonly<{ bytes: 12; encoding: "hex" }>;
-    secretKey: Readonly<{ bytes: 32; encoding: "hex" }>;
-  }>;
-  network: Readonly<{ internal: false }>;
-  ownership: Readonly<{ scope: "project"; retainVolumes: true }>;
-  outputs: ({ ports, secrets }: LocalServiceRecipeOutputContext) => Readonly<{
-    baseUrl: string;
-    projectRef: string;
-    secretKey: string;
-  }>;
-}>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/local.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/trigger/src/index.ts#L60)
 
 ## `index-support.ts`
 

@@ -11,12 +11,7 @@ test("readiness packing retains isolated optional and development workspace owne
   const manifests = await readManifests(root);
   const tools = new Set(toolPackageVersions(root).keys());
   const names = packingWorkspaceClosure(["@relkit/cli", "@relkit/testing"], manifests, tools);
-  for (const name of [
-    "@relkit/langchain",
-    "@relkit/better-auth",
-    "@relkit/drizzle",
-    "@relkit/pulumi",
-  ])
+  for (const name of ["@relkit/langchain", "@relkit/better-auth", "@relkit/drizzle"])
     expect(names).toContain(name);
   for (const name of names)
     for (const field of dependencyFields)

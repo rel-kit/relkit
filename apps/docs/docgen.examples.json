@@ -33,11 +33,7 @@
       ],
       "@relkit/testing/events-conformance": ["../../packages/testing/src/events-conformance.ts"],
       "@relkit/testing/jobs-conformance": ["../../packages/testing/src/jobs-conformance.ts"],
-      "@relkit/cli/deploy-targets": ["../../packages/cli/src/commands/deploy-targets.ts"],
       "@relkit/testing/runtime-conformance": ["../../packages/testing/src/runtime-conformance.ts"],
-      "@relkit/testing/deploy-target-conformance": [
-        "../../packages/testing/src/deploy-target-conformance.ts"
-      ],
       "@relkit/ai-sdk": ["../../integrations/packages/ai-sdk/src/index.ts"],
       "@relkit/testing/drizzle": ["../../packages/testing/src/drizzle.ts"],
       "@relkit/testing/better-auth": ["../../packages/testing/src/better-auth.ts"],
@@ -51,7 +47,6 @@
       "relkit/contracts": ["../../packages/relkit/src/contracts/index.ts"],
       "relkit/contracts/jobs": ["../../packages/relkit/src/contracts/jobs.ts"],
       "relkit/contracts/operation": ["../../packages/relkit/src/contracts/operation.ts"],
-      "relkit/deploy": ["../../packages/relkit/src/deploy/index.ts"],
       "relkit/diagnostics": ["../../packages/relkit/src/diagnostics/index.ts"],
       "relkit/diagnostics/codes": ["../../packages/relkit/src/diagnostics/codes/index.ts"],
       "relkit/engine": ["../../packages/relkit/src/engine/index.ts"],
@@ -63,7 +58,6 @@
       "relkit/jobs": ["../../packages/relkit/src/app/jobs.ts"],
       "relkit/jobs/adapter": ["../../packages/relkit/src/jobs/adapter.ts"],
       "relkit/jobs/server": ["../../packages/relkit/src/jobs/server.ts"],
-      "relkit/local-service": ["../../packages/relkit/src/local-service/index.ts"],
       "relkit/observability": ["../../packages/relkit/src/observability/index.ts"],
       "relkit/observability/early": [
         "../../packages/relkit/src/observability/early-records.service.ts"

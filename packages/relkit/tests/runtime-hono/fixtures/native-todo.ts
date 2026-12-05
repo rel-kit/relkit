@@ -21,7 +21,7 @@ const agent = defineAgent({
   instructions: "Track the order with the todo list, then answer.",
   tools: [],
   limits: { maxSteps: 5, maxToolCalls: 4, timeoutMs: 10_000 },
-  stateProfile: "default",
+  state: "default",
   client: { authorize: () => true, state: ["todos"] },
   chat: { input: "message", output: "answer" },
 });

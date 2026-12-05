@@ -18,7 +18,6 @@ const outputs: GeneratedOutputs = {
   runtimeActivation: '{"graphHash":"sha256:test"}\n',
   runtimeIntegrations: '{"graphHash":"sha256:test","integrations":[],"version":1}\n',
   runtimeIntegrationImports: "export const runtimeIntegrationModules = [] as const;\n",
-  localServices: '{"graphHash":"sha256:test","services":[],"version":1}\n',
   diagnostics: "[]\n",
   openapi: "",
   client: "",
@@ -53,7 +52,6 @@ describe("compiler generated artifacts", () => {
         GENERATED_ARTIFACT_FILES.clientRegistry,
         GENERATED_ARTIFACT_FILES.contract,
         GENERATED_ARTIFACT_FILES.diagnostics,
-        GENERATED_ARTIFACT_FILES.localServices,
         GENERATED_ARTIFACT_FILES.runtimeActivation,
         GENERATED_ARTIFACT_FILES.runtimeIntegrations,
         GENERATED_ARTIFACT_FILES.runtimeIntegrationImports,
@@ -92,7 +90,6 @@ describe("compiler generated artifacts", () => {
         "contract.ts",
         "deployment.plan.json",
         "diagnostics.json",
-        "local-services.plan.json",
         "openapi.json",
         "runtime-activation.json",
         "runtime-integrations.plan.json",
@@ -139,7 +136,7 @@ describe("compiler generated artifacts", () => {
       "src/page.ts",
       "src/routes.ts",
     ]);
-    expect(result.invalidatedArtifacts).toHaveLength(8);
+    expect(result.invalidatedArtifacts).toHaveLength(7);
     expect(result.invalidatedArtifacts).toContain(GENERATED_ARTIFACT_FILES.jobsManifest);
     expect(invalidateWatchDependencies(index, ["src/unchanged.ts"]).affectedDescriptorIds).toEqual(
       [],

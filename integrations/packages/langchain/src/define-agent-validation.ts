@@ -47,8 +47,7 @@ function isAgentDescriptorValue(value: unknown): boolean {
     isRecord(value.limits) &&
     isPositiveInteger(value.limits.maxSteps) &&
     isPositiveInteger(value.limits.maxToolCalls) &&
-    isPositiveInteger(value.limits.timeoutMs) &&
-    (value.client === undefined || value.stateProfile !== undefined)
+    isPositiveInteger(value.limits.timeoutMs)
   );
 }
 

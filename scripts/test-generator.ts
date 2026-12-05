@@ -33,7 +33,7 @@ function generatorSuites() {
     "the full bundle",
     "route platform",
     "database and auth",
-    "reused Docker profiles",
+    "reused entries",
   ];
   const compilationNames = `(?:${compilationPrefixes.join("|")})`;
   return [

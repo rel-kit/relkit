@@ -15,18 +15,8 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     version: buildCatalogDependency("@cloudflare/workers-types"),
     section: "devDependencies",
   },
-  "@relkit/aws": { version: buildCatalogProvider("@relkit/aws"), section: "dependencies" },
   "@relkit/better-auth": {
     version: buildCatalogProvider("@relkit/better-auth"),
-    section: "dependencies",
-  },
-  "@relkit/cloudflare": {
-    version: buildCatalogProvider("@relkit/cloudflare"),
-    section: "dependencies",
-  },
-  "@relkit/docker": { version: buildCatalogProvider("@relkit/docker"), section: "dependencies" },
-  "@relkit/effect-mq": {
-    version: buildCatalogProvider("@relkit/effect-mq"),
     section: "dependencies",
   },
   "@relkit/inspector": {
@@ -35,7 +25,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
   },
   "@relkit/inngest": { version: buildCatalogProvider("@relkit/inngest"), section: "dependencies" },
   "@relkit/drizzle": { version: buildCatalogProvider("@relkit/drizzle"), section: "dependencies" },
-  "@relkit/local": { version: buildCatalogProvider("@relkit/local"), section: "dependencies" },
   "@relkit/langchain": {
     version: buildCatalogProvider("@relkit/langchain"),
     section: "dependencies",
@@ -45,7 +34,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     section: "dependencies",
   },
   "@relkit/ai-sdk": { version: buildCatalogProvider("@relkit/ai-sdk"), section: "dependencies" },
-  "@relkit/pulumi": { version: buildCatalogProvider("@relkit/pulumi"), section: "dependencies" },
   "@relkit/redis": { version: buildCatalogProvider("@relkit/redis"), section: "dependencies" },
   "@relkit/s3": { version: buildCatalogProvider("@relkit/s3"), section: "dependencies" },
   "@relkit/trigger": { version: buildCatalogProvider("@relkit/trigger"), section: "dependencies" },

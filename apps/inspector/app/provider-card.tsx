@@ -18,7 +18,6 @@ export interface ProviderItem {
   readonly references: number;
   readonly sensitive: number;
   readonly roles: number;
-  readonly local: boolean;
 }
 
 /** One capability binding: its provenance, the health the runtime reports, and its adapter. */
@@ -79,7 +78,6 @@ export function ProviderCard({ item }: { readonly item: ProviderItem }) {
           ))
         )}
         <span className="ml-auto flex items-center gap-2 font-mono text-[10.5px] text-muted-foreground tabular-nums">
-          {item.local ? <span title="Declares a local service recipe">local</span> : null}
           <span title="Required binding values">
             {item.references} value{item.references === 1 ? "" : "s"}
             {item.sensitive > 0 ? ` · ${item.sensitive} secret` : ""}
@@ -132,7 +130,6 @@ export function providerItem(
     references: named.length,
     sensitive: named.filter((item) => record(item)?.sensitive === true).length,
     roles: Array.isArray(value.deploymentRoles) ? value.deploymentRoles.length : 0,
-    local: record(value.local) !== undefined,
   };
 }
 

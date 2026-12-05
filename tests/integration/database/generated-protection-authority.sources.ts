@@ -53,7 +53,7 @@ import { FakeToolCallingModel } from "langchain";
 import { nativeSession } from "@app/platform/ownership.js";
 export default defineAgent({ id: "ownership.assistant", input: z.object({ message: z.string().min(1) }), output: z.object({ answer: z.string() }),
   model: new FakeToolCallingModel({ toolCalls: [[{ name: "relkit_output", args: { value: { answer: "Offline owned response" } }, id: "owned-output" }]] }),
-  instructions: "Return only the controlled offline response", tools: [], stateProfile: "default", chat: { input: "message", output: "answer" },
+  instructions: "Return only the controlled offline response", tools: [], state: "default", chat: { input: "message", output: "answer" },
   client: { authorize: async (_request, context) => typeof context === "object" && context !== null && await nativeSession(context) !== null },
   limits: { maxSteps: 2, maxToolCalls: 1, timeoutMs: 5000 },
 });

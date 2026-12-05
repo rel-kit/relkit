@@ -6,6 +6,7 @@ import { inspectorCommand } from "./cli-command-inspector.js";
 import { mcpCommand } from "./cli-command-mcp.js";
 import { basicCommands } from "./cli-command-basic.js";
 import { addCommand } from "./cli-command-add.js";
+import { dockerCommand } from "./cli-command-docker.js";
 import { groupCommands } from "./cli-command-groups.js";
 import { booleanFlag, document, type SelectInvocation } from "./cli-command-shared.js";
 
@@ -15,7 +16,7 @@ import { booleanFlag, document, type SelectInvocation } from "./cli-command-shar
  */
 export function createCliCommand(select: SelectInvocation) {
   const [create, dev, check, build, start, doctor] = basicCommands(select);
-  const [graph, env, deploy, client, local, jobs] = groupCommands(select);
+  const [graph, env, client, jobs] = groupCommands(select);
   const add = addCommand(select);
   return document(
     Command.make("relkit").pipe(
@@ -33,9 +34,8 @@ export function createCliCommand(select: SelectInvocation) {
         start,
         graph,
         env,
-        local,
         doctor,
-        deploy,
+        dockerCommand(select),
         client,
         jobs,
       ]),

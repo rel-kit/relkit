@@ -4,15 +4,11 @@ import { CliFileSystem, fileSystemLayer } from "../../src/services/filesystem.se
 import { CliModules, makeSessionModuleLayer } from "../../src/services/modules.service.js";
 import { CliCleanup, cleanupLayer } from "../../src/services/cleanup.service.js";
 import { CliClient } from "../../src/services/client.service.js";
-import {
-  CliDeployConfirmation,
-  deployConfirmationLayer,
-} from "../../src/services/deploy-confirmation.service.js";
 import { runClientEffect } from "../../src/commands/client.js";
 import type { CliCommandContext } from "../../src/main-support-types.js";
 
 it.effect(
-  "standalone native operations, cache hits, consent and validation emit bounded redacted outcomes",
+  "standalone native operations, cache hits and validation emit bounded redacted outcomes",
   () =>
     Effect.gen(function* () {
       const registry: Metric.MetricRegistry = new Map();
@@ -43,7 +39,6 @@ it.effect(
             return namespace;
           }),
         ),
-        deployConfirmationLayer({ confirm: async () => true }),
         Layer.succeed(
           CliClient,
           CliClient.of({
@@ -67,11 +62,6 @@ it.effect(
             .record("private-release-label", Cause.fail("private-secret"))
             .pipe(Effect.andThen(cleanup.snapshot())),
         );
-        expect(
-          yield* CliDeployConfirmation.use((confirmation) =>
-            confirmation.confirm("private-question"),
-          ),
-        ).toBe(true);
         expect(Exit.isFailure(yield* Effect.exit(runClientEffect([], context)))).toBe(true);
       }).pipe(
         Effect.provide(graph),
@@ -89,7 +79,6 @@ it.effect(
         "modules.invalidate",
         "cleanup.record",
         "cleanup.snapshot",
-        "deployment.confirm",
         "client.command",
       ])
         expect(operations).toContain(operation);

@@ -77,7 +77,7 @@ function caseRecordsADeterministicInspectableTopology() {
     edges: (edge) =>
       edge.addEdge(START, "lookup").addEdge("lookup", "review").addEdge("review", END),
     limits,
-    stateProfile: "default",
+    connection: "default",
     client: { public: true, state: ["summary", "approved"] },
     controls: ["stop"],
   });

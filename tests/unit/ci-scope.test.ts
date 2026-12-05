@@ -56,11 +56,11 @@ test("a path selects its own jobs", () => {
   expect(groups(scope(".changeset/auto-pr-1.md"))).toEqual(["packaging"]);
   // The generated API pages link to tests.
   expect(groups(scope("tests/unit/ci-scope.test.ts"))).toEqual(["docs"]);
+  // A template depends on the Postgres package, so a change to it runs everything.
   const postgres = scope("integrations/packages/postgres/src/index.ts");
-  expect(groups(postgres)).toEqual(["docs", "packaging", "postgres"]);
+  expect(groups(postgres)).toEqual([...CI_GROUPS]);
   expect(postgres.suites).toContain("postgres-conformance");
   expect(postgres.core).toBe(true);
-  expect(groups(scope("integrations/packages/docker/src/index.ts"))).toContain("container");
   expect(scope("CONTRIBUTING.md").quickstart).toBe(true);
   expect(groups(scope("AGENTS.md", "apps/docs/a.ts"))).toEqual(["docs", "packaging"]);
 });
@@ -97,7 +97,7 @@ test("a change that cannot affect the development loop leaves out only its bench
   for (const path of [
     "scripts/release-source.ts",
     "scripts/ci-scope-table.ts",
-    "tests/container/production-image.test.ts",
+    "tests/container/image.test.ts",
     ".github/workflows/ci.yml",
   ])
     expect(scope(path)).toMatchObject({ full: true, benchmark: false, complete: false });
@@ -230,7 +230,7 @@ test("the listed integrations are no dependency of a template, RelKit or another
     .stdout.toString()
     .split("\n")
     .filter((path) => path !== "" && CI_GROUPS_BY_PATH.some(([pattern]) => pattern.test(path)));
-  expect(listed.length).toBe(12);
+  expect(listed.length).toBe(6);
   expect(
     listed.filter((path) => names.has((JSON.parse(read(path)) as { name: string }).name)),
   ).toEqual([]);

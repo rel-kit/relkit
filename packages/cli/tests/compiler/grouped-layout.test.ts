@@ -22,7 +22,6 @@ describe("flat/grouped compiler compatibility", () => {
           }),
         );
         expect(result.stdout.trim()).toBe("layout probe passed");
-        if (name === "valid-full") expect(result.stderr).toContain("scaffold.grouped.pulumi");
       }),
     );
   }

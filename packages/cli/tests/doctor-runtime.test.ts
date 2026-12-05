@@ -32,7 +32,7 @@ test("doctor on Node reports a Bun-only service, the .env file and npm's ignored
       patchedDependencies: { "drizzle-orm@1.0.0": "patches/drizzle-orm.patch" },
     }),
   );
-  const result = await nodeCli(root, ["--json", "doctor", "--no-ports", "--no-pulumi"]);
+  const result = await nodeCli(root, ["--json", "doctor", "--no-ports"]);
   const checks = new Map<string, { ok: boolean; message: string; details?: unknown }>(
     JSON.parse(result.stdout).checks.map((check: { name: string }) => [check.name, check]),
   );

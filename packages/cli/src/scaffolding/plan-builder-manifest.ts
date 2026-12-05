@@ -41,9 +41,7 @@ export const finalizeManifestEffect = Effect.fn("PlanBuilder.finalizeManifest")(
     );
     let content = result.content;
     const dependencies = new Set<string>([...state.dependencies, ...Object.keys(declared)]);
-    if (
-      ["drizzle-orm", "@relkit/drizzle", "@relkit/effect-mq"].some((name) => dependencies.has(name))
-    ) {
+    if (["drizzle-orm", "@relkit/drizzle"].some((name) => dependencies.has(name))) {
       const patch = yield* readDrizzlePatchEffect();
       const planned = state.files.get(patch.path);
       if (planned !== undefined && planned.content !== patch.content)

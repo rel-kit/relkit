@@ -39,7 +39,7 @@ export function registration(capability: string, adapterId: string) {
 export const DEFAULT_REGISTRATIONS: Readonly<
   Record<string, readonly ReturnType<typeof registration>[]>
 > = {
-  cloudflare: [registration("bucket", "cloudflare-r2"), registration("cache", "cloudflare-kv")],
+  acme: [registration("bucket", "acme-r2"), registration("cache", "acme-kv")],
   redis: [
     registration("agent-state", "redis-agent-state"),
     registration("cache", "redis"),

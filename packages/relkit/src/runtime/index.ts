@@ -1,6 +1,6 @@
 /**
- * Runtime adapter contract and selection; `relkit/runtime/bun`, `relkit/runtime/node` and
- * `relkit/runtime/workers` hold the adapters.
+ * Runtime adapter contract and selection; `relkit/runtime/bun` and `relkit/runtime/node` hold the
+ * adapters.
  */
 export * from "./current-runtime.js";
 export * from "./process-environment.js";

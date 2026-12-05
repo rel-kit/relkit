@@ -140,7 +140,7 @@ function nativeClientFixture() {
     instructions: "Answer.",
     tools: [],
     limits: { maxSteps: 2, maxToolCalls: 2, timeoutMs: 1_000 },
-    stateProfile: "default",
+    state: "default",
     client: {
       public: true,
       state: ["todos"],

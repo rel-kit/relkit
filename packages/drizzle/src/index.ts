@@ -4,6 +4,7 @@
  */
 export { activateDrizzleService } from "./activate.js";
 export type { DrizzleActivationOptions } from "./activation.types.js";
+export type { DatabaseConnection } from "./entry-client.js";
 export { defineModel } from "./model.js";
 export { defineDrizzleService } from "./service.js";
 export type {

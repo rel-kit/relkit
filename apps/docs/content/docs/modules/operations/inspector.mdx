@@ -141,7 +141,7 @@ Later span revisions remain distinct updates. Diagnostic history is separate fro
 
 Search and detail views cover services, routes, functions, jobs, events, storage, cache, AI, middleware,
 integrations, environment contracts, diagnostics, requests, logs, traces, graph relationships, and API contracts.
-Provider pages show profile, source kind, integration provenance, local recipe state, and infrastructure roles
+Provider pages show profile, source kind, integration provenance, and named binding values
 without exposing connection values.
 
 The Jobs area keeps task/job definitions, bounded run pages, schedules, and worker services distinct. Run
@@ -149,7 +149,7 @@ filters push down stable job/service/status/time identities; unavailable provide
 than as empty history, and closing the Inspector never cancels accepted work.
 
 Generation views expose the composite activation fingerprint. If a new candidate fails graph, manifest,
-integration-plan, local-service, readiness, or override validation, traffic remains on the last known good
+integration-plan, or readiness validation, traffic remains on the last known good
 generation and the Inspector continues to show that active state.
 
 ## Know what the Inspector records and does
@@ -189,9 +189,9 @@ generation and the Inspector continues to show that active state.
     Read the rejected candidate diagnostic. The Inspector intentionally shows the last valid
     generation until a replacement passes activation.
   </AccordionItem>
-  <AccordionItem title="A local integration is waiting" icon="plug">
-    Inspect its recipe, plan hash, lease, and override generation, then run `bun run relkit local
-    status` from the same project root.
+  <AccordionItem title="A store is not ready" icon="plug">
+    Start the development services with `docker compose up -d` from the project root, then check
+    `docker compose ps`. RelKit starts no containers; `relkit docker` writes the `compose.yaml`.
   </AccordionItem>
   <AccordionItem title="Sensitive content is absent" icon="shield-check">
     That is expected. Secret values and protected content are removed before local persistence and

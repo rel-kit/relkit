@@ -49,7 +49,7 @@ declare const defineCache: <
 ) => CacheDescriptor<Id, InferInput<KeySchema>, InferOutput<ValueSchema>, KeySchema, ValueSchema>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L100)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L104)
 
 Since v0.1.0
 
@@ -2203,7 +2203,7 @@ export interface CacheDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L11)
 
 ### CacheDescriptorAny
 
@@ -2221,7 +2221,7 @@ const value: CacheDescriptorAny = defineCache(options);
 type CacheDescriptorAny = CacheDescriptor<string, unknown, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L29)
 
 ### CacheDescriptorError
 
@@ -2257,8 +2257,11 @@ export interface DefineCacheOptions<
 > extends DescriptorMetadata {
   /** Stable, unique name of the cache. */
   readonly id: Id;
-  /** The cache provider profile that holds the entries; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"cache">;
+  /** The \`cache\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"cache">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Schema of the key that identifies one entry. */
   readonly key: KeySchema;
   /** Schema of the stored value. */
@@ -2270,7 +2273,7 @@ export interface DefineCacheOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L33)
 
 ### assertCacheDescriptor
 
@@ -2292,7 +2295,7 @@ assertCacheDescriptor(value);
 declare const assertCacheDescriptor: (value: unknown) => asserts value is CacheDescriptorAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L148)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L152)
 
 ### assertCacheDescriptorEffect
 
@@ -2312,7 +2315,7 @@ declare const assertCacheDescriptorEffect: (
 ) => Effect.Effect<undefined, CacheDescriptorError, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L133)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L137)
 
 ### defineCacheEffect
 
@@ -2358,7 +2361,7 @@ if (isCacheDescriptor(value)) console.log(value.id);
 declare const isCacheDescriptor: (value: unknown) => value is CacheDescriptorAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L129)
 
 ### isCacheDescriptorEffect
 
@@ -2376,7 +2379,7 @@ Effect.runSync(isCacheDescriptorEffect(value));
 declare const isCacheDescriptorEffect: (value: unknown) => Effect.Effect<boolean, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L114)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.ts#L118)
 
 ## `define-cache.types.ts`
 
@@ -2410,7 +2413,7 @@ export interface CacheDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L11)
 
 ### CacheDescriptorAny (type alias)
 
@@ -2428,7 +2431,7 @@ const value: CacheDescriptorAny = defineCache(options);
 type CacheDescriptorAny = CacheDescriptor<string, unknown, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L29)
 
 ### DefineCacheOptions (interface)
 
@@ -2454,8 +2457,11 @@ export interface DefineCacheOptions<
 > extends DescriptorMetadata {
   /** Stable, unique name of the cache. */
   readonly id: Id;
-  /** The cache provider profile that holds the entries; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"cache">;
+  /** The \`cache\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"cache">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Schema of the key that identifies one entry. */
   readonly key: KeySchema;
   /** Schema of the stored value. */
@@ -2467,7 +2473,7 @@ export interface DefineCacheOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/cache/define-cache.types.ts#L33)
 
 ## `index.ts`
 

@@ -17,7 +17,7 @@ async function verifySelectedRuntime(): Promise<void> {
   const project = await mkdtemp(join(tmpdir(), "relkit-selected-production-source-"));
   let passed = false;
   try {
-    await cp(join(repository, "packages/cli/tests/server-runtime/production-app"), project, {
+    await cp(join(repository, "scripts/tests/server-runtime/production-app"), project, {
       recursive: true,
     });
     await cp(join(repository, "examples/commerce/package.json"), join(project, "package.json"));

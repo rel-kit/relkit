@@ -8,8 +8,13 @@ port 3001. Inspection is disabled unless explicitly selected; install and run
 `@relkit/inspector` separately for its UI (default 3210) and history. Enabling
 `inspector: { enabled: true }` starts only the private application bridge.
 
+Channels and agent threads live in Redis. `compose.yaml` runs it in Docker, and
+`.env.local` holds its `REDIS_URL`; start it before `relkit dev`. The tests use
+fakes and need no service.
+
 ```sh
 bun install
+docker compose up -d
 bunx --no-install relkit dev --prepare
 bun run dev
 bun run test

@@ -1,7 +1,6 @@
-/** Validates isolated baseline/candidate projects with the installed toolchain and offline plans. */
+/** Validates isolated baseline/candidate projects with the installed toolchain and the compiler graph. */
 import { dirname, join } from "node:path";
 import { layoutContract } from "../compiler/index.js";
-import { fromGraph } from "relkit/deploy";
 import { validateGraphShape, type ApplicationGraph } from "relkit/graph";
 import { canonicalJson } from "relkit/contracts";
 import { Effect, Schema } from "effect";
@@ -48,10 +47,7 @@ export const validateLayoutCandidate = Effect.fn("Migration.validate")(function*
   const moved = yield* validationProjection(candidate, manager);
   if (original !== moved)
     return yield* Effect.fail(
-      fail(
-        "RELKIT_LAYOUT_CONTRACT_CHANGED",
-        "Staged migration changed logical contracts or offline deployment ownership.",
-      ),
+      fail("RELKIT_LAYOUT_CONTRACT_CHANGED", "Staged migration changed logical contracts."),
     );
 });
 
@@ -67,7 +63,7 @@ export function typecheckRequest(root: string, manager: PackageManagerName) {
 }
 
 /**
- * Runs compiler and project typecheck, then validates complete logical/deployment projections.
+ * Runs compiler and project typecheck, then validates the complete logical projection.
  * @param root - Isolated staged project root.
  * @param manager - Package manager of the project being migrated.
  * @returns Secret-free canonical comparison document; no runtime resources are acquired.
@@ -104,11 +100,7 @@ const validationProjection = Effect.fn("Migration.validate.project")(function* (
   return yield* cliTry("migration.graph.project", () => {
     const app = graph.nodes.find((node) => node.kind === "app");
     if (app?.kind !== "app") throw new Error("Missing application ownership");
-    if ((app.deploymentRoles?.length ?? 0) === 0) {
-      return canonicalJson({ logical: layoutContract(graph), deployment: "not-configured" });
-    }
-    const { graphHash: _graphHash, ...ownership } = fromGraph(graph);
-    return canonicalJson({ logical: layoutContract(graph), deployment: ownership });
+    return canonicalJson({ logical: layoutContract(graph) });
   });
 });
 

@@ -45,7 +45,7 @@ function caseKeepsNativeValuesIntactAndSelectsMiddleware() {
     instructions: "Track the work.",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 4, timeoutMs: 1000 },
-    stateProfile: "public",
+    state: "public",
     client: { public: true, state: ["todos"] },
   });
   const selected: readonly "todos"[] | undefined = agent.client?.state;
@@ -88,7 +88,7 @@ function caseRejectsUndeclaredPublicStateAndDuplicateNative() {
     instructions: "Answer.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1000 },
-    stateProfile: "public",
+    state: "public",
   } as const;
   expect(() =>
     defineAgent({

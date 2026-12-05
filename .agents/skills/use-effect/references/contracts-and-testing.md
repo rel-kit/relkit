@@ -142,13 +142,3 @@ module mocks for the service seam.
 - Availability: report skipped/unavailable live adapter coverage. Use existing
   local fixtures/CI services; provision new external infrastructure only within
   the user's authorized scope.
-
-## Reviewed case studies
-
-Patterns were informed by the pinned effect-mq snapshot
-`b5898fbae56fe926c28768a5a8ff9ad74f1e57a0`:
-[store contracts](https://github.com/TeamWarp/effect-mq/blob/b5898fbae56fe926c28768a5a8ff9ad74f1e57a0/packages/effect-mq/src/JobStore.ts#L850),
-[shared conformance](https://github.com/TeamWarp/effect-mq/blob/b5898fbae56fe926c28768a5a8ff9ad74f1e57a0/packages/effect-mq/src/testing/conformance.ts#L67),
-and [real PostgreSQL testing](https://github.com/TeamWarp/effect-mq/blob/b5898fbae56fe926c28768a5a8ff9ad74f1e57a0/packages/effect-mq/test/drizzle-postgres/DrizzleJobStore.test.ts#L38).
-These are optional design evidence, not dependencies or drop-in implementation
-templates. Verify every selected API against the target project's installed pin.

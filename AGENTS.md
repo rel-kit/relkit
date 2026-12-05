@@ -27,11 +27,14 @@ change in any release and carries the `@experimental` tag. The
 [maturity table](apps/docs/content/docs/maturity.mdx) lists which is which, and
 the [versioning and upgrades page](apps/docs/content/docs/versioning.mdx) holds
 the stability policy, the 1.0 criteria and the target date: semantic versioning
-for Core from 1.0, and a deprecated Core API keeps working with a coded
-`RELKIT_DEPRECATED_*` warning for one minor release. The one pre-1.0 breaking
-release ships with a `relkit migrate` migration and a
-[migration guide](apps/docs/content/guides/migrate/relkit-0-9.mdx); repository
-samples are migrated with that same command.
+for Core from 1.0, and from 1.0 a deprecated Core API keeps working with a coded
+`RELKIT_DEPRECATED_*` warning for one minor release, and every breaking change
+ships with a `relkit migrate` rule. Before 1.0, a breaking change that an
+approved change lists needs only a changelog entry that shows the new form
+(`Before:` and `After:` code spans; `bun scripts/breaking-migrations.ts`
+checks it); repository samples are rewritten by hand in the same change. The
+`0.9.0` release kept its
+[migration guide](apps/docs/content/guides/migrate/relkit-0-9.mdx).
 
 RelKit is a strict TypeScript monorepo managed by Bun `1.3.10` and Turborepo.
 The main product topology is:
@@ -41,8 +44,8 @@ The main product topology is:
 | `apps/docs`             | Searchable Blume/Astro Learn, Modules, Guides, and generated API/CLI reference, normally served on port `3001`.                 |
 | `apps/inspector`        | Next.js inspector app, normally served on port `3210`.                                                                          |
 | `examples/commerce`     | Canonical executable example and cross-feature acceptance application.                                                          |
-| `integrations/packages` | Independently publishable Redis, S3, Docker, local, Cloudflare, telemetry, AWS, and Pulumi integrations.                        |
-| `packages/`             | Authoring APIs, compiler/graph, engine, runtimes, providers, CLI, generator, and Pulumi deployment.                             |
+| `integrations/packages` | Independently publishable Postgres, Redis, S3, job-service, AI and telemetry integrations.                                      |
+| `packages/`             | Authoring APIs, compiler/graph, engine, runtimes, providers, CLI, and generator.                                                |
 | `templates/default/v1`  | Generated `minimal`, `api`, and `agent` projects.                                                                               |
 | `tools/typescript-api`  | Private `relkit-typescript` package: the TypeScript 5.9 API for tooling while the workspace compiles with TypeScript 7.         |
 | `tests/`                | Type, unit, compiler, contract, integration, restart, inspector, generator, deployment, container, security, and browser tests. |
@@ -55,9 +58,9 @@ Generated projects run a backend on `PORT=3000`. Inspection defaults to disabled
 `inspector: { enabled: true }` starts only an authenticated bridge on `127.0.0.1:0`.
 The separately installed `@relkit/inspector` owns the Next UI (default `3210`) and
 DuckDB history. `.relkit/generated` contains graph and manifest outputs;
-`.relkit/build` contains server and deployment build output; `.relkit/state` and
-`.relkit/observability` contain local runtime data. Preserve user-owned output
-and dirty worktree changes.
+`.relkit/build` contains the server build output that `relkit start` and the
+`relkit docker` image run; `.relkit/state` and `.relkit/observability` contain
+local runtime data. Preserve user-owned output and dirty worktree changes.
 
 New applications group generic, database, and auth boundaries at
 `src/services/<name>/service.ts`, with their descriptors, schemas, helpers, and
@@ -93,13 +96,10 @@ bun run prepush:full
 
 Use focused scripts such as `bun run test:packages`, `bun run test:compiler`,
 `bun run test:integration`, `bun run test:inspector`,
-`bun run test:generator`, `bun run test:examples`, `bun run test:docs`, and
-`bun run test:deployment` while iterating. Use `bun run test:local-docker` for
-the opt-in Redis/MinIO Docker lifecycle.
+`bun run test:generator`, `bun run test:examples`, and `bun run test:docs` while
+iterating.
 The repository guardrail suite is `bun test tests/phase0.test.ts`.
-`test:all` is fail-fast and local by default. Cloud acceptance requires
-explicit `RELKIT_TEST_ALL_CLOUD=1`, `RELKIT_AWS_INTEGRATION_REGION`, and
-`RELKIT_AWS_INTEGRATION_IMAGE`; do not incur cloud cost without authorization (advisory).
+`test:all` is fail-fast and local. Do not incur cloud cost without authorization (advisory).
 Before any authorized push, commit, then run `bun scripts/ci-local.ts` and push only when it
 passes on that commit (advisory). It runs the pull request workflow
 (`.github/workflows/checks.yml`) with [act](https://nektosact.com) in Docker, one job at a
@@ -114,14 +114,13 @@ time, on a clone of `HEAD`, without secrets. Install act with `brew install act`
 
 When Docker or act is unavailable, run `bun run prepush` and say that the local CI run
 was skipped. Local runs use arm64 on Apple silicon, so CI stays the authority: report
-what differs. Dependency review, the development-loop benchmark, the runtime feature suites, the inspector container, CodeQL, releases, newcomer deploys and scheduled
-workflows run only on GitHub; real AWS acceptance is opt-in locally and is not run by CI.
+what differs. Dependency review, the development-loop benchmark, the runtime feature suites, the inspector container, CodeQL, releases and scheduled
+workflows run only on GitHub.
 Run `bun run prepush:full` for full local acceptance beyond CI.
 
 Generated-project commands are `bun run dev`, `bun run test`, `bun run check`,
-`bun run typecheck`, `bun run build`, and `bun run start`. Cloud and deployment
-default to `none`; use `--cloud aws --deploy pulumi` when AWS deployment is
-required. Generated projects select the Scalar API reference in development.
+`bun run typecheck`, `bun run build`, and `bun run start`. Generated projects
+select the Scalar API reference in development.
 `relkit add inspector` enables the bridge and installs `@relkit/inspector` as a
 project devDependency; `relkit inspector [--port]` runs that local UI. The application
 uses `inspector.connection.host/port` for bridge settings. Neither installing the

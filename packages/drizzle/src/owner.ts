@@ -1,3 +1,4 @@
+import type { DatabaseConnection } from "./entry-client.js";
 import { Context, Effect, Latch, Layer, Ref } from "effect";
 import { DrizzleFailure, nativeCall } from "./failure.js";
 import type { DrizzleServiceRuntime } from "./runtime-types.js";
@@ -28,6 +29,7 @@ export const owners = new WeakMap<object, OwnerBinding>();
  * Acquires one client into a Layer scope.
  * @param declaration - Native acquisition/disposal dependencies.
  * @param env - First activation environment.
+ * @param connection - The resolved `database` entry of a service without `client`.
  * @returns A live owner Layer; its scope releases the client exactly once.
  * @example
  * ```ts
@@ -45,6 +47,7 @@ export const owners = new WeakMap<object, OwnerBinding>();
 export function drizzleOwnerLayer(
   declaration: DrizzleServiceRuntime,
   env: Readonly<Record<string, unknown>>,
+  connection?: DatabaseConnection,
 ) {
   return Layer.effect(
     DrizzleOwner,
@@ -56,7 +59,9 @@ export function drizzleOwnerLayer(
         const client = yield* Effect.acquireRelease(
           observeSpecializedOperation(
             "database.acquire",
-            nativeCall("acquire", () => declaration.client({ env })),
+            nativeCall("acquire", () =>
+              declaration.client(connection === undefined ? { env } : { env, connection }),
+            ),
           ),
           (client) =>
             Effect.gen(function* () {

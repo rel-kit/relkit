@@ -40,7 +40,7 @@ const SURFACES: readonly (readonly [string, string, string])[] = [
   ],
   ["defineApp inspector", "app.mdx", "defineApp({ env: defineEnv({}), inspector: { | } });"],
   ["defineApp telemetry", "app.mdx", "defineApp({ env: defineEnv({}), telemetry: { | } });"],
-  ["defineApp defaults", "app.mdx", "defineApp({ env: defineEnv({}), defaults: { | } });"],
+  ["defineApp storage", "app.mdx", "defineApp({ env: defineEnv({}), storage: { | } });"],
   ["defineApp check", "app.mdx", "defineApp({ env: defineEnv({}), check: { | } });"],
   ["env factories", "config.mdx", "env.|;"],
   ["env factory modifiers", "config.mdx", "env.string().|;"],

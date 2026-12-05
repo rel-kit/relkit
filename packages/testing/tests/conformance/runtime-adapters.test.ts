@@ -1,8 +1,6 @@
 /**
  * The Bun and Node runtime adapters pass the published runtime suite inside their own runtime:
- * the fixture runs under `bun` and under `node` (Node 22.13 or later) and prints its report. The
- * Workers adapter runs the same suite inside workerd in `@relkit/cloudflare`'s
- * `workers-conformance.test.ts`.
+ * the fixture runs under `bun` and under `node` (Node 22.13 or later) and prints its report.
  */
 import { spawnSync } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";

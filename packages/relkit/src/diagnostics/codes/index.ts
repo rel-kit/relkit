@@ -1,12 +1,13 @@
 /** Lists every `RELKIT_*` code with its title, cause, next step and docs page. */
 import type { DiagnosticCodeEntry } from "./codes.types.js";
 import { agentAdapterCodes } from "./agent-adapters.js";
+import { appConfigCodes } from "./app-config.js";
 import { authCodes } from "./auth.js";
 import { checkRuleCodes } from "./check-rules.js";
 import { cliCodes } from "./cli.js";
 import { cliInvocationCodes } from "./cli-invocation.js";
 import { deprecatedCodes } from "./deprecated.js";
-import { deployTargetCodes } from "./deploy-targets.js";
+import { dockerCodes } from "./docker.js";
 import { handleCodes } from "./handle.js";
 import { compilerCodes } from "./compiler.js";
 import { durableBackendCodes } from "./durable-backend.js";
@@ -30,13 +31,14 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...cliInvocationCodes,
     ...launcherCodes,
     ...compilerCodes,
+    ...appConfigCodes,
     ...checkRuleCodes,
     ...authCodes,
     ...runtimeCodes,
     ...handleCodes,
     ...jobsCodes,
     ...durableBackendCodes,
-    ...deployTargetCodes,
+    ...dockerCodes,
     ...inspectorCodes,
     ...mcpCodes,
     ...migrateCodes,
@@ -45,10 +47,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
   ].sort((left, right) => left.code.localeCompare(right.code)),
 );
 
-/**
- * `RELKIT_*` names that are not diagnostic codes: environment variables, the definition marker and
- * the Cloudflare binding names the Workers target uses.
- */
+/** `RELKIT_*` names that are not diagnostic codes: environment variables and the definition marker. */
 export const RELKIT_NON_CODE_NAMES: ReadonlySet<string> = new Set([
   "RELKIT_ALLOWED_ORIGINS",
   "RELKIT_APPLICATION_ID",
@@ -59,31 +58,22 @@ export const RELKIT_NON_CODE_NAMES: ReadonlySet<string> = new Set([
   "RELKIT_DESCRIPTOR",
   "RELKIT_DEV_LOGS",
   "RELKIT_DRAIN_TIMEOUT_MS",
-  "RELKIT_EFFECT_MQ_DATABASE_URL",
   "RELKIT_ENV",
   "RELKIT_GENERATION_ID",
   "RELKIT_GENERATION_TOKEN",
-  "RELKIT_INFRASTRUCTURE_BINDINGS",
-  "RELKIT_INNGEST_BASE_URL",
-  "RELKIT_INNGEST_SERVE_ORIGIN",
   "RELKIT_INSPECTOR_PORT",
   "RELKIT_INSPECTOR_SESSION_TOKEN",
   "RELKIT_INTERNAL_ENDPOINT_TOKEN",
   "RELKIT_JOBS_CURSOR_SECRET",
   "RELKIT_KEEP_TEST_STATE",
-  "RELKIT_LOCAL_SERVICE_INSPECTOR_STATE",
   "RELKIT_OBSERVABILITY_ROOT",
-  "RELKIT_POSTGRES_URL",
-  "RELKIT_PROVIDER_OVERRIDES_FILE",
   "RELKIT_PROVIDER_READY_DELAY_MS",
   "RELKIT_PUBLIC_ROOT",
-  "RELKIT_REALTIME",
   "RELKIT_SOURCE_TOKEN",
   "RELKIT_TELEMETRY_FLUSH_TIMEOUT_MS",
   "RELKIT_TELEMETRY_TOKEN",
   "RELKIT_TELEMETRY_URL",
   "RELKIT_TEST_SERVER_URL",
-  "RELKIT_WORK",
   "RELKIT_WORKER_ROLE",
 ]);
 

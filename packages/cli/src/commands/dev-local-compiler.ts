@@ -1,6 +1,5 @@
 /** Owns the compiler bridge and captured session resources; generation stages live in dev-local-generation. */
 import { Deferred, Effect, Exit, Ref, Scope, Semaphore } from "effect";
-import type { RuntimeIntegrationPlan } from "relkit/contracts";
 import type { CheckResult } from "./check-result.types.js";
 import { observeCli } from "../cli-runtime.js";
 import { CliProject } from "../services/project.service.js";
@@ -8,11 +7,9 @@ import { CliCompiler } from "../services/compiler.service.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { CliModules } from "../services/modules.service.js";
 import { CliCleanup, cleanupEffect } from "../services/cleanup.service.js";
-import { makeDevRecipeCacheEffect } from "./dev-recipe-cache.js";
 import { makeDevCompilerBridgeEffect } from "./dev-compiler-bridge.js";
 import { compileDevGenerationEffect } from "./dev-local-generation.js";
 import { makeDevReload } from "../dev-reload/reload.js";
-import type { EffectLocalServiceOwner } from "./dev-local-runtime.types.js";
 import type { DevCompilerOptions, EffectDevLocalCompiler } from "./dev-local.types.js";
 import type {
   DevGenerationState,
@@ -21,7 +18,7 @@ import type {
 } from "./dev-local-generation.types.js";
 
 /**
- * Owns one compiler callback worker, local lease and success-only recipe cache.
+ * Owns one compiler callback worker and the session resource scope.
  * @param options - Session policy and native telemetry hook.
  * @returns Captured native compilation and a scoped foreign SDK callback bridge.
  */
@@ -107,27 +104,20 @@ function provideCompilerCapabilities<A, E, R>(
 }
 
 /**
- * Allocates initial validation, recipe epochs and local ownership for one session.
+ * Allocates initial validation and the generation checks for one session.
  * @param options - Initial check/discard policy and project root.
- * @param resourceScope - Lifetime owning the eventual local service lease.
+ * @param resourceScope - Lifetime of the session's resources.
  * @returns Mutable state shared only by this compiler's serialized generations.
  */
 const generationState = Effect.fn("Dev.generationState")(function* (
   options: DevCompilerOptions,
   resourceScope: Scope.Closeable,
 ) {
-  const owner = yield* Ref.make<EffectLocalServiceOwner | undefined>(undefined);
-  const currentPlan = yield* Ref.make<RuntimeIntegrationPlan | undefined>(undefined);
-  const recipes = yield* makeDevRecipeCacheEffect(options.projectRoot, currentPlan);
   const initialCheck = yield* Ref.make(options.initialCheck);
   const invalidateEffect = Ref.set(initialCheck, undefined).pipe(
     Effect.andThen(options.discardInitialCheck ?? Effect.void),
-    Effect.andThen(recipes.invalidate),
   );
   return {
-    owner,
-    currentPlan,
-    recipes,
     resourceScope,
     closing: yield* Ref.make(false),
     initialCheck,

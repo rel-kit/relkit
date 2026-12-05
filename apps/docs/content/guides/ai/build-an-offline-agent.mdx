@@ -17,7 +17,7 @@ network request, or paid model call.
 
 Create the files below, or update them if they already exist. Run commands from your app's root.
 The minimal app does not include the optional native execution packages. Install `@relkit/langchain`
-and its selected SDK peers first; `@relkit/local` supplies the explicit profiles used below.
+and its selected SDK peers first.
 
 <Steps>
 <Step icon="package-plus">
@@ -34,10 +34,9 @@ provide the native engine. The offline test below imports `invokeAgent` from `@r
 
 ## 2. Configure the runtime [#configure-the-runtime]
 
-Extend the existing `relkit.config.ts` with the `localRealtime`/`localAgentState` imports, `realtime`
-and `agent-state` profiles, and matching entries in `defaults`. This small maintained example shows
-the required bindings. Preserve your existing environment, server settings, defaults and other
-provider profiles when merging it:
+Extend the existing `relkit.config.ts` with a Redis `cache` entry: channels and agent threads use it.
+This small maintained example shows the entry. Preserve your existing environment, server settings
+and other entries when merging it:
 
 <include
   source="templates/default/v1/agent/relkit.config.ts"
@@ -47,8 +46,9 @@ provider profiles when merging it:
   /_snippets/source/templates/default/v1/agent/relkit.config.ts
 </include>
 
-The two `default` profiles are explicit local choices for this exercise. They do not install or
-enable an Inspector, and they are not a production persistence/deployment selection.
+The entry reads `REDIS_URL`. In development, `bun x relkit docker` writes a `compose.yaml` with one
+Redis and puts `REDIS_URL` in `.env.local`; start it with `docker compose up -d` before `bun run dev`.
+The offline test below needs no Redis. The entry does not install or enable an Inspector.
 
 </Step>
 <Step icon="braces">
@@ -153,6 +153,8 @@ inject or declare deterministic native models explicitly; no environment name si
 provider.
 
 ```sh
+bun x relkit docker
+docker compose up -d
 bun run check
 bun run dev
 ```

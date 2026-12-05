@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { createBindingValueRef } from "relkit/provider";
-import { redis, redisAgentState, redisRealtime } from "./src/index.ts";
-import { localRecipe } from "./src/local-recipe/index.ts";
+import { redis } from "./src/index.ts";
 
 describe("Redis integration authoring", () => {
   test("keeps configured connection, behavior, features, and provenance separate", () => {
@@ -18,7 +17,6 @@ describe("Redis integration authoring", () => {
       connection: { url },
       behavior: { value: { connectionTimeoutMs: 750 } },
       features: [{ id: "atomicIncrement" }],
-      localRecipe: { integrationId: "redis", recipeId: "redis-docker", recipeVersion: 1 },
     });
     expect(Object.isFrozen(adapter)).toBe(true);
   });
@@ -34,34 +32,12 @@ describe("Redis integration authoring", () => {
     expect(() => redis({ typo: true } as never)).toThrow('Unknown Redis option "typo"');
   });
 
-  test("defines separate realtime and agent-state adapters", () => {
-    expect(redisRealtime()).toMatchObject({
-      capability: { id: "realtime" },
-      adapterId: "redis-realtime",
-    });
-    expect(redisAgentState()).toMatchObject({
-      capability: { id: "agent-state" },
-      adapterId: "redis-agent-state",
-    });
-  });
-});
-
-test("owns a pinned persistent Redis Docker recipe", () => {
-  expect(Object.isFrozen(localRecipe)).toBe(true);
-  expect(localRecipe).toMatchObject({
-    kind: "local-service-recipe",
-    protocolVersion: 1,
-    integrationId: "redis",
-    recipeId: "redis-docker",
-    recipeVersion: 1,
-    materializerId: "docker",
-    image: expect.stringMatching(/^redis:7\.4\.2-alpine@sha256:[a-f0-9]{64}$/),
-    command: ["redis-server", "--appendonly", "yes"],
-    ports: { redis: 6379 },
-    volume: { mountPath: "/data" },
-    health: { command: ["redis-cli", "PING"] },
-  });
-  expect(localRecipe.outputs({ ports: { redis: 49_153 }, secrets: {} })).toEqual({
-    url: "redis://127.0.0.1:49153",
+  test("serves realtime and agent state as roles, and reads REDIS_URL without a url", () => {
+    const adapter = redis();
+    expect(adapter.roles).toMatchObject([
+      { capability: { id: "realtime" }, adapterId: "redis-realtime" },
+      { capability: { id: "agent-state" }, adapterId: "redis-agent-state" },
+    ]);
+    expect(adapter.variables).toEqual({ url: { name: "REDIS_URL", type: "secret-string" } });
   });
 });

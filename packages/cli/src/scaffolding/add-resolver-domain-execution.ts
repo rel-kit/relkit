@@ -145,16 +145,16 @@ export const providerProfileEffect = Effect.fn("AddResolution.providerProfile")(
   > {
     if (state.has("profile") || !state.interactive) return;
     const existing = profiles(discovery, capability);
-    const local = "__local__";
-    const value = yield* state.selectEffect(`${capability} profile`, [
+    const fresh = "__postgres__";
+    const value = yield* state.selectEffect(`${capability} entry`, [
       ...existing.map((profile) => ({
         value: profile.name,
         label: profile.name,
-        ...(profile.isDefault ? { hint: "configured default" } : {}),
+        ...(profile.isDefault ? { hint: "used by features that name none" } : {}),
       })),
-      { value: local, label: "File-backed local", hint: "add @relkit/local" },
+      { value: fresh, label: "New Postgres database entry", hint: "add @relkit/postgres" },
     ]);
-    if (value) yield* state.optionEffect("profile", value === local ? "local" : value);
+    if (value && value !== fresh) yield* state.optionEffect("profile", value);
   },
   (effect) => observeExecution("generator", "add.resolve.providerProfile", scaffoldErrors(effect)),
 );

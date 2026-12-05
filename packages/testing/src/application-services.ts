@@ -14,7 +14,12 @@ import type {
   DatabaseDeclaration,
   AuthDeclaration,
 } from "./application-native-services.types.js";
-import type { ServiceEnvironment, TestApplicationServices } from "./application-services.types.js";
+import type {
+  ServiceEnvironment,
+  TestApplicationServices,
+  TestServiceEntries,
+} from "./application-services.types.js";
+import { entryConnection } from "./application-database-entry.js";
 export type { ApplicationServicesPlatform } from "./application-native-services.types.js";
 export type { TestApplicationServices } from "./application-services.types.js";
 
@@ -46,10 +51,16 @@ export class TestServices extends Context.Service<
    * @param root - Authored project root.
    * @param env - Already validated environment values.
    * @param routes - Authored HTTP routes.
+   * @param entries - Application and variables a service without a client opens from.
    * @returns Scoped authorities requiring the replaceable native platform.
    */
   make: Effect.fn("Testing.services.acquire")(
-    function* (root: string, env: ServiceEnvironment, routes: readonly TestRoute[]) {
+    function* (
+      root: string,
+      env: ServiceEnvironment,
+      routes: readonly TestRoute[],
+      entries?: TestServiceEntries,
+    ) {
       const platform = yield* TestServicesPlatform;
       const instrumentation = yield* Effect.context<never>();
       const services = yield* platform.load(root);
@@ -58,7 +69,11 @@ export class TestServices extends Context.Service<
       if (declaration !== undefined)
         database = yield* Effect.acquireRelease(
           Effect.tryPromise({
-            try: () => platform.database(declaration, env, { instrumentation }),
+            try: () =>
+              platform.database(declaration, env, {
+                instrumentation,
+                ...entryConnection(declaration, entries),
+              }),
             catch: nativeServiceError,
           }),
           (active) => Effect.promise(() => active.close()),
@@ -98,14 +113,16 @@ export const TestServicesPlatformLive = Layer.effect(
  * @param root - Authored project root.
  * @param env - Validated environment.
  * @param routes - Routes including the optional auth mount.
+ * @param entries - Application and variables a service without a client opens from.
  * @returns A Layer requiring TestServicesPlatform.
  */
 export function testServicesLayer(
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) {
-  return Layer.effect(TestServices, TestServices.make(root, env, routes));
+  return Layer.effect(TestServices, TestServices.make(root, env, routes, entries));
 }
 
 /**
@@ -113,15 +130,17 @@ export function testServicesLayer(
  * @param root - Source project root.
  * @param env - Validated environment.
  * @param routes - Authored HTTP routes.
+ * @param entries - Application and variables a service without a client opens from.
  * @returns Context and a hook that waits for every finalizer.
  */
 export async function activateTestServices(
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ): Promise<TestApplicationServices> {
   const owner = ManagedRuntime.make(
-    testServicesLayer(root, env, routes).pipe(
+    testServicesLayer(root, env, routes, entries).pipe(
       Layer.provide(TestServicesPlatformLive),
       Layer.provideMerge(testingLoggerLayer()),
     ),

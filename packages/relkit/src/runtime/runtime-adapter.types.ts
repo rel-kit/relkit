@@ -10,11 +10,8 @@ import type { RuntimeModules, RuntimeProcesses } from "./runtime-processes.types
 /** Tier 1 runtimes: process runtimes that run every Core feature and the container image. */
 export type RuntimeName = "bun" | "node";
 
-/**
- * Runtimes that have an adapter: the Tier 1 runtimes and Tier 2 Cloudflare Workers, which runs
- * HTTP with external durable backends and has no process, listener or filesystem.
- */
-export type RuntimeAdapterName = RuntimeName | "workers";
+/** Runtimes that have an adapter: the Tier 1 runtimes. */
+export type RuntimeAdapterName = RuntimeName;
 
 /**
  * Opaque per-request bindings the adapter passes beside each request. Hono hands them to WebSocket

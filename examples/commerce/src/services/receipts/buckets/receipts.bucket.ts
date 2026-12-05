@@ -3,7 +3,7 @@ import { defineBucket } from "relkit/buckets";
 
 const receipts = defineBucket({
   id: "receipts.objects",
-  profile: "receipts",
+  connection: "receipts",
   visibility: "private",
   maxObjectBytes: 1_000_000,
   allowedContentTypes: ["application/json"],

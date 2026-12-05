@@ -7,7 +7,6 @@ export interface ProjectArgs {
   readonly projectRoot?: string;
   readonly port?: number;
   readonly inspectorPort?: number;
-  readonly local?: "on" | "off";
   readonly logLevel?: MinimumLogLevel;
   readonly verbose?: boolean;
   readonly noColor?: boolean;
@@ -16,6 +15,4 @@ export interface ProjectArgs {
   readonly includeOutputs?: boolean;
   /** Runtime `relkit build` emits the production server for. */
   readonly runtime?: RuntimeAdapterName;
-  /** Deploy target `relkit build` checks the build against; only `vercel` changes the build. */
-  readonly target?: "vercel";
 }

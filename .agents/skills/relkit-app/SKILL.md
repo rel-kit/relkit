@@ -1,6 +1,6 @@
 ---
 name: relkit-app
-description: Build or extend a RelKit TypeScript backend using domain services, validated functions, routes, and tests. Use for RelKit application work, not framework internals or cloud deployment.
+description: Build or extend a RelKit TypeScript backend using domain services, validated functions, routes, and tests. Use for RelKit application work, not framework internals or deploying the Docker image.
 ---
 
 # Build a RelKit application
@@ -8,9 +8,8 @@ description: Build or extend a RelKit TypeScript backend using domain services, 
 Work in the application's root, where `relkit.config.ts` and `package.json` live. If it is an
 existing app, read its domains, routes, configuration, and tests before adding files. Keep its
 installed RelKit version and conventions. For a new app, start with
-`bunx create-relkit@latest <name>`. The publicly certified tuple is minimal with
-examples enabled, no jobs, no cloud, and no deployment. API/agent/fullstack/jobs
-and cloud creation are internal candidates until their exact release evidence is certified.
+`bunx create-relkit@latest <name> --template minimal|api|agent|fullstack|tasks`. The
+creator warns about option combinations CI has not tested; `--strict` refuses them.
 
 ## Start from the request
 
@@ -66,8 +65,15 @@ caller review, not an identity-preserving grouped/flat layout migration.
   Keep rules needed by every caller in the function, not only in a route or middleware.
 - `src/routes/**/route.ts` maps a URL and HTTP method to a public service operation. Keep
   transport concerns such as request mapping, status, and headers there.
-- Bind providers and resource ownership explicitly in `relkit.config.ts`. Add a local profile
-  first when it satisfies the task; cloud resources are optional.
+- Name the services the app connects to in `relkit.config.ts` under `defineApp`'s `database`
+  (`postgres()` from `@relkit/postgres`, `sqlite()` from `relkit/database`), `cache`
+  (`redis()`), `storage` (`s3()`) and `providers` (job services such as `inngest()`, models
+  such as `langchainModel()`), each an object of named entries: `database: { default: postgres() }`.
+  The entry `default` reads `DATABASE_URL`, `REDIS_URL` or `S3_*`; another key reads
+  `<KEY>_` names first, then the plain ones. A Postgres entry also runs jobs, schedules and
+  durable events; `redis()` also serves channels and agent state. A feature uses the entry
+  `default` of its kind, or the only one, and names another with `connection` (agents: `state`).
+  The key is where RelKit stores jobs, deliveries and threads, so keep it when editing.
 - Put environment contracts and explicitly imported configuration fragments in `src/platform`.
   Platform cannot depend on services or Routes; cross-service and route imports must use the
   other service's `service.ts`. Helpers are ordinary modules and do not invent a service.
@@ -80,7 +86,7 @@ Application descriptors remain plain TypeScript; Effect imports are not required
 
 For an optional move, preview `bun run relkit migrate layout`, review conflicts, then use
 `--write`. Guarded restoration uses `--rollback <receipt>`. Keep IDs, exposure, durable
-versions, and providers stable. After either operation, run check, typecheck, and
+versions, and `connection` names stable. After either operation, run check, typecheck, and
 `bun run relkit dev --prepare` before `bun run dev`. Retain the private recovery receipt.
 
 Use the public `@relkit/app/*` authoring paths and documented optional integrations.
@@ -109,6 +115,13 @@ bun run typecheck
 bun run test
 bun run build
 ```
+
+Development and production use the same connections. When the config has `database`,
+`cache` or `storage` entries, run `bun run relkit docker`, then `docker compose up -d`, before
+`bun run dev`: it writes `compose.yaml` (Postgres, Redis, MinIO) and their values in
+`.env.local`. A missing store variable stops the start with `RELKIT_PROVIDER_ENV_MISSING`; a
+feature without its store fails `relkit check` with `RELKIT_APP_STORE_REQUIRED`. Tests need no
+services: `createTestApplication(config, { resourceProviders: "fake" })` uses fakes.
 
 Exercise a changed endpoint against `bun run dev` and check its actual status and response.
 Test success and relevant failure paths, including invalid input and unauthorized access.

@@ -24,7 +24,7 @@ For several invocations that share a deterministic clock or provider state, use 
 
 ## Application and HTTP tests
 
-`createTestApplication` discovers the generated project's routes and services. Pass its existing `relkit.config.ts`; `resourceProviders: "fake"` explicitly replaces graph-required resource providers for local tests:
+`createTestApplication` discovers the generated project's routes and services. Pass its existing `relkit.config.ts`; `resourceProviders: "fake"` explicitly replaces the cache, bucket, job, event, realtime and agent-state providers the graph needs with in-process fakes, so the test needs no Postgres, Redis or S3 and no store variables:
 
 ```ts
 import { afterAll, expect, test } from "bun:test";
@@ -49,7 +49,7 @@ Use `app.http.request`, `get`, or other client methods to assert status, body, a
 
 ## Provider and feature tests
 
-- `createTestCacheFake`, `createTestBucketFake`, and `createTestEventFake` provide owned, inspectable test dependencies. `createTestFakes` groups native clients. Close any separately created fake after use. Replace every configured provider profile the graph needs, not only the one under direct assertion.
+- `createTestCacheFake`, `createTestBucketFake`, and `createTestEventFake` provide owned, inspectable test dependencies. `createTestFakes` groups native clients. Close any separately created fake after use. Replace every provider the graph needs, not only the one under direct assertion.
 - `createTestHttpClient` exercises a standalone in-memory HTTP application. Use `createTestApplication` when route discovery and service wiring matter. `createTestRealtimeProvider` and `createTestAgentStateProvider` supply local stateful provider replacements.
 - Import `createTestModel`, `createTestAgent`, and `assertAgentTrace` from `@relkit/langchain/testing` for deterministic native agent execution. Use scripted responses and inspect tool calls or traces instead of live model calls or sleeps.
 - For jobs, assert behavior beyond the descriptor shape: input/output, accepted run handle, progress, retry or cancellation policy, and idempotency where applicable. Use the test job adapter or fake appropriate to the contract.
@@ -68,4 +68,4 @@ bun run typecheck
 bun run build
 ```
 
-Run only scripts present in the generated `package.json`; the task template may have a different test layout. Keep Docker, external providers, and cloud acceptance as explicit integration gates. The installed `@relkit/testing` declarations and the project's existing tests are the source for exact helper options.
+Run only scripts present in the generated `package.json`; the task template may have a different test layout. Unit and application tests run without `docker compose up`; keep tests against real Postgres, Redis, S3 or a job service as explicit integration gates that start those services first. The installed `@relkit/testing` declarations and the project's existing tests are the source for exact helper options.

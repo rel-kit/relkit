@@ -19,7 +19,7 @@ import {
   providerNormalizeId,
   providerSerializeJson,
 } from "../../src/provider/protocol-builder-utils.js";
-import { isConfigured } from "../../src/provider/source-validation.js";
+import { assertConnected } from "../../src/provider/source-validation.js";
 test("only documented contract validation failures become provider input errors", () => {
   expect(() => providerNormalizeId("")).toThrow(ProviderInputError);
   expect(() => providerSerializeJson(undefined)).toThrow(ProviderInputError);
@@ -33,5 +33,5 @@ test("source configuration checks preserve unexpected defects", () => {
       throw unexpected;
     },
   } as never;
-  expect(() => isConfigured(malformed)).toThrow(unexpected);
+  expect(() => assertConnected(malformed)).toThrow(unexpected);
 });

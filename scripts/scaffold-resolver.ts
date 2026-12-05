@@ -21,10 +21,8 @@ function resolverPrompts(requested: string[]): PromptDriver {
     },
     select: async ({ message, options }) => {
       requested.push(message);
-      assert.ok(message === "Starter template" || message === "Jobs service");
-      const selected = options.find(
-        (option) => option.value === (message === "Starter template" ? "minimal" : "none"),
-      );
+      assert.equal(message, "Starter template");
+      const selected = options.find((option) => option.value === "minimal");
       assert.ok(selected);
       return selected.value;
     },
@@ -64,13 +62,11 @@ export const interactiveResolver = Effect.fn("ScaffoldResolver.verify")(function
   assert.equal(resolved.options.name, "interactive-app");
   assert.equal(resolved.options.template, "minimal");
   assert.equal(resolved.options.directory, "interactive-project");
-  assert.equal(resolved.options.cloud, "none");
-  assert.equal(resolved.options.deploy, "none");
   assert.equal(resolved.options.jobs, undefined);
   assert.equal(resolved.options.install, true);
   assert.equal(resolved.options.git, true);
   assert.equal(resolved.options.examples, true);
-  assert.deepEqual(requested, ["Project name", "Starter template", "Jobs service", "Destination"]);
+  assert.deepEqual(requested, ["Project name", "Starter template", "Destination"]);
   requested.length = 0;
   const explicit = yield* scaffoldNative("resolver.explicit", () =>
     api.resolveCreateOptionsDetails(
@@ -83,5 +79,5 @@ export const interactiveResolver = Effect.fn("ScaffoldResolver.verify")(function
   assert.equal(explicit.options.jobs, undefined);
   assert.equal(explicit.options.directory, "explicit-project");
   assert.equal(explicit.options.install, false);
-  assert.deepEqual(requested, ["Jobs service"]);
+  assert.deepEqual(requested, []);
 });

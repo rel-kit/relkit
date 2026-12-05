@@ -1,9 +1,13 @@
 /** Captures command authority for grouped project verification and exposes finite Promise edges to packed acceptance callers. */
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { Context, Effect, Layer } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
 import { ScaffoldProcess, scaffoldProcessLayer } from "./scaffold-process.js";
 import { projectSnapshot, verifyProjectFiles } from "./scaffold-project-files.js";
 import { devSmokeAttempt } from "./pack-and-smoke-create-relkit-dev.js";
+import { composeServices } from "./dev-readiness/compose-services.js";
 import type { ProjectSnapshot } from "./scaffold-process.types.js";
 export type { Manifest } from "./scaffold-process.types.js";
 
@@ -54,9 +58,24 @@ const verifyInstalledProject = Effect.fn("ScaffoldProject.verify")(function* (
     cacheDir,
   });
   for (const script of ["check", "typecheck"]) yield* run({ args: ["run", script], cwd: root });
-  if (!tasks || process.env.RELKIT_TEST_DOCKER === "1")
-    for (let attempt = 0; attempt < (exercise === undefined ? 1 : 2); attempt++)
-      yield* devSmokeAttempt(root, exercise);
+  if (tasks && process.env.RELKIT_TEST_DOCKER !== "1") return;
+  // The added job needs its Postgres: development starts the services `relkit docker` writes.
+  yield* run({
+    args: ["x", "--no-install", "relkit", "docker", "--project-root", root],
+    cwd: root,
+  });
+  const stores = existsSync(join(root, "compose.yaml"));
+  if (stores && spawnSync("docker", ["info"], { stdio: "ignore" }).status !== 0) {
+    yield* Effect.logWarning("Docker is not available; skipping the development run.");
+    return;
+  }
+  yield* Effect.scoped(
+    Effect.gen(function* () {
+      if (stores) yield* composeServices(root);
+      for (let attempt = 0; attempt < (exercise === undefined ? 1 : 2); attempt++)
+        yield* devSmokeAttempt(root, exercise);
+    }),
+  );
 });
 
 /**

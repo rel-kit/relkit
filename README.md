@@ -48,7 +48,7 @@ Application code can import the root API or focused typed paths:
 
 Optional integrations such as `@relkit/client`, `@relkit/drizzle`,
 `@relkit/better-auth`, `@relkit/langchain`, providers, testing, the Inspector and CLI remain separate so the
-core API does not install the full AWS, Pulumi, Next.js, or testing stack.
+core API does not install the full Next.js or testing stack.
 
 Follow the selected capability's [installation guide](apps/docs/content/docs/modules/integrations/index.mdx)
 before copying source. Native SDKs and declaration repairs remain application-owned;
@@ -66,8 +66,8 @@ npx skills add rel-kit/relkit --skill relkit-app relkit-deploy
 ```
 
 The application skill covers RelKit code placement, public APIs, and verification.
-The deployment skill covers AWS/Pulumi checks, preview, apply, and post-deploy
-verification. Both skills are also available directly in this repository under
+The deployment skill covers the container image of `relkit docker` and what its host must
+provide. Both skills are also available directly in this repository under
 `.agents/skills/`.
 
 Coding agents can read the [documentation index](https://relkit.dev/llms.txt) or the
@@ -92,20 +92,16 @@ bun run verify
 ```
 
 The root package scripts cover focused type, package, integration-package, unit,
-compiler, contract, integration, restart, inspector, generator, deployment,
-container, security, and browser layers. Run the local fail-fast sequence with:
+compiler, contract, integration, restart, inspector, generator, container,
+security, and browser layers. Run the local fail-fast sequence with:
 
 ```sh
 bun run test:all
 ```
 
-`test:all` skips cloud mutation by default. Set
-`RELKIT_TEST_ALL_CLOUD=1`, `RELKIT_AWS_INTEGRATION_REGION`, and
-`RELKIT_AWS_INTEGRATION_IMAGE` only when an AWS acceptance run is explicitly
-authorized. `bun run test:local-docker` runs the Redis/MinIO lifecycle acceptance
-against a local Docker daemon. `bun run build` builds the workspace and `bun run
-verify` checks package tests, boundaries, scope, declarations, generated
-artifacts, and release invariants.
+`test:all` runs locally and creates no cloud resource. `bun run
+build` builds the workspace and `bun run verify` checks package tests,
+boundaries, scope, declarations, generated artifacts, and release invariants.
 
 For fast local checks before pushing:
 
@@ -115,8 +111,7 @@ bun run prepush
 
 It mirrors the focused merge-blocking CI gate. For complete local acceptance,
 run `bun run prepush:full` with Docker available; it runs `verify` followed by
-container, Redis/MinIO, local deployment, Inspector browser, and end-to-end
-checks. Real AWS acceptance is opt-in locally and is not run by GitHub Actions.
+container, Redis/MinIO, Inspector browser, and end-to-end checks.
 
 To exercise the current checkout without publishing packages, use the local
 launcher. It quietly syncs framework packages, links the generated project's
@@ -124,7 +119,7 @@ launcher. It quietly syncs framework packages, links the generated project's
 successful framework changes:
 
 ```sh
-bun run relkit:local -- create my-app --cloud none --deploy none
+bun run relkit:local -- create my-app
 ```
 
 ## Repository layout
@@ -137,8 +132,7 @@ bun run relkit:local -- create my-app --cloud none --deploy none
 - `integrations/packages` contains independently publishable standalone
   integrations; the creator bundles their catalog.
 - `packages/` contains the public authoring APIs, compiler, graph, engine,
-  runtime, inspector API, providers, CLI, generator, and Pulumi deployment
-  packages.
+  runtime, inspector API, providers, CLI, and generator packages.
 - `templates/default/v1` contains the `minimal`, `api`, `agent`, `fullstack`
   and `tasks` project templates.
 - `tests/` and `scripts/` contain the focused test layers and verification
@@ -149,7 +143,7 @@ Run `bunx turbo run dev --filter=@relkit/docs` for documentation development and
 
 ## Generate and run an application
 
-Create a cloud-free application:
+Create an application:
 
 ```sh
 bunx create-relkit@latest my-app
@@ -157,7 +151,7 @@ cd my-app
 bun run dev
 ```
 
-Cloud and deployment both default to `none`. `bun run dev` starts the generated
+`bun run dev` starts the generated
 backend on `http://localhost:3000`; source saves keep the last-known-good backend active.
 Inspection is disabled unless the application selects `inspector: { enabled: true }`.
 That selection starts an authenticated development bridge on `127.0.0.1` with an
@@ -170,9 +164,9 @@ The example route is:
 curl http://localhost:3000/hello\?name=RelKit
 ```
 
-CI has not tested creation with `--cloud aws --deploy pulumi` yet, so it prints a
+CI has tested creation of the default `minimal` template only; another template prints a
 `RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to refuse untested combinations.
-Deployment is described in `docs/deployment.md` and still requires explicit authorization.
+Deployment is described in `docs/deployment.md`: `relkit docker` writes the image files.
 
 Useful generated commands are `bun run test`, `bun run check`, `bun run
 typecheck`, `bun run build`, and `bun run start` after a build. Stop a dev or
@@ -181,9 +175,7 @@ observability files live under `.relkit/` and should not be edited by hand.
 
 ## Current limitations
 
-AWS deployment uses Pulumi as its engine and requires explicit credentials and
-authorization; local deployment tests use mocks. Production internal runtime
-endpoints are disabled unless `RELKIT_INTERNAL_ENDPOINTS=1` is set. Rich Inspector
+Production internal runtime endpoints are disabled unless `RELKIT_INTERNAL_ENDPOINTS=1` is set. Rich Inspector
 registration is excluded from production even when inspection was selected for
 development. The CLI owns no Inspector UI, history database or database worker.
 

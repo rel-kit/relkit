@@ -3,20 +3,15 @@ import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  buildCatalog,
-  nativeBuildCatalogSource,
-  patchRegistrations,
-} from "../../scripts/build-catalog.ts";
+import { buildCatalog, patchRegistrations } from "../../scripts/build-catalog.ts";
 import { stageReleaseRoot } from "../../scripts/release-stage.ts";
 
-test("catalog metadata derives exact patch identity, bytes, and native literal types", async () => {
+test("catalog metadata derives exact patch identity and bytes", async () => {
   const root = await mkdtemp(join(tmpdir(), "relkit-build-catalog-"));
   const manifest = {
     catalog: {
       effect: "4.0.1",
       "@effect/sql-pg": "4.0.1",
-      "effect-mq": "0.7.0",
       "drizzle-orm": "1.0.0-rc.5-169397b",
     },
     patchedDependencies: {
@@ -38,12 +33,6 @@ test("catalog metadata derives exact patch identity, bytes, and native literal t
       "other@1.0.0": "other.patch",
       "drizzle-orm@1.0.0-rc.5-169397b": "patches/drizzle-orm.patch",
     });
-    expect(nativeBuildCatalogSource(catalog)).toContain(
-      'export const effectVersion = "4.0.1" as const;',
-    );
-    expect(nativeBuildCatalogSource(catalog)).toContain(
-      'export const effectMqSdk = "effect-mq@0.7.0" as const;',
-    );
     await writeFile(join(root, "patches/drizzle-orm.patch"), "updated declarations\n");
     expect((await buildCatalog(root, manifest)).patches["drizzle-orm"]?.hash).not.toBe(
       catalog.patches["drizzle-orm"]?.hash,

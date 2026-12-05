@@ -1,6 +1,6 @@
 # Database, authentication, cache, and storage
 
-For the full `defineApp`, `defineEnv`, provider profile, and environment binding workflow, read [Application configuration and environments](config-environments.md).
+For the full `defineApp` entries, `defineEnv`, `connection` selection, and environment variable workflow, read [Application configuration and environments](config-environments.md).
 
 The database and auth integrations are specialized services, separate from `defineService` domain maps. `relkit add database` creates the Drizzle baseline in `src/services/database`; `relkit add auth` creates `src/services/auth` and its recognized `ALL` handler route. There should be one of each. Extend an existing one while preserving schema exports, environment fields, and routes.
 
@@ -15,6 +15,27 @@ export default defineEnv({
 });
 ```
 
+A database service opens from a `database` entry of `relkit.config.ts` and RelKit closes it at shutdown:
+
+```ts
+// relkit.config.ts
+import { sqlite } from "relkit/database";
+// …
+database: { default: sqlite() }, // DATABASE_PATH; postgres() from @relkit/postgres reads DATABASE_URL
+```
+
+```ts
+// src/services/database/service.ts
+import { defineDrizzleService } from "@relkit/drizzle";
+import * as schema from "./schema/index.js";
+
+export default defineDrizzleService({ schema });
+```
+
+The service uses the entry `default`, or the only `database` entry; name another with `connection: "analytics"`. Two database services may not share one database: startup stops with `RELKIT_DATABASE_SHARED`. A Postgres entry also runs jobs, schedules and durable events, and one database service may share it with them. Without an entry and without `client`, `relkit check` fails with `RELKIT_APP_STORE_REQUIRED`.
+
+`client` remains an option and wins when given; `relkit add database` currently writes that form:
+
 ```ts
 import { defineDrizzleService } from "@relkit/drizzle";
 import { openSqliteDatabase } from "@relkit/drizzle/sqlite";
@@ -27,7 +48,7 @@ export default defineDrizzleService({
 });
 ```
 
-Open the connection in the `client({ env })` factory and close it with `dispose` when needed. The factory may return a promise: `openSqliteDatabase` is async, and RelKit awaits it. Discovery does not run the factory. Generate and review migrations with the installed Drizzle tooling; service creation does not create tables or apply migrations. After `npm run check` (or `bun run check`), generated context declarations provide typed `context.database`.
+Open the connection in the `client({ env })` factory and close it with `dispose` when needed. The factory may return a promise: `openSqliteDatabase` is async, and RelKit awaits it. Discovery does not run the factory. MySQL has no `database` entry yet, so a MySQL service passes `client`. Generate and review migrations with the installed Drizzle tooling; service creation does not create tables or apply migrations. After `npm run check` (or `bun run check`), generated context declarations provide typed `context.database`.
 
 Open the database with the runtime-selecting client of its dialect, so the service runs on Node and on Bun. Do not import `bun:sqlite`, `node:sqlite` or `drizzle-orm/bun-*` in a service.
 
@@ -37,7 +58,7 @@ Open the database with the runtime-selecting client of its dialect, so the servi
 | PostgreSQL | `openPostgresDatabase` from `@relkit/drizzle/pg`   | Bun's built-in SQL on Bun, `pg` on Node                        | `database.$client.end()`   |
 | MySQL      | `openMysqlDatabase` from `@relkit/drizzle/mysql`   | `mysql2`                                                       | `database.$client.end()`   |
 
-A PostgreSQL or MySQL service passes the connection URL from `env.DATABASE_URL` to its client. A Node application installs `pg` or `mysql2` itself; `relkit add database` adds it.
+A PostgreSQL or MySQL service with `client` passes the connection URL from `env.DATABASE_URL` to it. A Node application installs `pg` or `mysql2` itself; `relkit add database` adds it.
 
 For a model callback that uses the native database, import `defineModel` from the selected dialect leaf: `@relkit/drizzle/sqlite`, `/pg` or `/mysql`. This keeps other drivers outside the declaration closure. A MySQL project installs `mysql2`, which is both the driver of `openMysqlDatabase` and the source of the upstream native database declarations.
 
@@ -45,7 +66,7 @@ For a model callback that uses the native database, import `defineModel` from th
 
 New grouped scaffolds configure `src/services/database/migrations` beside the database service and schema. Keep SQL and required Drizzle metadata in Git, outside ignored `.relkit/`. One shared database has one ordered history, including authentication tables; do not create separate histories for business services. Existing flat apps retain their selected database service directory.
 
-Set the required environment in the application root's `.env` or shell, then run:
+Set the required environment in the application root's `.env`, `.env.local` or shell; for a Postgres database in development, `bun run relkit docker`, then `docker compose up -d`, starts Postgres and writes `DATABASE_URL` to `.env.local`. Then run:
 
 ```sh
 npm run db:generate
@@ -93,7 +114,6 @@ import { z } from "zod";
 
 export default defineCache({
   id: "orders.prices",
-  profile: "requests",
   key: z.object({ sku: z.string() }),
   value: z.number().int().nonnegative(),
   defaultTtlMs: 60_000,
@@ -106,11 +126,10 @@ import { defineBucket } from "relkit/buckets";
 
 export default defineBucket({
   id: "assets.objects",
-  profile: "assets",
   visibility: "private",
   maxObjectBytes: 5_000_000,
   allowedContentTypes: ["application/json", "image/*"],
 });
 ```
 
-Configure compatible profiles in `relkit.config.ts` and declare each resource in a function's `dependencies` before using its checked context client. A profile selects a provider; the descriptor does not create Redis, S3, or credentials. Use `npx relkit local status` (`bun run relkit local status` with Bun) to inspect Docker-backed resources.
+A cache uses a `cache` entry (`cache: { default: redis() }` from `@relkit/redis`, reading `REDIS_URL`) and a bucket a `storage` entry (`storage: { default: s3() }` from `@relkit/s3`, reading `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`). Each uses the entry `default`, or the only one of its kind; name another with `connection`, such as `connection: "receipts"` for `storage: { default: s3(), receipts: s3() }`, which reads `RECEIPTS_S3_*`, else `S3_*`. `relkit add cache` and `relkit add bucket` scaffold the descriptor and add the entry. Declare each resource in a function's `dependencies` before using its checked context client. An entry does not create Redis, S3, or credentials: for development, run `npx relkit docker` (`bun run relkit docker` with Bun), then `docker compose up -d`, which starts Redis or MinIO and writes their values to `.env.local`; in production the host sets the variables.

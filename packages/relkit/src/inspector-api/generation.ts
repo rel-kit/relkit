@@ -60,9 +60,6 @@ export const resolveActiveGenerationEffect = Effect.fn("Inspector.resolveActiveG
     const integrations = yield* nativeAttempt(() =>
       resolveService(value.integrations ?? services.integrations),
     );
-    const localServices = yield* nativeAttempt(() =>
-      resolveService(value.localServices ?? services.localServices),
-    );
     const telemetry = yield* nativeAttempt(() =>
       resolveService(value.telemetry ?? services.telemetry),
     );
@@ -102,7 +99,6 @@ export const resolveActiveGenerationEffect = Effect.fn("Inspector.resolveActiveG
       ...(diagnostics === undefined ? {} : { diagnostics }),
       ...(observedEdges === undefined ? {} : { observedEdges }),
       ...(integrations === undefined ? {} : { integrations }),
-      ...(localServices === undefined ? {} : { localServices }),
       ...(telemetry === undefined ? {} : { telemetry }),
       ...(runtime === undefined ? {} : { runtime: runtime as InspectorRuntimeServices }),
       ...(jobs === undefined ? {} : { jobs }),

@@ -1,12 +1,13 @@
 /**
  * A small application for Inspector actions under a real `relkit dev` on Node or Bun: inspection
  * enabled, one function (`billing.example`) that publishes one event (`billing.example-event`)
- * through the local event provider, and a `POST /example` route to that function. The dev process
+ * through a Postgres `database` entry, and a `POST /example` route to that function. The dev process
  * is the built CLI (`packages/cli/dist/bin.js`), run by the chosen runtime, and the Inspector tool
  * is the built `packages/inspector/dist/bin.js` attached with `--project-root`.
  */
 import { mkdirSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { startPostgres } from "../services/containers.js";
 import {
   createDevFixture,
   startDev,
@@ -20,15 +21,14 @@ import { launchGeneratedTool } from "./generated-app.js";
 const repository = resolve(import.meta.dirname, "../../..");
 
 const CONFIG = `import { defineApp } from "relkit";
-import { localEvent } from "@relkit/local";
+import { postgres } from "@relkit/postgres";
 import env from "./src/platform/env.js";
 
 export default defineApp({
   env,
   inspector: { enabled: true },
   server: { port: 3000, maxBodyBytes: 1_048_576 },
-  event: { local: localEvent() },
-  defaults: { event: "local" },
+  database: { local: postgres() },
 });
 `;
 
@@ -39,7 +39,7 @@ const exampleEvent = defineEvent({
   id: "billing.example-event",
   version: 1,
   input: z.object({ value: z.string() }),
-  profile: "local",
+  connection: "local",
 });
 declare global {
   namespace Relkit {
@@ -93,11 +93,14 @@ export function createActionsFixture(): DevFixture {
   fixture.write("src/routes/example/route.ts", ROUTE);
   mkdirSync(join(fixture.root, "node_modules/@relkit"), { recursive: true });
   symlinkSync(
-    join(repository, "integrations/packages/local"),
-    join(fixture.root, "node_modules/@relkit/local"),
+    join(repository, "integrations/packages/postgres"),
+    join(fixture.root, "node_modules/@relkit/postgres"),
     "dir",
   );
-  return fixture;
+  // Events run on Postgres in development too; `bun test` reads `.env` in test mode.
+  const service = startPostgres();
+  fixture.write(".env", `DATABASE_URL=${service.url}\n`);
+  return { ...fixture, remove: () => (service.stop(), fixture.remove()) };
 }
 
 /** A running `relkit dev` with the Inspector tool attached. */

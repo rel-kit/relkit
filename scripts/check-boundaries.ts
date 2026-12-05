@@ -107,11 +107,9 @@ function reportImport(
     ownerName === "relkit/graph" &&
     (dependency === "hono" ||
       dependency.startsWith("@hono/") ||
-      dependency === "relkit/runtime-hono" ||
-      dependency.startsWith("@pulumi/") ||
-      dependency === "@relkit/pulumi")
+      dependency === "relkit/runtime-hono")
   ) {
-    add("graph-hono-pulumi-import", `relkit/graph imports Hono/Pulumi package "${dependency}"`);
+    add("graph-hono-import", `relkit/graph imports Hono package "${dependency}"`);
   }
   const area = areaViolation(ownerName, owner.path, base.file, dependency);
   if (area) add(area.rule, area.message);

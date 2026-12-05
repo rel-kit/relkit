@@ -125,9 +125,16 @@ export function cliErrorMessage(error: CliError.CliError): string {
     : error.message;
 }
 
+/** Removed commands, with the step that replaces each; they stay unknown to the parser. */
+const REMOVED_COMMANDS: Readonly<Record<string, string>> = {
+  deploy: "Run `relkit docker`.",
+  local: "Run `relkit docker`, then `docker compose up -d`.",
+};
+
 /** Recognizes unknown-command parser failures for public presentation.
  * @param error - Validated parser failure.
- * @returns The unknown name, the parser's suggestion and the commands to choose from, absent for unrelated failures.
+ * @returns The unknown name with the step that replaces a removed command, or the parser's suggestion
+ * and the commands to choose from; absent for unrelated failures.
  */
 export function unknownCommandMessage(error: CliError.CliError): string | undefined {
   if (error._tag !== "ShowHelp") return undefined;
@@ -136,6 +143,8 @@ export function unknownCommandMessage(error: CliError.CliError): string | undefi
   const path = unknown.parent ?? error.commandPath;
   const parent = path.slice(1);
   const names = findCliHelp(parent)?.commands.map(({ name }) => name) ?? [];
+  if (parent.length === 0 && Object.hasOwn(REMOVED_COMMANDS, unknown.subcommand))
+    return `Unknown command "${unknown.subcommand}". ${REMOVED_COMMANDS[unknown.subcommand]}`;
   const subject =
     parent.length === 0
       ? `Unknown command "${unknown.subcommand}".`

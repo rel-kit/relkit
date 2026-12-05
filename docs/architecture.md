@@ -50,15 +50,15 @@ an event-only function plus a generated exact-event trigger. Event contracts sta
 handler-free; `publishes` declares exact publication capabilities. Delivery and
 replay are the only allowed invocation sources for event-only functions.
 
-`defineApp` binds singular capabilities to direct adapters or named physical
-profiles. Source forms are connected, local-only, local overlays such as
-`docker(redis())`, or infrastructure wrappers such as `aws(s3())`. Logical
-profile selection is independent of environment names. Tests supply explicit
+`defineApp` binds stores and services as named entries under `database`, `cache`,
+`storage` and `providers`, such as `cache: { default: redis() }`; each entry reads
+its connection from variables named after its key. Features pick an entry with
+`connection`. Entry selection is independent of environment names. Tests supply explicit
 capability/profile replacements.
 
 Named provider connection values are distinct from `defineEnv` and never become
-handler-visible `ctx.env`. Application code does not import AWS SDK types,
-Pulumi types, or the internal Effect runtime. Effect is an implementation detail
+handler-visible `ctx.env`. Application code does not import cloud SDK types
+or the internal Effect runtime. Effect is an implementation detail
 of the engine and runtime packages.
 
 ## Development supervisor

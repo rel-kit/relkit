@@ -48,8 +48,10 @@ package or a Labs docs page.
 The [versioning and upgrades page](https://relkit.dev/docs/versioning) holds the stability policy,
 the 1.0 criteria and the target date. From 1.0, Core follows semantic versioning, and a deprecated
 Core API keeps working for one minor release with a `RELKIT_DEPRECATED_*` warning that names its
-replacement (use `deprecated()` from `relkit/diagnostics`). Every breaking change ships with a
-`relkit migrate` rule and a changelog link to its section of a migration guide.
+replacement (use `deprecated()` from `relkit/diagnostics`). From 1.0, every breaking change ships
+with a `relkit migrate` rule and a changelog link to its section of a migration guide. Before 1.0, a
+breaking change that an approved change lists ships with a changelog entry that shows the old and
+the new form, and no rule or guide.
 
 ## Stop-doing rules until 1.0
 
@@ -59,10 +61,8 @@ Until Core reaches 1.0, review rejects a change that:
   approved OpenSpec change lists; open the OpenSpec change first and link it from the pull request;
 - refuses to create a project on an untested setup; warn instead, and keep refusal behind `--strict`;
 - commits raw evidence or bug-fix report files; attach full reports to CI runs and releases, keep a
-  short summary under `docs/evidence`, and link the GitHub issue;
-- adds a fast path that only one example application uses; make the general path fast instead; or
-- presents AWS as the lead deploy target; lead with Railway, then Vercel and Cloudflare, and keep AWS
-  in Labs.
+  short summary under `docs/evidence`, and link the GitHub issue; or
+- adds a fast path that only one example application uses; make the general path fast instead.
 
 Bug fixes and hardening remain welcome in both Core and Labs. The pull request template repeats these
 rules as the review checklist.
@@ -71,11 +71,11 @@ rules as the review checklist.
 
 RelKit is experimental, interfaces may change, and current consumers are the repository samples.
 Update affected samples directly within a scoped change; preserve data and applied migration
-history. The one pre-1.0 breaking release ships with a `relkit migrate` migration and a
-[migration guide](https://relkit.dev/guides/migrate/relkit-0-9), and repository samples are migrated
-with that same command. Do not add legacy upgrade commands or compatibility layers merely to retain an
-experimental sample's old layout. Do not run the AWS acceptance suite unless a maintainer explicitly authorizes the
-cost and provides an isolated environment.
+history. The `0.9.0` release shipped with a `relkit migrate` migration and a
+[migration guide](https://relkit.dev/guides/migrate/relkit-0-9). Later breaking changes before 1.0
+need only a changelog entry that shows the new form, and repository samples are rewritten by hand in
+the same change. Do not add legacy upgrade commands or compatibility layers merely to retain an
+experimental sample's old layout.
 
 Pre-release and patched dependencies are listed with an owner and an exit plan in the
 [dependency policy](docs/dependencies.md).

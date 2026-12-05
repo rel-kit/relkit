@@ -164,7 +164,6 @@ async function main(): Promise<void> {
   await run("jobs unit tests", bun, ["run", "test:jobs:unit"]);
   await run("jobs type fixtures", bun, ["run", "test:jobs:types"]);
   await run("jobs contract tests", bun, ["run", "test:jobs:contracts"]);
-  await run("jobs restart tests", bun, ["run", "test:jobs:restart"]);
   await run("jobs client tests", bun, ["run", "test:jobs:client"]);
   await run("jobs validation/binding/watch quality gate", bun, ["run", "test:jobs:quality"]);
   await run("jobs Inspector tests", bun, ["run", "test:jobs:inspector"]);

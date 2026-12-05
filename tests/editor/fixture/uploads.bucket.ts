@@ -1,9 +1,9 @@
-/** Bucket bound to one of the application's bucket profiles. */
+/** Bucket bound to one of the application's storage entries. */
 import { defineBucket } from "relkit/buckets";
 
 export default defineBucket({
   id: "orders.uploads",
-  profile: "uploads",
+  connection: "uploads",
   visibility: "private",
   maxObjectBytes: 5_000_000,
 });

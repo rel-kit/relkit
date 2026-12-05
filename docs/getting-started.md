@@ -2,7 +2,7 @@
 
 RelKit projects are TypeScript applications managed by Bun. This walkthrough
 creates a credential-free API, changes it, tests it, and produces a
-production build. Pulumi and AWS are optional and are not required here.
+production build. It needs no cloud account.
 
 ## 1. Verify the prerequisite
 
@@ -24,8 +24,7 @@ cd relkit-orders
 cp .env.example .env
 ```
 
-Cloud and deployment default to `none`, so this path avoids Pulumi, AWS
-credentials, and cloud cost.
+The project needs no cloud account, credentials or cloud cost.
 The generator validates the destination, installs dependencies, and performs
 its initial checks without leaving a partial project after failure.
 In a TTY, omitted choices open the interactive wizard and an optional staged
@@ -100,12 +99,11 @@ move, use the preview/write/guarded rollback workflow in the
 Run diagnostics before starting development:
 
 ```sh
-bun run relkit doctor --no-pulumi
+bun run relkit doctor
 bun run check
 ```
 
-The minimal template needs no provider credentials. `--no-pulumi` skips Pulumi and
-AWS credential checks for this local-only journey. `doctor` still verifies Bun,
+The minimal template needs no provider credentials. `doctor` verifies Bun,
 configuration, and ports. `check` discovers descriptors, validates the
 application graph, and writes graph, manifest, OpenAPI, client, event registry,
 and diagnostics output under `.relkit/generated`.
@@ -220,4 +218,4 @@ explicit profile replacements; normal runtimes resolve only graph-required
 binding sources.
 
 Continue with `apps/docs/content/docs/learn/concepts/application.mdx` for the
-authoring model or `docs/deployment.md` for the separately authorized AWS path.
+authoring model or `docs/deployment.md` for the container image.

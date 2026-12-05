@@ -12,7 +12,6 @@ import {
 import { canonicalJson, type RuntimeIntegrationPlan } from "relkit/contracts";
 import { generateOpenApiJsonEffect } from "relkit/openapi";
 import { canonicalGraphJsonEffect, type ApplicationGraph } from "relkit/graph";
-import type { LocalServicePlan } from "relkit/local-service";
 import { createRuntimeActivationFingerprintEffect } from "./activation-fingerprint.js";
 import { type GeneratedManifest, generateManifestEffect } from "./generate-manifest.js";
 import { type GeneratedJobsManifest, generateJobsManifestEffect } from "./jobs/manifest.js";
@@ -29,7 +28,6 @@ import type { GeneratedOutputs, NormalizedGraph, NormalizationWork } from "./nor
  * @param manifest - Precomputed executable manifest and diagnostics, when available.
  * @param jobsManifest - Precomputed task/job executable manifest, when available.
  * @param runtimeIntegrations - Resolved runtime registration plan, when available.
- * @param localServices - Selected local service plan, when available.
  * @returns A lazy effect that renders compiler artifacts and generated contracts for the accepted graph; unexpected access failures remain defects.
  * @see {@link normalizeCompilationEffect} for shared lazy composition and the execution boundary.
  */
@@ -42,7 +40,6 @@ export const makeOutputsEffect = Effect.fn("Compiler.makeOutputs")(
     manifest?: GeneratedManifest,
     jobsManifest?: GeneratedJobsManifest,
     runtimeIntegrations?: RuntimeIntegrationPlan,
-    localServices?: LocalServicePlan,
   ): Effect.fn.Return<GeneratedOutputs, CompilerGenerationFailure> {
     const errors = hasErrors(diagnostics);
     const generatedManifest =
@@ -77,8 +74,6 @@ export const makeOutputsEffect = Effect.fn("Compiler.makeOutputs")(
     const manifestSource = generatedManifest.activatable ? generatedManifest.source : "";
     const runtimeIntegrationsSource =
       runtimeIntegrations === undefined || errors ? "" : `${canonicalJson(runtimeIntegrations)}\n`;
-    const localServicesSource =
-      localServices === undefined || errors ? "" : `${canonicalJson(localServices)}\n`;
     const runtimeActivation =
       manifestSource === "" || runtimeIntegrationsSource === ""
         ? ""
@@ -90,9 +85,6 @@ export const makeOutputsEffect = Effect.fn("Compiler.makeOutputs")(
                 ? { jobsManifestSource: generatedJobsManifest.source }
                 : {}),
               runtimeIntegrationsPlanSource: runtimeIntegrationsSource,
-              ...(localServices?.services.length === 0 || localServicesSource === ""
-                ? {}
-                : { localServicesPlanSource: localServicesSource }),
               ...(work.schemaLibraries.size === 0
                 ? {}
                 : { schemaLibraries: Object.fromEntries(work.schemaLibraries) }),
@@ -107,7 +99,6 @@ export const makeOutputsEffect = Effect.fn("Compiler.makeOutputs")(
         runtimeIntegrations === undefined || errors
           ? ""
           : yield* generateRuntimeIntegrationImportsEffect(runtimeIntegrations),
-      localServices: localServicesSource,
       diagnostics: `${canonicalJson(diagnostics)}\n`,
       ...(generatedJobsManifest === undefined || !generatedJobsManifest.activatable
         ? {}
@@ -135,7 +126,6 @@ export const makeOutputsEffect = Effect.fn("Compiler.makeOutputs")(
     manifest?: GeneratedManifest,
     jobsManifest?: GeneratedJobsManifest,
     runtimeIntegrations?: RuntimeIntegrationPlan,
-    localServices?: LocalServicePlan,
   ) =>
     observeCompiler("generation", "makeOutputs", effect, () => ({
       nodes: graph.nodes.length,
@@ -154,7 +144,6 @@ export const makeOutputsEffect = Effect.fn("Compiler.makeOutputs")(
  * @param manifest - Precomputed executable manifest and diagnostics, when available.
  * @param jobsManifest - Precomputed task/job executable manifest, when available.
  * @param runtimeIntegrations - Resolved runtime registration plan, when available.
- * @param localServices - Selected local service plan, when available.
  * @returns The manifest, graph, OpenAPI, client, and contract source artifacts.
  */
 export function makeOutputs(
@@ -165,19 +154,9 @@ export function makeOutputs(
   manifest?: GeneratedManifest,
   jobsManifest?: GeneratedJobsManifest,
   runtimeIntegrations?: RuntimeIntegrationPlan,
-  localServices?: LocalServicePlan,
 ): GeneratedOutputs {
   return runCompilerSync(
-    makeOutputsEffect(
-      graph,
-      hash,
-      diagnostics,
-      work,
-      manifest,
-      jobsManifest,
-      runtimeIntegrations,
-      localServices,
-    ),
+    makeOutputsEffect(graph, hash, diagnostics, work, manifest, jobsManifest, runtimeIntegrations),
   );
 }
 

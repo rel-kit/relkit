@@ -1,8 +1,7 @@
 /**
  * Owns the native Redis connection; a later operation can reconnect without replaying failed
  * commands. A `redis://` or `rediss://` URL opens a socket (Bun's client or `ioredis` on Node); an
- * `http://` or `https://` URL sends each command over HTTP, which is the only option on Cloudflare
- * Workers.
+ * `http://` or `https://` URL sends each command over HTTP (the Upstash REST protocol).
  */
 import { detectRuntime } from "relkit/runtime";
 import { openBunRedis } from "./redis-native.bun.js";
@@ -160,14 +159,9 @@ function validateUrl(value: string): string {
 /**
  * Picks the client for a URL and the runtime this code runs on.
  * @param url - Validated Redis URL.
- * @returns The opener; throws on Workers for a socket URL, since Workers have no raw TCP client.
+ * @returns The opener.
  */
 function nativeOpener(url: string): OpenRedisNative {
   if (url.startsWith("http://") || url.startsWith("https://")) return openHttpRedis;
-  const runtime = detectRuntime();
-  if (runtime === "workers")
-    throw new TypeError(
-      "Cloudflare Workers cannot open a Redis socket; set the Redis URL to an HTTP endpoint (https://:<token>@host) that speaks the Upstash REST protocol.",
-    );
-  return runtime === "bun" ? openBunRedis : openNodeRedis;
+  return detectRuntime() === "bun" ? openBunRedis : openNodeRedis;
 }

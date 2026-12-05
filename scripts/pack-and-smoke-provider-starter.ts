@@ -99,7 +99,7 @@ async function selectStarterCache(app: string): Promise<void> {
     )
     .replace(
       "export default defineApp({\n",
-      'export default defineApp({\n  cache: { memory: starterCache({ maxEntries: 100 }) },\n  defaults: { cache: "memory" },\n',
+      "export default defineApp({\n  cache: { memory: starterCache({ maxEntries: 100 }) },\n",
     );
   if (updated === config || !updated.includes("starterCache({"))
     throw new Error("The api template's relkit.config.ts changed shape; update this script.");

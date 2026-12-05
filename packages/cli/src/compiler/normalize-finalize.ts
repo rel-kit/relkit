@@ -9,7 +9,6 @@ import { generateManifestEffect } from "./generate-manifest.js";
 import { generateJobsManifestEffect } from "./jobs/manifest.js";
 import { makeOutputsEffect } from "./normalize-output.js";
 import type { NormalizationWork } from "./normalize-types.js";
-import { generateLocalServicePlanEffect } from "./local-service-plan.js";
 import {
   RuntimeIntegrationPlanError,
   generateRuntimeIntegrationPlanEffect,
@@ -63,7 +62,6 @@ export const passOutputsEffect = Effect.fn("Compiler.passOutputs")(
         })
       : undefined;
     if (jobsManifest !== undefined) work.diagnostics.push(...jobsManifest.diagnostics);
-    const localServices = yield* generateLocalServicePlanEffect(work.graph, hash);
     work.outputs = yield* makeOutputsEffect(
       work.graph,
       hash,
@@ -72,7 +70,6 @@ export const passOutputsEffect = Effect.fn("Compiler.passOutputs")(
       manifest,
       jobsManifest,
       runtimeIntegrations,
-      localServices,
     );
     if (work.diagnostics.some((diagnostic) => diagnostic.severity === "error")) {
       work.outputs = Object.freeze({
@@ -82,7 +79,6 @@ export const passOutputsEffect = Effect.fn("Compiler.passOutputs")(
         runtimeActivation: "",
         runtimeIntegrations: "",
         runtimeIntegrationImports: "",
-        localServices: "",
       });
     }
   },

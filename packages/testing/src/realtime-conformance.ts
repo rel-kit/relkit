@@ -1,7 +1,6 @@
 /**
- * Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis,
- * Cloudflare Durable Objects) runs these cases with two instances on one backend, and provider
- * authors run the same ones.
+ * Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis)
+ * runs these cases with two instances on one backend, and provider authors run the same ones.
  */
 import { createOperationId } from "relkit/realtime/operation-id";
 import type { ConformanceHarness } from "./conformance.types.js";

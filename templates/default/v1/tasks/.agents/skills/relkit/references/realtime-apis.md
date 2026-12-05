@@ -78,24 +78,23 @@ Load authoritative state through a route before relying on updates. `onGap` must
 
 ## Provider and verification
 
-Configure a compatible `realtime` provider and `defaults.realtime` in `relkit.config.ts`. For a one-machine app with `@relkit/local` installed, the relevant configuration is:
+Channels use a `cache` entry in `relkit.config.ts`; the same Redis also serves caches and agent state. Without one, `relkit check` fails with `RELKIT_APP_STORE_REQUIRED`. The relevant configuration is:
 
 ```ts
 import { defineApp } from "relkit/config";
-import { localRealtime } from "@relkit/local";
+import { redis } from "@relkit/redis";
 import env from "@app/platform/env.js";
 
 export default defineApp({
   env,
-  realtime: localRealtime(),
-  defaults: { realtime: "default" },
+  cache: { default: redis() }, // REDIS_URL
   telemetry: { redaction: { mode: "development-redacted", maxBytes: 65_536 } },
   server: { port: 3000 },
 });
 ```
 
-Merge these fields into an existing `defineApp` while preserving its other providers and settings. Redis supports fanout across application instances. Provider storage, retention, and Redis persistence determine recovery guarantees. Run `bun run check`, `bun run typecheck`, then test publication, browser subscription, reconnect, and gap recovery.
+Merge the entry into an existing `defineApp` while preserving its other entries and settings. A channel uses the entry `default`, or the only `cache` entry; name another with `connection`, such as `defineChannel({ id: "announcements.feed", connection: "live", ... })` for `cache: { default: redis(), live: redis() }`. Redis fans events out across application instances and keeps replay under the entry's key; its persistence and the channel's `replay` settings determine recovery guarantees. For development, run `bun run relkit docker`, then `docker compose up -d`, which starts Redis and writes `REDIS_URL` to `.env.local`. Run `bun run check`, `bun run typecheck`, then test publication, browser subscription, reconnect, and gap recovery.
 
 Inspection is optional. Run `relkit add inspector` to enable the authenticated backend bridge (`inspector: { enabled: true }`) and install the separate `@relkit/inspector` package locally, then start it with `relkit inspector`. Its UI defaults to port `3210`; change it with `--port`. The app's `inspector.connection.host/port` settings configure only the bridge. See the [Inspector setup](https://relkit.dev/docs/operations/inspector) for prerequisites and history ownership.
 
-The current `relkit add` kinds do not include `channel`. Create the descriptor and provider configuration in the app source.
+The current `relkit add` kinds do not include `channel`. Create the descriptor in the app source, and add the `cache` entry and the `@relkit/redis` dependency yourself when the app has none.

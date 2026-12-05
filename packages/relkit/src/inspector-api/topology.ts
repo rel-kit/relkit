@@ -23,8 +23,6 @@ export function projectProviderNode(value: Record<string, unknown>): JsonValue {
     namedValues: namedValues(value.namedValues),
     deploymentRoles: deploymentRoles(value.deploymentRoles),
   };
-  const local = localRecipe(value.local);
-  if (local !== undefined) result.local = local;
   const source = safeSource(value.source);
   if (source !== undefined) result.source = source;
   return safeJson(result);
@@ -115,17 +113,7 @@ function telemetryTopology(value: unknown): Record<string, unknown> | undefined 
  * @returns A safe source location or undefined.
  */
 function providerSource(value: unknown): Record<string, unknown> {
-  if (
-    !isRecord(value) ||
-    !["connected", "local-only", "infrastructure"].includes(String(value.kind))
-  )
-    return { kind: "unknown" };
-  return {
-    kind: value.kind,
-    ...(value.kind === "infrastructure" && stringValue(value.integrationId) !== undefined
-      ? { integrationId: value.integrationId }
-      : {}),
-  };
+  return { kind: isRecord(value) && value.kind === "connected" ? "connected" : "unknown" };
 }
 
 /**
@@ -146,21 +134,6 @@ function namedValues(value: unknown): Record<string, unknown>[] {
       },
     ];
   });
-}
-
-/**
- * Selects declared local-service recipe metadata without executable provisioning configuration.
- * @param value - Candidate metadata value, checked before selecting public fields.
- * @returns A public local recipe.
- */
-function localRecipe(value: unknown): Record<string, unknown> | undefined {
-  if (!isRecord(value)) return undefined;
-  const integrationId = stringValue(value.integrationId);
-  const recipeId = stringValue(value.recipeId);
-  const recipeVersion = positiveInteger(value.recipeVersion);
-  return integrationId === undefined || recipeId === undefined || recipeVersion === undefined
-    ? undefined
-    : { integrationId, recipeId, recipeVersion };
 }
 
 /**

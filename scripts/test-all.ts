@@ -1,4 +1,4 @@
-/** Runs the complete local test layers serially, preserving fail-fast and cloud opt-in behavior. */
+/** Runs the complete local test layers serially, preserving fail-fast behavior. */
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
@@ -15,7 +15,6 @@ const firstLayers = [
   "test:inspector",
   "test:container",
   "test:security",
-  "test:deployment",
   "test:examples",
 ] as const;
 const finalLayers = ["test:packages", "test:generator"] as const;
@@ -25,24 +24,10 @@ export async function runAllTests(environment: NodeJS.ProcessEnv = process.env):
   const startedAt = performance.now();
   try {
     await runScript("build", environment);
-    const localEnvironment = { ...environment, RELKIT_AWS_INTEGRATION: "0" };
-    await runScript("test:docs", localEnvironment);
-    await runScript("test:restart", localEnvironment);
-    await runLayers(firstLayers, localEnvironment);
-    for (const script of finalLayers) await runScript(script, localEnvironment);
-    if (environment.RELKIT_TEST_ALL_CLOUD !== "1") {
-      console.log(
-        "Cloud deployment integration skipped; set RELKIT_TEST_ALL_CLOUD=1 to enable it.",
-      );
-      return;
-    }
-    for (const name of ["RELKIT_AWS_INTEGRATION_REGION", "RELKIT_AWS_INTEGRATION_IMAGE"])
-      if (environment[name] === undefined || environment[name]!.trim() === "")
-        throw new Error(`${name} is required when RELKIT_TEST_ALL_CLOUD=1.`);
-    await runScript("test:aws-integration", {
-      ...environment,
-      RELKIT_AWS_INTEGRATION: "1",
-    });
+    await runScript("test:docs", environment);
+    await runScript("test:restart", environment);
+    await runLayers(firstLayers, environment);
+    for (const script of finalLayers) await runScript(script, environment);
   } finally {
     console.log(`Test suite elapsed: ${((performance.now() - startedAt) / 1000).toFixed(1)}s`);
   }

@@ -1,6 +1,6 @@
 /**
- * Binds a model profile in `relkit.config.ts` to a LangChain model name. Agents reference the
- * profile (`model: "default"`), so rebinding it changes their model without code changes.
+ * Binds a model entry of `providers` in `relkit.config.ts` to a LangChain model name. Agents name
+ * the entry (`model: "default"`), so rebinding it changes their model without code changes.
  */
 import {
   defineConnectionContract,
@@ -27,7 +27,7 @@ export type LangchainModelAdapter = ProviderAdapter<typeof model, "langchain-mod
 /**
  * Binds a model profile to a LangChain model.
  * @param options - The provider-qualified model name.
- * @returns A `model` provider for `defineApp({ model: { default: ... } })`.
+ * @returns A model entry for `defineApp({ providers: { default: ... } })`.
  * @example
  * ```ts
  * import { langchainModel } from "@relkit/langchain";

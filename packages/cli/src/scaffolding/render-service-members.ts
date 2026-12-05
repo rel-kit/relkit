@@ -15,7 +15,7 @@ import {
   renderEventFunctionEffect,
   renderJobEffect,
 } from "./render-domain.js";
-import { serviceRequest, serviceTaskExecution } from "./render-service-requests.js";
+import { serviceRequest } from "./render-service-requests.js";
 import type { PlanBuilder } from "./plan-builder.js";
 import type { DomainArtifact, DomainTarget } from "./domain-planning.types.js";
 import type { ServiceInclude } from "create-relkit/add-types";
@@ -48,7 +48,7 @@ export const renderServiceMembersEffect = Effect.fn("Scaffold.renderServiceMembe
         serviceRequest(builder, "task", {
           name: "Example",
           version: "1",
-          execution: serviceTaskExecution(builder),
+          execution: "durable",
         }),
       );
     return { fn, event, task } satisfies ServicePrimaryArtifacts;

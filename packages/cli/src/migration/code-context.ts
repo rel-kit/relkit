@@ -12,7 +12,7 @@ import { clientApiPaths } from "relkit/contracts";
 import { codeSyntax as ts, parseCodeSource } from "./code-parser.js";
 import type { CodeFile, CodeRuleContext } from "./code-migration.types.js";
 
-const packages = ["relkit", "@relkit/cli", "@relkit/inspector", "@relkit/pulumi"];
+const packages = ["relkit", "@relkit/cli", "@relkit/inspector"];
 
 /**
  * Builds the rule context for a project.

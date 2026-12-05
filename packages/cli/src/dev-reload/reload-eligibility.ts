@@ -1,7 +1,7 @@
 /**
  * Compares the check that produced the serving generation with a new one and says whether
- * the new handlers can be swapped into the running server. Configuration, the provider and
- * local-service plans, the jobs manifest, schema-library identity and the graph's shape
+ * the new handlers can be swapped into the running server. Configuration, the provider plan,
+ * the jobs manifest, schema-library identity and the graph's shape
  * (every node and edge with source positions removed, which covers routes, bindings and
  * schemas) must be identical; otherwise the save takes the blue/green path. Pure.
  */
@@ -21,7 +21,6 @@ export function swapBlocker(previous: CheckResult, next: CheckResult): string | 
   const before = previous.outputs;
   const after = next.outputs;
   if (before.runtimeIntegrations !== after.runtimeIntegrations) return "provider bindings changed";
-  if (before.localServices !== after.localServices) return "local services changed";
   if ((before.jobsManifest ?? "") !== (after.jobsManifest ?? "")) return "jobs changed";
   if (schemaLibraries(before.runtimeActivation) !== schemaLibraries(after.runtimeActivation))
     return "schema library versions changed";

@@ -121,7 +121,6 @@ try {
           noFullScan: true,
           managedCloud: "not-tested; no account or cloud credential was used",
           triggerDocker: "see trigger-docker.ts; not-tested",
-          effectMqPostgres: "see effect-mq-native.ts; passed on the pinned PostgreSQL fixture",
         },
       },
       null,

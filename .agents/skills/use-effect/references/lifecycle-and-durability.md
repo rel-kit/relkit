@@ -105,12 +105,3 @@ continues a producer trace or starts a trace with a causal link. Preserve the
 sampling/propagation policy; record only required trace context and test the
 relationship. Reuse shared instrumentation and provision exporters at runtime
 edges, retaining the main skill's actual sink and failure/outcome checks.
-
-## Reviewed case studies
-
-The pinned effect-mq snapshot `b5898fbae56fe926c28768a5a8ff9ad74f1e57a0`
-illustrates [registration context](https://github.com/TeamWarp/effect-mq/blob/b5898fbae56fe926c28768a5a8ff9ad74f1e57a0/packages/effect-mq/src/Worker.ts#L1393),
-[heartbeat cancellation](https://github.com/TeamWarp/effect-mq/blob/b5898fbae56fe926c28768a5a8ff9ad74f1e57a0/packages/effect-mq/src/Worker.ts#L1099),
-and [outage recovery](https://github.com/TeamWarp/effect-mq/blob/b5898fbae56fe926c28768a5a8ff9ad74f1e57a0/packages/effect-mq/test/Flow.test.ts#L259).
-These are optional semantic examples. They do not authorize copying low-level
-unsafe APIs, library-specific error conversion, or a particular retry policy.

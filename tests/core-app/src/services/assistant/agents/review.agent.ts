@@ -37,7 +37,7 @@ export default defineGraph({
   edges: (graph) =>
     graph.addEdge(START, "review").addEdge("review", "finish").addEdge("finish", END),
   checkpointer: new MemorySaver(),
-  stateProfile: "default",
+  connection: "default",
   client: { public: true, state: ["approved", "result"] },
   controls: ["stop"],
   limits: { maxSteps: 4, maxToolCalls: 1, timeoutMs: 10_000 },

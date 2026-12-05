@@ -33,7 +33,6 @@ import {
   RUNTIME_INTEGRATION_PLAN_VERSION,
 } from "relkit/contracts";
 import { JOBS_MANIFEST_VERSION } from "relkit/contracts/jobs";
-import { LOCAL_SERVICE_PLAN_FILE, LOCAL_SERVICE_PLAN_VERSION } from "relkit/local-service";
 import type { GeneratedOutputs } from "./normalize-types.js";
 import { artifactIo, writeIfChangedEffect } from "./generated-artifacts-write.js";
 
@@ -45,7 +44,6 @@ export const GENERATED_ARTIFACT_FILES = Object.freeze({
   runtimeActivation: "runtime-activation.json",
   runtimeIntegrations: RUNTIME_INTEGRATION_PLAN_FILE,
   runtimeIntegrationImports: "runtime-integrations.ts",
-  localServices: LOCAL_SERVICE_PLAN_FILE,
   diagnostics: "diagnostics.json",
   contract: "contract.ts",
   clientContract: "client-contract.json",
@@ -59,7 +57,6 @@ export const GENERATED_ARTIFACT_VERSIONS = Object.freeze({
   runtimeActivation: GENERATOR_VERSION,
   runtimeIntegrations: RUNTIME_INTEGRATION_PLAN_VERSION,
   runtimeIntegrationImports: GENERATOR_VERSION,
-  localServices: LOCAL_SERVICE_PLAN_VERSION,
   diagnostics: CONTRACT_VERSION,
   contract: CONTRACT_VERSION,
   clientContract: CONTRACT_VERSION,
@@ -75,7 +72,6 @@ const GENERATED_ARTIFACT_KINDS = [
   "runtimeActivation",
   "runtimeIntegrations",
   "runtimeIntegrationImports",
-  "localServices",
   "diagnostics",
   "contract",
   "clientContract",

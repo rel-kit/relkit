@@ -18,7 +18,6 @@ export interface DoctorOptions {
   readonly backendPort?: number;
   readonly inspectorPort?: number;
   readonly skipPorts?: boolean;
-  readonly deploymentEnabled?: boolean;
   readonly commandRunner?: DoctorCommandRunner;
   readonly portProbe?: (port: number) => Promise<boolean>;
 }
@@ -41,7 +40,6 @@ export type ParsedDoctorArgs = Pick<
   "projectRoot" | "backendPort" | "inspectorPort"
 > & {
   readonly skipPorts?: boolean;
-  readonly deploymentEnabled?: boolean;
 };
 
 /** Invocation-owned prerequisite checks using explicit I/O capabilities. */

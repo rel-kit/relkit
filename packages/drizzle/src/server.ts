@@ -5,6 +5,8 @@
 export { activateDrizzleService } from "./activate.js";
 export type { DrizzleActivation } from "./activation.types.js";
 export { drizzleRuntimeOf } from "./service.js";
+export { databaseEntryConnection } from "./entry-client.js";
+export type { DatabaseConnection } from "./entry-client.js";
 export type { DrizzleServiceDescriptor } from "./types.js";
 export { DrizzleFailure, nativeCall, runDrizzlePromise, squashDrizzleCause } from "./failure.js";
 export {

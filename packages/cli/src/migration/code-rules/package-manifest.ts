@@ -1,7 +1,7 @@
 /**
  * The `package-imports` rule for `package.json`: drops dependencies on `@relkit/app` and the
- * merged packages and makes sure their owners (`relkit`, `@relkit/cli`, `@relkit/inspector`,
- * `@relkit/pulumi`) are present. Workspace, catalog, link and file ranges keep their protocol;
+ * merged packages and makes sure their owners (`relkit`, `@relkit/cli`, `@relkit/inspector`)
+ * are present. Workspace, catalog, link and file ranges keep their protocol;
  * version ranges keep their operator with the release version. Text edits keep the file's
  * formatting and key order.
  */

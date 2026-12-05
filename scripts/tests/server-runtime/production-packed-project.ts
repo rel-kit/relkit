@@ -20,11 +20,7 @@ export async function preparePackedProduction(
   manifests: Awaited<ReturnType<typeof readManifests>>,
 ) {
   const developer = join(root, "developer");
-  await cp(
-    resolve(import.meta.dirname, "../../../packages/cli/tests/server-runtime/production-app"),
-    developer,
-    { recursive: true },
-  );
+  await cp(resolve(import.meta.dirname, "production-app"), developer, { recursive: true });
   const version = (name: string) => {
     const value = manifests.get(name)?.manifest.version;
     if (value === undefined) throw new Error(`Missing candidate package ${name}`);
@@ -38,7 +34,7 @@ export async function preparePackedProduction(
       type: "module",
       dependencies: {
         relkit: version("relkit"),
-        "@relkit/local": version("@relkit/local"),
+        "@relkit/postgres": version("@relkit/postgres"),
         "@scalar/hono-api-reference": "0.12.9",
       },
       devDependencies: { "@relkit/cli": version("@relkit/cli") },

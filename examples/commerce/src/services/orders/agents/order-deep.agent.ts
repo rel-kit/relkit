@@ -36,7 +36,7 @@ const orderDeep = defineAgent({
   instructions: "Delegate inventory checks to the specialist and return its conclusion.",
   tools: [],
   limits: { maxSteps: 6, maxToolCalls: 4, timeoutMs: 60_000 },
-  stateProfile: "agents",
+  state: "agents",
   client: { public: true },
   chat: { input: "message", output: "answer" },
   controls: ["stop"],

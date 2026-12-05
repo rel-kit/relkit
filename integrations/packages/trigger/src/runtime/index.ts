@@ -187,7 +187,11 @@ export const runtimeIntegration: RuntimeProviderIntegration<"trigger"> = Object.
         assertSupportedJobsServiceOptions(serviceOptions, ["observation"]);
         const projectRef = text(connection.projectRef, "Trigger projectRef");
         const secretKey = optionalText(connection.secretKey);
-        const baseUrl = optionalText(connection.baseUrl) ?? "http://127.0.0.1:8030";
+        const baseUrl = optionalText(connection.baseUrl);
+        if (baseUrl === undefined)
+          throw new Error(
+            "Trigger.dev needs its address: set TRIGGER_API_URL or the baseUrl option.",
+          );
         const runtime = createTriggerRuntime({
           projectRef,
           baseUrl,

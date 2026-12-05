@@ -144,7 +144,7 @@ export const cliCodes = [
     title: "Reloaded app services are not ready",
     happened:
       "During `relkit dev`, the reloaded app started but reported that a provider it depends on, such as a database, is not ready.",
-    fix: "Check the logs above for the provider that failed, make sure its local service is running with `relkit local status`, then save a file to reload.",
+    fix: "Check the logs above for the provider that failed, make sure its service is running (`docker compose ps` lists the ones in `compose.yaml`), then save a file to reload.",
   },
   {
     code: "RELKIT_CANDIDATE_RESPONSE_INVALID",
@@ -359,113 +359,6 @@ export const cliCodes = [
     happened:
       "A migration statement failed. RelKit did not retry it, and a rollback is not guaranteed.",
     fix: "Check your database connection settings and the failing SQL in the output, fix them, then run `relkit db migrate` again.",
-  },
-  {
-    code: "RELKIT_DEPLOYMENT_PLAN_INVALID",
-    title: "Deployment plan is invalid",
-    happened: "The saved deployment plan has a missing or malformed field.",
-    fix: "Run `relkit deploy preview` to create a fresh plan, then deploy again.",
-  },
-  {
-    code: "RELKIT_DEPLOYMENT_PLAN_VERSION_UNSUPPORTED",
-    title: "Deployment plan version is not supported",
-    happened:
-      "The saved deployment plan was written in a format version this RelKit version does not support.",
-    fix: "Run `relkit deploy preview` to create a fresh plan, then deploy again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_BUILD_FAILED",
-    title: "Build failed before deployment",
-    happened: "`relkit deploy` builds your app first, and that build failed.",
-    fix: "Run `relkit build` to see the errors, fix them, then run `relkit deploy` again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_CHECK_FAILED",
-    title: "Project check failed before deployment",
-    happened:
-      "`relkit deploy` checks your project first, and the check failed or the project changed while planning.",
-    fix: "Run `relkit check`, fix the errors it reports, then run `relkit deploy` again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_CONFIGURATION_MISSING",
-    title: "Deployment configuration is missing",
-    happened: "The deployment needs a configuration value that was not provided.",
-    fix: "Pass the missing value with `relkit deploy --config name=value`, then run the command again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_FAILED",
-    title: "Deployment failed",
-    happened: "`relkit deploy` stopped because of an error from RelKit or the deployment provider.",
-    fix: "Read the message above, fix the cause, then run `relkit deploy preview` to check the plan before deploying again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_GRAPH_INVALID",
-    title: "Application graph cannot be deployed",
-    happened:
-      "The checked application graph is not valid JSON, has more or fewer than one app, or has an app ID that does not match.",
-    fix: "Run `relkit check` to regenerate the graph, then run `relkit deploy` again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_GRAPH_VERSION_UNSUPPORTED",
-    title: "Application graph version is not supported",
-    happened:
-      "The application graph was generated in a format version the deployment tools do not support.",
-    fix: "Put all `@relkit/*` packages on the same version, run `relkit check`, then deploy again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_INIT_CONFLICT",
-    title: "relkit deploy init would overwrite a different file",
-    happened:
-      "`relkit deploy init <target>` found a file it writes, such as `railway.json` or `Dockerfile`, that already exists with different content, so it wrote nothing.",
-    fix: "Compare the existing file with what the target needs, keep any change you still want elsewhere, then run the command again with `--force` to replace it.",
-  },
-  {
-    code: "RELKIT_DEPLOY_LIVE_OBJECT_UNSUPPORTED",
-    title: "Graph contains a live object",
-    happened:
-      "The application graph contains a live runtime object, such as a client or function, which cannot be part of a deployment plan.",
-    fix: "Declare deployment settings as plain values in your app definition, then run `relkit check` and deploy again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_PLAN_INVALID",
-    title: "Saved deployment plan is not valid JSON",
-    happened: "The deployment plan file could not be read as JSON.",
-    fix: "Run `relkit deploy preview` to create a fresh plan, then deploy again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_PROFILE_UNSUPPORTED",
-    title: "Provider profile does not support a feature",
-    happened:
-      "Your app uses a capability that the selected deployment provider profile does not implement.",
-    fix: "Choose a provider profile that supports this capability, or remove the feature named in the message from your app.",
-  },
-  {
-    code: "RELKIT_DEPLOY_ROLE_INVALID",
-    title: "Deployment has more than one integration for a role",
-    happened:
-      "The deployment found several integrations for a role that needs exactly one, or a binding lists the same access role twice.",
-    fix: "Keep one integration for the role named in the message in your app definition, then run `relkit deploy` again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_ROLE_MISSING",
-    title: "Deployment is missing a required integration",
-    happened:
-      "The deployment needs one integration for the role named in the message, and none is configured.",
-    fix: "Add the deployment integration for that role to your app, then run `relkit deploy` again.",
-  },
-  {
-    code: "RELKIT_DEPLOY_SECRET_UNSUPPORTED",
-    title: "Graph contains a secret value",
-    happened:
-      "The application graph contains a secret value, which must never be written into a deployment plan.",
-    fix: "Read the secret from an environment variable instead of writing it in code, or pass it with `relkit deploy --config-secret name=value`.",
-  },
-  {
-    code: "RELKIT_DEPLOY_USAGE",
-    title: "Invalid relkit deploy arguments",
-    happened:
-      "`relkit deploy` received an unknown subcommand, target or option, an option without its value, an option the target does not take, or an invalid `--backend` or `--config` value.",
-    fix: "Run `relkit deploy --help` to see the accepted subcommands and options, then run the command again.",
   },
   {
     code: "RELKIT_DEV_COMPILE_FAILED",
@@ -690,7 +583,7 @@ export const cliCodes = [
     code: "RELKIT_LAYOUT_CONTRACT_CHANGED",
     title: "Layout migration would change app behavior",
     happened:
-      "Moving the files would change your app's public contracts or deployment setup, so `relkit migrate layout` stopped.",
+      "Moving the files would change your app's public contracts, so `relkit migrate layout` stopped.",
     fix: "Run `relkit migrate layout` without `--write` to review the plan, adjust the files it names, then try again.",
   },
   {
@@ -760,52 +653,6 @@ export const cliCodes = [
     happened:
       "`relkit migrate` received an unknown subcommand or option, an option without its value, or both `--write` and `--rollback`.",
     fix: "Run `relkit migrate layout` with `--write` or `--rollback <path>`, not both.",
-  },
-  {
-    code: "RELKIT_LOCAL_CHECK_FAILED",
-    title: "Project check failed before starting local services",
-    happened: "`relkit local` checks your project first, and the check failed.",
-    fix: "Run `relkit check`, fix the errors it reports, then run the `relkit local` command again.",
-  },
-  {
-    code: "RELKIT_LOCAL_FAILED",
-    title: "relkit local could not finish",
-    happened:
-      "`relkit local` stopped because of an unexpected error while managing local services.",
-    fix: "Read the message above, make sure Docker is running if your services use it, then try again.",
-  },
-  {
-    code: "RELKIT_LOCAL_INVALID",
-    title: "Local services setup is invalid",
-    happened:
-      "Your app's local service setup is inconsistent: the app ID is invalid or services need more than one local runner.",
-    fix: "Check your app's ID and local integrations in `relkit.config.ts`, then run `relkit check` and try again.",
-  },
-  {
-    code: "RELKIT_LOCAL_LEASE_HELD",
-    title: "Local services are in use by another session",
-    happened: "Another `relkit dev` session is already using this project's local services.",
-    fix: "Stop that session with Ctrl-C (its process ID is in the message), then try again.",
-  },
-  {
-    code: "RELKIT_LOCAL_SERVICE_NOT_FOUND",
-    title: "Local service is not declared",
-    happened: "The service you passed to `--service` is not declared by this project.",
-    fix: "Run `relkit local status` to see the declared services, then try again with one of those names.",
-  },
-  {
-    code: "RELKIT_LOCAL_USAGE",
-    title: "Invalid relkit local arguments",
-    happened:
-      "`relkit local` received an unknown subcommand or option, an option without its value, or `reset` without confirmation.",
-    fix: "Run `relkit local up|status|stop|reset [options]`, and pass `--yes` to `reset` when not running interactively.",
-  },
-  {
-    code: "RELKIT_PULUMI_WORKSPACE_INVALID",
-    title: "Pulumi workspace settings are invalid",
-    happened:
-      "The Pulumi settings for this deployment are invalid, such as an empty work directory, an unsupported backend URL or a stack name with unsupported characters.",
-    fix: "Fix the setting named in the message, for example pass `--backend cloud`, `local` or an `s3://`, `azblob://` or `gs://` URL, then deploy again.",
   },
   {
     code: "RELKIT_RUNTIME_INTEGRATION_PLAN_VERSION_UNSUPPORTED",

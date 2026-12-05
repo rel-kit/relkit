@@ -31,8 +31,8 @@ test("native agent entry points install the selected owner before native source"
 test("first-agent extends explicit runtime bindings and keeps inspection separately optional", async () => {
   const source = guide("guides/ai/build-an-offline-agent");
   expect(source).toContain("templates/default/v1/agent/relkit.config.ts");
-  expect(source).toContain("realtime");
-  expect(source).toContain("agent-state");
+  expect(source).toContain("cache` entry");
+  expect(source).toContain("agent threads");
   expect(source).toContain("@relkit/langchain");
   expect(source).toContain("/docs/modules/operations/inspector");
 });

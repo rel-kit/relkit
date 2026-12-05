@@ -75,7 +75,7 @@ const orderReview = defineGraph({
   checkpointer: orderCheckpoints,
   store: orderMemory,
   limits: { maxSteps: 10, maxToolCalls: 1, timeoutMs: 20_000 },
-  stateProfile: "agents",
+  connection: "agents",
   client: {
     public: true,
     state: ["inventory", "risk", "attempts", "approved", "result"],

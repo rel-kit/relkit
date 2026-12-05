@@ -37,7 +37,7 @@ it.effect(
                 installSection: "dependencies",
               },
               {
-                package: "@pulumi/pulumi",
+                package: "@example/deploy-engine",
                 supportedRange: "^3.259.0",
                 capabilities: ["job"],
                 phases: ["deploy"],

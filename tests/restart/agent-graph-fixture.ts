@@ -50,7 +50,7 @@ export function createRestartGraph(root: string, saver: SqliteSaver) {
     edges: (edge) => edge.addEdge(START, "review").addEdge("finish", END),
     checkpointer: saver,
     limits: { maxSteps: 5, maxToolCalls: 1, timeoutMs: 5_000 },
-    stateProfile: "default",
+    connection: "default",
     client: { authorize: () => true },
   });
 }

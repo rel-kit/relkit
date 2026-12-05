@@ -8,28 +8,21 @@ const protocolAreas: ReadonlySet<string> = new Set([
   "cache",
   "config",
   "contracts",
-  "deploy",
   "jobs",
-  "local-service",
   "observability",
   "provider",
   "realtime",
-  // The runtime adapter contract: integrations pick their per-runtime client and read Workers bindings.
+  // The runtime adapter contract: integrations pick their per-runtime client.
   "runtime",
 ]);
 
 /** Further areas a named integration may use because it implements them. */
 const integrationAreas: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-  ["@relkit/local", new Set(["providers-local"])],
   ["@relkit/redis", new Set(["providers-local"])],
-  // Durable Object realtime reuses the shared realtime logic over its own state store.
-  ["@relkit/cloudflare", new Set(["providers-local"])],
   // The Postgres backend implements the event provider and reuses the local retry classification.
   ["@relkit/postgres", new Set(["events", "providers-local"])],
   ["@relkit/langchain", new Set(["functions", "invocation", "schema", "tools"])],
   ["@relkit/ai-sdk", new Set(["schema", "tools"])],
-  // The AWS deployment components run the engine against the application graph.
-  ["@relkit/aws", new Set(["engine", "events", "graph"])],
 ]);
 
 /**

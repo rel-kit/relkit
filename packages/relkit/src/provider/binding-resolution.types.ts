@@ -1,12 +1,10 @@
 import type { JsonValue } from "../contracts/index.js";
 import type { ProviderConnectionField, ProviderConnectionValues } from "./protocol.types.js";
 
-/** Inputs for resolving authored, local, infrastructure, and named values. */
+/** Inputs for resolving authored and named values. */
 export interface ResolveProviderConnectionOptions {
   readonly profile: string;
   readonly bindingId?: string;
-  readonly local?: Readonly<Record<string, JsonValue>>;
-  readonly infrastructure?: Readonly<Record<string, JsonValue>>;
   readonly values?: Readonly<Record<string, JsonValue>>;
 }
 

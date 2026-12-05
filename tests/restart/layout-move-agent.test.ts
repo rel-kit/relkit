@@ -9,13 +9,13 @@ test(
     Effect.runPromise(
       Effect.gen(function* () {
         const fixture = yield* RestartLayout;
-        const paused = yield* fixture.worker(fixture.root, false, "agent", ["pause"]);
+        const paused = yield* fixture.worker(fixture.root, false, ["pause"]);
         expect(paused.exitCode, paused.errors).toBe(0);
         const pause = yield* restartAgentReport(paused.output);
         expect(pause.outcome).toBe("waiting");
         if (!pause.revision) throw new Error("Native waiting checkpoint omitted its revision");
         yield* fixture.move;
-        const inspected = yield* fixture.worker(fixture.root, true, "agent", ["inspect"]);
+        const inspected = yield* fixture.worker(fixture.root, true, ["inspect"]);
         expect(inspected.exitCode, inspected.errors).toBe(0);
         expect(yield* restartAgentReport(inspected.output)).toMatchObject({
           outcome: "snapshot",
@@ -27,8 +27,8 @@ test(
         });
         const competitors = yield* Effect.all(
           [
-            fixture.worker(fixture.root, true, "agent", ["resume", pause.revision, "one"]),
-            fixture.worker(fixture.root, true, "agent", ["resume", pause.revision, "two"]),
+            fixture.worker(fixture.root, true, ["resume", pause.revision, "one"]),
+            fixture.worker(fixture.root, true, ["resume", pause.revision, "two"]),
             releaseCompetitors(),
           ],
           { concurrency: 3 },
@@ -52,7 +52,7 @@ test(
  */
 const verifyCompletedAgent = Effect.fn("RestartLayout.verifyCompletedAgent")(function* () {
   const fixture = yield* RestartLayout;
-  const final = yield* fixture.worker(fixture.root, true, "agent", ["inspect"]);
+  const final = yield* fixture.worker(fixture.root, true, ["inspect"]);
   expect(final.exitCode, final.errors).toBe(0);
   expect(yield* restartAgentReport(final.output)).toMatchObject({
     outcome: "snapshot",

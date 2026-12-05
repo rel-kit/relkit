@@ -24,7 +24,7 @@ const cache = (url: string | ReturnType<typeof createBindingValueRef>) =>
     behavior: defineProviderBehavior({}),
   });
 
-test("defines one immutable application topology with singular provider inputs", () => {
+test("defines one immutable application topology from named entries", () => {
   const telemetry = {
     redaction: { mode: "off" as "off" | "development-redacted" },
     localRetention: { maxRecords: 128 },
@@ -32,12 +32,10 @@ test("defines one immutable application topology with singular provider inputs",
   const app = defineApp({
     id: "commerce-api",
     env: defineEnv({}),
-    cache: cache(createBindingValueRef("CACHE_URL", "secret-string")),
-    defaults: { cache: "default" },
+    cache: { default: cache(createBindingValueRef("CACHE_URL", "secret-string")) },
     telemetry,
     server: { port: 4000 },
     inspector: { enabled: true, connection: { port: 4001 } },
-    deployment: { engine: "pulumi", host: "aws" },
   });
 
   telemetry.redaction.mode = "development-redacted";
@@ -49,17 +47,17 @@ test("defines one immutable application topology with singular provider inputs",
       profiles: { default: { source: { kind: "connected" } } },
     },
     defaults: { cache: "default" },
+    entries: { cache: { default: ["cache"] } },
     telemetry: { redaction: { mode: "off" }, localRetention: { maxRecords: 128 } },
     server: { port: 4000 },
     inspector: { enabled: true, connection: { host: "127.0.0.1", port: 4001 } },
-    deployment: { engine: "pulumi", host: "aws" },
   });
   expect(Object.isFrozen(app)).toBe(true);
-  expect(Object.isFrozen(app.cache.profiles.default)).toBe(true);
+  expect(Object.isFrozen(app.cache?.profiles.default)).toBe(true);
   expect(Object.isFrozen(app.telemetry)).toBe(true);
 });
 
-test("normalizes named profiles and validates explicit defaults", () => {
+test("names profiles by entry key and selects the entry default, else the only one", () => {
   const env = defineEnv({});
   const app = defineApp({
     env,
@@ -67,16 +65,15 @@ test("normalizes named profiles and validates explicit defaults", () => {
       requests: cache("redis://requests"),
       timeline: cache("redis://timeline"),
     },
-    defaults: { cache: "requests" },
   });
-  expect(Object.keys(app.cache.profiles)).toEqual(["requests", "timeline"]);
-  expect(() =>
-    defineApp({
-      env,
-      cache: { requests: cache("redis://requests") },
-      defaults: { cache: "missing" as "requests" },
-    }),
-  ).toThrow("defaults.cache must reference a configured profile");
+  expect(Object.keys(app.cache?.profiles ?? {})).toEqual(["requests", "timeline"]);
+  expect(app.defaults.cache).toBeUndefined();
+  expect(defineApp({ env, cache: { timeline: cache("redis://timeline") } }).defaults.cache).toBe(
+    "timeline",
+  );
+  expect(() => defineApp({ env, defaults: { cache: "requests" } } as never)).toThrow(
+    '"defaults" is not a defineApp key.',
+  );
 });
 
 test("rejects plural and unknown application options", () => {

@@ -25,9 +25,7 @@ test("release template contracts start the built server through relkit start", a
 
 test("the release reports default creation as tested for its actual tool identity", () => {
   expect(CREATE_CAPABILITY_TABLE.entries[0]?.identity).toEqual(currentCreateCapabilityIdentity());
-  expect(() =>
-    assertCreateCapability({ template: "minimal", cloud: "none", deploy: "none", examples: true }),
-  ).not.toThrow();
+  expect(() => assertCreateCapability({ template: "minimal", examples: true })).not.toThrow();
 });
 
 for (const set of ["fresh", "restart"] as const) {

@@ -1,4 +1,4 @@
-/** Evaluates the two nightly runs the 1.0 criteria name besides the creation canary on Bun. */
+/** Evaluates the nightly runs and the release run the 1.0 criteria name, besides the Bun canary. */
 import { CI_HOST, latestTime, missing } from "./metric-support.js";
 import { CANARY_TEMPLATES, type MetricInputs, type MetricResult } from "./types.js";
 
@@ -52,6 +52,29 @@ export function coreNightly(inputs: MetricInputs): MetricResult {
     value: passed ? "passed" : "failed",
     numeric: passed ? 1 : 0,
     detail: `[Nightly run](${run.url}) at commit \`${run.commit.slice(0, 12)}\` (${run.outcome}).`,
+    host: CI_HOST,
+    measuredAt: run.createdAt,
+  };
+}
+
+/** @param inputs - CI outputs. @returns The release-readiness run of the image test. */
+export function imageTest(inputs: MetricInputs): MetricResult {
+  const id = "image-test" as const;
+  const name = "Image of a generated app on Postgres, on Bun and Node";
+  const target = "Jobs, events and schedules run";
+  const run = inputs.imageTest;
+  if (run === undefined)
+    return missing(id, name, target, "No release-readiness result of the image test was found.");
+  const both = run.managers.includes("bun") && run.managers.some((item) => item !== "bun");
+  const passed = run.outcome === "success" && both;
+  return {
+    id,
+    name,
+    target,
+    status: passed ? "met" : "not-met",
+    value: passed ? "passed" : "failed",
+    numeric: passed ? 1 : 0,
+    detail: `Images built with ${run.managers.join(", ")} (${run.outcome}).`,
     host: CI_HOST,
     measuredAt: run.createdAt,
   };

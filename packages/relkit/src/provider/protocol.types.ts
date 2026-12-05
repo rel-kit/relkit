@@ -24,6 +24,8 @@ export type BindingValueRef<
   name: Name;
   type: Type;
   sensitive: Type extends "secret-string" ? true : false;
+  /** A second name read when `name` is unset, such as `REDIS_URL` behind `LIVE_REDIS_URL`. */
+  fallback?: string;
   __value?: Value;
 }> &
   ProviderProtocolType<"binding-value-ref">;
@@ -84,13 +86,6 @@ export type ProviderBehavior<Value extends JsonValue = JsonValue> = Readonly<{
 }> &
   ProviderProtocolType<"behavior">;
 
-/** Access policy metadata for an infrastructure source. */
-export type ProviderAccess<Value extends JsonValue = JsonValue> = Readonly<{
-  kind: "provider-access";
-  value: Value;
-}> &
-  ProviderProtocolType<"access">;
-
 /** Static integration identity without an import path. */
 export type IntegrationReference<Id extends string = string> = Readonly<{
   kind: "integration-reference";
@@ -103,12 +98,28 @@ export type ProviderConnectionValue = JsonValue | BindingValueRef;
 /** Authored connection field values. */
 export type ProviderConnectionValues = Readonly<Record<string, ProviderConnectionValue>>;
 
+/** Another capability one adapter serves under its own adapter id, such as `redis()` serving
+ * realtime channels beside caches. `defineApp` turns each role into its own binding. */
+export type ProviderRole<Capability extends string = string> = Readonly<{
+  capability: ProviderCapability<Capability>;
+  adapterId: string;
+  behavior: ProviderBehavior;
+  features: readonly ProviderFeature<Capability>[];
+}>;
+
+/** The variable an entry reads for one connection field that no option gives. */
+export type ProviderVariable = Readonly<{
+  name: string;
+  type: BindingValueType;
+}>;
+
 /** Immutable adapter descriptor for one integration capability. */
 export type ProviderAdapter<
   Capability extends ProviderCapability = ProviderCapability,
   AdapterId extends string = string,
   Connection extends ProviderConnectionValues = ProviderConnectionValues,
   Behavior extends ProviderBehavior = ProviderBehavior,
+  Roles extends string = string,
 > = Readonly<{
   kind: "provider-adapter";
   protocolVersion: ProviderProtocolVersion;
@@ -119,56 +130,25 @@ export type ProviderAdapter<
   connection: Connection;
   behavior: Behavior;
   features: readonly ProviderFeature<Capability["id"]>[];
-  localRecipe?: ProviderLocalRecipeReference;
+  /** Further capabilities the adapter serves; absent for an adapter with one capability. */
+  roles?: readonly ProviderRole<Roles>[];
+  /** Variables read, by connection field, when the field has no authored value. The entry key
+   * prefixes them in `defineApp`. */
+  variables?: Readonly<Record<string, ProviderVariable>>;
 }> &
   ProviderProtocolType<"adapter">;
 
-/** Adapter wrapped with its declared local recipe. */
-export type LocalProviderSource<Adapter extends ProviderAdapter = ProviderAdapter> = Readonly<{
-  kind: "provider-local-source";
-  adapter: Adapter;
-}> &
-  ProviderProtocolType<"local-source">;
-
-/** Adapter and infrastructure materialization request. */
-export type InfrastructureProviderSource<Adapter extends ProviderAdapter = ProviderAdapter> =
-  Readonly<{
-    kind: "provider-infrastructure-source";
-    adapter: Adapter;
-    integration: IntegrationReference;
-    options: JsonValue;
-    access?: ProviderAccess;
-  }> &
-    ProviderProtocolType<"infrastructure-source">;
-
-/** Direct adapter or one source wrapper. */
-export type ProviderSourceInput<Adapter extends ProviderAdapter = ProviderAdapter> =
-  Adapter | LocalProviderSource<Adapter> | InfrastructureProviderSource<Adapter>;
+/** Adapter a binding is normalized from. */
+export type ProviderSourceInput<Adapter extends ProviderAdapter = ProviderAdapter> = Adapter;
 
 /** Source mode selected for a normalized provider binding. */
-export type ProviderBindingSource =
-  | Readonly<{ kind: "connected" }>
-  | Readonly<{ kind: "local-only" }>
-  | Readonly<{
-      kind: "infrastructure";
-      integrationId: string;
-      options: JsonValue;
-    }>;
-
-/** Versioned local recipe provenance for an adapter. */
-export interface ProviderLocalRecipeReference {
-  readonly integrationId: string;
-  readonly recipeId: string;
-  readonly recipeVersion: number;
-}
+export type ProviderBindingSource = Readonly<{ kind: "connected" }>;
 
 /** Frozen source descriptor consumed by profile normalization. */
 export type NormalizedProviderSource<Adapter extends ProviderAdapter = ProviderAdapter> = Readonly<{
   kind: "normalized-provider-source";
   adapter: Adapter;
   source: ProviderBindingSource;
-  local?: ProviderLocalRecipeReference;
-  access?: JsonValue;
 }> &
   ProviderProtocolType<"normalized-source">;
 
@@ -190,7 +170,5 @@ export type NormalizedProviderBinding = Readonly<{
   profile: string;
   adapter: NormalizedProviderAdapter;
   source: ProviderBindingSource;
-  local?: ProviderLocalRecipeReference;
-  access?: JsonValue;
 }> &
   ProviderProtocolType<"normalized-binding">;

@@ -19,7 +19,7 @@ const agent = defineAgent({
   instructions: "Echo the authorized user message.",
   tools: [],
   limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },
-  stateProfile: "default",
+  state: "default",
   client: {
     authorize: (request: { readonly operation: string }) => {
       authorizedOperations.push(request.operation);

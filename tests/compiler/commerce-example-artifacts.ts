@@ -7,28 +7,15 @@ import { expect } from "bun:test";
 import { Schema } from "effect";
 import type { JsonValue } from "relkit/contracts";
 import type { FixtureCompilation } from "./fixture-runner.ts";
-import { CommerceLocalBindings, CommerceRuntimePackages } from "./commerce-example.schemas.ts";
+import { CommerceRuntimePackages } from "./commerce-example.schemas.ts";
 import { assertGuardedRuntimeImports } from "./runtime-import-assertions.ts";
 
 /**
- * Verifies all integration and local-service projections plus portable output.
+ * Verifies the integration projections and portable output.
  * @param run - Successful isolated compiler result.
  * @returns Completion when identities, data-only output and imports agree.
  */
 export function assertCommerceArtifacts(run: FixtureCompilation): void {
-  const local = Schema.decodeUnknownSync(CommerceLocalBindings)(
-    JSON.parse(run.normalization.outputs.localServices),
-  );
-  expect(local.services.map((entry) => entry.bindingId)).toEqual([
-    "provider.agent-state.agents",
-    "provider.bucket.agent-workspace",
-    "provider.bucket.assets",
-    "provider.bucket.receipts",
-    "provider.cache.requests",
-    "provider.cache.timeline",
-    "provider.job.default",
-    "provider.realtime.default",
-  ]);
   assertRuntimeIntegrations(run);
   expect(run.manifest).toContain('from "relkit/host";');
   expect(run.manifest).toContain('from "relkit/agents";');

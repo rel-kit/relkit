@@ -24,7 +24,6 @@ export * from "./event-registry.js";
 export * from "./context-registry.js";
 export * from "./generated-artifacts.js";
 export * from "./integration-package-resolution.js";
-export * from "./local-service-plan.js";
 export * from "./normalize.js";
 export * from "./project-typecheck.js";
 export { TypecheckInputs, typecheckInputsLayer } from "./typecheck-inputs.service.js";

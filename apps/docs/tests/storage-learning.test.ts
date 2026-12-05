@@ -41,7 +41,8 @@ test("teaches an existing-app upload with source-backed examples and local verif
   expect(tutorial).toContain("RelKit application");
   expect(tutorial).not.toContain("create-relkit");
   expect(tutorial).toContain("relkit.config.ts#storage-local-profile");
-  expect(tutorial).toContain("bun run dev --local=off");
+  expect(tutorial).toContain("docker compose up -d");
+  expect(tutorial).not.toContain("--local");
   expect(tutorial).toContain("explicit replacements for profile `assets`");
   for (const source of [
     "services/assets/buckets/assets.bucket.ts",

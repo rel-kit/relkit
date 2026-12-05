@@ -60,7 +60,7 @@ declare const defineDrizzleService: <
 ) => DrizzleServiceDescriptor<string, Client, Schema, Models>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.ts#L40)
 
 Since v0.1.0
 
@@ -199,7 +199,7 @@ export interface DrizzleActivation<Service extends DrizzleServiceDescriptor<any,
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/activation.types.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/activation.types.ts#L18)
 
 ### DrizzleActivationOptions
 
@@ -213,6 +213,8 @@ export interface DrizzleActivationOptions {
   readonly isolated?: boolean;
   /** Configured observation services captured by the compatibility owner. */
   readonly instrumentation?: Context.Context<never>;
+  /** The resolved `database` entry a service without `client` opens from. */
+  readonly connection?: import("./entry-client.js").DatabaseConnection;
 }
 ```
 
@@ -241,7 +243,7 @@ export interface DrizzleActivation<Service extends DrizzleServiceDescriptor<any,
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/activation.types.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/activation.types.ts#L18)
 
 ### DrizzleActivationOptions (interface)
 
@@ -255,6 +257,8 @@ export interface DrizzleActivationOptions {
   readonly isolated?: boolean;
   /** Configured observation services captured by the compatibility owner. */
   readonly instrumentation?: Context.Context<never>;
+  /** The resolved `database` entry a service without `client` opens from. */
+  readonly connection?: import("./entry-client.js").DatabaseConnection;
 }
 ```
 
@@ -313,6 +317,84 @@ declare const withDrizzleSqliteWork: <A, E, R>(
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/coordination.ts#L17)
+
+## `entry-client.ts`
+
+Opens and closes a Drizzle service's client from its `database` entry of `defineApp`, for a
+service that declares no `client`: `postgres()` opens a Postgres pool on the entry's URL and
+`sqlite()` a SQLite file on its path. The drivers load only when the service activates.
+
+### DatabaseConnection (interface)
+
+The resolved `database` entry a service opens from.
+
+**Signature**
+
+```ts
+export interface DatabaseConnection {
+  /** The entry key, such as `default`. */
+  readonly entry: string;
+  /** The entry function: `postgres` or `sqlite`. */
+  readonly adapterId: string;
+  /** The Postgres URL of a `postgres()` entry. */
+  readonly url?: string;
+  /** The file path of a `sqlite()` entry. */
+  readonly path?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/entry-client.ts#L9)
+
+### closeEntryClient
+
+Closes a client that `openEntryClient` opened.
+
+**Signature**
+
+```ts
+declare const closeEntryClient: (database: unknown) => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/entry-client.ts#L99)
+
+### databaseEntryConnection
+
+Resolves the `database` entry a service opens from: the one it names, else the entry
+`default`, else the only one, with its URL or path read from the variables.
+
+**Throws**
+
+TypeError naming the entries when none can be chosen, or the missing variable.
+
+**Signature**
+
+```ts
+declare const databaseEntryConnection: (
+  application: unknown,
+  requested: string | undefined,
+  values: Readonly<Record<string, unknown>>,
+) => DatabaseConnection | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/entry-client.ts#L39)
+
+### openEntryClient
+
+Opens the client of the service's `database` entry.
+
+**Throws**
+
+TypeError when the application declares no entry the service can use.
+
+**Signature**
+
+```ts
+declare const openEntryClient: (context: {
+  readonly connection?: DatabaseConnection;
+}) => Promise<unknown>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/entry-client.ts#L77)
 
 ## `failure.ts`
 
@@ -400,7 +482,7 @@ Lazy Drizzle declarations and stable Promise model/transaction compatibility API
 declare const ApplicationEnv: Readonly<Record<string, string>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L11)
 
 ### BaseOperations
 
@@ -455,6 +537,27 @@ export interface BaseOperations<T extends Table> {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/operations.types.ts#L88)
+
+### DatabaseConnection
+
+The resolved `database` entry a service opens from.
+
+**Signature**
+
+```ts
+export interface DatabaseConnection {
+  /** The entry key, such as `default`. */
+  readonly entry: string;
+  /** The entry function: `postgres` or `sqlite`. */
+  readonly adapterId: string;
+  /** The Postgres URL of a `postgres()` entry. */
+  readonly url?: string;
+  /** The file path of a `sqlite()` entry. */
+  readonly path?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/entry-client.ts#L9)
 
 ### DatabaseContext
 
@@ -516,6 +619,8 @@ export interface DrizzleActivationOptions {
   readonly isolated?: boolean;
   /** Configured observation services captured by the compatibility owner. */
   readonly instrumentation?: Context.Context<never>;
+  /** The resolved `database` entry a service without `client` opens from. */
+  readonly connection?: import("./entry-client.js").DatabaseConnection;
 }
 ```
 
@@ -693,7 +798,7 @@ declare const Row: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L23)
 
 ### TableOverrides
 
@@ -772,7 +877,7 @@ declare const Update: Partial<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L26)
 
 ### UpdateArgs
 
@@ -825,7 +930,7 @@ declare const Where: Partial<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L29)
 
 ### activateDrizzleService
 
@@ -857,7 +962,7 @@ declare const defineDrizzleService: <
 ) => DrizzleServiceDescriptor<string, Client, Schema, Models>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L8)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L9)
 
 ### defineModel
 
@@ -873,7 +978,7 @@ declare const defineModel: <
 }) => ModelDescriptor<T, Extensions>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/index.ts#L8)
 
 ## `metadata.ts`
 
@@ -1947,7 +2052,7 @@ Client lifetime/admission contract, substitutable through live/test Layers.
 declare class DrizzleOwner
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L21)
 
 ### drizzleInstrumentationOf
 
@@ -1959,7 +2064,7 @@ Reads the observation context captured at activation.
 declare const drizzleInstrumentationOf: (activation: object) => Context.Context<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L209)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L214)
 
 ### drizzleOwnerLayer
 
@@ -1990,10 +2095,11 @@ try {
 declare const drizzleOwnerLayer: (
   declaration: DrizzleServiceRuntime,
   env: Readonly<Record<string, unknown>>,
+  connection?: DatabaseConnection,
 ) => Layer.Layer<DrizzleOwner, DrizzleFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L47)
 
 ### makeDrizzleOwner
 
@@ -2011,7 +2117,7 @@ declare const makeDrizzleOwner: (
 ) => Effect.Effect<DrizzleOwnerInterface, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L89)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L94)
 
 ### owners
 
@@ -2023,7 +2129,7 @@ Weak association preserving the exact frozen public activation shape.
 declare const owners: WeakMap<object, OwnerBinding>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L26)
 
 ### runDrizzleWorkPromise
 
@@ -2042,7 +2148,7 @@ declare const runDrizzleWorkPromise: <A, E>(
 ) => Promise<A>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L222)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L227)
 
 ### withDrizzleWork
 
@@ -2069,7 +2175,7 @@ function borrowedWork(active: Awaited<ReturnType<typeof activateDrizzleService>>
 declare const withDrizzleWork: <A, E, R>(activation: object, effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E | DrizzleFailure, R>
 ````
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L138)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/owner.ts#L143)
 
 ## `owner.types.ts`
 
@@ -2449,7 +2555,10 @@ Pure declaration dependencies; accessing this object never acquires a client.
 
 ```ts
 export interface DrizzleServiceRuntime {
-  readonly client: (context: { readonly env: Readonly<Record<string, unknown>> }) => unknown;
+  readonly client: (context: {
+    readonly env: Readonly<Record<string, unknown>>;
+    readonly connection?: import("./entry-client.js").DatabaseConnection;
+  }) => unknown;
   readonly dispose?: (database: any) => unknown;
   readonly schema: Readonly<Record<string, unknown>>;
   readonly tables: TableMap;
@@ -2502,7 +2611,7 @@ export interface ModelBinding {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/runtime-types.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/runtime-types.ts#L43)
 
 ### ModelRuntime (interface)
 
@@ -2538,6 +2647,27 @@ export interface TableMetadata {
 
 Server-only runtime ownership, typed failures and borrowed-work composition.
 
+### DatabaseConnection
+
+The resolved `database` entry a service opens from.
+
+**Signature**
+
+```ts
+export interface DatabaseConnection {
+  /** The entry key, such as `default`. */
+  readonly entry: string;
+  /** The entry function: `postgres` or `sqlite`. */
+  readonly adapterId: string;
+  /** The Postgres URL of a `postgres()` entry. */
+  readonly url?: string;
+  /** The file path of a `sqlite()` entry. */
+  readonly path?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/entry-client.ts#L9)
+
 ### DrizzleActivation
 
 Frozen public activation; resource ownership ends at close.
@@ -2559,7 +2689,7 @@ export interface DrizzleActivation<Service extends DrizzleServiceDescriptor<any,
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/activation.types.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/activation.types.ts#L18)
 
 ### DrizzleFailure
 
@@ -2569,7 +2699,7 @@ export interface DrizzleActivation<Service extends DrizzleServiceDescriptor<any,
 declare const DrizzleFailure: typeof DrizzleFailure;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L11)
 
 ### DrizzleOwner
 
@@ -2579,7 +2709,7 @@ declare const DrizzleFailure: typeof DrizzleFailure;
 declare const DrizzleOwner: typeof DrizzleOwner;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L13)
 
 ### DrizzleOwnerInterface
 
@@ -2661,6 +2791,20 @@ declare const activateDrizzleService: <
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L5)
 
+### databaseEntryConnection
+
+**Signature**
+
+```ts
+declare const databaseEntryConnection: (
+  application: unknown,
+  requested: string | undefined,
+  values: Readonly<Record<string, unknown>>,
+) => DatabaseConnection | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L8)
+
 ### drizzleInstrumentationOf
 
 **Signature**
@@ -2669,7 +2813,7 @@ declare const activateDrizzleService: <
 declare const drizzleInstrumentationOf: (activation: object) => Context<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L16)
 
 ### drizzleOwnerLayer
 
@@ -2679,10 +2823,11 @@ declare const drizzleInstrumentationOf: (activation: object) => Context<never>;
 declare const drizzleOwnerLayer: (
   declaration: DrizzleServiceRuntime,
   env: Readonly<Record<string, unknown>>,
+  connection?: DatabaseConnection,
 ) => Layer<DrizzleOwner, DrizzleFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L12)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L14)
 
 ### drizzleRuntimeOf
 
@@ -2702,7 +2847,7 @@ declare const drizzleRuntimeOf: (value: object) => DrizzleServiceRuntime;
 declare const inheritNativeLeases: <A, E, R>(effect: Effect<A, E, R>) => Effect<A, E, R>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L23)
 
 ### nativeCall
 
@@ -2715,7 +2860,7 @@ declare const nativeCall: <A>(
 ) => Effect<A, DrizzleFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L11)
 
 ### observeSpecializedOperation
 
@@ -2728,7 +2873,7 @@ declare const observeSpecializedOperation: <A, E, R>(
 ) => Effect<A, E, R>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L19)
 
 ### operationEffect
 
@@ -2742,7 +2887,7 @@ declare const operationEffect: (
 ) => Effect<unknown, DrizzleFailure>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L21)
 
 ### redactSpecializedTrace
 
@@ -2754,7 +2899,7 @@ declare const redactSpecializedTrace: <A, E, R>(
 ) => Effect<A, E, Exclude<R, never>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L24)
 
 ### runDrizzlePromise
 
@@ -2768,7 +2913,7 @@ declare const runDrizzlePromise: <A, E, R, ER>(
 ) => Promise<A>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L11)
 
 ### runDrizzleWorkPromise
 
@@ -2778,7 +2923,7 @@ declare const runDrizzlePromise: <A, E, R, ER>(
 declare const runDrizzleWorkPromise: <A, E>(activation: object, effect: Effect<A, E>) => Promise<A>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L17)
 
 ### runSpecializedTrace
 
@@ -2788,7 +2933,7 @@ declare const runDrizzleWorkPromise: <A, E>(activation: object, effect: Effect<A
 declare const runSpecializedTrace: <A>(operation: string, run: () => Promise<A>) => Promise<A>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L19)
 
 ### squashDrizzleCause
 
@@ -2798,7 +2943,7 @@ declare const runSpecializedTrace: <A>(operation: string, run: () => Promise<A>)
 declare const squashDrizzleCause: <E>(cause: Cause<E>) => unknown;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L11)
 
 ### withDrizzleSqliteWork
 
@@ -2811,7 +2956,7 @@ declare const withDrizzleSqliteWork: <A, E, R>(
 ) => Effect<A, E | DrizzleFailure, R>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L22)
 
 ### withDrizzleWork
 
@@ -2824,7 +2969,7 @@ declare const withDrizzleWork: <A, E, R>(
 ) => Effect<A, E | DrizzleFailure, R>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/server.ts#L15)
 
 ## `service.ts`
 
@@ -2848,11 +2993,17 @@ export interface DefineDrizzleServiceOptions<
   readonly default?: boolean;
   readonly schema: Schema;
   /**
-   * Acquires a native client when the owner Layer is first built.
+   * The `database` entry the service opens from: the entry `default`, or the only one, when
+   * omitted. Ignored when `client` is given.
+   */
+  readonly connection?: ConnectionName<"database">;
+  /**
+   * Acquires a native client when the owner Layer is first built. When omitted, RelKit opens the
+   * client from the service's `database` entry and closes it at shutdown.
    * @param context - First activation environment.
    * @returns Native client or acquisition Promise; failures retain native identity.
    */
-  readonly client: (context: { readonly env: ApplicationEnv }) => Client | Promise<Client>;
+  readonly client?: (context: { readonly env: ApplicationEnv }) => Client | Promise<Client>;
   readonly models?: Models;
   readonly overrides?: DrizzleOverrides<TablesOf<Schema>>;
   /**
@@ -2864,7 +3015,7 @@ export interface DefineDrizzleServiceOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.types.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.types.ts#L10)
 
 ### drizzleRuntimeOf
 
@@ -2880,7 +3031,7 @@ TypeError for unbranded declarations.
 declare const drizzleRuntimeOf: (value: object) => DrizzleServiceRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.ts#L139)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.ts#L158)
 
 ## `service.types.ts`
 
@@ -2904,11 +3055,17 @@ export interface DefineDrizzleServiceOptions<
   readonly default?: boolean;
   readonly schema: Schema;
   /**
-   * Acquires a native client when the owner Layer is first built.
+   * The `database` entry the service opens from: the entry `default`, or the only one, when
+   * omitted. Ignored when `client` is given.
+   */
+  readonly connection?: ConnectionName<"database">;
+  /**
+   * Acquires a native client when the owner Layer is first built. When omitted, RelKit opens the
+   * client from the service's `database` entry and closes it at shutdown.
    * @param context - First activation environment.
    * @returns Native client or acquisition Promise; failures retain native identity.
    */
-  readonly client: (context: { readonly env: ApplicationEnv }) => Client | Promise<Client>;
+  readonly client?: (context: { readonly env: ApplicationEnv }) => Client | Promise<Client>;
   readonly models?: Models;
   readonly overrides?: DrizzleOverrides<TablesOf<Schema>>;
   /**
@@ -2920,7 +3077,7 @@ export interface DefineDrizzleServiceOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.types.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/drizzle/src/service.types.ts#L10)
 
 ## `index.ts`
 

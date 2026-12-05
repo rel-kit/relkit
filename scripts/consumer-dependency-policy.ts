@@ -20,7 +20,7 @@ const forbidden = [
   /^(?:@langchain\/|langchain$|langsmith$|deepagents$)/,
   /^@duckdb\//,
   /^(?:better-auth|drizzle-orm|drizzle-kit|pg|postgres|mysql2|better-sqlite3|sqlite3|@libsql\/client)$/,
-  /^(?:ioredis|inngest|effect-mq|@trigger\.dev\/sdk)$/,
+  /^(?:ioredis|inngest|@trigger\.dev\/sdk)$/,
   /^@sentry\//,
   /^@opentelemetry\/(?:sdk|exporter)/,
   /^@modelcontextprotocol\//,

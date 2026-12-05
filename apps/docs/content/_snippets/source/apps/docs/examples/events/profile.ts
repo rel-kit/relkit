@@ -1,8 +1,8 @@
 /**
- * Describes the explicit file-backed event profile used by the manual tutorial.
- * The app config imports this value; the selected runtime activates it after
- * checking, without adding a Docker dependency or enabling inspection.
+ * Describes the Postgres database entry that stores the manual tutorial's durable events.
+ * The app config imports this value as its `database` key; the `default` entry reads
+ * DATABASE_URL, without enabling inspection.
  */
-import { localEvent } from "@relkit/local";
+import { postgres } from "@relkit/postgres";
 
-export const event = localEvent();
+export const database = { default: postgres() };

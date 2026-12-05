@@ -19,7 +19,7 @@ describe("event contracts", () => {
       id: "orders.created",
       version: 2,
       input,
-      profile: "durable",
+      connection: "durable",
       sensitiveFields: [" orderId "],
     });
     expect(event).toMatchObject({
@@ -50,7 +50,8 @@ describe("event contracts", () => {
     [{ id: "orders.created", input: {} }, "Standard Schema"],
     [{ id: "orders.created", input, version: 0 }, "positive integer"],
     [{ id: "orders.created", input, version: 1.5 }, "positive integer"],
-    [{ id: "orders.created", input, profile: "invalid profile" }, "Invalid stable ID"],
+    [{ id: "orders.created", input, connection: "invalid profile" }, "Invalid stable ID"],
+    [{ id: "orders.created", input, profile: "durable" }, "Use connection"],
     [{ id: "orders.created", input, sensitiveFields: "id" }, "must be an array"],
     [{ id: "orders.created", input, sensitiveFields: [""] }, "non-empty strings"],
     [{ id: "orders.created", input, sensitiveFields: ["id", " id "] }, "unique"],

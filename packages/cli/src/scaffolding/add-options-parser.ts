@@ -20,7 +20,6 @@ const VALUE_OPTIONS = new Set([
   "delivery",
   "profile",
   "provider",
-  "source",
   "target",
   "create-function",
   "side-effect",

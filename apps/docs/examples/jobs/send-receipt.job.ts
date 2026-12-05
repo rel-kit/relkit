@@ -14,7 +14,7 @@ const sendReceiptJob = defineJob({
   id: "receipts.send-job",
   name: "sendReceipt",
   task: sendReceiptTask,
-  service: "queue",
+  connection: "queue",
 });
 
 export default sendReceiptJob;

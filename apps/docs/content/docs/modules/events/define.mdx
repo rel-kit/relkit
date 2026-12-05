@@ -15,9 +15,10 @@ Define an event to give an application fact a stable name and a validated payloa
 
 ## Pre-setup
 
-Complete [event provider setup](/docs/modules/events#pre-setup) to install `@relkit/local`
-and configure `event` plus `defaults.event` in `defineApp`. No additional `defineEnv` values
-are required. This provider has no Docker recipe; retain its `.relkit/state` data across restarts.
+Complete [event setup](/docs/modules/events#pre-setup) to install `@relkit/postgres` and add
+`database: { default: postgres() }` to `defineApp`; durable event functions store their deliveries
+there. An event whose functions are all ephemeral needs no store. No additional `defineEnv` values
+are required.
 
 ## Scaffold an event contract
 
@@ -31,8 +32,8 @@ Creates `src/services/orders/events/order-created.event.ts`, a version-1 contrac
 payload and ID `orders.order-created-event`. It registers the event's type and exposes the event
 through the service. Pass `--internal` to omit service exposure.
 
-Use `--profile events` to select that compatible event profile. Without one, scaffolding reuses
-a configured default or unique profile, or adds a file-backed `localEvent()` profile. The sample
+Use `--profile events` to name a `database` entry. Without it, scaffolding reuses the one
+`database` entry, or adds `database: { default: postgres() }`. The sample
 payload is a starting point; it is different from the hand-authored example below. Declare publication
 on a function and add a consumer when needed.
 
@@ -40,7 +41,7 @@ For every event scaffolding flag, see the [event command reference](/docs/api/cl
 
 The scaffold normally installs/configures its selected runtime. With `--no-install`, finish
 `bun install` and `bun run check`. For manual source setup, complete the
-[local event installation and binding](/guides/events/react-to-order-events#install-and-bind-the-selected-event-runtime)
+[Postgres installation and database entry](/guides/events/react-to-order-events#install-and-bind-the-selected-event-runtime)
 before using the descriptor below; its declaration alone does not select a provider.
 
 ## Define the event
