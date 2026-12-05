@@ -1,0 +1,80 @@
+/**
+ * Emits the generated server's database-session wiring for services of `relkit/database`: opening a
+ * service from its entry, one session per invocation that commits before the response, nested calls
+ * that join their caller in a savepoint, and the transaction mode of each function. The emitted code
+ * runs inside the server source beside `build-server-invocation.ts`.
+ */
+export const SERVER_DATABASE_SOURCE = `
+/** The open services of relkit/database, by service ID. */
+async function relkitDatabaseActivations() {
+  const startups = [...(databaseNode === undefined ? [] : [[databaseNode.id, databaseStartup]]), ...otherDatabaseStartups];
+  const entries = await Promise.all(startups.map(([id, startup]) => startup.then((active) => [id, active])));
+  return new Map(entries.filter(([, active]) => active.bind !== undefined));
+}
+
+/**
+ * Runs one top-level invocation with a session per database service of relkit/database: a
+ * returned value commits before the caller receives it, and a failure or an abort rolls back.
+ * A call made inside a running invocation joins its sessions.
+ */
+async function withDatabaseSessions(request, run) {
+  if (databaseSessionStorage.getStore() !== undefined) return run();
+  const activations = await relkitDatabaseActivations();
+  if (activations.size === 0) return run();
+  // transaction: "per-call" (the default of agent functions and streaming outputs) commits each write on its own.
+  const node = graph.nodes.find((candidate) => candidate.kind === "function" && candidate.id === request.functionId);
+  if (relkitDatabase.transactionModeOf(node) === "per-call") return run();
+  return relkitDatabase.runDatabaseInvocation(activations, {
+    functionId: request.functionId,
+    ...(typeof application?.telemetry?.database?.longTransactionMs === "number" ? { longTransactionMs: application.telemetry.database.longTransactionMs } : {}),
+    // A client abort, a timeout or shutdown past its grace period rolls the writes back.
+    signal: request.signal === undefined ? shutdownController.signal : AbortSignal.any([request.signal, shutdownController.signal]),
+    report: (report) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.database", message: report.message, fields: { code: report.code }, functionId: request.functionId }),
+  }, (invocation) => databaseSessionStorage.run({ invocation, activations, children: new Map() }, run));
+}
+
+/**
+ * The sessions an invocation's context binds to: the top-level invocation's own, or, for a
+ * function called by another in this process, a child that joins them in a savepoint of its own.
+ */
+function invocationDatabaseSessions(invocationId) {
+  const store = databaseSessionStorage.getStore();
+  if (store === undefined) return undefined;
+  store.root ??= invocationId;
+  if (store.root === invocationId) return store.invocation;
+  let child = store.children.get(invocationId);
+  if (child === undefined) {
+    child = relkitDatabase.openDatabaseInvocation(store.activations, store.invocation);
+    store.children.set(invocationId, child);
+  }
+  return child;
+}
+
+/** Releases a nested call's savepoint when it succeeds, and rolls back to it when it fails. */
+async function settleNestedDatabaseCall(event) {
+  const store = databaseSessionStorage.getStore();
+  const child = store?.children.get(event.record.id);
+  if (child === undefined) return;
+  store.children.delete(event.record.id);
+  if (event.outcome === "success") await child.commit();
+  else await child.rollback();
+}
+
+/** Opens a service of relkit/database from its database entry, with this runtime's SQLite dialect. */
+function openRelkitDatabase(node, service) {
+  if (storeError !== undefined) return Promise.reject(storeError);
+  let connection;
+  try {
+    connection = relkitDatabase.databaseEntryConnection(application, node.capability.connection, storeValues);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  if (connection === undefined) return Promise.reject(new Error("The database service needs a database entry in defineApp."));
+  return relkitDatabase.activateDatabaseService(service, {
+    connection,
+    sqliteDialect: async (path) => (await loadSqliteDialect()).sqliteDialect(path),
+    postgresDriver: () => import("@relkit/postgres/database"),
+  });
+}
+
+`;

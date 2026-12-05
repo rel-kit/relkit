@@ -148,3 +148,12 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];
+
+/**
+ * Labs subpaths of a Core package: their declarations carry `@experimental`. `relkit/database/advanced`
+ * is Labs in design decision 19 of `replace-drizzle-with-mikroorm`, inside the Core `relkit` package.
+ */
+export const LABS_SOURCES_IN_CORE: ReadonlySet<string> = new Set([
+  "packages/relkit/src/database/advanced.ts",
+  "packages/relkit/src/database/advanced-orm.ts",
+]);

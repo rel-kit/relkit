@@ -1,11 +1,11 @@
-file:///private/tmp/claude-502/-Users-mustafaelsayed-Workspace-relkit/c4b3d117-eb55-47b0-93b8-170f7f6130c0/scratchpad/spike/node_modules/@mikro-orm/sql/dialects/sqlite/NodeSqliteDialect.js:21
+file://<spike>/node_modules/@mikro-orm/sql/dialects/sqlite/NodeSqliteDialect.js:21
         const { DatabaseSync } = globalThis.process.getBuiltinModule('node:sqlite');
                 ^
 
 TypeError: Cannot destructure property 'DatabaseSync' of 'globalThis.process.getBuiltinModule(...)' as it is undefined.
-    at new NodeSqliteDialect (file:///private/tmp/claude-502/-Users-mustafaelsayed-Workspace-relkit/c4b3d117-eb55-47b0-93b8-170f7f6130c0/scratchpad/spike/node_modules/@mikro-orm/sql/dialects/sqlite/NodeSqliteDialect.js:21:17)
-    at sqliteDialect (file:///private/tmp/claude-502/-Users-mustafaelsayed-Workspace-relkit/c4b3d117-eb55-47b0-93b8-170f7f6130c0/scratchpad/spike/src/orm.ts:17:82)
-    at openOrm (file:///private/tmp/claude-502/-Users-mustafaelsayed-Workspace-relkit/c4b3d117-eb55-47b0-93b8-170f7f6130c0/scratchpad/spike/src/orm.ts:31:98)
+    at new NodeSqliteDialect (file://<spike>/node_modules/@mikro-orm/sql/dialects/sqlite/NodeSqliteDialect.js:21:17)
+    at sqliteDialect (file://<spike>/src/orm.ts:17:82)
+    at openOrm (file://<spike>/src/orm.ts:31:98)
 core loads function
 --- sqlite with --experimental-sqlite
 {"kind":"sqlite","runtime":"node v22.12.0","passed":["crud, added and replaced methods, upsert, update, delete","composite selectors and invalid arguments","transaction rollback and nested savepoint","registerMember and updateUserEmail","registration saves both records","registration rolls back both

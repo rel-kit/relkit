@@ -6,6 +6,11 @@ import { normalizeSourcePath } from "relkit/contracts";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 import { identityKey } from "./context-registry-identities.js";
+import {
+  hasCapability,
+  isDatabaseService,
+  isDrizzleService,
+} from "./context-registry-capabilities.js";
 export type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 export { identityKey, resolvedIdentities } from "./context-registry-identities.js";
 
@@ -204,48 +209,4 @@ function importPath(output: string, root: string, module: string): string {
     .replaceAll("\\", "/")
     .replace(/\.(?:[cm]?ts|tsx)$/, ".js");
   return path.startsWith(".") ? path : `./${path}`;
-}
-
-/**
- * Recognizes a database service: `relkit/database`'s, or the Drizzle service until it is removed.
- * @param entry - Extracted descriptor.
- * @param isDefault - Whether only the default service matches.
- * @returns True for a database service.
- */
-function isDatabaseService(entry: ExtractedDescriptor, isDefault = false): boolean {
-  return hasCapability(entry, "database", isDefault);
-}
-
-/**
- * Recognizes the Drizzle service, whose database capability lists `tables`, until it is removed.
- * @param entry - Extracted descriptor.
- * @returns True for a Drizzle service.
- */
-function isDrizzleService(entry: ExtractedDescriptor): boolean {
-  const metadata = entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
-  const capability = isRecord(metadata) ? metadata.capability : undefined;
-  return isRecord(capability) && Array.isArray(capability.tables);
-}
-
-/**
- * Checks a specialized service capability marker.
- * @param entry - Validated entry to project.
- * @param kind - Descriptor or syntax category.
- * @param isDefault - Whether only a default service matches.
- * @returns True when the descriptor requires the selected context capability.
- */
-function hasCapability(entry: ExtractedDescriptor, kind: string, isDefault = false): boolean {
-  const metadata = entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
-  const capability = isRecord(metadata) ? metadata.capability : undefined;
-  if (!isRecord(capability) || capability.kind !== kind) return false;
-  return !isDefault || capability.default === true;
-}
-
-/**
- * Recognizes nonnull nonarray objects for metadata inspection.
- * @param value - Declared metadata inspected without coercion.
- * @returns True for a nonnull, nonarray metadata object.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

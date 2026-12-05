@@ -7,6 +7,7 @@ import { join, relative, resolve, sep } from "node:path";
 import ts from "relkit-typescript";
 import { firstPartyExports } from "./first-party-exports.js";
 import { MATURITY_FEATURES, type MaturityFeature } from "./maturity-features.js";
+import { experimentalInCore } from "./maturity-tags.js";
 import { readPackageTiers, type PackageTier } from "./maturity-packages.js";
 export { readPackageTiers, type PackageTier } from "./maturity-packages.js";
 
@@ -102,21 +103,6 @@ export function untaggedLabsExports(
   return { untagged, missingSources };
 }
 
-/** Finds `@experimental` tags in the sources of Core packages.
- * @param root - Repository root. @param packages - Core packages to scan.
- * @returns `file:line` locations. */
-export function experimentalInCore(root: string, packages: readonly PackageTier[]): string[] {
-  return packages.flatMap(({ source }) =>
-    sourceFiles(join(root, source)).flatMap((file) =>
-      readFileSync(file, "utf8")
-        .split("\n")
-        .flatMap((text, index) =>
-          /@experimental\b/u.test(text) ? [`${relative(root, file)}:${index + 1}`] : [],
-        ),
-    ),
-  );
-}
-
 /**
  * Compares the maturity table with manifests, TSDoc tags and docs flags.
  * @param root - Repository root. @param features - Maturity table to check against.
@@ -207,7 +193,7 @@ function publicEntries(
     });
 }
 
-function sourceFiles(directory: string): string[] {
+export function sourceFiles(directory: string): string[] {
   if (!existsSync(directory)) return [];
   return readdirSync(directory, { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile() && /\.tsx?$/u.test(entry.name))
