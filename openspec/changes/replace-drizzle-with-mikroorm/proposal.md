@@ -21,7 +21,8 @@ it, and says where it was changed to fit `docker-only-deploy-and-local-defaults`
 
 - **A two-day spike decides go or no-go** before any package work: port `examples/data-model` by hand. Proceed
   if Better Auth works on a RelKit-owned adapter and the reload budget holds. If Better Auth fails, this change
-  stops: Drizzle stays and is exposed directly.
+  stops: Drizzle stays and is exposed directly. The spike ran on 2026-12-05 and the result is go: every task
+  met its pass bar (design decision 20, "Spike result").
 - Add `relkit/database`: `defineEntity`, `defineView`, `defineDatabase`, `sql`, `raw`, and the types `Database`,
   `Row`, `Insert`, `Update`, `Page` and `Pagination`. `relkit/database/advanced` re-exports the rest of MikroORM's API as Labs. No application
   file names MikroORM or a driver package.
@@ -79,7 +80,7 @@ it, and says where it was changed to fit `docker-only-deploy-and-local-defaults`
   docs move to the new module.
 - Databases in Core: SQLite, Postgres, MySQL and MongoDB. MongoDB is new: Drizzle does not support it. It
   has no savepoints, so a failed write fails the invocation there. MongoDB and its vector search are Core
-  only if the spike's live MongoDB run passes; else they ship as Labs.
+  only if the spike's live MongoDB run passes; else they ship as Labs. It passed on 2026-12-05, so both are Core.
   `mysql()` is new too: this change adds it, in the new package `@relkit/mysql`, reading `MYSQL_URL`; the
   Docker change does not add it. CI
   gains a pgvector Postgres, MySQL 8.4, a MongoDB replica set and MongoDB with `mongot`, on every Tier 1

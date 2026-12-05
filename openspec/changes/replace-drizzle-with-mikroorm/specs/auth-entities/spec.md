@@ -23,8 +23,9 @@ keyed by name that the database service registers. The file SHALL NOT be edited 
 
 Each Better Auth field type SHALL map to exactly one field builder: `string` to `t.string()`, `number` to
 `t.integer()`, a `number` marked `bigint` to `t.bigint()`, `boolean` to `t.boolean()`, `date` to
-`t.datetime()`, `json` to `t.json()`, `string[]` and `number[]` to `t.array(...)`, and a list of values to
-`t.enum([...])`. A config with numeric ids SHALL give `id: t.id()`.
+`t.datetime()`, `json` to `t.json()`, `string[]` and `number[]` to `t.json()` holding a JSON array, and a list
+of values to `t.enum([...])`. A config with `advanced.database.generateId: "serial"` SHALL give `id: t.id()`
+and integer reference columns.
 
 #### Scenario: A custom role field
 
@@ -58,6 +59,21 @@ SHALL NOT become a database default. An entity without an `id` field SHALL get `
 
 - **WHEN** a field has `defaultValue: "member"`
 - **THEN** the entity field has no database default
+
+### Requirement: Delete rules and table indexes map one to one
+
+A reference without `onDelete` SHALL get `onDelete: "cascade"`, as Better Auth's own migrator writes. A table's
+`indexes` SHALL become the entity's indexes and unique constraints, with their names.
+
+#### Scenario: A plugin reference with no delete rule
+
+- **WHEN** the organization plugin declares `member.userId` with `references` and no `onDelete`
+- **THEN** the generated relation has `onDelete: "cascade"`
+
+#### Scenario: A table index
+
+- **WHEN** a plugin table declares `indexes: [{ fields: ["organizationId", "email"], unique: true }]`
+- **THEN** the entity has a unique constraint on those two fields with the index's name
 
 ### Requirement: Auth commands
 

@@ -199,10 +199,17 @@ a Kysely SQLite dialect:
 
 `relkit/database` imports neither. The runtime adapter hands its dialect to `relkit/database`, so the enforced
 rule on `bun:` and `node:` imports holds. A `bun:sqlite` statement has no `reader` property, which Kysely uses
-to tell a query that returns rows from one that does not; the Bun dialect fills that gap itself, for example
-from the statement's column count. Spike task 0.4 proves both dialects, a commit, a rollback and a savepoint on
-each. If a dialect fails, the spike records why, and the user decides whether `better-sqlite3`, a native
-addon, is acceptable.
+to tell a query that returns rows from one that does not; the Bun dialect sets it from the statement's column
+count (`statement.columnNames.length > 0`), which covers `returning` and `pragma` without parsing SQL. Spike
+task 0.4 proved both dialects, rows, no rows, a commit, a rollback and a savepoint on each, on Bun, Node 22
+and Node 24 (evidence `spike/README.md`, 0.4).
+
+RelKit opens one connection per `sqlite()` entry per process and sets `pragma busy_timeout` on it (spike
+task 0.5). Within a process, Kysely's SQLite driver queues every query on that connection, so a second
+invocation waits for the first one's transaction, reads included. A second process on the same file, such as
+`relkit db migrate up` beside a running server, waits up to the timeout and then writes. Two connections to one
+file in one process must never be opened: the synchronous driver's busy wait blocks the event loop the first
+transaction needs to commit, and the second fails with `database is locked`.
 
 ### 2. Entities
 
@@ -325,9 +332,13 @@ New methods on every repository: `count`, `findOneOrFail`, `insertMany`, `update
 `where` must be the primary key or one unique constraint or unique index of the entity. The type of `where`
 is built from the entity's unique keys, so any other `where` is a type error; the call at run time also fails
 with `RELKIT_DB_UPSERT_KEY`, naming the entity and the fields. There is no select-then-write fallback.
-**Not yet tested**: an upsert whose `update` values differ from its `create` values, on each database, and
-MySQL, whose `on duplicate key update` cannot name one unique key, so the `where` rule cannot be enforced by
-the statement there. Spike task 0.1 runs both and records the MySQL limit.
+Spike task 0.1 ran it as `insert … on conflict (<where>) do update set <update>`: an `update` that differs
+from `create` works on SQLite, Postgres and MySQL. MySQL's `on duplicate key update` names no conflict target
+and acts on whichever unique index conflicts, the primary key included: when `create` also held another
+row's primary key, MySQL updated that other row with no error, where SQLite and Postgres failed. Decided by the
+lead under the owner's delegation, 2026-12-05, to revisit: on a `mysql()` entry `upsert` also fails with
+`RELKIT_DB_UPSERT_KEY` at run time when `create` sets a primary or unique column outside the `where` key, so
+the statement can only conflict on that key.
 
 **Update and delete need a unique key too.** Today `update` and `delete` take a complete primary or unique
 key, so they change one known row. That stays: any other `where` is a type error and fails at run time with
@@ -473,11 +484,12 @@ so beside the commit change.
 every later statement fails until it rolls back. Today each call commits on its own, so a handler can catch a
 duplicate-key error and go on. Running each repository write in its own savepoint keeps that working: the
 failed call is undone back to its savepoint, and the handler's other writes stay. The cost is two extra
-statements per write, `savepoint` and `release`; spike task 0.5 measures it on SQLite and Postgres.
+statements per write, `savepoint` and `release`; spike task 0.5 measured it at about 0.04 to 0.05 ms per write
+on SQLite and 1.0 ms on a local Postgres 16.
 `database.query` and the bulk methods get the same savepoint. Postgres also keeps only 64 subtransactions of
 a transaction in its fast cache; past that, other sessions' reads slow down. So task 0.5 also runs 100 writes
-in one invocation beside concurrent readers, against a bar the user sets. If the bar is missed, the user
-decides between a savepoint per write and another rule. On MongoDB there are no savepoints: a failed write
+in one invocation beside concurrent readers, against the user's bar of at most 1.2 times the readers' p95
+without savepoints. It measured 0.995 (0.767 ms against 0.771 ms), so the savepoint per write stays. On MongoDB there are no savepoints: a failed write
 aborts the transaction and fails the invocation (decision 21).
 
 **Long work** (rule 11). A transaction held while a handler waits on a model, an HTTP call or a stream keeps
@@ -812,8 +824,15 @@ docker run --rm -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app --net
 ```
 
 The code names `RELKIT_DB_MIGRATION_PENDING`, `RELKIT_DB_MIGRATION_UNKNOWN` and `RELKIT_DB_SCHEMA_DRIFT` are
-proposed. **Not yet tested**: whether MikroORM's migrator takes a lock of its own; if it does not, RelKit
-takes one around it (task 4.6).
+proposed. MikroORM 7.2.13's migrator takes no lock of its own (spike task 0.6), so RelKit takes one around it
+(task 4.6): `pg_advisory_lock` on Postgres, `GET_LOCK` on MySQL, and on SQLite the write lock of a
+`begin immediate` transaction.
+
+Spike task 0.6 found the options that keep RelKit's tables out of the diff: `schemaGenerator.skipTables` with a
+pattern built from the Postgres entry's `tablePrefix` (default `relkit`), and `schemaGenerator.ignoreSchema:
+["drizzle"]`; each alone leaves the other's tables in the diff as drops. It also found that MikroORM's default
+naming strategy renames camelCase columns to snake case and renames existing unique constraints, so adopting a
+Drizzle database with `create --initial` uses the `columns: "preserve"` naming and keeps constraint names.
 
 ### 10. Authentication with Better Auth
 
@@ -900,8 +919,8 @@ machine.
 | `type: "string"` | `t.string()` | `organization.name` |
 | `type: "number"` | `t.integer()` | |
 | `type: "number"` with `bigint: true` | `t.bigint()` | |
-| `type: "json"` | `t.json()` | |
-| `type: "string[]"`, `"number[]"` | `t.array(...)` of that type | |
+| `type: "json"` | `t.json()` | Spike 0.2: `jsonb`, round-trips |
+| `type: "string[]"`, `"number[]"` | `t.json()`; the adapter declares `supportsArrays: true`, so the column holds a JSON array | Spike 0.2: no portable array column; with `supportsArrays: false` Better Auth writes a JSON string instead |
 | `type: "boolean"` | `t.boolean()` | `user.emailVerified` |
 | `type: "date"` | `t.datetime()` | `session.expiresAt` |
 | `type: ["user", "admin"]` | `t.enum(["user", "admin"])` | The custom `user.role` field |
@@ -912,12 +931,17 @@ machine.
 | `references.onDelete: "cascade"` | `{ onDelete: "cascade" }` on the relation | `session.userId`, `account.userId` |
 | `fieldName`, `modelName` | Pinned column and table names | |
 | `defaultValue` | Not written as a database default; Better Auth fills the value when it writes | `member.role` is `"member"`, `invitation.status` is `"pending"` |
-| No `id` in the field list | `id: t.string().primary()` added to every entity; `id: t.id()` when the config asks for numeric ids | All seven tables |
-| `references.onDelete` with another value | The same value on the relation | |
+| No `id` in the field list | `id: t.string().primary()` added to every entity; `id: t.id()`, and integer reference columns, when the config sets `advanced.database.generateId: "serial"` | All seven tables; spike 0.2: Better Auth returns numeric ids as strings |
+| `references.onDelete` with another value | The same value on the relation: `"no action"`, `"restrict"`, `"set null"` or `"set default"` | Spike 0.2: the five values of `DBFieldAttributeConfig` |
+| `references` without `onDelete` | `{ onDelete: "cascade" }`, as Better Auth's own migrator writes | Spike 0.2: most plugin references, such as `member.userId` |
+| Table `indexes` (`fields`, `unique`, `name`) | The entity's `indexes` and `uniques` with that name | Spike 0.2: in the type; no tested plugin sets it |
+| `sortable`, `validator`, `transform`, `onUpdate`, `returned`, `input` | Nothing; Better Auth applies them in JavaScript | |
 | A type with no rule | The generator writes nothing and fails with `RELKIT_AUTH_FIELD_UNSUPPORTED`, naming the table, the field and the type | |
 
-The rows for `bigint`, `json`, the array types and numeric ids come from Better Auth's field types as
-remembered, not from a run. Spike task 0.2 checks them against the types of the pinned `better-auth`.
+Spike task 0.2 checked every row against better-auth 1.7.7's `DBFieldType` and `DBFieldAttributeConfig` and
+ran them on Postgres with a sign-up round trip: `json`, `bigint` (exact past 2^53), numeric ids and the enum
+work as listed; the array, `onDelete` default, table index and JavaScript-only rows were corrected or added
+(evidence `spike/README.md`, 0.2).
 
 Better Auth's database documentation confirms the default rule: a `defaultValue` "only applies in the
 JavaScript layer; in the database, the field will be optional".
@@ -937,7 +961,11 @@ JavaScript layer; in the database, the field will be optional".
    pending (decision 9).
 3. Startup keeps today's `RELKIT_AUTH_SCHEMA_MISMATCH`, which names any table or column the database still
    lacks. Better Auth does not validate custom adapters unless they register a check, so RelKit's adapter must
-   register one.
+   register one. Spike task 0.2 did: `registerSchemaCheck(adapter, createSchemaCheck(find, "database"))`, where
+   `find` reads the tables through MikroORM's `DatabaseSchema.create` and returns `diffSchema(getExpectedSchema(
+   options), tables)`. Better Auth then ran it before the next request and named `session.ipAddress` when that
+   column was dropped. The helpers come from `@better-auth/core/db/internal`, so `better-auth` stays pinned
+   exactly and an upgrade re-runs that check's test.
 
 **Custom fields**
 
@@ -965,7 +993,8 @@ export const Project = defineEntity("Project", (t) => ({
 
 **The adapter**
 
-RelKit owns the Better Auth adapter, built on Better Auth's `createAdapter`. It implements the adapter methods
+RelKit owns the Better Auth adapter, built on Better Auth's `createAdapterFactory` (`createAdapter` is deprecated
+in better-auth 1.7.7). It implements the adapter methods
 (`create`, `findOne`, `findMany`, `update`, `delete`, `count`) on the invocation's session, and `createSchema`
 so that `npx auth generate` also produces entity files. Auth queries then appear in the same trace as the
 function, under the existing `auth.*` labels. The community MikroORM adapters for Better Auth are small, and
@@ -1234,10 +1263,13 @@ a developer tests the full schema and not a part of it:
 
 The embedded Postgres runs the same dialect as production, so vectors, Postgres enums and `jsonb` work in
 tests. It is carried by `@relkit/testing`; the developer installs nothing. The plan used in-memory SQLite for
-every application; the user chose the embedded Postgres on 2026-12-04. The plan's own vector evidence ran on
-PGlite 0.6.1 with pgvector 0.8.7, but MikroORM connected to PGlite, and PGlite on Bun, are untested. If spike
-task 0.8 fails, tests of a Postgres application run on in-memory SQLite, as the plan had it, and the docs
-name what such tests cannot cover: Postgres enums, `jsonb` and vectors.
+every application; the user chose the embedded Postgres on 2026-12-04. Spike task 0.8 ran the ported example's
+tests on it through `@mikro-orm/pglite` 7.2.13 on Node 22, Node 24 and Bun, with a `vector(3)` column and an
+HNSW index: all pass. `@relkit/testing` carries `@mikro-orm/pglite`, `@electric-sql/pglite` at the version
+`@mikro-orm/pglite` pins (0.6.0) and `@electric-sql/pglite-pgvector` (0.1.1), which PGlite 0.6 ships separately
+and hands to the driver as `driverOptions: { pglite }`. A fresh cluster with the vector extension and the
+schema takes about 0.9 to 1.0 s to start, so the harness starts one per test file and resets its tables
+between tests.
 
 For MySQL and MongoDB the harness reads the entry's variable (`MYSQL_URL`, `MONGO_URL`), creates a database
 with a unique name for the test run, builds every table or collection from the entities, and drops it at the
@@ -1406,6 +1438,47 @@ Every other spike task has a pass bar and a stated way on when it fails, written
 | 0.5 Query speed of `update` and `delete` | The bar the user sets against Drizzle | Ask the user |
 | 0.3 Check memory | At most +260 MiB | Ask the user |
 
+**Spike result (task 0.9, 2026-12-05): go.** Better Auth passed and the reload budget held, and every other
+spike task met its pass bar, so no way-on column applies: MongoDB and its vector search stay Core, functions on
+a `sqlite()` entry keep the invocation transaction, and tests of a Postgres application run on PGlite. Each run
+is in `evidence/spike/README.md` with its raw output in `evidence/spike/results/`. Host: macOS arm64, local
+Docker containers, MikroORM 7.2.13, one measured run of 0.3 and 0.5.
+
+| Spike task | Pass bar | Measured | Result |
+| --- | --- | --- | --- |
+| 0.1 Port of `examples/data-model` | Its tests pass on Node 22 | Six test groups pass on SQLite, Postgres and MySQL; `upsert` with `update` ≠ `create` works on all three | Pass; MySQL upsert rule added to decision 4 |
+| 0.2 Better Auth | Sign-up, sign-in, session; the schema check names a missing column | Pass with `organization()` on SQLite and Postgres, Bun and Node 22; the check names `session.ipAddress` | Pass; decision 10's mapping corrected |
+| 0.3 Reload p95, 100 functions + 30 entities | Under 1 s | 842 ms (736 ms without entities) | Pass |
+| 0.3 `relkit check` memory over the project's `tsc` | At most +260 MiB | +207.7 MiB | Pass |
+| 0.4 SQLite dialects | Rows, no rows, commit, rollback, savepoint on Bun and Node | All pass on Bun 1.3.10, Node 22.23.2 and 24.22.2, SQLite and Postgres; one MikroORM core on Bun, npm and pnpm installs; no native addon | Pass |
+| 0.5 Two SQLite writers | The second waits and then succeeds | In one process it waits; in a second process it waits with `busy_timeout` | Pass; decision 1 adds `busy_timeout` and one connection per entry |
+| 0.5 100 writes beside readers | Readers' p95 with savepoints at most 1.2× without (user, 2026-12-05) | 0.995× | Pass |
+| 0.5 `update` and `delete` speed | Median at most 2× today's Drizzle service, SQLite and Postgres (user, 2026-12-05) | SQLite 1.02× and 0.71×; Postgres 1.81× and 0.97× | Pass; Postgres `update` is close, see task 2.3 |
+| 0.6 RelKit's tables out of the diff | One option keeps them out | `skipTables` for `relkit_*` with `ignoreSchema: ["drizzle"]` | Pass |
+| 0.7 Live MongoDB | Repository methods, commit and rollback on Bun and Node | Pass on a replica set; a standalone server refuses transactions | Pass; MongoDB stays Core |
+| 0.8 Embedded Postgres | Ported tests on PGlite on Bun and Node | Pass on Bun, Node 22 and 24 with a vector column; start 0.86 to 1.02 s | Pass |
+
+The `update` of the spike's repository is two statements (`nativeUpdate`, then a select) against Drizzle's one
+`update … returning`, because MikroORM 7.2.13's query builder has no `returning()`. Task 2.3 makes it one
+statement on Postgres and SQLite through the platform's `returning`, or keeps two only if the Postgres ratio
+stays under the bar in its own test.
+
+**MikroORM packages each RelKit package carries**, all at one exact version (7.2.13 at the spike). Every package
+that carries one also lists `@mikro-orm/core` at the same exact version as a dependency; with Bun, npm and pnpm
+that installed one copy of the core (spike task 0.4).
+
+| RelKit package | Carries |
+| --- | --- |
+| `relkit` | `@mikro-orm/core`, `@mikro-orm/sql` (its `SqliteDriver` and `NodeSqliteDialect`), `@mikro-orm/migrations` (the migrate entry runs from the production install), `kysely` at the version `@mikro-orm/sql` pins (0.29.9). The `bun:sqlite` dialect is RelKit's own code in `relkit/runtime/bun` |
+| `@relkit/postgres` | `@mikro-orm/core`, `@mikro-orm/postgresql` (with `pg`) |
+| `@relkit/mysql` | `@mikro-orm/core`, `@mikro-orm/mysql` (with `mysql2`) |
+| `@relkit/mongodb` | `@mikro-orm/core`, `@mikro-orm/mongodb` (with `mongodb` 7.9.1), `@mikro-orm/migrations-mongodb` |
+| `@relkit/testing` | `@mikro-orm/core`, `@mikro-orm/pglite`, `@electric-sql/pglite` at the version `@mikro-orm/pglite` pins (0.6.0), `@electric-sql/pglite-pgvector` (0.1.1) |
+| `@relkit/better-auth` | No MikroORM package: it reaches the session through `relkit/database/advanced`; `better-auth` stays pinned exactly because the schema check uses `@better-auth/core/db/internal` |
+| `@relkit/cli`, `@relkit/inspector` | No MikroORM package; the CLI runs migrations through `relkit` |
+
+Never carried: `@mikro-orm/sqlite`, `@mikro-orm/better-sqlite`, `better-sqlite3`, or any other native addon.
+
 **Both services side by side until task 7.1.** `@relkit/drizzle`, and its support in `@relkit/better-auth`,
 `@relkit/testing` and `@relkit/postgres`, stay in the repository beside the new code until task 7.1 deletes
 them. No release ships both. A sample moves in the task whose gate needs it: `examples/data-model` in task
@@ -1433,14 +1506,16 @@ export default defineDatabase({ entities: { articles: Article }, connection: "do
 | Relations | References between collections of one database; no join across two databases |
 | Migrations | Blank files only; MikroORM generates nothing for MongoDB, and there is no schema to adopt |
 | Transactions | Need a replica set. On a standalone server there is no transaction, so RelKit refuses to start with a coded error instead of dropping rule 4 and rule 5 silently |
-| Savepoints | None. A failed write aborts the transaction: the invocation fails with `RELKIT_DB_TRANSACTION_ABORTED`, even when the handler catches the error. A nested call joins the caller's transaction with no savepoint, so its failure fails the caller. `transaction: "per-call"` lets a function go on after a failed write |
+| Savepoints | None. A failed write aborts the transaction: the invocation fails with `RELKIT_DB_TRANSACTION_ABORTED`, even when the handler catches the error. A nested call joins the caller's transaction with no savepoint, so its failure fails the caller. `transaction: "per-call"` lets a function go on after a failed write. Spike task 0.7: a caught duplicate aborted the transaction as stated, and MikroORM's own nested `transactional` fails on MongoDB ("Transaction already in progress"), so RelKit joins a nested call by running it on the caller's session |
 | Development | `compose.yaml` runs MongoDB as a single-node replica set |
 | Jobs and events | Still need a Postgres entry; MongoDB serves the database service only |
 | Better Auth | Runs on the default database service; verified on MongoDB in phase 7, or the check says that auth needs a SQL database |
 | Vector search | Core, with its own index and query (decision 12) |
 | Tests | A fresh database on the `compose.yaml` service (decision 14) |
 
-The refusal on a standalone server is proposed, with the code `RELKIT_DB_TRANSACTIONS_REQUIRED`, and so is
+Spike task 0.7 ran the repository methods, a commit and a rollback on a single-node replica set on Bun and
+Node; on a standalone server plain writes work and every transaction fails ("does not support retryable
+writes"). The refusal on a standalone server is proposed, with the code `RELKIT_DB_TRANSACTIONS_REQUIRED`, and so is
 `RELKIT_DB_TRANSACTION_ABORTED`. MongoDB also ends a transaction after its time limit, 60 seconds by default;
 `RELKIT_DB_LONG_TRANSACTION` fires well before that, and the guide names the limit.
 
@@ -1527,34 +1602,34 @@ Node 22 on 2026-12-04.
 | MikroORM's SQLite package | `npm view @mikro-orm/sqlite@7.2.13 dependencies` | `better-sqlite3` 13.2.0 is a hard dependency, not a peer |
 | A SQLite driver without a native addon | MikroORM "Usage with SQLite" page, "Using node:sqlite"; the 7.0 release post, "Pluggable SQLite dialects" | `@mikro-orm/sql` 7.2 ships a generic `SqliteDriver` and `NodeSqliteDialect` on `node:sqlite`; `bun:sqlite` needs a Kysely dialect. Read in the docs, not run |
 
+**Checked by the spike (phase 0, 2026-12-05)**
+
+The fifteen items this list held before the spike were run in tasks 0.1 to 0.8; the table under decision 20
+("Spike result") gives each pass bar and number, and `evidence/spike/README.md` gives each run. In short:
+MikroORM on PGlite, on Bun, and on a live MongoDB; the Better Auth adapter and its schema check; the reload
+budget and check memory with 30 entities; both SQLite dialects with no native addon; one transaction per
+invocation on SQLite; the savepoint cost; 100 writes beside readers; `update` and `delete` against Drizzle; the
+upsert on MySQL; the migrator lock (MikroORM has none); Better Auth's `json`, array, `bigint` and numeric-id
+fields.
+
 **Still untested**
 
-- MikroORM connected to a live Postgres with pgvector. The generated SQL was run directly instead. Vector
-  search is Core, so task 7.5 runs this before the release.
-- Anything against a live MongoDB. MongoDB is now Core, so this is a spike task and no longer a later one.
-- MikroORM connected to an embedded Postgres (PGlite), and PGlite on Bun.
-- A Better Auth adapter on MikroORM, including the schema check.
-- The reload budget with entities in the dev loop.
-- Anything on Bun. Bun is a Tier 1 runtime and the default one.
-- SQLite on Bun and Node without a native addon: `NodeSqliteDialect` on Node, and RelKit's own dialect on Bun.
-- One transaction per invocation on SQLite, where one writer holds the lock.
-- The cost of a savepoint per write.
-- `relkit check` memory with entities against the +260 MiB criterion.
-- 100 writes in one invocation on Postgres, each in a savepoint, beside concurrent readers.
-- The round trips and the time of `update` and `delete` against today's Drizzle service.
-- An upsert whose `update` values differ from its `create` values, and the upsert key rule on MySQL.
-- Whether MikroORM's migrator takes a lock of its own.
-- Better Auth's field types beyond the five in the run: `json`, the array types, `bigint` and numeric ids.
+- MikroORM on a live Postgres with pgvector: the spike ran the vector column and HNSW index through MikroORM on
+  PGlite only. Task 7.5 runs it before the release.
+- The reload and memory budgets in the reference container; the spike measured on the host.
+- Two nested calls started together on one transaction: both committed on SQLite and Postgres, but whether
+  MikroORM queues sibling savepoints or the run was lucky is untested; task 2.5 queues them in RelKit.
+- Better Auth on MongoDB (phase 7).
 
 Cloudflare Workers was on the plan's list; the Docker change deletes that runtime, so it is not tested.
 
 ## Risks / Trade-offs
 
-**Unknowns the spike settles**
+**Unknowns the spike settles** (all settled on 2026-12-05; decision 20, "Spike result")
 
 | Risk | Why it matters | How the spike answers it |
 | --- | --- | --- |
-| Better Auth | `@relkit/better-auth` imports `@relkit/drizzle/server` internals. The MikroORM adapters for Better Auth are small community packages, and one states it cannot manage the schema | Generate entities for the core tables and the organization plugin, then run sign-up, sign-in and session against them with a RelKit-owned adapter built on Better Auth's `createAdapter` |
+| Better Auth | `@relkit/better-auth` imports `@relkit/drizzle/server` internals. The MikroORM adapters for Better Auth are small community packages, and one states it cannot manage the schema | Generate entities for the core tables and the organization plugin, then run sign-up, sign-in and session against them with a RelKit-owned adapter built on Better Auth's `createAdapterFactory` |
 | Node floor | MikroORM 7 needs Node 22.17+; RelKit declares 22.13+ | Decided: `engines.node` rises to 22.17. Run the Node 22 and 24 suites and record whether an older 22.x fails |
 | Dev loop | Entity discovery adds work to each reload; the budget is 1 s at p95 for 100 functions | Add 30 entities to the benchmark app and compare reload p95 |
 | Check memory | MikroORM's entity types are deep; the 1.0 criterion lets `relkit check` add at most 260 MiB to the peak memory of the project's own `tsc` | Measure that peak on the same benchmark app with its 30 entities |
@@ -1725,6 +1800,26 @@ By the user on 2026-12-04, after a second review ("apply all"):
 - Both services stay side by side in the repository until task 7.1, and a sample moves in the task whose
   gate needs it.
 - `@relkit/effect-mq` is removed by the Docker change.
+
+By the user on 2026-12-05, before the spike runs:
+
+- The bar of the 100-write run (task 0.5): the readers' p95 with a savepoint per write is at most 1.2 times the
+  p95 without (at most 20% slower).
+- The bar of query speed (task 0.5): MikroORM `update` and `delete` medians are at most 2 times today's Drizzle
+  service, on SQLite and on Postgres.
+
+Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
+
+- On a `mysql()` entry, `upsert` fails with `RELKIT_DB_UPSERT_KEY` at run time when `create` sets a primary or
+  unique column outside the `where` key, because MySQL's `on duplicate key update` acts on whichever unique
+  index conflicts (decision 4).
+- Absent `references.onDelete` in a Better Auth field maps to `cascade`; `string[]` and `number[]` map to
+  `t.json()` with the adapter's `supportsArrays: true`; table `indexes` map to entity indexes (decision 10).
+- RelKit keeps one connection per `sqlite()` entry per process and sets `busy_timeout` on it (decision 1).
+- `skipTables` from the Postgres entry's table prefix and `ignoreSchema: ["drizzle"]` keep RelKit's tables
+  and Drizzle's history out of every diff; the migrator lock is RelKit's own (decision 9).
+- The embedded Postgres of `@relkit/testing` is `@mikro-orm/pglite` with `@electric-sql/pglite-pgvector`,
+  started once per test file (decision 14).
 
 ## Edits made to the Docker change
 

@@ -129,6 +129,14 @@ unchanged, including operators, filters on related entities and ordering by seve
 The fields of an `upsert`'s `where` SHALL be the entity's primary key or one of its unique constraints or
 unique indexes. Any other `where` SHALL be a type error, and SHALL fail at run time with
 `RELKIT_DB_UPSERT_KEY`, naming the entity and the fields. `upsert` SHALL NOT fall back to a read and a write.
+On a MySQL database, whose statement cannot name the conflict key, `upsert` SHALL also fail with
+`RELKIT_DB_UPSERT_KEY` when `create` sets a primary or unique column outside the `where` key.
+
+#### Scenario: A MySQL upsert that could update another row
+
+- **WHEN** a handler on a `mysql()` entry calls `upsert` with `where: { email }` and a `create` that sets the
+  primary key
+- **THEN** it fails with `RELKIT_DB_UPSERT_KEY` and no row changes
 
 #### Scenario: An upsert on a field that is not unique
 
