@@ -569,6 +569,8 @@
         "@effect/platform-bun": "catalog:",
         "@effect/platform-node-shared": "catalog:",
         "@hono/node-server": "2.1.6",
+        "@mikro-orm/core": "catalog:",
+        "@mikro-orm/sql": "catalog:",
         "@opentelemetry/api": "1.9.1",
         "@orpc/contract": "catalog:",
         "@orpc/server": "1.16.1",
@@ -576,6 +578,7 @@
         "effect": "catalog:",
         "hono": "catalog:",
         "hono-rate-limiter": "0.5.4",
+        "kysely": "catalog:",
         "semver": "7.8.5",
         "ws": "8.23.0",
       },
@@ -714,6 +717,9 @@
     "@langchain/langgraph-checkpoint-postgres": "1.0.5",
     "@langchain/langgraph-checkpoint-redis": "1.0.11",
     "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
+    "@mikro-orm/core": "7.2.13",
+    "@mikro-orm/postgresql": "7.2.13",
+    "@mikro-orm/sql": "7.2.13",
     "@orpc/client": "1.16.1",
     "@orpc/contract": "1.16.1",
     "@tailwindcss/postcss": "4.3.3",
@@ -731,6 +737,7 @@
     "effect": "4.0.1",
     "hono": "4.13.16",
     "inngest": "4.20.0",
+    "kysely": "0.29.9",
     "langchain": "1.5.10",
     "langsmith": "0.10.8",
     "lucide-react": "1.34.0",
@@ -1346,6 +1353,10 @@
     "@mermaid-js/parser": ["@mermaid-js/parser@2.0.1", "", { "dependencies": { "@chevrotain/types": "~13.2.0" } }, "sha512-j37dj/h6p6pots1L7pLPPNuABEEu9WP4OYg9pW1g+nYG331j0+3canE9OagtYdytYvdSAMG+2fKU5cxep6LgjA=="],
 
     "@microsoft/fetch-event-source": ["@microsoft/fetch-event-source@2.0.1", "", {}, "sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA=="],
+
+    "@mikro-orm/core": ["@mikro-orm/core@7.2.13", "", { "peerDependencies": { "dataloader": "2.2.3" }, "optionalPeers": ["dataloader"] }, "sha512-KvSwvt3sHVh0tmd2cxfXcDdR4zDMKZR4daInDSRftODQAmcH42lkFhsDxrnM6MWAV2lsQgGDB5pRc3vTJNbm+A=="],
+
+    "@mikro-orm/sql": ["@mikro-orm/sql@7.2.13", "", { "dependencies": { "kysely": "0.29.9" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-xoRl9kfpH+sIdg0Zen7C9L5DMAS4jzIaSjwt26p5aJ63fZZLuQ1lHsZceZaIxw6dJ6RuWBIuVnsaFJQhLAsUcQ=="],
 
     "@modelcontextprotocol/client": ["@modelcontextprotocol/client@2.3.0", "", { "dependencies": { "@modelcontextprotocol/core": "2.3.0", "cross-spawn": "^7.0.5", "eventsource": "^3.0.2", "eventsource-parser": "^3.0.8", "jose": "^6.1.3", "pkce-challenge": "^5.0.0", "zod": "^4.2.0" } }, "sha512-pbHtGj6EeFCHngFE8gtNPaKrsj8Mb1IMw45BLcaPML/m2WTxI7pyYmeNQvaux88Lw8BSO5r7nyRbUyIkICmGrg=="],
 
@@ -3109,7 +3120,7 @@
 
     "konsistent": ["konsistent@1.0.0-beta.4", "", { "dependencies": { "@konsistent/convention": "1.0.0-beta.4", "citty": "^0.2", "picocolors": "^1", "resolve.exports": "^2", "tinyglobby": "^0.2", "typescript": "^5.7", "zod": "^4" }, "bin": { "konsistent": "./dist/index.js" } }, "sha512-O8t9pBITO0WspmOd7XFl4OcadmKXmoY2ZE4WrHrRk7odSra5kAXEATeyGl4d9dwjwS/GrmXtpsf1PRY6vRj7Sg=="],
 
-    "kysely": ["kysely@0.29.5", "", {}, "sha512-ooa+eSbBNPTo3MycPEuW5jdrxQdQwdtB3LC3h43FiXQbIry5tR0C5lDG7eealK0E4D7XjrnOP5DIUg/LyjRMYQ=="],
+    "kysely": ["kysely@0.29.9", "", {}, "sha512-K48ErswC3MlIcBqR0pYIIEl+n9rIgwxgzaM1FxKHMXn7egxr1NHj7bCeF98mXl9A3/QoL5I7mo5S/mLXgeDgGA=="],
 
     "langchain": ["langchain@1.5.10", "", { "dependencies": { "@langchain/langgraph": "^1.4.10", "@langchain/langgraph-checkpoint": "^1.1.5", "langsmith": ">=0.5.0 <1.0.0", "zod": "^3.25.76 || ^4" }, "peerDependencies": { "@langchain/core": "^1.2.9" } }, "sha512-JaC12C1qyGn985vvjttr4hr8lfFzWhrXp2M1byZJGmNJ2RiIgqnhiYDuLlG/xHDxhKD3onJ5pCuUif/cbdqPhA=="],
 
@@ -4708,6 +4719,8 @@
     "astro/smol-toml": ["smol-toml@1.9.1", "", {}, "sha512-j7WyPdf0CJoutMzMoPLF/bVXHtKZIT9Rb4eGeEbWw8X2t5oirjPgpL+OpaENZrILYaXqYwnVH+qgUwVbl+pUJQ=="],
 
     "astro/vite": ["vite@8.3.5", "", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.30", "rolldown": "~1.2.14", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-z1YpjieJ9g0ebTmQpLBv/oq9E3F9EIlOe+7LahW8SrE3LTiG3udBRUXQOlYXP9b+IC2q2phHeVxj9xGlw34OEQ=="],
+
+    "better-auth/kysely": ["kysely@0.29.5", "", {}, "sha512-ooa+eSbBNPTo3MycPEuW5jdrxQdQwdtB3LC3h43FiXQbIry5tR0C5lDG7eealK0E4D7XjrnOP5DIUg/LyjRMYQ=="],
 
     "better-call/@better-auth/utils": ["@better-auth/utils@0.5.0", "", { "dependencies": { "@noble/hashes": "^2.0.1" } }, "sha512-BL8W4EfIZFwlu0r54m3v1ztjDhu6dDe/amLTm0xybmbZaNgYUqhD3SjpAsnq0q8YD6/ki4iwIgxJNLP/N3TxiA=="],
 

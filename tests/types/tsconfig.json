@@ -59,6 +59,7 @@
       "relkit/buckets": ["../../packages/relkit/src/app/buckets.ts"],
       "relkit/cache": ["../../packages/relkit/src/app/cache.ts"],
       "relkit/config": ["../../packages/relkit/src/app/config.ts"],
+      "relkit/database": ["../../packages/relkit/src/database/index.ts"],
       "relkit/config/resolution": ["../../packages/relkit/src/config/resolution.ts"],
       "relkit/contracts": ["../../packages/relkit/src/contracts/index.ts"],
       "relkit/contracts/jobs": ["../../packages/relkit/src/contracts/jobs.ts"],

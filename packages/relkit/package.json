@@ -364,6 +364,8 @@
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node-shared": "catalog:",
     "@hono/node-server": "2.1.6",
+    "@mikro-orm/core": "catalog:",
+    "@mikro-orm/sql": "catalog:",
     "@opentelemetry/api": "1.9.1",
     "@orpc/contract": "catalog:",
     "@orpc/server": "1.16.1",
@@ -371,6 +373,7 @@
     "effect": "catalog:",
     "hono": "catalog:",
     "hono-rate-limiter": "0.5.4",
+    "kysely": "catalog:",
     "semver": "7.8.5",
     "ws": "8.23.0"
   },

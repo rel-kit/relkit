@@ -1,0 +1,133 @@
+/**
+ * The repository of one entity: the method names and arguments of the Drizzle service, with
+ * MikroORM's `where`, `orderBy` and `populate` formats. `update`, `delete` and `upsert` take a
+ * complete unique key (`KeyWhere`); reads take any filter. `extend` methods are typed against this
+ * interface, and a replacement must keep the built-in method's signature.
+ */
+import type {
+  BelongsToKeys,
+  FieldsOf,
+  HasManyKeys,
+  Insert,
+  KeyWhere,
+  MethodsOf,
+  Row,
+  Simplify,
+  Update,
+} from "./entity.types.js";
+import type { BelongsTo, HasMany } from "./fields.types.js";
+
+/** Comparison operators on one field, in MikroORM's format. */
+export interface FieldOperators<Value> {
+  readonly $eq?: Value;
+  readonly $ne?: Value;
+  readonly $in?: readonly Value[];
+  readonly $nin?: readonly Value[];
+  readonly $gt?: Value;
+  readonly $gte?: Value;
+  readonly $lt?: Value;
+  readonly $lte?: Value;
+  readonly $like?: string;
+  readonly $ilike?: string;
+  readonly $exists?: boolean;
+}
+
+/**
+ * A read filter: equality or operators per field, combined with `$and`, `$or` and `$not`. A field
+ * whose value is `undefined` is dropped; `null` matches a null column.
+ */
+export type Where<E> = {
+  readonly [K in keyof Row<E>]?: Row<E>[K] | FieldOperators<Row<E>[K]> | undefined;
+} & {
+  readonly $and?: readonly Where<E>[];
+  readonly $or?: readonly Where<E>[];
+  readonly $not?: Where<E>;
+};
+
+/** Ordering by one or more fields, in MikroORM's format. */
+export type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
+
+/** The names of an entity's relations. */
+export type RelationNames<E> = (BelongsToKeys<FieldsOf<E>> | HasManyKeys<FieldsOf<E>>) & string;
+
+/** The row of a populated relation. */
+type PopulatedValue<Entry> =
+  Entry extends () => BelongsTo<infer T, infer N>
+    ? Row<T> | (N extends true ? null : never)
+    : Entry extends () => HasMany<infer T>
+      ? Row<T>[]
+      : never;
+
+/** A row with the relations of `populate` loaded, one level deep. */
+export type WithRelations<E, P extends PropertyKey> = [P] extends [never]
+  ? Row<E>
+  : Simplify<Omit<Row<E>, P> & { [K in P & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> }>;
+
+/** The arguments of `findOne` and `findOneOrFail`. */
+export interface FindOneArgs<E, P extends RelationNames<E>> {
+  readonly where: Where<E>;
+  readonly populate?: readonly P[];
+}
+
+/** The arguments of `findMany` that return rows. */
+export interface FindManyArgs<E, P extends RelationNames<E>> {
+  readonly where?: Where<E>;
+  readonly orderBy?: OrderBy<E> | readonly OrderBy<E>[];
+  readonly populate?: readonly P[];
+  /** At most 1000; 100 when it is left out. */
+  readonly limit?: number;
+  readonly offset?: number;
+}
+
+/**
+ * The built-in methods of one entity's repository.
+ * @typeParam E - The entity.
+ */
+export interface Repository<E> {
+  /** The first row that matches, or `null`. */
+  findOne<const P extends RelationNames<E> = never>(
+    args: FindOneArgs<E, P>,
+  ): Promise<WithRelations<E, P> | null>;
+  /** The first row that matches; rejects when none does. */
+  findOneOrFail<const P extends RelationNames<E> = never>(
+    args: FindOneArgs<E, P>,
+  ): Promise<WithRelations<E, P>>;
+  /** The rows that match, at most `limit` (100 by default). */
+  findMany<const P extends RelationNames<E> = never>(
+    args?: FindManyArgs<E, P>,
+  ): Promise<WithRelations<E, P>[]>;
+  /** The number of rows that match. */
+  count(args?: { readonly where?: Where<E> }): Promise<number>;
+  /** Inserts one row and returns it with its generated values. */
+  insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
+  /** Inserts many rows in one statement; returns the number inserted. */
+  insertMany(args: { readonly data: readonly Insert<E>[] }): Promise<number>;
+  /** Updates the row of one unique key; returns it, or `null` when it does not exist. */
+  update(args: { readonly where: KeyWhere<E>; readonly data: Update<E> }): Promise<Row<E> | null>;
+  /** Updates every row that matches in one statement; returns the number changed. */
+  updateMany(args: { readonly where: Where<E>; readonly data: Update<E> }): Promise<number>;
+  /** Inserts the row of one unique key, or updates it when it exists, in one statement. */
+  upsert(args: {
+    readonly where: KeyWhere<E>;
+    readonly create: Insert<E>;
+    readonly update: Update<E>;
+  }): Promise<Row<E>>;
+  /** Deletes the row of one unique key; returns it, or `null` when it did not exist. */
+  delete(args: { readonly where: KeyWhere<E> }): Promise<Row<E> | null>;
+  /** Deletes every row that matches in one statement; returns the number deleted. */
+  deleteMany(args: { readonly where: Where<E> }): Promise<number>;
+}
+
+/** The names of the built-in methods. */
+export type BuiltInMethod = keyof Repository<never>;
+
+/**
+ * What `extend` may return: a built-in method's name with its exact signature, which replaces it,
+ * or any other name, which adds a method.
+ */
+export type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
+  readonly [name: string]: (...args: any[]) => any;
+};
+
+/** An entity's repository with its `extend` methods: replacements win, additions are added. */
+export type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;
