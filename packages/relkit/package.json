@@ -151,6 +151,10 @@
       "types": "./dist/database/index.d.ts",
       "import": "./dist/database/index.js"
     },
+    "./database/advanced": {
+      "types": "./dist/database/advanced.d.ts",
+      "import": "./dist/database/advanced.js"
+    },
     "./database/server": {
       "types": "./dist/database/server.d.ts",
       "import": "./dist/database/server.js"

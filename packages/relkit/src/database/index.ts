@@ -8,6 +8,8 @@ export type { SqliteAdapter, SqliteOptions } from "./sqlite.js";
 export { defineEntity } from "./define-entity.js";
 export { defineDatabase } from "./define-database.js";
 export { DatabaseError } from "./database-errors.js";
+export { raw, sql } from "./sql.js";
+export type { SqlParameter, SqlStatement } from "./sql.types.js";
 export type { DatabaseErrorCode } from "./database-errors.js";
 export type {
   Database,

@@ -5,7 +5,7 @@
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { defineApp, defineEnv } from "relkit/config";
-import { defineDatabase, defineEntity } from "relkit/database";
+import { defineDatabase, defineEntity, sql } from "relkit/database";
 import { activateDatabaseService, databaseEntryConnection } from "relkit/database/server";
 import { postgres } from "../src/index.js";
 import { acquirePostgres, postgresAvailable } from "./postgres-harness.js";
@@ -71,5 +71,8 @@ describe.skipIf(!postgresAvailable)("database service on Postgres", () => {
     const args = { where: { email: "c@x" }, create: { email: "c@x" }, update: { plan: "team" } };
     await Promise.all([db.accounts.upsert(args), db.accounts.upsert(args), db.accounts.upsert(args)]);
     expect(await db.accounts.count({ where: { email: "c@x" } })).toBe(1);
+    // RelKit builds the text with `?` placeholders; MikroORM binds them as Postgres parameters.
+    const evil = "c@x' or '1'='1";
+    expect(await db.query(sql`select count(*)::int as n from accounts where email = ${evil}`)).toEqual([{ n: 0 }]);
   });
 });

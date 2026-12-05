@@ -1851,6 +1851,9 @@ Decided by the lead under the owner's delegation, 2026-12-05 (phase 2):
   method: TypeScript infers the method while the entity's type is still being inferred. Such methods go in the
   service-level `extend` of `defineDatabase`, which types them once every entity exists; an entity outside a
   cycle keeps them on the entity. The tests and the docs show both.
+- `sql` builds the text with `?` placeholders and the parameter list itself, and `database.query` passes both
+  to MikroORM's `execute`, which binds them on SQLite and Postgres (task 2.7); MikroORM's own `sql` helper
+  is not used, so a statement's text is the same on every driver.
 - Each runtime adapter exports its SQLite dialect from its own subpath, `relkit/runtime/bun/sqlite` and
   `relkit/runtime/node/sqlite`, so loading the runtime adapter loads no Kysely or ORM code.
 

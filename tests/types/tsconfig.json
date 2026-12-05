@@ -60,6 +60,7 @@
       "relkit/cache": ["../../packages/relkit/src/app/cache.ts"],
       "relkit/config": ["../../packages/relkit/src/app/config.ts"],
       "relkit/database": ["../../packages/relkit/src/database/index.ts"],
+      "relkit/database/advanced": ["../../packages/relkit/src/database/advanced.ts"],
       "relkit/database/server": ["../../packages/relkit/src/database/server.ts"],
       "relkit/runtime/bun/sqlite": ["../../packages/relkit/src/runtime/bun/sqlite-dialect.ts"],
       "relkit/runtime/node/sqlite": ["../../packages/relkit/src/runtime/node/sqlite-dialect.ts"],

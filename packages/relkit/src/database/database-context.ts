@@ -13,6 +13,21 @@ import type { EntityRuntime } from "./define-entity.types.js";
 import { entityRuntimeOf } from "./define-entity.js";
 import { bindRepository } from "./repository.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
+import { isStatement, type SqlStatement } from "./sql.js";
+
+const SESSION = Symbol.for("relkit.database.session");
+
+/**
+ * The session a database context is bound to.
+ * @param database - A database context.
+ * @returns Its session.
+ * @throws TypeError for a value that is not a database context.
+ */
+export function sessionOf(database: object): SessionPort {
+  const session = (database as Record<PropertyKey, SessionPort | undefined>)[SESSION];
+  if (session === undefined) throw new TypeError("Expected a database context");
+  return session;
+}
 
 /** What binding needs from an activation. */
 export interface DatabaseState {
@@ -37,11 +52,22 @@ export function bindDatabase(state: DatabaseState, session: SessionPort): object
     const schema = state.schemas.get(record)!;
     repositories[name] = bindRepository({ record, schema, session }, state.declaration.extend[name]);
   }
-  return Object.freeze({
+  const database = {
     ...repositories,
     transaction: <Value>(run: (tx: object) => Promise<Value> | Value) =>
       session.transaction(async (inner) => run(bindDatabase(state, inner))),
-  });
+    query: async (statement: SqlStatement) => {
+      if (!isStatement(statement)) throw new TypeError("database.query takes a statement built with sql`…`");
+      const rows = await session.write((em) =>
+        em.execute(statement.text, [...statement.parameters], "all", em.getTransactionContext()),
+      );
+      // The statement went around the session, so later reads must not see stale loaded rows.
+      session.clear();
+      return rows;
+    },
+  };
+  Object.defineProperty(database, SESSION, { value: session });
+  return Object.freeze(database);
 }
 
 /**
@@ -58,6 +84,7 @@ export function autoSession(orm: MikroORM, dialect: DatabaseDialect): SessionPor
     read: (run) => run(fork()),
     write: (run) => run(fork()),
     clear: () => {},
+    entityManager: fork,
     transaction: (run) => fork().transactional((em) => run(transactionSession(em as SqlEntityManager, dialect))),
   };
   return Object.freeze(session);
@@ -76,6 +103,7 @@ export function transactionSession(em: SqlEntityManager, dialect: DatabaseDialec
     read: (run) => run(em),
     write: (run) => run(em),
     clear: () => em.clear(),
+    entityManager: () => em,
     transaction: (run) => em.transactional((inner) => run(transactionSession(inner as SqlEntityManager, dialect))),
   };
   return Object.freeze(session);

@@ -8,6 +8,7 @@ import type { DescriptorBase } from "../contracts/descriptor.types.js";
 import type { ConnectionName } from "../contracts/profile.types.js";
 import type { AnyEntity, Simplify } from "./entity.types.js";
 import type { EntityRepository, ExtendCheck, Repository } from "./repository.types.js";
+import type { SqlStatement } from "./sql.types.js";
 
 /** The entities a service registers, by repository name. */
 export type EntityMap = Readonly<Record<string, AnyEntity>>;
@@ -114,6 +115,12 @@ export type Database<S> =
          * A transaction inside another one runs in a savepoint.
          */
         transaction<Value>(run: (tx: Database<S>) => Promise<Value> | Value): Promise<Value>;
+        /**
+         * Runs a statement built with `sql`, in the session's transaction and its own savepoint
+         * when there is one; values are bound as parameters. Like the bulk methods, it skips change
+         * tracking, and later reads return current values.
+         */
+        query<Row>(statement: SqlStatement<Row>): Promise<Row[]>;
       }
     : never;
 
