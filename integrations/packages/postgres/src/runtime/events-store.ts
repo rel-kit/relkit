@@ -42,6 +42,41 @@ export const publishEvent = Effect.fn("Postgres.events.publish")(function* (
 }, backendOperation("events.publish"));
 
 /**
+ * The publication statement as text and parameters, for a caller that runs it in its own
+ * transaction, such as the invocation's MikroORM transaction: the same outbox insert and fan-out.
+ * @param tables - Namespace tables.
+ * @param profile - Event provider profile.
+ * @param envelope - Envelope to persist.
+ * @returns The text with `?` placeholders and the parameters.
+ */
+export function publishStatement(
+  tables: PostgresTables,
+  profile: string,
+  envelope: UnknownEventEnvelope,
+): { readonly text: string; readonly parameters: readonly (string | number)[] } {
+  return {
+    text: `with outbox as (
+      insert into ${tables.eventOutbox} (instance_id, profile, event_id, version, envelope)
+      values (?, ?, ?, ?, ?::jsonb)
+      returning instance_id)
+    insert into ${tables.eventDeliveries} (instance_id, profile, trigger_id)
+    select outbox.instance_id, consumer.profile, consumer.trigger_id
+    from outbox, ${tables.eventConsumers} as consumer
+    where consumer.profile = ? and consumer.event_id = ? and consumer.version = ?`,
+    parameters: [
+      envelope.instanceId,
+      profile,
+      envelope.eventId,
+      envelope.version,
+      JSON.stringify(envelope),
+      profile,
+      envelope.eventId,
+      envelope.version,
+    ],
+  };
+}
+
+/**
  * Records a durable consumer so later publications create deliveries for it.
  * @param tables - Namespace tables.
  * @param profile - Event provider profile.

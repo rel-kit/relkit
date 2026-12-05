@@ -57,10 +57,32 @@ function heldPublish(eventProvider, eventId) {
   return { ...eventProvider, publish: (payload, options, context) => {
     const invocation = heldSendsInvocation();
     if (invocation === undefined) return eventProvider.publish(payload, options, context);
+    const sameEntry = typeof eventProvider.prepare === "function" ? samePostgresEntry(eventProvider.profile) : undefined;
+    if (sameEntry !== undefined) return publishInTransaction(invocation, sameEntry, eventProvider, eventId, payload, options, context);
     const instanceId = relkitDatabase.uuidv7();
     invocation.hold({ kind: "publish", id: instanceId, target: eventId, send: async () => { await eventProvider.publish(payload, options, context); } });
     return { accepted: true, instanceId };
   } };
+}
+
+/** The database service of the invocation that opened the Postgres entry the events run on. */
+function samePostgresEntry(entry) {
+  const activations = databaseSessionStorage.getStore()?.activations;
+  if (activations === undefined) return undefined;
+  for (const [id, activation] of activations) if (activation.dialect === "postgres" && activation.entry === entry) return id;
+  return undefined;
+}
+
+/**
+ * Writes a durable event through the invocation's transaction on the same Postgres entry, so its
+ * consumers see it only after the commit and a rollback removes it; it is a write, so it opens the
+ * transaction when no write has. Its in-process consumers run after the commit.
+ */
+async function publishInTransaction(invocation, databaseId, eventProvider, eventId, payload, options, context) {
+  const { envelope, statement } = eventProvider.prepare(payload, options, context);
+  await invocation.session(databaseId).port.write((em) => em.execute(statement.text, [...statement.parameters], "run"));
+  invocation.hold({ kind: "publish", id: envelope.instanceId, target: eventId, send: async () => eventProvider.afterCommit(envelope) });
+  return { accepted: true, ...envelope };
 }
 
 /**

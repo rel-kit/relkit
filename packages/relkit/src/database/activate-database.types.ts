@@ -33,6 +33,8 @@ export interface DatabaseActivationOptions {
 export interface DatabaseActivation<S> {
   /** The dialect of its entry. */
   readonly dialect: DatabaseDialect;
+  /** The key of the `database` entry it opened from. */
+  readonly entry: string;
   /** The database context outside an invocation: each write commits on its own. */
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */

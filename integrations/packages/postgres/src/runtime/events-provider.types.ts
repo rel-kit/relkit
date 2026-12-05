@@ -35,6 +35,12 @@ export interface PostgresEventProviderOptions extends Partial<PostgresDatabaseOp
   readonly workerId?: string;
 }
 
+/** A statement with `?` placeholders and its parameters. */
+export interface PublishStatement {
+  readonly text: string;
+  readonly parameters: readonly (string | number)[];
+}
+
 /** The Postgres event provider. */
 export interface PostgresEventProvider extends EventProvider {
   readonly database: PostgresDatabase;
@@ -44,5 +50,18 @@ export interface PostgresEventProvider extends EventProvider {
   readonly deliverDue: () => Promise<number>;
   /** Starts the consumer loop; idempotent. */
   readonly startConsumers: () => void;
+  /** The profile, the `database` entry key the provider runs on. */
+  readonly profile: string;
+  /**
+   * Builds a publication without running it, for a caller that writes it in its own transaction:
+   * the envelope and the outbox-and-deliveries statement with `?` placeholders.
+   */
+  readonly prepare: (
+    payload: object | string | number | boolean | null,
+    options: Parameters<EventProvider["publish"]>[1],
+    context: Parameters<EventProvider["publish"]>[2],
+  ) => { readonly envelope: UnknownEventEnvelope; readonly statement: PublishStatement };
+  /** Runs the in-process (`ephemeral`) consumers of a publication, after its transaction commits. */
+  readonly afterCommit: (envelope: UnknownEventEnvelope) => void;
   readonly close: () => Promise<void>;
 }

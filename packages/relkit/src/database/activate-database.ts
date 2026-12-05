@@ -51,6 +51,7 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
   let closing: Promise<void> | undefined;
   return Object.freeze({
     dialect,
+    entry: options.connection.entry,
     context: bindDatabase(state, autoSession(orm, dialect)) as Database<S>,
     bind: (session: SessionPort) => bindDatabase(state, session) as Database<S>,
     orm,
