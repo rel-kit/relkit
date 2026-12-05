@@ -166,3 +166,32 @@ The MikroORM `update` here is `nativeUpdate` then a select of the row; Drizzle's
 `update … returning`. MikroORM 7.2.13's query builder has no `returning()`, so task 2.3 gets the single
 statement on Postgres and SQLite from `em.execute` with the platform's `returning` or keeps two statements; the
 Postgres ratio leaves little room. The Drizzle numbers include its default per-operation log line.
+
+## 0.6 RelKit's tables out of the migration diff
+
+Pass. `src/migration-diff.ts` fills a Postgres database with the six `relkit_*` tables from today's
+`postgresBackendSql({})` (`results/relkit-backend.sql`), `drizzle."__drizzle_migrations"` and an existing
+`users` table, then runs `orm.migrator.create()` (`@mikro-orm/migrations` 7.2.13) with four
+`schemaGenerator` settings (`results/0.6-migration-diff.json`):
+
+| Setting | `relkit_*` in the diff | Drizzle in the diff |
+| --- | --- | --- |
+| none | Six `drop table … cascade` and a dropped constraint | `drop table drizzle.__drizzle_migrations`, `drop schema drizzle` |
+| `skipTables: [/^relkit_/]` | None | Still dropped |
+| `ignoreSchema: ["drizzle"]` | Still dropped | None |
+| **both** | None | None |
+
+RelKit sets both on every Postgres database: `skipTables` from the entry's `tablePrefix` (default `relkit`)
+and `schema`, and `ignoreSchema: ["drizzle"]` while a Drizzle history can exist. MikroORM's own
+`mikro_orm_migrations` table is left out by the migrator itself.
+
+Two findings for phase 4 and the adoption in 6.1:
+
+- The diff renamed the existing `users_email_key` constraint to `users_email_unique` and named the new
+  columns `organization_id`: MikroORM's default naming strategy is snake case. Adopting a Drizzle database
+  unchanged needs the `columns: "preserve"` naming (property name as column name) and the existing constraint
+  names, or `create --initial` emits renames.
+- MikroORM 7.2.13's migrator takes no lock (no advisory lock or lock table in `@mikro-orm/migrations` or
+  `AbstractMigrator`). The decided migrator lock is RelKit's own: `pg_advisory_lock` on Postgres,
+  `GET_LOCK` on MySQL, a lock row or `begin immediate` on SQLite, around `relkit db migrate up` and the start
+  entry.
