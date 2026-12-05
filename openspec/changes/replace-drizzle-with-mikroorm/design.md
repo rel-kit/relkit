@@ -1861,6 +1861,13 @@ Decided by the lead under the owner's delegation, 2026-12-05 (phase 2):
 - An entity file, `entities/*.entity.ts` directly under a service's root, is part of that service's public
   surface beside `service.ts`: routes and other services import it for `Entity.schema` and the row types,
   as decision 7's examples do (task 2.8). The service file still exports only the database service.
+- `relkit/database/advanced` is a Labs subpath of the Core `relkit` package: its files carry `@experimental`,
+  and `scripts/maturity-features.ts` lists them in `LABS_SOURCES_IN_CORE`, so the maturity check allows the
+  tag there and nowhere else in a Core package (task 2.7; task 7.7 adds its row to the table).
+- The scope policy no longer forbids the words `entity` and `relation`: this change makes entities and
+  their relations part of RelKit (task 2.9).
+- A held trigger returns a handle whose `id` is the UUIDv7 at once; its other methods wait for the
+  submission after the commit and fail when a rollback dropped it (task 2.6).
 - Each runtime adapter exports its SQLite dialect from its own subpath, `relkit/runtime/bun/sqlite` and
   `relkit/runtime/node/sqlite`, so loading the runtime adapter loads no Kysely or ORM code.
 
