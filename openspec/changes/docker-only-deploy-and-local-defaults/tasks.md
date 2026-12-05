@@ -67,7 +67,7 @@
 
 ## 7. Release
 
-- [ ] 7.1 Write the changelog entry with the before and after table of design section 10; verify every removed name in the release has a row.
+- [x] 7.1 Write the changelog entry with the before and after table of design section 10; verify every removed name in the release has a row.
 - [ ] 7.2 Replace the Railway criterion and metric with the image test; verify the generated criteria table.
 - [ ] 7.3 Run `bun scripts/ci-local.ts` on the commit; verify it passes, and report that the image test runs only on GitHub.
 - [ ] 7.4 Compare the 1.0 criteria with the target date on the versioning page, now that this change and `replace-drizzle-with-mikroorm` both land before 1.0; if a criterion will miss the date, ask the user for the new date and write it on the page; verify the criteria snippet still builds.
