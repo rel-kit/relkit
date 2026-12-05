@@ -57,3 +57,18 @@ defineEntity("Bad", (t) => ({ id: t.id() }), {
 defineDatabase({ entities: { notes: Note }, client: () => ({}) });
 // @ts-expect-error -- overrides is removed: replace a method in extend.
 defineDatabase({ entities: { notes: Note }, overrides: {} });
+
+// context.databases.<name> is the service's database, typed from its entities.
+import { defineFunction } from "relkit/functions";
+import { z } from "relkit/schema";
+export const listOpen = defineFunction({
+  input: z.object({}),
+  output: z.array(z.object({ id: z.number(), number: z.string() })),
+  dependencies: { databases: { orders: service } },
+  handler: async (_input, { databases }) => {
+    const rows = await databases.orders.orders.open();
+    // @ts-expect-error -- a repository the service does not register.
+    void databases.orders.invoices;
+    return rows.map(({ id, number }) => ({ id, number }));
+  },
+});

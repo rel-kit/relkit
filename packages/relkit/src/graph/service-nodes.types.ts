@@ -39,11 +39,41 @@ export interface DrizzleTableMetadata {
 }
 
 /**
+ * One entity of a database service in the graph.
+ * @example const inspect = (value: DatabaseEntityMetadata): void => { console.log(value); };
+ */
+export interface DatabaseEntityMetadata {
+  /** The repository name. */
+  readonly name: string;
+  /** The entity name. */
+  readonly entity: string;
+  /** The table name. */
+  readonly table: string;
+  /** Its fields and relations. */
+  readonly fields: readonly {
+    readonly name: string;
+    readonly kind: string;
+    readonly unique: boolean;
+    readonly primary: boolean;
+  }[];
+  /** The names of its `extend` methods. */
+  readonly methods: readonly string[];
+}
+
+/**
  * Optional capability-specific service metadata.
  * @remarks IDs and source locations follow the versioned graph contract.
  * @example const inspect = (value: ServiceCapability): void => { console.log(value); };
  */
 export type ServiceCapability =
+  | {
+      /** A database service of `relkit/database`: its entities, never an ORM object. */
+      readonly kind: "database";
+      readonly opensFrom: "database";
+      readonly connection?: string;
+      readonly default?: true;
+      readonly entities: readonly DatabaseEntityMetadata[];
+    }
   | {
       readonly kind: "drizzle";
       readonly dialect: "pg" | "mysql" | "sqlite";

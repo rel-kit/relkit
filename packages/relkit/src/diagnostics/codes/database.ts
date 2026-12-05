@@ -43,4 +43,11 @@ export const databaseCodes = [
       "The handler returned, but its database transaction failed to commit, so none of its writes were kept and the caller received this error instead of the handler's value.",
     fix: "Read the cause; retry the call when the failure is transient, such as a serialization failure or a lost connection.",
   },
+  {
+    code: "RELKIT_DB_CROSS_DATABASE",
+    title: "One invocation wrote to two databases",
+    happened:
+      "A handler wrote to two database services. Each commits on its own, so if the second commit fails the first database keeps its writes.",
+    fix: "Write to one database per invocation, or make the second write safe to repeat and retry it, such as through a job.",
+  },
 ] as const satisfies readonly DiagnosticCodeEntry[];

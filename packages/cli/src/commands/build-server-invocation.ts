@@ -22,7 +22,7 @@ async function invokeHttp(request) {
     ? undefined
     : sessionPrincipalSource(() => callerAuth.getSession(), authRuntime?.resolveAccess));
   const execute = () => {
-    const run = () => invoke({
+    const run = () => withDatabaseSessions(request, () => invoke({
       input: request.input,
       source: request.source ?? "http",
       registry,
@@ -52,8 +52,9 @@ async function invokeHttp(request) {
         onSpanStart: (span) => { invocationSpanId = span.spanId; },
         onObservedEdge: recordObservedEdge,
         context: (context) => invocationContext(context, invocationSpanId),
+        onCompletion: (event) => settleNestedDatabaseCall(event),
       },
-    });
+    }));
     return inJobsRuntime(run);
   };
   const task = request.auth === undefined
@@ -101,10 +102,13 @@ async function invocationContext({ invocation, signal, env, time }, spanId) {
   const auth = Object.freeze({ getSession: () => activeAuth?.getSession() ?? Promise.resolve(null) });
   const log = Object.freeze({ trace: logger("trace"), debug: logger("debug"), info: logger("info"), warn: logger("warn"), error: logger("error") });
   const resolved = await contextResolver.resolve({ signal, log });
+  const sessions = invocationDatabaseSessions(invocation.id);
   const database = databaseStartup === undefined
     ? Object.freeze({})
-    : (await databaseStartup).context;
-  const databases = await activeDatabases();
+    : sessions !== undefined && databaseNode.capability.kind === "database"
+      ? sessions.database(databaseNode.id)
+      : (await databaseStartup).context;
+  const databases = await activeDatabases(sessions);
   return { invocation, signal, env, time, auth, log, trace: publicTrace, database, databases, ...resolved };
 }
 
@@ -128,19 +132,72 @@ function relkitHandle() {
   return relkitHandle.promise;
 }
 
-/** Every Drizzle service's context keyed by service ID, for ctx.databases and the handle. */
-async function activeDatabases() {
+/** Every database service's context keyed by service ID, for ctx.databases and the handle; a
+ * service of relkit/database is bound to the invocation's session when there is one. */
+async function activeDatabases(sessions) {
+  const bound = (id, active) => [id, sessions !== undefined && active.bind !== undefined ? sessions.database(id) : active.context];
   const entries = await Promise.all([
-    ...(databaseNode === undefined ? [] : [databaseStartup.then((active) => [databaseNode.id, active.context])]),
-    ...otherDatabaseStartups.map(([id, startup]) => startup.then((active) => [id, active.context])),
+    ...(databaseNode === undefined ? [] : [databaseStartup.then((active) => bound(databaseNode.id, active))]),
+    ...otherDatabaseStartups.map(([id, startup]) => startup.then((active) => bound(id, active))),
   ]);
   return Object.freeze(Object.fromEntries(entries));
+}
+
+/** The open services of relkit/database, by service ID. */
+async function relkitDatabaseActivations() {
+  const startups = [...(databaseNode === undefined ? [] : [[databaseNode.id, databaseStartup]]), ...otherDatabaseStartups];
+  const entries = await Promise.all(startups.map(([id, startup]) => startup.then((active) => [id, active])));
+  return new Map(entries.filter(([, active]) => active.bind !== undefined));
+}
+
+/**
+ * Runs one top-level invocation with a session per database service of relkit/database: a
+ * returned value commits before the caller receives it, and a failure or an abort rolls back.
+ * A call made inside a running invocation joins its sessions.
+ */
+async function withDatabaseSessions(request, run) {
+  if (databaseSessionStorage.getStore() !== undefined) return run();
+  const activations = await relkitDatabaseActivations();
+  if (activations.size === 0) return run();
+  return relkitDatabase.runDatabaseInvocation(activations, {
+    // A client abort, a timeout or shutdown past its grace period rolls the writes back.
+    signal: request.signal === undefined ? shutdownController.signal : AbortSignal.any([request.signal, shutdownController.signal]),
+    report: (report) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.database", message: report.message, fields: { code: report.code }, functionId: request.functionId }),
+  }, (invocation) => databaseSessionStorage.run({ invocation, activations, children: new Map() }, run));
+}
+
+/**
+ * The sessions an invocation's context binds to: the top-level invocation's own, or, for a
+ * function called by another in this process, a child that joins them in a savepoint of its own.
+ */
+function invocationDatabaseSessions(invocationId) {
+  const store = databaseSessionStorage.getStore();
+  if (store === undefined) return undefined;
+  store.root ??= invocationId;
+  if (store.root === invocationId) return store.invocation;
+  let child = store.children.get(invocationId);
+  if (child === undefined) {
+    child = relkitDatabase.openDatabaseInvocation(store.activations, store.invocation);
+    store.children.set(invocationId, child);
+  }
+  return child;
+}
+
+/** Releases a nested call's savepoint when it succeeds, and rolls back to it when it fails. */
+async function settleNestedDatabaseCall(event) {
+  const store = databaseSessionStorage.getStore();
+  const child = store?.children.get(event.record.id);
+  if (child === undefined) return;
+  store.children.delete(event.record.id);
+  if (event.outcome === "success") await child.commit();
+  else await child.rollback();
 }
 
 function createDatabaseRegistration(node, services, env) {
   if (node === undefined) return undefined;
   const service = services?.[node.id];
-  if (service === undefined) return Promise.reject(new Error("Drizzle service is unavailable."));
+  if (service === undefined) return Promise.reject(new Error("Database service is unavailable."));
+  if (node.capability.kind === "database") return openRelkitDatabase(node, service);
   // A service without a client opens from its database entry, with the entry's variables.
   // The provider startup reports a missing or shared store; the service only stays closed.
   if (storeError !== undefined) return Promise.reject(storeError);
@@ -151,6 +208,23 @@ function createDatabaseRegistration(node, services, env) {
     return Promise.reject(error);
   }
   return activateDrizzleService(service, env, { instrumentation: specializedInstrumentation, ...(connection === undefined ? {} : { connection }) });
+}
+
+/** Opens a service of relkit/database from its database entry, with this runtime's SQLite dialect. */
+function openRelkitDatabase(node, service) {
+  if (storeError !== undefined) return Promise.reject(storeError);
+  let connection;
+  try {
+    connection = relkitDatabase.databaseEntryConnection(application, node.capability.connection, storeValues);
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  if (connection === undefined) return Promise.reject(new Error("The database service needs a database entry in defineApp."));
+  return relkitDatabase.activateDatabaseService(service, {
+    connection,
+    sqliteDialect: async (path) => (await loadSqliteDialect()).sqliteDialect(path),
+    postgresDriver: () => import("@relkit/postgres/database"),
+  });
 }
 
 function createBetterAuthRegistration(node, services, database) {

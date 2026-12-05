@@ -61,6 +61,8 @@ const databaseStartup = databaseNode === undefined ? undefined : runtimeOwner.re
 const otherDatabaseStartups = databaseNodes.filter((node) => node !== databaseNode).map((node) => [node.id, runtimeOwner.resource("database:" + node.id, () => createDatabaseRegistration(node, runtimeManifest.services, values), (value) => value.close())]);
 const authStartup = authNode === undefined ? undefined : runtimeOwner.resource("auth", () => createBetterAuthRegistration(authNode, runtimeManifest.services, databaseStartup), () => {}, () => runtimeOwner.setReady("auth", true));
 const authRequestStorage = new AsyncLocalStorage();
+// The database sessions of the running invocation; nested calls in the same process join them.
+const databaseSessionStorage = new AsyncLocalStorage();
 const authRuntime = createAuthRegistration(authNode, authStartup);
 const contextResolver = createApplicationContextResolver({
   constants: runtimeManifest.constants,

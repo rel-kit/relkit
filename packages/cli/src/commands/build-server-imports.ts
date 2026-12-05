@@ -65,5 +65,7 @@ import { pathToFileURL } from "node:url";
 const relkitEntryPoint = process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;`
       : "\nconst relkitEntryPoint = import.meta.main;";
   return `import { ${runtime}Runtime as relkitRuntime } from "relkit/runtime/${runtime}";
-const { upgradeWebSocket } = relkitRuntime;${entryPoint}`;
+const { upgradeWebSocket } = relkitRuntime;
+// The SQLite dialect of this runtime loads only when a database service opens a sqlite() entry.
+const loadSqliteDialect = () => import("relkit/runtime/${runtime}/sqlite");${entryPoint}`;
 }

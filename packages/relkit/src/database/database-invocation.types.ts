@@ -1,0 +1,34 @@
+/** The sessions of one invocation and the options of running one. */
+import type { InvocationSession } from "./invocation-session.types.js";
+
+/** The database sessions of one invocation, by service id. */
+export interface DatabaseInvocation {
+  /** The session of one service, opened on first use. */
+  readonly session: (id: string) => InvocationSession;
+  /** The database context of one service, bound to its session. */
+  readonly database: (id: string) => object;
+  /** The services that wrote. */
+  readonly written: () => readonly string[];
+  /** Commits every opened transaction, in the order they opened. */
+  readonly commit: () => Promise<void>;
+  /** Rolls every opened transaction back. */
+  readonly rollback: () => Promise<void>;
+}
+
+/** A diagnostic of the invocation runner. */
+export interface DatabaseInvocationReport {
+  /** The `RELKIT_DB_*` code. */
+  readonly code: "RELKIT_DB_CROSS_DATABASE";
+  /** What happened, naming the services. */
+  readonly message: string;
+}
+
+/** How to run one invocation. */
+export interface DatabaseInvocationOptions {
+  /** The invocation's abort signal: a timeout, a client abort or shutdown. */
+  readonly signal?: AbortSignal;
+  /** The caller's sessions, for a nested function call. */
+  readonly parent?: DatabaseInvocation;
+  /** Receives the runner's diagnostics. */
+  readonly report?: (report: DatabaseInvocationReport) => void;
+}

@@ -4,6 +4,7 @@
  * transactions and `extend` replacements.
  */
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { sql } from "../../src/database/index.js";
 import { openMemory } from "./fixtures.js";
 
 let active: Awaited<ReturnType<typeof openMemory>>;
@@ -129,4 +130,8 @@ test("an extension on tx runs in the transaction and a replacement does not call
     }),
   ).rejects.toThrow("undo");
   expect(await db.users.byEmailDomain("tx.dev")).toHaveLength(0);
+});
+
+test("a sqlite() entry waits for the write lock of another process", async () => {
+  expect(await active.context.query<{ timeout: number }>(sql`pragma busy_timeout`)).toEqual([{ timeout: 5_000 }]);
 });
