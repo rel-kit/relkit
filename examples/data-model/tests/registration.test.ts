@@ -1,5 +1,5 @@
 /** Verifies the guide's registration commits both records or rolls both back, on the in-memory test database. */
-import { expect, test } from "bun:test";
+import { expect, test } from "vitest";
 import { defineDatabase } from "relkit/database";
 import { createTestDatabase, invokeFunction } from "@relkit/testing";
 import { User } from "@app/services/database/entities/user.entity.js";

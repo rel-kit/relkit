@@ -200,7 +200,6 @@
     "examples/data-model": {
       "name": "@relkit/example-data-model",
       "dependencies": {
-        "@relkit/drizzle": "workspace:*",
         "drizzle-orm": "catalog:",
         "relkit": "workspace:*",
         "zod": "4.6.7",
@@ -212,6 +211,7 @@
         "drizzle-kit": "catalog:",
         "effect": "catalog:",
         "typescript": "catalog:workspace",
+        "vitest": "catalog:",
       },
     },
     "examples/schema-libraries": {

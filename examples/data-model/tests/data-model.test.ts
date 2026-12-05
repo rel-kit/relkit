@@ -1,17 +1,40 @@
-/** Runs the example's entities on the database its Drizzle migrations created: CRUD, extend methods, keys, transactions and functions. */
-import { expect, test } from "bun:test";
-import { Database } from "bun:sqlite";
+/**
+ * Runs the example's entities on the schema its Drizzle migrations created: CRUD, extend methods,
+ * keys, transactions and functions. It runs on Bun, Node 22 and Node 24, with the SQLite dialect
+ * of the runtime it runs on.
+ */
+import { expect, test } from "vitest";
 import { Effect } from "effect";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { raw, sql } from "relkit/database";
 import { activateDatabaseService } from "relkit/database/server";
-import { sqliteDialect } from "relkit/runtime/bun/sqlite";
 import database from "@app/services/database/service.js";
 import { verifyDataModelCrud, verifyCompositeSelectors } from "./data-model-crud.js";
 import { verifyDataModelContracts, verifyDataModelFunctions } from "./data-model-contracts.js";
+
+const migrations = resolve(
+  dirname(fileURLToPath(import.meta.url)),
+  "../src/services/database/migrations",
+);
+const sqliteDialect = async (path: string) =>
+  typeof (globalThis as { readonly Bun?: object }).Bun === "undefined"
+    ? (await import("relkit/runtime/node/sqlite")).sqliteDialect(path)
+    : (await import("relkit/runtime/bun/sqlite")).sqliteDialect(path);
+
+/**
+ * Applies the example's Drizzle migration statements, as its database was created.
+ * @param query - Runs one statement.
+ * @returns Completion after every statement ran.
+ */
+async function applyMigrations(query: (text: string) => Promise<object>): Promise<void> {
+  for (const folder of (await readdir(migrations)).sort()) {
+    const text = await readFile(join(migrations, folder, "migration.sql"), "utf8");
+    for (const statement of text.split("--> statement-breakpoint")) await query(statement.trim());
+  }
+}
 
 test("runs CRUD, extend methods, composite keys, transactions and functions on the migrated schema", () =>
   Effect.runPromise(
@@ -21,21 +44,22 @@ test("runs CRUD, extend methods, composite keys, transactions and functions on t
           Effect.promise(() => mkdtemp(join(tmpdir(), "relkit-data-model-"))),
           (path) => Effect.promise(() => rm(path, { recursive: true, force: true })),
         );
-        const path = join(root, "data.sqlite");
-        // The existing schema comes from the Drizzle migrations; the entities preserve its columns.
-        const sqlite = new Database(path);
-        migrate(drizzle({ client: sqlite }), {
-          migrationsFolder: resolve(import.meta.dir, "../src/services/database/migrations"),
-        });
-        sqlite.close();
         const active = yield* Effect.acquireRelease(
           Effect.tryPromise(() =>
             activateDatabaseService(database, {
-              connection: { entry: "default", adapterId: "sqlite", path },
+              connection: {
+                entry: "default",
+                adapterId: "sqlite",
+                path: join(root, "data.sqlite"),
+              },
               sqliteDialect,
             }),
           ),
           (owner) => Effect.promise(() => owner.close()),
+        );
+        // The existing schema comes from the Drizzle migrations; the entities preserve its columns.
+        yield* Effect.promise(() =>
+          applyMigrations((text) => active.context.query(sql`${raw(text)}`)),
         );
         const user = yield* verifyDataModelCrud(active.context);
         yield* verifyCompositeSelectors(active.context, user);

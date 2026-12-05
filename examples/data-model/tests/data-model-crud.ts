@@ -1,5 +1,5 @@
 /** Exercises the repositories of the example: extend methods, the replaced findOne, keys, upsert, update and delete. */
-import { expect } from "bun:test";
+import { expect } from "vitest";
 import { Effect } from "effect";
 import type { DataModelContext, DataModelUser } from "./data-model.types.js";
 

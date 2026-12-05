@@ -7,7 +7,8 @@
     "dev": "bun ../../packages/cli/dist/bin.js dev",
     "check": "bun ../../packages/cli/dist/bin.js check",
     "typecheck": "bun ../../packages/cli/dist/bin.js check && tsc --noEmit",
-    "test": "bun test",
+    "test": "bun test && bun run test:node",
+    "test:node": "vitest run --maxWorkers=1 --no-file-parallelism",
     "build": "bun ../../packages/cli/dist/bin.js build",
     "db:generate": "bun --bun drizzle-kit generate",
     "db:migrate": "relkit db migrate"
@@ -23,6 +24,7 @@
     "@types/bun": "catalog:",
     "drizzle-kit": "catalog:",
     "effect": "catalog:",
-    "typescript": "catalog:workspace"
+    "typescript": "catalog:workspace",
+    "vitest": "catalog:"
   }
 }

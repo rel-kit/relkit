@@ -1,5 +1,5 @@
 /** Exercises transaction rollback, nested savepoints and the validated business functions. */
-import { expect } from "bun:test";
+import { expect } from "vitest";
 import { Effect } from "effect";
 import { invokeFunction } from "@relkit/testing";
 import registerMember from "@app/services/users/functions/register-member.function.js";

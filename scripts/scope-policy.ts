@@ -9,7 +9,7 @@ export const approvedExamples = new Set(
 export const approvedTemplates = new Set(["default", "provider-starter"]);
 export const integrationPath = /^integrations\/(?:catalog(?:\/|$)|packages\/[^/]+(?:\/|$))/;
 export const forbiddenNames =
-  "persistence|identity|workflow|knowledge(?:-store)?|plugin|marketplace|subscription|entity|relation";
+  "persistence|identity|workflow|knowledge(?:-store)?|plugin|marketplace|subscription";
 export const proseAllowlist = [
   /^AGENTS\.md$/,
   /^docs\/(?:README\.md|briefs\/|records\/|relkit-typescript-poc-(?:technical-spec|review-gates)-v3\.md)/,

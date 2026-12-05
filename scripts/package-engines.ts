@@ -7,8 +7,8 @@
 /** Supported Bun releases. */
 export const BUN_ENGINE = ">=1.3.10";
 
-/** Supported Node LTS releases; 22.13 is the first Node 22 with `node:sqlite` unflagged. */
-export const NODE_ENGINE = ">=22.13.0";
+/** Supported Node LTS releases; 22.17 is the first Node 22 that MikroORM 7, the database module, supports. */
+export const NODE_ENGINE = ">=22.17.0";
 
 /** Packages that still need Bun, with the reason. */
 export const BUN_ONLY_PACKAGES: Readonly<Record<string, string>> = {};
