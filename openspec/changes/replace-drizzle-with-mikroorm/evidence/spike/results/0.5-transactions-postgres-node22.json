@@ -1,0 +1,53 @@
+{
+ "kind": "postgres",
+ "runtime": "node v22.23.2",
+ "twoWritersSameOrm": {
+  "order": [
+   "first begin",
+   "second begin",
+   "second commit",
+   "first commit"
+  ],
+  "outcomes": [
+   "ok",
+   "ok"
+  ],
+  "ms": 216
+ },
+ "nested": {
+  "failing": "rejected: nested",
+  "together": [
+   "ok",
+   "ok"
+  ],
+  "caughtUniqueError": "caught: UniqueConstraintViolationException"
+ },
+ "nestedCommit": "committed",
+ "nestedRows": [
+  "after-caught@example.com",
+  "caller@example.com",
+  "together-1@example.com",
+  "together-2@example.com"
+ ],
+ "savepointCost": {
+  "plainMsPerWrite": 0.4991,
+  "savepointMsPerWrite": 1.5138,
+  "addedMsPerWrite": 1.0147
+ },
+ "hundredWrites": {
+  "without": {
+   "writerMs": 64,
+   "readerSamples": 2472,
+   "readerP50Ms": 0.494,
+   "readerP95Ms": 0.771
+  },
+  "withSavepoints": {
+   "writerMs": 171,
+   "readerSamples": 4090,
+   "readerP50Ms": 0.486,
+   "readerP95Ms": 0.767
+  },
+  "readerP95Ratio": 0.995,
+  "bar": 1.2
+ }
+}

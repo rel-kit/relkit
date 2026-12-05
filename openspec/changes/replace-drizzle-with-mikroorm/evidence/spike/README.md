@@ -115,3 +115,54 @@ application whose manifest names only those two. With Bun 1.3.10, npm 11.19.1 an
 and the manifest names no `@mikro-orm/*` package. Bun printed a 404 for the peer, because the stand-in is not
 on the registry, and still installed it and exited 0. The rule this proves: every RelKit package that
 carries a MikroORM package also lists `@mikro-orm/core` at the same exact version as a dependency.
+
+## 0.5 Transactions, savepoints and speed
+
+Pass on every bar. Bars set by the user on 2026-12-05: readers' p95 with a savepoint per write at most 1.2×
+without; MikroORM `update` and `delete` median at most 2× today's Drizzle service, on SQLite and Postgres.
+
+**Two SQLite writers** (`src/transactions.ts`, `src/sqlite-busy.ts`, `src/sqlite-two-processes.ts`):
+
+| Case | Result |
+| --- | --- |
+| Two invocations, one ORM (one connection), one transaction each, the first held 200 ms | The second waits and then commits (`first begin, first commit, second begin, second commit`), on Node and Bun. Kysely's SQLite driver serializes the one connection, so every query of the second invocation, reads too, waits for the first transaction |
+| Two ORMs on one file in one process | The second fails at once with `database is locked`; with `busy_timeout = 5000` (journal `delete` or `wal`) it still fails after 5 s, because the synchronous driver's busy wait blocks the event loop the first transaction needs to commit |
+| Two processes on one file, `busy_timeout = 5000` | The second waits about 1.4 s and commits, in `delete` and `wal` journal modes, on Node and Bun (`results/0.5-sqlite-two-processes.jsonl`) |
+
+So the second writer waits and succeeds when RelKit keeps one connection per `sqlite()` entry per process and
+sets `busy_timeout` on it. Functions on a `sqlite()` entry keep the invocation transaction; `"per-call"` is not
+made the default.
+
+**Nested calls and a caught error** on one invocation transaction with a savepoint per write, on SQLite and
+Postgres (`results/0.5-transactions-*.json`): a nested call that throws rejects and its write is gone; two
+nested calls started together both commit; a duplicate insert of a unique email raises
+`UniqueConstraintViolationException`, the handler catches it, the next write succeeds, and the transaction
+commits with `caller`, `together-1`, `together-2` and `after-caught`.
+
+**Cost of the savepoint per write**, 500 inserts in one transaction, ms per write:
+
+| Database | Plain | With savepoint | Added |
+| --- | --- | --- | --- |
+| SQLite, Node 22 | 0.055 | 0.104 | 0.049 |
+| SQLite, Bun | 0.045 | 0.084 | 0.039 |
+| Postgres 16, Node 22 (local Docker) | 0.499 | 1.514 | 1.015 |
+
+**100 writes beside 8 readers** on Postgres, one invocation, readers on their own connections doing primary-key
+reads: without savepoints the writer took 64 ms and readers' p95 was 0.771 ms; with a savepoint per write the
+writer took 171 ms and readers' p95 was 0.767 ms. Ratio **0.995** (bar 1.2).
+
+**`update` and `delete` against today's Drizzle service** (`src/speed.ts`, Bun 1.3.10, 300 rounds each, the
+Drizzle service activated from its entry with `@relkit/drizzle` and its patched `drizzle-orm` from the
+checkout; statements counted with a wrapper on `bun:sqlite` and with `pg_stat_statements`):
+
+| Database | Method | Drizzle median | MikroORM median | Ratio (bar 2.0) | Statements, Drizzle / MikroORM |
+| --- | --- | --- | --- | --- | --- |
+| SQLite | `update` | 0.115 ms | 0.118 ms | **1.02** | 1 / 2 |
+| SQLite | `delete` | 0.138 ms | 0.098 ms | **0.71** | 2 / 2 |
+| Postgres | `update` | 0.831 ms | 1.504 ms | **1.81** | 1 / 2 |
+| Postgres | `delete` | 1.134 ms | 1.100 ms | **0.97** | 2 / 2 |
+
+The MikroORM `update` here is `nativeUpdate` then a select of the row; Drizzle's is one
+`update … returning`. MikroORM 7.2.13's query builder has no `returning()`, so task 2.3 gets the single
+statement on Postgres and SQLite from `em.execute` with the platform's `returning` or keeps two statements; the
+Postgres ratio leaves little room. The Drizzle numbers include its default per-operation log line.

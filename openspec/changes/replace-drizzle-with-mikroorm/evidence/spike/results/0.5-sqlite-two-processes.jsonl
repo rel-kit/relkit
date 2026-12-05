@@ -1,0 +1,4 @@
+{"runtime":"node v22.23.2","journal":"delete","parentHeldMs":1500,"child":{"outcome":"ok","waitedMs":1353},"rows":2}
+{"runtime":"node v22.23.2","journal":"wal","parentHeldMs":1500,"child":{"outcome":"ok","waitedMs":1390},"rows":2}
+{"runtime":"bun","journal":"delete","parentHeldMs":1500,"child":{"outcome":"ok","waitedMs":1488},"rows":2}
+{"runtime":"bun","journal":"wal","parentHeldMs":1500,"child":{"outcome":"ok","waitedMs":1447},"rows":2}

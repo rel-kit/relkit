@@ -1,0 +1,41 @@
+{
+ "kind": "sqlite",
+ "runtime": "node v22.23.2",
+ "twoWritersSameOrm": {
+  "order": [
+   "first begin",
+   "first commit",
+   "second begin",
+   "second commit"
+  ],
+  "outcomes": [
+   "ok",
+   "ok"
+  ],
+  "ms": 213
+ },
+ "twoWritersTwoConnections": [
+  "ok",
+  "database is locked"
+ ],
+ "nested": {
+  "failing": "rejected: nested",
+  "together": [
+   "ok",
+   "ok"
+  ],
+  "caughtUniqueError": "caught: UniqueConstraintViolationException"
+ },
+ "nestedCommit": "committed",
+ "nestedRows": [
+  "after-caught@example.com",
+  "caller@example.com",
+  "together-1@example.com",
+  "together-2@example.com"
+ ],
+ "savepointCost": {
+  "plainMsPerWrite": 0.0551,
+  "savepointMsPerWrite": 0.1035,
+  "addedMsPerWrite": 0.0485
+ }
+}
