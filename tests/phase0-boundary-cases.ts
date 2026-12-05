@@ -1,14 +1,11 @@
 /** Original forbidden dependency/import cases remain pure strings checked by the actual native boundary scanner. */
-import { packageFiles } from "./phase0-contracts.js";
+import { areaFiles, packageFiles } from "./phase0-contracts.js";
 import type { BoundaryCase } from "./phase0-harness.types.js";
 
 export const boundaryCases: readonly BoundaryCase[] = [
   {
     name: "undeclared dependencies",
-    files: packageFiles([
-      { path: "packages/app", name: "relkit", source: 'import "relkit/config";' },
-      { path: "packages/relkit", name: "relkit/config", source: "" },
-    ]),
+    files: areaFiles("app", 'import "zod";'),
     expected: {
       path: "packages/relkit/src/app/index.ts",
       owner: "relkit",
@@ -17,14 +14,10 @@ export const boundaryCases: readonly BoundaryCase[] = [
   },
   {
     name: "cross-package relative imports",
-    files: packageFiles([
-      {
-        path: "packages/app",
-        name: "relkit",
-        source: 'import "../../config/src/index";',
-      },
-      { path: "packages/relkit", name: "relkit/config", source: "" },
-    ]),
+    files: {
+      ...areaFiles("app", 'import "../../../drizzle/src/index";'),
+      ...packageFiles([{ path: "packages/drizzle", name: "@relkit/drizzle", source: "" }]),
+    },
     expected: {
       path: "packages/relkit/src/app/index.ts",
       owner: "relkit",
@@ -33,15 +26,7 @@ export const boundaryCases: readonly BoundaryCase[] = [
   },
   {
     name: "descriptor runtime imports",
-    files: packageFiles([
-      {
-        path: "packages/app",
-        name: "relkit",
-        source: 'import "relkit/runtime-effect";',
-        dependencies: { "relkit/runtime-effect": "workspace:*" },
-      },
-      { path: "packages/relkit", name: "relkit/runtime-effect", source: "" },
-    ]),
+    files: areaFiles("app", 'import "relkit/runtime-effect";'),
     expected: {
       path: "packages/relkit/src/app/index.ts",
       owner: "relkit",
@@ -67,69 +52,35 @@ export const boundaryCases: readonly BoundaryCase[] = [
   },
   {
     name: "engine dependencies on local provider implementations",
-    files: packageFiles([
-      {
-        path: "packages/relkit",
-        name: "relkit/engine",
-        source: 'import "relkit/providers-local";',
-        dependencies: { "relkit/providers-local": "workspace:*" },
-      },
-      {
-        path: "packages/relkit",
-        name: "relkit/providers-local",
-        source: "",
-      },
-    ]),
+    files: areaFiles("engine", 'import "relkit/providers-local";'),
     expected: {
-      path: "packages/relkit/package.json",
+      path: "packages/relkit/src/engine/index.ts",
       owner: "relkit/engine",
-      rule: "engine-local-provider-dependency",
+      rule: "engine-local-provider-import",
     },
   },
   {
-    name: "integration dependencies on non-protocol core packages",
-    files: packageFiles([
-      {
-        path: "integrations/packages/redis",
-        name: "@relkit/redis",
-        source: 'import "relkit";',
-        dependencies: { relkit: "workspace:*" },
-      },
-      { path: "packages/app", name: "relkit", source: "" },
-    ]),
+    name: "integration imports of non-protocol core areas",
+    files: {
+      ...packageFiles([
+        {
+          path: "integrations/packages/redis",
+          name: "@relkit/redis",
+          source: 'import "relkit/engine";',
+          dependencies: { relkit: "workspace:*" },
+        },
+      ]),
+      ...areaFiles("engine", ""),
+    },
     expected: {
-      path: "integrations/packages/redis/package.json",
+      path: "integrations/packages/redis/src/index.ts",
       owner: "@relkit/redis",
-      rule: "integration-non-protocol-dependency",
-    },
-  },
-  {
-    name: "catalog dependencies on core protocols",
-    files: packageFiles([
-      {
-        path: "integrations/catalog",
-        name: "@relkit/integrations",
-        source: 'import "relkit/provider";',
-        dependencies: { "relkit/provider": "workspace:*" },
-      },
-      { path: "packages/relkit", name: "relkit/provider", source: "" },
-    ]),
-    expected: {
-      path: "integrations/catalog/package.json",
-      owner: "@relkit/integrations",
-      rule: "catalog-non-integration-dependency",
+      rule: "integration-non-protocol-import",
     },
   },
   ...["hono", "@hono/node-server"].map((dependency) => ({
     name: `graph imports ${dependency}`,
-    files: packageFiles([
-      {
-        path: "packages/relkit",
-        name: "relkit/graph",
-        source: `import "${dependency}";`,
-        dependencies: { [dependency]: "test" },
-      },
-    ]),
+    files: areaFiles("graph", `import "${dependency}";`, { [dependency]: "test" }),
     expected: {
       path: "packages/relkit/src/graph/index.ts",
       owner: "relkit/graph",
