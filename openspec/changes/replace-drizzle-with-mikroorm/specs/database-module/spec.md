@@ -257,7 +257,9 @@ includes `undefined` SHALL NOT be typed as returning a page.
 
 Every entity and view repository SHALL paginate through `findMany`. A method added in `extend` SHALL be able to
 take `page` and `perPage`, typed by `Pagination`, and pass them to `repo.findMany`. `Entity.schema.page` SHALL
-be the schema of a page, usable as a function's `output`. The typed client SHALL need no pagination API.
+be the schema of a page, usable as a function's `output`. `Entity.schema.page` SHALL also be callable with any
+row schema, and SHALL then return the schema of a page whose `rows` hold that row schema's shape. The typed
+client SHALL need no pagination API.
 
 #### Scenario: An added method paginates
 
@@ -269,6 +271,11 @@ be the schema of a page, usable as a function's `output`. The typed client SHALL
 - **WHEN** a function declares `page` and `perPage` in its input and `output: Order.schema.page`, and a
   component calls `useRoute(api.orders.listOrders, { input: { status: "open", page: 3, perPage: 20 } })`
 - **THEN** the input is typed, and `data.rows`, `data.total` and `data.nextPage` are typed
+
+#### Scenario: A page of a narrowed row
+
+- **WHEN** a function declares `output: Order.schema.page(Order.schema.row.pick("id", "status"))`
+- **THEN** its output is a page whose `rows` hold `id` and `status` only, typed and in its JSON Schema
 
 #### Scenario: A page number in the query string
 

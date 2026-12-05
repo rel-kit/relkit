@@ -37,7 +37,7 @@ it, and says where it was changed to fit `docker-only-deploy-and-local-defaults`
   ``database.query(sql`…`)``, with values sent as parameters. MikroORM's entity manager is not on `database`;
   `entityManager(database)` of `relkit/database/advanced` returns it, as Labs.
 - `findMany` takes `page` and `perPage` in place of `limit` and `offset`, and then returns a page: the rows,
-  `total`, `page`, `perPage`, `lastPage` and `nextPage`. `Entity.schema.page` is its schema. The typed client
+  `total`, `page`, `perPage`, `lastPage` and `nextPage`. `Entity.schema.page` is its schema, and `Entity.schema.page(rowSchema)` a page of another row shape. The typed client
   needs nothing new: `page` and `perPage` are ordinary input of a route.
 - **BREAKING** Writes of one invocation commit together when the handler returns, and roll back when it throws,
   returns a declared error or is interrupted. Today each call outside `transaction` commits on its own. Each

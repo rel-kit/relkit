@@ -578,6 +578,7 @@ Every payload of an entity is read from one place, `Entity.schema`, and has a ty
 | `User.schema.update` | `Update<typeof User>` | What `update({ data })` takes: every field optional, without the primary key |
 | `User.schema.id` | | The primary key alone, for a function that takes one row's key |
 | `User.schema.page` | `Page<typeof User>` | What `findMany` returns with `page`: `rows`, `total`, `page`, `perPage`, `lastPage`, `nextPage` |
+| `User.schema.page(rowSchema)` | `Page<typeof User, Row>` | The same page, whose `rows` hold `rowSchema`'s shape, such as a narrowed row or a row with a populated relation |
 
 Each is a Standard Schema value, usable as a function's `input` and `output`. RelKit owns five helpers on
 them: `pick`, `omit`, `partial`, `extend`, and `with` on `row`. `with("memberships")` adds a populated
@@ -585,6 +586,21 @@ relation, the related row for `belongsTo` and a list of rows for `hasMany`, one 
 that uses `populate`. `extend` takes fields of any Standard Schema library, so an application on Valibot or
 ArkType needs no Zod. `context.database.zodSchemas` is removed; the plan kept it, but it would need `zod`
 installed and a second schema builder for the same shapes.
+
+**A page of another row shape.** `Entity.schema.page` is also callable with any row schema, so a page of a
+narrowed row or of a row with a populated relation has a spelling (the user, 2026-12-05):
+
+```ts
+output: Order.schema.page(Order.schema.row.pick("id", "status")),
+output: User.schema.page(User.schema.row.with("memberships")),
+```
+
+Uncalled, `schema.page` is the page of `schema.row`. Called, it takes any Standard Schema value for one row,
+usually `schema.row` after `pick`, `omit`, `extend` or `with`, and returns the page schema with that row
+inside `rows`; the other five props are the same. The type is `Page<typeof Entity, Row>`, with `Row` the
+argument's output type. It converts to JSON Schema when the row schema does, through `getJsonSchema`; a row
+schema that cannot is reported unavailable, as today for any schema. The handler is still what returns rows of
+that shape, for example through `populate`; `findMany` does not narrow its rows from the output schema.
 
 **JSON Schema.** RelKit reads a function's schemas as JSON Schema in three places: the OpenAPI document that
 the Scalar reference shows, request inference, which turns `?page=3` into a number
@@ -1384,7 +1400,8 @@ Other dependents, each changed in phase 5 or 7:
 ### 19. Core and Labs
 
 The maturity policy allows no new feature area before 1.0 without an approved change. This change is that
-approval for the Labs rows.
+approval for the Labs rows. The user approved this table on 2026-12-05, on condition of a go spike, which
+task 0.9 recorded the same day ("Decided").
 
 | Capability | Tier |
 | --- | --- |
@@ -1707,9 +1724,9 @@ no database table is changed by the upgrade itself, only by a migration the deve
 
 ## Open questions
 
-Questions 1 and 2 block nothing in phases 2 to 8. Question 3 needs an answer before task 7.5, and question 4
-before task 2.11. Fourteen questions were answered by the user on 2026-12-04 and are under "Decided". Two earlier questions of the plan
-were closed by evidence: the option names for view entities, and how Better Auth applies defaults.
+Questions 1 and 2 block nothing in phases 2 to 8. Question 3 needs an answer before task 7.5. Fourteen
+questions were answered by the user on 2026-12-04 and one, the page of another row shape, on 2026-12-05; they
+are under "Decided". Two earlier questions of the plan were closed by evidence: the option names for view entities, and how Better Auth applies defaults.
 
 1. **Statements in the waterfall.** The public trace API has no manual start and end, so statements are events
    on a span. Add an internal way to record a finished span so each statement gets its own bar?
@@ -1718,8 +1735,6 @@ were closed by evidence: the option names for view entities, and how Better Auth
 3. **One result field for vector search.** Postgres returns a distance and MongoDB a score. Return each under
    its own name, or convert to one field once the conversion is confirmed? Vector search is Core, so this
    needs an answer before task 7.5.
-4. **A page of another row shape.** `Entity.schema.page` is a page of `schema.row`. A page of a narrowed row,
-   or of a row with a populated relation, has no spelling yet. Needs an answer before task 2.11.
 The plan's question on MongoDB vector search timing is closed under "Decided".
 
 ## Decided
@@ -1807,6 +1822,21 @@ By the user on 2026-12-05, before the spike runs:
   p95 without (at most 20% slower).
 - The bar of query speed (task 0.5): MikroORM `update` and `delete` medians are at most 2 times today's Drizzle
   service, on SQLite and on Postgres.
+
+By the user on 2026-12-05, after the spike result (task 1.1):
+
+- The user approved this change and the Core and Labs split of decision 19 on 2026-12-05, on condition that
+  the spike ends in a go. Task 0.9 recorded go the same day (decision 20, "Spike result"), so the approval
+  holds: MongoDB and its vector search stay Core, and the Labs rows are `relkit/database/advanced`, replicas
+  and `database: "read"`, views, filters, hooks and the audit trail.
+- Open question 4, a page of another row shape: `Entity.schema.page` is also callable with any row schema, for
+  example `Entity.schema.page(Entity.schema.row.pick(...))` (decision 7).
+
+Decided by the lead under the owner's delegation, 2026-12-05 (task 1.1):
+
+- `Entity.schema.page(rowSchema)` takes any Standard Schema value for one row, not only one derived from the
+  entity's `schema.row`; its type is `Page<typeof Entity, Row>`, and it converts to JSON Schema when the row
+  schema does (decision 7).
 
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 
