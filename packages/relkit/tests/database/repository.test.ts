@@ -117,3 +117,16 @@ test("update and upsert are one statement with returning on SQLite", async () =>
   expect(statements[0]).toMatch(/^update .* returning /);
   expect(statements[1]).toMatch(/^insert into .* on conflict .* do update set .* returning /);
 });
+
+test("an extension on tx runs in the transaction and a replacement does not call itself", async () => {
+  const db = active.context;
+  await expect(
+    db.transaction(async (tx) => {
+      await tx.users.insert({ data: { email: "in@tx.dev" } });
+      expect(await tx.users.byEmailDomain("tx.dev")).toHaveLength(1);
+      expect(await tx.users.findOne({ where: { email: "in@tx.dev" } })).toMatchObject({ active: true });
+      throw new Error("undo");
+    }),
+  ).rejects.toThrow("undo");
+  expect(await db.users.byEmailDomain("tx.dev")).toHaveLength(0);
+});
