@@ -20,6 +20,7 @@ const KNOWN_FACTORIES = new Set([
   "defineConstants",
   "definePrompt",
   "defineDrizzleService",
+  "defineDatabase",
   "defineBetterAuthService",
   "defineFunction",
   "defineError",

@@ -6,7 +6,7 @@ declare global {
     interface ApplicationEnv extends RelkitApplicationEnv {}
     interface ApplicationConnections extends RelkitApplicationConnections {}
     interface ApplicationContextRegistry {
-    readonly database: import("@relkit/drizzle").DatabaseContext<typeof import("../../src/services/database/service.js")["default"]>;
+    readonly database: import("relkit/database").Database<typeof import("../../src/services/database/service.js")["default"]>;
     }
     interface TaskRegistry {
     }

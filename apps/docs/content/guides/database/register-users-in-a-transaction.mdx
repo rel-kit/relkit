@@ -92,14 +92,14 @@ Users has an integer identity, unique email, and active flag. Memberships has it
 composite unique key. Its `userId` is not a foreign-key constraint in this demonstration; add the
 [relationships and constraints](/docs/modules/database/schema) your application needs.
 
-Add `src/services/database/models/users.model.ts`:
+Add `src/services/database/entities/user.entity.ts`:
 
 <include
-  source="examples/data-model/src/services/database/models/users.model.ts"
+  source="examples/data-model/src/services/database/entities/user.entity.ts"
   lang="ts"
-  meta='title="src/services/database/models/users.model.ts"'
+  meta='title="src/services/database/entities/user.entity.ts"'
 >
-  /_snippets/source/examples/data-model/src/services/database/models/users.model.ts
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity.ts
 </include>
 
 The custom methods receive `{ table, database }` automatically. Read [Custom models](/docs/modules/database/models)

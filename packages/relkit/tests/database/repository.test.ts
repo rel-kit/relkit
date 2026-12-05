@@ -99,3 +99,21 @@ test("a replaced method hides rows and the built-in stays reachable", async () =
   expect(await db.users.findOne({ where: { id: user.id } })).toBeNull();
   expect(await db.users.findMany({ where: { id: user.id } })).toHaveLength(1);
 });
+
+test("update and upsert are one statement with returning on SQLite", async () => {
+  const db = active.context;
+  const user = await db.users.insert({ data: { email: "s@x" } });
+  const connection = active.orm.em.getConnection();
+  const statements: string[] = [];
+  const execute = connection.execute.bind(connection);
+  connection.execute = ((query: string | object, ...rest: never[]) => {
+    statements.push(typeof query === "string" ? query : String((query as { sql?: string }).sql ?? query));
+    return execute(query as never, ...rest);
+  }) as typeof connection.execute;
+  await db.users.update({ where: { id: user.id }, data: { active: false } });
+  await db.users.upsert({ where: { email: "s@x" }, create: { email: "s@x" }, update: { active: true } });
+  connection.execute = execute;
+  expect(statements).toHaveLength(2);
+  expect(statements[0]).toMatch(/^update .* returning /);
+  expect(statements[1]).toMatch(/^insert into .* on conflict .* do update set .* returning /);
+});

@@ -128,10 +128,16 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CREATE_UNTESTED`](/docs/modules/cli/relkit-create-untested)                                                      | Project combination has not been tested                              |
 | [`RELKIT_CREATE_USAGE`](/docs/errors/relkit-create-usage)                                                                 | Invalid create arguments                                             |
 | [`RELKIT_DATABASE_SHARED`](/docs/errors/relkit-database-shared)                                                           | Two database services use one database                               |
+| [`RELKIT_DB_COMMIT_FAILED`](/docs/errors/relkit-db-commit-failed)                                                         | The invocation's transaction failed to commit                        |
 | [`RELKIT_DB_CONFIG`](/docs/errors/relkit-db-config)                                                                       | Invalid database migration configuration                             |
 | [`RELKIT_DB_DEPENDENCY`](/docs/errors/relkit-db-dependency)                                                               | Drizzle is not installed                                             |
+| [`RELKIT_DB_FILTER_UNDEFINED`](/docs/errors/relkit-db-filter-undefined)                                                   | A bulk write filter holds undefined                                  |
 | [`RELKIT_DB_HISTORY`](/docs/errors/relkit-db-history)                                                                     | Migration history is missing or incompatible                         |
 | [`RELKIT_DB_MIGRATE_FAILED`](/docs/errors/relkit-db-migrate-failed)                                                       | Database migration failed                                            |
+| [`RELKIT_DB_NOT_FOUND`](/docs/errors/relkit-db-not-found)                                                                 | No row matched                                                       |
+| [`RELKIT_DB_PAGE`](/docs/errors/relkit-db-page)                                                                           | Invalid page arguments                                               |
+| [`RELKIT_DB_UPSERT_KEY`](/docs/errors/relkit-db-upsert-key)                                                               | Upsert needs a unique key                                            |
+| [`RELKIT_DB_WRITE_KEY`](/docs/errors/relkit-db-write-key)                                                                 | Update and delete need a unique key                                  |
 | [`RELKIT_DEPENDENCY_ADAPTER_MISSING`](/docs/errors/relkit-dependency-adapter-missing)                                     | Integration package is not installed                                 |
 | [`RELKIT_DEPENDENCY_INITIALIZATION_FAILED`](/docs/errors/relkit-dependency-initialization-failed)                         | Integration package failed to start                                  |
 | [`RELKIT_DEPENDENCY_MISSING`](/docs/errors/relkit-dependency-missing)                                                     | Required package is not installed                                    |

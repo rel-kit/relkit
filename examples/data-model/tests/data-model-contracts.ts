@@ -1,4 +1,4 @@
-/** Exercises real grouped transaction rollback, schema generation and validated business functions. */
+/** Exercises transaction rollback, nested savepoints and the validated business functions. */
 import { expect } from "bun:test";
 import { Effect } from "effect";
 import { invokeFunction } from "@relkit/testing";
@@ -7,9 +7,9 @@ import updateUserEmail from "@app/services/users/functions/update-user-email.fun
 import type { DataModelContext } from "./data-model.types.js";
 
 /**
- * Checks rollback, rejected nesting and generated select/insert/update validation.
+ * Checks rollback and a nested transaction that runs in a savepoint.
  * @param context - Caller-owned database context.
- * @returns Completion after native transaction and schema assertions.
+ * @returns Completion after the transaction assertions.
  */
 export const verifyDataModelContracts = Effect.fn("test.dataModel.contracts")(function* (
   context: DataModelContext,
@@ -27,26 +27,28 @@ export const verifyDataModelContracts = Effect.fn("test.dataModel.contracts")(fu
       context.users.findMany({ where: { email: "rollback@example.com" } }),
     ),
   ).toEqual([]);
-  yield* Effect.tryPromise(async () =>
-    expect(context.transaction((tx) => tx.transaction(() => undefined))).rejects.toThrow(
-      "Nested portable transactions are not supported",
-    ),
+  // A nested transaction joins the outer one in a savepoint: its failure undoes only its writes.
+  yield* Effect.tryPromise(() =>
+    context.transaction(async (tx) => {
+      await tx.users.insert({ data: { email: "outer@example.com" } });
+      await expect(
+        tx.transaction(async (inner) => {
+          await inner.users.insert({ data: { email: "inner@example.com" } });
+          throw new Error("inner");
+        }),
+      ).rejects.toThrow("inner");
+    }),
   );
-  expect(context.zodSchemas.users.insert.parse({ email: "new@example.com" })).toEqual({
-    email: "new@example.com",
-  });
-  expect(context.zodSchemas.users.update.parse({ email: "new@example.com" })).toEqual({
-    email: "new@example.com",
-  });
-  expect(context.zodSchemas.users.update.safeParse({}).success).toBe(true);
-  expect(context.zodSchemas.users.select.safeParse({ email: "new@example.com" }).success).toBe(
-    false,
-  );
-  expect(context.zodSchemas.users.insert.safeParse({ email: "not-an-email" }).success).toBe(true);
+  expect(
+    (yield* Effect.tryPromise(() => context.users.byEmailDomain("example.com"))).map((row) => row.email),
+  ).toContain("outer@example.com");
+  expect(
+    yield* Effect.tryPromise(() => context.users.findMany({ where: { email: "inner@example.com" } })),
+  ).toEqual([]);
 });
 
 /**
- * Runs domain operations using their validated database context and rejects invalid input.
+ * Runs domain operations using their database context and rejects invalid input.
  * @param context - Caller-owned database context.
  * @returns Completion after real registration/update and failure assertions.
  */
@@ -66,11 +68,7 @@ export const verifyDataModelFunctions = Effect.fn("test.dataModel.functions")(fu
   ).toMatchObject({ id: member.membershipId, role: "member" });
   expect(
     yield* Effect.tryPromise(() =>
-      invokeFunction(
-        updateUserEmail,
-        { userId: member.userId, email: "changed@example.com" },
-        options,
-      ),
+      invokeFunction(updateUserEmail, { userId: member.userId, email: "changed@example.com" }, options),
     ),
   ).toEqual({ userId: member.userId, email: "changed@example.com" });
   expect(

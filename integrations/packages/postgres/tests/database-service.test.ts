@@ -55,7 +55,21 @@ describe.skipIf(!postgresAvailable)("database service on Postgres", () => {
       "select count(*)::int as count from pg_stat_activity where datname = current_database() and backend_type = 'client backend' and pid <> pg_backend_pid()",
     )) as readonly { count: number }[];
     expect(count).toBeLessThanOrEqual(2);
+    const connection = active.orm.em.getConnection();
+    const statements: string[] = [];
+    const execute = connection.execute.bind(connection);
+    connection.execute = ((query: string | object, ...rest: never[]) => {
+      statements.push(typeof query === "string" ? query : String((query as { sql?: string }).sql ?? query));
+      return execute(query as never, ...rest);
+    }) as typeof connection.execute;
     const updated = await db.accounts.update({ where: { id: row.id }, data: { plan: "pro" } });
+    connection.execute = execute;
     expect(updated).toEqual({ id: row.id, email: "a@x", plan: "pro" });
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatch(/^update .* returning /);
+    // Two concurrent upserts of one key leave one row and neither fails.
+    const args = { where: { email: "c@x" }, create: { email: "c@x" }, update: { plan: "team" } };
+    await Promise.all([db.accounts.upsert(args), db.accounts.upsert(args), db.accounts.upsert(args)]);
+    expect(await db.accounts.count({ where: { email: "c@x" } })).toBe(1);
   });
 });

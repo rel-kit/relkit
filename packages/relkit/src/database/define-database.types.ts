@@ -116,3 +116,12 @@ export type Database<S> =
         transaction<Value>(run: (tx: Database<S>) => Promise<Value> | Value): Promise<Value>;
       }
     : never;
+
+declare global {
+  namespace Relkit {
+    /** Maps a database service declared under `dependencies.databases` to its context. */
+    interface DatabaseContexts<Service> {
+      readonly database: Service extends DatabaseService<any, any> ? Database<Service> : never;
+    }
+  }
+}

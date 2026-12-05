@@ -15,6 +15,24 @@ For configuration and examples, read [postgres](/docs/modules/jobs/providers/pos
 
 ## `index.ts`
 
+`@relkit/postgres/database`: the MikroORM Postgres driver that a database service on a
+`postgres()` entry opens with. The generated server loads this module only when a database
+service selects a Postgres entry, so an application without one never loads the driver.
+
+### driver
+
+The driver `activateDatabaseService` passes to MikroORM for a `postgres()` entry.
+
+**Signature**
+
+```ts
+declare const driver: object;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/database/index.ts#L9)
+
+## `index.ts`
+
 ### "./outbox.js" (namespace export)
 
 Re-exports all named exports from the "./outbox.js" module.
@@ -384,6 +402,11 @@ Options for `postgres()`.
 
 ```ts
 export interface PostgresOptions extends PostgresConnectionOptions {
+  /**
+   * The pool of the database service: at most `max` connections. Jobs and events on this entry
+   * keep a pool of their own, so the entry opens up to both sizes together.
+   */
+  readonly pool?: { readonly max?: number };
   /** Timing and limits of the jobs and schedules this entry runs. */
   readonly jobs?: PostgresJobOptions;
   /** Timing of the durable events this entry delivers. */

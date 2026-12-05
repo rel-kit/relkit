@@ -91,7 +91,9 @@ export const buildGraphEdgesEffect = Effect.fn("Compiler.buildGraphEdges")(
     }
     const database = work.nodes.find(
       (node) =>
-        node.kind === "service" && isRecord(node.capability) && node.capability.kind === "drizzle",
+        node.kind === "service" &&
+        isRecord(node.capability) &&
+        (node.capability.kind === "database" || node.capability.kind === "drizzle"),
     );
     for (const service of work.nodes) {
       if (

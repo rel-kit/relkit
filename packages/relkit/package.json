@@ -315,9 +315,17 @@
       "types": "./dist/runtime/bun/index.d.ts",
       "import": "./dist/runtime/bun/index.js"
     },
+    "./runtime/bun/sqlite": {
+      "types": "./dist/runtime/bun/sqlite-dialect.d.ts",
+      "import": "./dist/runtime/bun/sqlite-dialect.js"
+    },
     "./runtime/node": {
       "types": "./dist/runtime/node/index.d.ts",
       "import": "./dist/runtime/node/index.js"
+    },
+    "./runtime/node/sqlite": {
+      "types": "./dist/runtime/node/sqlite-dialect.d.ts",
+      "import": "./dist/runtime/node/sqlite-dialect.js"
     },
     "./runtime-effect": {
       "types": "./dist/runtime-effect/index.d.ts",

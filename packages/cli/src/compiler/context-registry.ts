@@ -26,9 +26,8 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const root = resolve(options.projectRoot);
     const output = resolve(root, options.generatedDirectory ?? ".relkit/generated");
     const application = descriptors.find((entry) => entry.descriptor.kind === "app");
-    const databases = descriptors.filter((entry) => hasCapability(entry, "drizzle"));
-    const database =
-      databases.find((entry) => hasCapability(entry, "drizzle", true)) ?? databases[0];
+    const databases = descriptors.filter((entry) => isDatabaseService(entry));
+    const database = databases.find((entry) => isDatabaseService(entry, true)) ?? databases[0];
     const auth = descriptors.find((entry) => hasCapability(entry, "better-auth"));
     const constants = descriptors.filter((entry) => entry.descriptor.kind === "constants");
     const prompts = descriptors.filter((entry) => entry.descriptor.kind === "prompt");
@@ -38,7 +37,9 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const fields = [
       database === undefined
         ? undefined
-        : `    readonly database: import("@relkit/drizzle").DatabaseContext<${importType(database, output, root)}>;`,
+        : hasCapability(database, "database")
+          ? `    readonly database: import("relkit/database").Database<${importType(database, output, root)}>;`
+          : `    readonly database: import("@relkit/drizzle").DatabaseContext<${importType(database, output, root)}>;`,
       auth === undefined
         ? undefined
         : `    readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<${importType(auth, output, root)}["handler"]>>;`,
@@ -165,7 +166,7 @@ function handleRegistries(
   const sections: readonly (readonly [string, string, (entry: ExtractedDescriptor) => boolean])[] =
     [
       ["HandleServices", "service", () => true],
-      ["HandleDatabases", "service", (entry) => hasCapability(entry, "drizzle")],
+      ["HandleDatabases", "service", (entry) => isDatabaseService(entry)],
       ["HandleCaches", "cache", () => true],
       ["HandleBuckets", "bucket", () => true],
       ["HandleChannels", "channel", () => true],
@@ -206,9 +207,20 @@ function importPath(output: string, root: string, module: string): string {
 }
 
 /**
+ * Recognizes a database service: `relkit/database`'s, or the Drizzle service until it is removed.
+ * @param entry - Extracted descriptor.
+ * @param isDefault - Whether only the default service matches.
+ * @returns True for a database service.
+ */
+function isDatabaseService(entry: ExtractedDescriptor, isDefault = false): boolean {
+  return hasCapability(entry, "database", isDefault) || hasCapability(entry, "drizzle", isDefault);
+}
+
+/**
  * Checks a specialized service capability marker.
  * @param entry - Validated entry to project.
  * @param kind - Descriptor or syntax category.
+ * @param isDefault - Whether only a default service matches.
  * @returns True when the descriptor requires the selected context capability.
  */
 function hasCapability(entry: ExtractedDescriptor, kind: string, isDefault = false): boolean {

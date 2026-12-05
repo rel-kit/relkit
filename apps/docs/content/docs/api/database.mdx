@@ -13,9 +13,2044 @@ For configuration and examples, read [define](/docs/modules/database/define).
 
 <include>/_snippets/generated/exports/database.mdx</include>
 
+## `activate-database.ts`
+
+Opens a database service: loads MikroORM, builds the entities' metadata, connects with the
+driver of the entry's function, and binds the repositories to a session. SQLite gets its Kysely
+dialect from the runtime adapter and one connection per entry with `busy_timeout`; Postgres and
+MySQL get their driver class from the RelKit package that carries it. Each activation owns one
+MikroORM instance and closes it once.
+
+### DatabaseActivation
+
+An open database service.
+
+**Signature**
+
+```ts
+export interface DatabaseActivation<S> {
+  /** The dialect of its entry. */
+  readonly dialect: DatabaseDialect;
+  /** The database context outside an invocation: each write commits on its own. */
+  readonly context: Database<S>;
+  /** Binds the repositories to another session, such as an invocation's. */
+  readonly bind: (session: SessionPort) => Database<S>;
+  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  readonly orm: MikroORM;
+  /** Creates every table of the entities, for tests on an empty database. */
+  readonly createSchema: () => Promise<void>;
+  /** Closes the connection once; later calls share the first. */
+  readonly close: () => Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L33)
+
+### DatabaseActivationOptions
+
+How to open a database service.
+
+**Signature**
+
+```ts
+export interface DatabaseActivationOptions {
+  /** The resolved `database` entry. */
+  readonly connection: DatabaseConnection;
+  /** The Kysely SQLite dialect of the runtime, from `relkit/runtime/bun` or `relkit/runtime/node`. */
+  readonly sqliteDialect?: (path: string) => object | Promise<object>;
+  /** Loads the Postgres driver of `@relkit/postgres`. */
+  readonly postgresDriver?: () => Promise<DriverModule>;
+  /** Loads the MySQL driver of `@relkit/mysql`. */
+  readonly mysqlDriver?: () => Promise<DriverModule>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L18)
+
+### DriverModule
+
+A module that carries a MikroORM driver class.
+
+**Signature**
+
+```ts
+export interface DriverModule {
+  /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
+  readonly driver: object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L12)
+
+### activateDatabaseService
+
+Opens a database service from a resolved entry.
+
+**Throws**
+
+TypeError for an entry function the module cannot open, or a missing driver source.
+
+**Signature**
+
+```ts
+declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
+  service: S,
+  options: DatabaseActivationOptions,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L29)
+
+### ormOf
+
+MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit's own tooling.
+
+**Signature**
+
+```ts
+declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L109)
+
+## `activate-database.types.ts`
+
+The options and result of `activateDatabaseService`. The runtime adapter supplies the SQLite
+dialect and the server supplies driver loaders, so `relkit/database` itself imports no runtime
+module and no driver package.
+
+### DatabaseActivation (interface)
+
+An open database service.
+
+**Signature**
+
+```ts
+export interface DatabaseActivation<S> {
+  /** The dialect of its entry. */
+  readonly dialect: DatabaseDialect;
+  /** The database context outside an invocation: each write commits on its own. */
+  readonly context: Database<S>;
+  /** Binds the repositories to another session, such as an invocation's. */
+  readonly bind: (session: SessionPort) => Database<S>;
+  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  readonly orm: MikroORM;
+  /** Creates every table of the entities, for tests on an empty database. */
+  readonly createSchema: () => Promise<void>;
+  /** Closes the connection once; later calls share the first. */
+  readonly close: () => Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L33)
+
+### DatabaseActivationOptions (interface)
+
+How to open a database service.
+
+**Signature**
+
+```ts
+export interface DatabaseActivationOptions {
+  /** The resolved `database` entry. */
+  readonly connection: DatabaseConnection;
+  /** The Kysely SQLite dialect of the runtime, from `relkit/runtime/bun` or `relkit/runtime/node`. */
+  readonly sqliteDialect?: (path: string) => object | Promise<object>;
+  /** Loads the Postgres driver of `@relkit/postgres`. */
+  readonly postgresDriver?: () => Promise<DriverModule>;
+  /** Loads the MySQL driver of `@relkit/mysql`. */
+  readonly mysqlDriver?: () => Promise<DriverModule>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L18)
+
+### DriverModule (interface)
+
+A module that carries a MikroORM driver class.
+
+**Signature**
+
+```ts
+export interface DriverModule {
+  /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
+  readonly driver: object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L12)
+
+## `database-connection.ts`
+
+Resolves the `database` entry of `defineApp` that a database service opens from: the entry it
+names, else the entry `default`, else the only one, with its URL, path and pool size read from
+the entry's variables. The generated server calls it before activation; tests pass a connection
+directly.
+
+### DatabaseConnection (interface)
+
+The resolved `database` entry a service opens from.
+
+**Signature**
+
+```ts
+export interface DatabaseConnection {
+  /** The entry key, such as `default`. */
+  readonly entry: string;
+  /** The entry function: `sqlite`, `postgres` or `mysql`. */
+  readonly adapterId: string;
+  /** The URL of a `postgres()` or `mysql()` entry. */
+  readonly url?: string;
+  /** The file path of a `sqlite()` entry; `:memory:` for an in-memory database. */
+  readonly path?: string;
+  /** The most connections the service's pool opens. */
+  readonly poolMax?: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-connection.ts#L10)
+
+### databaseEntryConnection
+
+Resolves the entry a service opens from.
+
+**Throws**
+
+TypeError naming the entries when none can be chosen, or the missing variable.
+
+**Signature**
+
+```ts
+declare const databaseEntryConnection: (
+  application: object | undefined,
+  requested: string | undefined,
+  values: Readonly<Record<string, string | undefined>>,
+) => DatabaseConnection | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-connection.ts#L41)
+
+## `database-context.ts`
+
+Binds a database service's repositories to a session, and the two sessions every activation
+has without an invocation: the automatic session, where each write commits on its own, and the
+session of an explicit `transaction`, whose writes share one transaction and whose nested
+`transaction` runs in a savepoint. The invocation session of `invocation-session.ts` implements
+the same port.
+
+### DatabaseState (interface)
+
+What binding needs from an activation.
+
+**Signature**
+
+```ts
+export interface DatabaseState {
+  /** The service's record. */
+  readonly declaration: DatabaseServiceRuntime;
+  /** The MikroORM schema of each entity. */
+  readonly schemas: ReadonlyMap<EntityRuntime, EntitySchema>;
+  /** The dialect of the entry. */
+  readonly dialect: DatabaseDialect;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L18)
+
+### autoSession
+
+The session outside an invocation: each read and write gets a fresh fork, so each write commits
+on its own and no loaded row is shared.
+
+**Signature**
+
+```ts
+declare const autoSession: (orm: MikroORM, dialect: DatabaseDialect) => SessionPort;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L54)
+
+### bindDatabase
+
+The database context on a session: one repository per entity and `transaction`.
+
+**Signature**
+
+```ts
+declare const bindDatabase: (state: DatabaseState, session: SessionPort) => object;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L33)
+
+### transactionSession
+
+The session of an open transaction: reads and writes share its entity manager, and a nested
+`transaction` runs in a savepoint.
+
+**Signature**
+
+```ts
+declare const transactionSession: (em: SqlEntityManager, dialect: DatabaseDialect) => SessionPort;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L73)
+
+## `database-errors.ts`
+
+The coded failure of the database module. Repository methods reject with it before any statement
+runs when a key or filter breaks a rule, and the invocation session rejects with it when a commit
+fails. Its `code` is one of the `RELKIT_DB_*` codes documented in `diagnostics/codes/database.ts`.
+
+### DatabaseError (class)
+
+A database rule was broken, or a commit failed.
+
+**Signature**
+
+```ts
+declare class DatabaseError
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L18)
+
+### DatabaseErrorCode (type alias)
+
+The codes a `DatabaseError` carries.
+
+**Signature**
+
+```ts
+type DatabaseErrorCode =
+  | "RELKIT_DB_UPSERT_KEY"
+  | "RELKIT_DB_WRITE_KEY"
+  | "RELKIT_DB_FILTER_UNDEFINED"
+  | "RELKIT_DB_NOT_FOUND"
+  | "RELKIT_DB_PAGE"
+  | "RELKIT_DB_COMMIT_FAILED";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
+
+### databaseError
+
+Builds a `DatabaseError`.
+
+**Signature**
+
+```ts
+declare const databaseError: (
+  code: DatabaseErrorCode,
+  message: string,
+  entity?: string,
+) => DatabaseError;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L36)
+
+## `define-database.ts`
+
+`defineDatabase`: registers entities under repository names and names the `database` entry the
+service opens from. It is pure: it validates the declaration and builds the graph capability
+from the entities' records, and opens nothing, so `relkit check` and `relkit build` can evaluate
+it. `activateDatabaseService` opens it.
+
+### defineDatabase
+
+Declares a database service.
+
+**Throws**
+
+TypeError for an empty or invalid entity map, a removed or unknown option, or an
+`extend` key that names no entity.
+
+**Example**
+
+```ts
+import { defineDatabase, defineEntity } from "relkit/database";
+
+const User = defineEntity("User", (t) => ({ id: t.id(), email: t.string().unique() }));
+const database = defineDatabase({ entities: { users: User }, default: true });
+console.assert(database.capability.kind === "database");
+```
+
+**Signature**
+
+```ts
+declare const defineDatabase: <const Entities extends EntityMap, Extend = {}>(
+  options: DefineDatabaseOptions<Entities, Extend>,
+) => DatabaseService<Entities, Extend>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L56)
+
+Since v0.13.0
+
+### DatabaseServiceRuntime (interface)
+
+The run-time record of a database service.
+
+**Signature**
+
+```ts
+export interface DatabaseServiceRuntime {
+  /** The entities, by repository name. */
+  readonly entities: EntityMap;
+  /** Service-level `extend` callbacks, by repository name. */
+  readonly extend: Readonly<Record<string, (repo: object) => object>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L30)
+
+### databaseRuntimeOf
+
+Reads the run-time record of a database service.
+
+**Throws**
+
+TypeError when the value is not a database service.
+
+**Signature**
+
+```ts
+declare const databaseRuntimeOf: (value: object) => DatabaseServiceRuntime;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L81)
+
+## `define-database.types.ts`
+
+The types of `defineDatabase` and of the database context a function receives. `Database<S>`
+maps each registered entity to its repository, with its own `extend` methods and the service's,
+and adds `transaction`. Removed Drizzle options are typed as messages, so passing one fails to
+type-check with the text that says what replaced it.
+
+### Database (type alias)
+
+The database context of a service: one repository per entity and `transaction`.
+
+**Signature**
+
+```ts
+type Database<S> =
+  S extends DatabaseService<infer Entities, infer Extend>
+    ? {
+        readonly [K in keyof Entities]: ServiceRepository<
+          Entities[K],
+          K extends keyof Extend ? Extend[K] : never
+        >;
+      } & {
+        /**
+         * Runs the callback in a transaction; its repositories, and their `extend` methods, use it.
+         * A transaction inside another one runs in a savepoint.
+         */
+        transaction<Value>(run: (tx: Database<S>) => Promise<Value> | Value): Promise<Value>;
+      }
+    : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L107)
+
+### DatabaseCapability (interface)
+
+The graph capability of a database service.
+
+**Signature**
+
+```ts
+export interface DatabaseCapability {
+  readonly kind: "database";
+  /** The service opens from a `database` entry. */
+  readonly opensFrom: "database";
+  /** The entry it names, when it names one. */
+  readonly connection?: string;
+  /** Whether it is `context.database`. */
+  readonly default?: true;
+  /** The registered entities, without ORM objects. */
+  readonly entities: readonly DatabaseEntityNode[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L60)
+
+### DatabaseEntityNode (interface)
+
+One entity in the graph.
+
+**Signature**
+
+```ts
+export interface DatabaseEntityNode {
+  /** The repository name. */
+  readonly name: string;
+  /** The entity name. */
+  readonly entity: string;
+  /** The table name. */
+  readonly table: string;
+  /** The plain fields and relations. */
+  readonly fields: readonly {
+    readonly name: string;
+    readonly kind: string;
+    readonly unique: boolean;
+    readonly primary: boolean;
+  }[];
+  /** The names of its `extend` methods. */
+  readonly methods: readonly string[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L73)
+
+### DatabaseService (interface)
+
+A database service declaration.
+
+**Signature**
+
+```ts
+export interface DatabaseService<
+  Entities extends EntityMap = EntityMap,
+  Extend = {},
+> extends DescriptorBase<"service", string> {
+  readonly capability: DatabaseCapability;
+  /** Type-level entities and extensions; never present at run time. */
+  readonly "~database"?: { readonly entities: Entities; readonly extend: Extend };
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L91)
+
+### DefineDatabaseOptions (interface)
+
+The options of `defineDatabase`.
+
+**Signature**
+
+```ts
+export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
+  /** The entities, by repository name; not empty. */
+  readonly entities: Entities;
+  /**
+   * The `database` entry of `defineApp` the service opens from; without it, the entry `default`,
+   * else the only one.
+   */
+  readonly connection?: ConnectionName<"database">;
+  /** Makes this service `context.database` when the application has several. */
+  readonly default?: boolean;
+  readonly id?: string;
+  /** Extra or replaced methods for entities the application does not own. */
+  readonly extend?: ServiceExtend<Entities, Extend>;
+  /** Removed: the service opens from its `database` entry. */
+  readonly client?: Removed<"client is removed: the database service opens from its `database` entry in defineApp, such as database: { default: postgres() }">;
+  /** Removed with `client`. */
+  readonly dispose?: Removed<"dispose is removed: RelKit closes the connection of the `database` entry">;
+  /** Removed: entities replace the Drizzle schema. */
+  readonly schema?: Removed<"schema is removed: register entities with entities: { users: User }">;
+  /** Removed: methods move into the entity's `extend`. */
+  readonly models?: Removed<"models is removed: add methods with extend on defineEntity">;
+  /** Removed: replacements move into `extend`. */
+  readonly overrides?: Removed<"overrides is removed: replace a method under its own name in extend">;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L34)
+
+### EntityMap (type alias)
+
+The entities a service registers, by repository name.
+
+**Signature**
+
+```ts
+type EntityMap = Readonly<Record<string, AnyEntity>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L13)
+
+### ServiceExtend (type alias)
+
+Service-level `extend` callbacks, by repository name, inferred back to the methods each returns.
+
+**Signature**
+
+```ts
+type ServiceExtend<Entities extends EntityMap, Extend> = {
+  readonly [K in keyof Extend]: (
+    repo: Repository<Entities[K & keyof Entities]>,
+  ) => Extend[K] & ExtendCheck<Entities[K & keyof Entities]>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L20)
+
+## `define-entity.ts`
+
+`defineEntity`: declares a table, its fields and relations, its unique keys and the `extend`
+methods of its repository. The field callback runs once, here; relations stay behind `() =>` and
+are resolved only when the database service opens. The returned entity is frozen and carries its
+run-time record under a symbol that `entityRuntimeOf` reads; it loads no ORM code.
+
+### defineEntity
+
+Declares an entity.
+
+**Throws**
+
+TypeError for an empty name, a field that is not built with `t`, no primary key, an
+unknown option or a unique key that names no field.
+
+**Example**
+
+```ts
+import { defineEntity } from "relkit/database";
+
+const User = defineEntity("User", (t) => ({ id: t.id(), email: t.string().unique() }));
+console.assert(User.name === "User");
+```
+
+**Signature**
+
+```ts
+declare const defineEntity: <
+  const Name extends string,
+  Fields extends FieldMap,
+  const Keys extends readonly (readonly (keyof Fields & string)[])[] = readonly [],
+  Methods = {},
+>(
+  name: Name,
+  fields: (t: FieldBuilder) => Fields,
+  options?: EntityOptions<Name, Fields, Keys, Methods>,
+) => Entity<Name, Fields, Keys, Methods>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L38)
+
+Since v0.13.0
+
+### EntityOptions
+
+The third argument of `defineEntity`.
+
+**Signature**
+
+```ts
+export interface EntityOptions<
+  Name extends string,
+  Fields extends FieldMap,
+  Keys extends readonly (readonly (keyof Fields & string)[])[],
+  Methods,
+> {
+  /** The table name; defaults to the snake-case plural of the entity name. */
+  readonly table?: string;
+  /**
+   * `"preserve"` keeps each field name as its column name, for a table that already exists;
+   * `"snake_case"`, the default, writes `createdAt` as `created_at`.
+   */
+  readonly columns?: "preserve" | "snake_case";
+  /** Composite unique keys, each a list of field or relation names. */
+  readonly uniques?: Keys;
+  /** Composite indexes, each a list of field or relation names. */
+  readonly indexes?: readonly (readonly (keyof Fields & string)[])[];
+  /**
+   * Receives the built-in repository and returns methods: a built-in name replaces that method
+   * with the same signature, and any other name adds one.
+   */
+  readonly extend?: (
+    repo: Repository<Entity<Name, Fields, Keys>>,
+  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L16)
+
+### EntityRuntime
+
+The run-time record of an entity.
+
+**Signature**
+
+```ts
+export interface EntityRuntime {
+  /** The entity name. */
+  readonly name: string;
+  /** The field map, with relations still behind `() =>`. */
+  readonly fields: FieldMap;
+  /** The table name. */
+  readonly table: string;
+  /** How field names become column names. */
+  readonly columns: "preserve" | "snake_case";
+  /** Composite unique keys. */
+  readonly uniques: readonly (readonly string[])[];
+  /** Composite indexes. */
+  readonly indexes: readonly (readonly string[])[];
+  /** The `extend` callback. */
+  readonly extend?: ExtendCallback;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L44)
+
+### entityRuntimeOf
+
+Reads the run-time record of an entity.
+
+**Throws**
+
+TypeError when the value is not an entity.
+
+**Signature**
+
+```ts
+declare const entityRuntimeOf: (value: object) => EntityRuntime;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L74)
+
+### isEntity
+
+Whether a value is an entity.
+
+**Signature**
+
+```ts
+declare const isEntity: (value: object | null | undefined) => boolean;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L85)
+
+## `define-entity.types.ts`
+
+The options of `defineEntity` and the run-time record it stores on each entity. The record is
+what the database service reads when it builds MikroORM metadata and binds repositories.
+
+### EntityOptions (interface)
+
+The third argument of `defineEntity`.
+
+**Signature**
+
+```ts
+export interface EntityOptions<
+  Name extends string,
+  Fields extends FieldMap,
+  Keys extends readonly (readonly (keyof Fields & string)[])[],
+  Methods,
+> {
+  /** The table name; defaults to the snake-case plural of the entity name. */
+  readonly table?: string;
+  /**
+   * `"preserve"` keeps each field name as its column name, for a table that already exists;
+   * `"snake_case"`, the default, writes `createdAt` as `created_at`.
+   */
+  readonly columns?: "preserve" | "snake_case";
+  /** Composite unique keys, each a list of field or relation names. */
+  readonly uniques?: Keys;
+  /** Composite indexes, each a list of field or relation names. */
+  readonly indexes?: readonly (readonly (keyof Fields & string)[])[];
+  /**
+   * Receives the built-in repository and returns methods: a built-in name replaces that method
+   * with the same signature, and any other name adds one.
+   */
+  readonly extend?: (
+    repo: Repository<Entity<Name, Fields, Keys>>,
+  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L16)
+
+### EntityRuntime (interface)
+
+The run-time record of an entity.
+
+**Signature**
+
+```ts
+export interface EntityRuntime {
+  /** The entity name. */
+  readonly name: string;
+  /** The field map, with relations still behind `() =>`. */
+  readonly fields: FieldMap;
+  /** The table name. */
+  readonly table: string;
+  /** How field names become column names. */
+  readonly columns: "preserve" | "snake_case";
+  /** Composite unique keys. */
+  readonly uniques: readonly (readonly string[])[];
+  /** Composite indexes. */
+  readonly indexes: readonly (readonly string[])[];
+  /** The `extend` callback. */
+  readonly extend?: ExtendCallback;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L44)
+
+### ExtendCallback (type alias)
+
+An `extend` callback as the run time calls it.
+
+**Signature**
+
+```ts
+type ExtendCallback = (repo: object) => ExtendMethods<never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L41)
+
+## `entity-metadata.ts`
+
+Turns RelKit entity records into MikroORM `EntitySchema` values when the database service opens.
+MikroORM's constructor is passed in, so this module loads no ORM code itself and `relkit check`
+never reaches it. Relation thunks are called here, once every entity of the service is known; a
+relation to an entity the service does not register fails with its name.
+
+### EntitySchemaClass (type alias)
+
+MikroORM's `EntitySchema` class, as the opener passes it.
+
+**Signature**
+
+```ts
+type EntitySchemaClass = typeof EntitySchema;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L13)
+
+### buildEntitySchemas
+
+Builds one MikroORM schema per entity, resolving relations among them.
+
+**Throws**
+
+TypeError when a relation names an entity the service does not register.
+
+**Signature**
+
+```ts
+declare const buildEntitySchemas: (
+  Schema: EntitySchemaClass,
+  entities: readonly object[],
+) => ReadonlyMap<EntityRuntime, EntitySchema>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L40)
+
+## `entity.types.ts`
+
+The entity type and the row shapes read from it. `defineEntity` captures the field map that the
+entity's callback returns, its unique keys and its `extend` methods; `Row`, `Insert`, `Update`
+and `KeyWhere` are computed from that map. Relations stay behind `() =>`, and only the related
+entity's primary key is read through them, so entities that name each other type-check.
+
+### AnyEntity (type alias)
+
+Any entity.
+
+**Signature**
+
+```ts
+type AnyEntity = Entity<string, any, any, any>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L43)
+
+### BelongsToKeys (type alias)
+
+The keys of a field map whose entries are `belongsTo` relations.
+
+**Signature**
+
+```ts
+type BelongsToKeys<F> = {
+  [K in keyof F]: F[K] extends () => BelongsTo<any, boolean> ? K : never;
+}[keyof F];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L58)
+
+### Entity (interface)
+
+An entity: a table, its fields and relations, and its repository methods.
+
+**Signature**
+
+```ts
+export interface Entity<
+  Name extends string = string,
+  Fields extends FieldMap = FieldMap,
+  Keys extends readonly (readonly string[])[] = readonly [],
+  Methods = {},
+> {
+  readonly kind: "entity";
+  /** The entity name, such as `User`. */
+  readonly name: Name;
+  /** Type-level fields, keys and methods; never present at run time. */
+  readonly "~entity"?: { readonly fields: Fields; readonly keys: Keys; readonly methods: Methods };
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L29)
+
+### FieldBuilder (interface)
+
+The builder an entity's field callback receives.
+
+**Signature**
+
+```ts
+export interface FieldBuilder {
+  /** An auto-incremented integer primary key. */
+  id(): Field<number, GeneratedKeyFlags>;
+  /** A UUID primary key generated on insert. */
+  id(kind: "uuid"): Field<string, GeneratedKeyFlags>;
+  integer(): Field<number, RequiredFlags>;
+  bigint(): Field<bigint, RequiredFlags>;
+  float(): Field<number, RequiredFlags>;
+  /** An exact decimal, returned as a string so no precision is lost. */
+  decimal(): Field<string, RequiredFlags>;
+  string(options?: { readonly length?: number }): Field<string, RequiredFlags>;
+  text(): Field<string, RequiredFlags>;
+  boolean(): Field<boolean, RequiredFlags>;
+  datetime(): Field<Date, RequiredFlags>;
+  /** A calendar date, as `YYYY-MM-DD`. */
+  date(): Field<string, RequiredFlags>;
+  json<Value extends JsonValue = JsonValue>(): Field<Value, RequiredFlags>;
+  uuid(): Field<string, RequiredFlags>;
+  enum<const Values extends readonly [string, ...string[]]>(
+    values: Values,
+  ): Field<Values[number], RequiredFlags>;
+  /** `createdAt` and `updatedAt`, set by RelKit on insert and update. */
+  timestamps(): TimestampFields;
+  belongsTo<Target, Nullable extends boolean = false>(
+    target: Target,
+    options?: BelongsToOptions<Nullable>,
+  ): BelongsTo<Target, Nullable>;
+  hasMany<Target>(target: Target, inverse: string): HasMany<Target>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L167)
+
+### FieldsOf (type alias)
+
+The field map of an entity.
+
+**Signature**
+
+```ts
+type FieldsOf<E> = E extends { readonly "~entity"?: { readonly fields: infer F } } ? F : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L46)
+
+### HasManyKeys (type alias)
+
+The keys of a field map whose entries are `hasMany` relations.
+
+**Signature**
+
+```ts
+type HasManyKeys<F> = { [K in keyof F]: F[K] extends () => HasMany<any> ? K : never }[keyof F];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L63)
+
+### Insert (type alias)
+
+What `insert({ data })` takes: a field with a default or a generated value is optional.
+
+**Signature**
+
+```ts
+type Insert<E> = Simplify<
+  { [K in RequiredInsertKeys<FieldsOf<E>>]: ValueOf<FieldsOf<E>[K]> } & {
+    [K in OptionalInsertKeys<FieldsOf<E>>]?: ValueOf<FieldsOf<E>[K]>;
+  }
+>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L104)
+
+### KeyWhere (type alias)
+
+The `where` of `update`, `delete` and `upsert`: the primary key, one unique field, or one
+composite unique key of `options.uniques`, complete.
+
+**Signature**
+
+```ts
+type KeyWhere<E> =
+  | { [K in UniqueNames<E>]: KeyObject<E, K> }[UniqueNames<E>]
+  | {
+      [I in keyof KeysOf<E> & `${number}`]: KeysOf<E>[I] extends readonly (infer N)[]
+        ? KeyObject<E, N & PropertyKey>
+        : never;
+    }[keyof KeysOf<E> & `${number}`];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L144)
+
+### KeysOf (type alias)
+
+The composite unique keys of an entity.
+
+**Signature**
+
+```ts
+type KeysOf<E> = E extends { readonly "~entity"?: { readonly keys: infer K } } ? K : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L49)
+
+### MethodsOf (type alias)
+
+The `extend` methods of an entity.
+
+**Signature**
+
+```ts
+type MethodsOf<E> = E extends { readonly "~entity"?: { readonly methods: infer M } } ? M : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L52)
+
+### PrimaryKeyNames (type alias)
+
+The primary-key field names of an entity.
+
+**Signature**
+
+```ts
+type PrimaryKeyNames<E> = {
+  [K in keyof FieldsOf<E>]: FieldsOf<E>[K] extends Field<any, infer Flags>
+    ? Flags["primary"] extends true
+      ? K
+      : never
+    : never;
+}[keyof FieldsOf<E>];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L111)
+
+### PrimaryKeyOf (type alias)
+
+The value type of the primary key of an entity.
+
+**Signature**
+
+```ts
+type PrimaryKeyOf<E> = {
+  [K in keyof FieldsOf<E>]: FieldsOf<E>[K] extends Field<infer V, infer Flags>
+    ? Flags["primary"] extends true
+      ? V
+      : never
+    : never;
+}[keyof FieldsOf<E>];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L66)
+
+### Row (type alias)
+
+What a query returns: plain fields, and a `belongsTo` relation as the related row's key.
+
+**Signature**
+
+```ts
+type Row<E> = Simplify<{
+  [K in PlainKeys<FieldsOf<E>> | BelongsToKeys<FieldsOf<E>>]: ValueOf<FieldsOf<E>[K]>;
+}>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L91)
+
+### Simplify (type alias)
+
+Flattens an intersection for readable hover types.
+
+**Signature**
+
+```ts
+type Simplify<T> = { [K in keyof T]: T[K] } & {};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L20)
+
+### TimestampFields (interface)
+
+The `createdAt` and `updatedAt` fields of `t.timestamps()`.
+
+**Signature**
+
+```ts
+export interface TimestampFields {
+  readonly createdAt: Field<Date, TimestampFlags>;
+  readonly updatedAt: Field<Date, TimestampFlags>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L153)
+
+### TimestampFlags (interface)
+
+The flags of a timestamp: set by RelKit, so an insert leaves it out.
+
+**Signature**
+
+```ts
+export interface TimestampFlags {
+  readonly nullable: false;
+  readonly optional: true;
+  readonly unique: false;
+  readonly primary: false;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L159)
+
+### Update (type alias)
+
+What `update({ data })` takes: every field optional, without the primary key.
+
+**Signature**
+
+```ts
+type Update<E> = Simplify<{
+  [K in Exclude<PlainKeys<FieldsOf<E>> | BelongsToKeys<FieldsOf<E>>, PrimaryKeyNames<E>>]?: ValueOf<
+    FieldsOf<E>[K]
+  >;
+}>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L120)
+
+## `fields.ts`
+
+The field builder `t` that `defineEntity` passes to an entity's field callback. Each call returns
+a frozen field or relation description; nothing here touches MikroORM or a connection, so
+`relkit check` can load entity files without loading the ORM. The database service turns these
+descriptions into MikroORM metadata when it opens (`entity-metadata.ts`).
+
+### fieldBuilder
+
+The builder passed to every entity's field callback.
+
+**Signature**
+
+```ts
+declare const fieldBuilder: FieldBuilder;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.ts#L105)
+
+## `fields.types.ts`
+
+The column kinds RelKit maps to every SQL driver.
+
+### AnyField (type alias)
+
+A field whose value and flags are not known: the constraint of field maps.
+
+**Signature**
+
+```ts
+type AnyField = Field<any, FieldFlags>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L123)
+
+### BelongsTo (interface)
+
+A `belongsTo` relation: the row holds the related row's primary key under the relation's name.
+
+**Signature**
+
+```ts
+export interface BelongsTo<Target, Nullable extends boolean = false> {
+  readonly relation: "belongsTo";
+  /** The related entity. */
+  readonly target: Target;
+  /** The relation may be empty; an insert may leave it out. */
+  readonly nullable: Nullable;
+  /** The foreign-key column name, when it is pinned. */
+  readonly column?: string;
+  /** What the database does to this row when the related row is deleted. */
+  readonly onDelete?: RelationOnDelete;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L130)
+
+### BelongsToOptions (interface)
+
+Options of `t.belongsTo`.
+
+**Signature**
+
+```ts
+export interface BelongsToOptions<Nullable extends boolean> {
+  /** The relation may be empty. */
+  readonly nullable?: Nullable;
+  /** The foreign-key column name. */
+  readonly column?: string;
+  /** What the database does when the related row is deleted. */
+  readonly onDelete?: RelationOnDelete;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L158)
+
+### Field (interface)
+
+One field of an entity. Each modifier returns a new field.
+
+**Signature**
+
+```ts
+export interface Field<Value, Flags extends FieldFlags> {
+  /** Type-level value and flags; never present at run time. */
+  readonly "~field"?: { readonly value: Value; readonly flags: Flags };
+  /** The run-time description. */
+  readonly spec: FieldSpec;
+  /** Makes the field a unique key on its own. */
+  unique(): Field<Value, WithFlags<Flags, { unique: true }>>;
+  /** Adds an index on the column. */
+  index(): Field<Value, Flags>;
+  /** Makes the field the primary key. */
+  primary(): Field<Value, WithFlags<Flags, { primary: true; unique: true }>>;
+  /** Gives the field a default, so an insert may leave it out. */
+  default(value: Value | (() => Value)): Field<Value, WithFlags<Flags, { optional: true }>>;
+  /** Lets the field hold `null`; an insert may leave it out. */
+  nullable(): Field<Value | null, WithFlags<Flags, { nullable: true; optional: true }>>;
+  /** Pins the column name. */
+  column(name: string): Field<Value, Flags>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L87)
+
+### FieldDefault (type alias)
+
+A literal default value or a factory of one.
+
+**Signature**
+
+```ts
+type FieldDefault = string | number | boolean | null | (() => FieldValue);
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L63)
+
+### FieldEntry (type alias)
+
+One entry of an entity's field map.
+
+**Signature**
+
+```ts
+type FieldEntry = AnyField | RelationThunk;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L171)
+
+### FieldFlags (interface)
+
+The type-level flags of one field.
+
+**Signature**
+
+```ts
+export interface FieldFlags {
+  /** The column accepts `null`. */
+  readonly nullable: boolean;
+  /** An insert may leave the field out: a default, a generated value or `null`. */
+  readonly optional: boolean;
+  /** The field alone is a unique key. */
+  readonly unique: boolean;
+  /** The field is the primary key. */
+  readonly primary: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L27)
+
+### FieldGenerated (type alias)
+
+How a primary key or field value is produced when an insert leaves it out.
+
+**Signature**
+
+```ts
+type FieldGenerated = "increment" | "uuid" | "now" | "now-update";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L24)
+
+### FieldKind (type alias)
+
+The column kinds RelKit maps to every SQL driver.
+
+**Signature**
+
+```ts
+type FieldKind =
+  | "integer"
+  | "bigint"
+  | "float"
+  | "decimal"
+  | "string"
+  | "text"
+  | "boolean"
+  | "datetime"
+  | "date"
+  | "json"
+  | "uuid"
+  | "enum";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L9)
+
+### FieldMap (type alias)
+
+The constraint of the field map an entity's callback returns. It is `object` per entry, not
+`FieldEntry`: checking a relation thunk against `() => BelongsTo` would resolve its
+return type while the entity's own type is still being inferred, which breaks every cycle.
+`defineEntity` checks the entries at run time.
+
+**Signature**
+
+```ts
+type FieldMap = Readonly<Record<string, object>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L179)
+
+### FieldSpec (interface)
+
+The run-time description of one field, read when the database service opens.
+
+**Signature**
+
+```ts
+export interface FieldSpec {
+  /** The column kind. */
+  readonly kind: FieldKind;
+  /** The column accepts `null`. */
+  readonly nullable: boolean;
+  /** The field alone is a unique key. */
+  readonly unique: boolean;
+  /** The field is the primary key. */
+  readonly primary: boolean;
+  /** The column has an index. */
+  readonly index: boolean;
+  /** A literal default, or a function called for each insert. */
+  readonly default?: FieldDefault;
+  /** How the value is generated when an insert leaves it out. */
+  readonly generated?: FieldGenerated;
+  /** The column name, when it is pinned. */
+  readonly column?: string;
+  /** The values of an `enum` field. */
+  readonly values?: readonly string[];
+  /** The length of a `string` column. */
+  readonly length?: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L39)
+
+### FieldValue (type alias)
+
+A value a field can hold.
+
+**Signature**
+
+```ts
+type FieldValue = string | number | bigint | boolean | Date | null | JsonValue;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L66)
+
+### GeneratedKeyFlags (interface)
+
+The flags of a generated primary key.
+
+**Signature**
+
+```ts
+export interface GeneratedKeyFlags {
+  readonly nullable: false;
+  readonly optional: true;
+  readonly unique: true;
+  readonly primary: true;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L115)
+
+### HasMany (interface)
+
+A `hasMany` relation: the inverse side of the target's `belongsTo`; rows never hold it.
+
+**Signature**
+
+```ts
+export interface HasMany<Target> {
+  readonly relation: "hasMany";
+  /** The related entity. */
+  readonly target: Target;
+  /** The name of the target's `belongsTo` that points back. */
+  readonly inverse: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L146)
+
+### JsonValue (type alias)
+
+A JSON value stored in a `json` field.
+
+**Signature**
+
+```ts
+type JsonValue =
+  string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L69)
+
+### RelationOnDelete (type alias)
+
+What a foreign key does when the referenced row is deleted.
+
+**Signature**
+
+```ts
+type RelationOnDelete = "cascade" | "set null" | "restrict" | "no action";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L155)
+
+### RelationThunk (type alias)
+
+A relation written behind `() =>`.
+
+**Signature**
+
+```ts
+type RelationThunk = () => BelongsTo<any, boolean> | HasMany<any>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L168)
+
+### RequiredFlags (interface)
+
+The flags of a new required field.
+
+**Signature**
+
+```ts
+export interface RequiredFlags {
+  readonly nullable: false;
+  readonly optional: false;
+  readonly unique: false;
+  readonly primary: false;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L107)
+
+### WithFlags (type alias)
+
+Replaces some flags of a flag set.
+
+**Signature**
+
+```ts
+type WithFlags<F extends FieldFlags, Patch extends Partial<FieldFlags>> = {
+  readonly [K in keyof FieldFlags]: K extends keyof Patch ? NonNullable<Patch[K]> : F[K];
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L78)
+
 ## `index.ts`
 
-The `database` entries of `defineApp` that the core package provides.
+`relkit/database`: the `database` entries the core package provides, entities, and the types of
+their rows and repositories. Nothing here loads MikroORM; the database service loads it when it
+opens.
+
+### BelongsTo
+
+A `belongsTo` relation: the row holds the related row's primary key under the relation's name.
+
+**Signature**
+
+```ts
+export interface BelongsTo<Target, Nullable extends boolean = false> {
+  readonly relation: "belongsTo";
+  /** The related entity. */
+  readonly target: Target;
+  /** The relation may be empty; an insert may leave it out. */
+  readonly nullable: Nullable;
+  /** The foreign-key column name, when it is pinned. */
+  readonly column?: string;
+  /** What the database does to this row when the related row is deleted. */
+  readonly onDelete?: RelationOnDelete;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L130)
+
+### Database
+
+The database context of a service: one repository per entity and `transaction`.
+
+**Signature**
+
+```ts
+type Database<S> =
+  S extends DatabaseService<infer Entities, infer Extend>
+    ? {
+        readonly [K in keyof Entities]: ServiceRepository<
+          Entities[K],
+          K extends keyof Extend ? Extend[K] : never
+        >;
+      } & {
+        /**
+         * Runs the callback in a transaction; its repositories, and their `extend` methods, use it.
+         * A transaction inside another one runs in a savepoint.
+         */
+        transaction<Value>(run: (tx: Database<S>) => Promise<Value> | Value): Promise<Value>;
+      }
+    : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L107)
+
+### DatabaseCapability
+
+The graph capability of a database service.
+
+**Signature**
+
+```ts
+export interface DatabaseCapability {
+  readonly kind: "database";
+  /** The service opens from a `database` entry. */
+  readonly opensFrom: "database";
+  /** The entry it names, when it names one. */
+  readonly connection?: string;
+  /** Whether it is `context.database`. */
+  readonly default?: true;
+  /** The registered entities, without ORM objects. */
+  readonly entities: readonly DatabaseEntityNode[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L60)
+
+### DatabaseError
+
+**Signature**
+
+```ts
+declare const DatabaseError: typeof DatabaseError;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L10)
+
+### DatabaseErrorCode
+
+The codes a `DatabaseError` carries.
+
+**Signature**
+
+```ts
+type DatabaseErrorCode =
+  | "RELKIT_DB_UPSERT_KEY"
+  | "RELKIT_DB_WRITE_KEY"
+  | "RELKIT_DB_FILTER_UNDEFINED"
+  | "RELKIT_DB_NOT_FOUND"
+  | "RELKIT_DB_PAGE"
+  | "RELKIT_DB_COMMIT_FAILED";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
+
+### DatabaseService
+
+A database service declaration.
+
+**Signature**
+
+```ts
+export interface DatabaseService<
+  Entities extends EntityMap = EntityMap,
+  Extend = {},
+> extends DescriptorBase<"service", string> {
+  readonly capability: DatabaseCapability;
+  /** Type-level entities and extensions; never present at run time. */
+  readonly "~database"?: { readonly entities: Entities; readonly extend: Extend };
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L91)
+
+### DefineDatabaseOptions
+
+The options of `defineDatabase`.
+
+**Signature**
+
+```ts
+export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
+  /** The entities, by repository name; not empty. */
+  readonly entities: Entities;
+  /**
+   * The `database` entry of `defineApp` the service opens from; without it, the entry `default`,
+   * else the only one.
+   */
+  readonly connection?: ConnectionName<"database">;
+  /** Makes this service `context.database` when the application has several. */
+  readonly default?: boolean;
+  readonly id?: string;
+  /** Extra or replaced methods for entities the application does not own. */
+  readonly extend?: ServiceExtend<Entities, Extend>;
+  /** Removed: the service opens from its `database` entry. */
+  readonly client?: Removed<"client is removed: the database service opens from its `database` entry in defineApp, such as database: { default: postgres() }">;
+  /** Removed with `client`. */
+  readonly dispose?: Removed<"dispose is removed: RelKit closes the connection of the `database` entry">;
+  /** Removed: entities replace the Drizzle schema. */
+  readonly schema?: Removed<"schema is removed: register entities with entities: { users: User }">;
+  /** Removed: methods move into the entity's `extend`. */
+  readonly models?: Removed<"models is removed: add methods with extend on defineEntity">;
+  /** Removed: replacements move into `extend`. */
+  readonly overrides?: Removed<"overrides is removed: replace a method under its own name in extend">;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L34)
+
+### Entity
+
+An entity: a table, its fields and relations, and its repository methods.
+
+**Signature**
+
+```ts
+export interface Entity<
+  Name extends string = string,
+  Fields extends FieldMap = FieldMap,
+  Keys extends readonly (readonly string[])[] = readonly [],
+  Methods = {},
+> {
+  readonly kind: "entity";
+  /** The entity name, such as `User`. */
+  readonly name: Name;
+  /** Type-level fields, keys and methods; never present at run time. */
+  readonly "~entity"?: { readonly fields: Fields; readonly keys: Keys; readonly methods: Methods };
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L29)
+
+### EntityOptions
+
+The third argument of `defineEntity`.
+
+**Signature**
+
+```ts
+export interface EntityOptions<
+  Name extends string,
+  Fields extends FieldMap,
+  Keys extends readonly (readonly (keyof Fields & string)[])[],
+  Methods,
+> {
+  /** The table name; defaults to the snake-case plural of the entity name. */
+  readonly table?: string;
+  /**
+   * `"preserve"` keeps each field name as its column name, for a table that already exists;
+   * `"snake_case"`, the default, writes `createdAt` as `created_at`.
+   */
+  readonly columns?: "preserve" | "snake_case";
+  /** Composite unique keys, each a list of field or relation names. */
+  readonly uniques?: Keys;
+  /** Composite indexes, each a list of field or relation names. */
+  readonly indexes?: readonly (readonly (keyof Fields & string)[])[];
+  /**
+   * Receives the built-in repository and returns methods: a built-in name replaces that method
+   * with the same signature, and any other name adds one.
+   */
+  readonly extend?: (
+    repo: Repository<Entity<Name, Fields, Keys>>,
+  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L16)
+
+### EntityRepository
+
+**Signature**
+
+```ts
+declare const EntityRepository: {
+  [K in keyof (Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>)]: (Omit<
+    Repository<E>,
+    keyof MethodsOf<E>
+  > &
+    MethodsOf<E>)[K];
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L39)
+
+### Field
+
+One field of an entity. Each modifier returns a new field.
+
+**Signature**
+
+```ts
+export interface Field<Value, Flags extends FieldFlags> {
+  /** Type-level value and flags; never present at run time. */
+  readonly "~field"?: { readonly value: Value; readonly flags: Flags };
+  /** The run-time description. */
+  readonly spec: FieldSpec;
+  /** Makes the field a unique key on its own. */
+  unique(): Field<Value, WithFlags<Flags, { unique: true }>>;
+  /** Adds an index on the column. */
+  index(): Field<Value, Flags>;
+  /** Makes the field the primary key. */
+  primary(): Field<Value, WithFlags<Flags, { primary: true; unique: true }>>;
+  /** Gives the field a default, so an insert may leave it out. */
+  default(value: Value | (() => Value)): Field<Value, WithFlags<Flags, { optional: true }>>;
+  /** Lets the field hold `null`; an insert may leave it out. */
+  nullable(): Field<Value | null, WithFlags<Flags, { nullable: true; optional: true }>>;
+  /** Pins the column name. */
+  column(name: string): Field<Value, Flags>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L87)
+
+### FieldBuilder
+
+The builder an entity's field callback receives.
+
+**Signature**
+
+```ts
+export interface FieldBuilder {
+  /** An auto-incremented integer primary key. */
+  id(): Field<number, GeneratedKeyFlags>;
+  /** A UUID primary key generated on insert. */
+  id(kind: "uuid"): Field<string, GeneratedKeyFlags>;
+  integer(): Field<number, RequiredFlags>;
+  bigint(): Field<bigint, RequiredFlags>;
+  float(): Field<number, RequiredFlags>;
+  /** An exact decimal, returned as a string so no precision is lost. */
+  decimal(): Field<string, RequiredFlags>;
+  string(options?: { readonly length?: number }): Field<string, RequiredFlags>;
+  text(): Field<string, RequiredFlags>;
+  boolean(): Field<boolean, RequiredFlags>;
+  datetime(): Field<Date, RequiredFlags>;
+  /** A calendar date, as `YYYY-MM-DD`. */
+  date(): Field<string, RequiredFlags>;
+  json<Value extends JsonValue = JsonValue>(): Field<Value, RequiredFlags>;
+  uuid(): Field<string, RequiredFlags>;
+  enum<const Values extends readonly [string, ...string[]]>(
+    values: Values,
+  ): Field<Values[number], RequiredFlags>;
+  /** `createdAt` and `updatedAt`, set by RelKit on insert and update. */
+  timestamps(): TimestampFields;
+  belongsTo<Target, Nullable extends boolean = false>(
+    target: Target,
+    options?: BelongsToOptions<Nullable>,
+  ): BelongsTo<Target, Nullable>;
+  hasMany<Target>(target: Target, inverse: string): HasMany<Target>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L167)
+
+### FieldFlags
+
+The type-level flags of one field.
+
+**Signature**
+
+```ts
+export interface FieldFlags {
+  /** The column accepts `null`. */
+  readonly nullable: boolean;
+  /** An insert may leave the field out: a default, a generated value or `null`. */
+  readonly optional: boolean;
+  /** The field alone is a unique key. */
+  readonly unique: boolean;
+  /** The field is the primary key. */
+  readonly primary: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L27)
+
+### FieldKind
+
+The column kinds RelKit maps to every SQL driver.
+
+**Signature**
+
+```ts
+type FieldKind =
+  | "integer"
+  | "bigint"
+  | "float"
+  | "decimal"
+  | "string"
+  | "text"
+  | "boolean"
+  | "datetime"
+  | "date"
+  | "json"
+  | "uuid"
+  | "enum";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L9)
+
+### FieldOperators
+
+Comparison operators on one field, in MikroORM's format.
+
+**Signature**
+
+```ts
+export interface FieldOperators<Value> {
+  readonly $eq?: Value;
+  readonly $ne?: Value;
+  readonly $in?: readonly Value[];
+  readonly $nin?: readonly Value[];
+  readonly $gt?: Value;
+  readonly $gte?: Value;
+  readonly $lt?: Value;
+  readonly $lte?: Value;
+  readonly $like?: string;
+  readonly $ilike?: string;
+  readonly $exists?: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L21)
+
+### FindManyArgs
+
+The arguments of `findMany` that return rows.
+
+**Signature**
+
+```ts
+export interface FindManyArgs<E, P extends RelationNames<E>> {
+  readonly where?: Where<E>;
+  readonly orderBy?: OrderBy<E> | readonly OrderBy<E>[];
+  readonly populate?: readonly P[];
+  /** At most 1000; 100 when it is left out. */
+  readonly limit?: number;
+  readonly offset?: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L76)
+
+### FindOneArgs
+
+The arguments of `findOne` and `findOneOrFail`.
+
+**Signature**
+
+```ts
+export interface FindOneArgs<E, P extends RelationNames<E>> {
+  readonly where: Where<E>;
+  readonly populate?: readonly P[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L70)
+
+### HasMany
+
+A `hasMany` relation: the inverse side of the target's `belongsTo`; rows never hold it.
+
+**Signature**
+
+```ts
+export interface HasMany<Target> {
+  readonly relation: "hasMany";
+  /** The related entity. */
+  readonly target: Target;
+  /** The name of the target's `belongsTo` that points back. */
+  readonly inverse: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L146)
+
+### Insert
+
+**Signature**
+
+```ts
+declare const Insert: {
+  [
+    K in keyof ({ [K in RequiredInsertKeys<FieldsOf<E>>]: ValueOf<FieldsOf<E>[K]> } & {
+      [K in OptionalInsertKeys<FieldsOf<E>>]?: ValueOf<FieldsOf<E>[K]>;
+    })
+  ]: ({ [K in RequiredInsertKeys<FieldsOf<E>>]: ValueOf<FieldsOf<E>[K]> } & {
+    [K in OptionalInsertKeys<FieldsOf<E>>]?: ValueOf<FieldsOf<E>[K]>;
+  })[K];
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L22)
+
+### JsonValue
+
+A JSON value stored in a `json` field.
+
+**Signature**
+
+```ts
+type JsonValue =
+  string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L69)
+
+### KeyWhere
+
+The `where` of `update`, `delete` and `upsert`: the primary key, one unique field, or one
+composite unique key of `options.uniques`, complete.
+
+**Signature**
+
+```ts
+type KeyWhere<E> =
+  | { [K in UniqueNames<E>]: KeyObject<E, K> }[UniqueNames<E>]
+  | {
+      [I in keyof KeysOf<E> & `${number}`]: KeysOf<E>[I] extends readonly (infer N)[]
+        ? KeyObject<E, N & PropertyKey>
+        : never;
+    }[keyof KeysOf<E> & `${number}`];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L144)
+
+### OrderBy
+
+Ordering by one or more fields, in MikroORM's format.
+
+**Signature**
+
+```ts
+type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L48)
+
+### PrimaryKeyOf
+
+The value type of the primary key of an entity.
+
+**Signature**
+
+```ts
+type PrimaryKeyOf<E> = {
+  [K in keyof FieldsOf<E>]: FieldsOf<E>[K] extends Field<infer V, infer Flags>
+    ? Flags["primary"] extends true
+      ? V
+      : never
+    : never;
+}[keyof FieldsOf<E>];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L66)
+
+### RelationOnDelete
+
+What a foreign key does when the referenced row is deleted.
+
+**Signature**
+
+```ts
+type RelationOnDelete = "cascade" | "set null" | "restrict" | "no action";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L155)
+
+### Repository
+
+The built-in methods of one entity's repository.
+
+**Signature**
+
+```ts
+export interface Repository<E> {
+  /** The first row that matches, or `null`. */
+  findOne<const P extends RelationNames<E> = never>(
+    args: FindOneArgs<E, P>,
+  ): Promise<WithRelations<E, P> | null>;
+  /** The first row that matches; rejects when none does. */
+  findOneOrFail<const P extends RelationNames<E> = never>(
+    args: FindOneArgs<E, P>,
+  ): Promise<WithRelations<E, P>>;
+  /** The rows that match, at most `limit` (100 by default). */
+  findMany<const P extends RelationNames<E> = never>(
+    args?: FindManyArgs<E, P>,
+  ): Promise<WithRelations<E, P>[]>;
+  /** The number of rows that match. */
+  count(args?: { readonly where?: Where<E> }): Promise<number>;
+  /** Inserts one row and returns it with its generated values. */
+  insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
+  /** Inserts many rows in one statement; returns the number inserted. */
+  insertMany(args: { readonly data: readonly Insert<E>[] }): Promise<number>;
+  /** Updates the row of one unique key; returns it, or `null` when it does not exist. */
+  update(args: { readonly where: KeyWhere<E>; readonly data: Update<E> }): Promise<Row<E> | null>;
+  /** Updates every row that matches in one statement; returns the number changed. */
+  updateMany(args: { readonly where: Where<E>; readonly data: Update<E> }): Promise<number>;
+  /** Inserts the row of one unique key, or updates it when it exists, in one statement. */
+  upsert(args: {
+    readonly where: KeyWhere<E>;
+    readonly create: Insert<E>;
+    readonly update: Update<E>;
+  }): Promise<Row<E>>;
+  /** Deletes the row of one unique key; returns it, or `null` when it did not exist. */
+  delete(args: { readonly where: KeyWhere<E> }): Promise<Row<E> | null>;
+  /** Deletes every row that matches in one statement; returns the number deleted. */
+  deleteMany(args: { readonly where: Where<E> }): Promise<number>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L89)
+
+### Row
+
+**Signature**
+
+```ts
+declare const Row: {
+  [
+    K in keyof {
+      [K in PlainKeys<FieldsOf<E>> | BelongsToKeys<FieldsOf<E>>]: ValueOf<FieldsOf<E>[K]>;
+    }
+  ]: {
+    [K in PlainKeys<FieldsOf<E>> | BelongsToKeys<FieldsOf<E>>]: ValueOf<FieldsOf<E>[K]>;
+  }[K];
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L25)
 
 ### SqliteAdapter
 
@@ -45,6 +2080,112 @@ export interface SqliteOptions {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sqlite.ts#L19)
 
+### TimestampFields
+
+The `createdAt` and `updatedAt` fields of `t.timestamps()`.
+
+**Signature**
+
+```ts
+export interface TimestampFields {
+  readonly createdAt: Field<Date, TimestampFlags>;
+  readonly updatedAt: Field<Date, TimestampFlags>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L153)
+
+### Update
+
+**Signature**
+
+```ts
+declare const Update: {
+  [
+    K in keyof {
+      [
+        K in
+          | Exclude<PlainKeys<FieldsOf<E>>, PrimaryKeyNames<E>>
+          | Exclude<BelongsToKeys<FieldsOf<E>>, PrimaryKeyNames<E>>
+      ]?: ValueOf<FieldsOf<E>[K]>;
+    }
+  ]: {
+    [
+      K in
+        | Exclude<PlainKeys<FieldsOf<E>>, PrimaryKeyNames<E>>
+        | Exclude<BelongsToKeys<FieldsOf<E>>, PrimaryKeyNames<E>>
+    ]?: ValueOf<FieldsOf<E>[K]>;
+  }[K];
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L27)
+
+### Where
+
+A read filter: equality or operators per field, combined with `$and`, `$or` and `$not`. A field
+whose value is `undefined` is dropped; `null` matches a null column.
+
+**Signature**
+
+```ts
+type Where<E> = {
+  readonly [K in keyof Row<E>]?: Row<E>[K] | FieldOperators<Row<E>[K]> | undefined;
+} & {
+  readonly $and?: readonly Where<E>[];
+  readonly $or?: readonly Where<E>[];
+  readonly $not?: Where<E>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L39)
+
+### WithRelations
+
+A row with the relations of `populate` loaded, one level deep. The row's own keys are mapped
+one by one, so they stay readable inside a generic replacement whose `P` is not known yet.
+
+**Signature**
+
+```ts
+type WithRelations<E, P extends PropertyKey> = {
+  [K in keyof Row<E>]: K extends P ? PopulatedValue<FieldsOf<E>[K & keyof FieldsOf<E>]> : Row<E>[K];
+} & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L65)
+
+### defineDatabase
+
+**Signature**
+
+```ts
+declare const defineDatabase: <const Entities extends EntityMap, Extend = {}>(
+  options: DefineDatabaseOptions<Entities, Extend>,
+) => DatabaseService<Entities, Extend>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L9)
+
+### defineEntity
+
+**Signature**
+
+```ts
+declare const defineEntity: <
+  const Name extends string,
+  Fields extends FieldMap,
+  const Keys extends readonly (readonly (keyof Fields & string)[])[] = readonly [],
+  Methods = {},
+>(
+  name: Name,
+  fields: (t: FieldBuilder) => Fields,
+  options?: EntityOptions<Name, Fields, Keys, Methods>,
+) => Entity<Name, Fields, Keys, Methods>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L8)
+
 ### sqlite
 
 **Signature**
@@ -53,7 +2194,654 @@ export interface SqliteOptions {
 declare const sqlite: (options?: SqliteOptions) => SqliteAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L2)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L6)
+
+## `repository-keys.ts`
+
+The filter and key rules of the repository, applied by RelKit before any statement runs. A read
+drops `undefined` values from the top level of its `where`; a write fails on them. `update`,
+`delete` and `upsert` take exactly one complete primary or unique key; anything else fails with
+the entity and field names, never the values.
+
+### FilterRecord (type alias)
+
+A filter as the run time sees it.
+
+**Signature**
+
+```ts
+type FilterRecord = Readonly<Record<string, FilterValue>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L12)
+
+### bulkFilter
+
+Fails a bulk write whose filter holds `undefined`.
+
+**Throws**
+
+DatabaseError `RELKIT_DB_FILTER_UNDEFINED`.
+
+**Signature**
+
+```ts
+declare const bulkFilter: (record: EntityRuntime, where: FilterRecord) => FilterRecord;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L42)
+
+### keyFilter
+
+Checks that a write's `where` is one complete key with defined values.
+
+**Throws**
+
+DatabaseError with `code` when it is not.
+
+**Signature**
+
+```ts
+declare const keyFilter: (
+  record: EntityRuntime,
+  where: FilterRecord,
+  code: Extract<DatabaseErrorCode, "RELKIT_DB_WRITE_KEY" | "RELKIT_DB_UPSERT_KEY">,
+) => readonly string[];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L80)
+
+### mysqlUpsertKeys
+
+On MySQL, fails an upsert whose `create` sets a key column outside its `where` key, because
+`on duplicate key update` would act on whichever key conflicts.
+
+**Throws**
+
+DatabaseError `RELKIT_DB_UPSERT_KEY`.
+
+**Signature**
+
+```ts
+declare const mysqlUpsertKeys: (
+  record: EntityRuntime,
+  keyNames: readonly string[],
+  create: FilterRecord,
+) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L106)
+
+### readFilter
+
+Drops the keys whose value is `undefined`, recursively inside `$and`, `$or` and `$not`.
+
+**Signature**
+
+```ts
+declare const readFilter: (where: FilterRecord | undefined) => FilterRecord;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L22)
+
+## `repository-writes.ts`
+
+The write methods of the built-in repository. Each runs through the session's `write`, so it
+joins the invocation's transaction in its own savepoint once sessions are bound to invocations.
+`update` and `upsert` are one `… returning` statement on Postgres and SQLite; `delete` reads the
+row first so it can return it. Bulk methods run one statement outside MikroORM's unit of work,
+then clear the rows the session loaded, so a later read returns current values.
+
+### writeMethods
+
+Builds the write methods.
+
+**Signature**
+
+```ts
+declare const writeMethods: (binding: RepositoryBinding) => RuntimeRepository;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-writes.ts#L130)
+
+## `repository.ts`
+
+The built-in repository of one entity, bound to a session. Reads go straight to MikroORM with
+RelKit's `undefined` rule applied and return plain rows; writes live in `repository-writes.ts`.
+`bindRepository` adds the entity's `extend` methods on top: a built-in name replaces the method,
+and the callback always receives the built-in repository, so a replacement cannot call itself.
+
+### PlainRow (type alias)
+
+A plain row as the run time returns it.
+
+**Signature**
+
+```ts
+type PlainRow = Record<string, unknown>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L15)
+
+### RuntimeRepository (type alias)
+
+The run-time shape of a repository.
+
+**Signature**
+
+```ts
+type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L18)
+
+### bindRepository
+
+Builds an entity's repository with its `extend` methods, and a service-level `extend` after it.
+
+**Signature**
+
+```ts
+declare const bindRepository: (
+  binding: RepositoryBinding,
+  serviceExtend?: (repo: object) => object,
+) => RuntimeRepository;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L108)
+
+### builtInRepository
+
+Builds the built-in repository of one entity.
+
+**Signature**
+
+```ts
+declare const builtInRepository: (binding: RepositoryBinding) => RuntimeRepository;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L98)
+
+### toRow
+
+Turns a loaded entity into a plain row: relations become keys unless populated.
+
+**Signature**
+
+```ts
+declare const toRow: (entity: object | null) => PlainRow | null;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L34)
+
+## `repository.types.ts`
+
+The repository of one entity: the method names and arguments of the Drizzle service, with
+MikroORM's `where`, `orderBy` and `populate` formats. `update`, `delete` and `upsert` take a
+complete unique key (`KeyWhere`); reads take any filter. `extend` methods are typed against this
+interface, and a replacement must keep the built-in method's signature.
+
+### BuiltInMethod (type alias)
+
+The names of the built-in methods.
+
+**Signature**
+
+```ts
+type BuiltInMethod = keyof Repository<never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L125)
+
+### EntityRepository (type alias)
+
+An entity's repository with its `extend` methods: replacements win, additions are added.
+
+**Signature**
+
+```ts
+type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L142)
+
+### ExtendCheck (type alias)
+
+The signatures a replacement in `extend` must keep.
+
+**Signature**
+
+```ts
+type ExtendCheck<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L139)
+
+### ExtendMethods (type alias)
+
+What `extend` may return: a built-in method's name with its exact signature, which replaces it,
+or any other name, which adds a method. Authoring types intersect the inferred methods with
+`ExtendCheck` instead of constraining them, so a replacement's parameters are typed.
+
+**Signature**
+
+```ts
+type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
+  // Not a function type: intersected with a built-in's signature, a second call signature would
+  // leave a replacement's parameters without a contextual type.
+  readonly [name: string]: {} | null | undefined;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L132)
+
+### FieldOperators (interface)
+
+Comparison operators on one field, in MikroORM's format.
+
+**Signature**
+
+```ts
+export interface FieldOperators<Value> {
+  readonly $eq?: Value;
+  readonly $ne?: Value;
+  readonly $in?: readonly Value[];
+  readonly $nin?: readonly Value[];
+  readonly $gt?: Value;
+  readonly $gte?: Value;
+  readonly $lt?: Value;
+  readonly $lte?: Value;
+  readonly $like?: string;
+  readonly $ilike?: string;
+  readonly $exists?: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L21)
+
+### FindManyArgs (interface)
+
+The arguments of `findMany` that return rows.
+
+**Signature**
+
+```ts
+export interface FindManyArgs<E, P extends RelationNames<E>> {
+  readonly where?: Where<E>;
+  readonly orderBy?: OrderBy<E> | readonly OrderBy<E>[];
+  readonly populate?: readonly P[];
+  /** At most 1000; 100 when it is left out. */
+  readonly limit?: number;
+  readonly offset?: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L76)
+
+### FindOneArgs (interface)
+
+The arguments of `findOne` and `findOneOrFail`.
+
+**Signature**
+
+```ts
+export interface FindOneArgs<E, P extends RelationNames<E>> {
+  readonly where: Where<E>;
+  readonly populate?: readonly P[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L70)
+
+### OrderBy (type alias)
+
+Ordering by one or more fields, in MikroORM's format.
+
+**Signature**
+
+```ts
+type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L48)
+
+### RelationNames (type alias)
+
+The names of an entity's relations.
+
+**Signature**
+
+```ts
+type RelationNames<E> = (BelongsToKeys<FieldsOf<E>> | HasManyKeys<FieldsOf<E>>) & string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L51)
+
+### Repository (interface)
+
+The built-in methods of one entity's repository.
+
+**Signature**
+
+```ts
+export interface Repository<E> {
+  /** The first row that matches, or `null`. */
+  findOne<const P extends RelationNames<E> = never>(
+    args: FindOneArgs<E, P>,
+  ): Promise<WithRelations<E, P> | null>;
+  /** The first row that matches; rejects when none does. */
+  findOneOrFail<const P extends RelationNames<E> = never>(
+    args: FindOneArgs<E, P>,
+  ): Promise<WithRelations<E, P>>;
+  /** The rows that match, at most `limit` (100 by default). */
+  findMany<const P extends RelationNames<E> = never>(
+    args?: FindManyArgs<E, P>,
+  ): Promise<WithRelations<E, P>[]>;
+  /** The number of rows that match. */
+  count(args?: { readonly where?: Where<E> }): Promise<number>;
+  /** Inserts one row and returns it with its generated values. */
+  insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
+  /** Inserts many rows in one statement; returns the number inserted. */
+  insertMany(args: { readonly data: readonly Insert<E>[] }): Promise<number>;
+  /** Updates the row of one unique key; returns it, or `null` when it does not exist. */
+  update(args: { readonly where: KeyWhere<E>; readonly data: Update<E> }): Promise<Row<E> | null>;
+  /** Updates every row that matches in one statement; returns the number changed. */
+  updateMany(args: { readonly where: Where<E>; readonly data: Update<E> }): Promise<number>;
+  /** Inserts the row of one unique key, or updates it when it exists, in one statement. */
+  upsert(args: {
+    readonly where: KeyWhere<E>;
+    readonly create: Insert<E>;
+    readonly update: Update<E>;
+  }): Promise<Row<E>>;
+  /** Deletes the row of one unique key; returns it, or `null` when it did not exist. */
+  delete(args: { readonly where: KeyWhere<E> }): Promise<Row<E> | null>;
+  /** Deletes every row that matches in one statement; returns the number deleted. */
+  deleteMany(args: { readonly where: Where<E> }): Promise<number>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L89)
+
+### Where (type alias)
+
+A read filter: equality or operators per field, combined with `$and`, `$or` and `$not`. A field
+whose value is `undefined` is dropped; `null` matches a null column.
+
+**Signature**
+
+```ts
+type Where<E> = {
+  readonly [K in keyof Row<E>]?: Row<E>[K] | FieldOperators<Row<E>[K]> | undefined;
+} & {
+  readonly $and?: readonly Where<E>[];
+  readonly $or?: readonly Where<E>[];
+  readonly $not?: Where<E>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L39)
+
+### WithRelations (type alias)
+
+A row with the relations of `populate` loaded, one level deep. The row's own keys are mapped
+one by one, so they stay readable inside a generic replacement whose `P` is not known yet.
+
+**Signature**
+
+```ts
+type WithRelations<E, P extends PropertyKey> = {
+  [K in keyof Row<E>]: K extends P ? PopulatedValue<FieldsOf<E>[K & keyof FieldsOf<E>]> : Row<E>[K];
+} & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L65)
+
+## `server.ts`
+
+`relkit/database/server`: what the generated server, `@relkit/testing` and RelKit's own packages
+use to open a database service. Applications do not import it; they receive `context.database`.
+
+### DatabaseActivation
+
+An open database service.
+
+**Signature**
+
+```ts
+export interface DatabaseActivation<S> {
+  /** The dialect of its entry. */
+  readonly dialect: DatabaseDialect;
+  /** The database context outside an invocation: each write commits on its own. */
+  readonly context: Database<S>;
+  /** Binds the repositories to another session, such as an invocation's. */
+  readonly bind: (session: SessionPort) => Database<S>;
+  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  readonly orm: MikroORM;
+  /** Creates every table of the entities, for tests on an empty database. */
+  readonly createSchema: () => Promise<void>;
+  /** Closes the connection once; later calls share the first. */
+  readonly close: () => Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L33)
+
+### DatabaseActivationOptions
+
+How to open a database service.
+
+**Signature**
+
+```ts
+export interface DatabaseActivationOptions {
+  /** The resolved `database` entry. */
+  readonly connection: DatabaseConnection;
+  /** The Kysely SQLite dialect of the runtime, from `relkit/runtime/bun` or `relkit/runtime/node`. */
+  readonly sqliteDialect?: (path: string) => object | Promise<object>;
+  /** Loads the Postgres driver of `@relkit/postgres`. */
+  readonly postgresDriver?: () => Promise<DriverModule>;
+  /** Loads the MySQL driver of `@relkit/mysql`. */
+  readonly mysqlDriver?: () => Promise<DriverModule>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L18)
+
+### DatabaseConnection
+
+The resolved `database` entry a service opens from.
+
+**Signature**
+
+```ts
+export interface DatabaseConnection {
+  /** The entry key, such as `default`. */
+  readonly entry: string;
+  /** The entry function: `sqlite`, `postgres` or `mysql`. */
+  readonly adapterId: string;
+  /** The URL of a `postgres()` or `mysql()` entry. */
+  readonly url?: string;
+  /** The file path of a `sqlite()` entry; `:memory:` for an in-memory database. */
+  readonly path?: string;
+  /** The most connections the service's pool opens. */
+  readonly poolMax?: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-connection.ts#L10)
+
+### DatabaseDialect
+
+The SQL databases RelKit opens through MikroORM.
+
+**Signature**
+
+```ts
+type DatabaseDialect = "sqlite" | "postgres" | "mysql";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L9)
+
+### DriverModule
+
+A module that carries a MikroORM driver class.
+
+**Signature**
+
+```ts
+export interface DriverModule {
+  /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
+  readonly driver: object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L12)
+
+### SessionPort
+
+What a repository needs from its session.
+
+**Signature**
+
+```ts
+export interface SessionPort {
+  /** The dialect of the session's connection. */
+  readonly dialect: DatabaseDialect;
+  /**
+   * Runs a read on the session's current entity manager.
+   * @param run - The read.
+   * @returns Its result.
+   */
+  read<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
+  /**
+   * Runs one repository write: in the session's transaction and its own savepoint when the
+   * session has one, or on its own otherwise.
+   * @param run - The write.
+   * @returns Its result.
+   */
+  write<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
+  /** Forgets the rows the session has loaded, after a write that bypassed it. */
+  clear(): void;
+  /**
+   * Runs the callback in a transaction, or in a savepoint inside the session's transaction.
+   * @param run - Receives the session of the transaction.
+   * @returns The callback's result, after the commit.
+   */
+  transaction<Value>(run: (session: SessionPort) => Promise<Value>): Promise<Value>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L12)
+
+### activateDatabaseService
+
+**Signature**
+
+```ts
+declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
+  service: S,
+  options: DatabaseActivationOptions,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L5)
+
+### databaseEntryConnection
+
+**Signature**
+
+```ts
+declare const databaseEntryConnection: (
+  application: object | undefined,
+  requested: string | undefined,
+  values: Readonly<Record<string, string | undefined>>,
+) => DatabaseConnection | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L7)
+
+### databaseRuntimeOf
+
+**Signature**
+
+```ts
+declare const databaseRuntimeOf: (value: object) => DatabaseServiceRuntime;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L9)
+
+## `session.types.ts`
+
+The port between repositories and the session they run on. The database service gives each
+invocation one session; a repository asks it for the current entity manager and runs every write
+through `write`, which is where the session opens its transaction and savepoint.
+
+### DatabaseDialect (type alias)
+
+The SQL databases RelKit opens through MikroORM.
+
+**Signature**
+
+```ts
+type DatabaseDialect = "sqlite" | "postgres" | "mysql";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L9)
+
+### RepositoryBinding (interface)
+
+What one repository is bound to.
+
+**Signature**
+
+```ts
+export interface RepositoryBinding {
+  /** The entity's run-time record. */
+  readonly record: import("./define-entity.types.js").EntityRuntime;
+  /** The entity's MikroORM schema. */
+  readonly schema: import("@mikro-orm/core").EntitySchema;
+  /** The session the repository runs on. */
+  readonly session: SessionPort;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L39)
+
+### SessionPort (interface)
+
+What a repository needs from its session.
+
+**Signature**
+
+```ts
+export interface SessionPort {
+  /** The dialect of the session's connection. */
+  readonly dialect: DatabaseDialect;
+  /**
+   * Runs a read on the session's current entity manager.
+   * @param run - The read.
+   * @returns Its result.
+   */
+  read<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
+  /**
+   * Runs one repository write: in the session's transaction and its own savepoint when the
+   * session has one, or on its own otherwise.
+   * @param run - The write.
+   * @returns Its result.
+   */
+  write<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
+  /** Forgets the rows the session has loaded, after a write that bypassed it. */
+  clear(): void;
+  /**
+   * Runs the callback in a transaction, or in a savepoint inside the session's transaction.
+   * @param run - Receives the session of the transaction.
+   * @returns The callback's result, after the commit.
+   */
+  transaction<Value>(run: (session: SessionPort) => Promise<Value>): Promise<Value>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L12)
 
 ## `sqlite.ts`
 

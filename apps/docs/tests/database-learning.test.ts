@@ -58,7 +58,7 @@ test("uses application workflows and Drizzle Kit rather than SQL bootstrap or te
     "src/platform/env.ts",
     "src/services/database/service.ts",
     "src/services/database/schema/index.ts",
-    "src/services/database/models/users.model.ts",
+    "src/services/database/entities/user.entity.ts",
     "src/services/users/functions/list-users.function.ts",
     "src/services/users/service.ts",
     "src/routes/users/route.ts",

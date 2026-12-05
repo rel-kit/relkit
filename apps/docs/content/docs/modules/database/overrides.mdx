@@ -20,11 +20,11 @@ by schema table key, then by one of the six reserved CRUD names.
 The data-model example hides inactive users from `findOne`:
 
 <include
-  source="examples/data-model/src/services/database/service.ts#user-overrides"
+  source="examples/data-model/src/services/database/entities/user.entity.ts#user-overrides"
   lang="ts"
   meta='title="src/services/database/service.ts — overrides"'
 >
-  /_snippets/source/examples/data-model/src/services/database/service--user-overrides.ts
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--user-overrides.ts
 </include>
 
 The callback receives `{ args, base }`. `args` has that operation's argument shape. `base(args)` runs

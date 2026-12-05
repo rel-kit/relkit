@@ -75,7 +75,7 @@ export const databaseGuideRelations = [
   {
     path: "docs/modules/database/models",
     api: ["drizzle"],
-    examples: ["examples/data-model/src/services/database/models/users.model.ts"],
+    examples: ["examples/data-model/src/services/database/entities/user.entity.ts"],
   },
   {
     path: "docs/modules/database/overrides",

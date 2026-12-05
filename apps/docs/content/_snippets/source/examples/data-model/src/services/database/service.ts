@@ -1,17 +1,6 @@
-/** Opens SQLite from the application's `database` entry, supplying users-model extensions and an inactive-user lookup override. */
-import { defineDrizzleService } from "@relkit/drizzle";
-import * as schema from "./schema/index.js";
-import usersModel from "./models/users.model.js";
+/** Opens SQLite from the application's `database` entry and registers the users and memberships entities. */
+import { defineDatabase } from "relkit/database";
+import { User } from "./entities/user.entity.js";
+import { Membership } from "./entities/membership.entity.js";
 
-export default defineDrizzleService({
-  schema,
-  models: { users: usersModel },
-  overrides: {
-    users: {
-      findOne: async ({ args, base }) => {
-        const user = await base(args);
-        return user?.active === false ? null : user;
-      },
-    },
-  },
-});
+export default defineDatabase({ entities: { users: User, memberships: Membership } });

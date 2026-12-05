@@ -1838,6 +1838,22 @@ Decided by the lead under the owner's delegation, 2026-12-05 (task 1.1):
   entity's `schema.row`; its type is `Page<typeof Entity, Row>`, and it converts to JSON Schema when the row
   schema does (decision 7).
 
+Decided by the lead under the owner's delegation, 2026-12-05 (phase 2):
+
+- `update` and `upsert` are one `… returning` statement on Postgres and SQLite: MikroORM 7.2.13's query
+  builder does have `returning()` for `update` and `insert … on conflict`, so the spike's two statements were
+  not needed (task 2.3 counts them in its tests). `delete` stays a read and a delete, which the spike measured at
+  0.97× Drizzle on Postgres, because the builder adds no `returning` to a `delete`.
+- `examples/data-model` keeps `drizzle.config.ts` and its Drizzle tables only as the source of
+  `tests/migrations.test.ts` until `relkit db migrate` replaces them in task 4.1; its service and functions run
+  on the new module from task 2.3, with `columns: "preserve"` on the tables the Drizzle migrations created.
+- Inside a relation cycle, an entity's own `extend` cannot read its row fields in a replacement or an added
+  method: TypeScript infers the method while the entity's type is still being inferred. Such methods go in the
+  service-level `extend` of `defineDatabase`, which types them once every entity exists; an entity outside a
+  cycle keeps them on the entity. The tests and the docs show both.
+- Each runtime adapter exports its SQLite dialect from its own subpath, `relkit/runtime/bun/sqlite` and
+  `relkit/runtime/node/sqlite`, so loading the runtime adapter loads no Kysely or ORM code.
+
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 
 - On a `mysql()` entry, `upsert` fails with `RELKIT_DB_UPSERT_KEY` at run time when `create` sets a primary or

@@ -1,4 +1,4 @@
-/** Registers SQLite users and organization memberships with unique email and organization/user membership identities. */
+/** The Drizzle tables that `drizzle.config.ts` generates migrations from, until `relkit db migrate` replaces it (task 4.1). The service reads the entities. */
 import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const users = sqliteTable("users", {

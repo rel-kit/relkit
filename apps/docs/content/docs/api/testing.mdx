@@ -4892,7 +4892,7 @@ export interface InvokeFunctionOptions<Context extends { readonly signal: AbortS
 declare const JOBS_CONFORMANCE_FIXTURES: ReadonlyArray<JobsConformanceFixture>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L59)
 
 ### JobsConformanceFixture
 
@@ -5582,7 +5582,7 @@ declare const TestProviderReplacements: Readonly<
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L22)
 
 ### TestRuntime
 
@@ -5666,7 +5666,7 @@ declare const assertObservabilityHookTypes: (
 ) => readonly ObservabilityHookEvent[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L29)
 
 ### assertResponseStatus
 
@@ -5676,7 +5676,7 @@ declare const assertObservabilityHookTypes: (
 declare const assertResponseStatus: (response: Response, expected: number) => Response;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L30)
 
 ### createBunHttpListener
 
@@ -5689,7 +5689,7 @@ declare const createBunHttpListener: (
 ) => Promise<TestHttpListener>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L31)
 
 ### createDeterministicJobsAdapter
 
@@ -5699,7 +5699,7 @@ declare const createBunHttpListener: (
 declare const createDeterministicJobsAdapter: (options?: TestJobsAdapterOptions) => TestJobsAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L54)
 
 ### createHttpTestClient
 
@@ -5712,7 +5712,7 @@ declare const createHttpTestClient: (
 ) => TestHttpClient;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L32)
 
 ### createJobsConformanceHarness
 
@@ -5724,7 +5724,7 @@ declare const createJobsConformanceHarness: (
 ) => JobsConformanceHarness;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L57)
 
 ### createObservabilityAssertions
 
@@ -5734,7 +5734,7 @@ declare const createJobsConformanceHarness: (
 declare const createObservabilityAssertions: () => TestObservability;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L33)
 
 ### createTestAgentStateProvider
 
@@ -5744,7 +5744,7 @@ declare const createObservabilityAssertions: () => TestObservability;
 declare const createTestAgentStateProvider: (root: string) => AgentStateProvider;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L23)
 
 ### createTestApplication
 
@@ -5767,7 +5767,7 @@ declare const createTestApplication: (
 declare const createTestBucket: (options?: TestBucketFakeOptions) => TestBucketFake;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L24)
 
 ### createTestBucketFake
 
@@ -5777,7 +5777,7 @@ declare const createTestBucket: (options?: TestBucketFakeOptions) => TestBucketF
 declare const createTestBucketFake: (options?: TestBucketFakeOptions) => TestBucketFake;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L24)
 
 ### createTestCache
 
@@ -5792,7 +5792,7 @@ declare const createTestCache: <
 ) => TestCacheFake<InferInput<KeySchema>, InferOutput<ValueSchema>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L26)
 
 ### createTestCacheFake
 
@@ -5807,7 +5807,19 @@ declare const createTestCacheFake: <
 ) => TestCacheFake<InferInput<KeySchema>, InferOutput<ValueSchema>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L26)
+
+### createTestDatabase
+
+**Signature**
+
+```ts
+declare const createTestDatabase: <S extends DatabaseService<any, any>>(
+  service: S,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L18)
 
 ### createTestEvent
 
@@ -5819,7 +5831,7 @@ declare const createTestEvent: <Payload = unknown, Output = unknown>(
 ) => Promise<TestEventFake<Payload, Output>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L62)
 
 ### createTestEventFake
 
@@ -5831,7 +5843,7 @@ declare const createTestEventFake: <Payload = unknown, Output = unknown>(
 ) => Promise<TestEventFake<Payload, Output>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L62)
 
 ### createTestFakes
 
@@ -5841,7 +5853,7 @@ declare const createTestEventFake: <Payload = unknown, Output = unknown>(
 declare const createTestFakes: (stateRoot: string, options?: TestFakesOptions) => TestFakes;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L20)
 
 ### createTestHttpClient
 
@@ -5854,7 +5866,7 @@ declare const createTestHttpClient: (
 ) => TestHttpClient;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L34)
 
 ### createTestHttpListener
 
@@ -5867,7 +5879,7 @@ declare const createTestHttpListener: (
 ) => Promise<TestHttpListener>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L35)
 
 ### createTestJobsAdapter
 
@@ -5877,7 +5889,7 @@ declare const createTestHttpListener: (
 declare const createTestJobsAdapter: (options?: TestJobsAdapterOptions) => TestJobsAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L54)
 
 ### createTestObservability
 
@@ -5887,7 +5899,7 @@ declare const createTestJobsAdapter: (options?: TestJobsAdapterOptions) => TestJ
 declare const createTestObservability: () => TestObservability;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L36)
 
 ### createTestRealtimeProvider
 
@@ -5897,7 +5909,7 @@ declare const createTestObservability: () => TestObservability;
 declare const createTestRealtimeProvider: (root: string) => RealtimeProvider;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L23)
 
 ### createTestRuntime
 
@@ -5939,7 +5951,7 @@ declare const responseJson: <T = unknown>(
 ) => Promise<T>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L37)
 
 ### responseText
 
@@ -5949,7 +5961,7 @@ declare const responseJson: <T = unknown>(
 declare const responseText: (response: Response, expectedStatus?: number) => Promise<string>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L38)
 
 ### runJobsConformance
 
@@ -5962,7 +5974,7 @@ declare const runJobsConformance: (
 ) => Promise<readonly string[]>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L58)
 
 ## `invoke-function.ts`
 
@@ -7609,6 +7621,40 @@ declare class InvalidTestSnapshot
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/storage-failure.ts#L4)
+
+## `test-database.ts`
+
+`createTestDatabase`: opens a database service of `relkit/database` on an in-memory SQLite
+database with every table of its entities, for one test. The SQLite dialect comes from the
+runtime the test runs on, `bun:sqlite` on Bun and `node:sqlite` on Node, so nothing is installed
+and no service runs. The caller closes it, which drops the database.
+
+### createTestDatabase
+
+Opens a fresh in-memory SQLite database for a database service, with its tables created.
+
+**Example**
+
+```ts
+import { createTestDatabase } from "@relkit/testing";
+import { defineDatabase, defineEntity } from "relkit/database";
+
+const User = defineEntity("User", (t) => ({ id: t.id(), email: t.string().unique() }));
+const database = defineDatabase({ entities: { users: User } });
+const test = await createTestDatabase(database);
+await test.context.users.insert({ data: { email: "a@example.com" } });
+await test.close();
+```
+
+**Signature**
+
+```ts
+declare const createTestDatabase: <S extends DatabaseService<any, any>>(
+  service: S,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L27)
 
 ## `test-jobs-adapter-controls.ts`
 

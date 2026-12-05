@@ -90,9 +90,12 @@ export {
 /**
  * Recognizes a service that supplies a database context.
  * @param descriptor - Normalized service descriptor.
- * @returns True for a Drizzle service.
+ * @returns True for a database service of `relkit/database`, or a Drizzle service.
  */
 function isDatabaseService(descriptor: NormalizedDescriptor): boolean {
   const value = isRecord(descriptor.value) ? descriptor.value : {};
-  return isRecord(value.capability) && value.capability.kind === "drizzle";
+  return (
+    isRecord(value.capability) &&
+    (value.capability.kind === "database" || value.capability.kind === "drizzle")
+  );
 }

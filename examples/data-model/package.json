@@ -13,7 +13,6 @@
     "db:migrate": "relkit db migrate"
   },
   "dependencies": {
-    "@relkit/drizzle": "workspace:*",
     "drizzle-orm": "catalog:",
     "relkit": "workspace:*",
     "zod": "4.6.7"
