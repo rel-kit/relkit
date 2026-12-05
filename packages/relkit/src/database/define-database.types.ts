@@ -121,6 +121,8 @@ export type Database<S> =
          * tracking, and later reads return current values.
          */
         query<Row>(statement: SqlStatement<Row>): Promise<Row[]>;
+        /** Removed: an entity's payload schemas are on the entity. */
+        readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
       }
     : never;
 

@@ -130,6 +130,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DATABASE_SHARED`](/docs/errors/relkit-database-shared)                                                           | Two database services use one database                               |
 | [`RELKIT_DB_COMMIT_FAILED`](/docs/errors/relkit-db-commit-failed)                                                         | The invocation's transaction failed to commit                        |
 | [`RELKIT_DB_CONFIG`](/docs/errors/relkit-db-config)                                                                       | Invalid database migration configuration                             |
+| [`RELKIT_DB_CROSS_DATABASE`](/docs/errors/relkit-db-cross-database)                                                       | One invocation wrote to two databases                                |
 | [`RELKIT_DB_DEPENDENCY`](/docs/errors/relkit-db-dependency)                                                               | Drizzle is not installed                                             |
 | [`RELKIT_DB_FILTER_UNDEFINED`](/docs/errors/relkit-db-filter-undefined)                                                   | A bulk write filter holds undefined                                  |
 | [`RELKIT_DB_HISTORY`](/docs/errors/relkit-db-history)                                                                     | Migration history is missing or incompatible                         |

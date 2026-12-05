@@ -1854,6 +1854,13 @@ Decided by the lead under the owner's delegation, 2026-12-05 (phase 2):
 - `sql` builds the text with `?` placeholders and the parameter list itself, and `database.query` passes both
   to MikroORM's `execute`, which binds them on SQLite and Postgres (task 2.7); MikroORM's own `sql` helper
   is not used, so a statement's text is the same on every driver.
+- `relkit/database/advanced` exports `entityManager(database)` and MikroORM's API as one namespace, `orm`
+  (`orm.QueryBuilder`, `orm.raw`), instead of re-exporting every MikroORM name at the top level: the
+  generated API reference documents two names, and an application's imports from MikroORM stay visible
+  as `orm.` (task 2.7).
+- An entity file, `entities/*.entity.ts` directly under a service's root, is part of that service's public
+  surface beside `service.ts`: routes and other services import it for `Entity.schema` and the row types,
+  as decision 7's examples do (task 2.8). The service file still exports only the database service.
 - Each runtime adapter exports its SQLite dialect from its own subpath, `relkit/runtime/bun/sqlite` and
   `relkit/runtime/node/sqlite`, so loading the runtime adapter loads no Kysely or ORM code.
 

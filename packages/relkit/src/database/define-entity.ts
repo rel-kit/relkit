@@ -5,6 +5,7 @@
  * run-time record under a symbol that `entityRuntimeOf` reads; it loads no ORM code.
  */
 import { fieldBuilder } from "./fields.js";
+import { buildEntitySchemas } from "./entity-schema.js";
 import type { Entity, FieldBuilder } from "./entity.types.js";
 import type { AnyField, FieldMap } from "./fields.types.js";
 import type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
@@ -62,6 +63,9 @@ export function defineEntity<
   });
   const entity = { kind: "entity" as const, name };
   Object.defineProperty(entity, ENTITY_RUNTIME, { value: runtime });
+  // Built on first read, when every entity its relations name exists.
+  let schemas: object | undefined;
+  Object.defineProperty(entity, "schema", { enumerable: true, get: () => (schemas ??= buildEntitySchemas(entity)) });
   return Object.freeze(entity) as Entity<Name, Fields, Keys, Methods>;
 }
 

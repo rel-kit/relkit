@@ -17,9 +17,11 @@ import { sessionOf } from "./database-context.js";
  * @example
  * ```ts
  * import { entityManager } from "relkit/database/advanced";
- * declare const database: object;
- * const em = entityManager(database);
- * void em.createQueryBuilder;
+ *
+ * // Inside a handler: the query builder of the invocation's session.
+ * const latest = (database: object) =>
+ *   entityManager(database).getConnection().execute("select 1 as one");
+ * console.assert(typeof latest === "function");
  * ```
  * @category Database
  * @since 0.13.0
@@ -28,5 +30,17 @@ export function entityManager(database: object): SqlEntityManager {
   return sessionOf(database).entityManager();
 }
 
-export * from "@mikro-orm/core";
-export { SqlEntityManager, QueryBuilder } from "@mikro-orm/sql";
+/**
+ * MikroORM's own API, core and SQL layer, under one name: `orm.QueryBuilder`, `orm.raw` and the
+ * rest. It follows MikroORM's documentation, at the version RelKit pins.
+ * @experimental
+ * @example
+ * ```ts
+ * import { orm } from "relkit/database/advanced";
+ *
+ * console.assert(typeof orm.raw === "function");
+ * ```
+ * @category Database
+ * @since 0.13.0
+ */
+export * as orm from "./advanced-orm.js";

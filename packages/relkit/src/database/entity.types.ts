@@ -15,6 +15,7 @@ import type {
   JsonValue,
   RequiredFlags,
 } from "./fields.types.js";
+import type { EntitySchemas } from "./entity-schema.types.js";
 
 /** Flattens an intersection for readable hover types. */
 export type Simplify<T> = { [K in keyof T]: T[K] } & {};
@@ -37,6 +38,8 @@ export interface Entity<
   readonly name: Name;
   /** Type-level fields, keys and methods; never present at run time. */
   readonly "~entity"?: { readonly fields: Fields; readonly keys: Keys; readonly methods: Methods };
+  /** Standard Schema values of its row, insert, update, key and page payloads. */
+  readonly schema: EntitySchemas<Entity<Name, Fields, Keys, Methods>>;
 }
 
 /** Any entity. */

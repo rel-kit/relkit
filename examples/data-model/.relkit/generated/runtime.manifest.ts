@@ -22,7 +22,7 @@ __relkit_bindDescriptorIdentity(__relkit_module_6["default"]["updateUserEmail"],
 
 export const manifestContractVersion = 11 as const;
 export const manifestGeneratorVersion = 7 as const;
-export const manifestGraphHash = "sha256:bcab8cf6bf12789f358fbbe06256a871b8f77febb722d63f5d76d52f09963322" as const;
+export const manifestGraphHash = "sha256:e9bfabd4fe8a1197aaa9c300bd223bee052ca59553c825ca1bff2a804cd03e7d" as const;
 export const runtimeIntegrationsPlanReference = { version: 1, fileName: "runtime-integrations.plan.json", graphHash: manifestGraphHash } as const;
 export const runtimeManifest = {
   contractVersion: manifestContractVersion,

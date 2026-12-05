@@ -25,12 +25,25 @@ export function allowedSourceDependency(
     return (
       target.kind === "platform" ||
       target.kind === "routes" ||
-      (target.kind === "service" && targetFile === target.service.boundary)
+      (target.kind === "service" && isPublicFile(target.service, targetFile))
     );
   if (from.kind !== "service") return false;
   return (
     target.kind === "platform" ||
     (target.kind === "service" &&
-      (target.service.root === from.service.root || targetFile === target.service.boundary))
+      (target.service.root === from.service.root || isPublicFile(target.service, targetFile)))
   );
+}
+
+/**
+ * Whether a file is part of a service's public surface: its `service.ts`, or an entity file of
+ * a database service, whose `Entity.schema` and row types other services and routes read.
+ * @param service - The target service's root and boundary.
+ * @param targetFile - The imported file.
+ * @returns True for the boundary or an `entities/*.entity.ts` file directly under the root.
+ */
+function isPublicFile(service: { readonly root: string; readonly boundary: string }, targetFile: string): boolean {
+  if (targetFile === service.boundary) return true;
+  const root = service.root.endsWith("/") ? service.root : `${service.root}/`;
+  return targetFile.startsWith(`${root}entities/`) && /^[^/]+\.entity\.ts$/.test(targetFile.slice(root.length + 9));
 }
