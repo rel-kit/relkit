@@ -1,0 +1,19 @@
+{
+  "name": "relkit-mikroorm-spike",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mikro-orm/core": "7.2.13",
+    "@mikro-orm/sql": "7.2.13",
+    "@mikro-orm/postgresql": "7.2.13",
+    "@mikro-orm/mysql": "7.2.13",
+    "@mikro-orm/mongodb": "7.2.13",
+    "@mikro-orm/migrations": "7.2.13",
+    "kysely": "0.29.9",
+    "better-auth": "1.7.7",
+    "@electric-sql/pglite": "0.6.0",
+    "drizzle-orm": "1.0.0-rc.5",
+    "pg": "*",
+    "@mikro-orm/pglite": "7.2.13"
+  }
+}
