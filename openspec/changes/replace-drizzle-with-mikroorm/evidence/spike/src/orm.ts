@@ -37,7 +37,11 @@ export const openOrm = async (kind: Kind, extra: Partial<Options> = {}) => {
     orm = await CoreORM.init({ ...base, driver: MySqlDriver, clientUrl: urls.mysql } as Options);
   } else if (kind === "pglite") {
     const { PgliteDriver } = await import("@mikro-orm/pglite");
-    orm = await CoreORM.init({ ...base, driver: PgliteDriver, dbName: "memory://" } as Options);
+    const { PGlite } = await import("@electric-sql/pglite");
+    const { vector } = await import("@electric-sql/pglite-pgvector");
+    const pglite = await PGlite.create({ extensions: { vector } });
+    await pglite.exec("create extension if not exists vector");
+    orm = await CoreORM.init({ ...base, driver: PgliteDriver, dbName: "spike", driverOptions: { pglite } } as Options);
   } else {
     const { MongoDriver } = await import("@mikro-orm/mongodb");
     orm = await CoreORM.init({ ...base, driver: MongoDriver, clientUrl: urls[kind] } as Options);

@@ -218,3 +218,22 @@ Standalone `mongo:8` (`results/0.7-mongo-standalone-*.json`): a plain write outs
 transaction, a commit included, fails with "This MongoDB deployment does not support retryable writes". This
 confirms the proposed refusal to start on a standalone server (`RELKIT_DB_TRANSACTIONS_REQUIRED`): without it
 the first write of every invocation would fail.
+
+## 0.8 Embedded Postgres (PGlite)
+
+Pass. `@mikro-orm/pglite` 7.2.13 (`PgliteDriver`) on `@electric-sql/pglite` 0.6.0, given a PGlite instance
+created with `@electric-sql/pglite-pgvector` 0.1.1 (`driverOptions: { pglite }`). PGlite 0.6 ships pgvector as
+that separate package, not as `@electric-sql/pglite/vector`; the plugin declares a peer of PGlite 0.6.1 while
+`@mikro-orm/pglite` pins 0.6.0, and the pair still works, so RelKit pins both and moves them together.
+
+`src/pglite.ts` (`results/0.8-pglite-*.json`), each on a fresh in-memory cluster:
+
+| Runtime | Start (PGlite + vector + MikroORM + schema) | Ported tests | Vector column |
+| --- | --- | --- | --- |
+| Node 22.23.2 | 949 ms | 6 of 6 pass, 1.97 s for the suite's three databases | `vector(3)` column, HNSW index, nearest first |
+| Node 24.22.2 | 860 ms | 6 of 6 pass, 1.95 s | Same |
+| Bun 1.3.10 | 1,021 ms | 6 of 6 pass, 2.06 s | Same |
+
+The vector column is declared with `columnType: "vector(3)"` (MikroORM has no vector type, as the design
+found); the row with a null embedding comes last. At about 1 s per fresh cluster, RelKit's test database
+starts one PGlite per test file and resets it between tests rather than starting one per test.

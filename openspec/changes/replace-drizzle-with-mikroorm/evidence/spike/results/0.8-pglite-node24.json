@@ -1,0 +1,22 @@
+{
+ "runtime": "node v24.22.2",
+ "startMs": 860,
+ "dataModel": [
+  "crud, added and replaced methods, upsert, update, delete",
+  "composite selectors and invalid arguments",
+  "transaction rollback and nested savepoint",
+  "registerMember and updateUserEmail",
+  "registration saves both records",
+  "registration rolls back both records"
+ ],
+ "dataModelMs": 1951,
+ "vector": {
+  "ddl": "create table \"documents\" (\"id\" serial primary key, \"title\" varchar(255) not null, \"embedding\" vector(3) null);",
+  "hnswIndex": "created",
+  "nearestFirst": [
+   "near",
+   "far",
+   "none"
+  ]
+ }
+}
