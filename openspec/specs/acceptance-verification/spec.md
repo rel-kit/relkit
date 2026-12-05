@@ -194,21 +194,12 @@ Acceptance SHALL verify event registry inference, narrowed publication clients, 
 
 ### Requirement: Provider architecture has layered cohort evidence
 
-Acceptance SHALL combine type tests, protocol and normalization unit tests, compiler determinism and stale-artifact tests, runtime lifecycle and explicit-replacement tests, generated-project smoke tests, integration package packing, Docker integration tests, deployment plan/mocks, Inspector tests, and full repository verification.
+Acceptance SHALL combine type tests, protocol and normalization unit tests, compiler determinism and stale-artifact tests, runtime lifecycle and explicit-replacement tests, generated-project smoke tests, integration package packing, the image test, Inspector tests, and full repository verification.
 
 #### Scenario: Contract cohort is partially stale
 
-- **WHEN** graph, manifest, runtime-integration plan, local-service plan, deployment plan, or override generation does not match the expected fingerprint
-- **THEN** the relevant build, runtime, supervisor, Inspector, and deployment tests prove rejection before activation or mutation
-
-### Requirement: Local service isolation has executable evidence
-
-Tests SHALL cover separate profiles, required-only startup, all-binding startup, `--local=off`, pinned recipe health, random loopback ports, hot-reload reuse, changed-plan reconciliation, detached adoption, stop/reset protection, worktree isolation, stale-lease recovery, secure state, and secret-free output.
-
-#### Scenario: Docker integration suite is opted in
-
-- **WHEN** `RELKIT_TEST_DOCKER=1` enables Redis and MinIO tests
-- **THEN** real containers prove health, persistence, isolated outputs, cleanup, and bounded failure behavior
+- **WHEN** graph, manifest, runtime-integration plan, or override generation does not match the expected fingerprint
+- **THEN** the relevant build, runtime, supervisor and Inspector tests prove rejection before activation or mutation
 
 ### Requirement: Telemetry and documentation are release evidence
 
@@ -218,15 +209,6 @@ Acceptance SHALL prove complete redacted Inspector persistence despite export sa
 
 - **WHEN** export sampling or failure prevents remote delivery
 - **THEN** tests still find the complete redacted local timeline and safe exporter diagnostic in Inspector
-
-### Requirement: Cloud acceptance remains separately authorized
-
-Local implementation gates SHALL use pure plan tests, Pulumi mocks, generated-program tests, and containers; paid or mutating cloud acceptance SHALL remain a separately authorized release gate and completion of this change SHALL NOT constitute final cloud release approval.
-
-#### Scenario: Implementation verification runs without cloud authorization
-
-- **WHEN** the change reaches local completion
-- **THEN** no paid cloud resource is created and required release-gate cloud evidence remains explicitly outstanding
 
 ### Requirement: End to end instrumentation evidence
 
@@ -293,12 +275,12 @@ Packed-artifact smoke tests SHALL exercise both creation entrypoints, interactiv
 
 ### Requirement: Provider runtime and documentation evidence is complete
 
-Verification SHALL cover local event/job runtime registration and lifecycle, use the existing opt-in Docker suite for Redis and MinIO, and regenerate and test CLI, onboarding, add-command, database/auth, and local-provider documentation without adding containers or cloud cost.
+Verification SHALL cover event and job runtime registration and lifecycle on Postgres, use the connected Redis and S3 conformance suites and the test fakes of `@relkit/testing`, and regenerate and test CLI, onboarding, add-command, database/auth, and development services documentation without cloud cost.
 
 #### Scenario: Repository verification runs locally
 
 - **WHEN** the change is prepared for release without cloud authorization
-- **THEN** CLI, compiler, local-provider, generator, integration, docs, typecheck, guardrail, and full local verification suites pass while cloud acceptance remains skipped
+- **THEN** CLI, compiler, test-fake, generator, integration, docs, typecheck, guardrail, and full local verification suites pass
 
 ### Requirement: TJ-041 Regression and native evidence
 
@@ -311,7 +293,7 @@ Supported capabilities MUST reference passing native and failure-recovery tests,
 
 ### Requirement: Native semantics and fault matrix gate release
 
-Every advertised native capability SHALL reference passing pinned native and restart/failure evidence. This change's F01–F28 matrix, complete type/schema/naming/provider fixtures and deterministic controller/property cases SHALL be executable for the in-scope Inngest and effect-mq local paths. Trigger native/Docker evidence and Pulumi, AWS, and managed-cloud evidence are explicitly deferred from this change's completion gate; those modes MUST remain labeled not-tested and MUST NOT be advertised as passed. Mocks alone SHALL not certify durability, retries, sleep, concurrency, cleanup, scheduling or version routing. Coverage SHALL target at least 90 percent of new validation/binding/watch branches with mutation checks for tenant guards, abort cleanup, stale epochs, duration conversion and retry multiplication.
+Every advertised native capability SHALL reference passing pinned native and restart/failure evidence. This change's F01–F28 matrix, complete type/schema/naming/provider fixtures and deterministic controller/property cases SHALL be executable for the in-scope Inngest local path. Trigger native/Docker evidence and Pulumi, AWS, and managed-cloud evidence are explicitly deferred from this change's completion gate; those modes MUST remain labeled not-tested and MUST NOT be advertised as passed. Mocks alone SHALL not certify durability, retries, sleep, concurrency, cleanup, scheduling or version routing. Coverage SHALL target at least 90 percent of new validation/binding/watch branches with mutation checks for tenant guards, abort cleanup, stale epochs, duration conversion and retry multiplication.
 
 The RG01–RG13 review regressions in design §18.9 SHALL also have evidence in their designated suites. Native semantics SHALL use real native fixtures; whole-application discovery/uniqueness SHALL use compiler fixtures rather than isolated TypeScript assertions.
 
@@ -332,12 +314,12 @@ The RG01–RG13 review regressions in design §18.9 SHALL also have evidence in 
 
 ### Requirement: Release distinguishes core readiness from full provider completion
 
-Core readiness SHALL require task/job APIs, deterministic binding, Inngest account-free durable tasks plus native scheduling, typed secure clients, bounded Inspector, migration/docs/scaffold and relevant restart/security/package tests. For this change, completion additionally requires the certified local effect-mq subset; Trigger and Pulumi/AWS/managed-cloud evidence are deferred by explicit scope decision rather than treated as passed. Unavailable or deferred modes SHALL mean not tested, not passed; billable acceptance SHALL require isolated explicitly authorized credentials and budget.
+Core readiness SHALL require task/job APIs, deterministic binding, Inngest account-free durable tasks plus native scheduling, typed secure clients, bounded Inspector, migration/docs/scaffold and relevant restart/security/package tests. Trigger and Pulumi/AWS/managed-cloud evidence are deferred by explicit scope decision rather than treated as passed. Unavailable or deferred modes SHALL mean not tested, not passed; billable acceptance SHALL require isolated explicitly authorized credentials and budget.
 
 #### Scenario: Deferred adapter evidence is absent
 
 - **WHEN** Trigger evidence is absent from this change's explicitly deferred scope
-- **THEN** the evidence report keeps Trigger not-tested and does not block the Inngest/effect-mq completion gate or advertise Trigger support
+- **THEN** the evidence report keeps Trigger not-tested and does not block the Inngest completion gate or advertise Trigger support
 
 #### Scenario: Hosted credentials absent
 
@@ -427,15 +409,24 @@ The benchmark SHALL start a monotonic clock immediately before spawning the gene
 
 Release readiness SHALL measure every valid runtime-affecting combination on every Tier 1 runtime with
 20 fresh-installed starts and 20 unchanged restarts, requiring exact complete responses, clean
-shutdown and the 30-second terminal deadline. Reports SHALL keep every attempt, the host, identities,
-median, p95 and maximum. One-second performance results SHALL be reported separately and SHALL NOT
-alone block readiness. Results SHALL set which combinations creation reports as tested.
+shutdown and the 30-second terminal deadline. A template that ships a `compose.yaml` SHALL have its
+services started with `docker compose up -d --wait` from that file before its first start, and
+stopped with their volumes after its last; the service start SHALL NOT count toward the measured
+start. Reports SHALL keep every attempt, the host, identities, median, p95 and maximum. One-second
+performance results SHALL be reported separately and SHALL NOT alone block readiness. Results SHALL
+set which combinations creation reports as tested.
 
 #### Scenario: One combination has a slow run
 
 - **WHEN** one required run is at or above 1,000 ms despite a passing median or p95
 - **THEN** strict performance certification fails and the slow attempt remains recorded; release
   readiness passes only if all functional requirements pass
+
+#### Scenario: A template with services is measured
+
+- **WHEN** the `agent`, `fullstack` or `tasks` template is measured
+- **THEN** the creation check starts the services of the template's `compose.yaml` first, and the
+  project starts with the connection values that file's services serve
 
 #### Scenario: Default combination fails
 
@@ -741,7 +732,7 @@ creator packed from the pull request, and SHALL NOT open issues from those runs.
 ### Requirement: Plan verification matrices join release readiness
 
 Release readiness SHALL include the Tier 1 runtime matrix, the TypeScript 5.9 and 7 matrix, the
-development-loop benchmarks, the Railway newcomer deploy test once Railway ships, and the agent
+development-loop benchmarks, the image test, and the agent
 evaluations.
 
 #### Scenario: A matrix job fails

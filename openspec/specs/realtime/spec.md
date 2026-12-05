@@ -190,7 +190,7 @@ Every realtime provider SHALL pass the realtime conformance suite published in `
 
 #### Scenario: Two instances on Redis
 
-- **WHEN** two instances of an application use `redisRealtime()` and one of them appends an event
+- **WHEN** two instances of an application use one `cache` entry and one of them appends an event
 - **THEN** a subscriber connected to the other instance receives it
 
 #### Scenario: Conformance run
@@ -207,20 +207,11 @@ Every realtime provider SHALL pass the realtime conformance suite published in `
 - **WHEN** a component passes a handler for an event the channel does not declare
 - **THEN** the component does not type-check
 
-### Requirement: Realtime is Core on the local and Redis providers
+### Requirement: Realtime is Core on the Redis provider
 
-Channels, publication, access, replay, presence, the React hooks and the local and Redis providers SHALL be Core. The Durable Object provider SHALL stay Labs while `@relkit/cloudflare` is Labs. The exports of `relkit/realtime` SHALL be the ones an application or a provider package uses.
+Channels, publication, access, replay, presence, the React hooks and the Redis provider SHALL be Core. The exports of `relkit/realtime` SHALL be the ones an application or a provider package uses.
 
 #### Scenario: The maturity check runs
 
 - **WHEN** `scripts/maturity.ts` runs
 - **THEN** the `realtime` area of `relkit` is Core, none of its source files carries `@experimental`, and its guides carry no Labs badge
-
-### Requirement: A deploy target that cannot keep a subscription says so
-
-`relkit check` SHALL report an error for a client-facing channel on a target where its provider cannot deliver across instances: `RELKIT_VERCEL_REALTIME_PROVIDER_REQUIRED` on Vercel for a profile with no provider or the local provider, and `RELKIT_WORKERS_PROVIDER_UNSUPPORTED` on Cloudflare Workers for any provider other than the Durable Object one. The realtime guide SHALL state both limits.
-
-#### Scenario: The local provider on Vercel
-
-- **WHEN** an application with `vercel.json` has a public channel on the local provider
-- **THEN** `relkit check` fails with `RELKIT_VERCEL_REALTIME_PROVIDER_REQUIRED` and names the channel and its profile

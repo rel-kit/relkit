@@ -106,8 +106,8 @@ The documentation application and canonical examples SHALL be workspace packages
 
 ### Requirement: Integrations are independently installable workspace packages
 
-The workspace SHALL publish each integration — Redis, S3, Docker, local services, Cloudflare,
-Postgres, agent adapters, Sentry, OTLP, AWS, Pulumi and deploy targets — as its own `@relkit/*`
+The workspace SHALL publish each integration — Redis, S3, Postgres,
+agent adapters, Sentry and OTLP — as its own `@relkit/*`
 package on the shared release version. Each SHALL own its exports, project reference, build, check and
 test participation, public documentation, packed verification and maturity label. Integration
 metadata SHALL live in `create-relkit`, not in a separate catalog package.
@@ -115,7 +115,7 @@ metadata SHALL live in `create-relkit`, not in a separate catalog package.
 #### Scenario: Application installs only Redis
 
 - **WHEN** it depends on `@relkit/redis`
-- **THEN** package resolution and generated runtime output do not require S3, AWS, Pulumi, Sentry,
+- **THEN** package resolution and generated runtime output do not require S3, Sentry,
   OTLP, or their SDKs
 
 #### Scenario: Application installs the catalog
@@ -153,7 +153,7 @@ Workspace manifests, TypeScript references, Turbo participation, boundary tests,
 
 ### Requirement: Jobs packages preserve optional integrations and safe dependency direction
 
-Core authoring/runtime contracts SHALL remain separate from optional Inngest/Trigger/effect-mq implementations. Browser contracts SHALL import no server handlers, secrets, Effect or deployment SDKs. Task/job schema inference and legacy type exports SHALL resolve without cyclic jobs/functions implementation dependencies. All new exports/integrations SHALL participate in package metadata, declaration, packing and fixed release-cohort checks; no workflow/task-store package SHALL be introduced.
+Core authoring/runtime contracts SHALL remain separate from the optional Inngest and Trigger implementations. Browser contracts SHALL import no server handlers, secrets, Effect or deployment SDKs. Task/job schema inference and legacy type exports SHALL resolve without cyclic jobs/functions implementation dependencies. All new exports/integrations SHALL participate in package metadata, declaration, packing and fixed release-cohort checks; no workflow/task-store package SHALL be introduced.
 
 #### Scenario: Browser bundle is built
 
@@ -163,7 +163,7 @@ Core authoring/runtime contracts SHALL remain separate from optional Inngest/Tri
 #### Scenario: App installs one provider
 
 - **WHEN** an application uses only Inngest
-- **THEN** core packages do not install Trigger or effect-mq SDKs
+- **THEN** core packages do not install the Trigger SDK
 
 ### Requirement: Shared dependency versions have one authoritative definition
 

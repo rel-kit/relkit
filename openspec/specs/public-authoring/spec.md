@@ -394,17 +394,22 @@ RELKIT SHALL expose contract-only `defineEvent`, callable `defineFunction`, and 
 
 ### Requirement: defineApp is the canonical application contract
 
-`defineApp` SHALL remain the sole immutable application configuration constructor. It SHALL accept plural `jobs` and `defaults.jobs` over the existing internal `job` capability, existing singular other capabilities, environment, telemetry, server, Inspector and deployment. One-release `job`/`defaults.job` aliases SHALL issue migration diagnostics and conflict with their new spellings. Explicit `compatibility: { legacyJobs: true }` SHALL enable the deprecated legacy descriptor runtime only.
+`defineApp` SHALL remain the sole immutable application configuration constructor. It SHALL accept `database`, `cache`, `storage` and `providers`, each an object of named entries, and environment, telemetry, server, Inspector and check options. `inspector: true` SHALL equal `inspector: { enabled: true }`. It SHALL NOT accept `compatibility`.
 
 #### Scenario: Direct cache binding is authored
 
-- **WHEN** an application passes `docker(redis())` to singular key `cache`
-- **THEN** type inference retains the Redis adapter contract and normalization creates profile `default`
+- **WHEN** an application declares `cache: { default: redis() }`
+- **THEN** type inference retains the Redis adapter contract and normalization creates the entry `default`
 
 #### Scenario: Multiple cache bindings are authored
 
 - **WHEN** `cache` is a map containing `requests` and `timeline`
-- **THEN** logical cache descriptors can select either profile and no environment-specific provider branch is needed
+- **THEN** logical cache descriptors can select either entry and no environment-specific provider branch is needed
+
+#### Scenario: The legacy jobs switch is authored
+
+- **WHEN** an application declares `compatibility: { legacyJobs: true }`
+- **THEN** type checking and `relkit check` reject the key
 
 #### Scenario: Inspection is explicitly enabled
 - **WHEN** defineApp includes inspector with enabled true and omits connection
@@ -504,30 +509,6 @@ concerns.
 - **WHEN** tenant middleware provides `tenantId` and a route maps it into the function input
 - **THEN** the function receives a validated `tenantId`
 
-### Requirement: Default profiles are typed by the application's own providers
-
-`defineApp` SHALL type every entry of `defaults` by the provider binding of the same capability in the same call: the keys of a map of named profiles, or `default` for a single adapter. A default that is not one of those names, or that belongs to a capability without a provider, SHALL be exactly one type error on that property.
-
-#### Scenario: Profile names are suggested
-
-- **WHEN** a developer asks for suggestions at the value of `defaults.bucket`, empty or inside quotes, in an application whose `bucket` is a map of two profiles
-- **THEN** the editor offers both profile names
-
-#### Scenario: A single adapter is the profile `default`
-
-- **WHEN** the capability is bound to one adapter and the developer asks for suggestions inside the quotes of its default
-- **THEN** the editor offers `default`
-
-#### Scenario: A wrong profile name
-
-- **WHEN** `defaults.bucket` names a profile the application does not configure
-- **THEN** type-checking reports one error, on `bucket`, that lists the configured profile names
-
-#### Scenario: A capability without a provider
-
-- **WHEN** `defaults` has an entry for a capability the application binds no provider to
-- **THEN** type-checking reports one error, on that entry, that names the capability
-
 ### Requirement: Unknown application options are type errors
 
 An option that `defineApp` does not accept SHALL be a type error, whether or not the call configures providers.
@@ -551,25 +532,6 @@ An option that `defineApp` does not accept SHALL be a type error, whether or not
 - **WHEN** a developer asks for suggestions for a property name inside `dependencies`
 - **THEN** the editor offers the kinds that are not yet written
 
-### Requirement: Descriptor profiles are typed by the application's providers
-
-The generated context registry SHALL carry the profile names of the application's providers per capability, and `profile` in `defineBucket`, `defineCache`, `defineEvent` and `defineChannel` SHALL accept only the names of its capability, with `default` for a capability bound to one adapter. Where the registry carries no names for the capability, `profile` SHALL accept any string.
-
-#### Scenario: Profile names are suggested
-
-- **WHEN** a developer asks for suggestions inside the quotes of `profile` in a bucket of an application with two bucket profiles
-- **THEN** the editor offers both names
-
-#### Scenario: A wrong profile name
-
-- **WHEN** `profile` names a profile the application does not configure
-- **THEN** type-checking reports one error on that property
-
-#### Scenario: No registry
-
-- **WHEN** a descriptor is defined where no generated registry declares profile names
-- **THEN** any string is accepted as `profile`
-
 ### Requirement: An unknown option of a function, task or job is one error on its key
 
 `defineFunction`, `defineEventFunction`, `defineTask` and `defineJob` SHALL report an option they do not accept as one type error on that key, whose text names the key. The removed option `publishes` SHALL be reported with a text that names `dependencies.events`, and SHALL NOT be suggested.
@@ -592,3 +554,35 @@ The generated context registry SHALL carry the profile names of the application'
 
 - **WHEN** a route with a `target` has an option of the wrong type
 - **THEN** type-checking reports one error, on that option
+
+### Requirement: Feature connections are typed by the application's entries
+
+The generated context registry SHALL carry the entry names of the application per kind. `connection` in
+`defineCache`, `defineBucket`, `defineChannel`, `defineEvent`, `defineEventFunction`, `defineJob` and the Drizzle
+service, and `model` and `state` in `defineAgent`, SHALL accept only the names that can serve that feature.
+Where the registry carries no names, any string SHALL be accepted.
+
+#### Scenario: Names are suggested
+
+- **WHEN** a developer asks for suggestions inside the quotes of `connection` in a bucket of an application with two `storage` entries
+- **THEN** the editor offers both keys
+
+#### Scenario: A wrong name
+
+- **WHEN** `connection` names an entry the application does not declare
+- **THEN** type-checking reports one error on that property
+
+#### Scenario: No registry
+
+- **WHEN** a descriptor is defined where no generated registry declares names
+- **THEN** any string is accepted as `connection`
+
+### Requirement: One picker prop and unchanged signatures
+
+`profile`, `service` and `stateProfile` SHALL NOT exist on features after the removal. The `define…` functions
+SHALL keep one options object.
+
+#### Scenario: A removed prop
+
+- **WHEN** a bucket is defined with `profile` after the removal
+- **THEN** type-checking reports one error on that key and names `connection`

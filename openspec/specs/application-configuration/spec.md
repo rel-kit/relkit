@@ -1,0 +1,251 @@
+# application-configuration Specification
+
+## Purpose
+Defines the stores and providers of `defineApp`: the `database`, `cache`, `storage` and `providers` keys, the
+entry each feature uses and how it is chosen, the variables each entry reads, and the check errors for a
+missing store or a removed spelling.
+
+## Requirements
+
+### Requirement: Application stores and providers
+
+`defineApp` SHALL accept `database`, `cache`, `storage` and `providers`, each an object whose keys name its
+entries. It SHALL NOT accept `bucket`, `jobs`, `event`, `realtime`, `agent-state`, `model` or `defaults`, nor a
+bare connection in place of an object, nor a `docker()` or local provider as an entry.
+
+#### Scenario: Three stores
+
+- **WHEN** an application declares `database: { default: postgres() }`, a `cache` and a `storage` entry
+- **THEN** it compiles, and each entry is known by its key
+
+#### Scenario: A removed key
+
+- **WHEN** an application declares `realtime`
+- **THEN** type checking and `relkit check` report the key and name `cache`
+
+#### Scenario: A bare connection
+
+- **WHEN** an application declares `cache: redis()`
+- **THEN** type checking reports it and shows `cache: { default: redis() }`
+
+### Requirement: Features use the entry of their kind
+
+The database service, jobs, schedules and durable event functions SHALL use `database`; caches, realtime
+channels and agent state SHALL use `cache`; buckets SHALL use `storage`; agents SHALL use a model in `providers`.
+Bindings SHALL be created only for features the graph uses.
+
+#### Scenario: One Redis serves three features
+
+- **WHEN** an application with one `cache` entry has a cache, a channel and an agent
+- **THEN** all three use that Redis and the configuration names it once
+
+#### Scenario: A feature is not used
+
+- **WHEN** an application with a `cache` entry has no agent
+- **THEN** no agent-state binding is built
+
+### Requirement: Providers hold job services and models
+
+`providers` SHALL accept job services and models as named entries, including third-party job adapters. A
+job service SHALL come before the database for jobs: the only listed job service SHALL run every job that names
+no connection. No other feature SHALL move to a job service. When a job service takes such jobs beside a
+Postgres `database` entry, `relkit check` and startup SHALL print one line that names the entry that runs
+them; the line is not a warning and fails nothing.
+
+#### Scenario: One job service is listed
+
+- **WHEN** `providers` holds `inngest()` beside a Postgres `database`
+- **THEN** jobs run on Inngest and events stay on the database
+
+#### Scenario: A job service is added to an application with Postgres jobs
+
+- **WHEN** `providers` gains `inngest: inngest()` beside `database: { default: postgres() }` and a job names
+  no connection
+- **THEN** `relkit check` and startup print that jobs without a connection run on `providers.inngest`, not on
+  `database.default`
+
+#### Scenario: A job stays on the database
+
+- **WHEN** a job names `connection: "default"` beside a listed job service
+- **THEN** that job runs on the database entry `default`
+
+#### Scenario: A service without scheduling
+
+- **WHEN** a scheduled job would run on a service that offers no schedules
+- **THEN** `relkit check` fails and names the job and the service
+
+### Requirement: Job entries have distinct keys
+
+A job service in `providers` and a Postgres entry in `database` SHALL NOT share a key, whether or not the
+application has jobs, because `connection` on a job names either one. `relkit check` SHALL fail with
+`RELKIT_APP_ENTRY_NAME_CONFLICT` and name both entries. Other entries of different kinds MAY share a key.
+
+#### Scenario: A job service and Postgres share a key
+
+- **WHEN** an application declares `database: { default: postgres() }` and `providers: { default: inngest() }`
+- **THEN** the check fails, names `database.default` and `providers.default`, and says to rename the job service
+
+#### Scenario: The shared key is not a conflict
+
+- **WHEN** `providers.default` is a model, or `database.default` is `sqlite()`
+- **THEN** the check accepts the shared key
+
+### Requirement: One selection rule
+
+A feature SHALL use the entry its `connection` names; else the entry `default` of its kind; else the only entry
+of its kind. Otherwise `relkit check` SHALL fail and list the names. An agent SHALL select its model with `model`
+and its state store with `state`, by the same rule.
+
+#### Scenario: A named entry
+
+- **WHEN** `cache` has `default` and `live`, and a channel has `connection: "live"`
+- **THEN** the channel uses `live` and every feature without a name uses `default`
+
+#### Scenario: The default cannot serve the feature
+
+- **WHEN** `database` is `{ default: sqlite(), work: postgres() }` and a job names no connection
+- **THEN** the job uses `work`
+
+#### Scenario: No choice is possible
+
+- **WHEN** two entries can serve a feature, none is keyed `default` and the feature names none
+- **THEN** `relkit check` fails and lists both names
+
+### Requirement: Variable names come from the entry key
+
+`postgres()`, `redis()`, `s3()` and `sqlite()` SHALL work with no options. The entry `default`
+SHALL read the plain names: `DATABASE_URL`, `DATABASE_PATH` for `sqlite()`, `REDIS_URL` and `S3_*`. Any other
+key of `database`, `cache` or `storage` SHALL read `<KEY>_<NAME>`, `<KEY>` being the key in upper snake case,
+and then the plain name. Keys that give one `<KEY>` SHALL fail with `RELKIT_APP_ENTRY_NAME_CONFLICT`. An
+option SHALL replace a name.
+
+#### Scenario: The default entry
+
+- **WHEN** an application declares `cache: { default: redis() }`
+- **THEN** the connection reads `REDIS_URL`
+
+#### Scenario: A named entry with its own variable
+
+- **WHEN** `cache` has `live: redis()` and `LIVE_REDIS_URL` is set
+- **THEN** `live` uses it
+
+#### Scenario: A key with a hyphen
+
+- **WHEN** `storage` has `agent-workspace: s3()`
+- **THEN** the connection reads `AGENT_WORKSPACE_S3_BUCKET`, else `S3_BUCKET`, and the same for the other S3 names
+
+#### Scenario: Two keys give one prefix
+
+- **WHEN** `cache` has `live-feed` and `live_feed`
+- **THEN** `relkit check` fails with `RELKIT_APP_ENTRY_NAME_CONFLICT` and names both keys
+
+#### Scenario: SQLite beside Postgres
+
+- **WHEN** `database` is `{ default: sqlite(), work: postgres() }`
+- **THEN** `default` reads `DATABASE_PATH`, and `work` reads `WORK_DATABASE_URL`, else `DATABASE_URL`
+
+### Requirement: Startup names the variable of each entry
+
+Startup SHALL print the variable each entry used, SHALL stop with `RELKIT_STORAGE_SHARED_BUCKET` when
+two `storage` entries resolve to the same endpoint and bucket, and SHALL stop with `RELKIT_DATABASE_SHARED`
+when two database services open from entries that resolve to the same database: one server and database
+name, or one file path. Jobs and events MAY share a database with one database service.
+
+#### Scenario: A named entry falls back
+
+- **WHEN** `LIVE_REDIS_URL` is unset and `REDIS_URL` is set
+- **THEN** `live` uses `REDIS_URL` and startup says so
+
+#### Scenario: Two entries, one bucket
+
+- **WHEN** two `storage` entries resolve to the same endpoint and bucket
+- **THEN** startup stops and names the variable to set
+
+#### Scenario: Two database services, one database
+
+- **WHEN** `database` has `default` and `analytics`, each used by a database service, `ANALYTICS_DATABASE_URL`
+  is unset and both resolve to `DATABASE_URL`
+- **THEN** startup stops with `RELKIT_DATABASE_SHARED`, names both entries and names `ANALYTICS_DATABASE_URL`
+
+#### Scenario: Jobs share the service's database
+
+- **WHEN** one Postgres entry serves a database service, jobs and events
+- **THEN** startup does not stop
+
+### Requirement: Provider entries read their own names
+
+Entries of `providers` SHALL read the names their function documents, with no key prefix. An option SHALL
+replace a name. Two `providers` entries of one function without options SHALL fail `relkit check`, because
+they would read the same names.
+
+#### Scenario: A job service keeps its names
+
+- **WHEN** `providers` has `inngest: inngest()`
+- **THEN** it reads `INNGEST_BASE_URL`, not `INNGEST_INNGEST_BASE_URL`
+
+#### Scenario: Two job services of one kind
+
+- **WHEN** `providers` has `a: inngest()` and `b: inngest()`, both without options
+- **THEN** `relkit check` fails, names both entries and says to pass the names of one
+
+### Requirement: The database service opens from the application
+
+A Drizzle service without `client` SHALL open its client from the `database` entry it selects, by dialect,
+and RelKit SHALL close it at shutdown. A given `client` SHALL be used instead.
+
+#### Scenario: Service without a client
+
+- **WHEN** an application has a Postgres `database` entry and `defineDrizzleService({ schema })`
+- **THEN** `ctx.database` works and the service file holds no connection code
+
+#### Scenario: No database is declared
+
+- **WHEN** a service has no `client` and the application has no `database`
+- **THEN** `relkit check` fails and names the key
+
+### Requirement: A feature without its store fails the check
+
+`relkit check` SHALL fail with `RELKIT_APP_STORE_REQUIRED` for each used feature without its store, naming
+the feature and the key to add, so that `relkit dev` and `relkit build` stop on it. No local provider SHALL
+stand in for a missing store.
+
+#### Scenario: Channel without a cache
+
+- **WHEN** an application with a channel and no `cache` is checked
+- **THEN** the check fails and says to add a `cache` entry
+
+#### Scenario: Nothing needs a store
+
+- **WHEN** an application has only routes and functions
+- **THEN** it checks, runs and builds with no store declared
+
+#### Scenario: An event without a durable function
+
+- **WHEN** an application declares an event that no durable event function consumes
+- **THEN** the event needs no store
+
+### Requirement: Entry keys are the stored names
+
+The keys SHALL normalize to capability profiles with the entry key as the profile name, so data written under
+a name is read under the same name.
+
+#### Scenario: A key is kept across an upgrade
+
+- **WHEN** an application keeps its old profile name as the entry key and restarts
+- **THEN** it reads the same job runs and agent threads
+
+### Requirement: Removed spellings name their replacement
+
+The removed `defineApp` keys, provider functions and feature props SHALL be type errors and `relkit check`
+errors that name the replacement. No deprecation warning, compatibility layer or migration rule SHALL exist for
+them.
+
+#### Scenario: An old function
+
+- **WHEN** an application uses `redisRealtime()`
+- **THEN** the check fails and says that channels use `cache`
+
+#### Scenario: An old feature prop
+
+- **WHEN** a cache is defined with `profile`
+- **THEN** type-checking reports one error on that key and names `connection`
