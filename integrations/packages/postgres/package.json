@@ -32,6 +32,10 @@
       "types": "./dist/runtime/index.d.ts",
       "import": "./dist/runtime/index.js"
     },
+    "./database": {
+      "types": "./dist/database/index.d.ts",
+      "import": "./dist/database/index.js"
+    },
     "./drizzle": {
       "types": "./dist/drizzle/index.d.ts",
       "import": "./dist/drizzle/index.js"
@@ -68,6 +72,8 @@
   },
   "dependencies": {
     "@effect/sql-pg": "catalog:",
+    "@mikro-orm/core": "catalog:",
+    "@mikro-orm/postgresql": "catalog:",
     "effect": "catalog:",
     "relkit": "workspace:*"
   },

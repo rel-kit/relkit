@@ -58,10 +58,13 @@ type PopulatedValue<Entry> =
       ? Row<T>[]
       : never;
 
-/** A row with the relations of `populate` loaded, one level deep. */
-export type WithRelations<E, P extends PropertyKey> = [P] extends [never]
-  ? Row<E>
-  : Simplify<Omit<Row<E>, P> & { [K in P & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> }>;
+/**
+ * A row with the relations of `populate` loaded, one level deep. The row's own keys are mapped
+ * one by one, so they stay readable inside a generic replacement whose `P` is not known yet.
+ */
+export type WithRelations<E, P extends PropertyKey> = {
+  [K in keyof Row<E>]: K extends P ? PopulatedValue<FieldsOf<E>[K & keyof FieldsOf<E>]> : Row<E>[K];
+} & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
 
 /** The arguments of `findOne` and `findOneOrFail`. */
 export interface FindOneArgs<E, P extends RelationNames<E>> {
@@ -123,11 +126,17 @@ export type BuiltInMethod = keyof Repository<never>;
 
 /**
  * What `extend` may return: a built-in method's name with its exact signature, which replaces it,
- * or any other name, which adds a method.
+ * or any other name, which adds a method. Authoring types intersect the inferred methods with
+ * {@link ExtendCheck} instead of constraining them, so a replacement's parameters are typed.
  */
 export type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
-  readonly [name: string]: (...args: any[]) => any;
+  // Not a function type: intersected with a built-in's signature, a second call signature would
+  // leave a replacement's parameters without a contextual type.
+  readonly [name: string]: {} | null | undefined;
 };
+
+/** The signatures a replacement in `extend` must keep. */
+export type ExtendCheck<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] };
 
 /** An entity's repository with its `extend` methods: replacements win, additions are added. */
 export type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;

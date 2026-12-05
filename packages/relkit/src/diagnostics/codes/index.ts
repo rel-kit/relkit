@@ -10,6 +10,7 @@ import { deprecatedCodes } from "./deprecated.js";
 import { dockerCodes } from "./docker.js";
 import { handleCodes } from "./handle.js";
 import { compilerCodes } from "./compiler.js";
+import { databaseCodes } from "./database.js";
 import { durableBackendCodes } from "./durable-backend.js";
 import { inspectorCodes } from "./inspector.js";
 import { jobsCodes } from "./jobs.js";
@@ -38,6 +39,7 @@ export const DIAGNOSTIC_CODES: readonly DiagnosticCodeEntry[] = Object.freeze(
     ...handleCodes,
     ...jobsCodes,
     ...durableBackendCodes,
+    ...databaseCodes,
     ...dockerCodes,
     ...inspectorCodes,
     ...mcpCodes,

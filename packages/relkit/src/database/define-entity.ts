@@ -8,7 +8,6 @@ import { fieldBuilder } from "./fields.js";
 import type { Entity, FieldBuilder } from "./entity.types.js";
 import type { AnyField, FieldMap } from "./fields.types.js";
 import type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
-import type { ExtendMethods } from "./repository.types.js";
 export type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
 
 const ENTITY_RUNTIME = Symbol.for("relkit.database.entity");
@@ -40,7 +39,7 @@ export function defineEntity<
   const Name extends string,
   Fields extends FieldMap,
   const Keys extends readonly (readonly (keyof Fields & string)[])[] = readonly [],
-  Methods extends ExtendMethods<Entity<Name, Fields, Keys>> = {},
+  Methods = {},
 >(
   name: Name,
   fields: (t: FieldBuilder) => Fields,

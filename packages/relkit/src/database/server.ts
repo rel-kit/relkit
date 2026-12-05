@@ -1,0 +1,10 @@
+/**
+ * `relkit/database/server`: what the generated server, `@relkit/testing` and RelKit's own packages
+ * use to open a database service. Applications do not import it; they receive `context.database`.
+ */
+export { activateDatabaseService } from "./activate-database.js";
+export type { DatabaseActivation, DatabaseActivationOptions, DriverModule } from "./activate-database.types.js";
+export { databaseEntryConnection } from "./database-connection.js";
+export type { DatabaseConnection } from "./database-connection.js";
+export { databaseRuntimeOf } from "./define-database.js";
+export type { DatabaseDialect, SessionPort } from "./session.types.js";

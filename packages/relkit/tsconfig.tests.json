@@ -17,6 +17,7 @@
   "include": [
     "src/**/*.ts",
     "tests/contracts/**/*.ts",
+    "tests/database/**/*.ts",
     "tests/engine/**/*.ts",
     "tests/graph/**/*.ts",
     "tests/inspector-api/**/*.ts",

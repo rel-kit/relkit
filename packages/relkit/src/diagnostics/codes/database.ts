@@ -1,0 +1,46 @@
+/** Codes reported by the database module of `relkit/database`: repository keys, filters and commits. */
+import type { DiagnosticCodeEntry } from "./codes.types.js";
+
+export const databaseCodes = [
+  {
+    code: "RELKIT_DB_UPSERT_KEY",
+    title: "Upsert needs a unique key",
+    happened:
+      "An `upsert` named fields in `where` that are not the entity's primary key or one of its unique keys, so the database cannot tell which row to update; on MySQL, its `create` also set a unique column outside that key.",
+    fix: "Put the primary key or one complete unique key in `where`, or declare the key in the entity's `uniques`; on MySQL, leave other unique columns out of `create`.",
+  },
+  {
+    code: "RELKIT_DB_WRITE_KEY",
+    title: "Update and delete need a unique key",
+    happened:
+      "An `update` or `delete` named fields in `where` that are not one complete primary or unique key, or one of their values was `undefined`, so it could change a row other than the one meant. Nothing was written.",
+    fix: "Pass the primary key or one complete unique key with defined values, or use `updateMany` or `deleteMany` to change every row that matches.",
+  },
+  {
+    code: "RELKIT_DB_FILTER_UNDEFINED",
+    title: "A bulk write filter holds undefined",
+    happened:
+      "`updateMany` or `deleteMany` received a `where` with an `undefined` value. Dropping it would widen the write to more rows, so nothing was written.",
+    fix: "Pass a defined value, `null` to match a null column, or leave the key out of `where` on purpose.",
+  },
+  {
+    code: "RELKIT_DB_NOT_FOUND",
+    title: "No row matched",
+    happened: "`findOneOrFail` matched no row.",
+    fix: "Use `findOne` when the row may be absent, or check the filter.",
+  },
+  {
+    code: "RELKIT_DB_PAGE",
+    title: "Invalid page arguments",
+    happened:
+      "`findMany` received a `page` that is not a whole number of at least 1, a `perPage` outside 1 to 100, or a `limit` outside 1 to 1000. No statement ran.",
+    fix: "Pass a `page` of 1 or more and a `perPage` of at most 100, or a `limit` of at most 1000.",
+  },
+  {
+    code: "RELKIT_DB_COMMIT_FAILED",
+    title: "The invocation's transaction failed to commit",
+    happened:
+      "The handler returned, but its database transaction failed to commit, so none of its writes were kept and the caller received this error instead of the handler's value.",
+    fix: "Read the cause; retry the call when the failure is transient, such as a serialization failure or a lost connection.",
+  },
+] as const satisfies readonly DiagnosticCodeEntry[];

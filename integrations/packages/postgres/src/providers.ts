@@ -39,7 +39,7 @@ const connectionContract = defineConnectionContract({
   schema: { required: false, authoredValue: "fallback", default: "public" },
   tablePrefix: { required: false, authoredValue: "fallback", default: "relkit" },
 });
-const KEYS = new Set(["url", "schema", "tablePrefix", "jobs", "events"]);
+const KEYS = new Set(["url", "schema", "tablePrefix", "pool", "jobs", "events"]);
 const JOB_KEYS = new Set([
   ...["leaseMs", "pollIntervalMs", "limits", "workers"],
   ...["observation", "maxElapsed", "hookTimeout", "shutdownGrace"],
@@ -82,6 +82,7 @@ export function postgres(options: PostgresOptions = {}): PostgresAdapter {
   assertOptions(jobs, JOB_KEYS, "postgres jobs");
   assertOptions(events, EVENT_KEYS, "postgres events");
   postgresTables(options);
+  const pool = poolOptions(options.pool);
   validateJobsServiceOptions(jobs);
   const { leaseMs: _lease, pollIntervalMs: _poll, ...common } = jobs;
   const values = connection(options);
@@ -91,7 +92,8 @@ export function postgres(options: PostgresOptions = {}): PostgresAdapter {
     adapterId: "postgres",
     connectionContract,
     connection: values,
-    behavior: defineProviderBehavior({}),
+    // The database service's pool; jobs and events keep their own pool and options.
+    behavior: defineProviderBehavior(pool === undefined ? {} : { pool }),
     roles: [
       {
         capability: job,
@@ -108,6 +110,22 @@ export function postgres(options: PostgresOptions = {}): PostgresAdapter {
     ],
     variables: { url: { name: "DATABASE_URL", type: "secret-string" } },
   }) as unknown as PostgresAdapter;
+}
+
+/**
+ * Validates the database service's pool size.
+ * @param pool - Authored pool options.
+ * @returns The pool record, or undefined when it is not set.
+ */
+function poolOptions(pool: PostgresOptions["pool"]): { readonly max: number } | undefined {
+  if (pool === undefined) return undefined;
+  assertRecord(pool, "postgres pool");
+  for (const key of Object.keys(pool))
+    if (key !== "max") throw new TypeError(`Unknown postgres pool option ${key}`);
+  if (pool.max === undefined) return undefined;
+  if (!Number.isSafeInteger(pool.max) || pool.max < 1)
+    throw new TypeError("postgres pool max must be a positive integer");
+  return { max: pool.max };
 }
 
 function assertRecord(value: unknown, name: string): void {

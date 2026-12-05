@@ -8,7 +8,7 @@ import { defineAgent } from "relkit/agents";
 import { defineBucket } from "relkit/buckets";
 import { defineCache } from "relkit/cache";
 import { defineEnv } from "relkit/config";
-import { sqlite } from "relkit/database";
+import { defineDatabase, defineEntity, sqlite } from "relkit/database";
 import { defineEvent, defineEventFunction } from "relkit/events";
 import { defineJob, defineTask } from "relkit/jobs";
 import { defineChannel } from "relkit/realtime";
@@ -78,6 +78,15 @@ describe("a feature without its store fails the check", () => {
     expect(
       missing([defineApp({ id: "db", env, database: { default: sqlite() } }), service]),
     ).toEqual([]);
+  });
+
+  test("database service of relkit/database: needs database, and opens nothing to be checked", () => {
+    const Record = defineEntity("Record", (t) => ({ id: t.id() }));
+    const entities = defineDatabase({ entities: { records: Record } });
+    expect(missing([bare, entities])).toEqual([
+      expect.stringContaining("needs database. Add database: { default: postgres() }"),
+    ]);
+    expect(missing([defineApp({ id: "db", env, database: { default: sqlite() } }), entities])).toEqual([]);
   });
 
   test("jobs and schedules: need a job service or a Postgres database", () => {

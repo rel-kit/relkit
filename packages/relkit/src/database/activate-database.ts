@@ -1,0 +1,111 @@
+/**
+ * Opens a database service: loads MikroORM, builds the entities' metadata, connects with the
+ * driver of the entry's function, and binds the repositories to a session. SQLite gets its Kysely
+ * dialect from the runtime adapter and one connection per entry with `busy_timeout`; Postgres and
+ * MySQL get their driver class from the RelKit package that carries it. Each activation owns one
+ * MikroORM instance and closes it once.
+ */
+import type { MikroORM, Options } from "@mikro-orm/core";
+import type { DatabaseConnection } from "./database-connection.js";
+import type { Database, DatabaseService } from "./define-database.types.js";
+import { databaseRuntimeOf } from "./define-database.js";
+import { buildEntitySchemas } from "./entity-metadata.js";
+import { bindDatabase, autoSession, type DatabaseState } from "./database-context.js";
+import type { DatabaseDialect, SessionPort } from "./session.types.js";
+import type { DatabaseActivation, DatabaseActivationOptions } from "./activate-database.types.js";
+export type { DatabaseActivation, DatabaseActivationOptions, DriverModule } from "./activate-database.types.js";
+
+/** How long a second process waits for SQLite's write lock, in milliseconds. */
+const SQLITE_BUSY_TIMEOUT_MS = 5_000;
+
+/**
+ * Opens a database service from a resolved entry.
+ * @typeParam S - The service.
+ * @param service - The declaration from `defineDatabase`.
+ * @param options - The entry and the driver sources of the runtime.
+ * @returns The database context, the session factory and `close`.
+ * @throws TypeError for an entry function the module cannot open, or a missing driver source.
+ */
+export async function activateDatabaseService<S extends DatabaseService<any, any>>(
+  service: S,
+  options: DatabaseActivationOptions,
+): Promise<DatabaseActivation<S>> {
+  const declaration = databaseRuntimeOf(service);
+  const core = await import("@mikro-orm/core");
+  const schemas = buildEntitySchemas(core.EntitySchema, Object.values(declaration.entities));
+  const { dialect, settings } = await driverSettings(options);
+  const orm = await core.MikroORM.init({
+    ...settings,
+    entities: [...schemas.values()],
+    allowGlobalContext: false,
+    // The query-params logger namespace stays off in every mode (redaction).
+    debug: false,
+  } as Options);
+  if (dialect === "sqlite") await orm.em.getConnection().execute(`pragma busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
+  const state: DatabaseState = { declaration, schemas, dialect };
+  let closing: Promise<void> | undefined;
+  return Object.freeze({
+    dialect,
+    context: bindDatabase(state, autoSession(orm, dialect)) as Database<S>,
+    bind: (session: SessionPort) => bindDatabase(state, session) as Database<S>,
+    orm,
+    createSchema: () => orm.schema.create(),
+    close: () => (closing ??= orm.close(true)),
+  });
+}
+
+/**
+ * The MikroORM driver settings of an entry.
+ * @param options - The entry and driver sources.
+ * @returns The dialect and the options for `MikroORM.init`.
+ */
+async function driverSettings(
+  options: DatabaseActivationOptions,
+): Promise<{ readonly dialect: DatabaseDialect; readonly settings: Partial<Options> }> {
+  const { connection } = options;
+  if (connection.adapterId === "sqlite") return { dialect: "sqlite", settings: await sqliteSettings(connection, options) };
+  if (connection.adapterId === "postgres" || connection.adapterId === "mysql") {
+    const source = connection.adapterId === "postgres" ? options.postgresDriver : options.mysqlDriver;
+    if (source === undefined || connection.url === undefined)
+      throw new TypeError(
+        `database.${connection.entry} is ${connection.adapterId}(): install @relkit/${connection.adapterId === "postgres" ? "postgres" : "mysql"} and set its URL`,
+      );
+    const driver = await source();
+    return {
+      dialect: connection.adapterId,
+      settings: {
+        driver: driver.driver,
+        clientUrl: connection.url,
+        ...(connection.poolMax === undefined ? {} : { pool: { max: connection.poolMax } }),
+      } as Partial<Options>,
+    };
+  }
+  throw new TypeError(`database.${connection.entry} is ${connection.adapterId}(), which the database service cannot open`);
+}
+
+/**
+ * The settings of a SQLite entry: `@mikro-orm/sql`'s `SqliteDriver` with the runtime's dialect.
+ * @param connection - The entry.
+ * @param options - The driver sources.
+ * @returns The options for `MikroORM.init`.
+ */
+async function sqliteSettings(connection: DatabaseConnection, options: DatabaseActivationOptions): Promise<Partial<Options>> {
+  if (connection.path === undefined) throw new TypeError(`database.${connection.entry} is sqlite() without a path`);
+  if (options.sqliteDialect === undefined)
+    throw new TypeError("The SQLite database needs the runtime's dialect: pass sqliteDialect from relkit/runtime/bun or relkit/runtime/node");
+  const { SqliteDriver } = await import("@mikro-orm/sql");
+  return {
+    driver: SqliteDriver,
+    dbName: connection.path,
+    driverOptions: await options.sqliteDialect(connection.path),
+  } as Partial<Options>;
+}
+
+/**
+ * MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit's own tooling.
+ * @param activation - An activation.
+ * @returns Its MikroORM instance.
+ */
+export function ormOf(activation: { readonly orm: MikroORM }): MikroORM {
+  return activation.orm;
+}

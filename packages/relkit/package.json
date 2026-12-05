@@ -151,6 +151,10 @@
       "types": "./dist/database/index.d.ts",
       "import": "./dist/database/index.js"
     },
+    "./database/server": {
+      "types": "./dist/database/server.d.ts",
+      "import": "./dist/database/server.js"
+    },
     "./config/resolution": {
       "types": "./dist/config/resolution.d.ts",
       "import": "./dist/config/resolution.js"

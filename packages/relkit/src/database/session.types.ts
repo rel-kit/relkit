@@ -1,0 +1,46 @@
+/**
+ * The port between repositories and the session they run on. The database service gives each
+ * invocation one session; a repository asks it for the current entity manager and runs every write
+ * through `write`, which is where the session opens its transaction and savepoint.
+ */
+import type { SqlEntityManager } from "@mikro-orm/sql";
+
+/** The SQL databases RelKit opens through MikroORM. */
+export type DatabaseDialect = "sqlite" | "postgres" | "mysql";
+
+/** What a repository needs from its session. */
+export interface SessionPort {
+  /** The dialect of the session's connection. */
+  readonly dialect: DatabaseDialect;
+  /**
+   * Runs a read on the session's current entity manager.
+   * @param run - The read.
+   * @returns Its result.
+   */
+  read<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
+  /**
+   * Runs one repository write: in the session's transaction and its own savepoint when the
+   * session has one, or on its own otherwise.
+   * @param run - The write.
+   * @returns Its result.
+   */
+  write<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
+  /** Forgets the rows the session has loaded, after a write that bypassed it. */
+  clear(): void;
+  /**
+   * Runs the callback in a transaction, or in a savepoint inside the session's transaction.
+   * @param run - Receives the session of the transaction.
+   * @returns The callback's result, after the commit.
+   */
+  transaction<Value>(run: (session: SessionPort) => Promise<Value>): Promise<Value>;
+}
+
+/** What one repository is bound to. */
+export interface RepositoryBinding {
+  /** The entity's run-time record. */
+  readonly record: import("./define-entity.types.js").EntityRuntime;
+  /** The entity's MikroORM schema. */
+  readonly schema: import("@mikro-orm/core").EntitySchema;
+  /** The session the repository runs on. */
+  readonly session: SessionPort;
+}

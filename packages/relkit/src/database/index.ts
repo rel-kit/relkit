@@ -6,6 +6,15 @@
 export { sqlite } from "./sqlite.js";
 export type { SqliteAdapter, SqliteOptions } from "./sqlite.js";
 export { defineEntity } from "./define-entity.js";
+export { defineDatabase } from "./define-database.js";
+export { DatabaseError } from "./database-errors.js";
+export type { DatabaseErrorCode } from "./database-errors.js";
+export type {
+  Database,
+  DatabaseCapability,
+  DatabaseService,
+  DefineDatabaseOptions,
+} from "./define-database.types.js";
 export type { EntityOptions } from "./define-entity.types.js";
 export type {
   Entity,

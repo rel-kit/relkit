@@ -1,0 +1,116 @@
+/**
+ * The built-in repository of one entity, bound to a session. Reads go straight to MikroORM with
+ * RelKit's `undefined` rule applied and return plain rows; writes live in `repository-writes.ts`.
+ * `bindRepository` adds the entity's `extend` methods on top: a built-in name replaces the method,
+ * and the callback always receives the built-in repository, so a replacement cannot call itself.
+ */
+import { wrap } from "@mikro-orm/core";
+import type { FindOptions } from "@mikro-orm/core";
+import { databaseError } from "./database-errors.js";
+import { readFilter, type FilterRecord } from "./repository-keys.js";
+import { writeMethods } from "./repository-writes.js";
+import type { RepositoryBinding } from "./session.types.js";
+
+/** A plain row as the run time returns it. */
+export type PlainRow = Record<string, unknown>;
+
+/** The run-time shape of a repository. */
+export type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
+
+/** The read arguments as the run time sees them. */
+interface ReadArgs {
+  readonly where?: FilterRecord;
+  readonly orderBy?: object;
+  readonly populate?: readonly string[];
+  readonly limit?: number;
+  readonly offset?: number;
+}
+
+/**
+ * Turns a loaded entity into a plain row: relations become keys unless populated.
+ * @param entity - A MikroORM entity or null.
+ * @returns The plain row, or null.
+ */
+export function toRow(entity: object | null): PlainRow | null {
+  return entity === null ? null : (wrap(entity).toObject() as PlainRow);
+}
+
+/**
+ * The MikroORM find options of a read.
+ * @param args - The read arguments.
+ * @returns Options that bypass the identity map, so each read returns current values.
+ */
+function findOptions(args: ReadArgs): FindOptions<object> {
+  return {
+    disableIdentityMap: true,
+    ...(args.populate === undefined ? {} : { populate: args.populate as never }),
+    ...(args.orderBy === undefined ? {} : { orderBy: args.orderBy as never }),
+  };
+}
+
+/**
+ * Validates the `limit` of a rows read.
+ * @param binding - The repository binding, for messages.
+ * @param limit - The requested limit.
+ * @returns The limit to use: 100 when it is left out.
+ */
+function rowLimit(binding: RepositoryBinding, limit: number | undefined): number {
+  const value = limit ?? 100;
+  if (!Number.isInteger(value) || value < 1 || value > 1_000)
+    throw databaseError("RELKIT_DB_PAGE", `${binding.record.name} findMany limit is invalid: use 1 to 1000`, binding.record.name);
+  return value;
+}
+
+/**
+ * Builds the read methods.
+ * @param binding - The entity and its session.
+ * @returns `findOne`, `findOneOrFail`, `findMany` and `count`.
+ */
+function readMethods(binding: RepositoryBinding): RuntimeRepository {
+  const { schema, session, record } = binding;
+  const findOne = (args: ReadArgs) =>
+    session.read(async (em) => toRow(await em.findOne(schema, readFilter(args.where), findOptions(args))));
+  return {
+    findOne,
+    findOneOrFail: async (args: ReadArgs) => {
+      const row = await findOne(args);
+      if (row === null) throw databaseError("RELKIT_DB_NOT_FOUND", `${record.name} has no row that matches`, record.name);
+      return row;
+    },
+    findMany: (args: ReadArgs = {}) =>
+      session.read(async (em) => {
+        const options = {
+          ...findOptions(args),
+          limit: rowLimit(binding, args.limit),
+          ...(args.offset === undefined ? {} : { offset: args.offset }),
+        };
+        return (await em.find(schema, readFilter(args.where), options)).map((row) => toRow(row));
+      }),
+    count: (args: ReadArgs = {}) => session.read((em) => em.count(schema, readFilter(args.where))),
+  } as RuntimeRepository;
+}
+
+/**
+ * Builds the built-in repository of one entity.
+ * @param binding - The entity and its session.
+ * @returns The frozen built-in repository.
+ */
+export function builtInRepository(binding: RepositoryBinding): RuntimeRepository {
+  return Object.freeze({ ...readMethods(binding), ...writeMethods(binding) });
+}
+
+/**
+ * Builds an entity's repository with its `extend` methods, and a service-level `extend` after it.
+ * @param binding - The entity and its session.
+ * @param serviceExtend - The service's `extend` callback for this entity.
+ * @returns The frozen repository callers receive.
+ */
+export function bindRepository(
+  binding: RepositoryBinding,
+  serviceExtend?: (repo: object) => object,
+): RuntimeRepository {
+  const base = builtInRepository(binding);
+  const own = binding.record.extend?.(base) ?? {};
+  const service = serviceExtend?.(base) ?? {};
+  return Object.freeze({ ...base, ...own, ...service }) as RuntimeRepository;
+}

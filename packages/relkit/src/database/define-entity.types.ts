@@ -4,7 +4,7 @@
  */
 import type { Entity } from "./entity.types.js";
 import type { FieldMap } from "./fields.types.js";
-import type { ExtendMethods, Repository } from "./repository.types.js";
+import type { ExtendCheck, ExtendMethods, Repository } from "./repository.types.js";
 
 /**
  * The third argument of `defineEntity`.
@@ -34,7 +34,7 @@ export interface EntityOptions<
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
    */
-  readonly extend?: (repo: Repository<Entity<Name, Fields, Keys>>) => Methods;
+  readonly extend?: (repo: Repository<Entity<Name, Fields, Keys>>) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
 }
 
 /** An `extend` callback as the run time calls it. */

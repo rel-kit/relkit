@@ -32,6 +32,11 @@ export interface PostgresEventOptions extends PostgresTimingOptions {}
 
 /** Options for `postgres()`. */
 export interface PostgresOptions extends PostgresConnectionOptions {
+  /**
+   * The pool of the database service: at most `max` connections. Jobs and events on this entry
+   * keep a pool of their own, so the entry opens up to both sizes together.
+   */
+  readonly pool?: { readonly max?: number };
   /** Timing and limits of the jobs and schedules this entry runs. */
   readonly jobs?: PostgresJobOptions;
   /** Timing of the durable events this entry delivers. */

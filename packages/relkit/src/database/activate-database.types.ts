@@ -1,0 +1,46 @@
+/**
+ * The options and result of `activateDatabaseService`. The runtime adapter supplies the SQLite
+ * dialect and the server supplies driver loaders, so `relkit/database` itself imports no runtime
+ * module and no driver package.
+ */
+import type { MikroORM } from "@mikro-orm/core";
+import type { DatabaseConnection } from "./database-connection.js";
+import type { Database } from "./define-database.types.js";
+import type { DatabaseDialect, SessionPort } from "./session.types.js";
+
+/** A module that carries a MikroORM driver class. */
+export interface DriverModule {
+  /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
+  readonly driver: object;
+}
+
+/** How to open a database service. */
+export interface DatabaseActivationOptions {
+  /** The resolved `database` entry. */
+  readonly connection: DatabaseConnection;
+  /** The Kysely SQLite dialect of the runtime, from `relkit/runtime/bun` or `relkit/runtime/node`. */
+  readonly sqliteDialect?: (path: string) => object | Promise<object>;
+  /** Loads the Postgres driver of `@relkit/postgres`. */
+  readonly postgresDriver?: () => Promise<DriverModule>;
+  /** Loads the MySQL driver of `@relkit/mysql`. */
+  readonly mysqlDriver?: () => Promise<DriverModule>;
+}
+
+/**
+ * An open database service.
+ * @typeParam S - The service.
+ */
+export interface DatabaseActivation<S> {
+  /** The dialect of its entry. */
+  readonly dialect: DatabaseDialect;
+  /** The database context outside an invocation: each write commits on its own. */
+  readonly context: Database<S>;
+  /** Binds the repositories to another session, such as an invocation's. */
+  readonly bind: (session: SessionPort) => Database<S>;
+  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  readonly orm: MikroORM;
+  /** Creates every table of the entities, for tests on an empty database. */
+  readonly createSchema: () => Promise<void>;
+  /** Closes the connection once; later calls share the first. */
+  readonly close: () => Promise<void>;
+}
