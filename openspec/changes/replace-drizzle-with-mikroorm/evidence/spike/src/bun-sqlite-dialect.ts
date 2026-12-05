@@ -13,10 +13,10 @@ export class BunSqliteDialect extends SqliteDialect {
             const statement = db.prepare(sql);
             return {
               reader: statement.columnNames.length > 0,
-              all: (params: readonly unknown[]) => statement.all(...params),
-              run: (params: readonly unknown[]) => statement.run(...params),
-              get: (params: readonly unknown[]) => statement.get(...params),
-              iterate: (params: readonly unknown[]) => statement.iterate(...params),
+              all: (params: readonly unknown[]) => statement.all(...(params as never[])),
+              run: (params: readonly unknown[]) => statement.run(...(params as never[])),
+              get: (params: readonly unknown[]) => statement.get(...(params as never[])),
+              iterate: (params: readonly unknown[]) => statement.iterate(...(params as never[])),
             };
           },
           close() {

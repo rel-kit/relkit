@@ -69,3 +69,24 @@ Mapping rows of decision 10 against better-auth 1.7.7's `DBFieldType` and `DBFie
 | enum (`["user", "admin"]`) | `text` with a check constraint | None |
 | Table `indexes` | `DBTableIndex` (`fields`, `unique`, `name`) exists on a table; none of the tested plugins set it | New row: table `indexes` map to entity-level `indexes` and `uniques` |
 | `sortable`, `validator`, `transform`, `onUpdate`, `returned`, `input` | JavaScript-layer only | New row: not written to the entity |
+
+## 0.3 Dev loop and check memory
+
+Pass. `src/bench-dev-loop.ts` uses the benchmark's own generator and measurers
+(`scripts/dev-loop-benchmark/*`) on the 100-function app, once as generated and once with 30 `defineEntity`
+entities (seven fields each, a `manyToOne` to the previous one) in a module that opens MikroORM on SQLite
+through the Bun dialect and creates the schema at import; function 1 of each of the ten services counts rows
+of one entity, so every service's graph holds the ORM. 20 saves each, Bun 1.3.10, on the host (not the
+reference container), one measured run (`results/0.3-dev-loop.json`):
+
+| App | Reload median | Reload p95 | `relkit check` peak | Project `tsc` peak | Check adds |
+| --- | --- | --- | --- | --- | --- |
+| 100 functions | 625 ms | 736 ms | 612.5 MiB | 294.0 MiB | 318.5 MiB |
+| 100 functions + 30 entities | 734 ms | **842 ms** (budget 1,000 ms) | 653.0 MiB | 445.3 MiB | **207.7 MiB** (budget 260 MiB) |
+
+The entities add about 110 ms to a reload, 40.5 MiB to `relkit check` and 151 MiB to the project's own `tsc`
+(MikroORM's deep entity types are paid by `tsc`, which the criterion subtracts). The host's baseline already
+reads 318.5 MiB for "check adds", above the budget the reference container measures as met, so host memory
+numbers are noisier than the container's; the entity run is under the budget either way. The entity module
+lives in `src/platform/database` here because a function may not import another service's files
+(`RELKIT_DOMAIN_BOUNDARY`); in the real module entities are reached through `context.database`.
