@@ -1,0 +1,3 @@
+bun: {"sameMikroOrmClass":true,"coreCopiesOnDisk":1,"nativeAddons":[],"manifestNamesMikroOrm":false}
+npm: {"sameMikroOrmClass":true,"coreCopiesOnDisk":1,"nativeAddons":[],"manifestNamesMikroOrm":false}
+pnpm: {"sameMikroOrmClass":true,"coreCopiesOnDisk":1,"nativeAddons":[],"manifestNamesMikroOrm":false}

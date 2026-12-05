@@ -1,0 +1,2 @@
+{ "name": "relkit-spike-core", "version": "0.0.0", "type": "module", "main": "index.js",
+  "dependencies": { "@mikro-orm/core": "7.2.13", "@mikro-orm/sql": "7.2.13", "kysely": "0.29.9" } }

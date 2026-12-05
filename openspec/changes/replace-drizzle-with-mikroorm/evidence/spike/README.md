@@ -90,3 +90,28 @@ reads 318.5 MiB for "check adds", above the budget the reference container measu
 numbers are noisier than the container's; the entity run is under the budget either way. The entity module
 lives in `src/platform/database` here because a function may not import another service's files
 (`RELKIT_DOMAIN_BOUNDARY`); in the real module entities are reached through `context.database`.
+
+## 0.4 Runtimes, SQLite dialects and installs
+
+Pass. `src/dialect.ts` checks, per dialect, a query that returns rows, an update that matches none, an
+`insert … returning`, a commit, a rollback, and a savepoint whose failure keeps the writes before and after
+it; `src/data-model.ts` runs the ported example. Both pass on SQLite and Postgres on Bun 1.3.10, Node 22.23.2
+and Node 24.22.2 (`results/0.4-matrix.jsonl`). SQLite runs only through `@mikro-orm/sql`'s `SqliteDriver`:
+`NodeSqliteDialect` on Node, `src/bun-sqlite-dialect.ts` on Bun, whose `reader` is
+`statement.columnNames.length > 0` (it covers `returning` and `pragma` with no SQL parsing; MikroORM's own
+Node dialect uses a regular expression instead). `@mikro-orm/sqlite` and `better-sqlite3` are never installed.
+
+Node 22.12.0 (below 22.17, `results/0.4-node-22.12.txt`): MikroORM 7.2.13 loads and the example passes on
+Postgres and, with `--experimental-sqlite`, on SQLite. Without the flag `NodeSqliteDialect` fails at once
+(`node:sqlite` is flagged before 22.13). Nothing in MikroORM checks its `engines` (`>= 22.17.0`) at run time;
+npm warns at install and pnpm fails only with `engine-strict`. The decided floor of 22.17 stands, as
+MikroORM's declared engine.
+
+Installs (`install/`, `results/0.4-install.txt`): two stand-in packages packed with `npm pack`,
+`relkit-spike-core` (`@mikro-orm/core`, `@mikro-orm/sql`, `kysely`, exact pins) and `relkit-spike-postgres`
+(`@mikro-orm/core` and `@mikro-orm/postgresql`, exact pins, `relkit-spike-core` as a peer), installed into an
+application whose manifest names only those two. With Bun 1.3.10, npm 11.19.1 and pnpm 10.34.9: one copy of
+`@mikro-orm/core` on disk, the `MikroORM` class from both packages is the same object, no `*.node` addon,
+and the manifest names no `@mikro-orm/*` package. Bun printed a 404 for the peer, because the stand-in is not
+on the registry, and still installed it and exited 0. The rule this proves: every RelKit package that
+carries a MikroORM package also lists `@mikro-orm/core` at the same exact version as a dependency.
