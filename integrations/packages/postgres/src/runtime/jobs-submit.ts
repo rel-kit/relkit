@@ -7,7 +7,7 @@
  * new run. Each function is a lazy Effect requiring the SQL client.
  */
 import { canonicalJson } from "relkit/contracts";
-import type { JobUnknownOutcome, RunRetryReceipt } from "relkit/contracts/jobs";
+import type { JobUnknownOutcome, RunHandle, RunRetryReceipt } from "relkit/contracts/jobs";
 import type {
   NativeReceipt,
   NativeRetryRequest,
@@ -82,7 +82,7 @@ export const submitRun = Effect.fn("Postgres.jobs.submit")(function* (
   const inserted = yield* sql<JobRunRow>`insert into ${table} (run_id, service, scope, job_id,
       task_id, task_version, build_id, status, input, request, dedupe_key, operation_id, run_at,
       accepted_at)
-    values (${`run_${crypto.randomUUID()}`}, ${context.service}, ${scope}, ${request.jobId},
+    values (${runIdOf(request)}, ${context.service}, ${scope}, ${request.jobId},
       ${request.taskId}, ${request.taskVersion}, ${request.buildId}, 'queued',
       ${JSON.stringify(input)}::jsonb, ${JSON.stringify(storedRequest(request, context))}::jsonb,
       ${key}, ${request.operationId}, coalesce(${request.scheduledFor ?? null}::timestamptz, now()),
@@ -95,6 +95,74 @@ export const submitRun = Effect.fn("Postgres.jobs.submit")(function* (
   if (existing[0] === undefined) return yield* Effect.die(new Error("Deduplicated run vanished"));
   return handleOf(existing[0], true);
 }, backendOperation("jobs.submit"));
+
+/**
+ * The run id of a submission: RelKit's own when it made one before a commit, else a new one.
+ * @param request - Validated native submission.
+ * @returns The run id.
+ */
+function runIdOf(request: NativeSubmission): string {
+  return request.runId ?? `run_${crypto.randomUUID()}`;
+}
+
+/**
+ * The submission as one statement with `?` placeholders, for a caller that runs it in its own
+ * transaction, such as the invocation's MikroORM transaction: the same insert as `submitRun`, and
+ * the run that already owns the dedupe key when one does.
+ * @param tables - Namespace tables.
+ * @param request - Validated native submission.
+ * @param context - Operation scope and service.
+ * @returns The text and parameters, and the handle of the returned row.
+ */
+export function submitStatement(
+  tables: PostgresTables,
+  request: NativeSubmission,
+  context: OperationContext,
+) {
+  const scope = request.scope ?? context.scope;
+  const key = dedupeKey(request);
+  const input = request.canonicalInput ?? { version: 1, kind: "json", value: request.input };
+  return {
+    text: `with inserted as (
+      insert into ${tables.jobRuns} (run_id, service, scope, job_id, task_id, task_version,
+        build_id, status, input, request, dedupe_key, operation_id, run_at, accepted_at)
+      values (?, ?, ?, ?, ?, ?, ?, 'queued', ?::jsonb, ?::jsonb, ?, ?,
+        coalesce(?::timestamptz, now()), now())
+      on conflict (service, scope, dedupe_key) where dedupe_key is not null do nothing
+      returning *)
+    select *, false as duplicate, now() as observed_at from inserted
+    union all
+    select *, true as duplicate, now() as observed_at from ${tables.jobRuns}
+    where service = ? and scope = ? and dedupe_key = ? and not exists (select 1 from inserted)`,
+    parameters: [
+      runIdOf(request),
+      context.service,
+      scope,
+      request.jobId,
+      request.taskId,
+      request.taskVersion,
+      request.buildId,
+      JSON.stringify(input),
+      JSON.stringify(storedRequest(request, context)),
+      key,
+      request.operationId,
+      request.scheduledFor ?? null,
+      context.service,
+      scope,
+      key,
+    ] as readonly (string | null)[],
+    /**
+     * The handle of the statement's row.
+     * @param rows - What the statement returned.
+     * @returns The run handle.
+     */
+    receipt: (rows: readonly unknown[]): RunHandle => {
+      const row = rows[0] as (JobRunRow & { readonly duplicate?: boolean }) | undefined;
+      if (row === undefined) throw new Error("The run's dedupe key is held by a run not yet visible; retry.");
+      return handleOf(row, row.duplicate === true);
+    },
+  };
+}
 
 /**
  * Creates (or returns) the new run for one retry of a terminal run.

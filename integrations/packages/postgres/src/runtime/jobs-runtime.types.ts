@@ -3,8 +3,11 @@ import type { JsonValue } from "relkit/contracts";
 import type {
   JobsAdapterRuntime,
   NativeScheduleOperations,
+  NativeSubmission,
+  OperationContext,
   TaskExecutor,
 } from "relkit/jobs/adapter";
+import type { RunHandle } from "relkit/contracts/jobs";
 import type { PostgresDatabase, PostgresDatabaseOptions } from "./database.types.js";
 import type { PostgresJobWorker } from "./jobs-worker.js";
 import type { ClaimedOccurrence } from "./schedules-tick.js";
@@ -69,6 +72,18 @@ export interface PostgresJobsRuntime extends JobsAdapterRuntime {
   readonly database: PostgresDatabase;
   readonly worker: PostgresJobWorker;
   readonly schedules: NativeScheduleOperations;
+  /**
+   * Builds a submission without running it, for a caller that writes it in its own transaction:
+   * the insert with `?` placeholders, and the handle of the row it returns.
+   */
+  readonly prepareSubmit: (
+    request: NativeSubmission,
+    context: OperationContext,
+  ) => {
+    readonly text: string;
+    readonly parameters: readonly (string | null)[];
+    readonly receipt: (rows: readonly unknown[]) => RunHandle;
+  };
   readonly registerWorker: (options: PostgresWorkerRegistration) => PostgresWorkerHandle;
   /** Runs one scheduler pass now. */
   readonly tickSchedules: () => Promise<readonly ClaimedOccurrence[]>;

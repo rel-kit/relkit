@@ -40,7 +40,7 @@ function createDependencySources(providerRegistry) {
     // Each bucket node carries its declared limits; every bucket client built from these sources enforces them.
     buckets: Object.fromEntries(plan.buckets.map((node) => [node.id, bindBucketPolicy(provider(providerRegistry, "bucket", node.profile), node)])),
     cache: Object.fromEntries(plan.caches.map((node) => [node.id, provider(providerRegistry, "cache", node.profile)])),
-    jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.jobId ?? node.id, heldTrigger(jobTriggerSource(node), node.jobId ?? node.id)])),
+    jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.jobId ?? node.id, jobTriggerSource(node)])),
     tasks: Object.fromEntries(Object.entries(runtimeManifest.tasks ?? {})),
     events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, heldPublish(provider(providerRegistry, "event", node.profile), node.id)])),
   };
@@ -86,23 +86,37 @@ async function publishInTransaction(invocation, databaseId, eventProvider, event
 }
 
 /**
- * Holds a job trigger made inside an invocation until its writes commit. The handler receives the
- * run id at once, a UUIDv7 that is also the job service's idempotency key; the handle's other
- * methods wait for the submission, and fail when a rollback dropped it.
+ * Holds a job trigger made inside an invocation until its writes commit, for every trigger of the
+ * jobs runtime: \`context.jobs\` and a task's own \`trigger\`. The input is validated at once and the
+ * handler gets the run id at once, a UUIDv7 sent as the run id and the idempotency key. A trigger
+ * on the Postgres entry of the invocation's database is written in its transaction instead.
  */
-function heldTrigger(source, jobId) {
-  if (source === undefined) return source;
-  return { ...source, trigger: (input, options) => {
+function holdSubmission(adapter, profile) {
+  return (request) => {
     const invocation = heldSendsInvocation();
-    if (invocation === undefined) return source.trigger(input, options);
-    const id = options?.idempotencyKey ?? relkitDatabase.uuidv7();
-    let settle;
-    const submitted = new Promise((resolve, reject) => { settle = { resolve, reject }; });
-    submitted.catch(() => {});
-    invocation.hold({ kind: "trigger", id, target: jobId,
-      send: async () => { try { settle.resolve(await source.trigger(input, { ...options, idempotencyKey: id })); } catch (error) { settle.reject(error); throw error; } },
-      dropped: () => settle.reject(new Error("The run " + id + " was not created: the invocation rolled back.")) });
-    return Promise.resolve(new Proxy({ id }, { get: (target, key) => key in target ? target[key] : key === "then" ? undefined : (...args) => submitted.then((handle) => handle[key](...args)) }));
+    if (invocation === undefined) return undefined;
+    if (typeof adapter?.prepareSubmit === "function" && samePostgresEntry(profile) !== undefined) return undefined;
+    const id = request.idempotencyKey ?? relkitDatabase.uuidv7();
+    return { id, hold: (handle, submit) => {
+      invocation.hold({ kind: "trigger", id, target: handle.jobId, send: async () => { await submit(); } });
+      return Promise.resolve(handle);
+    } };
+  };
+}
+
+/**
+ * Writes a job run through the invocation's transaction on the same Postgres entry, so a worker sees
+ * it only after the commit and a rollback removes it; it is a write, so it opens the transaction.
+ */
+function submitInTransaction(adapter, profile) {
+  if (typeof adapter?.prepareSubmit !== "function") return adapter;
+  return { ...adapter, submit: async (request, context) => {
+    const invocation = heldSendsInvocation();
+    const databaseId = invocation === undefined ? undefined : samePostgresEntry(profile);
+    if (databaseId === undefined) return adapter.submit(request, context);
+    const prepared = adapter.prepareSubmit(request, context);
+    const rows = await invocation.session(databaseId).port.write((em) => em.execute(prepared.text, [...prepared.parameters], "all"));
+    return prepared.receipt(rows);
   } };
 }
 
@@ -138,9 +152,10 @@ async function createNativeJobsRuntimes(providerRegistry) {
   const runtimes = new Map();
   for (const job of plan.jobs ?? []) {
     if (runtimes.has(job.profile)) continue;
-    const adapter = provider(providerRegistry, "job", job.profile);
+    const adapter = submitInTransaction(provider(providerRegistry, "job", job.profile), job.profile);
     const runtime = createJobsRuntime({
       adapter,
+      holdSubmission: holdSubmission(adapter, job.profile),
       application: graph.appId,
       environment,
       scope: "default",
