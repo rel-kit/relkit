@@ -1934,6 +1934,27 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 3, telemetry
   `longTransactionMs` an integer from 1 to 3,600,000; an unknown option is rejected. Before this, the
   normalizer rejected the `database` key, so phase 2's `longTransactionMs` could not be set.
 
+Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migrations):
+
+- `relkit db migrate create | up | down | status` run in a worker, as `relkit db migrate` did, through
+  `relkit/database/migrations` of the application's own `relkit`: it opens the service as the server does and
+  registers MikroORM's Migrator on that instance. The bare `relkit db migrate [--config]` keeps running
+  drizzle-kit for applications that still use `@relkit/drizzle` until task 7.1 deletes both; the templates
+  and generated projects move in 5.9.
+- The worker finds a service as a `service.ts` under `src/services/<name>` or `src/<name>` that declares one
+  with `defineDatabase`; `--database` names it by its folder.
+- Migration files are TypeScript classes that import `Migration` from `relkit/database/migrations`, so an
+  application needs no MikroORM package; the snapshot is `.snapshot.json` in the folder, written only by
+  `create` (`snapshotOnMigrate: false`), so `up` and `down` never write files. The log is MikroORM's
+  `mikro_orm_migrations` table.
+- `status --check` fails with `RELKIT_DB_MIGRATION_PENDING` for a pending migration and with
+  `RELKIT_DB_SCHEMA_DRIFT` when the entities differ from the snapshot; both exit 1.
+- The gate of 4.1 runs `examples/data-model` on SQLite, its only entry; Postgres runs in the CLI's own test
+  (`packages/cli/tests/database/database-migrate.test.ts`), since a migration's SQL belongs to one dialect.
+  `examples/data-model`'s first migration was written with `create --initial` on an empty database.
+- On Postgres, `up` and `down` take `pg_advisory_xact_lock` in one transaction and run the migrations in it.
+  MySQL and MongoDB add their lock with their packages (7.2, 7.3).
+
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 
 - On a `mysql()` entry, `upsert` fails with `RELKIT_DB_UPSERT_KEY` at run time when `create` sets a primary or

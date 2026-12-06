@@ -1,7 +1,7 @@
 /** Packaged finite native edge: user diagnostics stay captured, only a safe result is published. */
-import { open, realpath } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import { open } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { resultDirectory } from "./worker-result.js";
 import { loadMigrationConfig } from "./migration-config.js";
 import { migrateServer, migrateSqlite, preflightHistory } from "./migration-execute.js";
 import { serverMigrationCount } from "./migration-server-count.js";
@@ -50,29 +50,6 @@ async function migrateCounted(
   if (before === undefined) return undefined;
   const after = await serverMigrationCount(root, config);
   return after === undefined || after < before ? undefined : after - before;
-}
-
-/** Accepts only the fixed result filename in a direct, non-symlink owned temporary directory. */
-async function resultDirectory(path: string | undefined): Promise<string> {
-  if (!path) throw new Error("Missing owned migration result path");
-  const temporary = resolve(tmpdir());
-  const candidate = resolve(path);
-  if (!candidate.startsWith(temporary + sep)) throw new Error("Result must be temporary");
-  const directory = dirname(candidate);
-  if (
-    dirname(directory) !== temporary ||
-    !basename(directory).startsWith("relkit-db-migrate-") ||
-    basename(candidate) !== "result.json"
-  )
-    throw new Error("Invalid owned migration result path");
-  const canonicalTemporary = await realpath(temporary);
-  const canonicalDirectory = await realpath(directory);
-  if (
-    !canonicalDirectory.startsWith(canonicalTemporary + sep) ||
-    canonicalDirectory !== join(canonicalTemporary, basename(directory))
-  )
-    throw new Error("Result directory must not escape through a symlink");
-  return canonicalDirectory;
 }
 
 if (import.meta.main ?? isMainModule(import.meta.url)) {

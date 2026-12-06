@@ -155,6 +155,10 @@
       "types": "./dist/database/advanced.d.ts",
       "import": "./dist/database/advanced.js"
     },
+    "./database/migrations": {
+      "types": "./dist/database/migrations.d.ts",
+      "import": "./dist/database/migrations.js"
+    },
     "./database/server": {
       "types": "./dist/database/server.d.ts",
       "import": "./dist/database/server.js"
@@ -381,6 +385,7 @@
     "@effect/platform-node-shared": "catalog:",
     "@hono/node-server": "2.1.6",
     "@mikro-orm/core": "catalog:",
+    "@mikro-orm/migrations": "catalog:",
     "@mikro-orm/sql": "catalog:",
     "@opentelemetry/api": "1.9.1",
     "@orpc/contract": "catalog:",

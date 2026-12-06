@@ -61,6 +61,7 @@ test("the generate hint names the project's package manager", async () => {
 test("db migrate --help names the configuration and environment inputs", async () => {
   const help = (await parseEffectCli(["db", "migrate", "--help"], "test")).stdout;
   expect(help).toContain("drizzle.config.ts");
+  for (const subcommand of ["create", "up", "down", "status"]) expect(help).toContain(subcommand);
   expect(help).toContain(".env");
   expect(help).toContain("process environment");
 });

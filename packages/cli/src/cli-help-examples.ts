@@ -26,13 +26,32 @@ const EXAMPLES: Readonly<Record<string, CliHelpCommand["examples"]>> = {
     ),
   ],
   "db migrate": [
-    example(
-      "relkit db migrate",
-      "Apply the pending migrations with the project's Drizzle configuration",
-    ),
+    example("relkit db migrate up", "Apply the pending migrations of the database service"),
     example(
       "relkit db migrate --config ./drizzle.staging.config.ts",
-      "Use another Drizzle configuration file",
+      "Apply the migrations of an application that still uses @relkit/drizzle",
+    ),
+  ],
+  "db migrate create": [
+    example(
+      "relkit db migrate create --name add-orders",
+      "Write a migration from the entity changes; nothing is applied",
+    ),
+    example(
+      "relkit db migrate create --initial",
+      "Record an existing database's schema as the first migration",
+    ),
+  ],
+  "db migrate up": [
+    example("relkit db migrate up", "Apply every pending migration, each once"),
+    example("relkit db migrate up --database billing", "Migrate one of several database services"),
+  ],
+  "db migrate down": [example("relkit db migrate down", "Revert the last applied migration")],
+  "db migrate status": [
+    example("relkit db migrate status", "List applied, pending and unknown migrations"),
+    example(
+      "relkit db migrate status --check",
+      "Fail in CI when a migration is pending or the entities changed without one",
     ),
   ],
   env: [

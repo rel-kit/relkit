@@ -10,8 +10,8 @@
     "test": "bun test && bun run test:node",
     "test:node": "vitest run --maxWorkers=1 --no-file-parallelism",
     "build": "bun ../../packages/cli/dist/bin.js build",
-    "db:generate": "bun --bun drizzle-kit generate",
-    "db:migrate": "relkit db migrate"
+    "db:generate": "relkit db migrate create",
+    "db:migrate": "relkit db migrate up"
   },
   "dependencies": {
     "drizzle-orm": "catalog:",
