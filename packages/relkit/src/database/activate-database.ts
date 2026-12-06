@@ -66,6 +66,7 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     context: bindDatabase(state, autoSession(orm, dialect)) as Database<S>,
     bind: (session: SessionPort) => bindDatabase(state, session) as Database<S>,
     orm,
+    telemetry,
     createSchema: () => orm.schema.create(),
     close: () =>
       (closing ??= observeDatabaseCall(telemetry, { method: "close", builtIn: true }, () =>

@@ -7,7 +7,7 @@ import type { MikroORM } from "@mikro-orm/core";
 import type { DatabaseConnection } from "./database-connection.js";
 import type { Database } from "./define-database.types.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
-import type { DatabaseTelemetryOptions } from "./database-telemetry.types.js";
+import type { DatabaseTelemetry, DatabaseTelemetryOptions } from "./database-telemetry.types.js";
 
 /** A module that carries a MikroORM driver class. */
 export interface DriverModule {
@@ -44,6 +44,8 @@ export interface DatabaseActivation<S> {
   readonly bind: (session: SessionPort) => Database<S>;
   /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
   readonly orm: MikroORM;
+  /** The service's telemetry, for the invocation sessions' transaction spans. */
+  readonly telemetry?: DatabaseTelemetry;
   /** Creates every table of the entities, for tests on an empty database. */
   readonly createSchema: () => Promise<void>;
   /** Closes the connection once; later calls share the first. */

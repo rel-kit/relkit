@@ -37,7 +37,8 @@ export function openDatabaseInvocation(
     const activation = activations.get(id);
     if (activation === undefined) throw new TypeError(`No database service "${id}" is open`);
     const created =
-      parent?.session(id).child() ?? openInvocationSession(activation.orm, activation.dialect);
+      parent?.session(id).child() ??
+      openInvocationSession(activation.orm, activation.dialect, activation.telemetry);
     sessions.set(id, created);
     return created;
   };

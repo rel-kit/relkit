@@ -12,6 +12,8 @@ import { DatabaseError } from "./database-errors.js";
 import { transactionSession } from "./database-context.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
 import type { InvocationSession } from "./invocation-session.types.js";
+import type { DatabaseTelemetry } from "./database-telemetry.types.js";
+import { startTransactionSpan, type TransactionSpan } from "./transaction-span.js";
 export type { InvocationSession } from "./invocation-session.types.js";
 
 /** The state the root session and its children share. */
@@ -28,6 +30,10 @@ interface SharedState {
   wrote: boolean;
   /** The tail of the nested calls' savepoint scopes. */
   scopes: Promise<void>;
+  /** The service's telemetry, for the transaction span. */
+  readonly telemetry?: DatabaseTelemetry;
+  /** The transaction's span, from the first write to the commit or the rollback. */
+  span?: TransactionSpan | undefined;
 }
 
 /**
@@ -89,6 +95,7 @@ async function opened(state: SharedState): Promise<SqlEntityManager> {
   const em = state.orm.em.fork() as SqlEntityManager;
   await em.begin();
   state.em = em;
+  state.span = startTransactionSpan(state.telemetry);
   return em;
 }
 
@@ -123,12 +130,18 @@ function port(state: SharedState): SessionPort {
  * Opens the session of one invocation on one database service; nothing runs until a query.
  * @param orm - The activation's MikroORM instance.
  * @param dialect - The entry's dialect.
+ * @param telemetry - The service's telemetry, for the transaction span.
  * @returns The session.
  */
-export function openInvocationSession(orm: MikroORM, dialect: DatabaseDialect): InvocationSession {
+export function openInvocationSession(
+  orm: MikroORM,
+  dialect: DatabaseDialect,
+  telemetry?: DatabaseTelemetry,
+): InvocationSession {
   const state: SharedState = {
     orm,
     dialect,
+    ...(telemetry === undefined ? {} : { telemetry }),
     queue: Promise.resolve(),
     savepoints: 0,
     wrote: false,
@@ -141,11 +154,19 @@ export function openInvocationSession(orm: MikroORM, dialect: DatabaseDialect): 
     await state.queue;
     const em = state.em;
     if (em === undefined) return;
-    if (action === "rollback") return em.rollback();
+    if (action === "rollback") {
+      try {
+        return await em.rollback();
+      } finally {
+        state.span?.end("rollback");
+      }
+    }
     try {
       await em.commit();
+      state.span?.end("commit");
     } catch (cause) {
       await em.rollback().catch(() => undefined);
+      state.span?.end("rollback", true);
       throw new DatabaseError({
         code: "RELKIT_DB_COMMIT_FAILED",
         message:

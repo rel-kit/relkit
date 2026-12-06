@@ -185,6 +185,10 @@ export async function observeDatabaseCall<Value>(
           failure = { cause };
           throw boundedFailure(label, cause);
         } finally {
+          if (label === "transaction")
+            frameworkTrace.setAttributes({
+              "relkit.database.outcome": failure === undefined ? "commit" : "rollback",
+            });
           if (state.dropped > 0)
             frameworkTrace.setAttributes({ "relkit.database.statements.dropped": state.dropped });
         }
