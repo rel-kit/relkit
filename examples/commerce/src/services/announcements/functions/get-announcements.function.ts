@@ -8,7 +8,7 @@ const getAnnouncements = defineFunction({
   handler: async (_, context) => ({
     messages: (
       await context.database.announcements.findMany({
-        orderBy: { field: "id", direction: "desc" },
+        orderBy: { id: "desc" },
         limit: 50,
       })
     )

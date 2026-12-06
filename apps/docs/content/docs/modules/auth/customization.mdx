@@ -18,11 +18,11 @@ the installed Better Auth API. The `drizzle` option configures its adapter separ
 The executable example starts with email/password only:
 
 <include
-  source="examples/auth-drizzle/src/services/auth/service.ts"
+  source="examples/auth/src/services/auth/service.ts"
   lang="ts"
   meta='title="src/services/auth/service.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/service.ts
+  /_snippets/source/examples/auth/src/services/auth/service.ts
 </include>
 
 This page identifies the configuration points and work each change requires. The example does not
@@ -56,11 +56,11 @@ denied, and failed callbacks as well as successful sign-in.
 The example's auth tables are ordinary Drizzle definitions owned by the database domain:
 
 <include
-  source="examples/auth-drizzle/src/services/database/schema/index.ts"
+  source="examples/auth/src/services/database/entities/auth.entities.ts"
   lang="ts"
   meta='title="src/services/database/schema/index.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/database/schema/index.ts
+  /_snippets/source/examples/auth/src/services/database/entities/auth.entities.ts
 </include>
 
 For additional stored user/session fields, coordinate three changes: Better Auth's model

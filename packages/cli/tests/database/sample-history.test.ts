@@ -6,7 +6,7 @@ import { Database } from "bun:sqlite";
 import { app, config, migrate } from "./fixture.js";
 
 test("both sample histories move without resetting IDs, log rows, schema or data", async () => {
-  for (const sample of ["data-model", "auth-drizzle"]) {
+  for (const sample of ["data-model", "auth"]) {
     const root = await app();
     await cp(
       resolve(import.meta.dir, `../../../../examples/${sample}/src/services/database/migrations`),

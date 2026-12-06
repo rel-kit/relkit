@@ -121,7 +121,7 @@ function coreAppCommands(
   const files = tests.length === 0 ? [join(CORE_APP, "tests")] : tests;
   return {
     prepare: [
-      [...cli, "db", "migrate"],
+      [...cli, "db", "migrate", "up"],
       [...cli, "build", "--runtime", runtime],
     ],
     test: [

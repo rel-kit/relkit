@@ -93,7 +93,7 @@ export async function preparePackedAuth(
   tarballs: ReadonlyMap<string, string>,
 ) {
   const developer = join(root, "auth-developer");
-  const example = resolve(import.meta.dirname, "../../../examples/auth-drizzle");
+  const example = resolve(import.meta.dirname, "../../../examples/auth");
   await cp(join(example, "src"), join(developer, "src"), { recursive: true });
   await cp(join(example, "relkit.config.ts"), join(developer, "relkit.config.ts"));
   await writeAuthTypeScriptConfig(developer, example);

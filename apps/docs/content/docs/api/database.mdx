@@ -48,7 +48,7 @@ export interface DatabaseActivation<S> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L41)
 
 ### DatabaseActivationOptions
 
@@ -71,7 +71,7 @@ export interface DatabaseActivationOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L24)
 
 ### DriverModule
 
@@ -83,6 +83,11 @@ A module that carries a MikroORM driver class.
 export interface DriverModule {
   /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
   readonly driver: object;
+  /**
+   * Connection options in place of the entry's URL, such as an embedded Postgres's `dbName` and
+   * `driverOptions` in `@relkit/testing`.
+   */
+  readonly options?: object;
 }
 ```
 
@@ -152,7 +157,7 @@ export interface DatabaseActivation<S> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L41)
 
 ### DatabaseActivationOptions (interface)
 
@@ -175,7 +180,7 @@ export interface DatabaseActivationOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L24)
 
 ### DriverModule (interface)
 
@@ -187,6 +192,11 @@ A module that carries a MikroORM driver class.
 export interface DriverModule {
   /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
   readonly driver: object;
+  /**
+   * Connection options in place of the entry's URL, such as an embedded Postgres's `dbName` and
+   * `driverOptions` in `@relkit/testing`.
+   */
+  readonly options?: object;
 }
 ```
 
@@ -717,6 +727,87 @@ declare const databaseLogger: (telemetry: DatabaseTelemetry) => Logger;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-logger.ts#L123)
+
+## `database-tables.ts`
+
+Access to a database context's tables by table name, for RelKit's own adapters that address
+rows by table, such as the Better Auth adapter of `@relkit/better-auth`. Reads and writes run on
+the context's session, so inside an invocation they join its transaction (a write in its own
+savepoint) and outside one each write commits on its own. Filters are MikroORM's.
+
+### DatabaseTables (interface)
+
+The tables of one database context.
+
+**Signature**
+
+```ts
+export interface DatabaseTables {
+  /** Inserts one row and returns it as stored. */
+  readonly create: (table: string, data: Row) => Promise<Row>;
+  /** The first row the filter matches, or null. */
+  readonly findOne: (table: string, where: object) => Promise<Row | null>;
+  /** The rows the filter matches. */
+  readonly findMany: (
+    table: string,
+    where: object,
+    options?: {
+      readonly limit?: number;
+      readonly offset?: number;
+      readonly orderBy?: Readonly<Record<string, "asc" | "desc">>;
+    },
+  ) => Promise<Row[]>;
+  /** How many rows the filter matches. */
+  readonly count: (table: string, where: object) => Promise<number>;
+  /** Changes the first row the filter matches; returns it, or null when none matched. */
+  readonly update: (table: string, where: object, set: Row) => Promise<Row | null>;
+  /** Changes every row the filter matches; returns how many. */
+  readonly updateMany: (table: string, where: object, set: Row) => Promise<number>;
+  /** Deletes every row the filter matches; returns how many. */
+  readonly deleteMany: (table: string, where: object) => Promise<number>;
+  /** Every table and its columns as the database holds them now. */
+  readonly shapes: () => Promise<TableShape[]>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-tables.ts#L27)
+
+### TableShape (interface)
+
+One table's columns, as a schema check reads them.
+
+**Signature**
+
+```ts
+export interface TableShape {
+  /** The table name. */
+  readonly name: string;
+  /** Each column: its name, whether it accepts `null`, and whether it has a database default. */
+  readonly columns: readonly {
+    readonly name: string;
+    readonly nullable: boolean;
+    readonly hasDefault: boolean;
+  }[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-tables.ts#L15)
+
+### databaseTables
+
+The tables of a database context.
+
+**Throws**
+
+TypeError for a value that is not a database context.
+
+**Signature**
+
+```ts
+declare const databaseTables: (database: object) => DatabaseTables;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-tables.ts#L83)
 
 ## `database-telemetry.ts`
 
@@ -4413,7 +4504,7 @@ export interface DatabaseActivation<S> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L41)
 
 ### DatabaseActivationOptions
 
@@ -4436,7 +4527,7 @@ export interface DatabaseActivationOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L24)
 
 ### DatabaseConnection
 
@@ -4549,6 +4640,43 @@ export interface DatabaseInvocationReport {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L28)
 
+### DatabaseTables
+
+The tables of one database context.
+
+**Signature**
+
+```ts
+export interface DatabaseTables {
+  /** Inserts one row and returns it as stored. */
+  readonly create: (table: string, data: Row) => Promise<Row>;
+  /** The first row the filter matches, or null. */
+  readonly findOne: (table: string, where: object) => Promise<Row | null>;
+  /** The rows the filter matches. */
+  readonly findMany: (
+    table: string,
+    where: object,
+    options?: {
+      readonly limit?: number;
+      readonly offset?: number;
+      readonly orderBy?: Readonly<Record<string, "asc" | "desc">>;
+    },
+  ) => Promise<Row[]>;
+  /** How many rows the filter matches. */
+  readonly count: (table: string, where: object) => Promise<number>;
+  /** Changes the first row the filter matches; returns it, or null when none matched. */
+  readonly update: (table: string, where: object, set: Row) => Promise<Row | null>;
+  /** Changes every row the filter matches; returns how many. */
+  readonly updateMany: (table: string, where: object, set: Row) => Promise<number>;
+  /** Deletes every row the filter matches; returns how many. */
+  readonly deleteMany: (table: string, where: object) => Promise<number>;
+  /** Every table and its columns as the database holds them now. */
+  readonly shapes: () => Promise<TableShape[]>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-tables.ts#L27)
+
 ### DriverModule
 
 A module that carries a MikroORM driver class.
@@ -4559,6 +4687,11 @@ A module that carries a MikroORM driver class.
 export interface DriverModule {
   /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
   readonly driver: object;
+  /**
+   * Connection options in place of the entry's URL, such as an embedded Postgres's `dbName` and
+   * `driverOptions` in `@relkit/testing`.
+   */
+  readonly options?: object;
 }
 ```
 
@@ -4703,6 +4836,27 @@ export interface SessionPort {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L12)
 
+### TableShape
+
+One table's columns, as a schema check reads them.
+
+**Signature**
+
+```ts
+export interface TableShape {
+  /** The table name. */
+  readonly name: string;
+  /** Each column: its name, whether it accepts `null`, and whether it has a database default. */
+  readonly columns: readonly {
+    readonly name: string;
+    readonly nullable: boolean;
+    readonly hasDefault: boolean;
+  }[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-tables.ts#L15)
+
 ### TransactionModeSource
 
 What a function's graph node says about its transaction.
@@ -4743,7 +4897,7 @@ declare const applyMigrations: (
 ) => Promise<readonly string[]>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L33)
 
 ### checkMigrations
 
@@ -4756,7 +4910,7 @@ declare const checkMigrations: (
 ) => Promise<MigrationCheck>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L33)
 
 ### createHeldSends
 
@@ -4771,7 +4925,7 @@ declare const createHeldSends: (settled?: (outcome: HeldSendOutcome) => void) =>
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L31)
 
 ### databaseEntryConnection
 
@@ -4797,6 +4951,16 @@ declare const databaseRuntimeOf: (value: object) => DatabaseServiceRuntime;
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L13)
 
+### databaseTables
+
+**Signature**
+
+```ts
+declare const databaseTables: (database: object) => DatabaseTables;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L15)
+
 ### openDatabaseInvocation
 
 **Signature**
@@ -4809,7 +4973,7 @@ declare const openDatabaseInvocation: (
 ) => DatabaseInvocation;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L19)
 
 ### openInvocationSession
 
@@ -4823,7 +4987,7 @@ declare const openInvocationSession: (
 ) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L29)
 
 ### runDatabaseInvocation
 
@@ -4837,7 +5001,17 @@ declare const runDatabaseInvocation: <Value>(
 ) => Promise<Value>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L20)
+
+### sessionOf
+
+**Signature**
+
+```ts
+declare const sessionOf: (database: object) => SessionPort;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L14)
 
 ### transactionModeOf
 
@@ -4849,7 +5023,7 @@ declare const transactionModeOf: (
 ) => "per-call" | "invocation";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L21)
 
 ### uuidv7
 
@@ -4859,7 +5033,7 @@ declare const transactionModeOf: (
 declare const uuidv7: () => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L31)
 
 ## `session.types.ts`
 

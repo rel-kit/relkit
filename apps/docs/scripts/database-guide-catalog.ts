@@ -96,8 +96,8 @@ export const databaseGuideRelations = [
     path: "docs/modules/database/better-auth",
     api: ["drizzle", "routes"],
     examples: [
-      "examples/auth-drizzle/src/services/auth/service.ts",
-      "examples/auth-drizzle/src/services/database/schema/index.ts",
+      "examples/auth/src/services/auth/service.ts",
+      "examples/auth/src/services/database/entities/auth.entities.ts",
     ],
   },
   {

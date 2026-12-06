@@ -3,6 +3,7 @@
  * and schedules run on Postgres; caches, realtime and agent state on Redis; buckets on S3.
  */
 import { defineApp, defineEnv, env } from "relkit/config";
+import { sqlite } from "relkit/database";
 import { postgres } from "@relkit/postgres";
 import { redis } from "@relkit/redis";
 import { s3 } from "@relkit/s3";
@@ -10,12 +11,13 @@ import { s3 } from "@relkit/s3";
 export default defineApp({
   id: "core-app",
   env: defineEnv({
-    DATABASE_PATH: env.string().default(".relkit/core-app.sqlite"),
     BETTER_AUTH_SECRET: env.secret(),
     BETTER_AUTH_URL: env.url(),
     CORE_GREETING: env.string().default("Hello"),
   }),
-  database: { default: postgres({ url: env.secret("CORE_POSTGRES_URL") }) },
+  // Events, jobs and schedules run on `default`; the auth tables on `auth`, which reads
+  // AUTH_DATABASE_PATH, then DATABASE_PATH.
+  database: { default: postgres({ url: env.secret("CORE_POSTGRES_URL") }), auth: sqlite() },
   cache: { default: redis({ url: env.secret("CORE_REDIS_URL") }) },
   storage: {
     default: s3({

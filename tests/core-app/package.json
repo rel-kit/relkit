@@ -33,7 +33,6 @@
     "@relkit/testing": "workspace:*",
     "@tanstack/query-core": "5.102.3",
     "@types/node": "26.6.4",
-    "drizzle-kit": "catalog:",
     "typescript": "catalog:workspace",
     "vitest": "catalog:"
   },

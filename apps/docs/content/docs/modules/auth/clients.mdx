@@ -29,11 +29,11 @@ contract and provider workflow; auth endpoints themselves use the native client 
 The framework-independent client and a sign-in action are:
 
 <include
-  source="examples/auth-drizzle/src/platform/auth-client.ts"
+  source="examples/auth/src/platform/auth-client.ts"
   lang="ts"
   meta='title="src/platform/auth-client.ts — browser code"'
 >
-  /_snippets/source/examples/auth-drizzle/src/platform/auth-client.ts
+  /_snippets/source/examples/auth/src/platform/auth-client.ts
 </include>
 
 Use your actual public backend origin instead of the loopback URL. `basePath` on this **client** must
@@ -94,11 +94,11 @@ Never share a mutable cookie/header object across users in a long-lived server c
 After [installing the RelKit client](/docs/modules/client), its transport can mutate request headers:
 
 <include
-  source="examples/auth-drizzle/src/platform/browser-client.ts"
+  source="examples/auth/src/platform/browser-client.ts"
   lang="ts"
   meta='title="src/platform/browser-client.ts — transport headers only"'
 >
-  /_snippets/source/examples/auth-drizzle/src/platform/browser-client.ts
+  /_snippets/source/examples/auth/src/platform/browser-client.ts
 </include>
 
 This example does **not** enable Better Auth bearer-token support. Adding an `Authorization` header
@@ -106,7 +106,7 @@ does not teach the server to validate it, and a Better Auth session is not autom
 If you need non-cookie clients, configure and test the corresponding native auth capability on the
 server and its client integration. Keep cookie authentication as the verified flow in this example.
 
-For a framework-free browser demonstration, run `examples/auth-drizzle` using its README and open the
+For a framework-free browser demonstration, run `examples/auth` using its README and open the
 served page. The page uses the same native HTTP endpoints. For a reproducible command-line flow,
 continue with [Your first auth flow](/guides/auth/email-password-sign-in).
 

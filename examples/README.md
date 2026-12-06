@@ -18,7 +18,7 @@ The generator templates are smaller maintained fixtures; creation offers the
 | Realtime channels and authorization           | `commerce/src/services/announcements/`, `commerce/src/services/orders/channels/` | `commerce/tests/channels.test.ts`                                                                      |
 | Native Drizzle models and transactions        | `data-model/src/services/database/`                                              | `data-model/tests/data-model.test.ts`                                                                  |
 | Zod 4, ArkType, Valibot and Effect Schema     | `schema-libraries/src/services/orders/`                                          | `schema-libraries/tests/schema-libraries.test.ts`                                                      |
-| Better Auth and protected routes              | `auth-drizzle/src/services/auth/`, `auth-drizzle/src/routes/`                    | `auth-drizzle/tests/auth.test.ts`                                                                      |
+| Better Auth and protected routes              | `auth/src/services/auth/`, `auth/src/routes/`                    | `auth/tests/auth.test.ts`                                                                      |
 | Inspector and observability                   | Compiled commerce graph                                                          | `tests/inspector/`, `tests/integration/commerce-example-consistency.test.ts`                           |
 
 Services own immediate `src/services/<name>/service.ts` boundaries and local helpers,

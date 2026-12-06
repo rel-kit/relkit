@@ -12,7 +12,7 @@ const postAnnouncement = defineFunction({
       data: { message, createdAt: new Date().toISOString() },
     });
     const stale = await context.database.announcements.findMany({
-      orderBy: { field: "id", direction: "desc" },
+      orderBy: { id: "desc" },
       limit: 1_000,
       offset: 50,
     });

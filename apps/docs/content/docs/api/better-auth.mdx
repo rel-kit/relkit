@@ -64,19 +64,19 @@ Since v0.9.0
 **Backend** — these maintained files define the operation used by the frontend below.
 
 <include
-  source="examples/auth-drizzle/src/services/auth/better-auth.ts"
+  source="examples/auth/src/services/auth/better-auth.ts"
   lang="ts"
-  meta='title="examples/auth-drizzle/src/services/auth/better-auth.ts"'
+  meta='title="examples/auth/src/services/auth/better-auth.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/better-auth.ts
+  /_snippets/source/examples/auth/src/services/auth/better-auth.ts
 </include>
 
 <include
-  source="examples/auth-drizzle/src/services/auth/service.ts"
+  source="examples/auth/src/services/auth/service.ts"
   lang="ts"
-  meta='title="examples/auth-drizzle/src/services/auth/service.ts"'
+  meta='title="examples/auth/src/services/auth/service.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/service.ts
+  /_snippets/source/examples/auth/src/services/auth/service.ts
 </include>
 
 **Frontend**
@@ -218,7 +218,7 @@ declare const activateBetterAuthService: <Options extends BetterAuthServiceOptio
 ) => Promise<Auth<any>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L43)
 
 ### authNativeAdapter
 
@@ -231,7 +231,7 @@ declare const authNativeAdapter: (
 ) => Auth<any>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L20)
 
 ### runAuthPromise
 
@@ -246,7 +246,7 @@ declare const runAuthPromise: <A, E, R, ER>(
 ) => Promise<A>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L19)
 
 ## `activation.types.ts`
 
@@ -279,11 +279,11 @@ Reads the established native brand; auth never acquires another database owner.
 
 ```ts
 declare const databaseServiceOf: (
-  activation: AuthDatabase,
+  activation: Exclude<AuthDatabase, { kind: "relkit-database" }>,
 ) => Parameters<typeof drizzleRuntimeOf>[0];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-database.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-database.ts#L20)
 
 ### withAuthWork
 
@@ -298,7 +298,7 @@ declare const withAuthWork: <A, E, R>(
 ) => Effect.Effect<A, DrizzleFailure | E, R>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-database.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-database.ts#L8)
 
 ## `auth-native-adapter.ts`
 
@@ -364,7 +364,10 @@ Awaits the schema check Better Auth registered for its adapter, when it has one.
 **Signature**
 
 ```ts
-declare const checkAuthSchema: (context: object) => Effect.Effect<void, AuthFailure, never>;
+declare const checkAuthSchema: (
+  context: object,
+  source?: "drizzle" | "relkit" | undefined,
+) => Effect.Effect<void, AuthFailure, never>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-schema.ts#L40)
@@ -479,7 +482,7 @@ Native auth service; each method admits DB work and retains SDK completion.
 declare class AuthService
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L26)
 
 ### authLiveLayer
 
@@ -497,7 +500,7 @@ declare const authLiveLayer: (
 ) => Layer.Layer<AuthService, AuthFailure | DrizzleFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L172)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L185)
 
 ### authServiceLayer
 
@@ -524,7 +527,7 @@ declare const authServiceLayer: (
 ) => Layer.Layer<AuthService, AuthFailure | DrizzleFailure, AuthFactory>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L46)
 
 ## `auth.types.ts`
 
@@ -547,19 +550,21 @@ export interface AuthConfiguration {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L36)
 
 ### AuthDatabase (type alias)
 
-Borrowed database; its Drizzle owner remains solely responsible for disposal.
+Borrowed database: a Drizzle activation, whose owner remains solely responsible for disposal, or
+a `relkit/database` service through RelKit's adapter.
 
 **Signature**
 
 ```ts
-type AuthDatabase = DrizzleActivation<DrizzleServiceDescriptor<any, any, any, any>>;
+type AuthDatabase =
+  DrizzleActivation<DrizzleServiceDescriptor<any, any, any, any>> | RelkitAuthDatabase;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L32)
 
 ### AuthFactoryInterface (interface)
 
@@ -578,7 +583,7 @@ export interface AuthFactoryInterface {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L45)
 
 ### AuthServiceInterface (interface)
 
@@ -608,7 +613,7 @@ export interface AuthServiceInterface {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L55)
 
 ### BetterAuthHandler
 
@@ -655,7 +660,7 @@ export interface BetterAuthRuntime<Options extends BetterAuthServiceOptions> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L74)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L79)
 
 ### BetterAuthServiceDescriptor
 
@@ -696,7 +701,7 @@ type BetterAuthServiceOptions = DeclarationOptions & {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L24)
 
 ### InferBetterAuthSession
 
@@ -710,6 +715,62 @@ type InferBetterAuthSession<Handler> =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L43)
+
+## `better-auth-core.ts`
+
+A table as the schema check compares it.
+
+### BetterAuthSchemaHelpers (interface)
+
+The helpers RelKit's adapter uses, as `@better-auth/core` 1.7.7 exports them.
+
+**Signature**
+
+```ts
+export interface BetterAuthSchemaHelpers {
+  readonly registerSchemaCheck: (adapter: object, check: unknown) => void;
+  readonly createSchemaCheck: (find: () => Promise<unknown>, source: "database") => unknown;
+  readonly diffSchema: (expected: unknown, actual: readonly SchemaTable[]) => unknown;
+  readonly getExpectedSchema: (options: object) => unknown;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/better-auth-core.ts#L18)
+
+### SchemaTable (interface)
+
+A table as the schema check compares it.
+
+**Signature**
+
+```ts
+export interface SchemaTable {
+  readonly name: string;
+  readonly columns: readonly {
+    readonly name: string;
+    readonly nullable: boolean;
+    readonly hasDefault: boolean;
+  }[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/better-auth-core.ts#L8)
+
+### betterAuthSchemaHelpers
+
+Imports Better Auth's schema-check helpers.
+
+**Throws**
+
+Error when `@better-auth/core` cannot be found beside `better-auth`.
+
+**Signature**
+
+```ts
+declare const betterAuthSchemaHelpers: () => Promise<BetterAuthSchemaHelpers>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/better-auth-core.ts#L41)
 
 ## `declaration.types.ts`
 
@@ -910,7 +971,7 @@ export interface AuthConfiguration {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L36)
 
 ### AuthFactory
 
@@ -939,7 +1000,7 @@ export interface AuthFactoryInterface {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L45)
 
 ### AuthFailure
 
@@ -989,7 +1050,7 @@ export interface AuthServiceInterface {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L55)
 
 ### BETTER_AUTH_HANDLER
 
@@ -1102,6 +1163,22 @@ type InferBetterAuthSession<Handler> =
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L43)
 
+### RelkitAuthDatabase
+
+The database a Better Auth service runs on when it is a `relkit/database` service.
+
+**Signature**
+
+```ts
+export interface RelkitAuthDatabase {
+  readonly kind: "relkit-database";
+  /** The database context of the current call: the invocation's when there is one. */
+  readonly current: () => object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L13)
+
 ### activateBetterAuthService
 
 **Signature**
@@ -1177,19 +1254,19 @@ declare const defineBetterAuthService: {
 **Backend** — these maintained files define the operation used by the frontend below.
 
 <include
-  source="examples/auth-drizzle/src/services/auth/better-auth.ts"
+  source="examples/auth/src/services/auth/better-auth.ts"
   lang="ts"
-  meta='title="examples/auth-drizzle/src/services/auth/better-auth.ts"'
+  meta='title="examples/auth/src/services/auth/better-auth.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/better-auth.ts
+  /_snippets/source/examples/auth/src/services/auth/better-auth.ts
 </include>
 
 <include
-  source="examples/auth-drizzle/src/services/auth/service.ts"
+  source="examples/auth/src/services/auth/service.ts"
   lang="ts"
-  meta='title="examples/auth-drizzle/src/services/auth/service.ts"'
+  meta='title="examples/auth/src/services/auth/service.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/service.ts
+  /_snippets/source/examples/auth/src/services/auth/service.ts
 </include>
 
 **Frontend**
@@ -1208,6 +1285,16 @@ declare const generateBetterAuthOpenApi: (
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L4)
+
+### relkitAuthDatabase
+
+**Signature**
+
+```ts
+declare const relkitAuthDatabase: (current: () => object) => RelkitAuthDatabase;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L20)
 
 ### resolveBetterAuthAccess
 
@@ -1797,6 +1884,69 @@ export interface BetterAuthRelkitClientProviderProps<Session> extends RelkitClie
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/react.types.ts#L23)
+
+## `relkit-adapter.ts`
+
+RelKit's Better Auth adapter over a `relkit/database` service, built on Better Auth's
+`createAdapterFactory`. Each call resolves the database context it runs on: inside a function,
+the invocation's session, so auth writes join its transaction; for a request to the `/api/auth`
+mount, a session of its own, where each write commits on its own. It registers Better Auth's
+schema check, which compares the tables Better Auth expects with the database's.
+
+### RelkitAuthDatabase (interface)
+
+The database a Better Auth service runs on when it is a `relkit/database` service.
+
+**Signature**
+
+```ts
+export interface RelkitAuthDatabase {
+  readonly kind: "relkit-database";
+  /** The database context of the current call: the invocation's when there is one. */
+  readonly current: () => object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L13)
+
+### isRelkitAuthDatabase
+
+Whether a value is a `relkit/database` handle rather than a Drizzle activation.
+
+**Signature**
+
+```ts
+declare const isRelkitAuthDatabase: (value: unknown) => value is RelkitAuthDatabase;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L33)
+
+### relkitAdapter
+
+Builds the adapter for one Better Auth instance.
+
+**Signature**
+
+```ts
+declare const relkitAdapter: (
+  database: RelkitAuthDatabase,
+  options: BetterAuthOptions,
+) => Promise<(adapterOptions: BetterAuthOptions) => DBAdapter<BetterAuthOptions>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L91)
+
+### relkitAuthDatabase
+
+Wraps a database context resolver for `activateBetterAuthService`.
+
+**Signature**
+
+```ts
+declare const relkitAuthDatabase: (current: () => object) => RelkitAuthDatabase;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L24)
 
 ## `symbols.ts`
 

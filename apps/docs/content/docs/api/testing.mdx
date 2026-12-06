@@ -431,6 +431,47 @@ declare const entryConnection: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-entry.ts#L11)
 
+## `application-database-services.ts`
+
+Opens an application's `relkit/database` services for one test application: each on a fresh
+test database of its entry's kind, with every table of its entities, closed with the
+application. The default service is `context.database`; every service is in `context.databases`
+under its id.
+
+### RelkitTestDatabases (interface)
+
+The open test databases of an application.
+
+**Signature**
+
+```ts
+export interface RelkitTestDatabases {
+  /** `database` and `databases`, or nothing when the application has no such service. */
+  readonly context: Readonly<Record<string, unknown>>;
+  /** The default service's context, for auth. */
+  readonly primary?: object;
+  /** Closes every database once. */
+  readonly close: () => Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-services.ts#L14)
+
+### openRelkitTestDatabases
+
+Opens every `relkit/database` service of the application.
+
+**Signature**
+
+```ts
+declare const openRelkitTestDatabases: (
+  services: readonly DescriptorAny[],
+  entries: TestServiceEntries | undefined,
+) => Promise<RelkitTestDatabases>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-services.ts#L59)
+
 ## `application-drizzle-services.ts`
 
 Selected database-only test acquisition; authentication SDKs are never imported.
@@ -445,7 +486,7 @@ Acquires the sole database and releases it exactly once with the returned owner.
 declare const activateDrizzleTestServices: TestServiceActivator;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L25)
 
 ## `application-errors.ts`
 
@@ -465,7 +506,7 @@ declare const nativeServiceError: <Failure>(cause: Failure) => Error;
 
 ## `application-generic-services.ts`
 
-General application acquisition never imports a native database or authentication SDK.
+General application acquisition: relkit/database services on test databases; never a Drizzle or authentication SDK.
 
 ### activateGenericTestServices
 
@@ -477,7 +518,7 @@ Rejects an unselected native helper before returning an incomplete application.
 declare const activateGenericTestServices: TestServiceActivator;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-generic-services.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-generic-services.ts#L8)
 
 ## `application-http.ts`
 
@@ -1038,7 +1079,7 @@ Database and authentication authorities whose lifetime follows their Layer.
 declare class TestServices
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L46)
 
 ### TestServicesPlatform (class)
 
@@ -1050,7 +1091,7 @@ Native activation dependencies acquired once per application owner.
 declare class TestServicesPlatform
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L28)
 
 ### TestServicesPlatformLive
 
@@ -1062,7 +1103,7 @@ Live native adapters; no database or auth client is acquired by this Layer.
 declare const TestServicesPlatformLive: Layer.Layer<TestServicesPlatform, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L106)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L121)
 
 ### activateTestServices
 
@@ -1079,7 +1120,7 @@ declare const activateTestServices: (
 ) => Promise<TestApplicationServices>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L136)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L151)
 
 ### testServicesLayer
 
@@ -1096,7 +1137,7 @@ declare const testServicesLayer: (
 ) => Layer.Layer<TestServices, Error, TestServicesPlatform>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L119)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L134)
 
 ## `application-services.types.ts`
 
@@ -5816,6 +5857,7 @@ declare const createTestCacheFake: <
 ```ts
 declare const createTestDatabase: <S extends DatabaseService<any, any>>(
   service: S,
+  options?: TestDatabaseOptions,
 ) => Promise<DatabaseActivation<S>>;
 ```
 
@@ -7624,14 +7666,43 @@ declare class InvalidTestSnapshot
 
 ## `test-database.ts`
 
-`createTestDatabase`: opens a database service of `relkit/database` on an in-memory SQLite
-database with every table of its entities, for one test. The SQLite dialect comes from the
-runtime the test runs on, `bun:sqlite` on Bun and `node:sqlite` on Node, so nothing is installed
-and no service runs. The caller closes it, which drops the database.
+`createTestDatabase`: opens a database service of `relkit/database` on a fresh database of the
+entry's kind with every table of its entities, for one test. A `sqlite()` entry gets in-memory
+SQLite through the runtime's own driver (`bun:sqlite` on Bun, `node:sqlite` on Node); a
+`postgres()` entry gets an embedded Postgres (PGlite, with pgvector loaded) that `@relkit/testing`
+carries, so the application installs nothing and no service runs. The caller closes it, which
+drops the database.
+
+### TestDatabaseKind (type alias)
+
+The kinds of test database.
+
+**Signature**
+
+```ts
+type TestDatabaseKind = "sqlite" | "postgres";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L13)
+
+### TestDatabaseOptions (interface)
+
+Options of `createTestDatabase`.
+
+**Signature**
+
+```ts
+export interface TestDatabaseOptions {
+  /** The kind of the entry the service opens from; `sqlite` when left out. */
+  readonly kind?: TestDatabaseKind;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L16)
 
 ### createTestDatabase
 
-Opens a fresh in-memory SQLite database for a database service, with its tables created.
+Opens a fresh test database for a database service, with its tables created.
 
 **Example**
 
@@ -7651,10 +7722,11 @@ await test.close();
 ```ts
 declare const createTestDatabase: <S extends DatabaseService<any, any>>(
   service: S,
+  options?: TestDatabaseOptions,
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L54)
 
 ## `test-jobs-adapter-controls.ts`
 

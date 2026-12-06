@@ -95,11 +95,11 @@ Cloudflare runtime selection. These additions belong only to projects selecting 
 Configure Better Auth with its own API in `src/services/auth/better-auth.ts`:
 
 <include
-  source="examples/auth-drizzle/src/services/auth/better-auth.ts"
+  source="examples/auth/src/services/auth/better-auth.ts"
   lang="ts"
   meta='title="src/services/auth/better-auth.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/better-auth.ts
+  /_snippets/source/examples/auth/src/services/auth/better-auth.ts
 </include>
 
 This enables email/password sign-in. Everything Better Auth's documentation shows, such as plugins,
@@ -107,11 +107,11 @@ social providers and additional user fields, goes in this file. Then serve the i
 `src/services/auth/service.ts`:
 
 <include
-  source="examples/auth-drizzle/src/services/auth/service.ts"
+  source="examples/auth/src/services/auth/service.ts"
   lang="ts"
   meta='title="src/services/auth/service.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/service.ts
+  /_snippets/source/examples/auth/src/services/auth/service.ts
 </include>
 
 When the server starts, RelKit rebuilds the instance from its options. It adds your Drizzle database

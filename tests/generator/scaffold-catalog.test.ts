@@ -20,7 +20,7 @@ const OWNERS = {
   "@relkit/s3": "integrations/packages/s3/package.json",
   "@relkit/trigger": "integrations/packages/trigger/package.json",
   "better-auth": "packages/better-auth/package.json",
-  "drizzle-kit": "examples/auth-drizzle/package.json",
+  "drizzle-kit": "examples/data-model/package.json",
   "drizzle-orm": "packages/drizzle/package.json",
   "@langchain/core": "integrations/packages/langchain/package.json",
   "@langchain/langgraph": "integrations/packages/langchain/package.json",

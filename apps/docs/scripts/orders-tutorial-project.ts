@@ -68,7 +68,7 @@ export const prepareTutorial = Effect.fn("Tutorial.prepare")(function* (project:
   yield* Effect.tryPromise({
     try: async () => {
       await symlink(
-        join(root, "examples/auth-drizzle/node_modules"),
+        join(root, "examples/auth/node_modules"),
         join(project.app, "node_modules"),
       );
       for (const path of ["src/services/orders", "src/routes/orders"])

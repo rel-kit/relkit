@@ -170,7 +170,7 @@ const relations = [
   relation(
     "docs/learn/protect-orders",
     ["better-auth", "drizzle"],
-    ["examples/auth-drizzle/src/services/auth/service.ts"],
+    ["examples/auth/src/services/auth/service.ts"],
   ),
   relation(
     "docs/learn/test-orders",

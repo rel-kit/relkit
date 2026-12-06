@@ -27,11 +27,11 @@ See [Better Auth service](/docs/modules/auth/better-auth) to set it up.
 Set `auth: "required"` on each function route that needs a signed-in caller:
 
 <include
-  source="examples/auth-drizzle/src/routes/account/profile/route.ts"
+  source="examples/auth/src/routes/account/profile/route.ts"
   lang="ts"
   meta='title="src/routes/account/profile/route.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/routes/account/profile/route.ts
+  /_snippets/source/examples/auth/src/routes/account/profile/route.ts
 </include>
 
 RelKit checks the session before the route's middleware and its function run. Routes without the option

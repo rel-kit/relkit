@@ -44,15 +44,15 @@ The current integration requires one Drizzle service, one Better Auth service, a
 
 ## Add the authentication tables
 
-The executable `examples/auth-drizzle` application uses Better Auth `1.7.7` and the repository's pinned
+The executable `examples/auth` application uses Better Auth `1.7.7` and the repository's pinned
 Drizzle version. Its table definitions are:
 
 <include
-  source="examples/auth-drizzle/src/services/database/schema/index.ts"
+  source="examples/auth/src/services/database/entities/auth.entities.ts"
   lang="ts"
   meta='title="src/services/database/schema/index.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/database/schema/index.ts
+  /_snippets/source/examples/auth/src/services/database/entities/auth.entities.ts
 </include>
 
 The singular export keys `user`, `session`, `account`, and `verification` match the adapter's default
@@ -99,11 +99,11 @@ Backend activation uses `@relkit/better-auth/drizzle`; React is optional and bel
 `/react` entrypoint. Native Drizzle drivers stay selected by the application's database setup.
 
 <include
-  source="examples/auth-drizzle/src/services/auth/service.ts"
+  source="examples/auth/src/services/auth/service.ts"
   lang="ts"
   meta='title="src/services/auth/service.ts — local demonstration"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/service.ts
+  /_snippets/source/examples/auth/src/services/auth/service.ts
 </include>
 
 The service uses Better Auth's native `BETTER_AUTH_SECRET` process-environment lookup and has no
@@ -131,11 +131,11 @@ permission checks.
 A business function can read the request's session:
 
 <include
-  source="examples/auth-drizzle/src/services/account/functions/session.function.ts"
+  source="examples/auth/src/services/account/functions/session.function.ts"
   lang="ts"
   meta='title="src/services/account/functions/session.function.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/account/functions/session.function.ts
+  /_snippets/source/examples/auth/src/services/account/functions/session.function.ts
 </include>
 
 Matching a protected route requires authentication, not permission to every row. Enforce ownership,
@@ -156,7 +156,7 @@ enlist a separate Better Auth API call in its transaction.
 
 ## Verify before adding clients
 
-From the repository's `examples/auth-drizzle` directory:
+From the repository's `examples/auth` directory:
 
 ```sh
 bun run check

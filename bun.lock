@@ -130,8 +130,8 @@
         "typescript": "catalog:",
       },
     },
-    "examples/auth-drizzle": {
-      "name": "@relkit/example-auth-drizzle",
+    "examples/auth": {
+      "name": "@relkit/example-auth",
       "dependencies": {
         "@relkit/better-auth": "workspace:*",
         "@relkit/client": "workspace:*",
@@ -146,7 +146,6 @@
         "@relkit/cli": "workspace:*",
         "@relkit/testing": "workspace:*",
         "@types/bun": "catalog:",
-        "drizzle-kit": "catalog:",
         "typescript": "catalog:workspace",
       },
     },
@@ -683,7 +682,6 @@
         "@relkit/testing": "workspace:*",
         "@tanstack/query-core": "5.102.3",
         "@types/node": "26.6.4",
-        "drizzle-kit": "catalog:",
         "typescript": "catalog:workspace",
         "vitest": "catalog:",
       },
@@ -1846,7 +1844,7 @@
 
     "@relkit/drizzle": ["@relkit/drizzle@workspace:packages/drizzle"],
 
-    "@relkit/example-auth-drizzle": ["@relkit/example-auth-drizzle@workspace:examples/auth-drizzle"],
+    "@relkit/example-auth": ["@relkit/example-auth@workspace:examples/auth"],
 
     "@relkit/example-commerce": ["@relkit/example-commerce@workspace:examples/commerce"],
 

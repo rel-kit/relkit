@@ -22,14 +22,14 @@ The executable test migrates a temporary SQLite file before starting the applica
 both RelKit's parsed environment and Better Auth's process environment, then restores process values
 and removes only its temporary directory after closing the application:
 
-[Complete auth integration test](https://github.com/rel-kit/relkit/blob/main/examples/auth-drizzle/tests/auth.test.ts)
+[Complete auth integration test](https://github.com/rel-kit/relkit/blob/main/examples/auth/tests/auth.test.ts)
 
 Import `createTestApplication` from `@relkit/testing/better-auth` for this database-backed auth
 application. A database-only application uses `@relkit/testing/drizzle`; the general
 `@relkit/testing` harness does not install either SDK. Keep the selected integration and native SDK
 packages in the application's dependencies, as shown in [Better Auth setup](/docs/modules/auth/better-auth).
 
-Run from the repository's `examples/auth-drizzle` directory:
+Run from the repository's `examples/auth` directory:
 
 ```sh
 bun test tests/auth.test.ts

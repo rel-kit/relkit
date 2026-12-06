@@ -29,10 +29,17 @@ const writeFixture = Effect.fn("GeneratedHost.writeFixture")(function* (
   root: string,
   repository: string,
 ) {
-  const example = join(repository, "examples/auth-drizzle");
-  for (const path of ["src", "relkit.config.ts", "package.json"])
+  // The Drizzle auth sample as it was before examples/auth moved to relkit/database; its installed
+  // packages still come from examples/auth, which keeps @relkit/drizzle until task 7.1.
+  const sources = join(repository, "tests/integration/database/fixtures/drizzle-auth");
+  const example = join(repository, "examples/auth");
+  for (const [from, to] of [
+    ["src", "src"],
+    ["relkit.config.ts", "relkit.config.ts"],
+    ["package.fixture.json", "package.json"],
+  ])
     yield* scaffoldNative("generated.fixture.copy", () =>
-      cp(join(example, path), join(root, path), { recursive: true }),
+      cp(join(sources, from!), join(root, to!), { recursive: true }),
     );
   const raw = yield* scaffoldNative("generated.fixture.config.read", () =>
     Bun.file(join(repository, "templates/default/v1/minimal/tsconfig.json")).text(),

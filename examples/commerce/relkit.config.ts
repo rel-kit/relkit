@@ -7,11 +7,14 @@ import { otlp } from "@relkit/otlp";
 import { redis } from "@relkit/redis";
 import { s3 } from "@relkit/s3";
 import { sentry } from "@relkit/sentry";
+import { sqlite } from "relkit/database";
 import env from "@app/platform/env.js";
 
 export default defineApp({
   id: "commerce-api",
   env,
+  // The database service opens this SQLite file; it reads DATABASE_PATH.
+  database: { default: sqlite() },
   // #region storage-profile
   // The entry key is where objects live. Both the assets and the agent workspace buckets use
   // `assets`, so they keep sharing one bucket; its variables are ASSETS_S3_*, then S3_*.
