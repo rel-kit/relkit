@@ -32,7 +32,9 @@ async function exec(command: string[], env: Record<string, string> = {}) {
 for (const runtime of ["bun", "node"] as const)
   test(`the build's migrate and start entries on ${runtime}`, async () => {
     const executable = runtime === "bun" ? process.execPath : "node";
-    const built = await exec([executable, cli, "build"]);
+    // `bun run test` sets a Bun user agent, which hands a Node CLI over to Bun; the Node leg opts out.
+    const handoff = runtime === "node" ? { RELKIT_BUN_HANDOFF: "0" } : {};
+    const built = await exec([executable, cli, "build"], handoff);
     if (built.code !== 0) throw new Error(`relkit build failed: ${built.stderr}`);
     // The entries import only the build's own server module, never the CLI.
     for (const entry of ["migrate.js", "start.js"])
