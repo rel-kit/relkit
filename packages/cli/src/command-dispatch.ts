@@ -3,6 +3,7 @@ import { Cause, Effect, Layer } from "effect";
 import { runMigrateEffect } from "./commands/migrate.js";
 import { runDbEffect } from "./commands/db.js";
 import { runAuthEffect } from "./commands/auth.js";
+import { authStaleGate, projectRootOf } from "./auth/auth-stale-gate.js";
 import { processLayer } from "./services/process.service.js";
 import { fileSystemLayer } from "./services/filesystem.service.js";
 import { layoutMigrationLayer } from "./migration/layout-migration.service.js";
@@ -93,9 +94,16 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
           { ...invocation, command: "check", args: args.filter((arg) => arg !== "--prepare") },
           context,
         ).pipe(Effect.provide(projectLiveLayer));
-      return runDevCommandEffect(args, context).pipe(
-        Effect.provide(devLiveLayer()),
-        Effect.as(CLI_EXIT_CODES.success),
+      return authStaleGate(projectRootOf(args, context.cwd ?? process.cwd())).pipe(
+        Effect.flatMap((stale) => {
+          if (stale === undefined)
+            return runDevCommandEffect(args, context).pipe(
+              Effect.provide(devLiveLayer()),
+              Effect.as(CLI_EXIT_CODES.success),
+            );
+          context.reporter.error(stale.code, stale.message);
+          return Effect.succeed(stale.exitCode);
+        }),
       );
     case "start":
       return executeStartEffect(args, context).pipe(Effect.provide(startLiveLayer()));

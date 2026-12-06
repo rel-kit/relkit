@@ -12,6 +12,7 @@ import type { CheckResult } from "./commands/check.js";
 import type { BuildResult } from "./commands/build.js";
 import { optionalProjectRoot } from "./command-start.js";
 import { checkJsonResult } from "./command-check-outputs.js";
+import { authStaleGate, projectRootOf } from "./auth/auth-stale-gate.js";
 /**
  * Composes project checking/building and stable diagnostic formatting.
  * @param invocation - Selected check or build invocation.
@@ -26,6 +27,16 @@ export const executeProjectEffect = Effect.fn("Cli.project-command")(function* (
   const project = yield* CliProject;
   if (invocation.command === "check") {
     const stage = currentCheckStage();
+    // Once, before the compiler: generated auth entities that no longer match the config.
+    if (stage?.kind !== "finish") {
+      const stale = yield* authStaleGate(
+        projectRootOf(invocation.args, context.cwd ?? process.cwd()),
+      );
+      if (stale !== undefined) {
+        context.reporter.error(stale.code, stale.message);
+        return stale.exitCode;
+      }
+    }
     let pending = false;
     const result = yield* project.check({
       ...optionalProjectRoot(options.projectRoot),

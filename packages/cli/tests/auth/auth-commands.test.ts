@@ -101,3 +101,23 @@ test("a field type with no rule fails with RELKIT_AUTH_FIELD_UNSUPPORTED and wri
   expect(failed.json.error.message).toContain("user.photo");
   expect(await readdir(join(root, "src/services/store"))).toEqual(["service.ts"]);
 }, 60_000);
+
+test("check and dev fail with RELKIT_AUTH_ENTITIES_STALE when the config enables what the file lacks", async () => {
+  const { root, env } = await authApp();
+  expect((await run(root, ["auth", "generate"], env)).code).toBe(0);
+  const file = join(root, "src/services/auth/better-auth.ts");
+  const config = await readFile(file, "utf8");
+  await write(
+    root,
+    "src/services/auth/better-auth.ts",
+    `import { organization } from "better-auth/plugins";\n${config.replace("emailAndPassword: { enabled: true },", "emailAndPassword: { enabled: true },\n  plugins: [organization()],")}`,
+  );
+  for (const args of [["check"], ["dev", "--port", "3499"]]) {
+    const stale = await run(root, args, env);
+    expect(stale).toMatchObject({ code: 1, json: { error: { code: "RELKIT_AUTH_ENTITIES_STALE" } } });
+    const message: string = stale.json.error.message;
+    expect(message).toContain("Missing: AuthOrganization, AuthMember, AuthInvitation");
+    expect(message).toContain("AuthSession.activeOrganizationId");
+    expect(message).toContain("Run: relkit auth generate");
+  }
+}, 120_000);
