@@ -13,6 +13,7 @@ import { activateDatabaseService } from "./activate-database.js";
 import type { DatabaseService } from "./define-database.types.js";
 import { RelkitMigrationGenerator } from "./migration-generator.js";
 import { withMigrationLock } from "./migration-lock.js";
+import { adoptExisting } from "./migration-adopt.js";
 import type {
   CreatedMigration,
   Migrations,
@@ -90,6 +91,12 @@ export async function openMigrations(
       create: { name?: string; initial?: boolean } = {},
     ): Promise<CreatedMigration> => {
       needFolder();
+      if (create.initial === true) {
+        // The folder already holds the first migration: record it on a database that has its tables.
+        const current = await status();
+        if (current.executed.length === 0 && current.pending.length > 0)
+          return adoptExisting(orm, migrator, current.pending[0]!);
+      }
       const result = await migrator.create(folder, false, create.initial === true, create.name);
       if (result.fileName === "") return { statements: 0 };
       const name = result.fileName.replace(/\.[jt]s$/, "");

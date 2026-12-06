@@ -26,6 +26,8 @@ export const MigrateSuccess = Schema.Struct({
   file: Schema.optionalKey(Schema.String),
   /** `create --initial`: whether the existing tables made it recorded as applied. */
   recorded: Schema.optionalKey(Schema.Boolean),
+  /** `create --initial`: the folder already held the first migration; nothing was written. */
+  existing: Schema.optionalKey(Schema.Boolean),
   /** `up` and `down`: the migrations this run applied or reverted. */
   applied: Schema.optionalKey(Schema.Array(Schema.String)),
   reverted: Schema.optionalKey(Schema.Array(Schema.String)),

@@ -10,6 +10,7 @@ import { NodeSqliteDialect } from "@mikro-orm/sql";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { defineDatabase, defineEntity } from "../../src/database/index.js";
 import { openMigrations } from "../../src/database/migration-runner.js";
+import { activateDatabaseService } from "../../src/database/activate-database.js";
 import { database } from "./fixtures.js";
 
 let root: string;
@@ -58,7 +59,11 @@ test("drift and unknown migrations", async () => {
   const created = await first.create({ name: "initial" });
   await first.up();
   await first.close();
-  const Changed = defineEntity("User", (t) => ({ id: t.id(), email: t.string(), age: t.integer() }));
+  const Changed = defineEntity("User", (t) => ({
+    id: t.id(),
+    email: t.string(),
+    age: t.integer(),
+  }));
   const changed = await open(defineDatabase({ entities: { users: Changed } }));
   try {
     expect(await changed.drift()).toBe(true);
@@ -77,5 +82,26 @@ test("drift and unknown migrations", async () => {
     });
   } finally {
     await behind.close();
+  }
+});
+
+test("create --initial records an existing schema as applied", async () => {
+  const path = join(root, "existing.sqlite");
+  // Tables made outside migrations, as an older tool would have.
+  const plain = await activateDatabaseService(database, {
+    connection: { entry: "default", adapterId: "sqlite", path },
+    sqliteDialect: (file) => new NodeSqliteDialect(file),
+  });
+  await plain.createSchema();
+  await plain.close();
+  const migrations = await open(database, path);
+  try {
+    const created = await migrations.create({ name: "initial", initial: true });
+    expect(created).toMatchObject({ recorded: true });
+    expect(created.file).toMatch(/_initial\.ts$/);
+    expect(await migrations.up()).toEqual([]);
+    expect((await migrations.status()).pending).toEqual([]);
+  } finally {
+    await migrations.close();
   }
 });

@@ -106,6 +106,7 @@ async function execute(root: string, args: MigrateArgs): Promise<MigrateResponse
           ...base,
           ...(created.file === undefined ? {} : { file: created.file }),
           ...(created.recorded === undefined ? {} : { recorded: created.recorded }),
+          ...(created.existing === undefined ? {} : { existing: true }),
         };
       }
       case "up":

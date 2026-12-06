@@ -1952,6 +1952,10 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migration
 - The gate of 4.1 runs `examples/data-model` on SQLite, its only entry; Postgres runs in the CLI's own test
   (`packages/cli/tests/database/database-migrate.test.ts`), since a migration's SQL belongs to one dialect.
   `examples/data-model`'s first migration was written with `create --initial` on an empty database.
+- `create --initial` on a folder that already holds its first migration (a sample, or a teammate's) records
+  that migration as applied when every entity's table exists, writes nothing, and refuses when only some
+  exist; with an empty folder it is MikroORM's own initial migration. This is how a database created by the
+  old Drizzle migrations adopts the committed first migration without running it twice.
 - On Postgres, `up` and `down` take `pg_advisory_xact_lock` in one transaction and run the migrations in it.
   MySQL and MongoDB add their lock with their packages (7.2, 7.3).
 

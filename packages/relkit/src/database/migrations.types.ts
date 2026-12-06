@@ -25,6 +25,8 @@ export interface CreatedMigration {
   readonly statements: number;
   /** For `--initial`: whether the tables existed, so the migration was recorded as applied. */
   readonly recorded?: boolean;
+  /** For `--initial`: the folder already held the migration, so nothing was written. */
+  readonly existing?: true;
 }
 
 /** Where a service's migrations stand. */
