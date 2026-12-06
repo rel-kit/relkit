@@ -2100,6 +2100,24 @@ By the user on 2026-12-06 (open question 3):
   types say which: a repository on a Postgres entry returns `Row & { distance: number }`, one on a MongoDB
   entry `Row & { score: number }`, and the guide states both directions.
 
+Decided by the lead under the owner's delegation, 2026-12-06 (phase 7):
+
+- The removal search of task 7.1 also exempts, beside the historical records of decision 18: `docs/adr`,
+  `docs/bug-fix-reports.md` (an index of past reports), dated blog posts, pending changesets, this change's own
+  folder and `openspec/PROGRESS.md`, `plans/`, the redirect from the old API page, the samples' applied
+  migration `drizzle_timestamps` with its test and README, and the code, tests and generated docs that adopt a
+  Drizzle-created database (`__drizzle_migrations`, the `drizzle` schema). `bun.lock` keeps
+  `@better-auth/drizzle-adapter`, a dependency of `better-auth` itself, so "no `drizzle-*` package" holds for
+  RelKit's own dependencies only.
+- `create-relkit`'s dependency-patch mechanism goes with the Drizzle patch, its only user.
+- The `sqlite-conformance` suite ran a module of `packages/drizzle`, so it goes with the package; the SQLite
+  database module is covered by the examples' Bun and Node tests until task 7.7 names its suites.
+- The Drizzle-only lifecycle probes of the generated host (ownership, descendants, nested auth) are deleted,
+  not rewritten.
+- data-model's Node migrate-entry test failed under `bun run test` because the Bun user agent hands a Node CLI
+  over to Bun, which writes a Bun-target build; it was not a missing `ws` dependency. The Node leg sets
+  `RELKIT_BUN_HANDOFF=0`, as the other Node-leg tests do.
+
 ## Edits made to the Docker change
 
 So that `docker-only-deploy-and-local-defaults` and this change agree:
