@@ -6,6 +6,7 @@ export default defineMeta({
   pages: [
     "index",
     "local-docker",
+    "mysql",
     "define",
     "schema",
     "migrations",

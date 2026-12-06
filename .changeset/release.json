@@ -35,6 +35,10 @@
       "version": "0.12.2"
     },
     {
+      "name": "@relkit/mysql",
+      "version": "0.12.2"
+    },
+    {
       "name": "@relkit/redis",
       "version": "0.12.2"
     },

@@ -22,6 +22,7 @@ export const databaseGuideGroup = {
   pages: [
     "index",
     "local-docker",
+    "mysql",
     "define",
     "schema",
     "migrations",
@@ -40,6 +41,11 @@ export const databaseGuideRelations = [
     path: "docs/modules/database/local-docker",
     api: ["database", "config", "app"],
     examples: ["apps/docs/examples/setup/postgresql.ts"],
+  },
+  {
+    path: "docs/modules/database/mysql",
+    api: ["database", "config", "integrations/mysql"],
+    examples: ["apps/docs/examples/setup/mysql.ts"],
   },
   {
     path: "docs/modules/database/index",

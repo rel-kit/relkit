@@ -8,6 +8,8 @@
 export interface ComposeStores {
   /** Whether a `database` entry is `postgres()`. */
   readonly postgres: boolean;
+  /** Whether a `database` entry is `mysql()`. */
+  readonly mysql?: boolean;
   /** Whether a `cache` entry is `redis()`. */
   readonly redis: boolean;
   /** The keys of the `storage` entries that are `s3()`, the one that reads the plain names first. */
@@ -16,7 +18,7 @@ export interface ComposeStores {
 
 /** One service of `compose.yaml` and the variables that reach it. */
 export interface ComposeService {
-  readonly name: "db" | "redis" | "s3";
+  readonly name: "db" | "mysql" | "redis" | "s3";
   /** The service's lines under `services:`, indented by two spaces. */
   readonly block: string;
   readonly variables: readonly (readonly [name: string, value: string])[];
@@ -24,6 +26,8 @@ export interface ComposeService {
 
 export const POSTGRES_IMAGE =
   "pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f";
+export const MYSQL_IMAGE =
+  "mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5";
 export const REDIS_IMAGE =
   "redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952";
 export const MINIO_IMAGE =
@@ -57,6 +61,19 @@ export function composeServices(stores: ComposeStores): readonly ComposeService[
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "app"]
 ${READY}`,
       variables: [["DATABASE_URL", "postgres://postgres:dev@127.0.0.1:5432/app"]],
+    });
+  if (stores.mysql === true)
+    services.push({
+      name: "mysql",
+      block: `  mysql:
+    image: ${MYSQL_IMAGE}
+    environment: { MYSQL_ROOT_PASSWORD: dev, MYSQL_DATABASE: app }
+    ports: ["127.0.0.1:3306:3306"]
+    volumes: ["mysql:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pdev", "--silent"]
+${READY}`,
+      variables: [["MYSQL_URL", "mysql://root:dev@127.0.0.1:3306/app"]],
     });
   if (stores.redis)
     services.push({

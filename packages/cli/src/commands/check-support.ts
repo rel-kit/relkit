@@ -12,7 +12,10 @@ import { observeCli, runCliEffect } from "../cli-runtime.js";
 import { CliFileSystem, fileSystemLayer } from "../services/filesystem.service.js";
 import { bunRuntimeFailures } from "./check-runtime-imports.js";
 import { buildErrorDiagnostic, rootCauseKey } from "./check-build-errors.js";
-import { withRemovedPackageHint } from "../compiler/discovery/removed-packages.js";
+import {
+  missingDatabaseDriver,
+  withRemovedPackageHint,
+} from "../compiler/discovery/removed-packages.js";
 
 /** Projects evaluator evidence into compiler diagnostics with source locations.
  * @param failures - Complete evaluator evidence.
@@ -173,6 +176,15 @@ export function emptyCheckOutputs(diagnostics: readonly Diagnostic[]): Generated
 export const checkFailureDiagnosticsEffect = Effect.fn("Project.failureDiagnostics")(
   function* <Failure>(error: Failure, projectRoot: string, configPath: string) {
     if (!(error instanceof ConfigValidationError)) {
+      const driver = missingDatabaseDriver(safeMessage(error, projectRoot));
+      if (driver !== undefined)
+        return [
+          createDiagnostic({
+            code: "RELKIT_DB_DEPENDENCY",
+            severity: "error",
+            message: `relkit.config.ts declares a database entry of ${driver}, which is not installed. Add ${driver} to the application's dependencies.`,
+          }),
+        ];
       return [
         createDiagnostic({
           code: "RELKIT_CHECK_FAILED",

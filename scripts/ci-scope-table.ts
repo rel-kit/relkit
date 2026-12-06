@@ -4,7 +4,7 @@
  */
 
 /** Job groups a pull request can leave out. */
-export const CI_GROUPS = ["docs", "packaging", "postgres", "container"] as const;
+export const CI_GROUPS = ["docs", "packaging", "postgres", "mysql", "container"] as const;
 export type CiGroup = (typeof CI_GROUPS)[number];
 
 /**
@@ -15,6 +15,8 @@ export type CiGroup = (typeof CI_GROUPS)[number];
  *   test change can make them stale.
  * - The listed integrations are not a dependency of a template, the CLI or RelKit. `langchain` is,
  *   so it has no row.
+ * - `@relkit/mysql` is no dependency of a template, the CLI or RelKit either; its own job runs its
+ *   tests on MySQL, and its Core suite is selected by the paths it runs (core-selection.ts).
  */
 export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])[] = [
   [/^(README|CHANGELOG|RELEASE_NOTES|RELEASE_CHECKLIST)\.md$/u, ["packaging"]],
@@ -31,6 +33,7 @@ export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])
   [/^apps\/docs\//u, ["docs", "packaging"]],
   [/^tests\/(compiler|contracts|security|types|unit)\//u, ["docs"]],
   [/^integrations\/packages\/(ai-sdk|inngest|otlp|s3|sentry|trigger)\//u, ["docs", "packaging"]],
+  [/^integrations\/packages\/mysql\//u, ["mysql", "docs", "packaging"]],
 ];
 
 /**

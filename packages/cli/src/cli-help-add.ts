@@ -179,14 +179,14 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
     command(
       "database",
       "Create the database service: its database entry, an entity, the service and the migration scripts",
-      "relkit add database [--driver <sqlite | postgres>]",
+      "relkit add database [--driver <sqlite | postgres | mysql>]",
       {
         options: [
           ...common,
           option(
             "driver",
             "choice",
-            "The database entry's driver (default: sqlite); postgres installs @relkit/postgres",
+            "The database entry's driver (default: sqlite); postgres installs @relkit/postgres, mysql installs @relkit/mysql",
             [],
             ["sqlite", "postgres"],
           ),

@@ -63,6 +63,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
   core("Database module", ["relkit/database"], ["/docs/modules/database/define"]),
+  core("MySQL database", ["@relkit/mysql"], ["/docs/modules/database/mysql"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/modules/auth/better-auth"]),
   core(
     "Built-in telemetry",

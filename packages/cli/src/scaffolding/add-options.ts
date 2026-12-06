@@ -109,7 +109,7 @@ function platformRequest(
       return {
         ...common,
         kind: "database",
-        driver: choice(one(values, "driver"), "driver", ["sqlite", "postgres"], "sqlite")!,
+        driver: choice(one(values, "driver"), "driver", ["sqlite", "postgres", "mysql"], "sqlite")!,
       };
     case "auth":
       return {

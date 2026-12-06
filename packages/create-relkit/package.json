@@ -169,6 +169,7 @@
         "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
         "@mikro-orm/core": "7.2.13",
         "@mikro-orm/migrations": "7.2.13",
+        "@mikro-orm/mysql": "7.2.13",
         "@mikro-orm/postgresql": "7.2.13",
         "@mikro-orm/sql": "7.2.13",
         "@orpc/client": "1.16.1",
@@ -208,6 +209,7 @@
       "@relkit/inngest": "0.12.2",
       "@relkit/trigger": "0.12.2",
       "@relkit/postgres": "0.12.2",
+      "@relkit/mysql": "0.12.2",
       "@relkit/better-auth": "0.12.2",
       "@relkit/redis": "0.12.2",
       "@relkit/s3": "0.12.2",
@@ -232,6 +234,11 @@
       {
         "id": "langchain",
         "package": "@relkit/langchain",
+        "maturity": "core"
+      },
+      {
+        "id": "mysql",
+        "package": "@relkit/mysql",
         "maturity": "core"
       },
       {

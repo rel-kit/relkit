@@ -198,7 +198,8 @@ export function selectService(
 }
 
 /**
- * The drivers of an entry: the runtime's SQLite dialect, or `@relkit/postgres`'s driver.
+ * The drivers of an entry: the runtime's SQLite dialect, or the driver of `@relkit/postgres` or
+ * `@relkit/mysql`.
  * @param root - The application root.
  * @param adapterId - The entry function.
  * @returns The activation's driver sources.
@@ -215,6 +216,10 @@ export async function driverSources(root: string, adapterId: string) {
   if (adapterId === "postgres") {
     const module = await appModule(root, "@relkit/postgres/database", "@relkit/postgres");
     return { postgresDriver: async () => module as { driver: object } };
+  }
+  if (adapterId === "mysql") {
+    const module = await appModule(root, "@relkit/mysql/database", "@relkit/mysql");
+    return { mysqlDriver: async () => module as { driver: object } };
   }
   throw usage(`relkit db migrate cannot open a ${adapterId}() entry yet.`);
 }

@@ -3,7 +3,8 @@ import * as files from "./maturity-coverage-files.js";
 import type { FeatureCoverage } from "./maturity-coverage.types.js";
 
 const { core, tool, api, relkit, app, everywhere } = files;
-const { NODE_CREATION, LOCAL, LOCAL_REALTIME, REDIS, POSTGRES, S3, AGENT_CONFORMANCE } = files;
+const { NODE_CREATION, LOCAL, LOCAL_REALTIME, REDIS, POSTGRES, MYSQL, S3, AGENT_CONFORMANCE } =
+  files;
 const NODE_24_IMAGE = "The generated Node image is Node 24 (packages/cli build-container.ts).";
 
 /** Coverage by the feature's name in the maturity table. */
@@ -88,6 +89,11 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     kind: "runtime",
     tests: everywhere(core("better-auth")),
     paths: [...relkit("database"), ...app("services/database")],
+  },
+  "MySQL database": {
+    kind: "provider",
+    tests: everywhere(MYSQL),
+    paths: ["integrations/packages/mysql/"],
   },
   "Better Auth": {
     kind: "runtime",

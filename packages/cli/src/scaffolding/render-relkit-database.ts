@@ -1,8 +1,9 @@
 /**
- * Plans `relkit add database --driver <sqlite | postgres>`: the `database` entry in
+ * Plans `relkit add database --driver <sqlite | postgres | mysql>`: the `database` entry in
  * relkit.config.ts unless one exists, an example entity, the `relkit/database` service and the
  * migration scripts. Only the driver's RelKit package is installed: nothing for `sqlite()`, which
- * `relkit` carries, and `@relkit/postgres` for `postgres()`. Planning records edits; the add
+ * `relkit` carries, `@relkit/postgres` for `postgres()` and
+ * `@relkit/mysql` for `mysql()`. Planning records edits; the add
  * transaction writes, installs and verifies them, and no database is opened.
  */
 import { Effect } from "effect";
@@ -17,7 +18,7 @@ import { configureProviderProfile } from "./provider-profile-publication.js";
 import { providerDefinitions, type ProviderDefinition } from "./provider-planning-definitions.js";
 
 /** The `database` entry of each driver. */
-const ENTRIES: Record<"sqlite" | "postgres", ProviderDefinition> = {
+const ENTRIES: Record<"sqlite" | "postgres" | "mysql", ProviderDefinition> = {
   sqlite: {
     adapter: "sqlite",
     // The path is pinned, so the app runs with no variable set; edit it to move the file.
@@ -28,6 +29,7 @@ const ENTRIES: Record<"sqlite" | "postgres", ProviderDefinition> = {
     variables: [],
   },
   postgres: providerDefinitions.entryDefinition("postgres"),
+  mysql: providerDefinitions.entryDefinition("mysql"),
 };
 
 /** The example entity. */

@@ -84,7 +84,7 @@ export const writeDevelopmentServices = Effect.fn("Cli.docker.compose")(function
  * Reads which stores the application declares from the config source.
  * @param source - Text of `relkit.config.ts`.
  * @param projectRoot - Absolute project root.
- * @returns A Postgres `database`, a Redis `cache` and the `s3()` keys of `storage`, the entry
+ * @returns A Postgres or MySQL `database`, a Redis `cache` and the `s3()` keys of `storage`, the entry
  *   `default` first. Throws when the file has no readable `defineApp` call.
  */
 function declaredStores(source: string, projectRoot: string): ComposeStores {
@@ -95,6 +95,9 @@ function declaredStores(source: string, projectRoot: string): ComposeStores {
   return {
     postgres: profiles.some(
       (profile) => profile.capability === "database" && profile.adapter === "postgres",
+    ),
+    mysql: profiles.some(
+      (profile) => profile.capability === "database" && profile.adapter === "mysql",
     ),
     redis: profiles.some(
       (profile) => profile.capability === "cache" && profile.adapter === "redis",

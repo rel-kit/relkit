@@ -50,10 +50,11 @@ export async function migrateRelkitDatabases(options = { sqliteOnly: false }) {
         connection,
         sqliteDialect: async (path) => (await loadSqliteDialect()).sqliteDialect(path),
         postgresDriver: () => import(["@relkit/postgres", "database"].join("/")),
+        mysqlDriver: () => import(["@relkit/mysql", "database"].join("/")),
       });
       databases.push({ database: id, dialect: connection.adapterId, applied });
     } catch {
-      return print({ ok: false, code: "RELKIT_DB_MIGRATE_FAILED", message: "Migration of " + id + " failed. Check the database entry and the migration's SQL; it was not retried, and a migration that ran in a transaction was rolled back.", exitCode: 1 }, 1);
+      return print({ ok: false, code: "RELKIT_DB_MIGRATE_FAILED", message: "Migration of " + id + " failed. Check the database entry and the migration's SQL; it was not retried. On SQLite and Postgres the failed migration was rolled back; MySQL commits each schema statement at once, so its statements before the failing one stay applied.", exitCode: 1 }, 1);
     }
   }
   return print({ ok: true, command: "db migrate up", databases }, 0);

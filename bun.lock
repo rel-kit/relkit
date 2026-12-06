@@ -70,6 +70,7 @@
         "@relkit/client": "workspace:*",
         "@relkit/inngest": "workspace:*",
         "@relkit/langchain": "workspace:*",
+        "@relkit/mysql": "workspace:*",
         "@relkit/otlp": "workspace:*",
         "@relkit/postgres": "workspace:*",
         "@relkit/redis": "workspace:*",
@@ -298,6 +299,19 @@
         "langchain",
         "langsmith",
       ],
+    },
+    "integrations/packages/mysql": {
+      "name": "@relkit/mysql",
+      "version": "0.12.2",
+      "dependencies": {
+        "@mikro-orm/core": "catalog:",
+        "@mikro-orm/mysql": "catalog:",
+        "relkit": "workspace:*",
+      },
+      "devDependencies": {
+        "mysql2": "catalog:",
+        "typescript": "catalog:workspace",
+      },
     },
     "integrations/packages/otlp": {
       "name": "@relkit/otlp",
@@ -669,6 +683,7 @@
     "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
     "@mikro-orm/core": "7.2.13",
     "@mikro-orm/migrations": "7.2.13",
+    "@mikro-orm/mysql": "7.2.13",
     "@mikro-orm/postgresql": "7.2.13",
     "@mikro-orm/sql": "7.2.13",
     "@orpc/client": "1.16.1",
@@ -1307,6 +1322,8 @@
 
     "@mikro-orm/migrations": ["@mikro-orm/migrations@7.2.13", "", { "dependencies": { "@mikro-orm/sql": "7.2.13" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-abY1rC09HtnRN+LGzwgqiWcEUBjpfodEE2m9kHH9yIbrzKbc0urwSkJYW0OhhEdLmJBrRGvpwB4dCETiUpscRg=="],
 
+    "@mikro-orm/mysql": ["@mikro-orm/mysql@7.2.13", "", { "dependencies": { "@mikro-orm/sql": "7.2.13", "kysely": "0.29.9", "mysql2": "3.24.6", "sqlstring": "2.3.3" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-5VYZSzuTV0iHJTRRU4YBbMMla25nqbR1yI/vy+d84UT9o9bgmvW+SUixdgNggJulWxCQNTBooEmFxERRZ6J2zA=="],
+
     "@mikro-orm/pglite": ["@mikro-orm/pglite@7.2.13", "", { "dependencies": { "@electric-sql/pglite": "0.6.0", "@mikro-orm/sql": "7.2.13", "kysely": "0.29.9", "postgres-array": "3.0.4", "postgres-date": "2.1.0", "postgres-interval": "4.1.0" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-KWA86PYUIA5zYb9xS6Q6lpDh9JFNbhU5JuFCxK1mIXf9L7QGqKK06KTdMCbRRQ0mIJFgKwO/QwVxO0YJtISTXg=="],
 
     "@mikro-orm/postgresql": ["@mikro-orm/postgresql@7.2.13", "", { "dependencies": { "@mikro-orm/sql": "7.2.13", "kysely": "0.29.9", "pg": "8.23.1", "pg-connection-string": "2.14.1", "pg-cursor": "2.22.1", "postgres-array": "3.0.4", "postgres-date": "2.1.0", "postgres-interval": "4.1.0" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-BSO860Mrzvmu7WCMNIvWFORD++Vrbn0DuCjqJVprCQyRexGBl/m9IhByAh6nodg1ZXYGq3RnguxdPlE7eZG9Lw=="],
@@ -1798,6 +1815,8 @@
     "@relkit/inspector-ui": ["@relkit/inspector-ui@workspace:apps/inspector"],
 
     "@relkit/langchain": ["@relkit/langchain@workspace:integrations/packages/langchain"],
+
+    "@relkit/mysql": ["@relkit/mysql@workspace:integrations/packages/mysql"],
 
     "@relkit/otlp": ["@relkit/otlp@workspace:integrations/packages/otlp"],
 
@@ -3769,6 +3788,8 @@
 
     "sql-escaper": ["sql-escaper@1.5.2", "", {}, "sha512-6CKD38c31SENivxOADeMNLdukOnUxUcflKtzVWzace7Riv1v7cAEym5Cx9Q7gYZ3ezIJI7ZpqecQq8cqNeSSFg=="],
 
+    "sqlstring": ["sqlstring@2.3.3", "", {}, "sha512-qC9iz2FlN7DQl3+wjwn3802RTyjCx7sDvfQEXchwa6CWOx07/WVfh91gBmQ9fahw8snwGEWU3xGzOt4tFyHLxg=="],
+
     "stackback": ["stackback@0.0.2", "", {}, "sha512-1XMJE5fQo1jGH6Y/7ebnwPOBEkIEnT4QF32d5R1+VXdXveM0IBMJt8zfaxX1P3QhVwrYe+576+jkANtSS2mBbw=="],
 
     "standard-as-callback": ["standard-as-callback@2.1.0", "", {}, "sha512-qoRRSyROncaz1z0mvYqIE4lCd9p2R90i6GxW3uZv5ucSu8tU7B5HXUP1gG8pVZsYNVaXjk8ClXHPttLyxAL48A=="],
@@ -4224,6 +4245,8 @@
     "@manypkg/tools/yaml": ["yaml@2.9.0", "", { "bin": { "yaml": "bin.mjs" } }, "sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA=="],
 
     "@mdx-js/mdx/@types/mdx": ["@types/mdx@2.0.13", "", {}, "sha512-+OWZQfAYyio6YkJb3HLxDrvnx6SWWDbC0zVPfBRzUk0/nqoDyf6dNxQi3eArPe8rJ473nobTMQ/8Zk+LxJ+Yuw=="],
+
+    "@mikro-orm/mysql/mysql2": ["mysql2@3.24.6", "", { "dependencies": { "aws-ssl-profiles": "^1.1.2", "generate-function": "^2.3.1", "iconv-lite": "^0.7.3", "long": "^5.3.2", "lru.min": "^1.1.4", "named-placeholders": "^1.1.6", "sql-escaper": "^1.5.1" }, "peerDependencies": { "@types/node": ">= 8" } }, "sha512-enu73KhbAua2L3dIxjc6qg6ZJ7H3pt1BImZASWNWY5xSsmJ1ZuUPULTDGXgmJbI61vb+nJAG19IZclIq19UidQ=="],
 
     "@mikro-orm/postgresql/pg": ["pg@8.23.1", "", { "dependencies": { "pg-connection-string": "^2.14.1", "pg-pool": "^3.14.0", "pg-protocol": "^1.16.1", "pg-types": "2.2.0", "pgpass": "1.0.5" }, "optionalDependencies": { "pg-cloudflare": "^1.4.1" }, "peerDependencies": { "pg-native": ">=3.0.1" }, "optionalPeers": ["pg-native"] }, "sha512-aL96AHANtWjPLDOLqnhx+ngp9+UK7ETEU8VJrDCGvsSSi/mGLcWYsS6Herg7lmaBJe4uwrfqsa7gTEFaSizDoQ=="],
 

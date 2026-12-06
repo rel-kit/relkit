@@ -160,7 +160,7 @@ if (import.meta.main ?? isMainModule(import.meta.url)) {
               ok: false,
               code: "RELKIT_DB_MIGRATE_FAILED",
               message:
-                "Migration failed. Check the database entry and the migration's SQL; it was not retried, and a migration that ran in a transaction was rolled back.",
+                "Migration failed. Check the database entry and the migration's SQL; it was not retried. On SQLite and Postgres the failed migration was rolled back; MySQL commits each schema statement at once, so its statements before the failing one stay applied.",
               exitCode: 1,
             };
     }

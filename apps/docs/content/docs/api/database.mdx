@@ -15,7 +15,7 @@ sidebar:
 - [defineEntity](/docs/api/database#defineentity)
 - [sql](/docs/api/database#sql)
 
-For configuration and examples, read [Database](/docs/modules/database), [local docker](/docs/modules/database/local-docker), [define](/docs/modules/database/define).
+For configuration and examples, read [Database](/docs/modules/database), [local docker](/docs/modules/database/local-docker), [mysql](/docs/modules/database/mysql).
 
 For a complete workflow, follow [register users in a transaction](/guides/database/register-users-in-a-transaction), [email password sign in](/guides/auth/email-password-sign-in).
 
@@ -3644,8 +3644,10 @@ The lock RelKit holds while migrations run, since MikroORM's migrator takes none
 the run opens one transaction, takes `pg_advisory_xact_lock` in it and runs every migration in
 that transaction: a second run waits on the lock, then reads the migration log after the first
 one committed and finds nothing pending. The lock ends with the transaction, so a crashed run
-holds nothing. SQLite runs one instance per database and gets no lock; MySQL and MongoDB add
-theirs with their packages.
+holds nothing. On MySQL, where a schema statement commits at once, the run holds the session lock
+`get_lock('relkit.migrations')` on the connection of its transaction and releases it after the
+last migration; a crashed run's lock ends with its connection. SQLite runs one instance per
+database and gets no lock.
 
 ### withMigrationLock
 
@@ -3661,7 +3663,7 @@ declare const withMigrationLock: <Value>(
 ) => Promise<Value>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-lock.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-lock.ts#L29)
 
 ## `migration-runner.ts`
 

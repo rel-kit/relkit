@@ -1,12 +1,14 @@
 /**
  * An import of a removed RelKit package fails `relkit check` with the runtime's own message and the
- * sentence that names the replacement, whether `relkit.config.ts` or a source file imports it.
+ * sentence that names the replacement, whether `relkit.config.ts` or a source file imports it. A
+ * database entry whose driver package is not installed is `RELKIT_DB_DEPENDENCY`.
  */
 import { expect, test } from "bun:test";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { runCli } from "../src/main.js";
 import {
+  missingDatabaseDriver,
   REMOVED_PACKAGES,
   withRemovedPackageHint,
 } from "../src/compiler/discovery/removed-packages.js";
@@ -92,4 +94,17 @@ test("the hint follows the Bun and Node messages and leaves other failures alone
   const unrelated = "Cannot find module '@relkit/redis' from '<project>'";
   expect(withRemovedPackageHint(unrelated)).toBe(unrelated);
   expect(withRemovedPackageHint("Unexpected =")).toBe("Unexpected =");
+});
+
+test("an unresolved driver package of a database entry is named for RELKIT_DB_DEPENDENCY", () => {
+  expect(missingDatabaseDriver("Cannot find module '@relkit/mysql'\nRequire stack:")).toBe(
+    "@relkit/mysql",
+  );
+  expect(
+    missingDatabaseDriver("Cannot find package '@relkit/postgres/database' imported from x"),
+  ).toBe("@relkit/postgres");
+  expect(missingDatabaseDriver("Cannot find module '@relkit/redis'")).toBeUndefined();
+  expect(withRemovedPackageHint("Cannot find module '@relkit/drizzle'")).toContain(
+    "defineDatabase",
+  );
 });

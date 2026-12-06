@@ -43,7 +43,8 @@ jobs:
           - { name: Node 24, kind: node, node: "24" }
     services:
       postgres:
-        image: postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+        # Postgres 16 with pgvector, as in the generated compose.yaml (design decision 22).
+        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
         env:
           POSTGRES_PASSWORD: relkit
         ports:
@@ -53,10 +54,22 @@ jobs:
           --health-interval 2s
           --health-timeout 5s
           --health-retries 30
+      mysql:
+        image: mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+        env:
+          MYSQL_ROOT_PASSWORD: relkit
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -prelkit --silent"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 60
     env:
       TURBO_CONCURRENCY: "1"
       VITEST_MAX_WORKERS: "1"
       RELKIT_TEST_POSTGRES_URL: postgres://postgres:relkit@127.0.0.1:5432/postgres
+      RELKIT_TEST_MYSQL_URL: mysql://root:relkit@127.0.0.1:3306/mysql
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,6 +85,7 @@ jobs:
         run: >-
           bun x turbo run build --filter=relkit-core-app^... --filter=@relkit/testing...
           --filter=@relkit/ai-sdk... --filter=@relkit/sentry... --filter=create-relkit...
+          --filter=@relkit/mysql...
           --output-logs=errors-only
       # Each suite is one step, so the log shows its time. scripts/runtime-features.sh picks the
       # runner for the leg: Vitest on Node, `bun x --bun vitest` and `bun:test` on Bun.
@@ -105,6 +119,11 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh postgres-conformance
+      - name: MySQL database conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 'mysql-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh mysql-conformance
       - name: S3 bucket conformance on this runtime
         if: contains(fromJSON(inputs.suites), 's3-conformance')
         env:

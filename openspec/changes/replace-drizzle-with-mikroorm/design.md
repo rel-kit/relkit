@@ -2114,6 +2114,16 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 7):
   database module is covered by the examples' Bun and Node tests until task 7.7 names its suites.
 - The Drizzle-only lifecycle probes of the generated host (ownership, descendants, nested auth) are deleted,
   not rewritten.
+- `@relkit/mysql` is an integration package like `@relkit/postgres`: its root exports `mysql()` and
+  `./database` the driver; its maturity row is "MySQL database", tested by
+  `tests/conformance/mysql-conformance.ts` on Bun, Node 22 and Node 24 (suite `mysql-conformance`), and the
+  `mysql-backend` job of `checks.yml` runs its `bun test` suites. A data-model copy on MySQL was also
+  migrated, built and served through the CLI on the three runtimes (local proof, not a repository test).
+- Migrations on MySQL take `get_lock('relkit.migrations')` on the connection of the run, since its schema
+  statements commit at once and cannot hold a transaction-scoped lock; a failed migration's message says
+  that its earlier statements stay applied on MySQL.
+- `relkit check` maps an unresolved import of `@relkit/postgres` or `@relkit/mysql` to
+  `RELKIT_DB_DEPENDENCY`, and an import of `@relkit/drizzle` names `defineDatabase` as its replacement.
 - data-model's Node migrate-entry test failed under `bun run test` because the Bun user agent hands a Node CLI
   over to Bun, which writes a Bun-target build; it was not a missing `ws` dependency. The Node leg sets
   `RELKIT_BUN_HANDOFF=0`, as the other Node-leg tests do.

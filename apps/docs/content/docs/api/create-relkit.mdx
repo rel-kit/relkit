@@ -411,7 +411,7 @@ The driver of a `relkit add database` service: the `database` entry it opens fro
 **Signature**
 
 ```ts
-type DatabaseDriver = "sqlite" | "postgres";
+type DatabaseDriver = "sqlite" | "postgres" | "mysql";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L39)
@@ -3379,6 +3379,7 @@ declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@relkit/inngest": { version: string; section: "dependencies" };
   "@relkit/langchain": { version: string; section: "dependencies" };
   "@relkit/postgres": { version: string; section: "dependencies" };
+  "@relkit/mysql": { version: string; section: "dependencies" };
   "@relkit/ai-sdk": { version: string; section: "dependencies" };
   "@relkit/redis": { version: string; section: "dependencies" };
   "@relkit/s3": { version: string; section: "dependencies" };
@@ -3420,6 +3421,7 @@ declare const ScaffoldDependencyName:
   | "@relkit/inngest"
   | "langchain"
   | "@relkit/langchain"
+  | "@relkit/mysql"
   | "@relkit/postgres"
   | "@relkit/redis"
   | "@relkit/s3"
@@ -3463,7 +3465,7 @@ Selects one supported dependency from the release's portable scaffold catalog.
 declare const scaffoldDependency: (name: ScaffoldDependencyName) => ScaffoldDependency;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L58)
 
 ## `scaffold-catalog.types.ts`
 

@@ -398,17 +398,17 @@ Create a string request transform
 
 `relkit add transform` — Create a string request transform
 
-#### `relkit add database [--driver <sqlite | postgres>]`
+#### `relkit add database [--driver <sqlite | postgres | mysql>]`
 
 Create the database service: its database entry, an entity, the service and the migration scripts
 
-| Option           | Value            | Description                                                                                      |
-| ---------------- | ---------------- | ------------------------------------------------------------------------------------------------ |
-| --project-root   | string           | Application directory (defaults to cwd)                                                          |
-| --service        | string           | Existing generic service for domain artifacts or service routes; exclusive with --create-service |
-| --create-service | string           | Create and use a new generic service for a domain artifact or service route                      |
-| --no-install     | boolean          | Do not install newly required packages                                                           |
-| --driver         | sqlite, postgres | The database entry's driver (default: sqlite); postgres installs @relkit/postgres                |
+| Option           | Value            | Description                                                                                                     |
+| ---------------- | ---------------- | --------------------------------------------------------------------------------------------------------------- |
+| --project-root   | string           | Application directory (defaults to cwd)                                                                         |
+| --service        | string           | Existing generic service for domain artifacts or service routes; exclusive with --create-service                |
+| --create-service | string           | Create and use a new generic service for a domain artifact or service route                                     |
+| --no-install     | boolean          | Do not install newly required packages                                                                          |
+| --driver         | sqlite, postgres | The database entry's driver (default: sqlite); postgres installs @relkit/postgres, mysql installs @relkit/mysql |
 
 ##### Examples
 

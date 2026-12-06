@@ -33,6 +33,7 @@ bun run dev
 | Entry kind                   | Service                           | Values in `.env.local`                                                                                                          |
 | ---------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `database` with `postgres()` | `db`: Postgres 16 with pgvector   | `DATABASE_URL`                                                                                                                  |
+| `database` with `mysql()`    | `mysql`: MySQL 8.4                | `MYSQL_URL`                                                                                                                     |
 | `cache` with `redis()`       | `redis`: Redis 7.4                | `REDIS_URL`                                                                                                                     |
 | `storage` with `s3()`        | `s3`: MinIO, one folder per entry | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `<KEY>_S3_BUCKET` for each other entry |
 
@@ -47,6 +48,7 @@ Each service publishes its usual port on `127.0.0.1` and has a health check, so
 | Service | Image                                                                                            |
 | ------- | ------------------------------------------------------------------------------------------------ |
 | `db`    | `pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f` |
+| `mysql` | `mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5`              |
 | `redis` | `redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952`     |
 | `s3`    | `ghcr.io/teableio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e` |
 

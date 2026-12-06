@@ -61,6 +61,12 @@ test("a path selects its own jobs", () => {
   expect(groups(postgres)).toEqual([...CI_GROUPS]);
   expect(postgres.suites).toContain("postgres-conformance");
   expect(postgres.core).toBe(true);
+  // The MySQL package runs its own job and its Core suite, and the docs and packaging jobs.
+  const mysql = scope("integrations/packages/mysql/src/providers.ts");
+  expect(mysql.full).toBe(false);
+  expect(groups(mysql)).toEqual(["docs", "packaging", "mysql"]);
+  expect(mysql.suites).toEqual(["mysql-conformance"]);
+  expect(mysql.core).toBe(true);
   expect(scope("CONTRIBUTING.md").quickstart).toBe(true);
   expect(groups(scope("AGENTS.md", "apps/docs/a.ts"))).toEqual(["docs", "packaging"]);
 });
@@ -187,7 +193,7 @@ test("the version-only release pull request can verify a release and leaves out 
   ];
   const selection = ciScope(root, { ...release, paths });
   expect(selection).toMatchObject({ full: true, versionOnly: true, quickstart: false, core: true });
-  expect(groups(selection)).toEqual(["packaging", "postgres", "container"]);
+  expect(groups(selection)).toEqual(["packaging", "postgres", "mysql", "container"]);
   expect(ciScope(root, { ...release, paths: [...paths, "scripts/a.ts"] })).toMatchObject({
     full: true,
     versionOnly: false,

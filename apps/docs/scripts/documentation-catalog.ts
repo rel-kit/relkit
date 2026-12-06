@@ -124,6 +124,13 @@ export const apiPackageDefinitions = [
     "integrations/packages/postgres",
     "integrations",
   ),
+  apiPackage(
+    "integrations/mysql",
+    "MySQL",
+    "@relkit/mysql",
+    "integrations/packages/mysql",
+    "integrations",
+  ),
 ] as const;
 
 /** A source area merged into a package, such as `packages/relkit/src/functions`. */

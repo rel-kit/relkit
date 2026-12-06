@@ -1,6 +1,7 @@
 /**
  * The `compose.yaml` that `relkit docker` writes gives usable stores as soon as
  * `docker compose up -d --wait` returns: Postgres takes a connection and `create extension vector`,
+ * MySQL takes a connection and a write,
  * Redis answers, and every MinIO bucket folder takes and serves an object. No retry follows the
  * wait. The services publish on free loopback ports, as the creation checks start them.
  */
@@ -83,5 +84,32 @@ test("every store of the generated compose.yaml is usable right after up --wait"
     });
     await s3.write("probe.txt", `stored in ${bucket}`);
     expect(await s3.file("probe.txt").text()).toBe(`stored in ${bucket}`);
+  }
+}, 300_000);
+
+test("the MySQL service of the generated compose.yaml takes a connection right after up --wait", async () => {
+  const root = await mkdtemp(join(tmpdir(), "relkit-compose-mysql-"));
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+  const services = composeServices({ postgres: false, mysql: true, redis: false, buckets: [] });
+  expect(services.map((service) => service.name)).toEqual(["mysql"]);
+  await writeFile(join(root, "compose.yaml"), composeSource(services));
+  await writeFile(
+    join(root, ".env.local"),
+    envLocalSource(
+      undefined,
+      services.flatMap((service) => service.variables),
+    ).text,
+  );
+  const stop = await startCompose(root);
+  cleanups.push(stop);
+  const env = await envLocal(root);
+  const sql = new Bun.SQL(env.MYSQL_URL!);
+  try {
+    await sql`create table probe (id int primary key)`;
+    await sql`insert into probe values (1)`;
+    const [row] = await sql`select count(*) as n from probe`;
+    expect(Number(row.n)).toBe(1);
+  } finally {
+    await sql.close();
   }
 }, 300_000);
