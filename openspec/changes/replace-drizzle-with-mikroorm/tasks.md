@@ -49,7 +49,7 @@
 - [x] 3.1 Emit `relkit.database.<op>` spans from the repositories with the fixed label set, plus `count`, `query` and `migrate`; verify the gate: the existing Inspector database-call tests pass unchanged.
 - [x] 3.2 Record statements as events on the active span through MikroORM's `loggerFactory`, with `maxStatementsPerSpan` and a dropped count, and keep MikroORM's `query-params` logger namespace off in every mode; verify text only, the per-query `label`, `statements: "off"`, and a test that fails when `query-params` is on.
 - [x] 3.3 Add the transaction span with its outcome, change counts per entity, the row count of bulk methods and `database.query`, slow-query `warn` records, and the attributes `profile`, `entity` and `target` with their OpenTelemetry `db.*` names; verify each in a trace and in an OTLP payload.
-- [ ] 3.4 Keep redaction: parameters only in `development-redacted` mode, bounded driver error messages, `query-params` never enabled; verify the gate: a synthetic secret passed as a query parameter appears in no record, diagnostic or exporter payload, in every telemetry mode.
+- [x] 3.4 Keep redaction: parameters only in `development-redacted` mode, bounded driver error messages, `query-params` never enabled; verify the gate: a synthetic secret passed as a query parameter appears in no record, diagnostic or exporter payload, in every telemetry mode.
 - [ ] 3.5 Add `telemetry.database` to `defineApp`, with `longTransactionMs`, and the diagnostic for a repeated statement shape in one invocation; verify the defaults, a wrong value as a type error, and one N+1 case.
 
 ## 4. Migrations
