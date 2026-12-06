@@ -1,6 +1,6 @@
 /** Owns scoped database/auth activation for a test application in either service layout. */
 import { getDescriptorIdentity } from "relkit/invocation";
-import { activateBetterAuthService } from "@relkit/better-auth/drizzle";
+import { activateBetterAuthService, relkitAuthDatabase } from "@relkit/better-auth/drizzle";
 import { activateDrizzleService } from "@relkit/drizzle";
 import { observeExecution, runExecutionPromise } from "relkit/contracts/operation";
 import { Context, Effect, Layer, ManagedRuntime } from "effect";
@@ -20,6 +20,7 @@ import type {
   TestServiceEntries,
 } from "./application-services.types.js";
 import { entryConnection } from "./application-database-entry.js";
+import { openRelkitTestDatabases } from "./application-database-services.js";
 export type { ApplicationServicesPlatform } from "./application-native-services.types.js";
 export type { TestApplicationServices } from "./application-services.types.js";
 
@@ -78,16 +79,30 @@ export class TestServices extends Context.Service<
           }),
           (active) => Effect.promise(() => active.close()),
         );
+      // Without a Drizzle service, relkit/database services open on test databases, and auth
+      // runs on the default one through RelKit's adapter.
+      const relkit =
+        declaration === undefined
+          ? yield* Effect.acquireRelease(
+              Effect.tryPromise({
+                try: () => openRelkitTestDatabases(services, entries),
+                catch: nativeServiceError,
+              }),
+              (opened) => Effect.promise(() => opened.close()),
+            )
+          : undefined;
+      const primary = relkit?.primary;
       const auth = yield* acquireApplicationAuth(
         platform,
         soleNativeService(services, "better-auth") as AuthDeclaration | undefined,
-        database,
+        database ??
+          (primary === undefined ? undefined : (relkitAuthDatabase(() => primary) as never)),
         routes,
       );
       return Object.freeze({
         context: Object.freeze(
           database === undefined || declaration === undefined
-            ? {}
+            ? (relkit?.context ?? {})
             : {
                 database: database.context,
                 databases: Object.freeze({

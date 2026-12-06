@@ -1,16 +1,43 @@
 /**
- * `createTestDatabase`: opens a database service of `relkit/database` on an in-memory SQLite
- * database with every table of its entities, for one test. The SQLite dialect comes from the
- * runtime the test runs on, `bun:sqlite` on Bun and `node:sqlite` on Node, so nothing is installed
- * and no service runs. The caller closes it, which drops the database.
+ * `createTestDatabase`: opens a database service of `relkit/database` on a fresh database of the
+ * entry's kind with every table of its entities, for one test. A `sqlite()` entry gets in-memory
+ * SQLite through the runtime's own driver (`bun:sqlite` on Bun, `node:sqlite` on Node); a
+ * `postgres()` entry gets an embedded Postgres (PGlite, with pgvector loaded) that `@relkit/testing`
+ * carries, so the application installs nothing and no service runs. The caller closes it, which
+ * drops the database.
  */
 import type { DatabaseService } from "relkit/database";
 import { activateDatabaseService, type DatabaseActivation } from "relkit/database/server";
 
+/** The kinds of test database. */
+export type TestDatabaseKind = "sqlite" | "postgres";
+
+/** Options of `createTestDatabase`. */
+export interface TestDatabaseOptions {
+  /** The kind of the entry the service opens from; `sqlite` when left out. */
+  readonly kind?: TestDatabaseKind;
+}
+
 /**
- * Opens a fresh in-memory SQLite database for a database service, with its tables created.
+ * The embedded Postgres driver: a new PGlite database with the vector extension.
+ * @returns The MikroORM driver and the options that point it at that database.
+ */
+async function embeddedPostgres() {
+  const [{ PgliteDriver }, { PGlite }, { vector }] = await Promise.all([
+    import("@mikro-orm/pglite"),
+    import("@electric-sql/pglite"),
+    import("@electric-sql/pglite-pgvector"),
+  ]);
+  const pglite = await PGlite.create({ extensions: { vector } });
+  await pglite.exec("create extension if not exists vector");
+  return { driver: PgliteDriver, options: { dbName: "test", driverOptions: { pglite } } };
+}
+
+/**
+ * Opens a fresh test database for a database service, with its tables created.
  * @typeParam S - The service.
  * @param service - The declaration from `defineDatabase`.
+ * @param options - The entry's kind.
  * @returns The open service; `context` is its database and `close` drops it.
  * @example
  * ```ts
@@ -26,17 +53,15 @@ import { activateDatabaseService, type DatabaseActivation } from "relkit/databas
  */
 export async function createTestDatabase<S extends DatabaseService<any, any>>(
   service: S,
+  options: TestDatabaseOptions = {},
 ): Promise<DatabaseActivation<S>> {
-  const runtime =
-    typeof (globalThis as { readonly Bun?: object }).Bun === "undefined" ? "node" : "bun";
-  const dialects =
-    runtime === "bun"
-      ? await import("relkit/runtime/bun/sqlite")
-      : await import("relkit/runtime/node/sqlite");
-  const active = await activateDatabaseService(service, {
-    connection: { entry: "test", adapterId: "sqlite", path: ":memory:" },
-    sqliteDialect: (path) => dialects.sqliteDialect(path),
-  });
+  const active =
+    options.kind === "postgres"
+      ? await activateDatabaseService(service, {
+          connection: { entry: "test", adapterId: "postgres" },
+          postgresDriver: embeddedPostgres,
+        })
+      : await openSqlite(service);
   try {
     await active.createSchema();
   } catch (error) {
@@ -44,4 +69,18 @@ export async function createTestDatabase<S extends DatabaseService<any, any>>(
     throw error;
   }
   return active;
+}
+
+/** In-memory SQLite through the runtime's own driver. */
+async function openSqlite<S extends DatabaseService<any, any>>(service: S) {
+  const runtime =
+    typeof (globalThis as { readonly Bun?: object }).Bun === "undefined" ? "node" : "bun";
+  const dialects =
+    runtime === "bun"
+      ? await import("relkit/runtime/bun/sqlite")
+      : await import("relkit/runtime/node/sqlite");
+  return activateDatabaseService(service, {
+    connection: { entry: "test", adapterId: "sqlite", path: ":memory:" },
+    sqliteDialect: (path) => dialects.sqliteDialect(path),
+  });
 }

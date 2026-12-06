@@ -13,6 +13,7 @@ import type {
   TestServiceEntries,
 } from "./application-services.types.js";
 import { entryConnection } from "./application-database-entry.js";
+import { openRelkitTestDatabases } from "./application-database-services.js";
 
 /** Database authority whose acquisition scope belongs to the application owner. */
 class DrizzleTestServices extends Context.Service<
@@ -51,7 +52,17 @@ function acquire(root: string, env: ServiceEnvironment, entries?: TestServiceEnt
         new Error("Authentication tests require @relkit/testing/better-auth"),
       );
     const declaration = soleNativeService(declarations, "drizzle");
-    if (declaration === undefined) return { context: {} };
+    if (declaration === undefined) {
+      // An application on relkit/database gets its test databases here too.
+      const databases = yield* Effect.acquireRelease(
+        Effect.tryPromise({
+          try: () => openRelkitTestDatabases(declarations, entries),
+          catch: nativeServiceError,
+        }),
+        (opened) => Effect.promise(() => opened.close()),
+      );
+      return { context: databases.context };
+    }
     const instrumentation = yield* Effect.context<never>();
     const database = yield* Effect.acquireRelease(
       Effect.tryPromise({

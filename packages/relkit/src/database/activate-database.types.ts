@@ -13,6 +13,11 @@ import type { DatabaseTelemetry, DatabaseTelemetryOptions } from "./database-tel
 export interface DriverModule {
   /** The driver class, such as MikroORM's `PostgreSqlDriver`. */
   readonly driver: object;
+  /**
+   * Connection options in place of the entry's URL, such as an embedded Postgres's `dbName` and
+   * `driverOptions` in `@relkit/testing`.
+   */
+  readonly options?: object;
 }
 
 /** How to open a database service. */

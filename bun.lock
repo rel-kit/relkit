@@ -630,6 +630,9 @@
       "name": "@relkit/testing",
       "version": "0.12.2",
       "dependencies": {
+        "@electric-sql/pglite": "0.6.0",
+        "@electric-sql/pglite-pgvector": "0.1.1",
+        "@mikro-orm/pglite": "7.2.13",
         "@relkit/cli": "workspace:*",
         "effect": "catalog:",
         "relkit": "workspace:*",
@@ -1077,6 +1080,10 @@
 
     "@electric-sql/client": ["@electric-sql/client@1.0.14", "", { "dependencies": { "@microsoft/fetch-event-source": "^2.0.1" }, "optionalDependencies": { "@rollup/rollup-darwin-arm64": "^4.18.1" } }, "sha512-LtPAfeMxXRiYS0hyDQ5hue2PjljUiK9stvzsVyVb4nwxWQxfOWTSF42bHTs/o5i3x1T4kAQ7mwHpxa4A+f8X7Q=="],
 
+    "@electric-sql/pglite": ["@electric-sql/pglite@0.6.0", "", {}, "sha512-g3tAPFjRLEdN1g5FvawTl4ETo9LtmVwBRUJYnH6Erl6mhlKFRGB2mYhPABffIuXMYxki64mX0Al8U4UFUhuYDQ=="],
+
+    "@electric-sql/pglite-pgvector": ["@electric-sql/pglite-pgvector@0.1.1", "", { "peerDependencies": { "@electric-sql/pglite": "0.6.1" } }, "sha512-9TbcAjBrasPAR1mt80CSZPtFR4aBzfh8SHsCPOF3BHdl9DwSssn8zlZBi0ZfYpO9ExWOsGeqPKh5vjn2a6yeAg=="],
+
     "@emmetio/abbreviation": ["@emmetio/abbreviation@2.3.3", "", { "dependencies": { "@emmetio/scanner": "^1.0.4" } }, "sha512-mgv58UrU3rh4YgbE/TzgLQwJ3pFsHHhCLqY20aJq+9comytTXUDNGG/SMtSeMJdkpxgXSXunBGLD8Boka3JyVA=="],
 
     "@emmetio/css-abbreviation": ["@emmetio/css-abbreviation@2.1.8", "", { "dependencies": { "@emmetio/scanner": "^1.0.4" } }, "sha512-s9yjhJ6saOO/uk1V74eifykk2CBYi01STTK3WlXWGOepyKa23ymJ053+DNQjpFcy1ingpaO7AxCcwLvHFY9tuw=="],
@@ -1362,6 +1369,8 @@
     "@mikro-orm/core": ["@mikro-orm/core@7.2.13", "", { "peerDependencies": { "dataloader": "2.2.3" }, "optionalPeers": ["dataloader"] }, "sha512-KvSwvt3sHVh0tmd2cxfXcDdR4zDMKZR4daInDSRftODQAmcH42lkFhsDxrnM6MWAV2lsQgGDB5pRc3vTJNbm+A=="],
 
     "@mikro-orm/migrations": ["@mikro-orm/migrations@7.2.13", "", { "dependencies": { "@mikro-orm/sql": "7.2.13" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-abY1rC09HtnRN+LGzwgqiWcEUBjpfodEE2m9kHH9yIbrzKbc0urwSkJYW0OhhEdLmJBrRGvpwB4dCETiUpscRg=="],
+
+    "@mikro-orm/pglite": ["@mikro-orm/pglite@7.2.13", "", { "dependencies": { "@electric-sql/pglite": "0.6.0", "@mikro-orm/sql": "7.2.13", "kysely": "0.29.9", "postgres-array": "3.0.4", "postgres-date": "2.1.0", "postgres-interval": "4.1.0" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-KWA86PYUIA5zYb9xS6Q6lpDh9JFNbhU5JuFCxK1mIXf9L7QGqKK06KTdMCbRRQ0mIJFgKwO/QwVxO0YJtISTXg=="],
 
     "@mikro-orm/postgresql": ["@mikro-orm/postgresql@7.2.13", "", { "dependencies": { "@mikro-orm/sql": "7.2.13", "kysely": "0.29.9", "pg": "8.23.1", "pg-connection-string": "2.14.1", "pg-cursor": "2.22.1", "postgres-array": "3.0.4", "postgres-date": "2.1.0", "postgres-interval": "4.1.0" }, "peerDependencies": { "@mikro-orm/core": "7.2.13" } }, "sha512-BSO860Mrzvmu7WCMNIvWFORD++Vrbn0DuCjqJVprCQyRexGBl/m9IhByAh6nodg1ZXYGq3RnguxdPlE7eZG9Lw=="],
 

@@ -89,16 +89,16 @@ async function driverSettings(
   if (connection.adapterId === "postgres" || connection.adapterId === "mysql") {
     const source =
       connection.adapterId === "postgres" ? options.postgresDriver : options.mysqlDriver;
-    if (source === undefined || connection.url === undefined)
+    const driver = source === undefined ? undefined : await source();
+    if (driver === undefined || (connection.url === undefined && driver.options === undefined))
       throw new TypeError(
         `database.${connection.entry} is ${connection.adapterId}(): install @relkit/${connection.adapterId === "postgres" ? "postgres" : "mysql"} and set its URL`,
       );
-    const driver = await source();
     return {
       dialect: connection.adapterId,
       settings: {
         driver: driver.driver,
-        clientUrl: connection.url,
+        ...(driver.options ?? { clientUrl: connection.url }),
         ...(connection.poolMax === undefined ? {} : { pool: { max: connection.poolMax } }),
       } as Partial<Options>,
     };

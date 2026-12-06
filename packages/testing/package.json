@@ -90,6 +90,9 @@
     }
   },
   "dependencies": {
+    "@electric-sql/pglite": "0.6.0",
+    "@electric-sql/pglite-pgvector": "0.1.1",
+    "@mikro-orm/pglite": "7.2.13",
     "@relkit/cli": "workspace:*",
     "effect": "catalog:",
     "relkit": "workspace:*"
