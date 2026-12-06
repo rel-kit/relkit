@@ -46,9 +46,15 @@ function createDependencySources(providerRegistry) {
   };
 }
 
-/** The database sessions of the running invocation, when it writes per invocation. */
+/**
+ * The database sessions of the running invocation, when it writes per invocation: a nested call's
+ * own, so its held sends join its caller's only when it succeeds and are dropped when it fails.
+ */
 function heldSendsInvocation() {
-  return typeof databaseSessionStorage === "undefined" ? undefined : databaseSessionStorage.getStore()?.invocation;
+  const store = typeof databaseSessionStorage === "undefined" ? undefined : databaseSessionStorage.getStore();
+  if (store === undefined) return undefined;
+  const current = currentExecutionContext()?.invocationId;
+  return (current === undefined ? undefined : store.children.get(current)) ?? store.invocation;
 }
 
 /** Holds a publish made inside an invocation until its writes commit; it is dropped on rollback. */

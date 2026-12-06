@@ -1886,10 +1886,15 @@ Decided by the lead under the owner's delegation, 2026-12-05 (tasks 2.6 and 2.13
   `RELKIT_DB_HELD_SEND_FAILED`). The `relkit.event.<id>.publish` span ends before the commit, so it cannot
   carry the outcome itself.
 - A nested call keeps its own held sends: they move to the caller when it commits and are dropped, and
-  recorded as dropped, when it rolls back.
+  recorded as dropped, when it rolls back. In the generated server a publish or a trigger finds its call's
+  own invocation by the running invocation id, and a call nested in a nested call joins that call, not the
+  top-level invocation (2026-12-06).
+- The generated server imports the Postgres driver of `relkit/database` by a specifier the bundler does not
+  follow, so an application without `@relkit/postgres` builds; a Postgres application lists it as a
+  production dependency, which the image installs (2026-12-06).
 - RelKit has no Redis event provider: Redis carries realtime channels, whose `trigger` returns a checkpoint
   that exists only once the message is sent, so channel triggers are not held. The held path does not depend
-  on the provider, and is proven on a SQLite database, against Inngest's dev server and Trigger.dev's contract tests.
+  on the provider, and is proven on a SQLite database, against Inngest's dev server and Trigger.dev Cloud's dev environment.
 - On the invocation's Postgres entry, a job run is written by `prepareSubmit` of `@relkit/postgres`: one
   insert with `?` placeholders that also returns the run already holding the dedupe key, run on the
   invocation's session. Under `transaction: "per-call"` there is no invocation transaction, so a publish or a

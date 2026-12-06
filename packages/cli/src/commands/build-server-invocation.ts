@@ -102,7 +102,7 @@ async function invocationContext({ invocation, signal, env, time }, spanId) {
   const auth = Object.freeze({ getSession: () => activeAuth?.getSession() ?? Promise.resolve(null) });
   const log = Object.freeze({ trace: logger("trace"), debug: logger("debug"), info: logger("info"), warn: logger("warn"), error: logger("error") });
   const resolved = await contextResolver.resolve({ signal, log });
-  const sessions = invocationDatabaseSessions(invocation.id);
+  const sessions = invocationDatabaseSessions(invocation.id, invocation.parentId);
   const database = databaseStartup === undefined
     ? Object.freeze({})
     : sessions !== undefined && databaseNode.capability.entities !== undefined

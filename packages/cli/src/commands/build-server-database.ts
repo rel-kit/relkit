@@ -39,14 +39,16 @@ async function withDatabaseSessions(request, run) {
  * The sessions an invocation's context binds to: the top-level invocation's own, or, for a
  * function called by another in this process, a child that joins them in a savepoint of its own.
  */
-function invocationDatabaseSessions(invocationId) {
+function invocationDatabaseSessions(invocationId, parentId) {
   const store = databaseSessionStorage.getStore();
   if (store === undefined) return undefined;
   store.root ??= invocationId;
   if (store.root === invocationId) return store.invocation;
   let child = store.children.get(invocationId);
   if (child === undefined) {
-    child = relkitDatabase.openDatabaseInvocation(store.activations, store.invocation);
+    // A call nested in a nested call joins that call's savepoint, and hands it its held sends.
+    const parent = (parentId === undefined ? undefined : store.children.get(parentId)) ?? store.invocation;
+    child = relkitDatabase.openDatabaseInvocation(store.activations, parent);
     store.children.set(invocationId, child);
   }
   return child;
@@ -75,7 +77,9 @@ function openRelkitDatabase(node, service) {
   return relkitDatabase.activateDatabaseService(service, {
     connection,
     sqliteDialect: async (path) => (await loadSqliteDialect()).sqliteDialect(path),
-    postgresDriver: () => import("@relkit/postgres/database"),
+    // Resolved when a Postgres entry opens, so an application without @relkit/postgres still builds;
+    // every Postgres application lists the package as a production dependency.
+    postgresDriver: () => import(["@relkit/postgres", "database"].join("/")),
   });
 }
 
