@@ -7,6 +7,7 @@ import type { MikroORM } from "@mikro-orm/core";
 import type { DatabaseConnection } from "./database-connection.js";
 import type { Database } from "./define-database.types.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
+import type { DatabaseTelemetryOptions } from "./database-telemetry.types.js";
 
 /** A module that carries a MikroORM driver class. */
 export interface DriverModule {
@@ -24,6 +25,8 @@ export interface DatabaseActivationOptions {
   readonly postgresDriver?: () => Promise<DriverModule>;
   /** Loads the MySQL driver of `@relkit/mysql`. */
   readonly mysqlDriver?: () => Promise<DriverModule>;
+  /** `telemetry.database`, the Effect instrumentation and the record writer of the runtime. */
+  readonly telemetry?: DatabaseTelemetryOptions;
 }
 
 /**

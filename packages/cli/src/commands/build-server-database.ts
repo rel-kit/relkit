@@ -80,7 +80,35 @@ function openRelkitDatabase(node, service) {
     // Resolved when a Postgres entry opens, so an application without @relkit/postgres still builds;
     // every Postgres application lists the package as a production dependency.
     postgresDriver: () => import(["@relkit/postgres", "database"].join("/")),
+    telemetry: databaseTelemetryOptions(),
   });
+}
+
+/**
+ * The telemetry of a service of relkit/database: telemetry.database of defineApp, the runtime's
+ * Effect instrumentation for the execution metrics, parameter types only in development-redacted
+ * mode, and slow-query and repeated-statement records through the collector, linked to their trace.
+ */
+function databaseTelemetryOptions() {
+  const settings = application?.telemetry?.database;
+  return {
+    ...(settings === undefined ? {} : { settings }),
+    instrumentation: specializedInstrumentation,
+    parameters: application?.telemetry?.redaction?.mode === "development-redacted",
+    log: (record) => {
+      const execution = currentExecutionContext();
+      const fields = { ...record.fields };
+      delete fields.traceId;
+      delete fields.spanId;
+      writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: record.level, component: "runtime.database", message: record.message, fields,
+        ...(execution?.functionId === undefined ? {} : { functionId: execution.functionId }),
+        ...(execution?.invocationId === undefined ? {} : { invocationId: execution.invocationId }),
+        ...(record.fields.traceId === undefined ? {} : { traceId: record.fields.traceId }),
+        ...(record.fields.spanId === undefined ? {} : { spanId: record.fields.spanId }),
+        ...(execution?.requestId === undefined ? {} : { requestId: execution.requestId }),
+        generationId, graphHash, source: "direct" }));
+    },
+  };
 }
 
 `;

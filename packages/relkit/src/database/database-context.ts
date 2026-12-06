@@ -14,6 +14,8 @@ import { entityRuntimeOf } from "./define-entity.js";
 import { bindRepository } from "./repository.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
 import { isStatement, type SqlStatement } from "./sql.js";
+import { observeDatabaseCall } from "./database-telemetry.js";
+import type { DatabaseTelemetry } from "./database-telemetry.types.js";
 
 const SESSION = Symbol.for("relkit.database.session");
 
@@ -37,6 +39,8 @@ export interface DatabaseState {
   readonly schemas: ReadonlyMap<EntityRuntime, EntitySchema>;
   /** The dialect of the entry. */
   readonly dialect: DatabaseDialect;
+  /** The service's telemetry; repositories, `query` and `transaction` record spans with it. */
+  readonly telemetry?: DatabaseTelemetry;
 }
 
 /**
@@ -53,21 +57,41 @@ export function bindDatabase(state: DatabaseState, session: SessionPort): object
     repositories[name] = bindRepository(
       { record, schema, session },
       state.declaration.extend[name],
+      state.telemetry,
     );
   }
+  const observe = <Value>(method: string, run: () => Promise<Value>, rows?: boolean) =>
+    state.telemetry === undefined
+      ? run()
+      : observeDatabaseCall(state.telemetry, { method, builtIn: true }, run, (value) =>
+          rows === true && Array.isArray(value) ? { rows: value.length } : {},
+        );
   const database = {
     ...repositories,
     transaction: <Value>(run: (tx: object) => Promise<Value> | Value) =>
-      session.transaction(async (inner) => run(bindDatabase(state, inner))),
+      observe("transaction", () =>
+        session.transaction(async (inner) => run(bindDatabase(state, inner))),
+      ),
     query: async (statement: SqlStatement) => {
       if (!isStatement(statement))
         throw new TypeError("database.query takes a statement built with sql`…`");
-      const rows = await session.write((em) =>
-        em.execute(statement.text, [...statement.parameters], "all", em.getTransactionContext()),
+      return observe(
+        "query",
+        async () => {
+          const rows = await session.write((em) =>
+            em.execute(
+              statement.text,
+              [...statement.parameters],
+              "all",
+              em.getTransactionContext(),
+            ),
+          );
+          // The statement went around the session, so later reads must not see stale loaded rows.
+          session.clear();
+          return rows;
+        },
+        true,
       );
-      // The statement went around the session, so later reads must not see stale loaded rows.
-      session.clear();
-      return rows;
     },
   };
   Object.defineProperty(database, SESSION, { value: session });

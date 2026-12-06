@@ -1901,6 +1901,34 @@ Decided by the lead under the owner's delegation, 2026-12-05 (tasks 2.6 and 2.13
   trigger on that entry goes through the provider's own connection and commits at once, after the write
   before it, and stays when the handler fails, as each write does.
 
+Decided by the lead under the owner's delegation, 2026-12-06 (phase 3, telemetry parity):
+
+- Database spans are started through `frameworkTrace.span` from the repositories, `database.query` and
+  `transaction`, with kind `client`; the execution metrics come from `observeExecution` on the Effect
+  instrumentation the server passes to the activation, as Drizzle's did. A span never captures a call's
+  result; a failure is traced as `database.<op> failed` (with its `RELKIT_DB_*` code when it has one).
+- The existing Inspector database-call tests are the Inspector's unit tests (`apps/inspector/lib`), which
+  classify a span as a database call by its `relkit.database.` prefix; they run unchanged.
+- The `db.*` attributes (`db.system.name`, `db.namespace`, `db.collection.name`, `db.operation.name`) are set
+  on the span beside RelKit's own, so the OTLP exporter needs no mapping step.
+- `relkit.database.target` is always `primary`: the module opens no replica yet.
+- A custom method is labelled `extension`; the built-ins it calls get spans of their own beneath it. An
+  `extend` method that replaces a built-in keeps the built-in's label.
+- Single-row writes record `creates`, `updates` or `deletes` as span attributes; `upsert`, the bulk methods and
+  `database.query` record `rows` (for `database.query`, the number of rows it returns). The execution
+  metric counts calls; change counts are not metrics.
+- RelKit's MikroORM logger reports every namespace disabled, whatever the debug mode or a call's logging
+  options say, and prints nothing; statements reach it through `logQuery`, which MikroORM calls for every
+  statement. Slow statements are detected there too, not through MikroORM's slow-query logger.
+- In `development-redacted` mode a statement event carries its parameters' types (`string, number, null`),
+  never their values: positional parameters have no field name the redaction keys could match, and the
+  synthetic-secret gate holds in every mode.
+- A read takes `label`; the statements of the call carry it as `relkit.database.label`. Writes take no label
+  in this version.
+- The repeated-statement diagnostic is `RELKIT_DB_REPEATED_STATEMENT`, a `warn` record that fires once per
+  statement shape when one invocation runs it more than 10 times; transaction control statements do not
+  count. The limit is not configurable in this version.
+
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 
 - On a `mysql()` entry, `upsert` fails with `RELKIT_DB_UPSERT_KEY` at run time when `create` sets a primary or

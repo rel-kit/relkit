@@ -69,6 +69,8 @@ export type WithRelations<E, P extends PropertyKey> = {
 export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly where: Where<E>;
   readonly populate?: readonly P[];
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 
 /** The arguments of `findMany` that return rows. */
@@ -81,6 +83,8 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly offset?: number;
   readonly page?: never;
   readonly perPage?: never;
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 
 /** The page props of `findMany`: `page` from 1, `perPage` up to 100 and 20 by default. */
@@ -100,6 +104,8 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly perPage?: number | undefined;
   readonly limit?: never;
   readonly offset?: never;
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 
 /**
@@ -167,7 +173,7 @@ export interface Repository<E> {
     args?: A,
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
-  count(args?: { readonly where?: Where<E> }): Promise<number>;
+  count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
   /** Inserts many rows in one statement; returns the number inserted. */

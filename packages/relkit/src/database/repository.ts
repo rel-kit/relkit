@@ -11,6 +11,8 @@ import { readFilter, type FilterRecord } from "./repository-keys.js";
 import { writeMethods } from "./repository-writes.js";
 import { findPage } from "./repository-page.js";
 import type { RepositoryBinding } from "./session.types.js";
+import type { DatabaseTelemetry } from "./database-telemetry.types.js";
+import { observedRepository } from "./repository-telemetry.js";
 
 /** A plain row as the run time returns it. */
 export type PlainRow = Record<string, unknown>;
@@ -119,16 +121,26 @@ export function builtInRepository(binding: RepositoryBinding): RuntimeRepository
 
 /**
  * Builds an entity's repository with its `extend` methods, and a service-level `extend` after it.
+ * With telemetry, the built-ins the `extend` callbacks receive are already traced, so a custom
+ * method's span holds the spans of the built-ins it calls.
  * @param binding - The entity and its session.
  * @param serviceExtend - The service's `extend` callback for this entity.
+ * @param telemetry - The service's telemetry.
  * @returns The frozen repository callers receive.
  */
 export function bindRepository(
   binding: RepositoryBinding,
   serviceExtend?: (repo: object) => object,
+  telemetry?: DatabaseTelemetry,
 ): RuntimeRepository {
-  const base = builtInRepository(binding);
+  const plain = builtInRepository(binding);
+  const observe = (repository: RuntimeRepository) =>
+    telemetry === undefined
+      ? repository
+      : observedRepository(repository, binding.record.name, telemetry);
+  const base = observe(plain);
   const own = binding.record.extend?.(base) ?? {};
   const service = serviceExtend?.(base) ?? {};
-  return Object.freeze({ ...base, ...own, ...service }) as RuntimeRepository;
+  const added = observe({ ...own, ...service } as RuntimeRepository);
+  return Object.freeze({ ...base, ...added }) as RuntimeRepository;
 }

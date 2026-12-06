@@ -13,6 +13,8 @@ import { buildEntitySchemas } from "./entity-metadata.js";
 import { bindDatabase, autoSession, type DatabaseState } from "./database-context.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
 import type { DatabaseActivation, DatabaseActivationOptions } from "./activate-database.types.js";
+import { databaseTelemetry, observeDatabaseCall } from "./database-telemetry.js";
+import { databaseLogger } from "./database-logger.js";
 export type {
   DatabaseActivation,
   DatabaseActivationOptions,
@@ -38,16 +40,25 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
   const core = await import("@mikro-orm/core");
   const schemas = buildEntitySchemas(core.EntitySchema, Object.values(declaration.entities));
   const { dialect, settings } = await driverSettings(options);
-  const orm = await core.MikroORM.init({
-    ...settings,
-    entities: [...schemas.values()],
-    allowGlobalContext: false,
-    // The query-params logger namespace stays off in every mode (redaction).
-    debug: false,
-  } as Options);
-  if (dialect === "sqlite")
-    await orm.em.getConnection().execute(`pragma busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
-  const state: DatabaseState = { declaration, schemas, dialect };
+  const telemetry = databaseTelemetry(options.connection.entry, dialect, options.telemetry);
+  const orm = await observeDatabaseCall(
+    telemetry,
+    { method: "acquire", builtIn: true },
+    async () => {
+      const opened = await core.MikroORM.init({
+        ...settings,
+        entities: [...schemas.values()],
+        allowGlobalContext: false,
+        // RelKit's logger records statement text and never enables the query-params namespace.
+        debug: false,
+        loggerFactory: () => databaseLogger(telemetry),
+      } as Options);
+      if (dialect === "sqlite")
+        await opened.em.getConnection().execute(`pragma busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
+      return opened;
+    },
+  );
+  const state: DatabaseState = { declaration, schemas, dialect, telemetry };
   let closing: Promise<void> | undefined;
   return Object.freeze({
     dialect,
@@ -56,7 +67,10 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     bind: (session: SessionPort) => bindDatabase(state, session) as Database<S>,
     orm,
     createSchema: () => orm.schema.create(),
-    close: () => (closing ??= orm.close(true)),
+    close: () =>
+      (closing ??= observeDatabaseCall(telemetry, { method: "close", builtIn: true }, () =>
+        orm.close(true),
+      )),
   });
 }
 
