@@ -2106,7 +2106,8 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 7):
   `docs/bug-fix-reports.md` (an index of past reports), dated blog posts, pending changesets, this change's own
   folder and `openspec/PROGRESS.md`, `plans/`, the redirect from the old API page, the samples' applied
   migration `drizzle_timestamps` with its test and README, and the code, tests and generated docs that adopt a
-  Drizzle-created database (`__drizzle_migrations`, the `drizzle` schema). `bun.lock` keeps
+  Drizzle-created database (`__drizzle_migrations`, the `drizzle` schema), and the removed-package hint of
+  `relkit check` that names `defineDatabase` when code still imports `@relkit/drizzle` (with its test). `bun.lock` keeps
   `@better-auth/drizzle-adapter`, a dependency of `better-auth` itself, so "no `drizzle-*` package" holds for
   RelKit's own dependencies only.
 - `create-relkit`'s dependency-patch mechanism goes with the Drizzle patch, its only user.
