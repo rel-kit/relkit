@@ -16,6 +16,7 @@ export type {
 } from "./runtime.js";
 export { createTestApplication } from "./application.js";
 export { createTestDatabase } from "./test-database.js";
+export { TestDatabaseUnavailableError } from "./test-database-mysql.js";
 export type { TestApplication, TestApplicationOptions } from "./application.js";
 export { createTestFakes } from "./fakes.js";
 export type { TestFailureControls, TestFakes, TestFakesOptions } from "./fakes.js";

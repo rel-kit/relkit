@@ -606,14 +606,17 @@
         "@effect/vitest": "catalog:",
         "@relkit/better-auth": "workspace:*",
         "@relkit/langchain": "workspace:*",
+        "@relkit/mysql": "workspace:*",
         "better-auth": "catalog:",
         "vitest": "catalog:",
       },
       "peerDependencies": {
         "@relkit/better-auth": "workspace:*",
+        "@relkit/mysql": "workspace:*",
       },
       "optionalPeers": [
         "@relkit/better-auth",
+        "@relkit/mysql",
       ],
     },
     "tests/core-app": {

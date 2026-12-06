@@ -21,19 +21,25 @@ needs no running database, no migration and no database variables. When the app 
 Better Auth, import it from `@relkit/testing/better-auth` instead. See
 [the Hello fixture](/docs/learn/save-orders#keep-existing-http-tests-compatible).
 
-| Entry        | Test database                                                      | Needs                                 |
-| ------------ | ------------------------------------------------------------------ | ------------------------------------- |
-| `sqlite()`   | In-memory SQLite, through the runtime's own driver                 | Nothing                               |
-| `postgres()` | An embedded Postgres inside the test process, with pgvector loaded | Nothing; `@relkit/testing` carries it |
+| Entry        | Test database                                                                         | Needs                                                       |
+| ------------ | ------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| `sqlite()`   | In-memory SQLite, through the runtime's own driver                                    | Nothing                                                     |
+| `postgres()` | An embedded Postgres inside the test process, with pgvector loaded                    | Nothing; `@relkit/testing` carries it                       |
+| `mysql()`    | A fresh `relkit_test_…` database on the server of `MYSQL_URL`, dropped after the test | A MySQL server: the `compose.yaml` service, or a CI service |
 
 The embedded Postgres runs the same dialect as production, so Postgres enums, `jsonb` and vectors
 work in tests. It takes about a second to start.
+
+A MySQL test database never touches your own database on the same server, and two runs at once get two
+databases. When `MYSQL_URL` is unset or the server is down, the test fails with
+`RELKIT_TEST_DATABASE_UNAVAILABLE`, which names the variable and the commands that start the server:
+`relkit docker` and `docker compose up -d --wait`.
 
 ## Open one service with createTestDatabase
 
 `createTestDatabase(service, { kind })` from `@relkit/testing` opens one database service on a fresh
 test database and returns `{ context, close }`. `context` holds its repositories; `close()` drops the
-database. `kind` is `"sqlite"` (the default) or `"postgres"`:
+database. `kind` is `"sqlite"` (the default), `"postgres"` or `"mysql"`:
 
 ```ts title="tests/users.test.ts"
 import { afterAll, expect, test } from "bun:test";

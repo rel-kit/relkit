@@ -28,17 +28,21 @@ const isRelkitDatabase = (service: DescriptorAny) => {
 };
 
 /**
- * The kind of test database a service gets: its entry's, `sqlite` without one.
+ * The kind of test database a service gets: its entry's, `sqlite` without one, with the server URL
+ * of a MySQL entry.
  * @param service - The service.
  * @param entries - The application and its variables, when the harness has them.
- * @returns The kind.
+ * @returns The kind and the entry's URL.
  * @throws Error for an entry kind with no test database yet.
  */
-function kindOf(service: DescriptorAny, entries: TestServiceEntries | undefined): TestDatabaseKind {
-  if (entries === undefined) return "sqlite";
+function kindOf(
+  service: DescriptorAny,
+  entries: TestServiceEntries | undefined,
+): { readonly kind: TestDatabaseKind; readonly url?: string } {
+  if (entries === undefined) return { kind: "sqlite" };
   const requested = (service as unknown as { capability: { connection?: string } }).capability
     .connection;
-  let connection: { adapterId: string } | undefined;
+  let connection: { adapterId: string; url?: string } | undefined;
   try {
     connection = databaseEntryConnection(
       entries.application as never,
@@ -50,9 +54,10 @@ function kindOf(service: DescriptorAny, entries: TestServiceEntries | undefined)
     connection = undefined;
   }
   const kind = connection?.adapterId ?? "sqlite";
-  if (kind !== "sqlite" && kind !== "postgres")
+  if (kind !== "sqlite" && kind !== "postgres" && kind !== "mysql")
     throw new Error(`@relkit/testing has no test database for a ${kind}() entry yet`);
-  return kind;
+  // A MySQL entry's URL names the server; the test database is a fresh one on it.
+  return connection?.url === undefined ? { kind } : { kind, url: connection.url };
 }
 
 /**
@@ -70,9 +75,7 @@ export async function openRelkitTestDatabases(
     [];
   try {
     for (const declaration of declarations) {
-      const active = await createTestDatabase(declaration as never, {
-        kind: kindOf(declaration, entries),
-      });
+      const active = await createTestDatabase(declaration as never, kindOf(declaration, entries));
       const capability = (declaration as unknown as { capability: { default?: unknown } })
         .capability;
       opened.push({

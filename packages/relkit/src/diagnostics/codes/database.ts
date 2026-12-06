@@ -24,6 +24,13 @@ export const databaseCodes = [
     fix: "Pass the name of a `t.vector` field and a vector of its dimensions, on a `postgres()` entry.",
   },
   {
+    code: "RELKIT_TEST_DATABASE_UNAVAILABLE",
+    title: "No test database server",
+    happened:
+      "A test opened a database service on a `mysql()` entry, and `@relkit/testing` could not create its test database: `MYSQL_URL` is not set, the server cannot be reached, or `@relkit/mysql` is not installed.",
+    fix: "Set `MYSQL_URL` to a MySQL server, or start the development one with `relkit docker` and `docker compose up -d --wait`.",
+  },
+  {
     code: "RELKIT_DB_WRITE_KEY",
     title: "Update and delete need a unique key",
     happened:
