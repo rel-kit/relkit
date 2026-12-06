@@ -395,8 +395,10 @@ jobs:
           bun-version: "1.3.10"
       - run: bun scripts/ci-install.ts
       - name: Build the MySQL package and its test dependencies
-        run: bun x turbo run build --filter=@relkit/mysql... --output-logs=errors-only
-      - name: Run the MySQL database suites
+        run: >-
+          bun x turbo run build --filter=@relkit/mysql... --filter=@relkit/testing...
+          --output-logs=errors-only
+      - name: Run the MySQL database suites and the MySQL test databases of @relkit/testing
         run: bun run test:mysql
 
   # The same jobs the nightly run uses (core-nightly.yml): the feature suites and the HTTP suite on

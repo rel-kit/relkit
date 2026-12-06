@@ -113,7 +113,7 @@ expectType<Equal<Awaited<typeof nearest>[number]["distance"], number>>();
 expectType<Equal<Awaited<typeof nearest>[number]["body"], string>>();
 // @ts-expect-error findNearest takes a vector field, not a text field
 void search.passages.findNearest({ field: "body", to: [1, 2, 3] });
-// @ts-expect-error a vector index is on a field of the entity
 defineEntity("Bad", (t) => ({ id: t.id(), v: t.vector(3) }), {
+  // @ts-expect-error a vector index is on a field of the entity
   indexes: [{ on: "w", type: "vector", distance: "l2" }],
 });

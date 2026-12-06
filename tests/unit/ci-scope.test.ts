@@ -215,6 +215,11 @@ test("the listed integrations are no dependency of a template, RelKit or another
     ],
     { cwd: root },
   );
+  // @relkit/testing opens MySQL test databases through an optional peer; the mysql job that a change
+  // to @relkit/mysql selects runs that test (`bun run test:mysql`).
+  const ownJob: Readonly<Record<string, string>> = {
+    "@relkit/mysql": "packages/testing/package.json",
+  };
   const names = new Set(
     files.stdout
       .toString()
@@ -227,7 +232,9 @@ test("the listed integrations are no dependency of a template, RelKit or another
           "devDependencies",
           "peerDependencies",
           "optionalDependencies",
-        ].flatMap((section) => Object.keys(manifest[section] ?? {}));
+        ]
+          .flatMap((section) => Object.keys(manifest[section] ?? {}))
+          .filter((name) => ownJob[name] !== path);
       }),
   );
   const listed = Bun.spawnSync(["git", "ls-files", "integrations/packages/*/package.json"], {
@@ -236,7 +243,7 @@ test("the listed integrations are no dependency of a template, RelKit or another
     .stdout.toString()
     .split("\n")
     .filter((path) => path !== "" && CI_GROUPS_BY_PATH.some(([pattern]) => pattern.test(path)));
-  expect(listed.length).toBe(6);
+  expect(listed.length).toBe(7);
   expect(
     listed.filter((path) => names.has((JSON.parse(read(path)) as { name: string }).name)),
   ).toEqual([]);
