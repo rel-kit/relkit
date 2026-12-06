@@ -131,6 +131,13 @@ export const apiPackageDefinitions = [
     "integrations/packages/mysql",
     "integrations",
   ),
+  apiPackage(
+    "integrations/mongodb",
+    "MongoDB",
+    "@relkit/mongodb",
+    "integrations/packages/mongodb",
+    "integrations",
+  ),
 ] as const;
 
 /** A source area merged into a package, such as `packages/relkit/src/functions`. */

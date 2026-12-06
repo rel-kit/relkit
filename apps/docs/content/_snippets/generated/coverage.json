@@ -702,6 +702,11 @@
       "examples": ["apps/docs/examples/setup/mysql.ts"]
     },
     {
+      "path": "docs/modules/database/mongodb",
+      "api": ["database", "config", "integrations/mongodb"],
+      "examples": ["apps/docs/examples/setup/mongodb.ts"]
+    },
+    {
       "path": "docs/modules/database/index",
       "api": ["services"],
       "examples": ["examples/data-model/src/services/users/service.ts"]

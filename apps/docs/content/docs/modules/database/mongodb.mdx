@@ -1,0 +1,142 @@
+---
+title: Use MongoDB
+description: Open a database service on MongoDB with @relkit/mongodb, run it from the generated compose.yaml, and know where MongoDB differs from the SQL databases.
+pagination: false
+sidebar:
+  icon: database
+---
+
+`@relkit/mongodb` adds the `mongo()` entry of `defineApp`. A database service of `relkit/database`
+opens it with MikroORM's MongoDB driver, which the package carries. Entities, repositories,
+transactions and `relkit db migrate` work as on the SQL databases; the differences are listed below.
+Read [Define the database service](/docs/modules/database/define) first; this page covers only what
+changes on MongoDB.
+
+<Steps>
+<Step>
+
+## Add the entry
+
+```sh
+relkit add database --driver mongo
+```
+
+This writes `database: { default: mongo() }` in `relkit.config.ts`, an example entity, the database
+service and the `db:generate` and `db:migrate` scripts, and installs `@relkit/mongodb` only. To add
+MongoDB beside an existing entry, write the entry yourself and name it in the service:
+
+```ts
+// relkit.config.ts
+database: { default: postgres(), catalog: mongo({ pool: { max: 5 } }) },
+
+// src/services/catalog/service.ts
+export default defineDatabase({ entities: { products: Product }, connection: "catalog" });
+```
+
+`relkit check` fails with `RELKIT_DB_DEPENDENCY` when the configuration uses `mongo()` and
+`@relkit/mongodb` is not installed.
+
+</Step>
+<Step>
+
+## Set the URL
+
+The entry `default` reads `MONGO_URL`; any other key reads `<KEY>_MONGO_URL`, then `MONGO_URL`. It
+never reads `DATABASE_URL`, which belongs to a Postgres entry. Pass `url` to set it in code:
+`mongo({ url: env.secret("CATALOG_URL") })`. The URL uses the `mongodb:` or `mongodb+srv:` protocol
+and names the database in its path, such as `mongodb://127.0.0.1:27017/app`.
+
+RelKit runs every invocation in a transaction, and MongoDB runs transactions only on a replica set. A
+single node is enough. A `mongo()` entry on a standalone server is refused at start with
+`RELKIT_DB_TRANSACTIONS_REQUIRED`, which names the entry. Every MongoDB Atlas cluster is a replica set.
+
+`relkit docker` writes a `mongo` service in `compose.yaml` and
+`MONGO_URL=mongodb://127.0.0.1:27017/app?directConnection=true` in `.env.local`. The service runs
+`mongodb/mongodb-atlas-local:8.0`, pinned by digest: a single-node replica set with `mongot`, so it
+also serves [vector search](/docs/modules/database/vector-search). Use it for development and
+evaluation only.
+
+```sh
+relkit docker
+docker compose up -d --wait
+relkit db migrate create --name initial
+relkit db migrate up
+```
+
+</Step>
+<Step>
+
+## Declare the key
+
+An entity of a `mongo()` entry takes the key `t.id("objectId")`. It is stored as `_id` and returned
+as the ObjectId's 24-character hex string under the field's name, so its type is `string`:
+
+```ts
+export const Product = defineEntity("Product", (t) => ({
+  id: t.id("objectId"),
+  name: t.string(),
+  price: t.integer(),
+}));
+```
+
+The service refuses a plain `t.id()` entity on a `mongo()` entry, and a `t.id("objectId")` entity on
+a SQL entry, when it opens. The repository methods are the same as on SQL. A relation is a reference
+between collections of one database.
+
+</Step>
+<Step>
+
+## Write migrations by hand
+
+MongoDB has no schema to compare, so `relkit db migrate create` writes a blank migration and says to
+fill it in. The file imports `Migration` from `@relkit/mongodb/migrations`. It holds a
+`createSearchIndex` call for each vector index that no migration names yet:
+
+```ts
+import { Migration } from "@relkit/mongodb/migrations";
+
+export class Migration20261207000000 extends Migration {
+  override async up(): Promise<void> {
+    await this.getCollection("products").updateMany({}, { $set: { status: "draft" } });
+  }
+}
+```
+
+`relkit db migrate up` first creates the entities' unique and plain indexes, then runs the pending
+migrations. A migration runs outside a transaction: if it fails, the writes before the failure stay.
+Two `up` runs at once wait on one lock document, and each migration is applied once.
+`relkit db migrate status --check` reports drift while a vector index has no migration that creates
+it. `createSearchIndex(index)` waits until the index is queryable, and `dropSearchIndex(collection,
+name)` drops one.
+
+</Step>
+<Step>
+
+## Know where MongoDB differs
+
+| Topic                     | On MongoDB                                                                                                                                                                                                                                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A failed write            | MongoDB has no savepoints. A failed write, such as a duplicate key, aborts the invocation's transaction: the invocation fails with `RELKIT_DB_TRANSACTION_ABORTED` even when the handler caught the error, and none of its writes are kept. Check before writing, such as reading the unique key first |
+| Nested calls              | A nested call joins its caller's transaction, so its failure after a write fails the caller too                                                                                                                                                                                                        |
+| `transaction: "per-call"` | Each write commits on its own, so a function can go on after a failed write                                                                                                                                                                                                                            |
+| Long transactions         | MongoDB ends a transaction after 60 seconds by default. `RELKIT_DB_LONG_TRANSACTION` warns at 5 seconds; set `"per-call"` on a function that waits on a model or an HTTP call                                                                                                                          |
+| `upsert`                  | `where` must be one complete primary or unique key. An existing document gets `update`; a missing one is inserted with `create` and the key                                                                                                                                                            |
+| `database.query`          | It runs SQL, so it fails with `RELKIT_DB_QUERY_DIALECT`. Use the repository methods                                                                                                                                                                                                                    |
+| Better Auth               | Needs a SQL database. On a MongoDB service it fails at start with `RELKIT_AUTH_CONFIG`                                                                                                                                                                                                                 |
+| Jobs and events           | Not on a MongoDB entry. Add a `postgres()` entry for them                                                                                                                                                                                                                                              |
+
+</Step>
+<Step>
+
+## Test
+
+`createTestDatabase(service, { kind: "mongo" })` from `@relkit/testing`, and a test application on a
+`mongo()` entry, open a fresh `relkit_test_…` database on the replica set of `MONGO_URL` and drop it
+after the test. When `MONGO_URL` is unset or the server is down, the test fails with
+`RELKIT_TEST_DATABASE_UNAVAILABLE`, which names the variable and the commands that start the server:
+`relkit docker` and `docker compose up -d --wait`.
+
+</Step>
+</Steps>
+
+<include>/_snippets/generated/related/docs-modules-database-mongodb.mdx</include>

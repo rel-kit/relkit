@@ -14,6 +14,7 @@ export default defineMeta({
     "trigger",
     "postgres",
     "mysql",
+    "mongodb",
   ],
   display: "page",
 });

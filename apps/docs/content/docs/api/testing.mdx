@@ -7568,6 +7568,33 @@ declare class InvalidTestSnapshot
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/storage-failure.ts#L4)
 
+## `test-database-mongo.ts`
+
+The MongoDB test database of `createTestDatabase`: a fresh database with a unique `relkit_test_…`
+name on the replica set of `MONGO_URL` (the `compose.yaml` service in development, a `docker run
+… --replSet` step in CI), dropped when the test closes it. The developer's own database is never
+written, and two runs at once get two databases. The driver comes from the application's
+`@relkit/mongodb`.
+
+### openMongoTestDatabase
+
+Opens a service on a fresh MongoDB database and creates its indexes.
+
+**Throws**
+
+TestDatabaseUnavailableError when no URL is set or the server cannot be reached.
+
+**Signature**
+
+```ts
+declare const openMongoTestDatabase: <S extends DatabaseService<any, any>>(
+  service: S,
+  serverUrl?: string | undefined,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-mongo.ts#L23)
+
 ## `test-database-mysql.ts`
 
 The MySQL test database of `createTestDatabase`: a fresh database with a unique `relkit_test_…`
@@ -7577,13 +7604,13 @@ and two runs at once get two databases. The driver comes from the application's 
 
 ### TestDatabaseUnavailableError (class)
 
-Fails when no MySQL server can be reached, naming the variable and the two commands.
+Fails when no test database server can be reached, naming the variable and the two commands.
 
 **Signature**
 
 ```ts
 declare class TestDatabaseUnavailableError {
-  constructor(reason: string);
+  constructor(reason: string, variable = "MYSQL_URL", server = "a MySQL server");
 }
 ```
 
@@ -7616,7 +7643,7 @@ declare const openMysqlTestDatabase: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-mysql.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-mysql.ts#L35)
 
 ## `test-database.ts`
 
@@ -7625,7 +7652,7 @@ entry's kind with every table of its entities, for one test. A `sqlite()` entry 
 SQLite through the runtime's own driver (`bun:sqlite` on Bun, `node:sqlite` on Node); a
 `postgres()` entry gets an embedded Postgres (PGlite, with pgvector loaded) that `@relkit/testing`
 carries, so the application installs nothing and no service runs; a `mysql()` entry gets a fresh
-database on the server of `MYSQL_URL`. The caller closes it, which drops the database.
+database on the server of `MYSQL_URL`, and a `mongo()` entry one on the replica set of `MONGO_URL`. The caller closes it, which drops the database.
 
 ### TestDatabaseKind (type alias)
 
@@ -7634,10 +7661,10 @@ The kinds of test database.
 **Signature**
 
 ```ts
-type TestDatabaseKind = "sqlite" | "postgres" | "mysql";
+type TestDatabaseKind = "sqlite" | "postgres" | "mysql" | "mongo";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L15)
 
 ### TestDatabaseOptions (interface)
 
@@ -7649,12 +7676,14 @@ Options of `createTestDatabase`.
 export interface TestDatabaseOptions {
   /** The kind of the entry the service opens from; `sqlite` when left out. */
   readonly kind?: TestDatabaseKind;
-  /** The MySQL server of a `mysql` test database; `MYSQL_URL` when left out. */
+  /**
+   * The server of a `mysql` or `mongo` test database; `MYSQL_URL` or `MONGO_URL` when left out.
+   */
   readonly url?: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L18)
 
 ### createTestDatabase
 
@@ -7682,7 +7711,7 @@ declare const createTestDatabase: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L60)
 
 ## `test-jobs-adapter-controls.ts`
 

@@ -122,7 +122,7 @@ test("documents the pinned images of the generated compose.yaml", async () => {
     "utf8",
   );
   const images = [...compose.matchAll(/"([^"]+@sha256:[a-f0-9]{64})"/g)].map((match) => match[1]);
-  expect(images).toHaveLength(4);
+  expect(images).toHaveLength(5);
   for (const image of images) {
     const [tag, digest] = image!.split("@");
     if (!tag || !digest) throw new Error("Compose image is invalid");

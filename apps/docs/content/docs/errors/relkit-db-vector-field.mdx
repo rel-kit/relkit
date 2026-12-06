@@ -14,11 +14,11 @@ sidebar:
 
 ## What happened
 
-`findNearest` named a field that is not a `t.vector` field of the entity, or a vector of another length, or the entity's database is not Postgres.
+`findNearest` named a field that is not a `t.vector` field with a vector index, a vector of another length, or, on MongoDB, a `where` field the index's `filterBy` does not list; or the entity's database is SQLite or MySQL.
 
 ## What to do
 
-Pass the name of a `t.vector` field and a vector of its dimensions, on a `postgres()` entry.
+Pass the name of an indexed `t.vector` field and a vector of its dimensions, filter only on `filterBy` fields on MongoDB, and use a `postgres()` or `mongo()` entry.
 
 Reported by `relkit/database`, `relkit/diagnostics`.
 

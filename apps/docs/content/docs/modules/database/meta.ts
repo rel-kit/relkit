@@ -7,6 +7,7 @@ export default defineMeta({
     "index",
     "local-docker",
     "mysql",
+    "mongodb",
     "define",
     "schema",
     "migrations",

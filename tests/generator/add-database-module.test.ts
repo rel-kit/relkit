@@ -140,4 +140,9 @@ test("mongo installs @relkit/mongodb only, writes the entry and lists MONGO_URL"
     Object.keys(manifest.dependencies).filter((name: string) => /mikro|^mongodb$/u.test(name)),
   ).toEqual([]);
   expect(await readFile(join(root, ".env.example"), "utf8")).toContain("MONGO_URL=");
+  const entity = await readFile(
+    join(root, "src/services/database/entities/item.entity.ts"),
+    "utf8",
+  );
+  expect(entity).toContain('id: t.id("objectId")');
 }, 60_000);

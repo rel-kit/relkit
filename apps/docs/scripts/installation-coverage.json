@@ -146,6 +146,7 @@
   ],
   "docs/modules/database/index": ["retain", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/migrations": ["update", "continuation", "/docs/modules/database/define"],
+  "docs/modules/database/mongodb": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/mysql": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/vector-search": [
     "update",

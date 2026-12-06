@@ -70,6 +70,7 @@
         "@relkit/client": "workspace:*",
         "@relkit/inngest": "workspace:*",
         "@relkit/langchain": "workspace:*",
+        "@relkit/mongodb": "workspace:*",
         "@relkit/mysql": "workspace:*",
         "@relkit/otlp": "workspace:*",
         "@relkit/postgres": "workspace:*",

@@ -10,11 +10,11 @@ A database keeps application records, such as accounts and orders, after a reque
 to that data and exposes data operations to business domains. It is not the business domain itself.
 
 <Callout type="tip" title="Start here" icon="route">
-  Start with [PostgreSQL in local Docker](/docs/modules/database/local-docker), or [use
-  MySQL](/docs/modules/database/mysql). Search embeddings with [vector
-  search](/docs/modules/database/vector-search). The [Orders tutorial](/docs/learn/save-orders) is a
-  complete SQLite alternative. The [database reference](/docs/api/database) lists the exact entity,
-  service, and repository contracts.
+  Start with [PostgreSQL in local Docker](/docs/modules/database/local-docker), [use
+  MySQL](/docs/modules/database/mysql) or [use MongoDB](/docs/modules/database/mongodb). Search
+  embeddings with [vector search](/docs/modules/database/vector-search). The [Orders
+  tutorial](/docs/learn/save-orders) is a complete SQLite alternative. The [database
+  reference](/docs/api/database) lists the exact entity, service, and repository contracts.
 </Callout>
 
 Start with the data your product needs, then choose the database entry that fits it. RelKit's
@@ -52,10 +52,12 @@ for where functions, tools, agents, jobs, and other domain members belong.
 | ------------ | ------------------ | ------------------------------------- | ------------------ |
 | `sqlite()`   | `relkit/database`  | `DATABASE_PATH`, or the `path` option | Nothing            |
 | `postgres()` | `@relkit/postgres` | `DATABASE_URL`, or the `url` option   | `@relkit/postgres` |
+| `mysql()`    | `@relkit/mysql`    | `MYSQL_URL`, or the `url` option      | `@relkit/mysql`    |
+| `mongo()`    | `@relkit/mongodb`  | `MONGO_URL`, or the `url` option      | `@relkit/mongodb`  |
 
 SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node, so a SQLite
 application's `package.json` names only `relkit`. A Postgres entry also runs jobs, events and
-schedules. One entity syntax works for both.
+schedules. One entity syntax works for all of them; a MongoDB entity's key is `t.id("objectId")`.
 
 For a complete SQLite example, follow [Save and retrieve orders](/docs/learn/save-orders), then use
 [the database service](/docs/modules/database/define) for other entries. Other database clients should

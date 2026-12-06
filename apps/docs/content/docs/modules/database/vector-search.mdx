@@ -1,6 +1,6 @@
 ---
 title: Vector search
-description: Store embeddings with t.vector, index them, and find the nearest rows with findNearest on Postgres with pgvector.
+description: Store embeddings with t.vector, index them, and find the nearest rows with findNearest on Postgres with pgvector or on MongoDB.
 pagination: false
 sidebar:
   icon: search
@@ -8,8 +8,10 @@ sidebar:
 
 A vector field holds an embedding. A vector index makes it searchable, and `findNearest` returns the
 rows nearest to a query vector, nearest first. Read [Define the database service](/docs/modules/database/define)
-first. Vector search runs on a `postgres()` entry with the pgvector extension; the Postgres service of
-the generated `compose.yaml` has it. RelKit is tested against pgvector 0.8 on Bun, Node 22 and Node 24.
+first. Vector search runs on a `postgres()` entry with the pgvector extension, and on a `mongo()`
+entry; the Postgres and MongoDB services of the generated `compose.yaml` support it. RelKit is tested
+against pgvector 0.8 on Bun, Node 22 and Node 24. The steps below describe Postgres;
+[On MongoDB](#on-mongodb) lists what changes there.
 
 <Steps>
 <Step>
@@ -83,5 +85,36 @@ query vector is a bound parameter and is never recorded.
 
 </Step>
 </Steps>
+
+## On MongoDB
+
+Vector search on a `mongo()` entry needs MongoDB Atlas, or a self-managed MongoDB 8.2 or later with
+`mongot`. The `mongo` service that `relkit docker` writes, `mongodb/mongodb-atlas-local`, has it, for
+development and evaluation only. The entity and the index are declared as above, with the key
+`t.id("objectId")`.
+
+- `t.vector(n)` is stored as an array of numbers.
+- The index becomes a `vectorSearch` search index named `<collection>_<field>_vector`, with the
+  `filterBy` fields as its `filter` fields. MongoDB has no schema diff, so the migration that
+  `relkit db migrate create` writes holds a `createSearchIndex` call for each vector index that no
+  migration names yet. `createSearchIndex` waits until the index is queryable. `relkit db migrate status
+--check` reports drift while a vector index has no migration.
+- Each row of `findNearest` carries `score`, the database's own value: higher is closer. RelKit does not
+  convert it into a distance. The row type is `NearestRow<E>`: `score` for an entity with an ObjectId
+  key, `distance` otherwise.
+- `where` may name only the index's `filterBy` fields; any other field fails with
+  `RELKIT_DB_VECTOR_FIELD`.
+- The search index is eventually consistent: a new or changed document is not searchable at once, and
+  the search runs outside the invocation's transaction, so it does not see the invocation's own writes.
+
+```ts
+const matches = await context.database.documents.findNearest({
+  field: "embedding",
+  to: queryVector,
+  where: { organizationId },
+  limit: 5,
+});
+// [{ id, content, organizationId, embedding, score }, …]
+```
 
 <include>/_snippets/generated/related/docs-modules-database-vector-search.mdx</include>

@@ -144,9 +144,12 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DB_MIGRATION_UNKNOWN`](/docs/errors/relkit-db-migration-unknown)                                                 | The database has a migration this build does not know                |
 | [`RELKIT_DB_NOT_FOUND`](/docs/errors/relkit-db-not-found)                                                                 | No row matched                                                       |
 | [`RELKIT_DB_PAGE`](/docs/errors/relkit-db-page)                                                                           | Invalid page arguments                                               |
+| [`RELKIT_DB_QUERY_DIALECT`](/docs/errors/relkit-db-query-dialect)                                                         | database.query runs SQL                                              |
 | [`RELKIT_DB_REPEATED_STATEMENT`](/docs/errors/relkit-db-repeated-statement)                                               | One invocation repeated a statement                                  |
 | [`RELKIT_DB_SCHEMA_DRIFT`](/docs/errors/relkit-db-schema-drift)                                                           | The entities differ from the recorded schema                         |
 | [`RELKIT_DB_SLOW_QUERY`](/docs/errors/relkit-db-slow-query)                                                               | A statement was slow                                                 |
+| [`RELKIT_DB_TRANSACTION_ABORTED`](/docs/errors/relkit-db-transaction-aborted)                                             | A failed write aborted the MongoDB transaction                       |
+| [`RELKIT_DB_TRANSACTIONS_REQUIRED`](/docs/errors/relkit-db-transactions-required)                                         | MongoDB needs a replica set                                          |
 | [`RELKIT_DB_UPSERT_KEY`](/docs/errors/relkit-db-upsert-key)                                                               | Upsert needs a unique key                                            |
 | [`RELKIT_DB_VECTOR_FIELD`](/docs/errors/relkit-db-vector-field)                                                           | findNearest needs a vector field                                     |
 | [`RELKIT_DB_VECTOR_VERSION`](/docs/errors/relkit-db-vector-version)                                                       | pgvector is too old for a filtered search                            |

@@ -33,11 +33,15 @@ const ENTRIES: Record<"sqlite" | "postgres" | "mysql" | "mongo", ProviderDefinit
   mongo: providerDefinitions.entryDefinition("mongo"),
 };
 
-/** The example entity. */
-const ITEM_ENTITY = `import { defineEntity } from "relkit/database";
+/**
+ * The example entity: a MongoDB entity takes the key `t.id("objectId")`.
+ * @param driver - The entry's driver.
+ * @returns The file text.
+ */
+const itemEntity = (driver: string) => `import { defineEntity } from "relkit/database";
 
 export const Item = defineEntity("Item", (t) => ({
-  id: t.id(),
+  id: t.id(${driver === "mongo" ? '"objectId"' : ""}),
   name: t.string(),
   ...t.timestamps(),
 }));
@@ -87,7 +91,10 @@ export const renderDatabaseEffect = Effect.fn("Scaffold.renderDatabase")(
     const servicePath = yield* domainTry(() =>
       scaffoldServiceBoundary(builder.discovery, "database"),
     );
-    yield* builder.createEffect(`${dirname(servicePath)}/entities/item.entity.ts`, ITEM_ENTITY);
+    yield* builder.createEffect(
+      `${dirname(servicePath)}/entities/item.entity.ts`,
+      itemEntity(request.driver),
+    );
     yield* builder.createEffect(servicePath, SERVICE);
     yield* builder.scriptEffect("db:generate", "relkit db migrate create");
     yield* builder.scriptEffect("db:migrate", "relkit db migrate up");
@@ -97,7 +104,7 @@ export const renderDatabaseEffect = Effect.fn("Scaffold.renderDatabase")(
     } else
       yield* builder.warningEffect(
         "database-url-required",
-        "Set DATABASE_URL to the Postgres connection string before migrating or starting the app.",
+        `Set ${definition.variables?.[0] ?? "DATABASE_URL"} to the database's connection string before migrating or starting the app.`,
       );
     const commands = packageManagerCommands(projectPackageManager(builder.discovery.projectRoot));
     yield* builder.nextStepEffect(commands.run("db:generate"));
