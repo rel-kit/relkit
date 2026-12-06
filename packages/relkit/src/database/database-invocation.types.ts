@@ -1,5 +1,5 @@
 /** The sessions of one invocation and the options of running one. */
-import type { HeldSend, HeldSendReport } from "./held-sends.types.js";
+import type { HeldSend, HeldSendOutcome, HeldSendReport } from "./held-sends.types.js";
 import type { InvocationSession } from "./invocation-session.types.js";
 
 /** The database sessions of one invocation, by service id. */
@@ -14,8 +14,10 @@ export interface DatabaseInvocation {
   readonly commit: () => Promise<void>;
   /** Rolls every opened transaction back. */
   readonly rollback: () => Promise<void>;
-  /** Holds a publish or trigger until the commit; a nested call holds on its caller's. */
+  /** Holds a publish or trigger until the commit; a nested call hands its own to its caller's. */
   readonly hold: (send: HeldSend) => void;
+  /** Records the outcome of a held send, for the publish record. */
+  readonly settle: (outcome: HeldSendOutcome) => void;
   /** Sends what was held, after the commit. */
   readonly flush: (report?: (report: HeldSendReport) => void) => Promise<void>;
   /** Drops what was held, after a rollback. */
@@ -41,6 +43,8 @@ export interface DatabaseInvocationOptions {
   readonly report?: (report: DatabaseInvocationReport) => void;
   /** The function, for diagnostics. */
   readonly functionId?: string;
+  /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
+  readonly settled?: (outcome: HeldSendOutcome) => void;
   /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
   readonly longTransactionMs?: number;
 }

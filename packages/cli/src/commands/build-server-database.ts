@@ -29,6 +29,8 @@ async function withDatabaseSessions(request, run) {
     ...(typeof application?.telemetry?.database?.longTransactionMs === "number" ? { longTransactionMs: application.telemetry.database.longTransactionMs } : {}),
     // A client abort, a timeout or shutdown past its grace period rolls the writes back.
     signal: request.signal === undefined ? shutdownController.signal : AbortSignal.any([request.signal, shutdownController.signal]),
+    // The publish record: whether each held publish or trigger was sent, dropped or failed.
+    settled: (outcome) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: outcome.outcome === "failed" ? "warn" : "info", component: "runtime.database", message: "The " + outcome.kind + " " + outcome.id + " to " + outcome.target + " was " + outcome.outcome + ".", fields: { kind: outcome.kind, id: outcome.id, target: outcome.target, outcome: outcome.outcome }, functionId: request.functionId }),
     report: (report) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.database", message: report.message, fields: { code: report.code }, functionId: request.functionId }),
   }, (invocation) => databaseSessionStorage.run({ invocation, activations, children: new Map() }, run));
 }

@@ -6,8 +6,11 @@
  * Trigger.dev, Redis events, another entry or a SQLite application.
  */
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { runDatabaseInvocation } from "../../src/database/database-invocation.js";
-import { uuidv7 } from "../../src/database/held-sends.js";
+import {
+  openDatabaseInvocation,
+  runDatabaseInvocation,
+} from "../../src/database/database-invocation.js";
+import { uuidv7, type HeldSendOutcome } from "../../src/database/held-sends.js";
 import type { Database } from "../../src/database/index.js";
 import { database, openMemory } from "./fixtures.js";
 
@@ -23,10 +26,14 @@ afterEach(() => active.close());
 const run = (
   handler: (db: Db, hold: (name: string, fail?: boolean) => string) => Promise<void>,
   reports: string[] = [],
+  outcomes: HeldSendOutcome[] = [],
 ) =>
   runDatabaseInvocation(
     new Map([["main", active]]) as never,
-    { report: (report) => reports.push(report.message) },
+    {
+      report: (report) => reports.push(report.message),
+      settled: (outcome) => outcomes.push(outcome),
+    },
     async (invocation) => {
       const hold = (name: string, fail = false) => {
         const id = uuidv7();
@@ -84,4 +91,52 @@ test("run ids are UUIDv7 and sort by creation time", () => {
   const second = uuidv7();
   expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   expect(first.slice(0, 13) <= second.slice(0, 13)).toBe(true);
+});
+
+test("the publish record carries whether each send was sent, dropped or failed", async () => {
+  const outcomes: HeldSendOutcome[] = [];
+  await run(async (_db, hold) => void hold("orders.placed"), [], outcomes);
+  await run(async (_db, hold) => void hold("orders.billed", true), [], outcomes);
+  await expect(
+    run(
+      async (_db, hold) => {
+        hold("orders.cancelled");
+        throw new Error("rollback");
+      },
+      [],
+      outcomes,
+    ),
+  ).rejects.toThrow("rollback");
+  expect(outcomes.map(({ target, outcome, kind }) => [kind, target, outcome])).toEqual([
+    ["publish", "orders.placed", "sent"],
+    ["publish", "orders.billed", "failed"],
+    ["publish", "orders.cancelled", "dropped"],
+  ]);
+});
+
+test("a nested call's sends go to its caller on success and are dropped when it fails", async () => {
+  const outcomes: HeldSendOutcome[] = [];
+  const send = (target: string) => ({
+    kind: "trigger" as const,
+    id: uuidv7(),
+    target,
+    send: async () => void sent.push(target),
+  });
+  await runDatabaseInvocation(
+    new Map([["main", active]]) as never,
+    { settled: (outcome) => outcomes.push(outcome) },
+    async (invocation) => {
+      const kept = openDatabaseInvocation(new Map([["main", active]]) as never, invocation);
+      kept.hold(send("kept"));
+      await kept.commit();
+      const failed = openDatabaseInvocation(new Map([["main", active]]) as never, invocation);
+      failed.hold(send("undone"));
+      await failed.rollback();
+    },
+  );
+  expect(sent).toEqual(["kept"]);
+  expect(outcomes.map(({ target, outcome }) => [target, outcome])).toEqual([
+    ["undone", "dropped"],
+    ["kept", "sent"],
+  ]);
 });

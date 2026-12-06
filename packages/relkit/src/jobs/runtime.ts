@@ -39,6 +39,8 @@ export type {
   JobsRuntime,
   JobsRuntimeOptions,
   JobsRuntimeBinding,
+  JobsSubmissionHold,
+  JobsSubmissionHolder,
 } from "./runtime.types.js";
 /** Creates a validated jobs runtime in Effect.
  * @param options - Provider, manifest, and runtime defaults.
@@ -89,6 +91,7 @@ function makeRuntime(
     ...(options.jobs === undefined ? {} : { jobs: Object.freeze([...options.jobs]) }),
     ...(options.taskExecutor === undefined ? {} : { taskExecutor: options.taskExecutor }),
     ...(options.tasks === undefined ? {} : { tasks: Object.freeze([...options.tasks]) }),
+    ...(options.holdSubmission === undefined ? {} : { holdSubmission: options.holdSubmission }),
     resolveBinding: (task: TaskRefAny, selector?: JobRefAny) =>
       resolveBinding(task, selector, options),
     operationContext: (context: JobsOperationOptions) =>

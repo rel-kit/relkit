@@ -1866,10 +1866,35 @@ Decided by the lead under the owner's delegation, 2026-12-05 (phase 2):
   tag there and nowhere else in a Core package (task 2.7; task 7.7 adds its row to the table).
 - The scope policy no longer forbids the words `entity` and `relation`: this change makes entities and
   their relations part of RelKit (task 2.9).
-- A held trigger returns a handle whose `id` is the UUIDv7 at once; its other methods wait for the
-  submission after the commit and fail when a rollback dropped it (task 2.6).
+- A held trigger returns a `RunHandle` whose `runId` is the UUIDv7 at once (task 2.6; it replaces the
+  earlier handle with an `id` and waiting methods).
 - Each runtime adapter exports its SQLite dialect from its own subpath, `relkit/runtime/bun/sqlite` and
   `relkit/runtime/node/sqlite`, so loading the runtime adapter loads no Kysely or ORM code.
+
+Decided by the lead under the owner's delegation, 2026-12-05 (tasks 2.6 and 2.13):
+
+- Triggers are held in the jobs runtime, not around `context.jobs`: the generated server gives each jobs
+  runtime a `holdSubmission`, and `submitTask` and `submitJob` consult it, so `context.jobs` and a task's or
+  job's own `trigger` through the ambient runtime are held alike. The input and options are validated at
+  once, so a bad trigger fails in the handler; only the native submission waits for the commit.
+- The run id goes to the job service as `NativeSubmission.runId` and as the idempotency key. Postgres stores
+  it as `run_id` (on another entry); Inngest sends it as the event id, so the event and its run are named by
+  it; Trigger.dev takes it as the idempotency key and the `relkitRunId` metadata, and makes its own run id,
+  so on Trigger.dev the RelKit id finds the run through that key and metadata, not as Trigger.dev's run id.
+- The publish record is a runtime log record per held publish or trigger, `component: "runtime.database"`,
+  with `kind`, `id`, `target` and `outcome`: `sent`, `dropped` or `failed` (a failure also carries
+  `RELKIT_DB_HELD_SEND_FAILED`). The `relkit.event.<id>.publish` span ends before the commit, so it cannot
+  carry the outcome itself.
+- A nested call keeps its own held sends: they move to the caller when it commits and are dropped, and
+  recorded as dropped, when it rolls back.
+- RelKit has no Redis event provider: Redis carries realtime channels, whose `trigger` returns a checkpoint
+  that exists only once the message is sent, so channel triggers are not held. The held path does not depend
+  on the provider, and is proven on a SQLite database, against Inngest's dev server and Trigger.dev's contract tests.
+- On the invocation's Postgres entry, a job run is written by `prepareSubmit` of `@relkit/postgres`: one
+  insert with `?` placeholders that also returns the run already holding the dedupe key, run on the
+  invocation's session. Under `transaction: "per-call"` there is no invocation transaction, so a publish or a
+  trigger on that entry goes through the provider's own connection and commits at once, after the write
+  before it, and stays when the handler fails, as each write does.
 
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 

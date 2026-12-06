@@ -24,3 +24,12 @@ export interface HeldSendReport {
   /** The provider's failure. */
   readonly cause: Error;
 }
+
+/** What happened to one held send: the publish record carries it. */
+export interface HeldSendOutcome {
+  readonly kind: HeldSend["kind"];
+  readonly id: string;
+  readonly target: string;
+  /** Sent after the commit, dropped on a rollback, or failed after the commit. */
+  readonly outcome: "sent" | "dropped" | "failed";
+}

@@ -4,8 +4,8 @@
  * at once, a UUIDv7 that RelKit makes and passes to the job service as its idempotency key. A send
  * that fails after the commit is reported with its id; nothing retries it.
  */
-import type { HeldSend, HeldSendReport } from "./held-sends.types.js";
-export type { HeldSend, HeldSendReport } from "./held-sends.types.js";
+import type { HeldSend, HeldSendOutcome, HeldSendReport } from "./held-sends.types.js";
+export type { HeldSend, HeldSendOutcome, HeldSendReport } from "./held-sends.types.js";
 
 /**
  * A UUIDv7: 48 bits of milliseconds, then random bits, so run ids sort by creation time.
@@ -25,10 +25,13 @@ export function uuidv7(): string {
 
 /**
  * The queue of one invocation's held sends.
- * @returns `hold`, `flush` and `drop`.
+ * @param settled - Receives the outcome of each send, for its record.
+ * @returns `hold`, `take`, `flush` and `drop`.
  */
-export function createHeldSends() {
+export function createHeldSends(settled?: (outcome: HeldSendOutcome) => void) {
   let queue: HeldSend[] = [];
+  const record = (send: HeldSend, outcome: HeldSendOutcome["outcome"]) =>
+    settled?.({ kind: send.kind, id: send.id, target: send.target, outcome });
   return Object.freeze({
     /**
      * Holds a send until the invocation ends.
@@ -37,6 +40,15 @@ export function createHeldSends() {
      */
     hold: (send: HeldSend): void => {
       queue.push(send);
+    },
+    /**
+     * Takes every held send without sending it, for a nested call that hands them to its caller.
+     * @returns The held sends, in order.
+     */
+    take: (): readonly HeldSend[] => {
+      const taken = queue;
+      queue = [];
+      return taken;
     },
     /**
      * Sends every held send in order after the commit; a failure is reported and the rest still go.
@@ -49,7 +61,9 @@ export function createHeldSends() {
       for (const send of sends) {
         try {
           await send.send();
+          record(send, "sent");
         } catch (cause) {
+          record(send, "failed");
           report?.({
             code: "RELKIT_DB_HELD_SEND_FAILED",
             message: `The ${send.kind} ${send.id} to ${send.target} failed after the commit; it was not retried.`,
@@ -66,7 +80,10 @@ export function createHeldSends() {
     drop: (): readonly HeldSend[] => {
       const dropped = queue;
       queue = [];
-      for (const send of dropped) send.dropped?.();
+      for (const send of dropped) {
+        send.dropped?.();
+        record(send, "dropped");
+      }
       return dropped;
     },
   });

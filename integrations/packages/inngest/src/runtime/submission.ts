@@ -12,7 +12,8 @@ export async function submitInngestEvent(
   records: Map<string, InngestRunMetadata>,
   submitted: Map<string, InngestRunMetadata>,
 ): Promise<NativeReceipt> {
-  const eventId = providerEventId(request, context);
+  // A held trigger names its event, and so its run, with the run id RelKit gave the handler.
+  const eventId = request.runId ?? providerEventId(request, context);
   const previous = submitted.get(eventId);
   if (previous !== undefined) return Object.freeze({ ...previous, duplicate: true });
   const eventName = eventNameFor(request);

@@ -36,6 +36,11 @@ export interface NativeSubmission {
   readonly scope?: string;
   readonly input: JsonValue;
   readonly operationId: string;
+  /**
+   * The run id RelKit made for a trigger held until a database commit, a UUIDv7 that is also the
+   * idempotency key; an adapter that can name its run with it does.
+   */
+  readonly runId?: string;
   readonly idempotencyKey?: string;
   readonly canonicalInput?: JobWireEnvelope;
   readonly inputHash?: string;

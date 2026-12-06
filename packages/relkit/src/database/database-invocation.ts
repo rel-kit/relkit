@@ -8,24 +8,29 @@
  */
 import type { DatabaseActivation } from "./activate-database.types.js";
 import { openInvocationSession, type InvocationSession } from "./invocation-session.js";
-import { createHeldSends, type HeldSend } from "./held-sends.js";
+import { createHeldSends, type HeldSendOutcome } from "./held-sends.js";
 import type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
 export type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
 import type { TransactionModeSource } from "./database-invocation.types.js";
 
 /**
- * Opens the sessions of one invocation; each opens nothing until its first query.
+ * Opens the sessions of one invocation; each opens nothing until its first query. A nested call's
+ * publishes and triggers go to its caller when it commits, and are dropped when it rolls back.
  * @param activations - The open database services, by service id.
  * @param parent - The caller's sessions, for a nested call.
+ * @param settled - Receives the outcome of each held send.
  * @returns The invocation's sessions.
  */
 export function openDatabaseInvocation(
   activations: ReadonlyMap<string, DatabaseActivation<object>>,
   parent?: DatabaseInvocation,
+  settled?: (outcome: HeldSendOutcome) => void,
 ): DatabaseInvocation {
   const sessions = new Map<string, InvocationSession>();
   const contexts = new Map<string, object>();
-  const held = createHeldSends();
+  // A nested call records its dropped sends where its caller records its own.
+  const record = settled ?? parent?.settle;
+  const held = createHeldSends(record);
   const session = (id: string): InvocationSession => {
     const existing = sessions.get(id);
     if (existing !== undefined) return existing;
@@ -46,13 +51,16 @@ export function openDatabaseInvocation(
       return context;
     },
     written: () => [...sessions].filter(([, value]) => value.wrote()).map(([id]) => id),
-    hold: (send: HeldSend) => (parent === undefined ? held.hold(send) : parent.hold(send)),
+    hold: held.hold,
+    settle: (outcome: HeldSendOutcome) => record?.(outcome),
     flush: held.flush,
     drop: () => void held.drop(),
     commit: async () => {
       for (const value of sessions.values()) await value.commit();
+      if (parent !== undefined) for (const send of held.take()) parent.hold(send);
     },
     rollback: async () => {
+      if (parent !== undefined) held.drop();
       const results = await Promise.allSettled(
         [...sessions.values()].map((value) => value.rollback()),
       );
@@ -117,7 +125,7 @@ export async function runDatabaseInvocation<Value>(
   options: DatabaseInvocationOptions,
   run: (invocation: DatabaseInvocation) => Promise<Value>,
 ): Promise<Value> {
-  const invocation = openDatabaseInvocation(activations, options.parent);
+  const invocation = openDatabaseInvocation(activations, options.parent, options.settled);
   const watch = watchLongTransaction(invocation, options);
   let value: Value;
   try {

@@ -104,7 +104,7 @@ export function createInngestRuntime(options: InngestRuntimeOptions): InngestRun
       }
       if (options.eventKey === undefined)
         throw new Error("Inngest eventKey is required for submission.");
-      const eventId = providerEventId(request, context);
+      const eventId = request.runId ?? providerEventId(request, context);
       const pending = pendingSubmissions.get(eventId);
       if (pending !== undefined) return duplicateReceipt(await pending);
       const operation = submitInngestEvent(client, request, context, records, submitted);

@@ -324,3 +324,31 @@ function context() {
     serviceGeneration: "generation",
   };
 }
+
+test("a held trigger's run id is its Trigger.dev idempotency key and run metadata", async () => {
+  const { triggerOptions } = await import("./src/runtime/sdk-native-support.ts");
+  const runId = "0193f4c2-7b1e-7a2b-8c3d-4e5f6a7b8c9d";
+  const options = triggerOptions(
+    {
+      jobId: "orders.export",
+      taskId: "orders.export",
+      taskVersion: "1",
+      buildId: "build",
+      input: {},
+      operationId: "op-1",
+      runId,
+      idempotencyKey: runId,
+      acceptanceIdentity: "acceptance",
+    },
+    {
+      signal: new AbortController().signal,
+      application: "app",
+      environment: "test",
+      scope: "default",
+      service: "trigger",
+      serviceGeneration: "generation",
+    },
+  );
+  expect(options.idempotencyKey).toBe(runId);
+  expect(options.metadata).toMatchObject({ relkitRunId: runId });
+});
