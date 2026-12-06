@@ -189,6 +189,35 @@ export * from "./providers.types.js";
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/index.ts#L3)
 
+### OutboxDatabase
+
+A database context of `relkit/database`: `context.database`, `context.databases.<name>` or a `tx`.
+
+**Signature**
+
+```ts
+export interface OutboxDatabase {
+  readonly query: (statement: SqlStatement) => Promise<unknown>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.types.ts#L7)
+
+### OutboxOptions
+
+Outbox settings; they must match the event provider's profile and tables.
+
+**Signature**
+
+```ts
+export interface OutboxOptions extends PostgresTableOptions {
+  /** Event profile used when the event contract names none; defaults to `default`. */
+  readonly profile?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.types.ts#L12)
+
 ### PostgresAdapter
 
 The Postgres entry of `defineApp`: a database that also runs jobs and durable events.
@@ -206,6 +235,31 @@ type PostgresAdapter = ProviderAdapter<
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L50)
+
+### PostgresOutbox
+
+The outbox bound to one database context.
+
+**Signature**
+
+```ts
+export interface PostgresOutbox {
+  /**
+   * Writes one event in the context's transaction.
+   * @param event - Event contract; the payload is validated against its schema.
+   * @param payload - Event payload.
+   * @param options - Optional ordering key and attributes.
+   * @returns The persisted envelope; consumers see it only once the transaction commits.
+   */
+  readonly publish: <Id extends string, Version extends number, Input>(
+    event: EventDescriptor<Id, Version, Input>,
+    payload: Input,
+    options?: EventPublishOptions,
+  ) => Promise<UnknownEventEnvelope & { readonly eventId: Id; readonly version: Version }>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.types.ts#L18)
 
 ### PostgresTableOptions
 
@@ -253,6 +307,16 @@ export interface PostgresTables {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/schema.types.ts#L12)
 
+### outbox
+
+**Signature**
+
+```ts
+declare const outbox: (database: OutboxDatabase, options?: OutboxOptions) => PostgresOutbox;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/index.ts#L5)
+
 ### postgres
 
 **Signature**
@@ -262,6 +326,108 @@ declare const postgres: (options?: PostgresOptions) => PostgresAdapter;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/index.ts#L1)
+
+## `outbox.ts`
+
+Transactional outbox on a `relkit/database` service. `outbox(context.database).publish(event,
+payload)` validates the payload against the event contract and writes the envelope and its
+per-consumer deliveries with one statement through `database.query`, so inside a function it
+runs in the invocation's transaction and commits or rolls back with the handler's other writes.
+Consumers run later from the Postgres event provider's loops.
+
+### outbox
+
+Binds the outbox to a database context on the event provider's Postgres database.
+
+**Example**
+
+```ts
+import { outbox } from "@relkit/postgres";
+
+// In a handler: the event commits with the order, or neither does.
+const place = async (database: Parameters<typeof outbox>[0]) => outbox(database);
+console.assert(typeof place === "function");
+```
+
+**Signature**
+
+```ts
+declare const outbox: (database: OutboxDatabase, options?: OutboxOptions) => PostgresOutbox;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.ts#L33)
+
+Since v0.13.0
+
+### "./outbox.types.js" (namespace export)
+
+Re-exports all named exports from the "./outbox.types.js" module.
+
+**Signature**
+
+```ts
+export * from "./outbox.types.js";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.ts#L13)
+
+## `outbox.types.ts`
+
+Contracts of the transactional outbox on a `relkit/database` service.
+
+### OutboxDatabase (interface)
+
+A database context of `relkit/database`: `context.database`, `context.databases.<name>` or a `tx`.
+
+**Signature**
+
+```ts
+export interface OutboxDatabase {
+  readonly query: (statement: SqlStatement) => Promise<unknown>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.types.ts#L7)
+
+### OutboxOptions (interface)
+
+Outbox settings; they must match the event provider's profile and tables.
+
+**Signature**
+
+```ts
+export interface OutboxOptions extends PostgresTableOptions {
+  /** Event profile used when the event contract names none; defaults to `default`. */
+  readonly profile?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.types.ts#L12)
+
+### PostgresOutbox (interface)
+
+The outbox bound to one database context.
+
+**Signature**
+
+```ts
+export interface PostgresOutbox {
+  /**
+   * Writes one event in the context's transaction.
+   * @param event - Event contract; the payload is validated against its schema.
+   * @param payload - Event payload.
+   * @param options - Optional ordering key and attributes.
+   * @returns The persisted envelope; consumers see it only once the transaction commits.
+   */
+  readonly publish: <Id extends string, Version extends number, Input>(
+    event: EventDescriptor<Id, Version, Input>,
+    payload: Input,
+    options?: EventPublishOptions,
+  ) => Promise<UnknownEventEnvelope & { readonly eventId: Id; readonly version: Version }>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/outbox.types.ts#L18)
 
 ## `providers.ts`
 
