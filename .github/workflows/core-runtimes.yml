@@ -70,6 +70,9 @@ jobs:
       VITEST_MAX_WORKERS: "1"
       RELKIT_TEST_POSTGRES_URL: postgres://postgres:relkit@127.0.0.1:5432/postgres
       RELKIT_TEST_MYSQL_URL: mysql://root:relkit@127.0.0.1:3306/mysql
+      RELKIT_TEST_MONGO_URL: mongodb://127.0.0.1:27017/?directConnection=true
+      RELKIT_TEST_MONGO_STANDALONE_URL: mongodb://127.0.0.1:27018/
+      RELKIT_TEST_MONGO_SEARCH_URL: mongodb://127.0.0.1:27019/?directConnection=true
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,7 +88,7 @@ jobs:
         run: >-
           bun x turbo run build --filter=relkit-core-app^... --filter=@relkit/testing...
           --filter=@relkit/ai-sdk... --filter=@relkit/sentry... --filter=create-relkit...
-          --filter=@relkit/mysql...
+          --filter=@relkit/mysql... --filter=@relkit/mongodb...
           --output-logs=errors-only
       # Each suite is one step, so the log shows its time. scripts/runtime-features.sh picks the
       # runner for the leg: Vitest on Node, `bun x --bun vitest` and `bun:test` on Bun.
@@ -129,6 +132,15 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh mysql-conformance
+      # A service container cannot take `--replSet`, so the MongoDB servers start in a step.
+      - name: Start a MongoDB replica set, a standalone server and atlas-local
+        if: contains(fromJSON(inputs.suites), 'mongodb-conformance')
+        run: scripts/ci-mongodb.sh
+      - name: MongoDB database and vector search conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 'mongodb-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh mongodb-conformance
       - name: S3 bucket conformance on this runtime
         if: contains(fromJSON(inputs.suites), 's3-conformance')
         env:

@@ -81,6 +81,9 @@ case "$suite" in
   mysql-conformance)
     strip_types integrations/packages/mysql/tests/conformance/mysql-conformance.ts
     ;;
+  mongodb-conformance)
+    strip_types integrations/packages/mongodb/tests/conformance/mongodb-conformance.ts
+    ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
     strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts

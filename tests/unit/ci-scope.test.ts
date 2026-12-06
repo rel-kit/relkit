@@ -67,6 +67,12 @@ test("a path selects its own jobs", () => {
   expect(groups(mysql)).toEqual(["docs", "packaging", "mysql"]);
   expect(mysql.suites).toEqual(["mysql-conformance"]);
   expect(mysql.core).toBe(true);
+  // So does the MongoDB package.
+  const mongodb = scope("integrations/packages/mongodb/src/providers.ts");
+  expect(mongodb.full).toBe(false);
+  expect(groups(mongodb)).toEqual(["docs", "packaging", "mongodb"]);
+  expect(mongodb.suites).toEqual(["mongodb-conformance"]);
+  expect(mongodb.core).toBe(true);
   expect(scope("CONTRIBUTING.md").quickstart).toBe(true);
   expect(groups(scope("AGENTS.md", "apps/docs/a.ts"))).toEqual(["docs", "packaging"]);
 });
@@ -193,7 +199,7 @@ test("the version-only release pull request can verify a release and leaves out 
   ];
   const selection = ciScope(root, { ...release, paths });
   expect(selection).toMatchObject({ full: true, versionOnly: true, quickstart: false, core: true });
-  expect(groups(selection)).toEqual(["packaging", "postgres", "mysql", "container"]);
+  expect(groups(selection)).toEqual(["packaging", "postgres", "mysql", "mongodb", "container"]);
   expect(ciScope(root, { ...release, paths: [...paths, "scripts/a.ts"] })).toMatchObject({
     full: true,
     versionOnly: false,
@@ -215,10 +221,12 @@ test("the listed integrations are no dependency of a template, RelKit or another
     ],
     { cwd: root },
   );
-  // @relkit/testing opens MySQL test databases through an optional peer; the mysql job that a change
-  // to @relkit/mysql selects runs that test (`bun run test:mysql`).
+  // @relkit/testing opens MySQL and MongoDB test databases through optional peers; the mysql and
+  // mongodb jobs that a change to either package selects run those tests (`bun run test:mysql`,
+  // `bun run test:mongodb`).
   const ownJob: Readonly<Record<string, string>> = {
     "@relkit/mysql": "packages/testing/package.json",
+    "@relkit/mongodb": "packages/testing/package.json",
   };
   const names = new Set(
     files.stdout
@@ -238,7 +246,7 @@ test("the listed integrations are no dependency of a template, RelKit or another
     .stdout.toString()
     .split("\n")
     .filter((path) => path !== "" && CI_GROUPS_BY_PATH.some(([pattern]) => pattern.test(path)));
-  expect(listed.length).toBe(7);
+  expect(listed.length).toBe(8);
   expect(
     listed.filter((path) => names.has((JSON.parse(read(path)) as { name: string }).name)),
   ).toEqual([]);

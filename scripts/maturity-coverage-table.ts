@@ -10,6 +10,7 @@ const {
   REDIS,
   POSTGRES,
   MYSQL,
+  MONGODB,
   VECTOR,
   S3,
   AGENT_CONFORMANCE,
@@ -104,9 +105,15 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     tests: everywhere(MYSQL),
     paths: ["integrations/packages/mysql/"],
   },
-  "Vector search on Postgres": {
+  "MongoDB database": {
     kind: "provider",
-    tests: everywhere(VECTOR),
+    tests: everywhere(MONGODB),
+    paths: ["integrations/packages/mongodb/", "packages/relkit/src/database/mongo-"],
+  },
+  "Vector search": {
+    kind: "provider",
+    // The MongoDB conformance runs its vector search against mongodb-atlas-local in CI.
+    tests: everywhere(VECTOR, MONGODB),
     paths: [
       "packages/relkit/src/database/vector",
       "integrations/packages/postgres/tests/conformance/vector-",

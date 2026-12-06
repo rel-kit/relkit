@@ -22,6 +22,7 @@ export const REDIS = "integrations/packages/redis/tests/runtime-conformance.test
 export const POSTGRES = "integrations/packages/postgres/tests/conformance/postgres-conformance.ts";
 export const VECTOR = "integrations/packages/postgres/tests/conformance/vector-conformance.ts";
 export const MYSQL = "integrations/packages/mysql/tests/conformance/mysql-conformance.ts";
+export const MONGODB = "integrations/packages/mongodb/tests/conformance/mongodb-conformance.ts";
 export const S3 = "integrations/packages/s3/tests/conformance/s3-conformance.mjs";
 export const AGENT_CONFORMANCE = ["langchain", "ai-sdk"].map(
   (name) => `integrations/packages/${name}/tests/conformance/agent-conformance.ts`,

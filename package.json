@@ -37,7 +37,7 @@
     "test:container": "bun x turbo run build --filter=relkit && bun run scripts/test-container.ts",
     "test:security": "bun test ./tests/security",
     "test:postgres": "bun test --timeout 60000 integrations/packages/postgres/tests",
-    "test:mongodb": "bun test --timeout 60000 integrations/packages/mongodb/tests",
+    "test:mongodb": "bun test --timeout 60000 integrations/packages/mongodb/tests packages/testing/tests/application/mongo-database.test.ts",
     "test:mysql": "bun test --timeout 60000 integrations/packages/mysql/tests packages/testing/tests/application/mysql-database.test.ts",
     "test:jobs:unit": "bun test packages/testing/tests/compatibility/test-jobs-adapter.test.ts && bun x vitest run --maxWorkers=1 --no-file-parallelism --exclude=apps/docs/** --exclude=.claude/** packages/relkit/tests/jobs packages/relkit/tests/providers-local",
     "test:jobs:types": "bun x tsc -p tests/types/tsconfig.json --pretty false",
