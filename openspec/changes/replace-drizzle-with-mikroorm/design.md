@@ -2195,6 +2195,14 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 7, MongoDB a
   and the `atlas-local` image for the vector suite.
 - `@relkit/testing` opens a `mongo()` entry on a fresh `relkit_test_…` database of the replica set of
   `MONGO_URL`, dropped after the test (task 7.4).
+- Task 7.9's "each job passes on a pull request" and "a nightly dispatch passes on all three runtimes" are
+  checked by the end-of-change CI run on GitHub, as the user decided on 2026-12-06 (full gates run once,
+  on GitHub CI, at the end). The task is checked when the workflow lint, `ci-local --list` and the nightly
+  selection pass locally; the GitHub run belongs to phase 8 (task 8.2 and the release pull request).
+- A `relkit build` bundles MikroORM's core, while `@relkit/mongodb/database`, loaded at run time, brings
+  the driver with its own copy. The bundled core then missed the driver's ObjectId (a required `_id` on
+  insert, ObjectId objects in rows): `_id` is marked generated, and rows turn ObjectIds into hex strings.
+  Proven through `relkit build`, `server/migrate.js` and `server/index.js` on the three runtimes.
 
 ## Edits made to the Docker change
 
