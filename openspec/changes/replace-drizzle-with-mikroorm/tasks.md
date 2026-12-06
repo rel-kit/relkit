@@ -81,7 +81,7 @@
 ## 6. Samples and changelog
 
 - [x] 6.1 Adopt the database of `examples/data-model`, ported in 2.3, with `create --initial`; verify its data and applied history are unchanged, `status --check` passes, and `relkit check`, the type check and a fresh `relkit dev --prepare` pass.
-- [ ] 6.2 Adopt the database of `examples/commerce`, moved in 5.1, with `create --initial`; verify the same as 6.1 and its acceptance tests.
+- [x] 6.2 Adopt the database of `examples/commerce`, moved in 5.1, with `create --initial`; verify the same as 6.1 and its acceptance tests.
 - [ ] 6.3 Adopt the database of `examples/auth`, moved and renamed in 5.1, with `create --initial`; verify the same as 6.1 and that no path or doc names the old folder.
 - [ ] 6.4 Write the changelog entry with the tables of design decision 8, the commit behaviour change, that a declared error now rolls the writes back, `transaction: "per-call"`, and the key rule of `update` and `delete`; verify every removed name has a row.
 

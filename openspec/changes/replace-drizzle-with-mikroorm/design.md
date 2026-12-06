@@ -2044,7 +2044,13 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 6, samples):
   created by their Drizzle migration folders with `drizzle-kit migrate` (a real `__drizzle_migrations`
   log), seeded with rows and copied before adoption; their `.relkit` holds no database file. Commerce
   had no migration history, only raw `create table` statements, and its local
-  `.relkit/commerce.sqlite` is adopted in place after a copy.
+  `.relkit/commerce.sqlite` is adopted in place after a copy. That file held `users` and
+  `announcements` but none of the auth tables, which 5.1 moved into the initial migration, so
+  adoption refuses it by name; the four auth tables are created with that migration's own
+  statements, then `create --initial` records it. Rehearsed first on a seeded copy.
+- Commerce's `database` entry reads `DATABASE_PATH`, and its `env.ts` default does not reach the entry,
+  so its `dev`, `db:generate` and `db:migrate` scripts set `${DATABASE_PATH:-.relkit/commerce.sqlite}`.
+  An authored `sqlite({ path })` is not used: the variable could no longer point the tests elsewhere.
 - Adoption is proved on those databases, outside the repository: counts and a content hash of every
   table, and the `__drizzle_migrations` rows, are equal before and after; `mikro_orm_migrations` holds
   exactly the first migration; a following `up` applies nothing; `status --check` passes; a dev server
