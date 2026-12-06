@@ -209,7 +209,7 @@ export interface NativeCancelRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L71)
 
 ### NativeControlReceipt (type alias)
 
@@ -221,7 +221,7 @@ Provider acknowledgement for a run control operation.
 type NativeControlReceipt = RunCancellationReceipt | RunRetryReceipt | JobUnknownOutcome;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L62)
 
 ### NativeReceipt (type alias)
 
@@ -233,7 +233,7 @@ Provider acknowledgement for an accepted submission.
 type NativeReceipt = RunHandle | JobUnknownOutcome;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L60)
 
 ### NativeRetryRequest (interface)
 
@@ -263,7 +263,7 @@ export interface NativeRetryRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L73)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L78)
 
 ### NativeSubmission (interface)
 
@@ -281,6 +281,11 @@ export interface NativeSubmission {
   readonly scope?: string;
   readonly input: JsonValue;
   readonly operationId: string;
+  /**
+   * The run id RelKit made for a trigger held until a database commit, a UUIDv7 that is also the
+   * idempotency key; an adapter that can name its run with it does.
+   */
+  readonly runId?: string;
   readonly idempotencyKey?: string;
   readonly canonicalInput?: JobWireEnvelope;
   readonly inputHash?: string;
@@ -312,7 +317,7 @@ export interface NativeWatchRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L65)
 
 ### OperationContext (interface)
 
@@ -459,7 +464,7 @@ export interface NativeCancelRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L71)
 
 ### NativeControlReceipt
 
@@ -471,7 +476,7 @@ Provider acknowledgement for a run control operation.
 type NativeControlReceipt = RunCancellationReceipt | RunRetryReceipt | JobUnknownOutcome;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L62)
 
 ### NativeDurableSleep
 
@@ -537,7 +542,7 @@ Provider acknowledgement for an accepted submission.
 type NativeReceipt = RunHandle | JobUnknownOutcome;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L60)
 
 ### NativeRetryRequest
 
@@ -567,7 +572,7 @@ export interface NativeRetryRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L73)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L78)
 
 ### NativeRun
 
@@ -668,6 +673,11 @@ export interface NativeSubmission {
   readonly scope?: string;
   readonly input: JsonValue;
   readonly operationId: string;
+  /**
+   * The run id RelKit made for a trigger held until a database commit, a UUIDv7 that is also the
+   * idempotency key; an adapter that can name its run with it does.
+   */
+  readonly runId?: string;
   readonly idempotencyKey?: string;
   readonly canonicalInput?: JobWireEnvelope;
   readonly inputHash?: string;
@@ -732,7 +742,7 @@ export interface NativeWatchRequest {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/adapter-requests.types.ts#L65)
 
 ### OperationContext
 
@@ -10766,7 +10776,7 @@ type JobsOperationOptions = Pick<OperationContext, "signal"> &
   >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L67)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L89)
 
 ### JobsRuntime
 
@@ -10787,13 +10797,14 @@ export interface JobsRuntime {
   readonly jobs?: readonly JobDescriptorAny[];
   readonly taskExecutor?: TaskExecutor;
   readonly tasks?: readonly TaskDescriptorAny[];
+  readonly holdSubmission?: JobsSubmissionHold;
   readonly resolveBinding: (task: TaskRefAny, selector?: JobRefAny) => JobsRuntimeBinding;
   readonly operationContext: (options: JobsOperationOptions) => OperationContext;
   readonly close: () => Promise<void>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L84)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L106)
 
 ### JobsRuntimeBinding
 
@@ -10860,10 +10871,48 @@ export interface JobsRuntimeOptions {
   readonly jobs?: readonly JobDescriptorAny[];
   readonly taskExecutor?: TaskExecutor;
   readonly tasks?: readonly TaskDescriptorAny[];
+  /** Holds a trigger made inside a database invocation until its commit; the server sets it. */
+  readonly holdSubmission?: JobsSubmissionHold;
 }
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L51)
+
+### JobsSubmissionHold
+
+Decides whether a trigger is held: undefined submits it at once.
+
+**Signature**
+
+```ts
+type JobsSubmissionHold = (request: {
+  readonly idempotencyKey?: string;
+}) => JobsSubmissionHolder | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L85)
+
+### JobsSubmissionHolder
+
+One trigger the runtime holds: the run id the caller gets, and how to hold the submission.
+
+**Signature**
+
+```ts
+export interface JobsSubmissionHolder {
+  /** The run id, a UUIDv7 unless the caller passed an idempotency key; sent as both. */
+  readonly id: string;
+  /**
+   * Holds the validated submission until the commit.
+   * @param handle - The handle the caller gets at once.
+   * @param submit - Sends the submission, after the commit.
+   * @returns The handle.
+   */
+  readonly hold: (handle: RunHandle, submit: () => Promise<RunHandle>) => Promise<RunHandle>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L69)
 
 ### NativeLocator
 
@@ -10873,7 +10922,7 @@ export interface JobsRuntimeOptions {
 declare const NativeLocator: string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.ts#L129)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.ts#L132)
 
 ### TaskDescriptorAny
 
@@ -10927,7 +10976,7 @@ createJobsRuntime({ adapter });
 declare const createJobsRuntime: (options: JobsRuntimeOptions) => JobsRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.ts#L68)
 
 ### createJobsRuntimeEffect
 
@@ -10951,7 +11000,7 @@ declare const createJobsRuntimeEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.ts#L50)
 
 ### currentJobsRuntime
 
@@ -11101,7 +11150,7 @@ type JobsOperationOptions = Pick<OperationContext, "signal"> &
   >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L67)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L89)
 
 ### JobsRuntime (interface)
 
@@ -11122,13 +11171,14 @@ export interface JobsRuntime {
   readonly jobs?: readonly JobDescriptorAny[];
   readonly taskExecutor?: TaskExecutor;
   readonly tasks?: readonly TaskDescriptorAny[];
+  readonly holdSubmission?: JobsSubmissionHold;
   readonly resolveBinding: (task: TaskRefAny, selector?: JobRefAny) => JobsRuntimeBinding;
   readonly operationContext: (options: JobsOperationOptions) => OperationContext;
   readonly close: () => Promise<void>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L84)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L106)
 
 ### JobsRuntimeBinding (interface)
 
@@ -11175,10 +11225,48 @@ export interface JobsRuntimeOptions {
   readonly jobs?: readonly JobDescriptorAny[];
   readonly taskExecutor?: TaskExecutor;
   readonly tasks?: readonly TaskDescriptorAny[];
+  /** Holds a trigger made inside a database invocation until its commit; the server sets it. */
+  readonly holdSubmission?: JobsSubmissionHold;
 }
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L51)
+
+### JobsSubmissionHold (type alias)
+
+Decides whether a trigger is held: undefined submits it at once.
+
+**Signature**
+
+```ts
+type JobsSubmissionHold = (request: {
+  readonly idempotencyKey?: string;
+}) => JobsSubmissionHolder | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L85)
+
+### JobsSubmissionHolder (interface)
+
+One trigger the runtime holds: the run id the caller gets, and how to hold the submission.
+
+**Signature**
+
+```ts
+export interface JobsSubmissionHolder {
+  /** The run id, a UUIDv7 unless the caller passed an idempotency key; sent as both. */
+  readonly id: string;
+  /**
+   * Holds the validated submission until the commit.
+   * @param handle - The handle the caller gets at once.
+   * @param submit - Sends the submission, after the commit.
+   * @returns The handle.
+   */
+  readonly hold: (handle: RunHandle, submit: () => Promise<RunHandle>) => Promise<RunHandle>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/runtime.types.ts#L69)
 
 ## `schedule-controls-operations.ts`
 
@@ -12729,6 +12817,8 @@ export interface JobsRuntimeOptions {
   readonly jobs?: readonly JobDescriptorAny[];
   readonly taskExecutor?: TaskExecutor;
   readonly tasks?: readonly TaskDescriptorAny[];
+  /** Holds a trigger made inside a database invocation until its commit; the server sets it. */
+  readonly holdSubmission?: JobsSubmissionHold;
 }
 ```
 
@@ -13759,7 +13849,7 @@ declare const submitPreparedSubmission: (
 ) => Promise<RunHandle>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/submission-prepared.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/submission-prepared.ts#L61)
 
 ### submitPreparedSubmissionEffect
 
@@ -13778,6 +13868,7 @@ declare const submitPreparedSubmissionEffect: (
   runtime: JobsRuntime,
   admission: SubmissionAdmission,
   signal?: any,
+  runId?: string | undefined,
 ) => Effect.Effect<RunHandle, JobSubmissionPipelineFailure, never>;
 ```
 

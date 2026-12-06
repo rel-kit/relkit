@@ -597,7 +597,7 @@ Re-exports all named exports from the "./events-provider.types.js" module.
 export * from "./events-provider.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.ts#L31)
 
 ### createPostgresEventProvider
 
@@ -621,7 +621,7 @@ declare const createPostgresEventProvider: (
 ) => PostgresEventProvider;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.ts#L48)
 
 ## `events-provider.types.ts`
 
@@ -642,11 +642,24 @@ export interface PostgresEventProvider extends EventProvider {
   readonly deliverDue: () => Promise<number>;
   /** Starts the consumer loop; idempotent. */
   readonly startConsumers: () => void;
+  /** The profile, the `database` entry key the provider runs on. */
+  readonly profile: string;
+  /**
+   * Builds a publication without running it, for a caller that writes it in its own transaction:
+   * the envelope and the outbox-and-deliveries statement with `?` placeholders.
+   */
+  readonly prepare: (
+    payload: object | string | number | boolean | null,
+    options: Parameters<EventProvider["publish"]>[1],
+    context: Parameters<EventProvider["publish"]>[2],
+  ) => { readonly envelope: UnknownEventEnvelope; readonly statement: PublishStatement };
+  /** Runs the in-process (`ephemeral`) consumers of a publication, after its transaction commits. */
+  readonly afterCommit: (envelope: UnknownEventEnvelope) => void;
   readonly close: () => Promise<void>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.types.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.types.ts#L45)
 
 ### PostgresEventProviderOptions (interface)
 
@@ -698,6 +711,21 @@ export interface PostgresEventTrigger {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.types.ts#L7)
 
+### PublishStatement (interface)
+
+A statement with `?` placeholders and its parameters.
+
+**Signature**
+
+```ts
+export interface PublishStatement {
+  readonly text: string;
+  readonly parameters: readonly (string | number)[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-provider.types.ts#L39)
+
 ## `events-store.ts`
 
 SQL for durable events. Publication is one statement: it inserts the
@@ -740,7 +768,7 @@ declare const leaseDelivery: (
 ) => Effect.Effect<DeliveryRow | undefined, PostgresBackendError, SqlClient.SqlClient>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L106)
 
 ### publishEvent
 
@@ -758,6 +786,23 @@ declare const publishEvent: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L24)
 
+### publishStatement
+
+The publication statement as text and parameters, for a caller that runs it in its own
+transaction, such as the invocation's MikroORM transaction: the same outbox insert and fan-out.
+
+**Signature**
+
+```ts
+declare const publishStatement: (
+  tables: PostgresTables,
+  profile: string,
+  envelope: UnknownEventEnvelope,
+) => { readonly text: string; readonly parameters: readonly (string | number)[] };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L52)
+
 ### registerConsumer
 
 Records a durable consumer so later publications create deliveries for it.
@@ -772,7 +817,7 @@ declare const registerConsumer: (
 ) => Effect.Effect<void, PostgresBackendError, SqlClient.SqlClient>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L85)
 
 ### settleDelivery
 
@@ -795,7 +840,7 @@ declare const settleDelivery: (
 ) => Effect.Effect<boolean, PostgresBackendError, SqlClient.SqlClient>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/events-store.ts#L138)
 
 ## `events-store.types.ts`
 
@@ -1589,7 +1634,7 @@ export interface PostgresFaults {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L16)
 
 ### PostgresJobsRuntime (interface)
 
@@ -1602,6 +1647,18 @@ export interface PostgresJobsRuntime extends JobsAdapterRuntime {
   readonly database: PostgresDatabase;
   readonly worker: PostgresJobWorker;
   readonly schedules: NativeScheduleOperations;
+  /**
+   * Builds a submission without running it, for a caller that writes it in its own transaction:
+   * the insert with `?` placeholders, and the handle of the row it returns.
+   */
+  readonly prepareSubmit: (
+    request: NativeSubmission,
+    context: OperationContext,
+  ) => {
+    readonly text: string;
+    readonly parameters: readonly (string | null)[];
+    readonly receipt: (rows: readonly unknown[]) => RunHandle;
+  };
   readonly registerWorker: (options: PostgresWorkerRegistration) => PostgresWorkerHandle;
   /** Runs one scheduler pass now. */
   readonly tickSchedules: () => Promise<readonly ClaimedOccurrence[]>;
@@ -1614,7 +1671,7 @@ export interface PostgresJobsRuntime extends JobsAdapterRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L68)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L71)
 
 ### PostgresJobsRuntimeOptions (interface)
 
@@ -1639,7 +1696,7 @@ export interface PostgresJobsRuntimeOptions extends Partial<PostgresDatabaseOpti
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L22)
 
 ### PostgresTaskDefinition (interface)
 
@@ -1658,7 +1715,7 @@ export interface PostgresTaskDefinition {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L38)
 
 ### PostgresWorkerHandle (interface)
 
@@ -1674,7 +1731,7 @@ export interface PostgresWorkerHandle {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L56)
 
 ### PostgresWorkerLoopOptions (interface)
 
@@ -1691,7 +1748,7 @@ export interface PostgresWorkerLoopOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L63)
 
 ### PostgresWorkerRegistration (interface)
 
@@ -1708,7 +1765,7 @@ export interface PostgresWorkerRegistration {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-runtime.types.ts#L48)
 
 ## `jobs-submit.ts`
 
@@ -1759,7 +1816,7 @@ declare const retryRun: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-submit.ts#L106)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-submit.ts#L174)
 
 ### storedRequest
 
@@ -1792,6 +1849,28 @@ declare const submitRun: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-submit.ts#L72)
 
+### submitStatement
+
+The submission as one statement with `?` placeholders, for a caller that runs it in its own
+transaction, such as the invocation's MikroORM transaction: the same insert as `submitRun`, and
+the run that already owns the dedupe key when one does.
+
+**Signature**
+
+```ts
+declare const submitStatement: (
+  tables: PostgresTables,
+  request: NativeSubmission,
+  context: OperationContext,
+) => {
+  text: string;
+  parameters: readonly (string | null)[];
+  receipt: (rows: readonly unknown[]) => RunHandle;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-submit.ts#L117)
+
 ### unknownSubmission
 
 Describes a write whose commit may have happened but whose response was lost.
@@ -1802,7 +1881,7 @@ Describes a write whose commit may have happened but whose response was lost.
 declare const unknownSubmission: (request: NativeSubmission) => NativeReceipt;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-submit.ts#L142)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/runtime/jobs-submit.ts#L210)
 
 ## `jobs-work.ts`
 

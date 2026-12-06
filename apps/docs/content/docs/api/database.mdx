@@ -31,6 +31,8 @@ An open database service.
 export interface DatabaseActivation<S> {
   /** The dialect of its entry. */
   readonly dialect: DatabaseDialect;
+  /** The key of the `database` entry it opened from. */
+  readonly entry: string;
   /** The database context outside an invocation: each write commits on its own. */
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */
@@ -99,7 +101,7 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L33)
 
 ### ormOf
 
@@ -111,7 +113,7 @@ MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit'
 declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L109)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L125)
 
 ## `activate-database.types.ts`
 
@@ -129,6 +131,8 @@ An open database service.
 export interface DatabaseActivation<S> {
   /** The dialect of its entry. */
   readonly dialect: DatabaseDialect;
+  /** The key of the `database` entry it opened from. */
+  readonly entry: string;
   /** The database context outside an invocation: each write commits on its own. */
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */
@@ -362,7 +366,7 @@ on its own and no loaded row is shared.
 declare const autoSession: (orm: MikroORM, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L80)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L84)
 
 ### bindDatabase
 
@@ -403,7 +407,7 @@ The session of an open transaction: reads and writes share its entity manager, a
 declare const transactionSession: (em: SqlEntityManager, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L100)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L105)
 
 ## `database-errors.ts`
 
@@ -484,10 +488,18 @@ export interface DatabaseInvocation {
   readonly commit: () => Promise<void>;
   /** Rolls every opened transaction back. */
   readonly rollback: () => Promise<void>;
+  /** Holds a publish or trigger until the commit; a nested call hands its own to its caller's. */
+  readonly hold: (send: HeldSend) => void;
+  /** Records the outcome of a held send, for the publish record. */
+  readonly settle: (outcome: HeldSendOutcome) => void;
+  /** Sends what was held, after the commit. */
+  readonly flush: (report?: (report: HeldSendReport) => void) => Promise<void>;
+  /** Drops what was held, after a rollback. */
+  readonly drop: () => void;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L5)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L6)
 
 ### DatabaseInvocationOptions
 
@@ -503,14 +515,21 @@ export interface DatabaseInvocationOptions {
   readonly parent?: DatabaseInvocation;
   /** Receives the runner's diagnostics. */
   readonly report?: (report: DatabaseInvocationReport) => void;
+  /** The function, for diagnostics. */
+  readonly functionId?: string;
+  /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
+  readonly settled?: (outcome: HeldSendOutcome) => void;
+  /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
+  readonly longTransactionMs?: number;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L37)
 
 ### openDatabaseInvocation
 
-Opens the sessions of one invocation; each opens nothing until its first query.
+Opens the sessions of one invocation; each opens nothing until its first query. A nested call's
+publishes and triggers go to its caller when it commits, and are dropped when it rolls back.
 
 **Signature**
 
@@ -518,10 +537,11 @@ Opens the sessions of one invocation; each opens nothing until its first query.
 declare const openDatabaseInvocation: (
   activations: ReadonlyMap<string, DatabaseActivation<object>>,
   parent?: DatabaseInvocation,
+  settled?: (outcome: HeldSendOutcome) => void,
 ) => DatabaseInvocation;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L24)
 
 ### runDatabaseInvocation
 
@@ -541,7 +561,22 @@ declare const runDatabaseInvocation: <Value>(
 ) => Promise<Value>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L123)
+
+### transactionModeOf
+
+The transaction mode of a function: the declared one, else `"per-call"` for an agent function
+and `"invocation"` for every other function.
+
+**Signature**
+
+```ts
+declare const transactionModeOf: (
+  node: TransactionModeSource | undefined,
+) => "per-call" | "invocation";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L107)
 
 ## `database-invocation.types.ts`
 
@@ -565,10 +600,18 @@ export interface DatabaseInvocation {
   readonly commit: () => Promise<void>;
   /** Rolls every opened transaction back. */
   readonly rollback: () => Promise<void>;
+  /** Holds a publish or trigger until the commit; a nested call hands its own to its caller's. */
+  readonly hold: (send: HeldSend) => void;
+  /** Records the outcome of a held send, for the publish record. */
+  readonly settle: (outcome: HeldSendOutcome) => void;
+  /** Sends what was held, after the commit. */
+  readonly flush: (report?: (report: HeldSendReport) => void) => Promise<void>;
+  /** Drops what was held, after a rollback. */
+  readonly drop: () => void;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L5)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L6)
 
 ### DatabaseInvocationOptions (interface)
 
@@ -584,10 +627,16 @@ export interface DatabaseInvocationOptions {
   readonly parent?: DatabaseInvocation;
   /** Receives the runner's diagnostics. */
   readonly report?: (report: DatabaseInvocationReport) => void;
+  /** The function, for diagnostics. */
+  readonly functionId?: string;
+  /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
+  readonly settled?: (outcome: HeldSendOutcome) => void;
+  /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
+  readonly longTransactionMs?: number;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L37)
 
 ### DatabaseInvocationReport (interface)
 
@@ -598,13 +647,29 @@ A diagnostic of the invocation runner.
 ```ts
 export interface DatabaseInvocationReport {
   /** The `RELKIT_DB_*` code. */
-  readonly code: "RELKIT_DB_CROSS_DATABASE";
+  readonly code:
+    "RELKIT_DB_CROSS_DATABASE" | "RELKIT_DB_LONG_TRANSACTION" | "RELKIT_DB_HELD_SEND_FAILED";
   /** What happened, naming the services. */
   readonly message: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L28)
+
+### TransactionModeSource (interface)
+
+What a function's graph node says about its transaction.
+
+**Signature**
+
+```ts
+export interface TransactionModeSource {
+  readonly transaction?: "per-call" | "invocation";
+  readonly generated?: { readonly generatedBy?: string };
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L53)
 
 ## `define-database.ts`
 
@@ -640,7 +705,7 @@ declare const defineDatabase: <const Entities extends EntityMap, Extend = {}>(
 ) => DatabaseService<Entities, Extend>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L57)
 
 Since v0.13.0
 
@@ -659,7 +724,7 @@ export interface DatabaseServiceRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L31)
 
 ### databaseRuntimeOf
 
@@ -675,7 +740,7 @@ TypeError when the value is not a database service.
 declare const databaseRuntimeOf: (value: object) => DatabaseServiceRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L81)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.ts#L88)
 
 ## `define-database.types.ts`
 
@@ -716,7 +781,7 @@ type Database<S> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L108)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L115)
 
 ### DatabaseCapability (interface)
 
@@ -785,7 +850,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L92)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L97)
 
 ### DefineDatabaseOptions (interface)
 
@@ -955,7 +1020,7 @@ export interface EntityRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L44)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L46)
 
 ### entityRuntimeOf
 
@@ -971,7 +1036,7 @@ TypeError when the value is not an entity.
 declare const entityRuntimeOf: (value: object) => EntityRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L83)
 
 ### isEntity
 
@@ -983,7 +1048,7 @@ Whether a value is an entity.
 declare const isEntity: (value: object | null | undefined) => boolean;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L89)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L94)
 
 ## `define-entity.types.ts`
 
@@ -1051,7 +1116,7 @@ export interface EntityRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L44)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L46)
 
 ### ExtendCallback (type alias)
 
@@ -1063,7 +1128,7 @@ An `extend` callback as the run time calls it.
 type ExtendCallback = (repo: object) => ExtendMethods<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L43)
 
 ## `entity-metadata.ts`
 
@@ -1101,7 +1166,7 @@ declare const buildEntitySchemas: (
 ) => ReadonlyMap<EntityRuntime, EntitySchema>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L42)
 
 ## `entity-schema-fields.ts`
 
@@ -1136,7 +1201,7 @@ declare const fieldSchema: (
 ) => Schema<FieldInput, FieldInput>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema-fields.ts#L102)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema-fields.ts#L114)
 
 ## `entity-schema.ts`
 
@@ -1155,7 +1220,7 @@ Builds the schemas of one entity.
 declare const buildEntitySchemas: (entity: object) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.ts#L149)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.ts#L171)
 
 ## `entity-schema.types.ts`
 
@@ -1191,7 +1256,7 @@ export interface EntityObjectSchema<In, Out> extends Schema<In, Out> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L26)
 
 ### EntityPageSchema (interface)
 
@@ -1205,7 +1270,7 @@ export interface EntityPageSchema<E> extends Schema<Page<E>, Page<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L61)
 
 ### EntityRowSchema (interface)
 
@@ -1222,7 +1287,7 @@ export interface EntityRowSchema<E> extends EntityObjectSchema<Row<E>, Row<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L50)
 
 ### EntitySchemas (interface)
 
@@ -1248,7 +1313,7 @@ export interface EntitySchemas<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema.types.ts#L69)
 
 ## `entity.types.ts`
 
@@ -1281,7 +1346,7 @@ type BelongsToKeys<F> = {
 }[keyof F];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L65)
 
 ### Entity (interface)
 
@@ -1346,7 +1411,7 @@ export interface FieldBuilder {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L170)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L176)
 
 ### FieldsOf (type alias)
 
@@ -1367,10 +1432,12 @@ The keys of a field map whose entries are `hasMany` relations.
 **Signature**
 
 ```ts
-type HasManyKeys<F> = { [K in keyof F]: F[K] extends () => HasMany<any> ? K : never }[keyof F];
+type HasManyKeys<F> = {
+  [K in keyof F]: F[K] extends () => HasMany<any> ? K : never;
+}[keyof F];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L70)
 
 ### Insert (type alias)
 
@@ -1386,7 +1453,7 @@ type Insert<E> = Simplify<
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L107)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L113)
 
 ### KeyWhere (type alias)
 
@@ -1405,7 +1472,7 @@ type KeyWhere<E> =
     }[keyof KeysOf<E> & `${number}`];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L147)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L153)
 
 ### KeysOf (type alias)
 
@@ -1417,7 +1484,7 @@ The composite unique keys of an entity.
 type KeysOf<E> = E extends { readonly "~entity"?: { readonly keys: infer K } } ? K : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L52)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L54)
 
 ### MethodsOf (type alias)
 
@@ -1429,7 +1496,7 @@ The `extend` methods of an entity.
 type MethodsOf<E> = E extends { readonly "~entity"?: { readonly methods: infer M } } ? M : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L57)
 
 ### PrimaryKeyNames (type alias)
 
@@ -1447,7 +1514,7 @@ type PrimaryKeyNames<E> = {
 }[keyof FieldsOf<E>];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L114)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L120)
 
 ### PrimaryKeyOf (type alias)
 
@@ -1465,7 +1532,7 @@ type PrimaryKeyOf<E> = {
 }[keyof FieldsOf<E>];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L75)
 
 ### Row (type alias)
 
@@ -1479,7 +1546,7 @@ type Row<E> = Simplify<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L94)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L100)
 
 ### Simplify (type alias)
 
@@ -1506,7 +1573,7 @@ export interface TimestampFields {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L156)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L162)
 
 ### TimestampFlags (interface)
 
@@ -1523,7 +1590,7 @@ export interface TimestampFlags {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L162)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L168)
 
 ### Update (type alias)
 
@@ -1539,7 +1606,7 @@ type Update<E> = Simplify<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L123)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L129)
 
 ## `fields.ts`
 
@@ -1558,7 +1625,7 @@ The builder passed to every entity's field callback.
 declare const fieldBuilder: FieldBuilder;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.ts#L105)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.ts#L125)
 
 ## `fields.types.ts`
 
@@ -1574,7 +1641,7 @@ A field whose value and flags are not known: the constraint of field maps.
 type AnyField = Field<any, FieldFlags>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L123)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L118)
 
 ### BelongsTo (interface)
 
@@ -1596,7 +1663,7 @@ export interface BelongsTo<Target, Nullable extends boolean = false> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L130)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L125)
 
 ### BelongsToOptions (interface)
 
@@ -1615,7 +1682,7 @@ export interface BelongsToOptions<Nullable extends boolean> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L158)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L153)
 
 ### Field (interface)
 
@@ -1644,7 +1711,7 @@ export interface Field<Value, Flags extends FieldFlags> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L87)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L82)
 
 ### FieldDefault (type alias)
 
@@ -1668,7 +1735,7 @@ One entry of an entity's field map.
 type FieldEntry = AnyField | RelationThunk;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L171)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L166)
 
 ### FieldFlags (interface)
 
@@ -1740,7 +1807,7 @@ return type while the entity's own type is still being inferred, which breaks ev
 type FieldMap = Readonly<Record<string, object>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L179)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L174)
 
 ### FieldSpec (interface)
 
@@ -1802,7 +1869,7 @@ export interface GeneratedKeyFlags {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L115)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L110)
 
 ### HasMany (interface)
 
@@ -1820,7 +1887,7 @@ export interface HasMany<Target> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L146)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L141)
 
 ### JsonValue (type alias)
 
@@ -1845,7 +1912,7 @@ What a foreign key does when the referenced row is deleted.
 type RelationOnDelete = "cascade" | "set null" | "restrict" | "no action";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L155)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L150)
 
 ### RelationThunk (type alias)
 
@@ -1857,7 +1924,7 @@ A relation written behind `() =>`.
 type RelationThunk = () => BelongsTo<any, boolean> | HasMany<any>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L168)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L163)
 
 ### RequiredFlags (interface)
 
@@ -1874,7 +1941,7 @@ export interface RequiredFlags {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L107)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L102)
 
 ### WithFlags (type alias)
 
@@ -1888,7 +1955,169 @@ type WithFlags<F extends FieldFlags, Patch extends Partial<FieldFlags>> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L73)
+
+## `held-sends.ts`
+
+Publishes and job triggers that an invocation makes are held until its transaction ends: sent in
+order after the commit, dropped on a rollback, each at most once. A held trigger gets its run id
+at once, a UUIDv7 that RelKit makes and passes to the job service as its idempotency key. A send
+that fails after the commit is reported with its id; nothing retries it.
+
+### HeldSend
+
+One held publish or trigger.
+
+**Signature**
+
+```ts
+export interface HeldSend {
+  /** What it is. */
+  readonly kind: "publish" | "trigger";
+  /** The event instance id or the run id the handler received. */
+  readonly id: string;
+  /** The event or job it goes to. */
+  readonly target: string;
+  /** Sends it, after the commit. */
+  readonly send: () => Promise<void>;
+  /** Called when a rollback drops it. */
+  readonly dropped?: () => void;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L4)
+
+### HeldSendOutcome
+
+What happened to one held send: the publish record carries it.
+
+**Signature**
+
+```ts
+export interface HeldSendOutcome {
+  readonly kind: HeldSend["kind"];
+  readonly id: string;
+  readonly target: string;
+  /** Sent after the commit, dropped on a rollback, or failed after the commit. */
+  readonly outcome: "sent" | "dropped" | "failed";
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L29)
+
+### HeldSendReport
+
+A held send that failed after the commit.
+
+**Signature**
+
+```ts
+export interface HeldSendReport {
+  readonly code: "RELKIT_DB_HELD_SEND_FAILED";
+  /** What failed, naming the id and the target. */
+  readonly message: string;
+  /** The event instance id or run id. */
+  readonly id: string;
+  /** The provider's failure. */
+  readonly cause: Error;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L18)
+
+### createHeldSends
+
+The queue of one invocation's held sends.
+
+**Signature**
+
+```ts
+declare const createHeldSends: (settled?: (outcome: HeldSendOutcome) => void) => Readonly<{
+  hold: (send: HeldSend) => void;
+  take: () => readonly HeldSend[];
+  flush: (report?: (report: HeldSendReport) => void) => Promise<void>;
+  drop: () => readonly HeldSend[];
+}>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.ts#L31)
+
+### uuidv7
+
+A UUIDv7: 48 bits of milliseconds, then random bits, so run ids sort by creation time.
+
+**Signature**
+
+```ts
+declare const uuidv7: () => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.ts#L14)
+
+## `held-sends.types.ts`
+
+One held publish or trigger.
+
+### HeldSend (interface)
+
+One held publish or trigger.
+
+**Signature**
+
+```ts
+export interface HeldSend {
+  /** What it is. */
+  readonly kind: "publish" | "trigger";
+  /** The event instance id or the run id the handler received. */
+  readonly id: string;
+  /** The event or job it goes to. */
+  readonly target: string;
+  /** Sends it, after the commit. */
+  readonly send: () => Promise<void>;
+  /** Called when a rollback drops it. */
+  readonly dropped?: () => void;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L4)
+
+### HeldSendOutcome (interface)
+
+What happened to one held send: the publish record carries it.
+
+**Signature**
+
+```ts
+export interface HeldSendOutcome {
+  readonly kind: HeldSend["kind"];
+  readonly id: string;
+  readonly target: string;
+  /** Sent after the commit, dropped on a rollback, or failed after the commit. */
+  readonly outcome: "sent" | "dropped" | "failed";
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L29)
+
+### HeldSendReport (interface)
+
+A held send that failed after the commit.
+
+**Signature**
+
+```ts
+export interface HeldSendReport {
+  readonly code: "RELKIT_DB_HELD_SEND_FAILED";
+  /** What failed, naming the id and the target. */
+  readonly message: string;
+  /** The event instance id or run id. */
+  readonly id: string;
+  /** The provider's failure. */
+  readonly cause: Error;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L18)
 
 ## `index.ts`
 
@@ -1916,7 +2145,7 @@ export interface BelongsTo<Target, Nullable extends boolean = false> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L130)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L125)
 
 ### Database
 
@@ -1950,7 +2179,7 @@ type Database<S> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L108)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L115)
 
 ### DatabaseCapability
 
@@ -2019,7 +2248,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L92)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L97)
 
 ### DefineDatabaseOptions
 
@@ -2160,7 +2389,7 @@ export interface Field<Value, Flags extends FieldFlags> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L87)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L82)
 
 ### FieldBuilder
 
@@ -2200,7 +2429,7 @@ export interface FieldBuilder {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L170)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L176)
 
 ### FieldFlags
 
@@ -2290,7 +2519,7 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L76)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L75)
 
 ### FindManyResult
 
@@ -2313,7 +2542,7 @@ type FindManyResult<E, A> = "page" extends keyof A
   : WithRelations<E, PopulateOf<A>>[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L136)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L135)
 
 ### FindOneArgs
 
@@ -2328,7 +2557,7 @@ export interface FindOneArgs<E, P extends RelationNames<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L69)
 
 ### FindPageArgs
 
@@ -2350,7 +2579,7 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L94)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L93)
 
 ### HasMany
 
@@ -2368,7 +2597,7 @@ export interface HasMany<Target> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L146)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L141)
 
 ### Insert
 
@@ -2418,7 +2647,7 @@ type KeyWhere<E> =
     }[keyof KeysOf<E> & `${number}`];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L147)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L153)
 
 ### OrderBy
 
@@ -2452,7 +2681,7 @@ export interface Page<E, R = Row<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L113)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L112)
 
 ### Pagination
 
@@ -2467,7 +2696,7 @@ export interface Pagination {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L88)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L87)
 
 ### PrimaryKeyOf
 
@@ -2485,7 +2714,7 @@ type PrimaryKeyOf<E> = {
 }[keyof FieldsOf<E>];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L75)
 
 ### RelationOnDelete
 
@@ -2497,7 +2726,7 @@ What a foreign key does when the referenced row is deleted.
 type RelationOnDelete = "cascade" | "set null" | "restrict" | "no action";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L155)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L150)
 
 ### Repository
 
@@ -2547,7 +2776,7 @@ export interface Repository<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L152)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L151)
 
 ### Row
 
@@ -2639,7 +2868,7 @@ export interface TimestampFields {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L156)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L162)
 
 ### Update
 
@@ -2699,7 +2928,7 @@ type WithRelations<E, P extends PropertyKey> = {
 } & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L64)
 
 ### defineDatabase
 
@@ -2807,7 +3036,7 @@ Opens the session of one invocation on one database service; nothing runs until 
 declare const openInvocationSession: (orm: MikroORM, dialect: DatabaseDialect) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.ts#L128)
 
 ## `invocation-session.types.ts`
 
@@ -2889,7 +3118,7 @@ declare const keyFilter: (
 ) => readonly string[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L80)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L84)
 
 ### mysqlUpsertKeys
 
@@ -2910,7 +3139,7 @@ declare const mysqlUpsertKeys: (
 ) => void;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L106)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-keys.ts#L112)
 
 ### readFilter
 
@@ -2941,7 +3170,7 @@ Reads one page and the total.
 declare const findPage: (binding: RepositoryBinding, args: ReadArgs) => Promise<PageRecord>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-page.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-page.ts#L57)
 
 ## `repository-writes.ts`
 
@@ -2961,7 +3190,7 @@ Builds the write methods.
 declare const writeMethods: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-writes.ts#L130)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-writes.ts#L159)
 
 ## `repository.ts`
 
@@ -3027,7 +3256,7 @@ declare const bindRepository: (
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L113)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L126)
 
 ### builtInRepository
 
@@ -3039,7 +3268,7 @@ Builds the built-in repository of one entity.
 declare const builtInRepository: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L116)
 
 ### findOptions
 
@@ -3082,7 +3311,7 @@ The names of the built-in methods.
 type BuiltInMethod = keyof Repository<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L191)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L192)
 
 ### EntityRepository (type alias)
 
@@ -3094,7 +3323,7 @@ An entity's repository with its `extend` methods: replacements win, additions ar
 type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L208)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L209)
 
 ### ExtendCheck (type alias)
 
@@ -3106,7 +3335,7 @@ The signatures a replacement in `extend` must keep.
 type ExtendCheck<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L205)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L206)
 
 ### ExtendMethods (type alias)
 
@@ -3124,7 +3353,7 @@ type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L198)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L199)
 
 ### FieldOperators (interface)
 
@@ -3169,7 +3398,7 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L76)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L75)
 
 ### FindManyResult (type alias)
 
@@ -3192,7 +3421,7 @@ type FindManyResult<E, A> = "page" extends keyof A
   : WithRelations<E, PopulateOf<A>>[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L136)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L135)
 
 ### FindOneArgs (interface)
 
@@ -3207,7 +3436,7 @@ export interface FindOneArgs<E, P extends RelationNames<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L69)
 
 ### FindPageArgs (interface)
 
@@ -3229,7 +3458,7 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L94)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L93)
 
 ### OrderBy (type alias)
 
@@ -3263,7 +3492,7 @@ export interface Page<E, R = Row<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L113)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L112)
 
 ### Pagination (interface)
 
@@ -3278,7 +3507,7 @@ export interface Pagination {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L88)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L87)
 
 ### RelationNames (type alias)
 
@@ -3340,7 +3569,7 @@ export interface Repository<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L152)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L151)
 
 ### Where (type alias)
 
@@ -3374,7 +3603,7 @@ type WithRelations<E, P extends PropertyKey> = {
 } & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L64)
 
 ## `server.ts`
 
@@ -3391,6 +3620,8 @@ An open database service.
 export interface DatabaseActivation<S> {
   /** The dialect of its entry. */
   readonly dialect: DatabaseDialect;
+  /** The key of the `database` entry it opened from. */
+  readonly entry: string;
   /** The database context outside an invocation: each write commits on its own. */
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */
@@ -3480,10 +3711,18 @@ export interface DatabaseInvocation {
   readonly commit: () => Promise<void>;
   /** Rolls every opened transaction back. */
   readonly rollback: () => Promise<void>;
+  /** Holds a publish or trigger until the commit; a nested call hands its own to its caller's. */
+  readonly hold: (send: HeldSend) => void;
+  /** Records the outcome of a held send, for the publish record. */
+  readonly settle: (outcome: HeldSendOutcome) => void;
+  /** Sends what was held, after the commit. */
+  readonly flush: (report?: (report: HeldSendReport) => void) => Promise<void>;
+  /** Drops what was held, after a rollback. */
+  readonly drop: () => void;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L5)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L6)
 
 ### DatabaseInvocationOptions
 
@@ -3499,10 +3738,16 @@ export interface DatabaseInvocationOptions {
   readonly parent?: DatabaseInvocation;
   /** Receives the runner's diagnostics. */
   readonly report?: (report: DatabaseInvocationReport) => void;
+  /** The function, for diagnostics. */
+  readonly functionId?: string;
+  /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
+  readonly settled?: (outcome: HeldSendOutcome) => void;
+  /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
+  readonly longTransactionMs?: number;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L37)
 
 ### DatabaseInvocationReport
 
@@ -3513,13 +3758,14 @@ A diagnostic of the invocation runner.
 ```ts
 export interface DatabaseInvocationReport {
   /** The `RELKIT_DB_*` code. */
-  readonly code: "RELKIT_DB_CROSS_DATABASE";
+  readonly code:
+    "RELKIT_DB_CROSS_DATABASE" | "RELKIT_DB_LONG_TRANSACTION" | "RELKIT_DB_HELD_SEND_FAILED";
   /** What happened, naming the services. */
   readonly message: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L28)
 
 ### DriverModule
 
@@ -3535,6 +3781,67 @@ export interface DriverModule {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L12)
+
+### HeldSend
+
+One held publish or trigger.
+
+**Signature**
+
+```ts
+export interface HeldSend {
+  /** What it is. */
+  readonly kind: "publish" | "trigger";
+  /** The event instance id or the run id the handler received. */
+  readonly id: string;
+  /** The event or job it goes to. */
+  readonly target: string;
+  /** Sends it, after the commit. */
+  readonly send: () => Promise<void>;
+  /** Called when a rollback drops it. */
+  readonly dropped?: () => void;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L4)
+
+### HeldSendOutcome
+
+What happened to one held send: the publish record carries it.
+
+**Signature**
+
+```ts
+export interface HeldSendOutcome {
+  readonly kind: HeldSend["kind"];
+  readonly id: string;
+  readonly target: string;
+  /** Sent after the commit, dropped on a rollback, or failed after the commit. */
+  readonly outcome: "sent" | "dropped" | "failed";
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L29)
+
+### HeldSendReport
+
+A held send that failed after the commit.
+
+**Signature**
+
+```ts
+export interface HeldSendReport {
+  readonly code: "RELKIT_DB_HELD_SEND_FAILED";
+  /** What failed, naming the id and the target. */
+  readonly message: string;
+  /** The event instance id or run id. */
+  readonly id: string;
+  /** The provider's failure. */
+  readonly cause: Error;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L18)
 
 ### InvocationSession
 
@@ -3597,6 +3904,21 @@ export interface SessionPort {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L12)
 
+### TransactionModeSource
+
+What a function's graph node says about its transaction.
+
+**Signature**
+
+```ts
+export interface TransactionModeSource {
+  readonly transaction?: "per-call" | "invocation";
+  readonly generated?: { readonly generatedBy?: string };
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L53)
+
 ### activateDatabaseService
 
 **Signature**
@@ -3610,6 +3932,21 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L5)
 
+### createHeldSends
+
+**Signature**
+
+```ts
+declare const createHeldSends: (settled?: (outcome: HeldSendOutcome) => void) => Readonly<{
+  hold: (send: HeldSend) => void;
+  take: () => readonly HeldSend[];
+  flush: (report?: (report: HeldSendReport) => void) => Promise<void>;
+  drop: () => readonly HeldSend[];
+}>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L28)
+
 ### databaseEntryConnection
 
 **Signature**
@@ -3622,7 +3959,7 @@ declare const databaseEntryConnection: (
 ) => DatabaseConnection | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L11)
 
 ### databaseRuntimeOf
 
@@ -3632,7 +3969,7 @@ declare const databaseEntryConnection: (
 declare const databaseRuntimeOf: (value: object) => DatabaseServiceRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L13)
 
 ### openDatabaseInvocation
 
@@ -3642,10 +3979,11 @@ declare const databaseRuntimeOf: (value: object) => DatabaseServiceRuntime;
 declare const openDatabaseInvocation: (
   activations: ReadonlyMap<string, DatabaseActivation<object>>,
   parent?: DatabaseInvocation,
+  settled?: (outcome: HeldSendOutcome) => void,
 ) => DatabaseInvocation;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L16)
 
 ### openInvocationSession
 
@@ -3655,7 +3993,7 @@ declare const openDatabaseInvocation: (
 declare const openInvocationSession: (orm: MikroORM, dialect: DatabaseDialect) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L26)
 
 ### runDatabaseInvocation
 
@@ -3669,7 +4007,29 @@ declare const runDatabaseInvocation: <Value>(
 ) => Promise<Value>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L17)
+
+### transactionModeOf
+
+**Signature**
+
+```ts
+declare const transactionModeOf: (
+  node: TransactionModeSource | undefined,
+) => "per-call" | "invocation";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L18)
+
+### uuidv7
+
+**Signature**
+
+```ts
+declare const uuidv7: () => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L28)
 
 ## `session.types.ts`
 
@@ -3772,7 +4132,7 @@ console.assert(sql`select * from ${raw("orders")}`.text === "select * from order
 declare const raw: (text: string) => RawText;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sql.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sql.ts#L73)
 
 Since v0.13.0
 
@@ -3844,7 +4204,7 @@ Whether a value is a statement built with `sql`.
 declare const isStatement: (value: object | SqlParameter | undefined) => value is SqlStatement;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sql.ts#L79)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sql.ts#L83)
 
 ## `sql.types.ts`
 

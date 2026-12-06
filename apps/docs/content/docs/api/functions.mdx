@@ -3218,6 +3218,8 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly access?: AccessRule<never, unknown>;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How the database writes of one call commit: together, or each on its own. */
+  readonly transaction?: "per-call" | "invocation";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;
   readonly onAfter?: (...args: any[]) => unknown;
@@ -3247,7 +3249,7 @@ createFunctionDescriptor(options);
 declare const createFunctionDescriptor: (options: FunctionDescriptorFactoryOptions) => unknown;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor-factory.ts#L80)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor-factory.ts#L98)
 
 ### createFunctionDescriptorEffect
 
@@ -3296,6 +3298,8 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly access?: AccessRule<never, unknown>;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How the database writes of one call commit: together, or each on its own. */
+  readonly transaction?: "per-call" | "invocation";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;
   readonly onAfter?: (...args: any[]) => unknown;
@@ -3431,6 +3435,12 @@ export interface DefineFunctionOptions<
   readonly timeoutMs?: number;
   /** Most invocations that run at once in one process; further ones wait in order. */
   readonly concurrency?: number;
+  /**
+   * How the handler's database writes commit. `"invocation"`, the default, commits them together
+   * when the handler returns and rolls them back when it fails; `"per-call"` commits each write on
+   * its own, the default for a streaming output and an agent function.
+   */
+  readonly transaction?: "per-call" | "invocation";
   /** Tool description and policy that `.asTool()` uses when called without options. */
   readonly tool?: FunctionToolMetadata;
   /** Runs before the handler and may replace the validated input. */
@@ -3448,7 +3458,7 @@ export interface DefineFunctionOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L73)
 
 ### FunctionDescriptor (interface)
 
@@ -3483,6 +3493,8 @@ export interface FunctionDescriptor<
   readonly progress?: ProgressSchema;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How its database writes commit: `"per-call"` commits each on its own. */
+  readonly transaction?: "per-call" | "invocation";
   readonly tool?: ToolMetadata;
   readonly onBefore?: FunctionLifecycleHook<Input, Dependencies, ProgressSchema>;
   readonly onAfter?: FunctionLifecycleHook<Output, Dependencies, ProgressSchema>;
@@ -3533,7 +3545,7 @@ type FunctionHandler<
 ) => MaybePromise<FunctionHandlerResult<Output, Errors>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L119)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L127)
 
 ### FunctionLifecycleHook
 
