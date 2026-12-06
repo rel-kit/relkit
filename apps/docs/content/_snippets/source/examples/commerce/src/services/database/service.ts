@@ -4,4 +4,6 @@ import { Announcement } from "./entities/announcement.entity.js";
 import { User } from "./entities/user.entity.js";
 import { authEntities } from "./entities/auth.entities.js";
 
-export default defineDatabase({ entities: { ...authEntities, users: User, announcements: Announcement } });
+export default defineDatabase({
+  entities: { ...authEntities, users: User, announcements: Announcement },
+});
