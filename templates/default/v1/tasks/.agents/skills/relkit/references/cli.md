@@ -17,19 +17,23 @@ These examples use the local binary through `bun run relkit`. The installed CLI'
 
 ## Database and auth
 
-| Goal                                         | Command                                                                   |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| Scaffold a SQLite Drizzle service            | `bun run relkit add database --orm drizzle --dialect sqlite`              |
-| Scaffold Better Auth and its catch-all route | `bun run relkit add auth --adapter better-auth --database-dialect sqlite` |
+| Goal                                         | Command                                         |
+| -------------------------------------------- | ----------------------------------------------- |
+| Scaffold the database service on SQLite      | `bun run relkit add database --driver sqlite`   |
+| Scaffold the database service on Postgres    | `bun run relkit add database --driver postgres` |
+| Scaffold Better Auth and its catch-all route | `bun run relkit add auth --adapter better-auth` |
+| Enable a Better Auth plugin                  | `bun run relkit add auth organization`          |
+| Disable a Better Auth plugin                 | `bun run relkit remove auth organization`       |
+| Regenerate auth entities after a config edit | `bun run relkit auth generate`                  |
 
-Database `--dialect` and auth `--database-dialect` also accept `postgresql` and `mysql`. Auth's `--base-path` changes the default `/api/auth` mount. The CLI adds dependencies and an environment example as needed, but it does not apply database migrations or populate secrets. Follow the scaffold's reported next steps after reviewing the schema and environment values.
+`add database` writes the `database` entry unless one exists (`sqlite({ path: "./.relkit/state/app.sqlite" })` or `postgres()`, which reads `DATABASE_URL` and installs `@relkit/postgres`), an example entity, the `relkit/database` service, and the `db:generate` and `db:migrate` scripts. Add the database before auth. Auth's `--base-path` changes the default `/api/auth` mount. After `add auth`, run `relkit auth generate`; it, and the plugin commands, regenerate `entities/auth.entities.ts` and create a migration. The CLI opens no database, applies no migration and populates no secrets. Follow the reported next steps after reviewing the entities and environment values.
 
-Run `bun run db:generate`, review tracked SQL/metadata under the database service's
-`migrations` directory, then explicitly run `bun run db:migrate`. The latter uses
-installed `relkit db migrate`, defaulting to root `drizzle.config.ts`; select another
-with `bun run relkit db migrate --config <path>`. Configuration owns the target,
-history and supported log settings; relative paths use the app root. No copied
-runner is needed. See [database tooling](data-apis.md) for environment and failure behavior.
+Run `bun run db:generate` (`relkit db migrate create`), review the migration under the
+database service's `migrations` directory, then explicitly run `bun run db:migrate`
+(`relkit db migrate up`). `relkit db migrate down` reverts the last one, `status --check`
+fails on a pending migration or drift, `create --initial` adopts existing tables, and
+`--database <service>` selects one of several services. See [the data reference](data-apis.md)
+for environment and failure behavior.
 
 ## Other add kinds
 

@@ -48,11 +48,12 @@ and each function/event belongs to exactly one domain. Read the generated applic
 `.agents/skills/relkit/references/domain-apis.md` for collaboration examples when available.
 
 Reuse an existing owner for a small feature; do not reorganize unrelated code. Name the
-owner of cross-domain invariants and explain the atomic boundary. Never assume a nested
-`.invoke()` inherits the caller's database transaction or resources. Use supported transaction
-coordination or keep tightly coupled invariants with one owner; events handle post-commit
-reactions, with an outbox when required. Keep one shared database/auth service and migration
-history. Moving operations between domains is a redesign requiring ID/durable-contract and
+owner of cross-domain invariants and explain the atomic boundary. Each invocation is one
+transaction per database: a nested function call joins it in a savepoint, a declared error
+rolls its writes back, and `transaction: "per-call"` commits each write instead. Events and
+jobs leave after the commit (held sends are at most once); a second database never shares the
+transaction. Keep tightly coupled invariants with one owner. Keep one shared database/auth
+service and migration history. Moving operations between domains is a redesign requiring ID/durable-contract and
 caller review, not an identity-preserving grouped/flat layout migration.
 
 ## Put behavior in the right place
@@ -81,7 +82,10 @@ caller review, not an identity-preserving grouped/flat layout migration.
 Flat `src/<domain>/service.ts` apps remain supported. Add preserves their layout; empty
 projects default to grouped. Do not mix layouts, nest service boundaries, or create an
 aggregate `src/services/service.ts`. Database and auth use the same selected service root
-and remain singletons. Preserve lazy native client ownership and auth's borrowed database.
+and remain singletons. Entities are `defineEntity` files at
+`src/services/database/entities/<name>.entity.ts`, registered by name in `defineDatabase`
+from `relkit/database`; add or replace repository methods with `extend` (the service-level
+`extend` for generated auth entities). Never install or import MikroORM, which RelKit carries.
 Application descriptors remain plain TypeScript; Effect imports are not required.
 
 For an optional move, preview `bun run relkit migrate layout`, review conflicts, then use
@@ -91,8 +95,10 @@ versions, and `connection` names stable. After either operation, run check, type
 
 Use the public `@relkit/app/*` authoring paths and documented optional integrations.
 Native model/graph execution uses `@relkit/langchain` and its selected SDK peers; generic
-agent declarations remain SDK-free. Keep generic tests on `@relkit/testing`, database
-tests on `@relkit/testing/drizzle`, and auth tests on `@relkit/testing/better-auth`.
+agent declarations remain SDK-free. Keep generic and database tests on `@relkit/testing`,
+which opens each database service on a test database (in-memory SQLite for `sqlite()`, an
+embedded Postgres for `postgres()`; `createTestDatabase(service, { kind })` for one service),
+and auth tests on `@relkit/testing/better-auth`.
 Native agent helpers come from `@relkit/langchain/testing`. Install only selected peers
 and use the project manager shown by its manifest rather than inferring it from a runner. Do not
 import RelKit compiler/runtime internals or edit `.relkit/generated` or `.relkit/build`.
@@ -121,7 +127,7 @@ Development and production use the same connections. When the config has `databa
 `bun run dev`: it writes `compose.yaml` (Postgres, Redis, MinIO) and their values in
 `.env.local`. A missing store variable stops the start with `RELKIT_PROVIDER_ENV_MISSING`; a
 feature without its store fails `relkit check` with `RELKIT_APP_STORE_REQUIRED`. Tests need no
-services: `createTestApplication(config, { resourceProviders: "fake" })` uses fakes.
+services: `createTestApplication(config, { resourceProviders: "fake" })` uses fakes and test databases.
 
 Exercise a changed endpoint against `bun run dev` and check its actual status and response.
 Test success and relevant failure paths, including invalid input and unauthorized access.
@@ -134,7 +140,7 @@ alone does not verify the generated server's request context or iterator lifetim
 
 Replay the original bug through its failing boundary. A direct function test alone does not verify an HTTP route or complete flow; test valid/invalid input and denied/allowed access where applicable. Use backend/API verification without adding a frontend for testing. Report the change, exact checks/results, and failed/skipped/blocked verification; do not claim full completion from partial checks. Stop test-owned servers and clients.
 
-New database scaffolds keep one tracked SQL/metadata history beside their database service at `src/services/database/migrations`, shared by auth and business tables. Configure the target and output explicitly in root `drizzle.config.ts`, set the required environment, run `bun run db:generate`, review history, then explicitly run `bun run db:migrate` (`relkit db migrate`, or `--config <path>`). Runner implementation belongs to installed tooling, not copied scripts. Scaffolding opens no database and applies no SQL. Preserve existing schema/history/data, current flat layout support and any required dependency patch; do not split histories by business service or reset migration logs.
+`bun run relkit add database --driver sqlite|postgres` scaffolds the `database` entry, an entity, the service and the scripts. Each database service keeps one tracked history at `src/services/database/migrations`, shared by auth and business entities. After an entity change, set the environment, run `bun run db:generate` (`relkit db migrate create`), review the migration, then explicitly run `bun run db:migrate` (`relkit db migrate up`); `down`, `status --check` and `create --initial` (adopt existing tables) take `--database <service>`. A server with a pending migration is not ready (`RELKIT_DB_MIGRATION_PENDING`); in production run the build's `node server/migrate.js` before traffic, while `server/start.js` migrates `sqlite()` entries itself. Auth tables are generated: `relkit add auth`, then `relkit auth generate` after any `better-auth.ts` edit, `relkit add auth <plugin>` and `relkit remove auth <plugin>`; never edit `entities/auth.entities.ts` (`RELKIT_AUTH_ENTITIES_STALE` reports drift). Scaffolding opens no database and applies no SQL. Preserve existing entities/history/data; do not split histories by business service or reset migration logs.
 
 Follow the [Orders tutorial](https://relkit.dev/docs/start/create-an-app) for a
 continuous first app, [Service](https://relkit.dev/docs/service) for code placement,

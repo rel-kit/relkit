@@ -40,7 +40,7 @@ A domain service owns one cohesive business responsibility and its invariants. S
 
 For existing apps, reuse the service that owns the behavior. Do not reorganize unrelated domains or move existing code without task scope. A small single-domain feature needs only its existing owner, not a new architecture exercise.
 
-Read [domain design and public contracts](references/domain-apis.md) when choosing boundaries or coordinating services. Name the owner of each invariant that spans domains and explain how atomic updates remain atomic. Do not assume a nested service invocation shares the caller's database transaction. Keep the shared database/auth singletons and one migration history; business boundaries do not require separate databases or deployments.
+Read [domain design and public contracts](references/domain-apis.md) when choosing boundaries or coordinating services. Name the owner of each invariant that spans domains and explain how atomic updates remain atomic. A nested function call joins the caller's database transaction in a savepoint; events, jobs and a second database do not. Keep the shared database/auth singletons and one migration history; business boundaries do not require separate databases or deployments.
 
 ## Source placement
 
@@ -60,7 +60,7 @@ Read [the CLI reference](references/cli.md) for commands and option patterns cov
 
 `relkit.config.ts` names the services the app connects to under four `defineApp` keys, each an object of named entries: `database` (`postgres()`, `sqlite()`), `cache` (`redis()`), `storage` (`s3()`) and `providers` (job services and models). A Postgres `database` entry also runs jobs, schedules and durable events; a `redis()` cache entry also serves realtime channels and agent state. A feature uses the entry `default` of its kind, or the only one; it names another with its `connection` prop (agents use `state` for their threads). See [configuration](references/config-environments.md) for the entries, their variables and the errors.
 
-Development and production use the same connections; nothing is swapped for a local substitute. For development services, run `bun run relkit docker`, then `docker compose up -d`: it writes a `compose.yaml` with Postgres, Redis or MinIO for the entries the config declares, and their values in `.env.local`, which `relkit dev` reads. A start with a missing store variable stops with `RELKIT_PROVIDER_ENV_MISSING` and names it. Tests need no services: `createTestApplication(config, { resourceProviders: "fake" })` from `@relkit/testing` uses in-process fakes.
+Development and production use the same connections; nothing is swapped for a local substitute. For development services, run `bun run relkit docker`, then `docker compose up -d`: it writes a `compose.yaml` with Postgres, Redis or MinIO for the entries the config declares, and their values in `.env.local`, which `relkit dev` reads. A start with a missing store variable stops with `RELKIT_PROVIDER_ENV_MISSING` and names it. Tests need no services: `createTestApplication(config, { resourceProviders: "fake" })` from `@relkit/testing` uses in-process fakes and opens each database service on a test database with every table.
 
 ## Authoring API references
 
@@ -82,7 +82,7 @@ Read only the reference relevant to the requested change. These examples describ
 
 - Generic domain services own callable functions and public event contracts. Other domains and routes should import a service's public members through its `service.ts`.
 - A service route maps HTTP methods to existing public callable members. A raw route is a standalone handler. The CLI will not overwrite an existing route file.
-- Database and auth are singletons under `src/services/database` and `src/services/auth`; extend an existing one instead of creating another. Auth may create a database baseline if none exists. Scaffolding does not run migrations, create secrets, or start services.
+- Database and auth are singletons under `src/services/database` and `src/services/auth`; extend an existing one instead of creating another. Entities live in `src/services/database/entities/<name>.entity.ts`, made with `defineEntity` from `relkit/database`; never edit the generated `auth.entities.ts`. Add the database before auth. Scaffolding does not apply migrations, create secrets, or start services.
 - Preserve existing application configuration, environment fields, service members, routes, and user changes when specializing generated files.
 
 ## Verify the result
@@ -91,4 +91,4 @@ Compare the final services and route targets with the ownership map. Confirm eac
 
 Review the CLI's created and updated files, warnings, next steps and final diff. Run focused checks after logical changes. Before completion, run applicable check, typecheck, build, unit/integration tests and existing relevant end-to-end coverage. Inspect package.json for actual script names. For HTTP work, test the route's status/body, valid and invalid input, and denied and allowed access where relevant; a direct function test does not cover request mapping or the complete flow. Replay the original bug through the boundary that failed. Backend/API tests do not require an unsolicited frontend.
 
-Database/auth changes also need explicit environment setup and migration steps from [the data reference](references/data-apis.md), followed by persistence/session/authorization verification. Stop all test-owned servers and clients. Report what changed, exact verification performed, and every failed, skipped or blocked check with its effect on confidence. Written code or passing unit tests alone is not fully verified delivery when affected runtime behavior remains untested.
+Database/auth changes also need explicit environment setup and a reviewed migration (`bun run db:generate`, then `bun run db:migrate`) from [the data reference](references/data-apis.md), followed by persistence/session/authorization verification. Stop all test-owned servers and clients. Report what changed, exact verification performed, and every failed, skipped or blocked check with its effect on confidence. Written code or passing unit tests alone is not fully verified delivery when affected runtime behavior remains untested.

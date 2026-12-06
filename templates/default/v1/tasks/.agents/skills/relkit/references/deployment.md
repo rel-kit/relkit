@@ -77,14 +77,13 @@ Function-style container hosts, which keep a container only while a request is o
 
 ## Migrations
 
-The image starts the server; it does not change the database. Run migrations once, before the new version takes traffic, from the build stage, which has the CLI and the source:
+The server does not change a Postgres database: while a migration is pending it stays not ready (`/healthz` 503) and logs `RELKIT_DB_MIGRATION_PENDING`. Run the build's migrate entry once, from the new image, before it takes traffic, as the host's pre-deploy step:
 
 ```sh
-docker build --target build -t my-app-tools .
-docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app-tools ./node_modules/.bin/relkit db migrate
+docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app node server/migrate.js
 ```
 
-Do not migrate from every replica at startup.
+It applies every pending migration of every database service and holds a lock, so two replicas running it apply each migration once. On a Bun image, run it with `bun` instead of `node`. A host with no pre-deploy step runs the migrate entry and then `server/start.js` in one command. A `sqlite()` database lives on the runtime's volume: the image's start entry, `server/start.js`, applies its migrations before starting the server. A server whose database holds migrations newer than the image starts and warns with `RELKIT_DB_MIGRATION_UNKNOWN`; it never runs `down`.
 
 ## Scaling and workers
 

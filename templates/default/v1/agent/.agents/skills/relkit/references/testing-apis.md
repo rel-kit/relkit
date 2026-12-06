@@ -24,7 +24,7 @@ For several invocations that share a deterministic clock or provider state, use 
 
 ## Application and HTTP tests
 
-`createTestApplication` discovers the generated project's routes and services. Pass its existing `relkit.config.ts`; `resourceProviders: "fake"` explicitly replaces the cache, bucket, job, event, realtime and agent-state providers the graph needs with in-process fakes, so the test needs no Postgres, Redis or S3 and no store variables:
+`createTestApplication` discovers the generated project's routes and services. Pass its existing `relkit.config.ts`; `resourceProviders: "fake"` explicitly replaces the cache, bucket, job, event, realtime and agent-state providers the graph needs with in-process fakes, and each database service opens on a test database, so the test needs no Postgres, Redis or S3 and no store variables:
 
 ```ts
 import { afterAll, expect, test } from "bun:test";
@@ -53,7 +53,7 @@ Use `app.http.request`, `get`, or other client methods to assert status, body, a
 - `createTestHttpClient` exercises a standalone in-memory HTTP application. Use `createTestApplication` when route discovery and service wiring matter. `createTestRealtimeProvider` and `createTestAgentStateProvider` supply local stateful provider replacements.
 - Import `createTestModel`, `createTestAgent`, and `assertAgentTrace` from `@relkit/langchain/testing` for deterministic native agent execution. Use scripted responses and inspect tool calls or traces instead of live model calls or sleeps.
 - For jobs, assert behavior beyond the descriptor shape: input/output, accepted run handle, progress, retry or cancellation policy, and idempotency where applicable. Use the test job adapter or fake appropriate to the contract.
-- Import `createTestApplication` from `@relkit/testing/drizzle` for database services, or `@relkit/testing/better-auth` for auth with its borrowed database. The generic root does not acquire native auth/database dependencies. For database and auth integration, migrate an isolated temporary database before starting the application. Supply both parsed RelKit environment and any native auth process environment required by the provider; close the app before removing test-owned files. Test public and protected requests with real cookies and separate users. A direct function mock does not verify migrations, sessions, or route protection.
+- `createTestApplication` opens each `relkit/database` service on a fresh test database of its entry's kind, with every table of its entities: in-memory SQLite for `sqlite()`, an embedded Postgres for `postgres()`. Nothing needs to run, and no migration is applied. For one service alone, `createTestDatabase(service, { kind: "postgres" })` from `@relkit/testing` returns `context` (its repositories) and `close()`; `kind` defaults to `"sqlite"`. Import `createTestApplication` from `@relkit/testing/better-auth` for auth. Supply the native auth process environment the provider needs, and close the app after the test. Test public and protected requests with real cookies and separate users. A direct function mock does not verify transactions, sessions, or route protection; `relkit db migrate status --check` verifies the migrations against the entities.
 - For realtime, streaming, and observability, test the exposed route or channel contract and recorded events/spans as applicable. Use a running backend for actual transport, connection, and browser behavior.
 
 ## Run the generated project checks
