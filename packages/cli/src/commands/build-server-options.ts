@@ -29,7 +29,7 @@ export function serverSourceOptions(
   );
   const specializedImports = [
     serviceCapabilities.includes("better-auth")
-      ? 'import { activateBetterAuthService, generateBetterAuthOpenApi, resolveBetterAuthAccess } from "@relkit/better-auth/drizzle";'
+      ? 'import { activateBetterAuthService, generateBetterAuthOpenApi, relkitAuthDatabase, resolveBetterAuthAccess } from "@relkit/better-auth/drizzle";'
       : undefined,
     databaseKinds.includes("relkit")
       ? 'import * as relkitDatabase from "relkit/database/server";'

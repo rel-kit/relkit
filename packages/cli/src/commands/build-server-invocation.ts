@@ -164,10 +164,14 @@ function createBetterAuthRegistration(node, services, database) {
   if (node === undefined) return undefined;
   const service = services?.[node.id];
   if (service === undefined) return Promise.reject(new Error("Better Auth service is unavailable."));
-  // An instance that brings its own database needs no Drizzle service.
+  // An instance that brings its own database needs no database service.
   if (node.capability.database === "custom") return activateBetterAuthService(service, undefined, node.capability.basePath);
-  if (database === undefined) return Promise.reject(new Error("Better Auth requires Drizzle."));
-  return database.then((active) => activateBetterAuthService(service, active, node.capability.basePath));
+  if (database === undefined) return Promise.reject(new Error("Better Auth requires a database service."));
+  // On relkit/database, each auth call runs on the running invocation's session (joining its
+  // transaction), and a request to the auth mount on a session of its own.
+  return database.then((active) => activateBetterAuthService(service, active.bind === undefined
+    ? active
+    : relkitAuthDatabase(() => heldSendsInvocation()?.database(databaseNode.id) ?? active.context), node.capability.basePath));
 }
 
 function createAuthRegistration(node, authStartup) {

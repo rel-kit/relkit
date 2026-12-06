@@ -15,6 +15,7 @@ import type {
 import { BETTER_AUTH_RUNTIME } from "./symbols.js";
 import { runAuthPromise } from "./auth-run.js";
 import { authNativeAdapter } from "./auth-native-adapter.js";
+import { isRelkitAuthDatabase } from "./relkit-adapter.js";
 export { runAuthPromise } from "./auth-run.js";
 export { authNativeAdapter } from "./auth-native-adapter.js";
 
@@ -48,10 +49,17 @@ export async function activateBetterAuthService<Options extends BetterAuthServic
   const state = runtimeOf(service);
   let owner = options.isolated === true ? undefined : state.activation;
   if (owner === undefined) {
-    if (database !== undefined && !Reflect.has(database, Symbol.for("relkit.drizzle.service")))
+    const relkit = isRelkitAuthDatabase(database);
+    if (
+      database !== undefined &&
+      !relkit &&
+      !Reflect.has(database, Symbol.for("relkit.drizzle.service"))
+    )
       throw new TypeError("Drizzle activation is missing its service");
     const instrumentation =
-      database === undefined ? Context.empty() : drizzleInstrumentationOf(database);
+      database === undefined || isRelkitAuthDatabase(database)
+        ? Context.empty()
+        : drizzleInstrumentationOf(database);
     // Captured diagnostics apply both during Layer acquisition and subsequent native calls.
     owner = ManagedRuntime.make(
       // ManagedRuntime builds in a separate fiber. Inherit the native parent's

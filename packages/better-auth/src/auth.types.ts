@@ -10,6 +10,7 @@ import type { Auth, BetterAuthOptions } from "better-auth";
 import type { DrizzleAdapterConfig } from "better-auth/adapters/drizzle";
 import type { Effect, ManagedRuntime } from "effect";
 import type { AuthFailure } from "./auth.errors.js";
+import type { RelkitAuthDatabase } from "./relkit-adapter.js";
 import type { AuthService } from "./auth.service.js";
 import type { BetterAuthServiceOptions as DeclarationOptions } from "./declaration.types.js";
 export type {
@@ -24,8 +25,12 @@ export type BetterAuthServiceOptions = DeclarationOptions & {
   readonly drizzle?: Omit<DrizzleAdapterConfig, "provider">;
 };
 
-/** Borrowed database; its Drizzle owner remains solely responsible for disposal. */
-export type AuthDatabase = DrizzleActivation<DrizzleServiceDescriptor<any, any, any, any>>;
+/**
+ * Borrowed database: a Drizzle activation, whose owner remains solely responsible for disposal, or
+ * a `relkit/database` service through RelKit's adapter.
+ */
+export type AuthDatabase =
+  DrizzleActivation<DrizzleServiceDescriptor<any, any, any, any>> | RelkitAuthDatabase;
 
 /** Runtime dependencies captured once when constructing a native auth service. */
 export interface AuthConfiguration {

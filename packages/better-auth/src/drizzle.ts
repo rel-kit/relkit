@@ -17,3 +17,5 @@ export type {
   AuthFactoryInterface,
 } from "./auth.types.js";
 export { resolveBetterAuthAccess } from "./access.js";
+export { relkitAuthDatabase } from "./relkit-adapter.js";
+export type { RelkitAuthDatabase } from "./relkit-adapter.js";

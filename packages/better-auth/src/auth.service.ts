@@ -17,6 +17,7 @@ import type { AuthConfiguration, AuthDatabase, AuthServiceInterface } from "./au
 import { checkNativeAuthDependencies } from "./dependencies.js";
 import { databaseServiceOf, withAuthWork } from "./auth-database.js";
 import { handleWithValidationDetail } from "./validation-detail.js";
+import { isRelkitAuthDatabase, relkitAdapter } from "./relkit-adapter.js";
 
 /**
  * Native auth service; each method admits DB work and retains SDK completion.
@@ -75,26 +76,38 @@ function acquireAuth(configuration: AuthConfiguration) {
     const native = yield* factory.create({
       ...options,
       basePath: configuration.basePath,
-      database: ownDatabase ?? (yield* drizzleDatabase(configuration.database, adapterOptions)),
+      database:
+        ownDatabase ?? (yield* drizzleDatabase(configuration.database, adapterOptions, options)),
     });
     // Better Auth starts async plugin initialization eagerly; retain the borrow until it settles.
     const context = yield* nativePromise("auth.acquire", () => native.$context);
     // Better Auth only logs a schema mismatch here and fails every request later; fail now instead.
-    yield* checkAuthSchema(context);
+    yield* checkAuthSchema(
+      context,
+      isRelkitAuthDatabase(configuration.database) && ownDatabase === undefined
+        ? "relkit"
+        : "drizzle",
+    );
     return createService(native, configuration.database);
   });
 }
 
-/** Builds the default adapter over the application's Drizzle service. */
-function drizzleDatabase(database: AuthDatabase | undefined, adapterOptions: object | undefined) {
+/** Builds the default adapter over the application's database service: Drizzle or relkit/database. */
+function drizzleDatabase(
+  database: AuthDatabase | undefined,
+  adapterOptions: object | undefined,
+  authOptions: BetterAuthOptions,
+) {
   return Effect.gen(function* () {
     if (database === undefined)
       return yield* new AuthFailure({
         operation: "auth.acquire",
         cause: new TypeError(
-          "Better Auth needs a database: set database in its options or add a Drizzle service.",
+          "Better Auth needs a database: set database in its options or add a database service.",
         ),
       });
+    if (isRelkitAuthDatabase(database))
+      return yield* nativePromise("auth.acquire", () => relkitAdapter(database, authOptions));
     const runtime = drizzleRuntimeOf(databaseServiceOf(database));
     const { drizzleAdapter } = yield* nativePromise(
       "auth.acquire",
