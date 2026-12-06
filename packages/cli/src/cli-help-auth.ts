@@ -32,9 +32,9 @@ export const removeHelp = command(
       command(
         "auth",
         "Remove a Better Auth plugin from the config, regenerate the auth entities and create the migration that drops its tables; that migration is never applied for you",
-        "relkit remove auth <plugin> [--database <service>]",
+        "relkit remove auth <name> [--database <service>]",
         {
-          arguments: [argument("plugin", true, "The Better Auth plugin, such as organization")],
+          arguments: [argument("name", true, "The Better Auth plugin, such as organization")],
           options: [database],
         },
       ),

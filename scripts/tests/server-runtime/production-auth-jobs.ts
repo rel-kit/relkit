@@ -2,7 +2,6 @@
 import { strict as assert } from "node:assert";
 import { cp, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import * as ts from "relkit-typescript";
 
 /**
  * Keeps the original auth environment while selecting Postgres jobs and copying the real task.
@@ -18,25 +17,24 @@ export async function prepareAuthJobs(root: string): Promise<void> {
       force: false,
     });
   }
+  // Jobs run on Postgres as the entry `default`; the auth tables stay on SQLite as `auth`.
   const path = join(root, "relkit.config.ts");
   const config = await readFile(path, "utf8");
-  const parsed = ts.createSourceFile(path, config, ts.ScriptTarget.Latest, true);
-  const exported = parsed.statements.find(ts.isExportAssignment);
-  assert(exported && ts.isCallExpression(exported.expression));
-  const options = exported.expression.arguments[0];
-  assert(options && ts.isObjectLiteralExpression(options));
-  assert(
-    !options.properties.some(
-      (property) =>
-        ts.isPropertyAssignment(property) && property.name.getText(parsed) === "database",
-    ),
-  );
-  const start = options.getStart(parsed) + 1;
+  const entry = "database: { default: sqlite() },";
+  assert(config.includes(entry), "examples/auth declares database: { default: sqlite() }");
   await writeFile(
     path,
     'import { postgres } from "@relkit/postgres";\n' +
-      config.slice(0, start) +
-      "\n  database: { default: postgres() }," +
-      config.slice(start),
+      config.replace(entry, "database: { default: postgres(), auth: sqlite() },"),
+  );
+  const service = join(root, "src/services/database/service.ts");
+  const declared = await readFile(service, "utf8");
+  assert(declared.includes("defineDatabase({ entities:"));
+  await writeFile(
+    service,
+    declared.replace(
+      "defineDatabase({ entities:",
+      'defineDatabase({ connection: "auth", entities:',
+    ),
   );
 }

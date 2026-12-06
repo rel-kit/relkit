@@ -35,10 +35,10 @@ export function removeCommand(select: SelectInvocation) {
   const auth = document(
     Command.make(
       "auth",
-      { plugin: stringArgument(path, "plugin"), database: optionalString(path, "database") },
+      { name: stringArgument(path, "name"), database: optionalString(path, "database") },
       (value) =>
         Effect.sync(() =>
-          select("remove", ["auth", value.plugin, ...optionArgs("database", value.database)]),
+          select("remove", ["auth", value.name, ...optionArgs("database", value.database)]),
         ),
     ),
     path,

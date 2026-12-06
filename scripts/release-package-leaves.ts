@@ -84,7 +84,14 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
   realtime: { "./operation-id": esm("operation-id"), "./provider": esm("provider") },
   runtime: {
     "./bun": esm("bun/index"),
+    "./bun/sqlite": esm("bun/sqlite-dialect"),
     "./node": esm("node/index"),
+    "./node/sqlite": esm("node/sqlite-dialect"),
+  },
+  database: {
+    "./advanced": esm("advanced"),
+    "./migrations": esm("migrations"),
+    "./server": esm("server"),
   },
   "runtime-hono": {
     "./prepared": esm("prepared-app"),

@@ -414,13 +414,13 @@ Create the database service: its database entry, an entity, the service and the 
 
 `relkit add database` — Create the database service: its database entry, an entity, the service and the migration scripts
 
-#### `relkit add auth [plugin]`
+#### `relkit add auth [name]`
 
 Create Better Auth and its catch-all route, or enable a Better Auth plugin
 
 | Argument | Value    | Description                                                                                                                          |
 | -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| plugin   | optional | A Better Auth plugin to enable, such as organization: adds it to the config, regenerates the auth entities and creates the migration |
+| name     | optional | A Better Auth plugin to enable, such as organization: adds it to the config, regenerates the auth entities and creates the migration |
 
 | Option             | Value                     | Description                                                                                      |
 | ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -487,13 +487,13 @@ Remove a part of the application
 
 `relkit remove` — Remove a part of the application
 
-#### `relkit remove auth <plugin> [--database <service>]`
+#### `relkit remove auth <name> [--database <service>]`
 
 Remove a Better Auth plugin from the config, regenerate the auth entities and create the migration that drops its tables; that migration is never applied for you
 
 | Argument | Value    | Description                                  |
 | -------- | -------- | -------------------------------------------- |
-| plugin   | required | The Better Auth plugin, such as organization |
+| name     | required | The Better Auth plugin, such as organization |
 
 | Option     | Value  | Description                                                                                       |
 | ---------- | ------ | ------------------------------------------------------------------------------------------------- |

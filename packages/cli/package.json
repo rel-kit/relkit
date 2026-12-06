@@ -116,6 +116,7 @@
         "@langchain/langgraph-checkpoint-redis": "1.0.11",
         "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
         "@mikro-orm/core": "7.2.13",
+        "@mikro-orm/migrations": "7.2.13",
         "@mikro-orm/postgresql": "7.2.13",
         "@mikro-orm/sql": "7.2.13",
         "@orpc/client": "1.16.1",

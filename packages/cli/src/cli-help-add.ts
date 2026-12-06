@@ -196,11 +196,11 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
     command(
       "auth",
       "Create Better Auth and its catch-all route, or enable a Better Auth plugin",
-      "relkit add auth [plugin]",
+      "relkit add auth [name]",
       {
         arguments: [
           argument(
-            "plugin",
+            "name",
             false,
             "A Better Auth plugin to enable, such as organization: adds it to the config, regenerates the auth entities and creates the migration",
           ),

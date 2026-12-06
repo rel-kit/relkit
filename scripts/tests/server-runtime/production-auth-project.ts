@@ -134,11 +134,6 @@ export async function preparePackedAuth(
   );
   await install(developer, registry, join(root, "auth-developer-cache"), false);
   const production = await buildAndInstall(root, developer, registry, "auth");
-  await cp(
-    join(developer, "src/services/database/migrations"),
-    join(production.root, "migrations"),
-    { recursive: true },
-  );
   await verifyCopiedRepair(production.root, repair.descriptor.hash);
   // The image is built from this source with the `relkit docker` files; moving it keeps the
   // relocated installation from resolving anything through the developer's path.
