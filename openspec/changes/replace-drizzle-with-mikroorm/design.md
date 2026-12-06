@@ -2069,6 +2069,16 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 6, samples):
 - The only names of `examples/auth-drizzle` left outside the historical records are this change's own
   documents, its source plan in `plans/`, and the package name of the frozen fixture
   `tests/integration/database/fixtures/drizzle-auth`, which task 7.1 deletes.
+- The changelog entry is a hand-written section of `## Unreleased` in `CHANGELOG.md`, after the Docker
+  change's table, whose `defineDrizzleService` row now points at `defineDatabase`; `renderChangelog` keeps
+  that body when the release is cut. Its rows name every public export of `@relkit/drizzle` and its four
+  subpaths, `@relkit/postgres/drizzle`, `@relkit/testing/drizzle` and `@relkit/better-auth/drizzle`; the
+  check was a script over those entry points' export lists. Two rows hold only when later tasks land:
+  `mysql()` (task 7.2) and `@relkit/better-auth/drizzle` → `@relkit/better-auth` (task 7.1 must move
+  `relkitAuthDatabase` to the root).
+- The entry states the `"per-call"` default as the code has it, agent functions only
+  (`transactionModeOf`). Decision 5 and the transactions docs page also name streaming routes, and the
+  spike table names functions on a `sqlite()` entry; neither is implemented. Left for the lead.
 - An adopted database keeps the constraint names Drizzle gave it (`membership_identity`), which the
   MikroORM snapshot names differently; `status --check` compares the entities with the snapshot, so it
   cannot see this. A later migration that drops such a constraint by name must use the adopted name.
