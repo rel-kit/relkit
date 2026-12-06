@@ -1743,7 +1743,7 @@ export interface AppCheckConfig {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L56)
 
 ### AppEntries
 
@@ -1880,6 +1880,12 @@ export interface AppTelemetryConfig<
   readonly exportSampling?: NonNullable<TelemetryConfiguration<Exporters>["exportSampling"]>;
   /** Exporters by name, such as `otlp()` or `sentry()`. */
   readonly exporters?: Exporters;
+  /**
+   * Statements, slow queries and long transactions of `relkit/database` services:
+   * `{ statements: "text", slowQueryMs: 200, maxStatementsPerSpan: 50, longTransactionMs: 5000 }`
+   * when left out.
+   */
+  readonly database?: NonNullable<TelemetryConfiguration<Exporters>["database"]>;
 }
 ```
 
@@ -1943,7 +1949,7 @@ type ApplicationDescriptor<
   };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L116)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L122)
 
 ### ConnectionNamesOf
 
@@ -2040,7 +2046,7 @@ type DefineAppOptions<
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/app/define-app.types.ts#L64)
 
 ### EntryRoles
 

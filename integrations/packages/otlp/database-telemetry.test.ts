@@ -7,7 +7,6 @@
  * payload in either redaction mode, with statements on or off.
  */
 import { expect, test } from "bun:test";
-import { Cause, Exit } from "effect";
 import { createSpanId, createTraceId } from "relkit/contracts";
 import { defineDatabase, defineEntity, sql } from "relkit/database";
 import { activateDatabaseService } from "relkit/database/server";
@@ -28,12 +27,11 @@ const SECRET = "synthetic-secret-3f9c1e";
  * Runs a session that passes the secret as a parameter in every way a handler can.
  * @param mode - The redaction mode.
  * @param statements - Whether statements are recorded.
- * @returns Everything recorded: span records, log records, failures and the OTLP payloads.
+ * @returns Everything recorded: span and log records, the driver error and the OTLP payloads.
  */
 async function run(mode: "off" | "development-redacted", statements: "text" | "off") {
   const policy = { mode, maxBytes: 4_096, redactKeys: [] };
   const records: ObservabilityRecord[] = [];
-  const failures: string[] = [];
   const active = await activateDatabaseService(database, {
     connection: { entry: "billing", adapterId: "sqlite", path: ":memory:" },
     sqliteDialect: (path) => sqliteDialect(path),
@@ -55,13 +53,7 @@ async function run(mode: "off" | "development-redacted", statements: "text" | "o
   await active.createSchema();
   const runtime = new SpanRuntime({
     ids: { next: (kind) => (kind === "trace" ? createTraceId() : createSpanId()) },
-    observer: (event) => {
-      records.push(spanSnapshot(event) as ObservabilityRecord);
-      if (event.span.status._tag === "Ended" && Exit.isFailure(event.span.status.exit)) {
-        const cause = Cause.squash(event.span.status.exit.cause);
-        failures.push(cause instanceof Error ? cause.message : String(cause));
-      }
-    },
+    observer: (event) => records.push(spanSnapshot(event) as ObservabilityRecord),
     capture: (value) =>
       mode === "off" || value === undefined
         ? undefined
@@ -91,7 +83,6 @@ async function run(mode: "off" | "development-redacted", statements: "text" | "o
     .filter((record): record is RedactedObservabilityRecord => record !== undefined);
   return {
     admitted,
-    failures,
     duplicate,
     traces: otlpPayload("billing", admitted, "traces"),
     logs: otlpPayload("billing", admitted, "logs"),
@@ -104,7 +95,7 @@ for (const mode of ["off", "development-redacted"] as const)
       const result = await run(mode, statements);
       // The handler still receives the driver's own error.
       expect(String(result.duplicate)).toMatch(/unique|constraint/i);
-      expect(result.failures).toContain("database.insert failed");
+      // The bounded span failure itself is covered by packages/relkit/tests/database.
       expect(JSON.stringify(result)).not.toContain(SECRET.slice(0, 20));
       const logs = JSON.stringify(result.logs);
       expect(logs).toContain("RELKIT_DB_SLOW_QUERY");

@@ -51,6 +51,20 @@ export const databaseCodes = [
     fix: 'Set `transaction: "per-call"` on a function that waits on a model, an HTTP call or a stream, so each write commits on its own.',
   },
   {
+    code: "RELKIT_DB_SLOW_QUERY",
+    title: "A statement was slow",
+    happened:
+      "A SQL statement took at least `telemetry.database.slowQueryMs` (200 ms by default). The warning carries the statement text, never its parameters, and links to the trace that ran it.",
+    fix: "Open the trace to see which call ran it, then add an index for its `where` and `orderBy`, read fewer rows, or raise `slowQueryMs` if the time is expected.",
+  },
+  {
+    code: "RELKIT_DB_REPEATED_STATEMENT",
+    title: "One invocation repeated a statement",
+    happened:
+      "One invocation ran the same statement shape more than 10 times, as a loop that reads one row per item does (an N+1 query).",
+    fix: "Load the rows in one query: `findMany` with `where: { id: { $in: ids } }`, or `populate` the relation on the read that lists the items.",
+  },
+  {
     code: "RELKIT_DB_HELD_SEND_FAILED",
     title: "A publish or trigger failed after the commit",
     happened:

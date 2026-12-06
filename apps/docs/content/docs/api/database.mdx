@@ -39,6 +39,8 @@ export interface DatabaseActivation<S> {
   readonly bind: (session: SessionPort) => Database<S>;
   /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
   readonly orm: MikroORM;
+  /** The service's telemetry, for the invocation sessions' transaction spans. */
+  readonly telemetry?: DatabaseTelemetry;
   /** Creates every table of the entities, for tests on an empty database. */
   readonly createSchema: () => Promise<void>;
   /** Closes the connection once; later calls share the first. */
@@ -46,7 +48,7 @@ export interface DatabaseActivation<S> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L36)
 
 ### DatabaseActivationOptions
 
@@ -64,10 +66,12 @@ export interface DatabaseActivationOptions {
   readonly postgresDriver?: () => Promise<DriverModule>;
   /** Loads the MySQL driver of `@relkit/mysql`. */
   readonly mysqlDriver?: () => Promise<DriverModule>;
+  /** `telemetry.database`, the Effect instrumentation and the record writer of the runtime. */
+  readonly telemetry?: DatabaseTelemetryOptions;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L19)
 
 ### DriverModule
 
@@ -82,7 +86,7 @@ export interface DriverModule {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L12)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L13)
 
 ### activateDatabaseService
 
@@ -101,7 +105,7 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L35)
 
 ### ormOf
 
@@ -113,7 +117,7 @@ MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit'
 declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L140)
 
 ## `activate-database.types.ts`
 
@@ -139,6 +143,8 @@ export interface DatabaseActivation<S> {
   readonly bind: (session: SessionPort) => Database<S>;
   /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
   readonly orm: MikroORM;
+  /** The service's telemetry, for the invocation sessions' transaction spans. */
+  readonly telemetry?: DatabaseTelemetry;
   /** Creates every table of the entities, for tests on an empty database. */
   readonly createSchema: () => Promise<void>;
   /** Closes the connection once; later calls share the first. */
@@ -146,7 +152,7 @@ export interface DatabaseActivation<S> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L36)
 
 ### DatabaseActivationOptions (interface)
 
@@ -164,10 +170,12 @@ export interface DatabaseActivationOptions {
   readonly postgresDriver?: () => Promise<DriverModule>;
   /** Loads the MySQL driver of `@relkit/mysql`. */
   readonly mysqlDriver?: () => Promise<DriverModule>;
+  /** `telemetry.database`, the Effect instrumentation and the record writer of the runtime. */
+  readonly telemetry?: DatabaseTelemetryOptions;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L19)
 
 ### DriverModule (interface)
 
@@ -182,7 +190,7 @@ export interface DriverModule {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L12)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L13)
 
 ## `advanced-orm.ts`
 
@@ -350,10 +358,12 @@ export interface DatabaseState {
   readonly schemas: ReadonlyMap<EntityRuntime, EntitySchema>;
   /** The dialect of the entry. */
   readonly dialect: DatabaseDialect;
+  /** The service's telemetry; repositories, `query` and `transaction` record spans with it. */
+  readonly telemetry?: DatabaseTelemetry;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L35)
 
 ### autoSession
 
@@ -366,7 +376,7 @@ on its own and no loaded row is shared.
 declare const autoSession: (orm: MikroORM, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L84)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L108)
 
 ### bindDatabase
 
@@ -378,7 +388,7 @@ The database context on a session: one repository per entity and `transaction`.
 declare const bindDatabase: (state: DatabaseState, session: SessionPort) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L52)
 
 ### sessionOf
 
@@ -394,7 +404,7 @@ TypeError for a value that is not a database context.
 declare const sessionOf: (database: object) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L28)
 
 ### transactionSession
 
@@ -407,7 +417,7 @@ The session of an open transaction: reads and writes share its entity manager, a
 declare const transactionSession: (em: SqlEntityManager, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L105)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L129)
 
 ## `database-errors.ts`
 
@@ -561,7 +571,7 @@ declare const runDatabaseInvocation: <Value>(
 ) => Promise<Value>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L123)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L124)
 
 ### transactionModeOf
 
@@ -576,7 +586,7 @@ declare const transactionModeOf: (
 ) => "per-call" | "invocation";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L107)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L108)
 
 ## `database-invocation.types.ts`
 
@@ -670,6 +680,263 @@ export interface TransactionModeSource {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L53)
+
+## `database-logger.ts`
+
+The MikroORM logger of a database service. MikroORM calls `logQuery` once per statement with
+its text, its parameters apart, and its duration; this logger records the text as a `db.statement`
+event on the active database span (up to `maxStatementsPerSpan`, the rest counted as dropped),
+writes a `warn` record for a statement at least `slowQueryMs` slow, and reports a statement
+shape one invocation repeats past `REPEATED_STATEMENT_LIMIT`. Parameter values are never
+read: `development-redacted` mode records their types only. Every namespace, `query-params`
+included, reports disabled whatever MikroORM's debug mode says, because MikroORM writes the
+parameter values into the statement text while that namespace is on.
+
+### REPEATED_STATEMENT_LIMIT
+
+Past this many runs of one statement shape in one invocation, a diagnostic fires once.
+
+**Signature**
+
+```ts
+declare const REPEATED_STATEMENT_LIMIT: 10;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-logger.ts#L19)
+
+### databaseLogger
+
+The logger of one database service.
+
+**Signature**
+
+```ts
+declare const databaseLogger: (telemetry: DatabaseTelemetry) => Logger;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-logger.ts#L123)
+
+## `database-telemetry.ts`
+
+Records each repository call, `database.query` and `transaction` as a `relkit.database.<op>`
+span under the active function, with the fixed label set, the bounded attributes (profile,
+entity, target and their OpenTelemetry `db.*` names) and the execution metrics of
+`observeExecution`. The span sees neither the call's result nor a driver message: a failure is
+traced as a bounded message and the caller still receives the original error. The statement
+logger of `database-logger.ts` finds the call's state through the active span.
+
+### DATABASE_TELEMETRY_DEFAULTS
+
+The defaults of `telemetry.database`.
+
+**Signature**
+
+```ts
+declare const DATABASE_TELEMETRY_DEFAULTS: Required<DatabaseTelemetryPolicy>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L47)
+
+### DatabaseSpanState (interface)
+
+What the statement logger keeps per database span.
+
+**Signature**
+
+```ts
+export interface DatabaseSpanState {
+  /** The service's telemetry. */
+  readonly telemetry: DatabaseTelemetry;
+  /** The call's label, shown with its statements. */
+  readonly label?: string;
+  /** The entity of the call. */
+  readonly entity?: string;
+  /** Statements recorded on the span. */
+  recorded: number;
+  /** Statements past `maxStatementsPerSpan`. */
+  dropped: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L55)
+
+### databaseLabel
+
+The label of a call: a built-in method's operation, or `extension` for a custom method.
+
+**Signature**
+
+```ts
+declare const databaseLabel: (call: Pick<DatabaseCall, "method" | "builtIn">) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L106)
+
+### databaseSpanState
+
+The state of the database span a statement runs under.
+
+**Signature**
+
+```ts
+declare const databaseSpanState: (span: object) => DatabaseSpanState | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L75)
+
+### databaseTelemetry
+
+The telemetry of one service, with the defaults applied.
+
+**Signature**
+
+```ts
+declare const databaseTelemetry: (
+  profile: string,
+  dialect: DatabaseDialect,
+  options?: DatabaseTelemetryOptions,
+) => DatabaseTelemetry;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L86)
+
+### observeDatabaseCall
+
+Runs one database call under its span and execution metrics.
+
+**Throws**
+
+The call's original error.
+
+**Signature**
+
+```ts
+declare const observeDatabaseCall: <Value>(
+  telemetry: DatabaseTelemetry,
+  call: DatabaseCall,
+  run: () => Promise<Value>,
+  workload?: (value: Value) => ExecutionWorkload,
+) => Promise<Value>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L156)
+
+## `database-telemetry.types.ts`
+
+The settings and sinks of a database service's telemetry. `telemetry.database` of `defineApp`
+supplies the settings; the generated server supplies the Effect instrumentation (loggers and the
+metric registry), the log writer of slow-query records and the diagnostic sink. Every field is
+optional, so a service opened by a test records spans and nothing else.
+
+### DatabaseCall (interface)
+
+One repository call as the telemetry sees it.
+
+**Signature**
+
+```ts
+export interface DatabaseCall {
+  /** The method name, such as `findMany`, `insertMany` or a custom method. */
+  readonly method: string;
+  /** The entity name; left out for `database.query` and `transaction`. */
+  readonly entity?: string;
+  /** Whether the method is a built-in one; custom methods are labelled `extension`. */
+  readonly builtIn: boolean;
+  /** A label shown with the call's statements. */
+  readonly label?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.types.ts#L55)
+
+### DatabaseTelemetry (interface)
+
+The telemetry of one open database service.
+
+**Signature**
+
+```ts
+export interface DatabaseTelemetry {
+  /** The `database` entry key: `relkit.database.profile`. */
+  readonly profile: string;
+  /** The dialect, for `db.system.name`. */
+  readonly system: "sqlite" | "postgresql" | "mysql";
+  /** The settings with their defaults. */
+  readonly settings: DatabaseTelemetrySettings;
+  /** The Effect services of the execution metrics. */
+  readonly instrumentation: Context.Context<never>;
+  /** The record writer, when the runtime gave one. */
+  readonly log?: (record: DatabaseTelemetryRecord) => void;
+  /** Whether parameter types are recorded. */
+  readonly parameters: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.types.ts#L39)
+
+### DatabaseTelemetryConfig (type alias)
+
+`telemetry.database` of `defineApp`.
+
+**Signature**
+
+```ts
+type DatabaseTelemetryConfig = DatabaseTelemetryPolicy;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.types.ts#L11)
+
+### DatabaseTelemetryOptions (interface)
+
+How a database service records telemetry.
+
+**Signature**
+
+```ts
+export interface DatabaseTelemetryOptions {
+  /** `telemetry.database` of the application. */
+  readonly settings?: DatabaseTelemetryConfig;
+  /** The Effect services the execution metrics and logs go to; empty when left out. */
+  readonly instrumentation?: Context.Context<never>;
+  /** Writes slow-query records and diagnostics, linked to the active trace. */
+  readonly log?: (record: DatabaseTelemetryRecord) => void;
+  /** Whether parameter types are recorded with each statement (`development-redacted` mode). */
+  readonly parameters?: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.types.ts#L27)
+
+### DatabaseTelemetryRecord (interface)
+
+A record the database telemetry writes through the application's logger.
+
+**Signature**
+
+```ts
+export interface DatabaseTelemetryRecord {
+  /** `warn` for a slow statement or a diagnostic. */
+  readonly level: "warn" | "info";
+  /** What happened: statement text and timing, never a parameter value. */
+  readonly message: string;
+  /** Bounded fields: the code, the entity, the duration and the trace of the statement. */
+  readonly fields: Readonly<Record<string, string | number>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.types.ts#L17)
+
+### DatabaseTelemetrySettings (type alias)
+
+The settings with their defaults applied.
+
+**Signature**
+
+```ts
+type DatabaseTelemetrySettings = Required<DatabaseTelemetryConfig>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.types.ts#L14)
 
 ## `define-database.ts`
 
@@ -2516,10 +2783,12 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly offset?: number;
   readonly page?: never;
   readonly perPage?: never;
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L77)
 
 ### FindManyResult
 
@@ -2542,7 +2811,7 @@ type FindManyResult<E, A> = "page" extends keyof A
   : WithRelations<E, PopulateOf<A>>[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L135)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L141)
 
 ### FindOneArgs
 
@@ -2554,6 +2823,8 @@ The arguments of `findOne` and `findOneOrFail`.
 export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly where: Where<E>;
   readonly populate?: readonly P[];
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 ```
 
@@ -2576,10 +2847,12 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly perPage?: number | undefined;
   readonly limit?: never;
   readonly offset?: never;
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L93)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L97)
 
 ### HasMany
 
@@ -2681,7 +2954,7 @@ export interface Page<E, R = Row<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L112)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L118)
 
 ### Pagination
 
@@ -2696,7 +2969,7 @@ export interface Pagination {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L87)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L91)
 
 ### PrimaryKeyOf
 
@@ -2754,7 +3027,7 @@ export interface Repository<E> {
     args?: A,
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
-  count(args?: { readonly where?: Where<E> }): Promise<number>;
+  count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
   /** Inserts many rows in one statement; returns the number inserted. */
@@ -2776,7 +3049,7 @@ export interface Repository<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L151)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L157)
 
 ### Row
 
@@ -3033,10 +3306,14 @@ Opens the session of one invocation on one database service; nothing runs until 
 **Signature**
 
 ```ts
-declare const openInvocationSession: (orm: MikroORM, dialect: DatabaseDialect) => InvocationSession;
+declare const openInvocationSession: (
+  orm: MikroORM,
+  dialect: DatabaseDialect,
+  telemetry?: DatabaseTelemetry,
+) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.ts#L128)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.ts#L136)
 
 ## `invocation-session.types.ts`
 
@@ -3172,6 +3449,30 @@ declare const findPage: (binding: RepositoryBinding, args: ReadArgs) => Promise<
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-page.ts#L57)
 
+## `repository-telemetry.ts`
+
+Puts every method of a bound repository under its database span. A built-in method, or an
+`extend` method that replaces one, keeps the built-in's label; any other `extend` method is
+labelled `extension`, and the built-ins it calls get spans of their own beneath it. Writes
+record their change counts on the span: `creates`, `updates` or `deletes` for a single-row
+write, and the row count the database reports (`rows`) for a bulk method.
+
+### observedRepository
+
+Wraps a repository's methods in their spans.
+
+**Signature**
+
+```ts
+declare const observedRepository: (
+  repository: RuntimeRepository,
+  entity: string,
+  telemetry: DatabaseTelemetry,
+) => RuntimeRepository;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-telemetry.ts#L45)
+
 ## `repository-writes.ts`
 
 The write methods of the built-in repository. Each runs through the session's `write`, so it
@@ -3209,7 +3510,7 @@ A plain row as the run time returns it.
 type PlainRow = Record<string, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L18)
 
 ### ReadArgs (interface)
 
@@ -3229,7 +3530,7 @@ export interface ReadArgs {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L24)
 
 ### RuntimeRepository (type alias)
 
@@ -3241,11 +3542,13 @@ The run-time shape of a repository.
 type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L21)
 
 ### bindRepository
 
 Builds an entity's repository with its `extend` methods, and a service-level `extend` after it.
+With telemetry, the built-ins the `extend` callbacks receive are already traced, so a custom
+method's span holds the spans of the built-ins it calls.
 
 **Signature**
 
@@ -3253,10 +3556,11 @@ Builds an entity's repository with its `extend` methods, and a service-level `ex
 declare const bindRepository: (
   binding: RepositoryBinding,
   serviceExtend?: (repo: object) => object,
+  telemetry?: DatabaseTelemetry,
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L126)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L131)
 
 ### builtInRepository
 
@@ -3268,7 +3572,7 @@ Builds the built-in repository of one entity.
 declare const builtInRepository: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L116)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L118)
 
 ### findOptions
 
@@ -3280,7 +3584,7 @@ The MikroORM find options of a read.
 declare const findOptions: (args: ReadArgs) => FindOptions<object>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L48)
 
 ### toRow
 
@@ -3292,7 +3596,7 @@ Turns a loaded entity into a plain row: relations become keys unless populated.
 declare const toRow: (entity: object | null) => PlainRow | null;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L39)
 
 ## `repository.types.ts`
 
@@ -3311,7 +3615,7 @@ The names of the built-in methods.
 type BuiltInMethod = keyof Repository<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L192)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L198)
 
 ### EntityRepository (type alias)
 
@@ -3323,7 +3627,7 @@ An entity's repository with its `extend` methods: replacements win, additions ar
 type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L209)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L215)
 
 ### ExtendCheck (type alias)
 
@@ -3335,7 +3639,7 @@ The signatures a replacement in `extend` must keep.
 type ExtendCheck<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L206)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L212)
 
 ### ExtendMethods (type alias)
 
@@ -3353,7 +3657,7 @@ type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L199)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L205)
 
 ### FieldOperators (interface)
 
@@ -3395,10 +3699,12 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly offset?: number;
   readonly page?: never;
   readonly perPage?: never;
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L77)
 
 ### FindManyResult (type alias)
 
@@ -3421,7 +3727,7 @@ type FindManyResult<E, A> = "page" extends keyof A
   : WithRelations<E, PopulateOf<A>>[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L135)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L141)
 
 ### FindOneArgs (interface)
 
@@ -3433,6 +3739,8 @@ The arguments of `findOne` and `findOneOrFail`.
 export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly where: Where<E>;
   readonly populate?: readonly P[];
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 ```
 
@@ -3455,10 +3763,12 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly perPage?: number | undefined;
   readonly limit?: never;
   readonly offset?: never;
+  /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
+  readonly label?: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L93)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L97)
 
 ### OrderBy (type alias)
 
@@ -3492,7 +3802,7 @@ export interface Page<E, R = Row<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L112)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L118)
 
 ### Pagination (interface)
 
@@ -3507,7 +3817,7 @@ export interface Pagination {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L87)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L91)
 
 ### RelationNames (type alias)
 
@@ -3547,7 +3857,7 @@ export interface Repository<E> {
     args?: A,
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
-  count(args?: { readonly where?: Where<E> }): Promise<number>;
+  count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
   /** Inserts many rows in one statement; returns the number inserted. */
@@ -3569,7 +3879,7 @@ export interface Repository<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L151)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L157)
 
 ### Where (type alias)
 
@@ -3628,6 +3938,8 @@ export interface DatabaseActivation<S> {
   readonly bind: (session: SessionPort) => Database<S>;
   /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
   readonly orm: MikroORM;
+  /** The service's telemetry, for the invocation sessions' transaction spans. */
+  readonly telemetry?: DatabaseTelemetry;
   /** Creates every table of the entities, for tests on an empty database. */
   readonly createSchema: () => Promise<void>;
   /** Closes the connection once; later calls share the first. */
@@ -3635,7 +3947,7 @@ export interface DatabaseActivation<S> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L36)
 
 ### DatabaseActivationOptions
 
@@ -3653,10 +3965,12 @@ export interface DatabaseActivationOptions {
   readonly postgresDriver?: () => Promise<DriverModule>;
   /** Loads the MySQL driver of `@relkit/mysql`. */
   readonly mysqlDriver?: () => Promise<DriverModule>;
+  /** `telemetry.database`, the Effect instrumentation and the record writer of the runtime. */
+  readonly telemetry?: DatabaseTelemetryOptions;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L19)
 
 ### DatabaseConnection
 
@@ -3780,7 +4094,7 @@ export interface DriverModule {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L12)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L13)
 
 ### HeldSend
 
@@ -3990,7 +4304,11 @@ declare const openDatabaseInvocation: (
 **Signature**
 
 ```ts
-declare const openInvocationSession: (orm: MikroORM, dialect: DatabaseDialect) => InvocationSession;
+declare const openInvocationSession: (
+  orm: MikroORM,
+  dialect: DatabaseDialect,
+  telemetry?: DatabaseTelemetry,
+) => InvocationSession;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L26)
@@ -4299,3 +4617,45 @@ export interface SqliteOptions {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sqlite.ts#L19)
+
+## `transaction-span.ts`
+
+The `relkit.database.transaction` span of an invocation's transaction. The transaction opens on
+the first write and ends at the commit or the rollback, after the handler returned, so its span
+cannot be a callback span: it is started on the span runtime when the transaction begins, under
+the function that opened it (the parent of the write's own span) and from that write's start
+time, and ended with
+`relkit.database.outcome` set to `commit` or `rollback`. A failed commit ends it as a failure with
+a bounded message. Outside a traced invocation there is no span.
+
+### TransactionSpan (interface)
+
+An open transaction span.
+
+**Signature**
+
+```ts
+export interface TransactionSpan {
+  /**
+   * Ends the span.
+   * @param outcome - Whether the transaction committed or rolled back.
+   * @param failed - Whether the commit failed, which rolled it back.
+   * @returns Void.
+   */
+  readonly end: (outcome: "commit" | "rollback", failed?: boolean) => void;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/transaction-span.ts#L16)
+
+### startTransactionSpan
+
+Starts the transaction span under the active function, when there is a traced invocation.
+
+**Signature**
+
+```ts
+declare const startTransactionSpan: (telemetry?: DatabaseTelemetry) => TransactionSpan | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/transaction-span.ts#L39)
