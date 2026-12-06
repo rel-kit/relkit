@@ -103,6 +103,14 @@ export async function loadApplication(root: string): Promise<object> {
       throw new Error("relkit.config.ts must export defineApp(...) as its default");
     return module.default;
   } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    const missing = /Cannot find (?:package|module) '((?:@[^/']+\/)?[^/']+)/u.exec(message)?.[1];
+    if (missing !== undefined && !missing.startsWith("."))
+      throw new MigrateFailure({
+        code: "RELKIT_DB_DEPENDENCY",
+        exitCode: 2,
+        message: `relkit.config.ts imports ${sanitizeConfigMessage(missing, root)}, which is not installed. Add it with ${packageManagerCommands(projectPackageManager(root)).add}, then migrate again.`,
+      });
     const reason = sanitizeConfigMessage(
       error instanceof Error ? error.message : String(error),
       root,

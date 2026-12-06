@@ -55,7 +55,7 @@
 ## 4. Migrations
 
 - [x] 4.1 Replace the drizzle-kit worker with `relkit db migrate create | up | down | status`, with `--database`, `--initial` and `--check`; verify the gate: `examples/data-model/tests/migrations.test.ts` passes on the new commands, on SQLite and Postgres.
-- [ ] 4.2 Keep one folder per database service and one history for auth and business entities; keep the `RELKIT_DB_*` codes, the JSON result and the exit codes; verify help without a config, a missing driver, an unreadable history, and that `--config` is an unknown option that names the new command.
+- [x] 4.2 Keep one folder per database service and one history for auth and business entities; keep the `RELKIT_DB_*` codes, the JSON result and the exit codes; verify help without a config, a missing driver, an unreadable history, and that `--config` is an unknown option that names the new command.
 - [ ] 4.3 Keep RelKit's own tables and an old Drizzle log out of every diff; verify a generated migration on a database with jobs and events creates, changes and drops none of them.
 - [ ] 4.4 Adopt an existing schema with `create --initial`, and fail `status --check` with `RELKIT_DB_SCHEMA_DRIFT` when the entities differ; verify on a database created by the old Drizzle migrations that nothing is applied twice.
 - [ ] 4.5 List migrations in `relkit build` and keep a server not ready while one is pending, with `RELKIT_DB_MIGRATION_PENDING`; open the connection at startup for that check; report ready with one `RELKIT_DB_MIGRATION_UNKNOWN` warning when the database holds migrations the build does not list; verify in `relkit dev` and in a built server, that nothing is applied at startup, a failed connection keeps the server not ready, and a database one migration ahead of the build.
