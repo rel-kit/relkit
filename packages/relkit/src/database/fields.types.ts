@@ -147,7 +147,7 @@ export interface HasMany<Target> {
 }
 
 /** What a foreign key does when the referenced row is deleted. */
-export type RelationOnDelete = "cascade" | "set null" | "restrict" | "no action";
+export type RelationOnDelete = "cascade" | "set null" | "set default" | "restrict" | "no action";
 
 /** Options of `t.belongsTo`. */
 export interface BelongsToOptions<Nullable extends boolean> {

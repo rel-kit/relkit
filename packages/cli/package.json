@@ -77,9 +77,10 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
-    "@types/ws": "8.18.1",
     "@modelcontextprotocol/client": "2.3.0",
     "@modelcontextprotocol/server": "2.3.0",
+    "@types/ws": "8.18.1",
+    "better-auth": "catalog:",
     "relkit-typescript": "workspace:*",
     "vitest": "catalog:"
   },
