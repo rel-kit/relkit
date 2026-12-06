@@ -6,7 +6,7 @@ export const User = defineEntity(
     active: t.boolean().default(true),
   }),
   {
-    // The table was created by the Drizzle migrations, with the field names as column names.
+    // The table was created by the historical migrations, with the field names as column names.
     columns: "preserve",
     extend: (repo) => ({
       byEmailDomain: (domain: string) =>

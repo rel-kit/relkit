@@ -15,8 +15,8 @@ export const boundaryCases: readonly BoundaryCase[] = [
   {
     name: "cross-package relative imports",
     files: {
-      ...areaFiles("app", 'import "../../../drizzle/src/index";'),
-      ...packageFiles([{ path: "packages/drizzle", name: "@relkit/drizzle", source: "" }]),
+      ...areaFiles("app", 'import "../../../client/src/index";'),
+      ...packageFiles([{ path: "packages/client", name: "@relkit/client", source: "" }]),
     },
     expected: {
       path: "packages/relkit/src/app/index.ts",

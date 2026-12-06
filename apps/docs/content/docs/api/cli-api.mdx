@@ -2589,18 +2589,6 @@ export * from "./project-discovery.js";
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/index.ts#L6)
 
-### "./render-database.js" (namespace export)
-
-Re-exports all named exports from the "./render-database.js" module.
-
-**Signature**
-
-```ts
-export * from "./render-database.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/index.ts#L14)
-
 ### "./source-edit.js" (namespace export)
 
 Re-exports all named exports from the "./source-edit.js" module.
@@ -2864,7 +2852,7 @@ export interface DiscoveredArtifact {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L32)
 
 ### DiscoveredProfile (interface)
 
@@ -2882,11 +2870,11 @@ export interface DiscoveredProfile {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L47)
 
 ### DiscoveredService (interface)
 
-Source-declared service identity, capability, members and optional database facts.
+Source-declared service identity, capability and members.
 
 **Signature**
 
@@ -2896,13 +2884,11 @@ export interface DiscoveredService {
   readonly path: string;
   readonly binding: string;
   readonly capability: "generic" | "database" | "auth";
-  readonly dialect?: DatabaseDialect;
-  readonly schemaPath?: string;
   readonly members: readonly DiscoveredServiceMember[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L21)
 
 ### DiscoveredServiceMember (interface)
 
@@ -2917,7 +2903,7 @@ export interface DiscoveredServiceMember {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L13)
 
 ### ProjectDiscovery (interface)
 
@@ -2940,7 +2926,7 @@ export interface ProjectDiscovery {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L58)
 
 ## `project-discovery.ts`
 
@@ -3012,81 +2998,6 @@ declare const projectDiscoveryLive: Layer.Layer<
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery.ts#L24)
-
-## `render-database.ts`
-
-Plans the native Drizzle service `relkit add auth` creates when the app has no database service
-(until the Drizzle service is removed), at the selected application boundary, including
-schema tooling and environment declarations. Generator filesystem authority owns
-source publication; no database client or migration runs during this workflow.
-
-### RenderedDatabase
-
-Validated discovered/planned native database and registered schema locations.
-
-**Signature**
-
-```ts
-export interface RenderedDatabase {
-  readonly dialect: DatabaseDialect;
-  readonly servicePath: string;
-  readonly schemaPath: string;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.types.ts#L10)
-
-### renderDrizzleDatabaseEffect
-
-Plans database through the owning request and typed filesystem authority.
-
-**Signature**
-
-```ts
-declare const renderDrizzleDatabaseEffect: (
-  builder: PlanBuilder,
-  request: DrizzleDatabaseRequest,
-) => Effect.Effect<RenderedDatabase, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.ts#L39)
-
-## `render-database.types.ts`
-
-Carries the selected native database dialect and physical source destinations
-between database/auth scaffold stages. Values describe source declarations;
-no connection, transaction or provider ownership is acquired by planning.
-
-### DrizzleDatabaseRequest (interface)
-
-A request for the Drizzle database that `relkit add auth` creates when the app has none.
-
-**Signature**
-
-```ts
-export interface DrizzleDatabaseRequest {
-  readonly dialect: DatabaseDialect;
-  readonly authSchema?: boolean;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.types.ts#L17)
-
-### RenderedDatabase (interface)
-
-Validated discovered/planned native database and registered schema locations.
-
-**Signature**
-
-```ts
-export interface RenderedDatabase {
-  readonly dialect: DatabaseDialect;
-  readonly servicePath: string;
-  readonly schemaPath: string;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.types.ts#L10)
 
 ## `source-edit.ts`
 

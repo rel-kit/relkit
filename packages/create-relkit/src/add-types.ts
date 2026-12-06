@@ -33,7 +33,7 @@ export type ServiceInclude = Exclude<
 export type DurableProvider = "postgres";
 /** Supported HTTP method used by generated route mappings. */
 export type RouteMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
-/** Supported database dialect for Drizzle and authentication scaffolds. */
+/** Supported SQL dialect of authentication scaffolds. */
 export type DatabaseDialect = "sqlite" | "postgresql" | "mysql";
 /** The driver of a `relkit add database` service: the `database` entry it opens from. */
 export type DatabaseDriver = "sqlite" | "postgres";

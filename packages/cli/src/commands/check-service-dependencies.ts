@@ -10,8 +10,6 @@ const Service = Schema.Struct({
   source: Schema.optional(Schema.Struct({ file: Schema.String })),
   capability: Schema.Struct({
     kind: Schema.String,
-    dialect: Schema.optional(Schema.String),
-    tables: Schema.optional(Schema.Array(Schema.Json)),
   }),
 });
 
@@ -30,15 +28,8 @@ export const checkSourceServiceRequirements = Effect.fn("Project.sourceServiceDe
         const factories = candidate.facts.factoryBindings.map((binding) => binding.factory);
         const selected: string[] = [];
         if (
-          factories.includes("defineDrizzleService") ||
-          candidate.imports.includes("@relkit/drizzle") ||
-          candidate.imports.some((name) => /^@relkit\/drizzle\/(?:sqlite|pg|mysql)$/.test(name))
-        )
-          selected.push("drizzle");
-        if (
           factories.includes("defineBetterAuthService") ||
-          candidate.imports.includes("@relkit/better-auth") ||
-          candidate.imports.includes("@relkit/better-auth/drizzle")
+          candidate.imports.includes("@relkit/better-auth")
         )
           selected.push("better-auth");
         return Effect.forEach(
@@ -70,23 +61,16 @@ export const checkSelectedServiceRequirements = Effect.fn("Project.serviceDepend
   );
   const services = graph.nodes
     .filter(Schema.is(Service))
-    // The Drizzle service is the database capability with `tables`; relkit/database needs no package.
-    .filter(
-      (node) => node.capability.kind === "better-auth" || node.capability.tables !== undefined,
-    );
+    // A database service of relkit/database needs no package of its own.
+    .filter((node) => node.capability.kind === "better-auth");
   const checker = yield* SelectedDependencies;
   yield* Effect.forEach(
     services,
     (node) =>
       checker.check({
         projectRoot,
-        adapter: node.capability.kind === "better-auth" ? "@relkit/better-auth" : "@relkit/drizzle",
-        capabilities:
-          node.capability.kind === "better-auth"
-            ? ["better-auth"]
-            : node.capability.dialect === "mysql"
-              ? ["drizzle", "mysql"]
-              : ["drizzle"],
+        adapter: "@relkit/better-auth",
+        capabilities: ["better-auth"],
         phase: "check",
         ...(node.source === undefined ? {} : { source: node.source.file }),
       }),

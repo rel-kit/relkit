@@ -1,7 +1,5 @@
 /** Owns scoped database/auth activation for a test application in either service layout. */
-import { getDescriptorIdentity } from "relkit/invocation";
-import { activateBetterAuthService, relkitAuthDatabase } from "@relkit/better-auth/drizzle";
-import { activateDrizzleService } from "@relkit/drizzle";
+import { activateBetterAuthService, relkitAuthDatabase } from "@relkit/better-auth";
 import { observeExecution, runExecutionPromise } from "relkit/contracts/operation";
 import { Context, Effect, Layer, ManagedRuntime } from "effect";
 import type { TestRoute } from "./application-routes.js";
@@ -10,8 +8,6 @@ import { loadApplicationServices, soleNativeService } from "./application-servic
 import { disposeTestingOwner, testingLoggerLayer } from "./testing-owner.js";
 import type {
   ApplicationServicesPlatform,
-  NativeDatabase,
-  DatabaseDeclaration,
   AuthDeclaration,
 } from "./application-native-services.types.js";
 import type {
@@ -19,7 +15,6 @@ import type {
   TestApplicationServices,
   TestServiceEntries,
 } from "./application-services.types.js";
-import { entryConnection } from "./application-database-entry.js";
 import { openRelkitTestDatabases } from "./application-database-services.js";
 export type { ApplicationServicesPlatform } from "./application-native-services.types.js";
 export type { TestApplicationServices } from "./application-services.types.js";
@@ -34,8 +29,6 @@ export class TestServicesPlatform extends Context.Service<
     () =>
       ({
         load: loadApplicationServices,
-        database: (service, env, options) =>
-          activateDrizzleService(service, env, { ...options, isolated: true }),
         auth: (service, database, basePath) =>
           activateBetterAuthService(service, database, basePath, { isolated: true }),
       }) satisfies ApplicationServicesPlatform,
@@ -63,55 +56,24 @@ export class TestServices extends Context.Service<
       entries?: TestServiceEntries,
     ) {
       const platform = yield* TestServicesPlatform;
-      const instrumentation = yield* Effect.context<never>();
       const services = yield* platform.load(root);
-      const declaration = soleNativeService(services, "drizzle") as DatabaseDeclaration | undefined;
-      let database: NativeDatabase | undefined;
-      if (declaration !== undefined)
-        database = yield* Effect.acquireRelease(
-          Effect.tryPromise({
-            try: () =>
-              platform.database(declaration, env, {
-                instrumentation,
-                ...entryConnection(declaration, entries),
-              }),
-            catch: nativeServiceError,
-          }),
-          (active) => Effect.promise(() => active.close()),
-        );
-      // Without a Drizzle service, relkit/database services open on test databases, and auth
-      // runs on the default one through RelKit's adapter.
-      const relkit =
-        declaration === undefined
-          ? yield* Effect.acquireRelease(
-              Effect.tryPromise({
-                try: () => openRelkitTestDatabases(services, entries),
-                catch: nativeServiceError,
-              }),
-              (opened) => Effect.promise(() => opened.close()),
-            )
-          : undefined;
-      const primary = relkit?.primary;
+      // relkit/database services open on test databases, and auth runs on the default one
+      // through RelKit's adapter.
+      const relkit = yield* Effect.acquireRelease(
+        Effect.tryPromise({
+          try: () => openRelkitTestDatabases(services, entries),
+          catch: nativeServiceError,
+        }),
+        (opened) => Effect.promise(() => opened.close()),
+      );
+      const primary = relkit.primary;
       const auth = yield* acquireApplicationAuth(
         platform,
         soleNativeService(services, "better-auth") as AuthDeclaration | undefined,
-        database ??
-          (primary === undefined ? undefined : (relkitAuthDatabase(() => primary) as never)),
+        primary === undefined ? undefined : relkitAuthDatabase(() => primary),
         routes,
       );
-      return Object.freeze({
-        context: Object.freeze(
-          database === undefined || declaration === undefined
-            ? (relkit?.context ?? {})
-            : {
-                database: database.context,
-                databases: Object.freeze({
-                  [getDescriptorIdentity(declaration as object)]: database.context,
-                }),
-              },
-        ),
-        ...auth,
-      });
+      return Object.freeze({ context: Object.freeze(relkit.context), ...auth });
     },
     (effect) => observeExecution("testing", "services.acquire", effect),
   ),

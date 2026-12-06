@@ -7,7 +7,6 @@
 /** Import specifiers of first-party-only entry points. */
 export const firstPartyExports: ReadonlySet<string> = new Set([
   "@relkit/cli/tooling",
-  "@relkit/drizzle/server",
   "@relkit/testing/fakes",
   "@relkit/testing/jobs-utils",
   "@relkit/testing/runtime-clock",
@@ -16,8 +15,6 @@ export const firstPartyExports: ReadonlySet<string> = new Set([
   "create-relkit/add-transaction-files",
   "create-relkit/add-types",
   "create-relkit/build-catalog",
-  "create-relkit/dependency-patch-installation",
-  "create-relkit/dependency-patches",
   "create-relkit/generate",
   "create-relkit/generate-process",
   "create-relkit/generator-cleanup",

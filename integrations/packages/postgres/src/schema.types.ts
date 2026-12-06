@@ -1,4 +1,4 @@
-/** Named contracts for the Postgres backend's table layout, shared by the runtime, the Drizzle outbox and migration exports. */
+/** Named contracts for the Postgres backend's table layout, shared by the runtime, the outbox and migration exports. */
 
 /** Where the backend's tables live; both names are validated SQL identifiers. */
 export interface PostgresTableOptions {

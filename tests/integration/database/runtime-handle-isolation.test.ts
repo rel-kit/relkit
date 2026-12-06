@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { buildProject } from "../../../packages/cli/src/commands/build.js";
-import { writeGeneratedHostFixture } from "./generated-host-fixture.js";
+import { seedGeneratedHostDatabase, writeGeneratedHostFixture } from "./generated-host-fixture.js";
 
 const execute = promisify(execFile);
 const repository = resolve(import.meta.dir, "../../..");
@@ -15,29 +15,18 @@ const repository = resolve(import.meta.dir, "../../..");
 /** Builds one fixture whose database file lives in its own root. */
 async function buildApplication(root: string): Promise<void> {
   await writeGeneratedHostFixture(root, repository);
-  const servicePath = join(root, "src/services/database/service.ts");
-  const service = await readFile(servicePath, "utf8");
-  if (!service.includes("new Database(env.DATABASE_PATH)"))
-    throw new Error("Fixture database service changed");
+  const configPath = join(root, "relkit.config.ts");
+  const config = await readFile(configPath, "utf8");
+  if (!config.includes("database: { default: sqlite() },"))
+    throw new Error("Fixture database entry changed");
   await writeFile(
-    servicePath,
-    service.replace(
-      "new Database(env.DATABASE_PATH)",
-      `new Database(${JSON.stringify(join(root, "app.sqlite"))})`,
+    configPath,
+    config.replace(
+      "database: { default: sqlite() },",
+      `database: { default: sqlite({ path: ${JSON.stringify(join(root, "app.sqlite"))} }) },`,
     ),
   );
-  const database = new Database(join(root, "app.sqlite"));
-  try {
-    database.exec(
-      await readFile(
-        join(root, "src/services/database/migrations/20260831094750_auth/migration.sql"),
-        "utf8",
-      ),
-    );
-    database.exec("create table records (id integer primary key, value text not null)");
-  } finally {
-    database.close();
-  }
+  await seedGeneratedHostDatabase(root, join(root, "app.sqlite"));
   const built = await buildProject({ projectRoot: root });
   if (!built.ok) throw new Error(JSON.stringify(built.diagnostics));
 }
@@ -53,9 +42,9 @@ const [first, second] = await Promise.all([
   createRelkit(secondConfig, { root: ${JSON.stringify(second)} }),
 ]);
 await Promise.all([
-  first.database.records.insert({ data: { id: 1, value: "first" } }),
-  second.database.records.insert({ data: { id: 1, value: "second" } }),
-  first.database.records.insert({ data: { id: 2, value: "first" } }),
+  first.database.records.insert({ data: { value: "first" } }),
+  second.database.records.insert({ data: { value: "second" } }),
+  first.database.records.insert({ data: { value: "first" } }),
 ]);
 const [firstRead, secondRead] = await Promise.all([
   first.functions.records.probe({ mode: "read" }),

@@ -48,7 +48,7 @@ test("a change outside the Core features selects nothing, and a Labs provider it
     "sentry-conformance",
   ]);
   expect(isCorePath("README.md")).toBe(false);
-  expect(isCorePath("packages/drizzle/src/index.ts")).toBe(true);
+  expect(isCorePath("packages/relkit/src/database/index.ts")).toBe(true);
 });
 
 test("every source of the Core package is a Core path", () => {

@@ -412,25 +412,6 @@ declare const cleanup: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-cleanup.ts#L5)
 
-## `application-database-entry.ts`
-
-Resolves the `database` entry a test application's database service opens from.
-
-### entryConnection
-
-Picks the entry of a database service without a client, as the generated server does.
-
-**Signature**
-
-```ts
-declare const entryConnection: (
-  declaration: unknown,
-  entries: TestServiceEntries | undefined,
-) => { readonly connection?: DatabaseConnection };
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-entry.ts#L11)
-
 ## `application-database-services.ts`
 
 Opens an application's `relkit/database` services for one test application: each on a fresh
@@ -472,22 +453,6 @@ declare const openRelkitTestDatabases: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-services.ts#L64)
 
-## `application-drizzle-services.ts`
-
-Selected database-only test acquisition; authentication SDKs are never imported.
-
-### activateDrizzleTestServices
-
-Acquires the sole database and releases it exactly once with the returned owner.
-
-**Signature**
-
-```ts
-declare const activateDrizzleTestServices: TestServiceActivator;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L25)
-
 ## `application-errors.ts`
 
 Normalizes foreign acquisition rejections without replacing native Error identity.
@@ -506,7 +471,7 @@ declare const nativeServiceError: <Failure>(cause: Failure) => Error;
 
 ## `application-generic-services.ts`
 
-General application acquisition: relkit/database services on test databases; never a Drizzle or authentication SDK.
+General application acquisition: relkit/database services on test databases; never an authentication SDK.
 
 ### activateGenericTestServices
 
@@ -542,7 +507,7 @@ declare const handleTestRequest: (
 
 ## `application-native-services.types.ts`
 
-Drizzle/Better Auth contracts reachable only through the selected testing helper.
+Better Auth contracts reachable only through the selected testing helper.
 
 ### ApplicationServicesPlatform (interface)
 
@@ -555,12 +520,11 @@ export interface ApplicationServicesPlatform {
   readonly load: (
     root: string,
   ) => Effect.Effect<readonly DescriptorAny[], Error | SourceLocationError>;
-  readonly database: typeof activateDrizzleService;
   readonly auth: typeof activateBetterAuthService;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L11)
 
 ### AuthDeclaration (type alias)
 
@@ -570,17 +534,7 @@ export interface ApplicationServicesPlatform {
 type AuthDeclaration = Parameters<typeof activateBetterAuthService>[0];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L10)
-
-### DatabaseDeclaration (type alias)
-
-**Signature**
-
-```ts
-type DatabaseDeclaration = Parameters<typeof activateDrizzleService>[0];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L8)
 
 ### NativeAuth (type alias)
 
@@ -590,17 +544,17 @@ type DatabaseDeclaration = Parameters<typeof activateDrizzleService>[0];
 type NativeAuth = Awaited<ReturnType<typeof activateBetterAuthService>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L8)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L7)
 
 ### NativeDatabase (type alias)
 
 **Signature**
 
 ```ts
-type NativeDatabase = Awaited<ReturnType<typeof activateDrizzleService>>;
+type NativeDatabase = RelkitAuthDatabase;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L6)
 
 ## `application-platform.ts`
 
@@ -970,7 +924,7 @@ declare const acquireApplicationAuth: (
         BetterAuthAccess<string, string>
       >
     | undefined,
-  database: DrizzleActivation<DrizzleServiceDescriptor<any, any, any, any>> | undefined,
+  database: RelkitAuthDatabase | undefined,
   routes: ReadonlyArray<TestRoute>,
 ) => Effect.Effect<
   Pick<TestApplicationServices, "auth" | "authHandler" | "authBasePath">,
@@ -1020,7 +974,7 @@ Error When more than one declaration owns the capability.
 **Signature**
 
 ```ts
-declare const soleNativeService: <Kind extends "drizzle" | "better-auth">(
+declare const soleNativeService: <Kind extends "better-auth">(
   services: readonly DescriptorAny[],
   kind: Kind,
 ) => DescriptorAny | undefined;
@@ -1043,12 +997,11 @@ export interface ApplicationServicesPlatform {
   readonly load: (
     root: string,
   ) => Effect.Effect<readonly DescriptorAny[], Error | SourceLocationError>;
-  readonly database: typeof activateDrizzleService;
   readonly auth: typeof activateBetterAuthService;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L11)
 
 ### TestApplicationServices
 
@@ -1079,7 +1032,7 @@ Database and authentication authorities whose lifetime follows their Layer.
 declare class TestServices
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L39)
 
 ### TestServicesPlatform (class)
 
@@ -1091,7 +1044,7 @@ Native activation dependencies acquired once per application owner.
 declare class TestServicesPlatform
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L23)
 
 ### TestServicesPlatformLive
 
@@ -1103,7 +1056,7 @@ Live native adapters; no database or auth client is acquired by this Layer.
 declare const TestServicesPlatformLive: Layer.Layer<TestServicesPlatform, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L121)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L83)
 
 ### activateTestServices
 
@@ -1120,7 +1073,7 @@ declare const activateTestServices: (
 ) => Promise<TestApplicationServices>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L151)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L113)
 
 ### testServicesLayer
 
@@ -1137,7 +1090,7 @@ declare const testServicesLayer: (
 ) => Layer.Layer<TestServices, Error, TestServicesPlatform>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L134)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L96)
 
 ## `application-services.types.ts`
 
@@ -2777,65 +2730,6 @@ export interface ConformanceReport {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/conformance.types.ts#L30)
-
-## `drizzle.ts`
-
-Selected database application harness; database ownership remains scoped to each test.
-
-### TestApplication
-
-Owned compiled test application, direct HTTP facade and complete release boundary.
-
-**Signature**
-
-```ts
-export interface TestApplication {
-  readonly runtime: TestRuntime;
-  readonly http: TestHttpClient;
-  readonly clock: TestClock;
-  readonly fakes: TestFakes;
-  readonly observability: TestObservability;
-  readonly close: () => Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application.types.ts#L26)
-
-### TestApplicationOptions
-
-Explicit test application project, environment and native platform inputs.
-
-**Signature**
-
-```ts
-type TestApplicationOptions = Omit<TestRuntimeOptions, "app"> & {
-  /** Directory of the application to load. Defaults to the current working directory. */
-  readonly projectRoot?: string;
-  /** Values for the names that provider bindings reference, such as `CACHE_URL`. */
-  readonly bindingValues?: Readonly<Record<string, JsonValue>>;
-  /** `"fake"` gives each bucket and cache profile without a replacement a test fake. */
-  readonly resourceProviders?: "configured" | "fake";
-  /** Starts the application's services for the test, such as its database and auth. */
-  readonly services?: TestServiceActivator;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application.types.ts#L14)
-
-### createTestApplication
-
-Acquires the general harness with the explicit native database service installer.
-
-**Signature**
-
-```ts
-declare const createTestApplication: (
-  app: { readonly env: object },
-  options?: TestApplicationOptions,
-) => Promise<TestApplication>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/drizzle.ts#L8)
 
 ## `event-controls.types.ts`
 

@@ -73,14 +73,6 @@ export function installationDeclarations(
     devDependencies: {} as Record<string, string>,
   };
   for (const selection of recipe.selections) selectDeclarations(selection, catalog, declarations);
-  if (recipe.drizzlePatch) {
-    addDeclaration(
-      declarations,
-      "devDependencies",
-      "create-relkit",
-      owner(catalog, "create-relkit").version,
-    );
-  }
   for (const name of recipe.tools ?? []) {
     const tool = scaffoldDependency(name);
     addDeclaration(declarations, tool.section, name, tool.version);

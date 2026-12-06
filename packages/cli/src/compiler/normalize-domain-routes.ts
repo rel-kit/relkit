@@ -75,11 +75,11 @@ function validateSpecializedServices(work: NormalizationWork): void {
       work,
       defaults[1] ?? database[1]!,
       NORMALIZE_CODES.domain,
-      "Several Drizzle services need exactly one with default: true; it becomes ctx.database and the Better Auth database.",
+      "Several database services need exactly one with default: true; it becomes ctx.database and the Better Auth database.",
     );
   }
   if (auth.length > 0 && database.length === 0) {
-    add(work, auth[0]!, NORMALIZE_CODES.domain, "Better Auth requires a Drizzle service.");
+    add(work, auth[0]!, NORMALIZE_CODES.domain, "Better Auth requires a database service.");
   }
 }
 

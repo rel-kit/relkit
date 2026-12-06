@@ -1,4 +1,5 @@
-/** Creates a grouped native auth/database acceptance project in a caller-owned directory. */
+/** Creates a grouped auth/database acceptance project from examples/auth in a caller-owned directory. */
+import { Database } from "bun:sqlite";
 import { cp, mkdir, readdir, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Effect, Schema } from "effect";
@@ -10,10 +11,10 @@ import { scaffoldNative } from "../../../scripts/scaffold-native.js";
 const tsconfigSchema = Schema.Struct({ files: Schema.Array(Schema.String) });
 
 /**
- * Copies the maintained specialized example and writes native lifecycle probes.
+ * Copies the maintained auth example and writes the database and records probes.
  * @param root - Directory whose lifetime is owned by the calling acceptance test.
  * @param repository - Read-only contributor checkout.
- * @returns Completion after the original native descriptor fixture has been staged.
+ * @returns Completion after the fixture has been staged.
  */
 export function writeGeneratedHostFixture(root: string, repository: string): Promise<void> {
   return Effect.runPromise(writeFixture(root, repository));
@@ -29,17 +30,10 @@ const writeFixture = Effect.fn("GeneratedHost.writeFixture")(function* (
   root: string,
   repository: string,
 ) {
-  // The Drizzle auth sample as it was before examples/auth moved to relkit/database; its installed
-  // packages still come from examples/auth, which keeps @relkit/drizzle until task 7.1.
-  const sources = join(repository, "tests/integration/database/fixtures/drizzle-auth");
   const example = join(repository, "examples/auth");
-  for (const [from, to] of [
-    ["src", "src"],
-    ["relkit.config.ts", "relkit.config.ts"],
-    ["package.fixture.json", "package.json"],
-  ])
+  for (const path of ["src", "relkit.config.ts", "package.json"])
     yield* scaffoldNative("generated.fixture.copy", () =>
-      cp(join(sources, from!), join(root, to!), { recursive: true }),
+      cp(join(example, path), join(root, path), { recursive: true }),
     );
   const raw = yield* scaffoldNative("generated.fixture.config.read", () =>
     Bun.file(join(repository, "templates/default/v1/minimal/tsconfig.json")).text(),
@@ -58,13 +52,6 @@ const writeFixture = Effect.fn("GeneratedHost.writeFixture")(function* (
     ),
   );
   yield* installedFixtureDependencies(root, example, repository);
-  const schemaPath = join(root, "src/services/database/schema/index.ts");
-  const schema = yield* scaffoldNative("generated.fixture.schema.read", () =>
-    Bun.file(schemaPath).text(),
-  );
-  yield* scaffoldNative("generated.fixture.schema.write", () =>
-    writeFile(schemaPath, schema + extraSchema),
-  );
   for (const [path, source] of Object.entries({
     ...generatedDatabaseSources,
     ...generatedRecordsSources,
@@ -114,13 +101,27 @@ const installedFixtureDependencies = Effect.fn("GeneratedHost.dependencies")(fun
   );
 });
 
-/** Native Drizzle schema declarations remain plain TypeScript authoring APIs. */
-const extraSchema = `
-import { real } from "drizzle-orm/sqlite-core";
-export const samples = sqliteTable("samples", {
-  id: integer().primaryKey(), value: real().notNull(),
-});
-export const records = sqliteTable("records", {
-  id: integer().primaryKey(), value: text().notNull(),
-});
-`;
+/**
+ * Applies the example's migrations, which create Better Auth's tables, with `relkit db migrate up`,
+ * then creates the tables of the records and samples probes, in a SQLite file the test owns.
+ * @param root - Fixture root holding the copied migrations.
+ * @param path - SQLite file to create; the fixture's `sqlite()` entry reads it from DATABASE_PATH.
+ * @returns Completion after the file is closed.
+ */
+export async function seedGeneratedHostDatabase(root: string, path: string): Promise<void> {
+  const repository = join(import.meta.dir, "../../..");
+  const migrate = Bun.spawn(
+    [process.execPath, join(repository, "packages/cli/src/bin.ts"), "db", "migrate", "up"],
+    { cwd: root, env: { ...process.env, DATABASE_PATH: path }, stdout: "pipe", stderr: "pipe" },
+  );
+  const output =
+    (await new Response(migrate.stdout).text()) + (await new Response(migrate.stderr).text());
+  if ((await migrate.exited) !== 0) throw new Error(`relkit db migrate up failed: ${output}`);
+  const database = new Database(path);
+  try {
+    database.exec("create table records (id integer primary key, value text not null)");
+    database.exec("create table samples (id integer primary key, value real not null)");
+  } finally {
+    database.close();
+  }
+}

@@ -19,23 +19,12 @@ export function serverSourceOptions(
 ): ServerSourceOptions {
   const services = graph.nodes.filter((node) => node.kind === "service");
   const serviceCapabilities = services.map((node) => node.capability?.kind);
-  // Both database services share the capability; `entities` marks relkit/database's, `tables` Drizzle's.
-  const databaseKinds = services.map((node) =>
-    node.capability?.kind !== "database"
-      ? undefined
-      : "entities" in node.capability
-        ? "relkit"
-        : "drizzle",
-  );
   const specializedImports = [
     serviceCapabilities.includes("better-auth")
-      ? 'import { activateBetterAuthService, generateBetterAuthOpenApi, relkitAuthDatabase, resolveBetterAuthAccess } from "@relkit/better-auth/drizzle";'
+      ? 'import { activateBetterAuthService, generateBetterAuthOpenApi, relkitAuthDatabase, resolveBetterAuthAccess } from "@relkit/better-auth";'
       : undefined,
-    databaseKinds.includes("relkit")
+    serviceCapabilities.includes("database")
       ? 'import * as relkitDatabase from "relkit/database/server";'
-      : undefined,
-    databaseKinds.includes("drizzle")
-      ? 'import { activateDrizzleService, databaseEntryConnection } from "@relkit/drizzle/server";'
       : undefined,
   ]
     .filter((value) => value !== undefined)

@@ -1,23 +1,20 @@
 /**
- * The graph capability `database`: the service of `relkit/database` lists its entities and the
- * Drizzle service, until it is removed, its tables, under one kind; neither serializes an ORM
- * object, and the graph JSON round-trips unchanged.
+ * The graph capability `database`: the service of `relkit/database` lists its entities and
+ * serializes no ORM object, and the graph JSON round-trips unchanged.
  */
 import { expect, test } from "bun:test";
-import { integer, sqliteTable } from "drizzle-orm/sqlite-core";
 import { defineEnv } from "relkit/config";
 import { defineDatabase, defineEntity, sqlite } from "relkit/database";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
-import { defineDrizzleService } from "../../packages/drizzle/src/service.ts";
 
 const app = defineApp({
   id: "db",
   env: defineEnv({}),
-  database: { default: sqlite(), legacy: sqlite({ path: "legacy.db" }) },
+  database: { default: sqlite() },
 });
 
-test("both database services carry the database capability and no ORM object", () => {
+test("a database service carries the database capability and no ORM object", () => {
   const User = defineEntity("User", (t) => ({
     id: t.id(),
     email: t.string().unique(),
@@ -29,17 +26,12 @@ test("both database services carry the database capability and no ORM object", (
     entities: { users: User, posts: Post },
     default: true,
   });
-  const legacy = defineDrizzleService({
-    id: "legacy",
-    schema: { records: sqliteTable("records", { id: integer().primaryKey() }) },
-    connection: "legacy",
-  });
-  const result = normalizeCompilation({ descriptors: [app, service, legacy] });
+  const result = normalizeCompilation({ descriptors: [app, service] });
   const services = result.graph.nodes.filter((node) => node.kind === "service");
   const capabilities = services.map(
     (node) => (node as { capability?: { kind: string } }).capability,
   );
-  expect(capabilities.map((capability) => capability?.kind)).toEqual(["database", "database"]);
+  expect(capabilities.map((capability) => capability?.kind)).toEqual(["database"]);
   const main = capabilities.find(
     (capability) => capability !== undefined && "entities" in capability,
   ) as {
@@ -51,7 +43,7 @@ test("both database services carry the database capability and no ORM object", (
     ["author", "belongsTo"],
   ]);
   expect(JSON.parse(JSON.stringify(result.graph))).toEqual(result.graph);
-  expect(JSON.stringify(result.graph)).not.toMatch(/EntitySchema|MikroORM|drizzle:/);
+  expect(JSON.stringify(result.graph)).not.toMatch(/EntitySchema|MikroORM/);
 });
 
 test("a server without a database service imports no database module, so no ORM code loads", async () => {

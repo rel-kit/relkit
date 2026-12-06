@@ -820,6 +820,11 @@
     "status": 301
   },
   {
+    "from": "/docs/api/drizzle",
+    "to": "/docs/api/database",
+    "status": 301
+  },
+  {
     "from": "/docs/api/relkit",
     "to": "/docs/modules/cli/automation",
     "status": 301

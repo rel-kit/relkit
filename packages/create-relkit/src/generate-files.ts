@@ -137,7 +137,7 @@ const customizePackageManagerEffect = Effect.fn("ProjectFiles.packageManager")(f
   const field = version === undefined ? "" : `$1"packageManager": "${manager}@${version}",\n`;
   const next = content.replace(/^(\s*)"packageManager": "bun@[^"]*",\n/m, field);
   // Like pnpm's settings above, npm's approval names esbuild only, for any version: `@relkit/cli`
-  // and drizzle-kit depend on different esbuild versions.
+  // and its dependencies may depend on different esbuild versions.
   yield* fs.write(path, manager === "npm" ? withAllowedInstallScript(next, "esbuild") : next);
 });
 

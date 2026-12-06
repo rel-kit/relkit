@@ -11,4 +11,3 @@ export * from "./plan-builder.js";
 export * from "./add-plan.js";
 export * from "./add-output.js";
 export * from "./add-resolver.js";
-export * from "./render-database.js";

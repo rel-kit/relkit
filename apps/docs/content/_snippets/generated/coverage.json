@@ -733,7 +733,7 @@
     },
     {
       "path": "docs/modules/database/migrations",
-      "api": ["database", "drizzle"],
+      "api": ["database"],
       "examples": ["examples/data-model/tests/migrations.test.ts"]
     },
     {

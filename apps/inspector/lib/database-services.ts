@@ -1,7 +1,7 @@
 /**
  * The database services of the application graph, for the Database page: each service with the
- * entry it opens from and its entities (repository, entity, table, fields and `extend` methods),
- * or a Drizzle service's tables. The graph holds no connection value, so none is shown.
+ * entry it opens from and its entities (repository, entity, table, fields and `extend` methods).
+ * The graph holds no connection value, so none is shown.
  */
 import type { InspectorObject } from "./api-types";
 
@@ -13,7 +13,7 @@ export interface DatabaseField {
   readonly unique: boolean;
 }
 
-/** One entity, or a Drizzle table. */
+/** One entity. */
 export interface DatabaseEntity {
   readonly repository: string;
   readonly entity: string;
@@ -26,7 +26,7 @@ export interface DatabaseEntity {
 export interface DatabaseServiceView {
   readonly id: string;
   readonly entry: string;
-  readonly module: "relkit/database" | "drizzle";
+  readonly module: "relkit/database";
   readonly entities: readonly DatabaseEntity[];
 }
 
@@ -50,42 +50,22 @@ export function databaseServices(
     if (capability.kind !== "database") return [];
     const id = text(node.id);
     const entry = text(capability.connection, "default");
-    if (Array.isArray(capability.entities))
-      return [
-        {
-          id,
-          entry,
-          module: "relkit/database" as const,
-          entities: records(capability.entities).map((entity) => ({
-            repository: text(entity.name),
-            entity: text(entity.entity),
-            table: text(entity.table),
-            fields: records(entity.fields).map((field) => ({
-              name: text(field.name),
-              kind: text(field.kind),
-              primary: field.primary === true,
-              unique: field.unique === true,
-            })),
-            methods: Array.isArray(entity.methods) ? entity.methods.map((item) => text(item)) : [],
-          })),
-        },
-      ];
     return [
       {
         id,
         entry,
-        module: "drizzle" as const,
-        entities: records(capability.tables).map((table) => ({
-          repository: text(table.name),
-          entity: text(table.name),
-          table: text(table.databaseName, text(table.name)),
-          fields: records(table.columns).map((column) => ({
-            name: text(column.name, text(column.key)),
-            kind: text(column.dataType),
-            primary: column.primaryKey === true,
-            unique: column.unique === true,
+        module: "relkit/database" as const,
+        entities: records(capability.entities).map((entity) => ({
+          repository: text(entity.name),
+          entity: text(entity.entity),
+          table: text(entity.table),
+          fields: records(entity.fields).map((field) => ({
+            name: text(field.name),
+            kind: text(field.kind),
+            primary: field.primary === true,
+            unique: field.unique === true,
           })),
-          methods: [],
+          methods: Array.isArray(entity.methods) ? entity.methods.map((item) => text(item)) : [],
         })),
       },
     ];

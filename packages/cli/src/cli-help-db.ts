@@ -18,13 +18,6 @@ export const dbHelp = command(
         "Create, apply, revert and check the migrations of a database service. The database entry's variables come from the process environment and the application's .env, .env.<mode>, .env.local and .env.<mode>.local files; a value already in the process environment wins",
         "relkit db migrate <create | up | down | status>",
         {
-          options: [
-            option(
-              "config",
-              "string",
-              "Drizzle config of an application that still uses @relkit/drizzle; defaults to drizzle.config.ts. Applications on relkit/database use the subcommands",
-            ),
-          ],
           commands: [
             command(
               "create",

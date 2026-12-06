@@ -1,6 +1,6 @@
 /** Finite approved workspace owners and forbidden source-scope patterns; no files are read here. */
 export const approvedPackages = new Set(
-  "app better-auth cli client create-relkit drizzle inspector relkit testing".split(" "),
+  "app better-auth cli client create-relkit inspector relkit testing".split(" "),
 );
 export const approvedApps = new Set(["docs", "inspector"]);
 export const approvedExamples = new Set(

@@ -50,7 +50,7 @@ test("database calls keep operation, entity, label, counts and statement text, a
     expect(shown).not.toContain(hidden);
 });
 
-test("database services read entities, or a Drizzle service's tables, and no connection value", () => {
+test("database services read entities and no connection value", () => {
   const services = databaseServices([
     { id: "app", kind: "app" },
     {

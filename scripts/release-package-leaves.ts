@@ -13,8 +13,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./add-transaction-files": esm("add-transaction-files"),
     "./add-types": esm("add-types"),
     "./build-catalog": esm("build-catalog"),
-    "./dependency-patch-installation": esm("dependency-patch-installation"),
-    "./dependency-patches": esm("dependency-patches"),
     "./generate": esm("generate"),
     "./generate-process": esm("generate-process"),
     "./generator-cleanup": esm("generator-cleanup"),
@@ -56,12 +54,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
   engine: { "./server-runtime": esm("server-runtime") },
   provider: { "./dependencies": esm("dependency-preflight.service") },
   config: { "./resolution": esm("resolution") },
-  drizzle: {
-    "./server": esm("server"),
-    "./sqlite": esm("sqlite"),
-    "./pg": esm("pg"),
-    "./mysql": esm("mysql"),
-  },
   functions: { "./descriptor-factory": esm("descriptor-factory") },
   client: {
     "./server/tanstack-query": {
@@ -80,7 +72,7 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./build/next": { ...esm("build/next"), default: "./dist/build/next.js" },
     "./build/vite": { ...esm("build/vite"), default: "./dist/build/vite.js" },
   },
-  "better-auth": { "./react": esm("react"), "./drizzle": esm("drizzle") },
+  "better-auth": { "./react": esm("react") },
   realtime: { "./operation-id": esm("operation-id"), "./provider": esm("provider") },
   runtime: {
     "./bun": esm("bun/index"),
@@ -143,7 +135,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./runtime-clock": esm("runtime-clock"),
     "./testing-owner": esm("testing-owner"),
     "./work-ownership": esm("work-ownership"),
-    "./drizzle": esm("drizzle"),
     "./better-auth": esm("better-auth"),
   },
   "observability-local": {

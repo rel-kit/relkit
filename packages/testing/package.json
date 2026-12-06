@@ -80,10 +80,6 @@
       "types": "./dist/work-ownership.d.ts",
       "import": "./dist/work-ownership.js"
     },
-    "./drizzle": {
-      "types": "./dist/drizzle.d.ts",
-      "import": "./dist/drizzle.js"
-    },
     "./better-auth": {
       "types": "./dist/better-auth.d.ts",
       "import": "./dist/better-auth.js"
@@ -98,14 +94,10 @@
     "relkit": "workspace:*"
   },
   "peerDependencies": {
-    "@relkit/better-auth": "workspace:*",
-    "@relkit/drizzle": "workspace:*"
+    "@relkit/better-auth": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@relkit/better-auth": {
-      "optional": true
-    },
-    "@relkit/drizzle": {
       "optional": true
     }
   },
@@ -119,10 +111,8 @@
   "devDependencies": {
     "@effect/vitest": "catalog:",
     "@relkit/better-auth": "workspace:*",
-    "@relkit/drizzle": "workspace:*",
     "@relkit/langchain": "workspace:*",
     "better-auth": "catalog:",
-    "drizzle-orm": "catalog:",
     "vitest": "catalog:"
   },
   "relkit": {

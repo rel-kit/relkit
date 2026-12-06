@@ -17,7 +17,6 @@ export const generatorProviders = [
   "@relkit/trigger",
   "@relkit/postgres",
   "@relkit/better-auth",
-  "@relkit/drizzle",
   "@relkit/redis",
   "@relkit/s3",
   "@relkit/inspector",

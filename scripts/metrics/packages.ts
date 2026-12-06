@@ -25,7 +25,7 @@ export const FIRST_PARTY = [
 ] as const;
 
 /** Packages under `packages/` that stay published but are not first-party: the deprecated re-export and optional tools. */
-export const OPTIONAL_TOOLS = ["@relkit/app", "@relkit/better-auth", "@relkit/drizzle"] as const;
+export const OPTIONAL_TOOLS = ["@relkit/app", "@relkit/better-auth"] as const;
 
 /**
  * Lists the published (non-private) workspace package names.

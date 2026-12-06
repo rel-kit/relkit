@@ -118,12 +118,9 @@ const includeProductionIdentity = Effect.fn("Project.productionPackageIdentity")
 function specializedSelections(graph: ApplicationGraph) {
   return graph.nodes.flatMap((node) => {
     if (node.kind !== "service") return [];
-    // The Drizzle service's database capability lists `tables`; relkit/database's needs no package.
-    const capability =
-      node.capability?.kind === "database" && "tables" in node.capability
-        ? "drizzle"
-        : node.capability?.kind;
-    if (capability !== "drizzle" && capability !== "better-auth") return [];
+    // A database service of relkit/database needs no package of its own.
+    const capability = node.capability?.kind;
+    if (capability !== "better-auth") return [];
     return [
       {
         packageName: `@relkit/${capability}`,

@@ -1,7 +1,6 @@
 ---
 "relkit": minor
 "@relkit/cli": minor
-"@relkit/drizzle": minor
 "@relkit/testing": minor
 ---
 

@@ -54,12 +54,6 @@
   "packages/client/src/build/next.ts": {
     "node": 2
   },
-  "packages/drizzle/src/activate.ts": {
-    "node": 1
-  },
-  "packages/drizzle/src/native-leases.ts": {
-    "node": 1
-  },
   "packages/relkit/src/app/dev-module-reload.ts": {
     "node": 2
   },

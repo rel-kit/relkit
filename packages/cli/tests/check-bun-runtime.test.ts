@@ -21,22 +21,21 @@ registerCommandCleanup();
 const CODE = "RELKIT_EVALUATOR_BUN_RUNTIME_REQUIRED";
 
 test("the Bun-only module list matches bun, bun: modules and Bun driver entries", () => {
-  for (const name of ["bun", "bun:sqlite", "drizzle-orm/bun-sql", "drizzle-orm/bun-sqlite/driver"])
-    expect(bunOnlyModule(name)).toBe(true);
-  for (const name of ["bunny", "drizzle-orm/bun-sqlitex", "drizzle-orm/node-postgres", "node:fs"])
+  for (const name of ["bun", "bun:sqlite", "bun/sqlite"]) expect(bunOnlyModule(name)).toBe(true);
+  for (const name of ["bunny", "@scope/bun-sqlite", "pg", "node:fs"])
     expect(bunOnlyModule(name)).toBe(false);
 });
 
 test("the scan locates static value imports and skips type-only and dynamic ones", () => {
   const text = [
     'import type { Database } from "bun:sqlite";',
-    'import { drizzle } from "drizzle-orm/bun-sql";',
+    'import { SQL as Sql } from "bun";',
     'export { SQL } from "bun";',
     'const lazy = () => import("bun:sqlite");',
     "",
   ].join("\n");
   expect(bunOnlyImports([{ fileName: "src/a.ts", text }])).toEqual([
-    { file: "src/a.ts", line: 2, column: 1, specifier: "drizzle-orm/bun-sql" },
+    { file: "src/a.ts", line: 2, column: 1, specifier: "bun" },
     { file: "src/a.ts", line: 3, column: 1, specifier: "bun" },
   ]);
 });
@@ -65,7 +64,7 @@ test("an evaluator failure from a dependency that loads bun points at the import
   expect(bunRuntimeFailure({ module: "src/db.ts", message: "boom" }, sources)).toBeUndefined();
 });
 
-for (const specifier of ["bun:sqlite", "drizzle-orm/bun-sql"]) {
+for (const specifier of ["bun:sqlite", "bun"]) {
   test(`check on Node reports ${specifier} at the import`, async () => {
     const root = await copyProject("tests/compiler/fixtures/valid-minimal");
     const service = join(root, "src/hello/service.ts");

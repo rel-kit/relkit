@@ -19,7 +19,7 @@ test("doctor on Node reports a Bun-only service, the .env file and npm's ignored
   const root = await copyProject("tests/compiler/fixtures/valid-minimal");
   const service = join(root, "src/hello/service.ts");
   const lines = (await readFile(service, "utf8")).split("\n");
-  lines.splice(1, 0, 'import { drizzle } from "drizzle-orm/bun-sql";');
+  lines.splice(1, 0, 'import { SQL } from "bun";');
   await writeFile(service, lines.join("\n"));
   await writeFile(join(root, ".env"), "PORT=4123\n");
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
@@ -29,7 +29,7 @@ test("doctor on Node reports a Bun-only service, the .env file and npm's ignored
       ...manifest,
       packageManager: "npm@11.6.0",
       devDependencies: { ...manifest.devDependencies, "@relkit/cli": "*" },
-      patchedDependencies: { "drizzle-orm@1.0.0": "patches/drizzle-orm.patch" },
+      patchedDependencies: { "example@1.0.0": "patches/example.patch" },
     }),
   );
   const result = await nodeCli(root, ["--json", "doctor", "--no-ports"]);
@@ -40,7 +40,7 @@ test("doctor on Node reports a Bun-only service, the .env file and npm's ignored
   expect(checks.get("runtime-imports")).toMatchObject({
     ok: false,
     message: expect.stringContaining(
-      'src/hello/service.ts:2:1 imports "drizzle-orm/bun-sql", which loads only on Bun',
+      'src/hello/service.ts:2:1 imports "bun", which loads only on Bun',
     ),
     details: { code: "RELKIT_EVALUATOR_BUN_RUNTIME_REQUIRED" },
   });

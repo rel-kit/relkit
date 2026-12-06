@@ -21,7 +21,6 @@ export const verifyScaffoldTransaction = Effect.fn("ScaffoldTransaction.verify")
   plan: ScaffoldPlan,
   context: ApplyScaffoldContext,
   packages: readonly string[],
-  patchChanged: boolean,
   installRequired: boolean,
 ) {
   const manager = packageManagerCommands(projectPackageManager(plan.projectRoot));
@@ -42,15 +41,10 @@ export const verifyScaffoldTransaction = Effect.fn("ScaffoldTransaction.verify")
       `${manager.installText} failed: `,
     );
     verification = yield* checkEffect(plan, context);
-  } else if (
-    patchChanged ||
-    (packages.length > 0 && !(yield* packagesAvailableEffect(plan.projectRoot, packages)))
-  )
+  } else if (packages.length > 0 && !(yield* packagesAvailableEffect(plan.projectRoot, packages)))
     verification = {
       status: "skipped",
-      reason: patchChanged
-        ? `Dependency patches require ${manager.installText} before checking the project.`
-        : `New packages are not installed: ${packages.join(", ")}`,
+      reason: `New packages are not installed: ${packages.join(", ")}`,
       command: manager.run("check"),
     };
   else verification = yield* checkEffect(plan, context);

@@ -97,7 +97,7 @@ test("postgres installs @relkit/postgres only and reuses an existing entry; a di
   const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   expect(Object.keys(manifest.dependencies)).toContain("@relkit/postgres");
   expect(
-    Object.keys(manifest.dependencies).filter((name: string) => /drizzle|mikro|pg$/u.test(name)),
+    Object.keys(manifest.dependencies).filter((name: string) => /mikro|pg$/u.test(name)),
   ).toEqual([]);
 
   const withEntry = await project("minimal");

@@ -65,7 +65,7 @@ test("each published manifest declares the engines its package supports", () => 
 test("framework packages list Bun and Node LTS", () => {
   const both = published.filter(({ manifest }) => !(manifest.name in BUN_ONLY_PACKAGES));
   expect(both.map(({ manifest }) => manifest.name)).toEqual(
-    expect.arrayContaining(["relkit", "@relkit/client", "@relkit/redis", "@relkit/drizzle"]),
+    expect.arrayContaining(["relkit", "@relkit/client", "@relkit/redis", "@relkit/better-auth"]),
   );
   for (const { manifest } of both) {
     expect(manifest.engines?.bun).toBe(BUN_ENGINE);

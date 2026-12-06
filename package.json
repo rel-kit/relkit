@@ -91,7 +91,6 @@
     "agent-browser": "0.38.2",
     "ai": "catalog:",
     "create-relkit": "workspace:*",
-    "drizzle-orm": "catalog:",
     "effect": "catalog:",
     "eslint": "10.12.0",
     "hono": "catalog:",
@@ -154,8 +153,6 @@
     "ai": "7.0.153",
     "better-auth": "1.7.7",
     "deepagents": "1.13.3",
-    "drizzle-kit": "1.0.0-rc.5-ab785fc",
-    "drizzle-orm": "1.0.0-rc.5-169397b",
     "effect": "4.0.1",
     "hono": "4.13.16",
     "inngest": "4.20.0",
@@ -195,7 +192,6 @@
   },
   "patchedDependencies": {
     "blume@2.2.5": "patches/blume@2.2.5.patch",
-    "@effect/docgen@4.0.1": "patches/@effect%2Fdocgen@4.0.1.patch",
-    "drizzle-orm@1.0.0-rc.5-169397b": "patches/drizzle-orm.patch"
+    "@effect/docgen@4.0.1": "patches/@effect%2Fdocgen@4.0.1.patch"
   }
 }

@@ -2,8 +2,8 @@
  * The guard of `relkit check` and `relkit dev`: when the application has a Better Auth config and
  * a `relkit/database` service, the auth worker compares the config's tables with the hash of the
  * generated `auth.entities.ts`, and a difference fails the command with
- * `RELKIT_AUTH_ENTITIES_STALE` before anything else runs. An application without both, such as
- * one still on `@relkit/drizzle`, spawns nothing.
+ * `RELKIT_AUTH_ENTITIES_STALE` before anything else runs. An application without both spawns
+ * nothing.
  */
 import { resolve } from "node:path";
 import { Effect, Layer } from "effect";

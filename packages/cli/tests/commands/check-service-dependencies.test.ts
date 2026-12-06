@@ -1,7 +1,7 @@
 /**
  * Verifies graph-selected native dependency checks without evaluating services.
- * A captured test Layer records phase, dialect and source provenance, including
- * the upstream MySQL declaration requirement without activating other dialects.
+ * A captured test Layer records phase and source provenance; a database service of
+ * `relkit/database` selects no package of its own.
  */
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import { SelectedDependencies, type DependencySelection } from "relkit/provider/
 import { checkSelectedServiceRequirements } from "../../src/commands/check-service-dependencies.js";
 
 describe("graph-selected native services", () => {
-  it("retains source and only selects MySQL declaration peers for MySQL", () => {
+  it("retains source and selects only the Better Auth package", () => {
     const calls: DependencySelection[] = [];
     const checker = Layer.succeed(SelectedDependencies, {
       check: (selection) =>
@@ -23,12 +23,12 @@ describe("graph-selected native services", () => {
         {
           kind: "service",
           source: { file: "src/services/db/service.ts" },
-          capability: { kind: "database", dialect: "mysql", tables: [] },
+          capability: { kind: "database", entities: [] },
         },
         {
           kind: "service",
           source: { file: "src/services/sqlite/service.ts" },
-          capability: { kind: "database", dialect: "sqlite", tables: [] },
+          capability: { kind: "database", entities: [] },
         },
         {
           kind: "service",
@@ -48,8 +48,6 @@ describe("graph-selected native services", () => {
         phase: call.phase,
       })),
     ).toEqual([
-      { capabilities: ["drizzle", "mysql"], source: "src/services/db/service.ts", phase: "check" },
-      { capabilities: ["drizzle"], source: "src/services/sqlite/service.ts", phase: "check" },
       { capabilities: ["better-auth"], source: "src/services/auth/service.ts", phase: "check" },
     ]);
   });

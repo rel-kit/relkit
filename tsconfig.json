@@ -18,7 +18,6 @@
     { "path": "./packages/client" },
     { "path": "./packages/cli" },
     { "path": "./packages/create-relkit" },
-    { "path": "./packages/drizzle" },
     { "path": "./packages/inspector" },
     { "path": "./packages/testing" }
   ]

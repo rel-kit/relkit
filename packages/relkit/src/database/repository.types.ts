@@ -1,5 +1,5 @@
 /**
- * The repository of one entity: the method names and arguments of the Drizzle service, with
+ * The repository of one entity: RelKit's method names and arguments, with
  * MikroORM's `where`, `orderBy` and `populate` formats. `update`, `delete` and `upsert` take a
  * complete unique key (`KeyWhere`); reads take any filter. `extend` methods are typed against this
  * interface, and a replacement must keep the built-in method's signature.

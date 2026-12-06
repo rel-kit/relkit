@@ -13,12 +13,10 @@ const root = resolve(import.meta.dir, "../..");
 const lockText = readFileSync(join(root, "bun.lock"), "utf8");
 const policy = readFileSync(join(root, "docs/dependencies.md"), "utf8");
 
-test("the repository passes, lists the Drizzle candidate and patches, and has no oRPC pre-release", () => {
+test("the repository passes, lists the patches, and has no oRPC pre-release", () => {
   const subjects = policySubjects(parseLockfile(lockText));
   expect(policyProblems(subjects, policyRows(policy))).toEqual([]);
-  expect(subjects.map(({ id }) => id)).toEqual(
-    expect.arrayContaining(["drizzle-orm@1.0.0-rc.5-169397b", "blume@2.2.5"]),
-  );
+  expect(subjects.map(({ id }) => id)).toEqual(expect.arrayContaining(["blume@2.2.5"]));
   expect(subjects.filter(({ id }) => id.startsWith("@orpc/"))).toEqual([]);
 });
 

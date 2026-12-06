@@ -201,7 +201,7 @@ not start and the server prints:
 ```txt title="Terminal"
 RELKIT_AUTH_SCHEMA_MISMATCH: The database schema does not match the installed Better Auth release, so every sign-up and sign-in would fail.
   Column account.issuer is required, but Better Auth 1.7.3 and later never write it: remove it and the index on issuer and accountId.
-  next: Run `relkit migrate --write` (or remove `issuer` and the index on it from the account table by hand), then `db:generate` and `db:migrate`.
+  next: Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up`.
   docs: https://relkit.dev/docs/errors/relkit-auth-schema-mismatch
 ```
 

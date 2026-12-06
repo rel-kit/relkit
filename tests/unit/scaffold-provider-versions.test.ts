@@ -34,9 +34,6 @@ test("scaffold catalog uses each provider's metadata instead of the generator re
     ).toEqual(Object.keys(providerVersions).sort());
     for (const [name, version] of Object.entries(providerVersions))
       expect(SCAFFOLD_DEPENDENCIES[name].version, name).toBe(version);
-    expect(SCAFFOLD_DEPENDENCIES["drizzle-orm"].version).toBe(
-      generatorManifest.relkit.buildCatalog.dependencies["drizzle-orm"],
-    );
   } finally {
     await rm(root, { recursive: true, force: true });
   }

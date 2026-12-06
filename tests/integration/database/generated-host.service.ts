@@ -1,6 +1,5 @@
-/** Owns source, SQLite seed, real generated server, native requests and joined shutdown for flat/grouped specialized acceptance. */
+/** Owns source, SQLite seed, real generated server, requests and joined shutdown for flat/grouped database and auth acceptance. */
 import { startRedis } from "../../fixtures/services/containers.js";
-import { Database } from "bun:sqlite";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -12,7 +11,7 @@ import { scaffoldChild, signalScaffoldGroup } from "../../../scripts/scaffold-pr
 import { scaffoldPort } from "../../../scripts/scaffold-http.js";
 import { ScaffoldProcessFailure } from "../../../scripts/scaffold-process.errors.js";
 import type { ScaffoldChild } from "../../../scripts/scaffold-process.types.js";
-import { writeGeneratedHostFixture } from "./generated-host-fixture.js";
+import { seedGeneratedHostDatabase, writeGeneratedHostFixture } from "./generated-host-fixture.js";
 import { withOnStartProbe } from "./generated-host-handle.sources.js";
 import { flattenGeneratedHost } from "./generated-host-layout.js";
 import { prepareGeneratedProtection } from "./generated-protection-project.js";
@@ -84,7 +83,6 @@ export const startGeneratedHost = Effect.fn("GeneratedHost.start")(
       DATABASE_PATH: join(root, "test.sqlite"),
       BETTER_AUTH_URL: baseURL,
       BETTER_AUTH_SECRET: "generated-host-test-secret-at-least-32-bytes",
-      RELKIT_TEST_RELEASES: join(root, "releases.txt"),
       RELKIT_TEST_ON_START: join(root, "on-start.json"),
       RELKIT_DRAIN_TIMEOUT_MS: "5000",
       RELKIT_TELEMETRY_FLUSH_TIMEOUT_MS: "1000",
@@ -115,26 +113,10 @@ export const startGeneratedHost = Effect.fn("GeneratedHost.start")(
  * @param root - Original caller-owned source/state root.
  * @returns Completion after all native DDL and database release settle.
  */
-const seedDatabase = Effect.fn("GeneratedHost.seed")(
-  function* (root: string) {
-    const database = yield* Effect.acquireRelease(
-      Effect.sync(() => new Database(join(root, "test.sqlite"))),
-      (database) => Effect.sync(() => database.close()),
-    );
-    const sql = yield* scaffoldNative("generated.host.sql", () =>
-      readFile(
-        join(root, "src/services/database/migrations/20260831094750_auth/migration.sql"),
-        "utf8",
-      ),
-    );
-    yield* Effect.sync(() => {
-      database.exec(sql);
-      database.exec("create table records (id integer primary key, value text not null)");
-      database.exec("create table samples (id integer primary key, value real not null)");
-    });
-  },
-  (effect) => effect.pipe(Effect.scoped),
-);
+const seedDatabase = (root: string) =>
+  scaffoldNative("generated.host.sql", () =>
+    seedGeneratedHostDatabase(root, join(root, "test.sqlite")),
+  );
 
 /**
  * Waits for the actual native session endpoint while rejecting an early owned-process exit.

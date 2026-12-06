@@ -36,7 +36,7 @@ test("bot output is restricted to dependency data and the generated catalog", ()
   for (const path of [
     "package.json",
     "bun.lock",
-    "packages/drizzle/package.json",
+    "packages/testing/package.json",
     "integrations/packages/s3/package.json",
     "templates/default/v1/fullstack/package.json",
   ])

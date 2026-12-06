@@ -87,17 +87,13 @@ for (const { name, field } of MANAGERS) {
     expect(added.nextSteps.join("\n")).not.toMatch(/\bbun\b/);
   }, 60_000);
 
-  test(`a Drizzle database without an install says which ${name} command applies the patch`, async () => {
+  test(`relkit add auth without a database and an install prints ${name} commands`, async () => {
     const root = await projectFor(field);
     const added = await run(root, ["auth", "--database-dialect", "sqlite", "--no-install"]).result;
     expect(added.nextSteps).toContain(manager.run("db:migrate"));
     expect(added.nextSteps).toContain(manager.installText);
     expect(added.nextSteps).toContain(manager.run("check"));
     expect(added.nextSteps.join("\n")).not.toMatch(/\bbun\b/);
-    if (name === "pnpm")
-      expect(added.verification).toMatchObject({
-        reason: `Dependency patches require ${manager.installText} before checking the project.`,
-      });
   }, 60_000);
 
   test(`relkit add inspector installs with ${name} install and reports the ${name} check`, async () => {

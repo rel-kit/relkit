@@ -2,10 +2,11 @@
  * The migrations of one database service, for `relkit db migrate`, the migrate entry of a build and
  * the server's readiness check. It opens the service as the server does, registers MikroORM's
  * Migrator on that instance with RelKit's settings, and keeps RelKit's own tables (`relkit_*`) and
- * an old Drizzle log out of every diff. Files are discovered in the service's folder for the CLI;
- * a build passes the migrations it lists instead. The snapshot of the last recorded schema sits in
- * the folder as `.snapshot.json` and is written only by `create`, never by `up` or `down`, so a
- * server on a read-only filesystem can migrate. On Postgres, `up` and `down` hold a transaction
+ * the log of a database Drizzle created (adopted with `create --initial`) out of every diff. Files
+ * are discovered in the service's folder for the CLI; a build passes the migrations it lists
+ * instead. The snapshot of the last recorded schema sits in the folder as `.snapshot.json` and is
+ * written only by `create`, never by `up` or `down`, so a server on a read-only filesystem can
+ * migrate. On Postgres, `up` and `down` hold a transaction
  * lock, so two runs started together apply each migration once.
  */
 import type { Migrator } from "@mikro-orm/migrations";
@@ -24,7 +25,7 @@ import type {
 
 /**
  * Tables no generated migration creates, changes or drops: RelKit's jobs and events tables under the
- * entry's prefix, and an old Drizzle log.
+ * entry's prefix, and `__drizzle_migrations`, the log of a database Drizzle created before adoption.
  * @param prefix - The entry's table prefix.
  * @returns MikroORM's `skipTables`.
  */
@@ -77,6 +78,7 @@ export async function migrationsOf(
   orm.config.set("schemaGenerator", {
     ...orm.config.get("schemaGenerator"),
     skipTables: skippedTables(options.connection?.tablePrefix),
+    // A database Drizzle created keeps its log in the `drizzle` schema on Postgres; adoption leaves it.
     ignoreSchema: ["drizzle"],
   });
   MigratorClass.register(orm);

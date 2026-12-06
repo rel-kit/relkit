@@ -28,8 +28,6 @@ export interface PackedTypeFixture extends ConsumerFixture {
   readonly runtimeSource?: string;
   /** Installed package identities forbidden by this explicitly selected capability. */
   readonly forbidden: RegExp;
-  /** Selected Drizzle consumers receive the exact creator-owned upstream patch. */
-  readonly drizzle: boolean;
   /** Backend auth consumers receive the official fetch repair and required declaration peer. */
   readonly auth: boolean;
 }

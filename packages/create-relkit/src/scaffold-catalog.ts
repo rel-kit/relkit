@@ -24,7 +24,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     section: "devDependencies",
   },
   "@relkit/inngest": { version: buildCatalogProvider("@relkit/inngest"), section: "dependencies" },
-  "@relkit/drizzle": { version: buildCatalogProvider("@relkit/drizzle"), section: "dependencies" },
   "@relkit/langchain": {
     version: buildCatalogProvider("@relkit/langchain"),
     section: "dependencies",
@@ -38,8 +37,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
   "@relkit/s3": { version: buildCatalogProvider("@relkit/s3"), section: "dependencies" },
   "@relkit/trigger": { version: buildCatalogProvider("@relkit/trigger"), section: "dependencies" },
   "better-auth": { version: buildCatalogDependency("better-auth"), section: "dependencies" },
-  "drizzle-kit": { version: buildCatalogDependency("drizzle-kit"), section: "devDependencies" },
-  "drizzle-orm": { version: buildCatalogDependency("drizzle-orm"), section: "dependencies" },
   langchain: { version: buildCatalogDependency("langchain"), section: "dependencies" },
   "@langchain/core": {
     version: buildCatalogDependency("@langchain/core"),
@@ -50,8 +47,6 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     section: "dependencies",
   },
   langsmith: { version: buildCatalogDependency("langsmith"), section: "dependencies" },
-  mysql2: { version: buildCatalogDependency("mysql2"), section: "dependencies" },
-  pg: { version: buildCatalogDependency("pg"), section: "dependencies" },
 } satisfies Readonly<Record<string, ScaffoldDependency>>);
 
 /**

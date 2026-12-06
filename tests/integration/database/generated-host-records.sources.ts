@@ -1,50 +1,44 @@
-/** Native function, service and route source fixtures preserve the public plain TypeScript authoring API. */
+/** Function, service and route source fixtures of the records probe, in plain TypeScript authoring APIs. */
 export const generatedRecordsSources = {
   "src/services/records/service.ts": `/** Exposes the records probe through the ordinary native service boundary without acquiring its database. */
 import { defineService } from "relkit/services";
 import probe from "./functions/probe.function.js";
 export default defineService({ functions: { probe } });
 `,
-  "src/services/records/functions/probe.function.ts": `/** Dispatches controlled native database/auth acceptance modes and returns observable ownership flags. */
+  "src/services/records/functions/probe.function.ts": `/** Dispatches controlled database acceptance modes and returns the record count. */
 import { defineFunction } from "relkit/functions";
 import { z } from "relkit/schema";
 export default defineFunction({
-  // Mutation modes exercise commit/rollback/numeric precision; remaining modes observe SDK ownership and reentrancy.
-  input: z.object({ mode: z.union([z.literal("write"), z.literal("rollback"), z.literal("read"), z.literal("ownership"), z.literal("descendants"), z.literal("numeric"), z.literal("nested-auth")]) }),
-  // Shared/isolated/recovered are lifecycle observations; optional numeric/nested fields belong only to their probe modes.
-  output: z.object({ count: z.number(), shared: z.boolean(), isolated: z.boolean(), recovered: z.boolean(), numeric: z.number().optional(), nested: z.boolean().optional() }),
+  // Mutation modes exercise commit, rollback and numeric precision; read only counts.
+  input: z.object({ mode: z.union([z.literal("write"), z.literal("rollback"), z.literal("read"), z.literal("numeric")]) }),
+  // The numeric field belongs only to its probe mode.
+  output: z.object({ count: z.number(), numeric: z.number().optional() }),
   /**
-   * Executes one validated fixture mode through the admitted native context.
-   * @param input - Closed native probe mode.
-   * @param context - Borrowed database/auth context owned by the generated host.
-   * @returns Record count and mode-specific ownership, numeric or nested-auth observations.
+   * Executes one validated fixture mode through the invocation's database.
+   * @param input - Closed probe mode.
+   * @param context - Database context owned by the generated host.
+   * @returns Record count and the numeric observation of its mode.
    */
   handler: async ({ mode }, context) => {
-    const databasePath = process.env.DATABASE_PATH;
-    if (databasePath === undefined) throw new Error("Missing native fixture database path");
-    let ownership = { shared: false, isolated: false, recovered: false };
-    let numeric: number | undefined, nested: boolean | undefined;
+    let numeric: number | undefined;
     if (mode === "numeric") {
-      await context.database.samples.insert({ data: { id: 1, value: 1e20 } });
-      await context.database.samples.update({ where: { id: 1 }, data: { value: -1e100 } });
-      numeric = (await context.database.samples.findOne({ where: { id: 1 } }))?.value;
+      const sample = await context.database.samples.insert({ data: { value: 1e20 } });
+      await context.database.samples.update({ where: { id: sample.id }, data: { value: -1e100 } });
+      numeric = (await context.database.samples.findOne({ where: { id: sample.id } }))?.value;
     }
-    if (mode === "nested-auth") nested = await context.database.records.nestedAuth(databasePath);
-    if (mode === "write") await context.database.records.insert({ data: { id: 1, value: "kept" } });
+    if (mode === "write") await context.database.records.insert({ data: { value: "kept" } });
     if (mode === "rollback") {
       try {
         await context.database.transaction(async (transaction) => {
-          await transaction.records.insert({ data: { id: 2, value: "rolled back" } });
+          await transaction.records.insert({ data: { value: "rolled back" } });
           throw new Error("fixture rollback");
         });
       } catch (error) {
         if (!(error instanceof Error) || error.message !== "fixture rollback") throw error;
       }
     }
-    if (mode === "ownership") ownership = await context.database.records.ownership(context.database, String(context.env.DATABASE_PATH));
-    if (mode === "descendants") await context.database.records.descendants(databasePath);
-    return { count: (await context.database.records.findMany()).length, ...ownership,
-      ...(numeric === undefined ? {} : { numeric }), ...(nested === undefined ? {} : { nested }) };
+    return { count: (await context.database.records.findMany()).length,
+      ...(numeric === undefined ? {} : { numeric }) };
   },
 });
 `,

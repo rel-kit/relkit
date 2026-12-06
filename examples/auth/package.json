@@ -16,9 +16,7 @@
   "dependencies": {
     "@relkit/better-auth": "workspace:*",
     "@relkit/client": "workspace:*",
-    "@relkit/drizzle": "workspace:*",
     "better-auth": "catalog:",
-    "drizzle-orm": "catalog:",
     "relkit": "workspace:*",
     "zod": "4.6.7"
   },

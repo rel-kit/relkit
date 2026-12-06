@@ -28,8 +28,8 @@ const EXAMPLES: Readonly<Record<string, CliHelpCommand["examples"]>> = {
   "db migrate": [
     example("relkit db migrate up", "Apply the pending migrations of the database service"),
     example(
-      "relkit db migrate --config ./drizzle.staging.config.ts",
-      "Apply the migrations of an application that still uses @relkit/drizzle",
+      "relkit db migrate status --check",
+      "Fail when a migration is pending or the entities changed since the last one",
     ),
   ],
   "db migrate create": [

@@ -51,7 +51,7 @@ for (const driver of ["sqlite", "postgres"] as const) {
     const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
     expect(manifest.scripts["db:generate"]).toBe("relkit db migrate create");
     const names = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
-    expect(names.filter((name) => /drizzle|^pg$|mysql2/u.test(name))).toEqual([]);
+    expect(names.filter((name) => /^pg$|mysql2/u.test(name))).toEqual([]);
     expect(names.includes("@relkit/postgres")).toBe(driver === "postgres");
   }, 90_000);
 }

@@ -6,7 +6,6 @@
  * schema check, which compares the tables Better Auth expects with the database's.
  */
 import type { BetterAuthOptions } from "better-auth";
-import { databaseTables } from "relkit/database/server";
 import { betterAuthSchemaHelpers } from "./better-auth-core.js";
 
 /** The database a Better Auth service runs on when it is a `relkit/database` service. */
@@ -26,7 +25,7 @@ export function relkitAuthDatabase(current: () => object): RelkitAuthDatabase {
 }
 
 /**
- * Whether a value is a `relkit/database` handle rather than a Drizzle activation.
+ * Whether a value is a `relkit/database` handle.
  * @param value - The database the auth service was given.
  * @returns True for {@link relkitAuthDatabase}'s result.
  */
@@ -90,6 +89,8 @@ function filter(where: readonly CleanedWhere[] | undefined = []): object {
  */
 export async function relkitAdapter(database: RelkitAuthDatabase, options: BetterAuthOptions) {
   const { createAdapterFactory } = await import("better-auth/adapters");
+  // Loaded on activation so importing the package root stays light during `relkit check`.
+  const { databaseTables } = await import("relkit/database/server");
   const schema = await betterAuthSchemaHelpers();
   const tables = () => databaseTables(database.current());
   const generateId: unknown = Reflect.get(options.advanced?.database ?? {}, "generateId");

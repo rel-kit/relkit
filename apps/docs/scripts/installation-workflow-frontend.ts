@@ -49,7 +49,7 @@ export const frontendWorkflow = Effect.fn("DocsInstallation.frontend")(function*
   yield* verifyWorkflowClosure(
     context,
     app,
-    /^(?:next|langchain|deepagents|@langchain\/.*|@relkit\/(?:langchain|drizzle|better-auth|inspector))$/,
+    /^(?:next|langchain|deepagents|@langchain\/.*|@relkit\/(?:langchain|better-auth|inspector))$/,
   );
 });
 

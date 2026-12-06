@@ -1,6 +1,6 @@
 # Good first issue drafts
 
-Ten small, self-contained issues grounded in gaps found in the repository on 2026-11-05.
+Nine small, self-contained issues grounded in gaps found in the repository on 2026-11-05.
 `scripts/launch/apply-github.ts` creates them (dry run by default). Each entry is a `##` heading
 (the issue title), a `Labels:` line, and the body. The existing issue #174 (a docs gap in the Better
 Auth reference) also gets the `good first issue` label; it is listed in the apply script.
@@ -45,21 +45,6 @@ Labels: good first issue, documentation
 
 - Add `packages/testing/README.md`: what the package provides for testing RelKit apps, how to install
   it as a dev dependency, and a link to the testing docs.
-- Follow `WRITING.md`.
-
-**Done when** `bun run check` passes.
-
-## docs: add a README to @relkit/drizzle
-
-Labels: good first issue, documentation
-
-`packages/drizzle` has no `README.md`. It is an optional tool, so the README should say what it is
-for and link to the database guide.
-
-**What to do**
-
-- Add `packages/drizzle/README.md` with a two-paragraph description, install command and a link to
-  https://relkit.dev/docs/modules/database.
 - Follow `WRITING.md`.
 
 **Done when** `bun run check` passes.

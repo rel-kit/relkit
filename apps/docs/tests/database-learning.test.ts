@@ -86,7 +86,6 @@ test("uses application workflows and relkit db migrate rather than SQL bootstrap
 });
 test("states validation, override, transaction, and lifecycle boundaries", async () => {
   expect(read("index")).toContain("never installs or imports it");
-  expect(read("index")).not.toContain("defineDrizzleService");
   expect(read("define")).toContain("Mark one with\n`default: true`");
   expect(read("define")).toContain("pool: { max }");
   expect(read("queries")).toContain("RELKIT_DB_WRITE_KEY");

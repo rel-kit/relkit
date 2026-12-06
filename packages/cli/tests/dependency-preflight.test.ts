@@ -45,10 +45,7 @@ test("an unused agent-state requirement does not block a multi-capability import
   }
 });
 
-test.each([
-  ["drizzle", "defineDrizzleService"],
-  ["better-auth", "defineBetterAuthService"],
-] as const)(
+test.each([["better-auth", "defineBetterAuthService"]] as const)(
   "%s service peer is checked before authoring-only package evaluation",
   async (id, factory) => {
     const fixture = await configFixture(id, [], id);

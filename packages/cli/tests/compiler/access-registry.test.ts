@@ -26,7 +26,7 @@ it("declares the access names from the Better Auth service's handler", () => {
 });
 
 it("declares no access names without a Better Auth service", () => {
-  const registry = generateContextRegistry([service("main", "drizzle")] as never, {
+  const registry = generateContextRegistry([service("main", "database")] as never, {
     projectRoot: "/app",
   });
   expect(registry).not.toContain("ApplicationAccess");

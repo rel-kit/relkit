@@ -67,10 +67,6 @@
       "version": "0.12.2"
     },
     {
-      "name": "@relkit/drizzle",
-      "version": "0.12.2"
-    },
-    {
       "name": "@relkit/inspector",
       "version": "0.12.2"
     }

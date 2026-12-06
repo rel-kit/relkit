@@ -14,7 +14,7 @@ import {
   activateBetterAuthService,
   defineBetterAuthService,
   relkitAuthDatabase,
-} from "../src/drizzle.ts";
+} from "../src/index.ts";
 import { authEntities } from "./fixtures/auth.entities.ts";
 
 const database = defineDatabase({ entities: authEntities });

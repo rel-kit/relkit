@@ -1,13 +1,12 @@
 /** Substitutes SDK construction at the production AuthService Layer boundary.
- * Test scopes own managed auth runtimes and database leases; callable metadata remains native-shaped.
+ * Test scopes own managed auth runtimes; callable metadata remains native-shaped.
  */
-import { activateDrizzleService, defineDrizzleService } from "@relkit/drizzle";
-import { integer, sqliteTable } from "drizzle-orm/sqlite-core";
 import type { Auth } from "better-auth";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { AuthFactory, makeAuthFactory } from "../../src/auth.factory.js";
 import { authServiceLayer } from "../../src/auth.service.js";
 import type { AuthConfiguration } from "../../src/auth.types.js";
+import { relkitAuthDatabase } from "../../src/relkit-adapter.js";
 import type { AuthFactoryOutcome, NativeAuthStubOptions } from "./auth-test.types.js";
 
 /**
@@ -50,19 +49,12 @@ export function nativeAuthStub(options: NativeAuthStubOptions = {}): Auth<any> {
   } as unknown as Auth<any>;
 }
 
-const user = sqliteTable("user", { id: integer().primaryKey() });
-
 /**
- * Acquires a fake native DB under the same Drizzle lifecycle as production auth.
- * @param dispose - Test-controlled native release.
- * @returns Scoped activation whose borrowed auth operations use real admission.
+ * A `relkit/database` handle whose context is never read: the substituted factory builds no tables.
+ * @returns Database handle borrowed by auth.
  */
-export function authTestDatabase(dispose: () => void = () => undefined) {
-  const declaration = defineDrizzleService({ schema: { user }, client: () => ({}), dispose });
-  return Effect.acquireRelease(
-    Effect.promise(() => activateDrizzleService(declaration, {}, { isolated: true })),
-    (database) => Effect.promise(() => database.close()),
-  );
+export function authTestDatabase() {
+  return Effect.sync(() => relkitAuthDatabase(() => ({})));
 }
 
 /** Owns the substituted Auth Layer until the enclosing test scope closes.

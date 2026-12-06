@@ -49,7 +49,7 @@ export const checkRuntimeImportsEffect = Effect.fn("Doctor.runtimeImports")(
     return {
       name,
       ok: false,
-      message: `${first.file}:${first.line}:${first.column} imports "${first.specifier}", which loads only on Bun${found.length > 1 ? ` (and ${found.length - 1} more)` : ""}, so check, dev, db migrate and the Inspector cannot load the application on Node. Run them with Bun, or open the database with openSqliteDatabase, openPostgresDatabase or openMysqlDatabase from @relkit/drizzle.`,
+      message: `${first.file}:${first.line}:${first.column} imports "${first.specifier}", which loads only on Bun${found.length > 1 ? ` (and ${found.length - 1} more)` : ""}, so check, dev, db migrate and the Inspector cannot load the application on Node. Run them with Bun, or open the database from a database entry of defineApp, such as sqlite() or postgres().`,
       details: {
         code: BUN_RUNTIME_REQUIRED,
         imports: found.map((entry) => ({ ...entry })),

@@ -76,7 +76,7 @@ function isService<Value>(value: Value): value is Value & DescriptorAny {
  * @returns The native SDK declaration, or undefined; native activation validates its metadata.
  * @throws Error When more than one declaration owns the capability.
  */
-export function soleNativeService<Kind extends "drizzle" | "better-auth">(
+export function soleNativeService<Kind extends "better-auth">(
   services: readonly DescriptorAny[],
   kind: Kind,
 ): DescriptorAny | undefined {
@@ -86,10 +86,7 @@ export function soleNativeService<Kind extends "drizzle" | "better-auth">(
       service.capability !== null &&
       typeof service.capability === "object" &&
       "kind" in service.capability &&
-      // The Drizzle service's capability is `database` with `tables`, until it is removed.
-      (kind === "drizzle"
-        ? service.capability.kind === "database" && "tables" in service.capability
-        : service.capability.kind === kind),
+      service.capability.kind === kind,
   );
   if (matches.length > 1) throw new Error(`Test application has multiple ${kind} services`);
   // Branding and capability choose the SDK boundary; activation checks hidden native metadata.

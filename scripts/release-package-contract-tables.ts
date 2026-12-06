@@ -73,6 +73,6 @@ export const integrationSubpaths: Readonly<Record<string, readonly string[]>> = 
   "@relkit/sentry": ["runtime"],
   "@relkit/inngest": ["runtime", "deployment"],
   "@relkit/trigger": ["runtime", "deployment"],
-  "@relkit/postgres": ["runtime", "database", "drizzle"],
+  "@relkit/postgres": ["runtime", "database"],
   "@relkit/ai-sdk": ["runtime"],
 };

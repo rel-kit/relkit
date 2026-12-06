@@ -7,7 +7,6 @@ export const descriptions: Record<string, string> = {
   "@relkit/cli":
     "The RelKit CLI: compiler, development server, client generator, build and inspection.",
   "@relkit/client": "Typed RelKit client helpers, including TanStack Query integration.",
-  "@relkit/drizzle": "Drizzle ORM integration for RelKit functions.",
   "@relkit/inspector":
     "Standalone RelKit development inspector, collector, and local diagnostic history.",
   "@relkit/langchain": "Explicit native LangChain agent execution for RelKit.",

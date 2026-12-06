@@ -53,14 +53,6 @@
       "types": "./dist/build-catalog.d.ts",
       "import": "./dist/build-catalog.js"
     },
-    "./dependency-patch-installation": {
-      "types": "./dist/dependency-patch-installation.d.ts",
-      "import": "./dist/dependency-patch-installation.js"
-    },
-    "./dependency-patches": {
-      "types": "./dist/dependency-patches.d.ts",
-      "import": "./dist/dependency-patches.js"
-    },
     "./generate": {
       "types": "./dist/generate.d.ts",
       "import": "./dist/generate.js"
@@ -191,8 +183,6 @@
         "ai": "7.0.153",
         "better-auth": "1.7.7",
         "deepagents": "1.13.3",
-        "drizzle-kit": "1.0.0-rc.5-ab785fc",
-        "drizzle-orm": "1.0.0-rc.5-169397b",
         "effect": "4.0.1",
         "hono": "4.13.16",
         "inngest": "4.20.0",
@@ -210,15 +200,7 @@
         "typescript": "5.9.3",
         "vitest": "5.0.1"
       },
-      "effectVersion": "4.0.1",
-      "patches": {
-        "drizzle-orm": {
-          "version": "1.0.0-rc.5-169397b",
-          "key": "drizzle-orm@1.0.0-rc.5-169397b",
-          "asset": "patches/drizzle-orm.patch",
-          "hash": "10ea188b9409dd19aac7bf27f4b12911ae4844c063362b9c2bd11d6a3d936374"
-        }
-      }
+      "effectVersion": "4.0.1"
     },
     "providerVersions": {
       "@relkit/langchain": "0.12.2",
@@ -227,7 +209,6 @@
       "@relkit/trigger": "0.12.2",
       "@relkit/postgres": "0.12.2",
       "@relkit/better-auth": "0.12.2",
-      "@relkit/drizzle": "0.12.2",
       "@relkit/redis": "0.12.2",
       "@relkit/s3": "0.12.2",
       "@relkit/inspector": "0.12.2"
@@ -241,11 +222,6 @@
       {
         "id": "better-auth",
         "package": "@relkit/better-auth",
-        "maturity": "core"
-      },
-      {
-        "id": "drizzle",
-        "package": "@relkit/drizzle",
         "maturity": "core"
       },
       {

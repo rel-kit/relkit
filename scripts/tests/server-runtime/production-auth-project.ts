@@ -1,7 +1,6 @@
-/** Prepares real SQLite/auth through candidate-only metadata, repairs and runtime installs. */
+/** Prepares real SQLite/auth through candidate-only metadata and runtime installs. */
 import { strict as assert } from "node:assert";
-import { createHash } from "node:crypto";
-import { cp, mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { cp, readFile, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { Schema } from "effect";
 import { readManifests, readPackedManifest } from "../../pack-and-smoke-create-relkit-pack.js";
@@ -12,15 +11,6 @@ const Catalog = Schema.Struct({
   relkit: Schema.Struct({
     buildCatalog: Schema.Struct({
       dependencies: Schema.Record(Schema.String, Schema.String),
-      patches: Schema.Record(
-        Schema.String,
-        Schema.Struct({
-          version: Schema.String,
-          key: Schema.String,
-          asset: Schema.String,
-          hash: Schema.String,
-        }),
-      ),
     }),
   }),
 });
@@ -58,28 +48,18 @@ export async function writeAuthTypeScriptConfig(root: string, example: string): 
 }
 
 /**
- * Extracts the canonical repair from the actual packed generator rather than source bytes.
+ * Reads the dependency pins of the actual packed generator rather than source bytes.
  * @param tarballs - Candidate archive paths indexed by their first-party package name.
- * @returns Verified generator catalog metadata, patch descriptor and exact canonical patch bytes.
+ * @returns Verified generator catalog metadata.
  */
-async function packedRepair(tarballs: ReadonlyMap<string, string>) {
+async function packedCatalog(tarballs: ReadonlyMap<string, string>) {
   const path = tarballs.get("create-relkit");
   assert.ok(path, "Candidate generator tarball is absent");
-  const catalog = Schema.decodeUnknownSync(Catalog)(await readPackedManifest(path)).relkit
-    .buildCatalog;
-  const descriptor = catalog.patches["drizzle-orm"];
-  assert.ok(descriptor);
-  const files = await new Bun.Archive(await Bun.file(path).bytes()).files(
-    `package/dist/${descriptor.asset}`,
-  );
-  const content = await files.get(`package/dist/${descriptor.asset}`)?.text();
-  assert.ok(content);
-  assert.equal(createHash("sha256").update(content).digest("hex"), descriptor.hash);
-  return { catalog, descriptor, content };
+  return Schema.decodeUnknownSync(Catalog)(await readPackedManifest(path)).relkit.buildCatalog;
 }
 
 /**
- * Builds and reinstalls the maintained sample with its real native repair requirements.
+ * Builds and reinstalls the maintained sample with its real native requirements.
  * @param root - Owned acceptance fixture or relocated application root.
  * @param registry - Candidate registry origin serving only verified first-party tarballs.
  * @param manifests - Current workspace release package identities and source locations.
@@ -98,11 +78,12 @@ export async function preparePackedAuth(
   await cp(join(example, "relkit.config.ts"), join(developer, "relkit.config.ts"));
   await writeAuthTypeScriptConfig(developer, example);
   await prepareAuthJobs(developer);
-  const repair = await packedRepair(tarballs);
+  const catalog = await packedCatalog(tarballs);
   const dependencies = Object.fromEntries(
-    ["relkit", "@relkit/better-auth", "@relkit/drizzle", "@relkit/client", "@relkit/postgres"].map(
-      (name) => [name, manifests.get(name)!.manifest.version],
-    ),
+    ["relkit", "@relkit/better-auth", "@relkit/client", "@relkit/postgres"].map((name) => [
+      name,
+      manifests.get(name)!.manifest.version,
+    ]),
   );
   // The sample's functions import zod directly, so it is installed at the sample's version.
   const sample = JSON.parse(await readFile(join(example, "package.json"), "utf8")) as {
@@ -110,11 +91,8 @@ export async function preparePackedAuth(
   };
   Object.assign(dependencies, {
     zod: sample.dependencies.zod,
-    "better-auth": repair.catalog.dependencies["better-auth"],
-    "drizzle-orm": repair.descriptor.version,
+    "better-auth": catalog.dependencies["better-auth"],
   });
-  await mkdir(join(developer, "patches"));
-  await writeFile(join(developer, repair.descriptor.asset), repair.content);
   await writeFile(
     join(developer, "package.json"),
     JSON.stringify({
@@ -124,43 +102,18 @@ export async function preparePackedAuth(
       dependencies,
       devDependencies: {
         "@relkit/cli": manifests.get("@relkit/cli")!.manifest.version,
-        typescript: repair.catalog.dependencies.typescript,
-        "@types/bun": repair.catalog.dependencies["@types/bun"],
-        "@cloudflare/workers-types": repair.catalog.dependencies["@cloudflare/workers-types"],
+        typescript: catalog.dependencies.typescript,
+        "@types/bun": catalog.dependencies["@types/bun"],
+        "@cloudflare/workers-types": catalog.dependencies["@cloudflare/workers-types"],
       },
-      patchedDependencies: { [repair.descriptor.key]: repair.descriptor.asset },
-      overrides: { "@better-fetch/fetch": repair.catalog.dependencies["@better-fetch/fetch"] },
+      overrides: { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] },
     }),
   );
   await install(developer, registry, join(root, "auth-developer-cache"), false);
   const production = await buildAndInstall(root, developer, registry, "auth");
-  await verifyCopiedRepair(production.root, repair.descriptor.hash);
   // The image is built from this source with the `relkit docker` files; moving it keeps the
   // relocated installation from resolving anything through the developer's path.
   const source = join(root, "auth-source");
   await rename(developer, source);
   return { ...production, source };
-}
-
-/**
- * The emitted normal installation must preserve the exact candidate repair asset.
- * @param root - Owned acceptance fixture or relocated application root.
- * @param hash - Canonical candidate patch SHA-256 expected for the emitted asset.
- * @returns After the selected patch registration and emitted asset hash match the candidate authority.
- */
-async function verifyCopiedRepair(root: string, hash: string) {
-  const build = join(root, ".relkit/build");
-  const manifest = Schema.decodeUnknownSync(
-    Schema.Struct({
-      patchedDependencies: Schema.Record(Schema.String, Schema.String),
-    }),
-  )(JSON.parse(await readFile(join(build, "package.json"), "utf8")));
-  assert.equal(Object.values(manifest.patchedDependencies).length, 1);
-  const path = Object.values(manifest.patchedDependencies)[0]!;
-  assert.equal(
-    createHash("sha256")
-      .update(await readFile(join(build, path)))
-      .digest("hex"),
-    hash,
-  );
 }

@@ -13,7 +13,7 @@ const root = resolve(import.meta.dirname, "../..");
 const consumer = resolve(root, "packages/testing/isolation-consumer.ts");
 const frontend = /^(?:react(?:\/|$)|@tanstack\/|@orpc\/tanstack-query(?:\/|$))/;
 const native =
-  /^(?:@relkit\/(?:better-auth|drizzle|langchain)(?:\/|$)|better-auth(?:\/|$)|drizzle-orm(?:\/|$)|@langchain\/|deepagents(?:\/|$)|langsmith(?:\/|$)|@aws-sdk\/|@pulumi\/|@duckdb\/|duckdb(?:\/|$)|ioredis(?:\/|$)|@sentry\/|@opentelemetry\/(?:sdk|exporter)|@modelcontextprotocol\/|@ag-ui\/|@scalar\/|react(?:\/|$)|@tanstack\/)/;
+  /^(?:@relkit\/(?:better-auth|langchain)(?:\/|$)|better-auth(?:\/|$)|@langchain\/|deepagents(?:\/|$)|langsmith(?:\/|$)|@aws-sdk\/|@pulumi\/|@duckdb\/|duckdb(?:\/|$)|ioredis(?:\/|$)|@sentry\/|@opentelemetry\/(?:sdk|exporter)|@modelcontextprotocol\/|@ag-ui\/|@scalar\/|react(?:\/|$)|@tanstack\/)/;
 const otherDrivers = new RegExp(
   `^(?:pg|mysql2|postgres|better-sqlite3|sqlite3|@libsql/client|@neondatabase/${["server", "less"].join("")})(?:/|$)`,
 );
@@ -58,19 +58,17 @@ function compile(source: string, unavailable: RegExp) {
   };
 }
 
-test("backend_auth_without_react_and_without_relkit_drizzle", () => {
-  const result = compile(auth, /^(?:react(?:\/|$)|@relkit\/drizzle(?:\/|$))/);
+test("backend_auth_without_react", () => {
+  const result = compile(auth, /^react(?:\/|$)/);
   expect(result.diagnostics).toEqual([]);
-  expect(
-    result.requested.filter((name) => frontend.test(name) || name.startsWith("@relkit/drizzle")),
-  ).toEqual([]);
+  expect(result.requested.filter((name) => frontend.test(name))).toEqual([]);
   expect(result.files.some((file) => file.endsWith("/better-auth/dist/index.d.ts"))).toBe(true);
 }, 30_000);
 
-test("selected_drizzle_auth_without_react", () => {
+test("selected_auth_activation_without_react", () => {
   const result = compile(
     `${auth}
-import { activateBetterAuthService, type AuthConfiguration } from "@relkit/better-auth/drizzle";
+import { activateBetterAuthService, type AuthConfiguration } from "@relkit/better-auth";
 declare const database: AuthConfiguration["database"];
 const active = activateBetterAuthService(auth, database, "/api/auth");
 `,

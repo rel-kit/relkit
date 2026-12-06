@@ -62,7 +62,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
-  core("Drizzle", ["@relkit/drizzle", "relkit/database"], ["/docs/modules/database/define"]),
+  core("Database module", ["relkit/database"], ["/docs/modules/database/define"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/modules/auth/better-auth"]),
   core(
     "Built-in telemetry",
@@ -151,7 +151,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
 
 /**
  * Labs subpaths of a Core package: their declarations carry `@experimental`. `relkit/database/advanced`
- * is Labs in design decision 19 of `replace-drizzle-with-mikroorm`, inside the Core `relkit` package.
+ * is Labs (docs/adr/0010-mikroorm-database-module.md), inside the Core `relkit` package.
  */
 export const LABS_SOURCES_IN_CORE: ReadonlySet<string> = new Set([
   "packages/relkit/src/database/advanced.ts",

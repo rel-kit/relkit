@@ -3,7 +3,6 @@
  * case per row of the store table in design section 2 of docker-only-deploy-and-local-defaults.
  */
 import { describe, expect, test } from "bun:test";
-import { integer, sqliteTable } from "drizzle-orm/sqlite-core";
 import { defineAgent } from "relkit/agents";
 import { defineBucket } from "relkit/buckets";
 import { defineCache } from "relkit/cache";
@@ -15,7 +14,6 @@ import { defineChannel } from "relkit/realtime";
 import { z } from "relkit/schema";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
-import { defineDrizzleService } from "../../packages/drizzle/src/service.ts";
 import { inngest } from "../../integrations/packages/inngest/src/index.ts";
 import { langchain } from "../../integrations/packages/langchain/src/index.ts";
 import { postgres } from "../../integrations/packages/postgres/src/index.ts";
@@ -47,9 +45,6 @@ const agentOptions = {
   tools: [],
   limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },
 };
-const service = defineDrizzleService({
-  schema: { records: sqliteTable("records", { id: integer().primaryKey() }) },
-});
 
 /**
  * Checks descriptors and returns the store-required messages.
@@ -66,20 +61,6 @@ function missing(descriptors: readonly unknown[]): string[] {
 }
 
 describe("a feature without its store fails the check", () => {
-  test("database service: needs database, unless client is given", () => {
-    expect(missing([bare, service])).toEqual([
-      expect.stringContaining("needs database. Add database: { default: postgres() }"),
-    ]);
-    const withClient = defineDrizzleService({
-      schema: { records: sqliteTable("records", { id: integer().primaryKey() }) },
-      client: () => ({}) as never,
-    });
-    expect(missing([bare, withClient])).toEqual([]);
-    expect(
-      missing([defineApp({ id: "db", env, database: { default: sqlite() } }), service]),
-    ).toEqual([]);
-  });
-
   test("database service of relkit/database: needs database, and opens nothing to be checked", () => {
     const Record = defineEntity("Record", (t) => ({ id: t.id() }));
     const entities = defineDatabase({ entities: { records: Record } });

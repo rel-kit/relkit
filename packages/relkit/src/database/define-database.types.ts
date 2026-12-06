@@ -1,7 +1,7 @@
 /**
  * The types of `defineDatabase` and of the database context a function receives. `Database<S>`
  * maps each registered entity to its repository, with its own `extend` methods and the service's,
- * and adds `transaction`. Removed Drizzle options are typed as messages, so passing one fails to
+ * and adds `transaction`. Removed options are typed as messages, so passing one fails to
  * type-check with the text that says what replaced it.
  */
 import type { DescriptorBase } from "../contracts/descriptor.types.js";
@@ -49,7 +49,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
   readonly client?: Removed<"client is removed: the database service opens from its `database` entry in defineApp, such as database: { default: postgres() }">;
   /** Removed with `client`. */
   readonly dispose?: Removed<"dispose is removed: RelKit closes the connection of the `database` entry">;
-  /** Removed: entities replace the Drizzle schema. */
+  /** Removed: entities replace the table schema. */
   readonly schema?: Removed<"schema is removed: register entities with entities: { users: User }">;
   /** Removed: methods move into the entity's `extend`. */
   readonly models?: Removed<"models is removed: add methods with extend on defineEntity">;

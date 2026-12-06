@@ -79,13 +79,4 @@ export const frontendExamples = [
       "examples/auth/src/services/auth/service.ts",
     ],
   },
-  {
-    source: "packages/better-auth/src/drizzle.ts",
-    symbol: "defineBetterAuthService",
-    partial: "auth",
-    backend: [
-      "examples/auth/src/services/auth/better-auth.ts",
-      "examples/auth/src/services/auth/service.ts",
-    ],
-  },
 ] as const;

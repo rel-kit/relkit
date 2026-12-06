@@ -25,7 +25,7 @@ test("database installs only the Postgres entry's package, with no ORM, tool or 
   ).json();
   const source = fragment("database");
   expect(source).toContain(`@relkit/postgres@${manifest.version}`);
-  expect(source).not.toMatch(/drizzle|mikro-orm|patchedDependencies/);
+  expect(source).not.toMatch(/mikro-orm|patchedDependencies/);
 });
 
 test("native agents install the execution owner and full SDK cohort without deep agents", async () => {

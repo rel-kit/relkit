@@ -14,7 +14,6 @@
     "db:migrate": "relkit db migrate up"
   },
   "dependencies": {
-    "drizzle-orm": "catalog:",
     "relkit": "workspace:*",
     "zod": "4.6.7"
   },
@@ -22,7 +21,6 @@
     "@relkit/cli": "workspace:*",
     "@relkit/testing": "workspace:*",
     "@types/bun": "catalog:",
-    "drizzle-kit": "catalog:",
     "effect": "catalog:",
     "typescript": "catalog:workspace",
     "vitest": "catalog:"

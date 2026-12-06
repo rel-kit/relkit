@@ -147,17 +147,7 @@ function createDatabaseRegistration(node, services, env) {
   if (node === undefined) return undefined;
   const service = services?.[node.id];
   if (service === undefined) return Promise.reject(new Error("Database service is unavailable."));
-  if (node.capability.entities !== undefined) return openRelkitDatabase(node, service);
-  // A service without a client opens from its database entry, with the entry's variables.
-  // The provider startup reports a missing or shared store; the service only stays closed.
-  if (storeError !== undefined) return Promise.reject(storeError);
-  let connection;
-  try {
-    connection = node.capability.opensFrom === "database" ? databaseEntryConnection(application, node.capability.connection, storeValues) : undefined;
-  } catch (error) {
-    return Promise.reject(error);
-  }
-  return activateDrizzleService(service, env, { instrumentation: specializedInstrumentation, ...(connection === undefined ? {} : { connection }) });
+  return openRelkitDatabase(node, service);
 }
 
 function createBetterAuthRegistration(node, services, database) {
@@ -169,9 +159,7 @@ function createBetterAuthRegistration(node, services, database) {
   if (database === undefined) return Promise.reject(new Error("Better Auth requires a database service."));
   // On relkit/database, each auth call runs on the running invocation's session (joining its
   // transaction), and a request to the auth mount on a session of its own.
-  return database.then((active) => activateBetterAuthService(service, active.bind === undefined
-    ? active
-    : relkitAuthDatabase(() => heldSendsInvocation()?.database(databaseNode.id) ?? active.context), node.capability.basePath));
+  return database.then((active) => activateBetterAuthService(service, relkitAuthDatabase(() => heldSendsInvocation()?.database(databaseNode.id) ?? active.context), node.capability.basePath));
 }
 
 function createAuthRegistration(node, authStartup) {

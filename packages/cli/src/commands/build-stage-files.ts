@@ -3,7 +3,7 @@
  * writes graph and server bytes without publishing; only an absent public
  * directory is optional, and mixed failure Causes remain intact for rollback.
  */
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import {
   canonicalJson,
@@ -119,15 +119,8 @@ export const writeBuildMetadata = Effect.fn("Project.buildMetadata")(function* (
   const files = yield* CliFileSystem;
   yield* files.writeText(
     join(input.stage, "package.json"),
-    buildProductionManifest(
-      cohort.productionDependencies,
-      cohort.productionRepairs.patchedDependencies,
-    ),
+    buildProductionManifest(cohort.productionDependencies),
   );
-  for (const asset of cohort.productionRepairs.assets) {
-    yield* files.mkdir(dirname(join(input.stage, asset.path)));
-    yield* files.writeText(join(input.stage, asset.path), asset.content);
-  }
   yield* files.writeText(
     join(input.stage, "manifest.json"),
     buildManifest({

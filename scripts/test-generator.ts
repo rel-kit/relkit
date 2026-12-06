@@ -127,9 +127,8 @@ const main = Effect.gen(function* () {
     "packages/cli/vitest.scaffolding.config.ts",
     "--maxWorkers=1",
   ]);
-  yield* runGeneratorGate("scaffolding portable dependency patches", [
+  yield* runGeneratorGate("scaffolding project catalog", [
     "test",
-    "packages/cli/tests/scaffolding/dependency-patches.test.ts",
     "packages/cli/tests/scaffolding/project-catalog.test.ts",
   ]);
   const suites = yield* Effect.sync(generatorSuites);

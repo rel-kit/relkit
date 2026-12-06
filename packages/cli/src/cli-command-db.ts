@@ -64,9 +64,7 @@ function subcommand(select: SelectInvocation, name: "create" | "up" | "down" | "
 export function dbCommand(select: SelectInvocation) {
   const path = ["db", "migrate"] as const;
   const migrate = document(
-    Command.make("migrate", { config: optionalString(path, "config") }, (value) =>
-      Effect.sync(() => select("db", ["migrate", ...optionArgs("config", value.config)])),
-    ).pipe(
+    Command.make("migrate", {}, () => Effect.sync(() => select("db", ["migrate"]))).pipe(
       Command.withSubcommands([
         subcommand(select, "create"),
         subcommand(select, "up"),

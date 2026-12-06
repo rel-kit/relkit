@@ -1184,7 +1184,7 @@ declare const databaseRuntimeOf: (value: object) => DatabaseServiceRuntime;
 
 The types of `defineDatabase` and of the database context a function receives. `Database<S>`
 maps each registered entity to its repository, with its own `extend` methods and the service's,
-and adds `transaction`. Removed Drizzle options are typed as messages, so passing one fails to
+and adds `transaction`. Removed options are typed as messages, so passing one fails to
 type-check with the text that says what replaced it.
 
 ### Database (type alias)
@@ -1314,7 +1314,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
   readonly client?: Removed<"client is removed: the database service opens from its `database` entry in defineApp, such as database: { default: postgres() }">;
   /** Removed with `client`. */
   readonly dispose?: Removed<"dispose is removed: RelKit closes the connection of the `database` entry">;
-  /** Removed: entities replace the Drizzle schema. */
+  /** Removed: entities replace the table schema. */
   readonly schema?: Removed<"schema is removed: register entities with entities: { users: User }">;
   /** Removed: methods move into the entity's `extend`. */
   readonly models?: Removed<"models is removed: add methods with extend on defineEntity">;
@@ -2675,7 +2675,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
   readonly client?: Removed<"client is removed: the database service opens from its `database` entry in defineApp, such as database: { default: postgres() }">;
   /** Removed with `client`. */
   readonly dispose?: Removed<"dispose is removed: RelKit closes the connection of the `database` entry">;
-  /** Removed: entities replace the Drizzle schema. */
+  /** Removed: entities replace the table schema. */
   readonly schema?: Removed<"schema is removed: register entities with entities: { users: User }">;
   /** Removed: methods move into the entity's `extend`. */
   readonly models?: Removed<"models is removed: add methods with extend on defineEntity">;
@@ -3482,7 +3482,21 @@ Adoption of a database whose tables already exist, for `create --initial` when t
 folder already holds its first migration (a repository sample, or a teammate who wrote it): the
 tables of every entity exist, so that migration is recorded as applied instead of written again,
 and `up` never runs it on top of the tables. With none of the tables, there is nothing to adopt;
-with only some, adoption is refused, as MikroORM refuses an initial migration then.
+with only some, adoption is refused, as MikroORM refuses an initial migration then. A refusal is
+a `MigrationAdoptionRefused` error whose message names the tables or the applied migrations and
+holds no value, so `relkit db migrate create --initial` reports it as written.
+
+### ADOPTION_REFUSED
+
+The `name` of the error that refuses an adoption; its message is safe to report.
+
+**Signature**
+
+```ts
+declare const ADOPTION_REFUSED: "MigrationAdoptionRefused";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-adopt.ts#L15)
 
 ### adoptExisting
 
@@ -3490,7 +3504,7 @@ Records the folder's first migration as applied when the entities' tables all ex
 
 **Throws**
 
-TypeError naming the tables when only some of them exist.
+MigrationAdoptionRefused naming the tables when only some of them exist.
 
 **Signature**
 
@@ -3502,7 +3516,19 @@ declare const adoptExisting: (
 ) => Promise<CreatedMigration>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-adopt.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-adopt.ts#L34)
+
+### adoptionRefused
+
+An adoption refusal.
+
+**Signature**
+
+```ts
+declare const adoptionRefused: (message: string) => TypeError;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-adopt.ts#L22)
 
 ## `migration-check.ts`
 
@@ -3642,10 +3668,11 @@ declare const withMigrationLock: <Value>(
 The migrations of one database service, for `relkit db migrate`, the migrate entry of a build and
 the server's readiness check. It opens the service as the server does, registers MikroORM's
 Migrator on that instance with RelKit's settings, and keeps RelKit's own tables (`relkit_*`) and
-an old Drizzle log out of every diff. Files are discovered in the service's folder for the CLI;
-a build passes the migrations it lists instead. The snapshot of the last recorded schema sits in
-the folder as `.snapshot.json` and is written only by `create`, never by `up` or `down`, so a
-server on a read-only filesystem can migrate. On Postgres, `up` and `down` hold a transaction
+the log of a database Drizzle created (adopted with `create --initial`) out of every diff. Files
+are discovered in the service's folder for the CLI; a build passes the migrations it lists
+instead. The snapshot of the last recorded schema sits in the folder as `.snapshot.json` and is
+written only by `create`, never by `up` or `down`, so a server on a read-only filesystem can
+migrate. On Postgres, `up` and `down` hold a transaction
 lock, so two runs started together apply each migration once.
 
 ### migrationsOf
@@ -3664,7 +3691,7 @@ declare const migrationsOf: (
 ) => Promise<Migrations>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner.ts#L58)
 
 ### openMigrations
 
@@ -3683,7 +3710,7 @@ declare const openMigrations: (
 ) => Promise<Migrations>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner.ts#L43)
 
 ## `migrations.ts`
 
@@ -4181,7 +4208,7 @@ declare const toRow: (entity: object | null) => PlainRow | null;
 
 ## `repository.types.ts`
 
-The repository of one entity: the method names and arguments of the Drizzle service, with
+The repository of one entity: RelKit's method names and arguments, with
 MikroORM's `where`, `orderBy` and `populate` formats. `update`, `delete` and `upsert` take a
 complete unique key (`KeyWhere`); reads take any filter. `extend` methods are typed against this
 interface, and a replacement must keep the built-in method's signature.

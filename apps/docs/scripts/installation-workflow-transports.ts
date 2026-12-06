@@ -111,7 +111,7 @@ export const transportsWorkflow = Effect.fn("DocsInstallation.transports")(funct
   yield* verifyWorkflowClosure(
     context,
     app,
-    /^(?:langchain|deepagents|@langchain\/.*|@ag-ui\/core|@relkit\/(?:langchain|drizzle|better-auth|inspector))$/,
+    /^(?:langchain|deepagents|@langchain\/.*|@ag-ui\/core|@relkit\/(?:langchain|better-auth|inspector))$/,
   );
   yield* Effect.scoped(
     Effect.gen(function* () {

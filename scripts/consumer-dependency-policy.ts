@@ -19,7 +19,7 @@ const forbidden = [
   /^@(?:aws-sdk|smithy)\//,
   /^(?:@langchain\/|langchain$|langsmith$|deepagents$)/,
   /^@duckdb\//,
-  /^(?:better-auth|drizzle-orm|drizzle-kit|pg|postgres|mysql2|better-sqlite3|sqlite3|@libsql\/client)$/,
+  /^(?:better-auth|pg|postgres|mysql2|better-sqlite3|sqlite3|@libsql\/client)$/,
   /^(?:ioredis|inngest|@trigger\.dev\/sdk)$/,
   /^@sentry\//,
   /^@opentelemetry\/(?:sdk|exporter)/,

@@ -1,10 +1,9 @@
 import { expect, it } from "@effect/vitest";
-import { DrizzleFailure } from "@relkit/drizzle/server";
 import { Cause, Effect, Layer, ManagedRuntime } from "effect";
 import { runAuthPromise } from "../../src/activation.js";
 import { AuthFailure } from "../../src/auth.errors.js";
 
-it.effect("keeps lone native auth, database and defect rejection identities", () =>
+it.effect("keeps lone native auth and defect rejection identities", () =>
   Effect.gen(function* () {
     const owner = yield* Effect.acquireRelease(
       Effect.sync(() => ManagedRuntime.make(Layer.empty)),
@@ -16,12 +15,6 @@ it.effect("keeps lone native auth, database and defect rejection identities", ()
         runAuthPromise(
           owner,
           Effect.fail(new AuthFailure({ operation: "auth.api", cause: native })),
-        ),
-      ).rejects.toBe(native);
-      await expect(
-        runAuthPromise(
-          owner,
-          Effect.fail(new DrizzleFailure({ operation: "admission", cause: native })),
         ),
       ).rejects.toBe(native);
       await expect(runAuthPromise(owner, Effect.die(native))).rejects.toBe(native);

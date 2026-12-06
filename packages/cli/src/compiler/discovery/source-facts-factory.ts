@@ -16,7 +16,6 @@ const FACTORIES: Readonly<Record<string, FactoryDefinition>> = Object.freeze({
   defineConfig: { kind: "app", idOptional: true },
   defineConstants: { kind: "constants", idOptional: true },
   definePrompt: { kind: "prompt", idOptional: true },
-  defineDrizzleService: { kind: "service", idOptional: true },
   defineDatabase: { kind: "service", idOptional: true },
   defineBetterAuthService: { kind: "service", idOptional: true },
   defineFunction: { kind: "function", idOptional: true },

@@ -37,7 +37,7 @@ await syncJson(rootPath, {
   ...rootManifest,
   patchedDependencies: patchRegistrations(rootManifest),
 });
-const catalog = await buildCatalog(root, rootManifest);
+const catalog = buildCatalog(rootManifest);
 const metadataPackages = new Set(["@relkit/cli", "create-relkit"]);
 const versions = new Map<string, string>();
 const integrations: { id: string; package: string; maturity: unknown }[] = [];

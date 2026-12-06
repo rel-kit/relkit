@@ -1,20 +1,17 @@
 /** Constructs selected native Better Auth after metadata preflight at the SDK boundary.
  * Factory failures retain their native cause and redact secret-bearing arguments from operation telemetry.
  */
-import {
-  nativeCall,
-  observeSpecializedOperation,
-  redactSpecializedTrace,
-} from "@relkit/drizzle/server";
 import { Context, Effect, Layer } from "effect";
 import { AuthFailure } from "./auth.errors.js";
 import type { AuthFactoryInterface } from "./auth.types.js";
 import { checkNativeAuthDependencies } from "./dependencies.js";
+import { nativeCall, observeSpecializedOperation } from "./native-call.js";
+import { redactSpecializedTrace } from "./trace-redaction.js";
 
 /**
  * Replaceable native SDK factory; auth service acquisition owns async initialization.
  * @remarks This low-level construction dependency returns native callables. Use
- * authServiceLayer to await its eager context initialization under DB admission.
+ * authServiceLayer to await its eager context initialization.
  * @see {@link authFactoryLiveLayer} for composition with the owned auth service.
  */
 export class AuthFactory extends Context.Service<AuthFactory, AuthFactoryInterface>()(
@@ -26,7 +23,7 @@ export class AuthFactory extends Context.Service<AuthFactory, AuthFactoryInterfa
  * @example
  * ```ts
  * import { Layer } from "effect";
- * import { authFactoryLiveLayer, authServiceLayer, type AuthConfiguration } from "@relkit/better-auth/drizzle";
+ * import { authFactoryLiveLayer, authServiceLayer, type AuthConfiguration } from "@relkit/better-auth";
  * function createAuthLayer(configuration: AuthConfiguration) {
  *   return authServiceLayer(configuration).pipe(Layer.provide(authFactoryLiveLayer));
  * }
@@ -42,11 +39,6 @@ export const authFactoryLiveLayer = Layer.effect(
             const { betterAuth } = await import("better-auth");
             return betterAuth(options);
           }),
-        ),
-        Effect.mapError((failure) =>
-          failure instanceof AuthFailure
-            ? failure
-            : new AuthFailure({ operation: "auth.factory", cause: failure.cause }),
         ),
       ),
     );

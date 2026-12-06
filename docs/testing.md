@@ -59,9 +59,9 @@ test("GET /hello", async () => {
 afterAll(() => testApp.close());
 ```
 
-The general harness has no native auth, database, or agent SDK dependency. For a database application,
-import `createTestApplication` from `@relkit/testing/drizzle`; database-backed authentication uses
-`@relkit/testing/better-auth`. Install the selected integration and native SDK packages explicitly.
+The general harness has no native auth or agent SDK dependency. For a database application,
+`createTestApplication` from `@relkit/testing` creates the entities' tables in a test database of the
+entry's kind; database-backed authentication uses `@relkit/testing/better-auth`. Install the selected integration and native SDK packages explicitly.
 Native agent helpers come from `@relkit/langchain/testing` alongside the selected agent integration.
 
 Tests run in Bun. Keep matching Bun typings in the application's development

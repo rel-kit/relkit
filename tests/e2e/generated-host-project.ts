@@ -6,7 +6,6 @@ import { tmpdir } from "node:os";
 import { Effect } from "effect";
 import { scaffoldNative } from "../../scripts/scaffold-native.js";
 import { linkWorkspacePackages } from "../../packages/cli/test-workspace.js";
-import { prepareProjectDependencyPatch } from "../../packages/create-relkit/src/dependency-patches.js";
 import { generatedBrowserSources } from "./generated-host.sources.js";
 
 const repository = resolve(import.meta.dir, "../..");
@@ -30,7 +29,6 @@ export const generatedBrowserProject = Effect.gen(function* () {
   );
   yield* scaffoldNative("browser.host.stage", async () => {
     await cp(join(repository, "templates/default/v1/minimal"), root, { recursive: true });
-    await prepareProjectDependencyPatch(root);
     await linkWorkspacePackages(root);
     for (const [name, target] of [
       ["langchain", join(repository, "integrations/packages/langchain/node_modules/langchain")],

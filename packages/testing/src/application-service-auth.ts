@@ -1,5 +1,5 @@
 /** Composes auth over a borrowed database without taking a second disposal authority. */
-import { generateBetterAuthOpenApi, resolveBetterAuthAccess } from "@relkit/better-auth/drizzle";
+import { generateBetterAuthOpenApi, resolveBetterAuthAccess } from "@relkit/better-auth";
 import { createHttpAuthRuntime } from "relkit/runtime-hono";
 import { Effect } from "effect";
 import type { TestRawRoute, TestRoute } from "./application-routes.js";

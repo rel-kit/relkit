@@ -144,7 +144,7 @@ export function validateNativeClosure(
   assert.deepEqual(
     installation.instances
       .filter((entry) =>
-        /^(?:deepagents|@relkit\/(?:deepagents|cli)$|@pulumi\/|@duckdb\/|better-auth|drizzle-orm|react(?:-dom)?$)/.test(
+        /^(?:deepagents|@relkit\/(?:deepagents|cli)$|@pulumi\/|@duckdb\/|better-auth|react(?:-dom)?$)/.test(
           entry.name,
         ),
       )

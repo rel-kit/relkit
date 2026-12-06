@@ -16,7 +16,6 @@ import { preparedRuntimeManifest } from "./build-prepared-manifest.js";
 import { captureProductionDependencies } from "./build-production-dependencies.js";
 import { selectedHttpCapabilities } from "relkit/runtime-hono/prepared";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
-import { captureProductionRepairs } from "./build-production-repairs.js";
 
 /**
  * Captures validated graph, manifest and plans without publishing executable data.
@@ -59,7 +58,6 @@ export const loadBuildStageCohort = Effect.fn("Project.buildCohort")(function* (
   );
   return {
     productionDependencies,
-    productionRepairs: yield* captureProductionRepairs(productionDependencies),
     graph,
     graphHash,
     jobsManifest,

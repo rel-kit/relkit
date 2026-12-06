@@ -1,12 +1,10 @@
-const orders = sqliteTable("orders", {
-  orderId: text("order_id").primaryKey(),
-  totalCents: integer("total_cents").notNull(),
-});
+const Order = defineEntity("Order", (t) => ({
+  orderId: t.string().primary(),
+  totalCents: t.integer(),
+}));
 
-export default defineDrizzleService({
-  schema: { orders },
-
-  // Opened when the server starts, closed when it stops.
-  client: ({ env }) => openSqliteDatabase(env.DATABASE_PATH),
-  dispose: (database) => database.$client.close(),
+// The app's `database` entry opens it when the server
+// starts and closes it when the server stops.
+export default defineDatabase({
+  entities: { orders: Order },
 });

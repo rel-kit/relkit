@@ -56,10 +56,7 @@ export const stageBuildEffect = Effect.fn("Project.stageBuild")(
       graphHash: cohort.graphHash,
       activationFingerprint: cohort.activationFingerprint,
       diagnostics: input.checked.diagnostics,
-      artifacts: buildArtifacts(
-        cohort.jobsManifest !== undefined,
-        cohort.productionRepairs.assets.length > 0,
-      ),
+      artifacts: buildArtifacts(cohort.jobsManifest !== undefined),
     }) satisfies BuildResult;
   },
   (effect, _input: BuildStageInputs) => observeCli("build.stage", effect),

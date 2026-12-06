@@ -115,11 +115,6 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh redis-conformance
-      - name: SQLite conformance on this runtime
-        if: contains(fromJSON(inputs.suites), 'sqlite-conformance')
-        env:
-          RUNTIME: ${{ matrix.runtime.kind }}
-        run: scripts/runtime-features.sh sqlite-conformance
       - name: Sentry conformance on Bun and Node
         if: contains(fromJSON(inputs.suites), 'sentry-conformance')
         env:

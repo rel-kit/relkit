@@ -1,11 +1,7 @@
-/** Preserves auth failures, mixed causes and native leases at the Promise boundary. */
-import {
-  inheritNativeLeases,
-  runSpecializedTrace,
-  squashDrizzleCause,
-} from "@relkit/drizzle/server";
+/** Preserves auth failures and mixed causes at the Promise boundary. */
 import { Cause, Effect, Exit, type ManagedRuntime } from "effect";
 import { AuthFailure } from "./auth.errors.js";
+import { runSpecializedTrace, squashAuthCause } from "./native-call.js";
 
 /**
  * Runs the Promise boundary, unwrapping expected auth failures.
@@ -26,12 +22,11 @@ export function runAuthPromise<A, E, R, ER>(
   options?: Effect.RunOptions,
   operation = "auth.api",
 ): Promise<A> {
-  const admittedEffect = inheritNativeLeases(effect);
   return runSpecializedTrace(operation, async () => {
-    const exit = await runtime.runPromiseExit(admittedEffect, options);
+    const exit = await runtime.runPromiseExit(effect, options);
     if (Exit.isSuccess(exit)) return exit.value;
     // Unwrap auth causes before the shared renderer retains every cleanup/interrupt reason.
-    throw squashDrizzleCause(
+    throw squashAuthCause(
       Cause.map(exit.cause, (failure) =>
         failure instanceof AuthFailure ? failure.cause : failure,
       ),

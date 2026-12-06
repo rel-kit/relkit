@@ -35,7 +35,6 @@ export const apiPackageDefinitions = [
   apiPackage("schema", "Schema", "relkit/schema", "packages/relkit/src/schema", "core"),
   apiPackage("functions", "Functions", "relkit/functions", "packages/relkit/src/functions", "core"),
   apiPackage("services", "Services", "relkit/services", "packages/relkit/src/services", "core"),
-  apiPackage("drizzle", "Drizzle", "@relkit/drizzle", "packages/drizzle", "core"),
   apiPackage(
     "database",
     "Database entries",

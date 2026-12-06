@@ -6,11 +6,7 @@ import { normalizeSourcePath } from "relkit/contracts";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 import { identityKey } from "./context-registry-identities.js";
-import {
-  hasCapability,
-  isDatabaseService,
-  isDrizzleService,
-} from "./context-registry-capabilities.js";
+import { hasCapability, isDatabaseService } from "./context-registry-capabilities.js";
 export type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 export { identityKey, resolvedIdentities } from "./context-registry-identities.js";
 
@@ -42,9 +38,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const fields = [
       database === undefined
         ? undefined
-        : isDrizzleService(database)
-          ? `    readonly database: import("@relkit/drizzle").DatabaseContext<${importType(database, output, root)}>;`
-          : `    readonly database: import("relkit/database").Database<${importType(database, output, root)}>;`,
+        : `    readonly database: import("relkit/database").Database<${importType(database, output, root)}>;`,
       auth === undefined
         ? undefined
         : `    readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<${importType(auth, output, root)}["handler"]>>;`,

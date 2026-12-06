@@ -83,8 +83,7 @@ export const databaseGuideRelations = [
   },
   {
     path: "docs/modules/database/migrations",
-    // @relkit/drizzle keeps a reference page, linked here, until task 7.1 deletes the package.
-    api: ["database", "drizzle"],
+    api: ["database"],
     examples: ["examples/data-model/tests/migrations.test.ts"],
   },
   {

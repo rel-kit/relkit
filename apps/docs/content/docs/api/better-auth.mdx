@@ -55,7 +55,7 @@ declare const defineBetterAuthService: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L73)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L87)
 
 Since v0.9.0
 
@@ -194,17 +194,17 @@ Binds native auth to an acquired database and its declared ALL route.
 **Example**
 
 ```ts
-import {
-  activateBetterAuthService,
-  defineBetterAuthService,
-  type AuthConfiguration,
-} from "@relkit/better-auth/drizzle";
-async function handleNativeAuth(database: AuthConfiguration["database"]): Promise<Response> {
-  const service = defineBetterAuthService({ baseURL: "http://localhost" });
-  const auth = await activateBetterAuthService(service, database, "/api/auth", { isolated: true });
-  return auth.handler(new Request("http://localhost/api/auth/get-session"));
+import { betterAuth } from "better-auth";
+import { memoryAdapter } from "better-auth/adapters/memory";
+import { activateBetterAuthService, defineBetterAuthService } from "@relkit/better-auth";
+async function handleNativeAuth(): Promise<Response> {
+  const auth = betterAuth({ baseURL: "http://localhost", database: memoryAdapter({}) });
+  const service = defineBetterAuthService({ auth });
+  const active = await activateBetterAuthService(service, undefined, "/api/auth", {
+    isolated: true,
+  });
+  return active.handler(new Request("http://localhost/api/auth/get-session"));
 }
-// The application retains database ownership until admitted work completes.
 ```
 
 **Signature**
@@ -218,7 +218,7 @@ declare const activateBetterAuthService: <Options extends BetterAuthServiceOptio
 ) => Promise<Auth<any>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L44)
 
 ### authNativeAdapter
 
@@ -231,7 +231,7 @@ declare const authNativeAdapter: (
 ) => Auth<any>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L19)
 
 ### runAuthPromise
 
@@ -246,7 +246,7 @@ declare const runAuthPromise: <A, E, R, ER>(
 ) => Promise<A>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.ts#L18)
 
 ## `activation.types.ts`
 
@@ -267,46 +267,13 @@ export interface BetterAuthActivationOptions {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.types.ts#L2)
 
-## `auth-database.ts`
-
-Borrows database admission and resolves its existing native declaration brand.
-
-### databaseServiceOf
-
-Reads the established native brand; auth never acquires another database owner.
-
-**Signature**
-
-```ts
-declare const databaseServiceOf: (
-  activation: Exclude<AuthDatabase, { kind: "relkit-database" }>,
-) => Parameters<typeof drizzleRuntimeOf>[0];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-database.ts#L20)
-
-### withAuthWork
-
-Keeps SQLite serialization and owner drain admission around the complete SDK call.
-
-**Signature**
-
-```ts
-declare const withAuthWork: <A, E, R>(
-  database: AuthDatabase | undefined,
-  effect: Effect.Effect<A, E, R>,
-) => Effect.Effect<A, DrizzleFailure | E, R>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-database.ts#L8)
-
 ## `auth-native-adapter.ts`
 
 Projects native SDK callables through the existing admitted auth service.
 
 ## `auth-run.ts`
 
-Preserves auth failures, mixed causes and native leases at the Promise boundary.
+Preserves auth failures and mixed causes at the Promise boundary.
 
 ## `auth-schema.ts`
 
@@ -336,7 +303,7 @@ One problem Better Auth's schema check found, as its `SchemaMismatchError.findin
 export interface AuthSchemaFinding {
   /** `missing-table`, `missing-column` or `unexpected-required-column`. */
   readonly kind: string;
-  /** Table name as the adapter addresses it (the Drizzle export name). */
+  /** Table name as the adapter addresses it (the entity name). */
   readonly table: string;
   /** Column name for column findings; absent for a missing table. */
   readonly column?: string;
@@ -364,10 +331,7 @@ Awaits the schema check Better Auth registered for its adapter, when it has one.
 **Signature**
 
 ```ts
-declare const checkAuthSchema: (
-  context: object,
-  source?: "drizzle" | "relkit" | undefined,
-) => Effect.Effect<void, AuthFailure, never>;
+declare const checkAuthSchema: (context: object) => Effect.Effect<void, AuthFailure, never>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth-schema.ts#L40)
@@ -405,7 +369,7 @@ Replaceable native SDK factory; auth service acquisition owns async initializati
 declare class AuthFactory
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.factory.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.factory.ts#L17)
 
 ### authFactoryLiveLayer
 
@@ -419,7 +383,7 @@ import {
   authFactoryLiveLayer,
   authServiceLayer,
   type AuthConfiguration,
-} from "@relkit/better-auth/drizzle";
+} from "@relkit/better-auth";
 function createAuthLayer(configuration: AuthConfiguration) {
   return authServiceLayer(configuration).pipe(Layer.provide(authFactoryLiveLayer));
 }
@@ -431,7 +395,7 @@ function createAuthLayer(configuration: AuthConfiguration) {
 declare const authFactoryLiveLayer: Layer.Layer<AuthFactory, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.factory.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.factory.ts#L32)
 
 ### makeAuthFactory
 
@@ -447,7 +411,7 @@ Gives substituted factory implementations the same observable operation contract
 declare const makeAuthFactory: (create: AuthFactoryInterface["create"]) => AuthFactoryInterface;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.factory.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.factory.ts#L54)
 
 ## `auth.schemas.ts`
 
@@ -465,8 +429,8 @@ declare const AuthBasePath: Schema.String;
 
 ## `auth.service.ts`
 
-Owns admitted native authentication acquisition, handler calls and API dispatch.
-Database leases cover uncancellable SDK settlement; the database owner retains release authority.
+Owns native authentication acquisition, handler calls and API dispatch.
+The database owner retains release authority; auth never disposes it.
 
 ### AuthService (class)
 
@@ -482,7 +446,7 @@ Native auth service; each method admits DB work and retains SDK completion.
 declare class AuthService
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L21)
 
 ### authLiveLayer
 
@@ -497,20 +461,20 @@ Builds the production authentication service with the native Better Auth factory
 ```ts
 declare const authLiveLayer: (
   configuration: AuthConfiguration,
-) => Layer.Layer<AuthService, AuthFailure | DrizzleFailure, never>;
+) => Layer.Layer<AuthService, AuthFailure, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L185)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L148)
 
 ### authServiceLayer
 
-Acquires authentication against a borrowed Drizzle owner using a supplied factory.
+Acquires authentication against a borrowed `relkit/database` service using a supplied factory.
 
 **Example**
 
 ```ts
 import { Effect } from "effect";
-import { AuthService, authLiveLayer, type AuthConfiguration } from "@relkit/better-auth/drizzle";
+import { AuthService, authLiveLayer, type AuthConfiguration } from "@relkit/better-auth";
 async function handleAuth(configuration: AuthConfiguration): Promise<Response> {
   const program = Effect.flatMap(AuthService, (auth) =>
     auth.handler(new Request("http://localhost/api/auth/session")),
@@ -524,15 +488,15 @@ async function handleAuth(configuration: AuthConfiguration): Promise<Response> {
 ```ts
 declare const authServiceLayer: (
   configuration: AuthConfiguration,
-) => Layer.Layer<AuthService, AuthFailure | DrizzleFailure, AuthFactory>;
+) => Layer.Layer<AuthService, AuthFailure, AuthFactory>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.service.ts#L41)
 
 ## `auth.types.ts`
 
-Describes the selected Drizzle authentication bridge using actual native SDK contracts.
-Portable lazy declarations remain in declaration.types so backend root consumers avoid this adapter closure.
+Describes the server authentication bridge using actual native SDK contracts.
+Portable lazy declarations remain in declaration.types.
 
 ### AuthConfiguration (interface)
 
@@ -544,27 +508,25 @@ Runtime dependencies captured once when constructing a native auth service.
 export interface AuthConfiguration {
   /** Native options; an instance's options may carry their own `database` and `basePath`. */
   readonly options: BetterAuthServiceOptions | BetterAuthOptions;
-  /** The Drizzle service; unused when the options bring their own `database`. */
+  /** The database service; unused when the options bring their own `database`. */
   readonly database: AuthDatabase | undefined;
   readonly basePath: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L22)
 
 ### AuthDatabase (type alias)
 
-Borrowed database: a Drizzle activation, whose owner remains solely responsible for disposal, or
-a `relkit/database` service through RelKit's adapter.
+Borrowed database: a `relkit/database` service through RelKit's adapter.
 
 **Signature**
 
 ```ts
-type AuthDatabase =
-  DrizzleActivation<DrizzleServiceDescriptor<any, any, any, any>> | RelkitAuthDatabase;
+type AuthDatabase = RelkitAuthDatabase;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L19)
 
 ### AuthFactoryInterface (interface)
 
@@ -583,37 +545,34 @@ export interface AuthFactoryInterface {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L31)
 
 ### AuthServiceInterface (interface)
 
-Effect-native operations sharing one native SDK instance and database admission.
+Effect-native operations sharing one native SDK instance.
 
 **Signature**
 
 ```ts
 export interface AuthServiceInterface {
   /**
-   * Executes native routing while holding borrowed database admission.
+   * Executes native routing.
    * @param request - Unmodified native Request, including its cancellation signal.
    * @returns Lazy response effect; SDK failures retain their original cause.
    */
-  readonly handler: (request: Request) => Effect.Effect<Response, AuthFailure | DrizzleFailure>;
+  readonly handler: (request: Request) => Effect.Effect<Response, AuthFailure>;
 
   /**
    * Executes a native endpoint with its original arguments and callable metadata.
    * @param method - Native API property; diagnostics normalize it to bounded labels.
    * @param args - Native arguments passed without inspecting sensitive payloads.
-   * @returns Lazy opaque native result, with admission and SDK typed failures.
+   * @returns Lazy opaque native result, with SDK typed failures.
    */
-  readonly api: (
-    method: string,
-    args: readonly unknown[],
-  ) => Effect.Effect<unknown, AuthFailure | DrizzleFailure>;
+  readonly api: (method: string, args: readonly unknown[]) => Effect.Effect<unknown, AuthFailure>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L41)
 
 ### BetterAuthHandler
 
@@ -655,12 +614,12 @@ Server-only declaration state: the managed owner, rather than a mutable Promise.
 ```ts
 export interface BetterAuthRuntime<Options extends BetterAuthServiceOptions> {
   readonly options: Options;
-  activation: ManagedRuntime.ManagedRuntime<AuthService, AuthFailure | DrizzleFailure> | undefined;
+  activation: ManagedRuntime.ManagedRuntime<AuthService, AuthFailure> | undefined;
   handle: ((request: Request) => Promise<Response>) | undefined;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L79)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L62)
 
 ### BetterAuthServiceDescriptor
 
@@ -680,8 +639,8 @@ export interface BetterAuthServiceDescriptor<
     readonly basePath?: string;
     /** `false` when the application mounts the handler itself, or not at all. */
     readonly mount?: boolean;
-    /** `custom` when the instance brings its own database instead of the Drizzle service. */
-    readonly database?: "drizzle" | "custom";
+    /** `custom` when the instance brings its own database instead of the `relkit/database` service. */
+    readonly database?: "relkit" | "custom";
   };
   readonly handler: BetterAuthHandler<Session, Access>;
 }
@@ -689,19 +648,20 @@ export interface BetterAuthServiceDescriptor<
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L57)
 
-### BetterAuthServiceOptions (type alias)
+### BetterAuthServiceOptions
 
-Native options; RelKit supplies database and the route-derived base path.
+Native options; activation supplies the database and route-derived base path.
 
 **Signature**
 
 ```ts
-type BetterAuthServiceOptions = DeclarationOptions & {
-  readonly drizzle?: Omit<DrizzleAdapterConfig, "provider">;
+type BetterAuthServiceOptions = Omit<BetterAuthOptions, "database" | "basePath"> & {
+  readonly database?: never;
+  readonly basePath?: never;
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L9)
 
 ### InferBetterAuthSession
 
@@ -875,8 +835,8 @@ export interface BetterAuthServiceDescriptor<
     readonly basePath?: string;
     /** `false` when the application mounts the handler itself, or not at all. */
     readonly mount?: boolean;
-    /** `custom` when the instance brings its own database instead of the Drizzle service. */
-    readonly database?: "drizzle" | "custom";
+    /** `custom` when the instance brings its own database instead of the `relkit/database` service. */
+    readonly database?: "relkit" | "custom";
   };
   readonly handler: BetterAuthHandler<Session, Access>;
 }
@@ -951,9 +911,9 @@ declare const checkNativeAuthDependencies: () => Effect.Effect<void, AuthFailure
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/dependencies.ts#L8)
 
-## `drizzle.ts`
+## `index.ts`
 
-Native Better Auth borrowing the selected Drizzle owner's lifetime and admission.
+Lazy authentication authoring and its server activation on `relkit/database`. @packageDocumentation
 
 ### AuthConfiguration
 
@@ -965,13 +925,13 @@ Runtime dependencies captured once when constructing a native auth service.
 export interface AuthConfiguration {
   /** Native options; an instance's options may carry their own `database` and `basePath`. */
   readonly options: BetterAuthServiceOptions | BetterAuthOptions;
-  /** The Drizzle service; unused when the options bring their own `database`. */
+  /** The database service; unused when the options bring their own `database`. */
   readonly database: AuthDatabase | undefined;
   readonly basePath: string;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L22)
 
 ### AuthFactory
 
@@ -981,7 +941,7 @@ export interface AuthConfiguration {
 declare const AuthFactory: typeof AuthFactory;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L6)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L20)
 
 ### AuthFactoryInterface
 
@@ -1000,7 +960,7 @@ export interface AuthFactoryInterface {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L31)
 
 ### AuthFailure
 
@@ -1010,7 +970,7 @@ export interface AuthFactoryInterface {
 declare const AuthFailure: typeof AuthFailure;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L5)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L19)
 
 ### AuthService
 
@@ -1020,298 +980,34 @@ declare const AuthFailure: typeof AuthFailure;
 declare const AuthService: typeof AuthService;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L21)
 
 ### AuthServiceInterface
 
-Effect-native operations sharing one native SDK instance and database admission.
+Effect-native operations sharing one native SDK instance.
 
 **Signature**
 
 ```ts
 export interface AuthServiceInterface {
   /**
-   * Executes native routing while holding borrowed database admission.
+   * Executes native routing.
    * @param request - Unmodified native Request, including its cancellation signal.
    * @returns Lazy response effect; SDK failures retain their original cause.
    */
-  readonly handler: (request: Request) => Effect.Effect<Response, AuthFailure | DrizzleFailure>;
+  readonly handler: (request: Request) => Effect.Effect<Response, AuthFailure>;
 
   /**
    * Executes a native endpoint with its original arguments and callable metadata.
    * @param method - Native API property; diagnostics normalize it to bounded labels.
    * @param args - Native arguments passed without inspecting sensitive payloads.
-   * @returns Lazy opaque native result, with admission and SDK typed failures.
+   * @returns Lazy opaque native result, with SDK typed failures.
    */
-  readonly api: (
-    method: string,
-    args: readonly unknown[],
-  ) => Effect.Effect<unknown, AuthFailure | DrizzleFailure>;
+  readonly api: (method: string, args: readonly unknown[]) => Effect.Effect<unknown, AuthFailure>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L55)
-
-### BETTER_AUTH_HANDLER
-
-**Signature**
-
-```ts
-declare const BETTER_AUTH_HANDLER: unique symbol;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L2)
-
-### BetterAuthActivationOptions
-
-Acquisition policy for authentication bound to an independently owned database.
-
-**Signature**
-
-```ts
-export interface BetterAuthActivationOptions {
-  /** Creates native auth without replacing the descriptor's shared handler target. */
-  readonly isolated?: boolean;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.types.ts#L2)
-
-### BetterAuthHandler
-
-Native route handler retaining the session type and the access control's names.
-
-**Signature**
-
-```ts
-type BetterAuthHandler<Session = unknown, Access = BetterAuthAccess> = RawHttpHandler & {
-  readonly [BETTER_AUTH_HANDLER]: BetterAuthRegistration;
-  readonly __session?: Session;
-  readonly __access?: Access;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L36)
-
-### BetterAuthRegistration
-
-Frozen registration used by route discovery without acquiring native auth.
-
-**Signature**
-
-```ts
-export interface BetterAuthRegistration {
-  readonly kind: "better-auth";
-  readonly service: BetterAuthServiceDescriptor<any>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L30)
-
-### BetterAuthServiceDescriptor
-
-Lazy authoring declaration whose identity survives isolated activation.
-
-**Signature**
-
-```ts
-export interface BetterAuthServiceDescriptor<
-  Options extends BetterAuthServiceOptions,
-  Session = Auth<Options>["$Infer"]["Session"],
-  Access = BetterAuthAccessOf<Options>,
-> extends ReturnType<typeof createDescriptorBase<"service", string>> {
-  readonly capability: {
-    readonly kind: "better-auth";
-    /** Where the handler is mounted when no route mounts it. */
-    readonly basePath?: string;
-    /** `false` when the application mounts the handler itself, or not at all. */
-    readonly mount?: boolean;
-    /** `custom` when the instance brings its own database instead of the Drizzle service. */
-    readonly database?: "drizzle" | "custom";
-  };
-  readonly handler: BetterAuthHandler<Session, Access>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L57)
-
-### BetterAuthServiceOptions
-
-Native options; activation supplies the database and route-derived base path.
-
-**Signature**
-
-```ts
-type BetterAuthServiceOptions = Omit<BetterAuthOptions, "database" | "basePath"> & {
-  readonly database?: never;
-  readonly basePath?: never;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L9)
-
-### InferBetterAuthSession
-
-Projects the session inferred by a lazy authentication handler.
-
-**Signature**
-
-```ts
-type InferBetterAuthSession<Handler> =
-  Handler extends BetterAuthHandler<infer Session, unknown> ? Session : never;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L43)
-
-### RelkitAuthDatabase
-
-The database a Better Auth service runs on when it is a `relkit/database` service.
-
-**Signature**
-
-```ts
-export interface RelkitAuthDatabase {
-  readonly kind: "relkit-database";
-  /** The database context of the current call: the invocation's when there is one. */
-  readonly current: () => object;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L13)
-
-### activateBetterAuthService
-
-**Signature**
-
-```ts
-declare const activateBetterAuthService: <Options extends BetterAuthServiceOptions>(
-  service: BetterAuthServiceDescriptor<Options>,
-  database: AuthDatabase | undefined,
-  basePath: string,
-  options?: BetterAuthActivationOptions,
-) => Promise<Auth<any>>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L3)
-
-### authFactoryLiveLayer
-
-**Signature**
-
-```ts
-declare const authFactoryLiveLayer: Layer<AuthFactory, never, never>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L6)
-
-### authLiveLayer
-
-**Signature**
-
-```ts
-declare const authLiveLayer: (
-  configuration: AuthConfiguration,
-) => Layer<AuthService, AuthFailure | DrizzleFailure, never>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L7)
-
-### authServiceLayer
-
-**Signature**
-
-```ts
-declare const authServiceLayer: (
-  configuration: AuthConfiguration,
-) => Layer<AuthService, AuthFailure | DrizzleFailure, AuthFactory>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L7)
-
-### defineBetterAuthService
-
-**Signature**
-
-```ts
-declare const defineBetterAuthService: {
-  <const Instance extends BetterAuthInstance>(
-    options: BetterAuthInstanceServiceOptions<Instance>,
-  ): BetterAuthServiceDescriptor<
-    BetterAuthServiceOptions,
-    Instance["$Infer"]["Session"],
-    BetterAuthAccessOf<Instance["options"]>
-  >;
-  <const Options extends BetterAuthServiceOptions>(
-    options: Options,
-  ): BetterAuthServiceDescriptor<Options>;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L2)
-
-#### Backend and frontend example
-
-**Backend** — these maintained files define the operation used by the frontend below.
-
-<include
-  source="examples/auth/src/services/auth/better-auth.ts"
-  lang="ts"
-  meta='title="examples/auth/src/services/auth/better-auth.ts"'
->
-  /_snippets/source/examples/auth/src/services/auth/better-auth.ts
-</include>
-
-<include
-  source="examples/auth/src/services/auth/service.ts"
-  lang="ts"
-  meta='title="examples/auth/src/services/auth/service.ts"'
->
-  /_snippets/source/examples/auth/src/services/auth/service.ts
-</include>
-
-**Frontend**
-
-<include>/_frontend/auth.mdx</include>
-
-### generateBetterAuthOpenApi
-
-**Signature**
-
-```ts
-declare const generateBetterAuthOpenApi: (
-  auth: Pick<Auth, "$context">,
-  instrumentation?: Context<never>,
-) => Promise<JsonValue>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L4)
-
-### relkitAuthDatabase
-
-**Signature**
-
-```ts
-declare const relkitAuthDatabase: (current: () => object) => RelkitAuthDatabase;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L20)
-
-### resolveBetterAuthAccess
-
-**Signature**
-
-```ts
-declare const resolveBetterAuthAccess: (
-  auth: Auth<any>,
-  session: unknown,
-) => Promise<Pick<UserPrincipal<unknown>, "roles" | "hasPermission">>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/drizzle.ts#L19)
-
-## `index.ts`
-
-Lazy authentication authoring; select /drizzle for native database activation. @packageDocumentation
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/auth.types.ts#L41)
 
 ### BETTER_AUTH_HANDLER
 
@@ -1386,6 +1082,21 @@ type BetterAuthAccessOf<Options> = [OrganizationOf<Options>] extends [never]
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/access.types.ts#L42)
+
+### BetterAuthActivationOptions
+
+Acquisition policy for authentication bound to an independently owned database.
+
+**Signature**
+
+```ts
+export interface BetterAuthActivationOptions {
+  /** Creates native auth without replacing the descriptor's shared handler target. */
+  readonly isolated?: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/activation.types.ts#L2)
 
 ### BetterAuthHandler
 
@@ -1469,8 +1180,8 @@ export interface BetterAuthServiceDescriptor<
     readonly basePath?: string;
     /** `false` when the application mounts the handler itself, or not at all. */
     readonly mount?: boolean;
-    /** `custom` when the instance brings its own database instead of the Drizzle service. */
-    readonly database?: "drizzle" | "custom";
+    /** `custom` when the instance brings its own database instead of the `relkit/database` service. */
+    readonly database?: "relkit" | "custom";
   };
   readonly handler: BetterAuthHandler<Session, Access>;
 }
@@ -1528,6 +1239,165 @@ type InferBetterAuthSession<Handler> =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/declaration.types.ts#L43)
+
+### RelkitAuthDatabase
+
+The database a Better Auth service runs on when it is a `relkit/database` service.
+
+**Signature**
+
+```ts
+export interface RelkitAuthDatabase {
+  readonly kind: "relkit-database";
+  /** The database context of the current call: the invocation's when there is one. */
+  readonly current: () => object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L12)
+
+### activateBetterAuthService
+
+**Signature**
+
+```ts
+declare const activateBetterAuthService: <Options extends BetterAuthServiceOptions>(
+  service: BetterAuthServiceDescriptor<Options>,
+  database: AuthDatabase | undefined,
+  basePath: string,
+  options?: BetterAuthActivationOptions,
+) => Promise<Auth<any>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L17)
+
+### authFactoryLiveLayer
+
+**Signature**
+
+```ts
+declare const authFactoryLiveLayer: Layer<AuthFactory, never, never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L20)
+
+### authLiveLayer
+
+**Signature**
+
+```ts
+declare const authLiveLayer: (
+  configuration: AuthConfiguration,
+) => Layer<AuthService, AuthFailure, never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L21)
+
+### authServiceLayer
+
+**Signature**
+
+```ts
+declare const authServiceLayer: (
+  configuration: AuthConfiguration,
+) => Layer<AuthService, AuthFailure, AuthFactory>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L21)
+
+### generateBetterAuthOpenApi
+
+**Signature**
+
+```ts
+declare const generateBetterAuthOpenApi: (
+  auth: Pick<Auth, "$context">,
+  instrumentation?: Context<never>,
+) => Promise<JsonValue>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L18)
+
+### relkitAuthDatabase
+
+**Signature**
+
+```ts
+declare const relkitAuthDatabase: (current: () => object) => RelkitAuthDatabase;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L23)
+
+### resolveBetterAuthAccess
+
+**Signature**
+
+```ts
+declare const resolveBetterAuthAccess: (
+  auth: Auth<any>,
+  session: unknown,
+) => Promise<Pick<UserPrincipal<unknown>, "roles" | "hasPermission">>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L22)
+
+## `native-call.ts`
+
+Bridges Better Auth's Promise calls into observed, redacted Effects and back.
+
+### nativeCall
+
+Suspends an uncancellable SDK call until it settles.
+
+**Signature**
+
+```ts
+declare const nativeCall: <A>(
+  operation: string,
+  run: () => A | PromiseLike<A>,
+) => Effect.Effect<A, AuthFailure, never>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/native-call.ts#L23)
+
+### observeSpecializedOperation
+
+Observes authentication work once through the configured caller sinks.
+
+**Signature**
+
+```ts
+declare const observeSpecializedOperation: <A, E, R>(
+  operation: `auth.${string}`,
+  effect: Effect.Effect<A, E, R>,
+) => Effect.Effect<A, E, R>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/native-call.ts#L61)
+
+### runSpecializedTrace
+
+Bridges invocation parenting without capturing auth sessions or SDK results.
+
+**Signature**
+
+```ts
+declare const runSpecializedTrace: <A>(operation: string, run: () => Promise<A>) => Promise<A>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/native-call.ts#L80)
+
+### squashAuthCause
+
+Translates one failure without erasing mixed cleanup or interruption causes.
+
+**Signature**
+
+```ts
+declare const squashAuthCause: <E>(cause: Cause.Cause<E>) => unknown;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/native-call.ts#L38)
 
 ## `openapi-errors.ts`
 
@@ -1762,7 +1632,7 @@ Native metadata projection with no request identity or database ownership.
 declare class AuthOpenApi
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/openapi.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/openapi.ts#L17)
 
 ### generateBetterAuthOpenApi
 
@@ -1783,7 +1653,7 @@ declare const generateBetterAuthOpenApi: (
 ) => Promise<JsonValue>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/openapi.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/openapi.ts#L70)
 
 ## `react.ts`
 
@@ -1907,11 +1777,11 @@ export interface RelkitAuthDatabase {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L12)
 
 ### isRelkitAuthDatabase
 
-Whether a value is a `relkit/database` handle rather than a Drizzle activation.
+Whether a value is a `relkit/database` handle.
 
 **Signature**
 
@@ -1919,7 +1789,7 @@ Whether a value is a `relkit/database` handle rather than a Drizzle activation.
 declare const isRelkitAuthDatabase: (value: unknown) => value is RelkitAuthDatabase;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L32)
 
 ### relkitAdapter
 
@@ -1934,7 +1804,7 @@ declare const relkitAdapter: (
 ) => Promise<(adapterOptions: BetterAuthOptions) => DBAdapter<BetterAuthOptions>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L91)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L90)
 
 ### relkitAuthDatabase
 
@@ -1946,7 +1816,7 @@ Wraps a database context resolver for `activateBetterAuthService`.
 declare const relkitAuthDatabase: (current: () => object) => RelkitAuthDatabase;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/relkit-adapter.ts#L23)
 
 ## `symbols.ts`
 
@@ -1975,6 +1845,34 @@ declare const BETTER_AUTH_RUNTIME: unique symbol;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/symbols.ts#L5)
+
+## `trace-redaction.ts`
+
+### redactSpecializedTrace
+
+Protects configured tracers without changing authoritative workflow exits.
+
+**Signature**
+
+```ts
+declare const redactSpecializedTrace: <A, E, R>(
+  effect: Effect.Effect<A, E, R>,
+) => Effect.Effect<A, E, Exclude<R, never>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/trace-redaction.ts#L13)
+
+### specializedTracer
+
+Adapts span completion before an external exporter can inspect native causes.
+
+**Signature**
+
+```ts
+declare const specializedTracer: (tracer: Tracer.Tracer) => Tracer.Tracer;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/trace-redaction.ts#L24)
 
 ## `validation-detail.ts`
 

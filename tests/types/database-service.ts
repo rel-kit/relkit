@@ -1,6 +1,6 @@
 /**
  * Type fixtures of `defineDatabase` and `Database<S>`: entities become typed repositories with
- * their `extend` methods, a replacement must keep the built-in signature, removed Drizzle options
+ * their `extend` methods, a replacement must keep the built-in signature, removed options
  * are type errors, and the write keys of `update`, `delete` and `upsert` are checked.
  */
 import { defineDatabase, defineEntity, type Database, type Row } from "relkit/database";
@@ -60,7 +60,7 @@ defineEntity("Bad", (t) => ({ id: t.id() }), {
   // @ts-expect-error -- findOne must keep the built-in arguments and result.
   extend: () => ({ findOne: (id: number) => Promise.resolve(id) }),
 });
-// The removed Drizzle options name what replaced them.
+// The removed options name what replaced them.
 // @ts-expect-error -- client is removed: the service opens from its `database` entry.
 defineDatabase({ entities: { notes: Note }, client: () => ({}) });
 // @ts-expect-error -- overrides is removed: replace a method in extend.

@@ -10,12 +10,12 @@ const source = { file: "src/failure-recording.test.ts", line: 1, column: 1 } as 
 const traceId = "10000000000000000000000000000001";
 
 /** A database driver error whose message carries the query and its bound parameters. */
-class DrizzleQueryError extends Error {
-  override readonly name = "DrizzleQueryError";
+class DriverQueryError extends Error {
+  override readonly name = "DriverQueryError";
 }
 
 function driverError(): Error {
-  return new DrizzleQueryError(
+  return new DriverQueryError(
     'Failed query: insert into "vehicles" ("plate") values ($1)\nparams: AB-secret-123',
   );
 }
@@ -79,7 +79,7 @@ test("development records the redacted cause once in the error log and on the re
   expect(log).toMatchObject({ requestId: "request.failed", traceId });
   expect(log.spanId).toMatch(/^[0-9a-f]{16}$/);
   expect(log.fields).toMatchObject({
-    "exception.type": "DrizzleQueryError",
+    "exception.type": "DriverQueryError",
     "relkit.error.code": "RELKIT_UNEXPECTED_DEFECT",
   });
   expect(String(log.fields["exception.message"])).toContain(
@@ -88,9 +88,9 @@ test("development records the redacted cause once in the error log and on the re
   expect(JSON.stringify(log)).not.toContain("AB-secret-123");
 
   const exception = span?.events?.find((event) => event.name === "exception");
-  expect(exception?.attributes).toMatchObject({ "exception.type": "DrizzleQueryError" });
+  expect(exception?.attributes).toMatchObject({ "exception.type": "DriverQueryError" });
   expect(String(exception?.attributes?.["exception.message"])).toContain("Failed query");
-  expect(String(exception?.attributes?.["exception.stacktrace"])).toContain("DrizzleQueryError");
+  expect(String(exception?.attributes?.["exception.stacktrace"])).toContain("DriverQueryError");
   expect(JSON.stringify(span)).not.toContain("AB-secret-123");
 });
 

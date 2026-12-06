@@ -394,7 +394,7 @@ readonly exitCode: 1 | 2 | 130
 
 ### DatabaseDialect (type alias)
 
-Supported database dialect for Drizzle and authentication scaffolds.
+Supported SQL dialect of authentication scaffolds.
 
 **Signature**
 
@@ -539,19 +539,7 @@ Reads a concrete dependency version materialized into this package at build time
 declare const buildCatalogDependency: (name: string) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L10)
-
-### buildCatalogPatch
-
-Validates the patch descriptor against its centrally materialized dependency version.
-
-**Signature**
-
-```ts
-declare const buildCatalogPatch: (name: string) => DependencyPatchDescriptor;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L9)
 
 ### buildCatalogProvider
 
@@ -563,7 +551,7 @@ Reads a selected provider's own version independently of the application API ver
 declare const buildCatalogProvider: (name: string) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L14)
 
 ## `catalog-resolution.ts`
 
@@ -1221,175 +1209,6 @@ export interface ResolvedCreateOptions {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.types.ts#L14)
-
-## `dependency-patch-installation.ts`
-
-### dependencyPatchNeedsInstall
-
-Preserves the patch-installation Promise compatibility API.
-
-**Signature**
-
-```ts
-declare const dependencyPatchNeedsInstall: (plan: ScaffoldPlan) => Promise<boolean>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patch-installation.ts#L52)
-
-### dependencyPatchNeedsInstallEffect
-
-Detects patch-only installation requirements before a transaction mutates the project.
-
-**Signature**
-
-```ts
-declare const dependencyPatchNeedsInstallEffect: (
-  plan: ScaffoldPlan,
-) => Effect.Effect<boolean, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patch-installation.ts#L15)
-
-## `dependency-patches.ts`
-
-Loads and plans the canonical selected Drizzle repair, validating conflicts before delivery and preserving its release pin and exact patch bytes.
-
-### SKIPPED_PATCH
-
-Says why skipping the repair for npm is safe.
-
-**Signature**
-
-```ts
-declare const SKIPPED_PATCH: "Skipped the Drizzle declaration repair: npm does not apply patchedDependencies. This is safe; the repair changes only Drizzle's type declarations, never code that runs.";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L118)
-
-### patchManager
-
-Reads the manager an existing project names in `packageManager` or by its lockfile. A project
-that names none keeps the repair, which Bun, the templates' manager, applies.
-
-**Signature**
-
-```ts
-declare const patchManager: (projectRoot: string) => PackageManagerName;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L201)
-
-### planDependencyPatch
-
-Preserves patch planning's Promise API and collision constructors.
-
-**Signature**
-
-```ts
-declare const planDependencyPatch: (
-  projectRoot: string,
-  source: string,
-  patch: DependencyPatch,
-  manager?: PackageManagerName,
-) => Promise<DependencyPatchPlan>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L173)
-
-### planDependencyPatchEffect
-
-Plans byte-identical repair ownership without mutating project assets: the `package.json` entry
-for Bun, the `pnpm-workspace.yaml` entry for pnpm (which ignores the manifest field), and nothing
-for npm, which applies no patches.
-
-**Signature**
-
-```ts
-declare const planDependencyPatchEffect: (
-  projectRoot: string,
-  source: string,
-  patch: DependencyPatch,
-  manager?: PackageManagerName | undefined,
-) => Effect.Effect<
-  DependencyPatchPlan,
-  GeneratorDomainError | GeneratorIoError,
-  GeneratorFileSystem
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L55)
-
-### prepareProjectDependencyPatch
-
-Preserves staging repair delivery's Promise API.
-
-**Signature**
-
-```ts
-declare const prepareProjectDependencyPatch: (
-  projectRoot: string,
-  manager?: PackageManagerName,
-) => Promise<string | undefined>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L188)
-
-### prepareProjectDependencyPatchEffect
-
-Delivers repair assets before the first installation inside a generation-owned stage, where the
-selected manager reads them: `package.json` for Bun, `pnpm-workspace.yaml` for pnpm (pnpm 10 and
-11 ignore the `package.json` field). npm applies no patches, so nothing is written for it.
-
-**Signature**
-
-```ts
-declare const prepareProjectDependencyPatchEffect: (
-  projectRoot: string,
-  manager?: PackageManagerName | undefined,
-) => Effect.Effect<
-  | "Skipped the Drizzle declaration repair: npm does not apply patchedDependencies. This is safe; the repair changes only Drizzle's type declarations, never code that runs."
-  | undefined,
-  GeneratorDomainError | GeneratorIoError,
-  GeneratorFileSystem
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L129)
-
-### readDrizzlePatch
-
-Preserves the verified repair Promise API.
-
-**Signature**
-
-```ts
-declare const readDrizzlePatch: () => Promise<DependencyPatch>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L161)
-
-### readDrizzlePatchEffect
-
-Loads verified Drizzle declaration repairs from source or the owning packed release.
-
-**Signature**
-
-```ts
-declare const readDrizzlePatchEffect: () => Effect.Effect<
-  Readonly<{
-    path: `patches/${string}.patch`;
-    content: string;
-    version: string;
-    key: string;
-    asset: string;
-    hash: string;
-  }>,
-  GeneratorDomainError | GeneratorIoError,
-  GeneratorFileSystem
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L27)
 
 ## `generate-output.ts`
 
@@ -3558,7 +3377,6 @@ declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@relkit/better-auth": { version: string; section: "dependencies" };
   "@relkit/inspector": { version: string; section: "devDependencies" };
   "@relkit/inngest": { version: string; section: "dependencies" };
-  "@relkit/drizzle": { version: string; section: "dependencies" };
   "@relkit/langchain": { version: string; section: "dependencies" };
   "@relkit/postgres": { version: string; section: "dependencies" };
   "@relkit/ai-sdk": { version: string; section: "dependencies" };
@@ -3566,14 +3384,10 @@ declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@relkit/s3": { version: string; section: "dependencies" };
   "@relkit/trigger": { version: string; section: "dependencies" };
   "better-auth": { version: string; section: "dependencies" };
-  "drizzle-kit": { version: string; section: "devDependencies" };
-  "drizzle-orm": { version: string; section: "dependencies" };
   langchain: { version: string; section: "dependencies" };
   "@langchain/core": { version: string; section: "dependencies" };
   "@langchain/langgraph": { version: string; section: "dependencies" };
   langsmith: { version: string; section: "dependencies" };
-  mysql2: { version: string; section: "dependencies" };
-  pg: { version: string; section: "dependencies" };
 }>;
 ```
 
@@ -3603,7 +3417,6 @@ declare const ScaffoldDependencyName:
   | "@relkit/ai-sdk"
   | "better-auth"
   | "@relkit/better-auth"
-  | "@relkit/drizzle"
   | "@relkit/inngest"
   | "langchain"
   | "@relkit/langchain"
@@ -3611,15 +3424,11 @@ declare const ScaffoldDependencyName:
   | "@relkit/redis"
   | "@relkit/s3"
   | "@relkit/trigger"
-  | "drizzle-orm"
   | "@cloudflare/workers-types"
   | "@relkit/inspector"
-  | "drizzle-kit"
   | "@langchain/core"
   | "@langchain/langgraph"
-  | "langsmith"
-  | "mysql2"
-  | "pg";
+  | "langsmith";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L8)
@@ -3654,7 +3463,7 @@ Selects one supported dependency from the release's portable scaffold catalog.
 declare const scaffoldDependency: (name: ScaffoldDependencyName) => ScaffoldDependency;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L57)
 
 ## `scaffold-catalog.types.ts`
 

@@ -61,19 +61,15 @@ export const authOptionsEffect = Effect.fn("AddResolution.authOptions")(
       if (accepted) yield* state.optionEffect("adapter", "better-auth");
     }
     const databases = discovery.services.filter((service) => service.capability === "database");
-    if (!state.has("database-dialect") && databases.length === 1 && databases[0]!.dialect) {
-      yield* state.optionEffect("database-dialect", databases[0]!.dialect!);
-    } else if (!state.has("database-dialect") && state.interactive) {
-      if (databases.length === 0) {
-        const accepted = yield* state.confirmEffect(
-          "No database exists. Create a Drizzle database first?",
-          true,
-        );
-        if (accepted === false) cancelled("Auth requires a database service.");
-      }
+    if (!state.has("database-dialect") && databases.length === 0 && state.interactive) {
+      const accepted = yield* state.confirmEffect(
+        "No database exists. Create a database service first?",
+        true,
+      );
+      if (accepted === false) cancelled("Auth requires a database service.");
       const dialect = yield* state.selectEffect(
         "Database dialect",
-        choices(["sqlite", "postgresql", "mysql"]),
+        choices(["sqlite", "postgresql"]),
         "sqlite",
       );
       if (dialect) yield* state.optionEffect("database-dialect", dialect);

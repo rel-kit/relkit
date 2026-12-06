@@ -54,7 +54,7 @@ test("an unreadable migration is RELKIT_DB_HISTORY and nothing runs", async () =
 
 test("--config on a subcommand is an unknown option that names the command", async () => {
   const root = await databaseApp();
-  const result = await run(root, ["db", "migrate", "up", "--config", "drizzle.config.ts"], {});
+  const result = await run(root, ["db", "migrate", "up", "--config", "relkit.config.ts"], {});
   expect(result.code).toBe(2);
   expect(JSON.stringify(result)).toContain("--config");
   expect(JSON.stringify(result)).toContain("relkit db migrate up");

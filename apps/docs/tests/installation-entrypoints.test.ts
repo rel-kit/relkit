@@ -81,6 +81,5 @@ test("adding native services updates existing application test fixtures as well 
     "utf8",
   );
   expect(source).toContain('from "@relkit/testing"');
-  expect(source).not.toContain("drizzle");
   expect(guide("docs/learn/protect-orders")).toContain("@relkit/testing/better-auth");
 });

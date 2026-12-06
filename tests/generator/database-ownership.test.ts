@@ -32,15 +32,16 @@ async function expectScaffoldOnly(root: string) {
   expect(await Bun.file(join(root, "src/services/auth/better-auth.ts")).exists()).toBe(true);
 }
 
-test("an auth-created Drizzle history uses the selected owner for every dialect", async () => {
-  for (const dialect of ["sqlite", "postgresql", "mysql"]) {
+test("auth without a database creates a relkit/database service for every dialect", async () => {
+  for (const dialect of ["sqlite", "postgresql"]) {
     const root = await project("minimal");
     await add(root, ["auth", "--database-dialect", dialect, "--no-install"]);
-    const config = await Bun.file(join(root, "drizzle.config.ts")).text();
-    expect(config).toContain('out: "./src/services/database/migrations"');
+    expect(await Bun.file(join(root, "src/services/database/service.ts")).text()).toContain(
+      "defineDatabase",
+    );
     expect(
       JSON.parse(await Bun.file(join(root, "package.json")).text()).scripts["db:migrate"],
-    ).toBe("relkit db migrate");
+    ).toBe("relkit db migrate up");
     await expectScaffoldOnly(root);
   }
 });
@@ -56,7 +57,6 @@ test("auth reuses a relkit/database service and its history for every driver", a
     await Bun.write(history, "// preserve existing history\n");
     const service = await Bun.file(join(root, "src/services/database/service.ts")).text();
     await add(root, ["auth", "--database-dialect", dialect, "--no-install"]);
-    expect(await Bun.file(join(root, "drizzle.config.ts")).exists()).toBe(false);
     expect(
       JSON.parse(await Bun.file(join(root, "package.json")).text()).scripts["db:migrate"],
     ).toBe("relkit db migrate up");
