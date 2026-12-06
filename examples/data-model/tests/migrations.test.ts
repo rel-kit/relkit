@@ -97,6 +97,9 @@ test("adopts a database created by the old Drizzle migration without applying an
     const up = await migrate(path, "up");
     expect(JSON.parse(up.stdout)).toMatchObject({ applied: [] });
     expect((await migrate(path, "status", "--check")).code).toBe(0);
+    const again = await migrate(path, "create", "--initial");
+    expect(again.code).toBe(1);
+    expect(again.stdout).toContain("already records applied migrations");
     const after = new Database(path);
     try {
       expect(after.query("select email from users").all()).toEqual([{ email: "kept@example.com" }]);

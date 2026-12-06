@@ -2,10 +2,12 @@
  * The migrations of a database service on a SQLite file: `create` writes a migration from the
  * entity diff that imports `Migration` from RelKit and a snapshot, a second `create` without
  * changes writes nothing, `up` applies each migration once, `status` lists applied, pending and
- * unknown ones, `drift` compares the entities with the snapshot, and `down` reverts the last one.
+ * unknown ones, `drift` compares the entities with the snapshot, `down` reverts the last one, and
+ * `create --initial` adopts an existing schema or refuses one it cannot adopt, by name.
  */
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { NodeSqliteDialect } from "@mikro-orm/sql";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { defineDatabase, defineEntity, type DatabaseService } from "../../src/database/index.js";
@@ -103,5 +105,39 @@ test("create --initial records an existing schema as applied", async () => {
     expect((await migrations.status()).pending).toEqual([]);
   } finally {
     await migrations.close();
+  }
+});
+
+test("create --initial refuses a database with some tables or applied migrations, by name", async () => {
+  const path = join(root, "partial.sqlite");
+  const plain = await activateDatabaseService(database, {
+    connection: { entry: "default", adapterId: "sqlite", path },
+    sqliteDialect: (file) => new NodeSqliteDialect(file),
+  });
+  await plain.createSchema();
+  await plain.close();
+  const first = await open(database, path);
+  try {
+    await first.create({ name: "initial" });
+    await first.create({ name: "initial", initial: true });
+    const again = await first.create({ initial: true }).catch((error: Error) => error);
+    expect(again).toMatchObject({ name: "MigrationAdoptionRefused" });
+    expect((again as Error).message).toContain("already records applied migrations");
+  } finally {
+    await first.close();
+  }
+  // Another database with only the users table: the same folder's first migration is not recorded.
+  const other = join(root, "some.sqlite");
+  const sqlite = new DatabaseSync(other);
+  sqlite.exec("create table users (id integer primary key, email text not null)");
+  sqlite.close();
+  const second = await open(database, other);
+  try {
+    const partial = await second.create({ initial: true }).catch((error: Error) => error);
+    expect(partial).toMatchObject({ name: "MigrationAdoptionRefused" });
+    expect((partial as Error).message).toContain("Only some tables of the entities exist (users)");
+    expect((await second.status()).executed).toEqual([]);
+  } finally {
+    await second.close();
   }
 });

@@ -99,10 +99,18 @@ async function execute(root: string, args: MigrateArgs): Promise<MigrateResponse
     };
     switch (args.action) {
       case "create": {
-        const created = await migrations.create({
-          name: text("name"),
-          initial: args.flags.has("initial"),
-        });
+        const created = await migrations
+          .create({ name: text("name"), initial: args.flags.has("initial") })
+          .catch((error: unknown) => {
+            // An adoption refusal names tables and migrations only, so its message is reported.
+            if (error instanceof Error && error.name === "MigrationAdoptionRefused")
+              throw new MigrateFailure({
+                code: "RELKIT_DB_MIGRATE_FAILED",
+                exitCode: 1,
+                message: error.message,
+              });
+            throw error;
+          });
         return {
           ...base,
           ...(created.file === undefined ? {} : { file: created.file }),
