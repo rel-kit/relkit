@@ -1990,6 +1990,48 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migration
 - On Postgres, `up` and `down` take `pg_advisory_xact_lock` in one transaction and run the migrations in it.
   MySQL and MongoDB add their lock with their packages (7.2, 7.3).
 
+Decided by the lead under the owner's delegation, 2026-12-06 (phase 5, dependents):
+
+- A generated auth entity names each field by Better Auth's `fieldName` (its column), so the keys the
+  adapter receives are the entity's; a reference is a `belongsTo` under that same name (`userId`), its
+  inverse a `hasMany` named `<model>s` (`<model><Field>s` when one model references the target twice);
+  `authEntities` keys repositories `auth<Model>s`. Table `indexes` keep their columns, not their names,
+  since entity options take unnamed lists. `RelationOnDelete` gains `"set default"`.
+- The header hash is eight hex digits of SHA-256 over the tables and the id rule in canonical form. The
+  stale check renders the config again and reads the generated file back by its fixed layout to list
+  what is missing; it starts the auth worker only when the app has a Better Auth config and a
+  `relkit/database` service.
+- `relkit add auth <name>` and `relkit remove auth <name>` edit the config's text (the import from
+  `better-auth/plugins` and `plugins: [...]`); the first generate registers `...authEntities` in the
+  database service. Migrations are named `auth`, `auth_<plugin>` and `auth_remove_<plugin>`; the
+  commands apply nothing. On a `sqlite()` entry `server/start.js` still applies every pending
+  migration at start, a removal included, as decided for SQLite. The argument is named `name`, since
+  the scope policy forbids `plugin` as a command or argument name.
+- RelKit's Better Auth adapter is `relkitAuthDatabase(current)`, exported from
+  `@relkit/better-auth/drizzle` until task 7.1 renames that subpath; it reaches tables through
+  `databaseTables` of `relkit/database/server`, declares `transaction: false`, and loads
+  `@better-auth/core/db/internal` from beside the installed `better-auth` so the schema check registers
+  in Better Auth's own module. `@relkit/better-auth` still imports its tracing helpers from
+  `@relkit/drizzle/server`, so an auth application keeps `@relkit/drizzle` installed until 7.1.
+- `tests/core-app` keeps events and jobs on its Postgres `default` entry and puts the auth tables on an
+  `auth: sqlite()` entry. The generated-host integration suite copies a frozen Drizzle auth sample
+  (`tests/integration/database/fixtures/drizzle-auth`) until 7.1.
+- `@relkit/testing` starts one PGlite per test database rather than one per test file; the kind comes
+  from the service's entry; a `mysql()` entry has no test database yet.
+- `@relkit/postgres` may import `relkit/database` (its outbox) in the boundary rules.
+- `relkit add database --driver sqlite` writes `sqlite({ path: "./.relkit/state/app.sqlite" })`: an
+  authored path is not overridden by `DATABASE_PATH`, so the commands run with no variable set.
+  `relkit add auth` on a `relkit/database` service adds the next step `relkit auth generate`; without a
+  database service it still creates a Drizzle database until 7.1.
+- The Inspector keys an entity's map node by repository name, as `uses-table` edges name it; the
+  Database page reads the graph; a trace's Database section reads named span attributes only.
+- The release inventories (`release-plan.ts`, `scope-policy.ts`, `metrics/packages.ts`, the portability
+  baseline, the dependency policies) keep `@relkit/drizzle` while the package exists and lose it in 7.1;
+  the database suites of `runtime-features.sh` come with task 7.9. The packed Postgres consumer now
+  checks the declarations of `relkit/database` and `@relkit/postgres` instead of Drizzle's.
+- Tests of the Drizzle service itself (its activation, the Drizzle auth admission, the Drizzle path of
+  `relkit add auth`, the catalog rows of `drizzle-orm`) stay until 7.1 deletes the package.
+
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 
 - On a `mysql()` entry, `upsert` fails with `RELKIT_DB_UPSERT_KEY` at run time when `create` sets a primary or
