@@ -9,9 +9,7 @@ const {
   LOCAL_REALTIME,
   REDIS,
   POSTGRES,
-  MYSQL,
-  MONGODB,
-  VECTOR,
+  DATABASE_DRIVERS,
   S3,
   AGENT_CONFORMANCE,
 } = files;
@@ -100,25 +98,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     tests: everywhere(core("better-auth")),
     paths: [...relkit("database"), ...app("services/database")],
   },
-  "MySQL database": {
-    kind: "provider",
-    tests: everywhere(MYSQL),
-    paths: ["integrations/packages/mysql/"],
-  },
-  "MongoDB database": {
-    kind: "provider",
-    tests: everywhere(MONGODB),
-    paths: ["integrations/packages/mongodb/", "packages/relkit/src/database/mongo-"],
-  },
-  "Vector search": {
-    kind: "provider",
-    // The MongoDB conformance runs its vector search against mongodb-atlas-local in CI.
-    tests: everywhere(VECTOR, MONGODB),
-    paths: [
-      "packages/relkit/src/database/vector",
-      "integrations/packages/postgres/tests/conformance/vector-",
-    ],
-  },
+  ...DATABASE_DRIVERS,
   "Better Auth": {
     kind: "runtime",
     tests: everywhere(core("better-auth")),

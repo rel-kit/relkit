@@ -6,8 +6,6 @@
  * migration writes, then runs the pending migrations, each outside a transaction. Two runs started
  * together take turns on a lock document, so each migration runs once; a crashed run's lock expires.
  */
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
 import type { MikroORM } from "@mikro-orm/core";
 import { Migrator } from "@mikro-orm/migrations-mongodb";
 import {
@@ -35,13 +33,33 @@ async function newSearchIndexes(
   folder: string,
   indexes: readonly MongoSearchIndex[],
 ): Promise<readonly MongoSearchIndex[]> {
-  const files = await readdir(folder).catch(() => [] as string[]);
+  // MikroORM's own file helpers, so this package imports no runtime module.
+  const fs = await fileUtils();
+  if (!fs.pathExists(folder)) return indexes;
+  await fs.init();
+  const files = fs.glob(["*.js", "*.ts"], folder);
   const sources = await Promise.all(
-    files
-      .filter((file) => /\.[jt]s$/u.test(file))
-      .map((file) => readFile(join(folder, file), "utf8")),
+    files.map((file) => fs.readFile(file.startsWith("/") ? file : fs.normalizePath(folder, file))),
   );
   return indexes.filter((index) => !sources.some((source) => source.includes(`"${index.name}"`)));
+}
+
+/** The part of MikroORM's file helpers `create` reads the folder with. */
+interface FileUtils {
+  init(): Promise<void>;
+  pathExists(path: string): boolean;
+  glob(input: readonly string[], cwd: string): string[];
+  normalizePath(...parts: string[]): string;
+  readFile(path: string): Promise<string>;
+}
+
+/**
+ * Loads MikroORM's file helpers; the subpath ships without type declarations.
+ * @returns The helpers.
+ */
+async function fileUtils(): Promise<FileUtils> {
+  const specifier = "@mikro-orm/core/fs-utils";
+  return ((await import(specifier)) as { fs: FileUtils }).fs;
 }
 
 /**
