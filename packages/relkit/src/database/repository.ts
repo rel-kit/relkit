@@ -38,7 +38,23 @@ export interface ReadArgs {
  * @returns The plain row, or null.
  */
 export function toRow(entity: object | null): PlainRow | null {
-  return entity === null ? null : (wrap(entity).toObject() as PlainRow);
+  return entity === null ? null : (hexIds(wrap(entity).toObject()) as PlainRow);
+}
+
+/**
+ * Turns MongoDB ObjectIds in a row, and in its populated relations, into their hex strings. MikroORM
+ * serializes the key itself, but a server build that bundles a second copy of its core does not
+ * recognize the driver's ObjectId, so RelKit converts what is left.
+ * @param value - A plain row, a list of rows or a value.
+ * @returns The value with every ObjectId as a string.
+ */
+function hexIds(value: unknown): unknown {
+  if (value === null || typeof value !== "object" || value instanceof Date) return value;
+  const id = value as { _bsontype?: unknown; toHexString?: () => string };
+  if (id._bsontype === "ObjectId" && typeof id.toHexString === "function") return id.toHexString();
+  if (Array.isArray(value)) return value.map(hexIds);
+  if (Object.getPrototypeOf(value) !== Object.prototype) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, hexIds(entry)]));
 }
 
 /**

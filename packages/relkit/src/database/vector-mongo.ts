@@ -7,13 +7,14 @@
  * the invocation's transaction, which `$vectorSearch` does not run in: the index is eventually
  * consistent and sees committed documents only. The span carries dimensions, limit and metric.
  */
-import { wrap, type EntitySchema } from "@mikro-orm/core";
+import type { EntitySchema } from "@mikro-orm/core";
 import type { SqlEntityManager } from "@mikro-orm/sql";
 import { frameworkTrace } from "../invocation/public-trace.js";
 import { databaseError } from "./database-errors.js";
 import type { EntityRuntime, VectorIndex } from "./define-entity.types.js";
 import type { FieldSpec } from "./fields.types.js";
 import type { NearestArgs } from "./vector.js";
+import { toRow } from "./repository.js";
 
 /** MongoDB's similarity function of each distance metric. */
 const SIMILARITY = { cosine: "cosine", l2: "euclidean", inner: "dotProduct" } as const;
@@ -138,7 +139,7 @@ export async function findNearestMongo(
     )
     .toArray()) as Record<string, unknown>[];
   return documents.map(({ __relkit_score: score, ...document }) => ({
-    ...(wrap(em.map(schema, document, { refresh: true } as never)).toObject() as object),
+    ...toRow(em.map(schema, document, { refresh: true } as never) as object),
     score: Number(score),
   }));
 }

@@ -42,7 +42,10 @@
     "integration": {
       "id": "mongodb",
       "exports": {
-        "authoring": "."
+        "authoring": [
+          ".",
+          "./migrations"
+        ]
       }
     }
   },

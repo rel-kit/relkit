@@ -73,7 +73,9 @@ export function buildEntitySchemas(
             `Entity ${record.name} field "${key}" is t.id("objectId"), which needs a mongo() entry`,
           );
         // MongoDB keeps the key in `_id`; rows carry it as the hex string under the field's name.
-        properties._id = { type: "ObjectId", primary: true };
+        // MongoDB generates `_id` on insert; `autoincrement` says so to MikroORM without its own
+        // ObjectId check, which a server build that bundles another copy of the ORM core can miss.
+        properties._id = { type: "ObjectId", primary: true, autoincrement: true };
         properties[key] = { type: "string", serializedPrimaryKey: true };
         continue;
       }
