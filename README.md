@@ -46,7 +46,7 @@ Application code can import the root API or focused typed paths:
 - `relkit/buckets`
 - `relkit/services`
 
-Optional integrations such as `@relkit/client`, `@relkit/drizzle`,
+Optional integrations such as `@relkit/client`, `@relkit/postgres`,
 `@relkit/better-auth`, `@relkit/langchain`, providers, testing, the Inspector and CLI remain separate so the
 core API does not install the full Next.js or testing stack.
 

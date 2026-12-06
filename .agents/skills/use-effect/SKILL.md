@@ -41,5 +41,5 @@ specific requirements in the workflow reference. Do not preload unrelated topics
 | Documenting code: read once, including file-header samples | [TSDoc and comments](references/tsdoc-comments.md) |
 | Substitutable adapters or stateful/concurrent services | [Contracts and behavioral tests](references/contracts-and-testing.md) |
 | Callbacks outliving registration, scoped workers, or durable/delayed work | [Lifecycle and durability](references/lifecycle-and-durability.md) |
-| Scoped Drizzle integration | [Drizzle + Effect](references/drizzle-effect.md) |
+| Scoped `relkit/database` integration | [relkit/database + Effect](references/database-effect.md) |
 | Scoped oRPC integration | [oRPC + Effect](references/orpc-effect.md) |

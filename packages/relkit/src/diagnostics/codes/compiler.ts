@@ -157,7 +157,7 @@ export const compilerCodes = [
     title: "Domain is set up incorrectly",
     happened:
       "A domain has more than one service, no definitions, members from another domain, or an unsupported database or Better Auth setup.",
-    fix: "Follow the message to fix the domain: one service per domain, members from that domain only, a Drizzle service when you use Better Auth, and default: true on one Drizzle service when there are several.",
+    fix: "Follow the message to fix the domain: one service per domain, members from that domain only, a database service when you use Better Auth, and default: true on one database service when there are several.",
   },
   {
     code: "RELKIT_DUPLICATE_ID",
@@ -169,8 +169,8 @@ export const compilerCodes = [
     code: "RELKIT_EVALUATOR_BUN_RUNTIME_REQUIRED",
     title: "A source file imports a module that needs Bun",
     happened:
-      "RelKit loads your source files on the runtime the command runs on. The command runs on Node, and a file imports a module that exists only on Bun, such as `bun:sqlite` or `drizzle-orm/bun-sql`.",
-    fix: "Run the command with Bun, for example `bun --bun run check`, or open the database with a client that selects the driver for the runtime: `openSqliteDatabase` from `@relkit/drizzle/sqlite`, `openPostgresDatabase` from `@relkit/drizzle/pg` or `openMysqlDatabase` from `@relkit/drizzle/mysql`.",
+      "RelKit loads your source files on the runtime the command runs on. The command runs on Node, and a file imports a module that exists only on Bun, such as `bun:sqlite` or `bun:sql`.",
+    fix: "Run the command with Bun, for example `bun --bun run check`, or open the database through a `database` entry of `defineApp` and `defineDatabase`, which use the runtime's own driver.",
   },
   {
     code: "RELKIT_EVALUATOR_IMPORT_FAILED",

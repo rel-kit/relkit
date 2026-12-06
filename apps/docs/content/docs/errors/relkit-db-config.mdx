@@ -14,11 +14,11 @@ sidebar:
 
 ## What happened
 
-`relkit db migrate` received invalid arguments, or the Drizzle configuration file could not be used.
+`relkit db migrate` received invalid arguments, or could not use the application's `database` entry or its database service.
 
 ## What to do
 
-Run `relkit db migrate [--config <path>]` and make sure the file (default `drizzle.config.ts`) exports a valid Drizzle configuration.
+Run `relkit db migrate create | up | down | status` from the application root, with a `database` entry in `defineApp` and a service declared with `defineDatabase`; pass `--database <service>` when there are several.
 
 Reported by `@relkit/cli`, `relkit/diagnostics`.
 

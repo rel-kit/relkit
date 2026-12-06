@@ -87,8 +87,8 @@ Effect code; do not manufacture changes simply to show adoption.
   that integration, including integrations required by the new implementation.
   Check imports and owning dependencies during the normal
   inventory; a dependency in an unrelated workspace is not a trigger.
-  - Drizzle (`drizzle-orm`, including schema generators): read
-    [Drizzle + Effect](drizzle-effect.md) once when relevant.
+  - `relkit/database` (entities, repositories, `Entity.schema`): read
+    [relkit/database + Effect](database-effect.md) once when relevant.
   - oRPC (`@orpc/*` procedures, middleware, or clients): read
     [oRPC + Effect](orpc-effect.md) once when relevant.
   Load both only when both apply. Follow each linked official guide on demand,

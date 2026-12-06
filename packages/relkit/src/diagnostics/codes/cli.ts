@@ -337,21 +337,21 @@ export const cliCodes = [
     code: "RELKIT_DB_CONFIG",
     title: "Invalid database migration configuration",
     happened:
-      "`relkit db migrate` received invalid arguments, or the Drizzle configuration file could not be used.",
-    fix: "Run `relkit db migrate [--config <path>]` and make sure the file (default `drizzle.config.ts`) exports a valid Drizzle configuration.",
+      "`relkit db migrate` received invalid arguments, or could not use the application's `database` entry or its database service.",
+    fix: "Run `relkit db migrate create | up | down | status` from the application root, with a `database` entry in `defineApp` and a service declared with `defineDatabase`; pass `--database <service>` when there are several.",
   },
   {
     code: "RELKIT_DB_DEPENDENCY",
     title: "A database package is not installed",
     happened:
-      "`relkit db migrate` needs a package the application does not have: the driver package of its database entry, such as `@relkit/postgres`, or `drizzle-orm` and `drizzle-kit` for an application on `@relkit/drizzle`.",
+      "`relkit db migrate` needs a package the application does not have: the driver package of its database entry, such as `@relkit/postgres`.",
     fix: "Add the package the message names to the application's dependencies, then migrate again.",
   },
   {
     code: "RELKIT_DB_HISTORY",
     title: "Migration history is missing or unreadable",
     happened:
-      "`relkit db migrate` found a migration file that does not load or exports no migration class, a snapshot that is not JSON, or, for `@relkit/drizzle`, an empty history or one written for a different Drizzle version.",
+      "`relkit db migrate` found a migration file that does not load or exports no migration class, or a snapshot that is not JSON.",
     fix: "Restore the file from version control, or run the `db:generate` script to write the migration again; never edit a migration that has been applied.",
   },
   {
