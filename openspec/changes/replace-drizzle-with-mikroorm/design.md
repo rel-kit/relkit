@@ -2038,6 +2038,24 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 5, dependent
 - Tests of the Drizzle service itself (its activation, the Drizzle auth admission, the Drizzle path of
   `relkit add auth`, the catalog rows of `drizzle-orm`) stay until 7.1 deletes the package.
 
+Decided by the lead under the owner's delegation, 2026-12-06 (phase 6, samples):
+
+- A sample's "existing database" is the one its pre-change code produces: data-model's and auth's are
+  created by their Drizzle migration folders with `drizzle-kit migrate` (a real `__drizzle_migrations`
+  log), seeded with rows and copied before adoption; their `.relkit` holds no database file. Commerce
+  had no migration history, only raw `create table` statements, and its local
+  `.relkit/commerce.sqlite` is adopted in place after a copy.
+- Adoption is proved on those databases, outside the repository: counts and a content hash of every
+  table, and the `__drizzle_migrations` rows, are equal before and after; `mikro_orm_migrations` holds
+  exactly the first migration; a following `up` applies nothing; `status --check` passes; a dev server
+  on that database reports ready, and the copy taken before adoption reports
+  `RELKIT_DB_MIGRATION_PENDING`. Raw evidence stays in the session notes, not in the repository.
+- data-model's leftover Drizzle schema, `drizzle.config.ts` and `drizzle-*` dependencies are deleted by
+  task 7.1 with the rest of Drizzle; the Drizzle migration folders stay as history (decision 16).
+- An adopted database keeps the constraint names Drizzle gave it (`membership_identity`), which the
+  MikroORM snapshot names differently; `status --check` compares the entities with the snapshot, so it
+  cannot see this. A later migration that drops such a constraint by name must use the adopted name.
+
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 
 - On a `mysql()` entry, `upsert` fails with `RELKIT_DB_UPSERT_KEY` at run time when `create` sets a primary or
