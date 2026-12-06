@@ -19,7 +19,7 @@ afterEach(async () => {
 /** The entity of the fixture's service; `extra` adds a column for a second migration. */
 export function serviceSource(extra = "") {
   return `import { defineDatabase, defineEntity } from "relkit/database";
-export const Item = defineEntity("Item", (t) => ({ id: t.id(), title: t.string()${extra} }));
+const Item = defineEntity("Item", (t) => ({ id: t.id(), title: t.string()${extra} }));
 export default defineDatabase({ entities: { items: Item } });
 `;
 }
@@ -54,7 +54,7 @@ export async function databaseApp(driver: "sqlite" | "postgres" = "sqlite") {
       join(root, "node_modules/@relkit/postgres"),
     );
   }
-  await write(root, "package.json", JSON.stringify({ type: "module", dependencies }));
+  await write(root, "package.json", JSON.stringify({ name: "migrate-fixture", type: "module", dependencies }));
   await write(
     root,
     "relkit.config.ts",

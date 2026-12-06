@@ -79,6 +79,7 @@ export function buildArtifacts(hasJobs: boolean, hasRepairs = false): readonly s
     "public/",
     "server/index.js",
     "server/index.ts",
+    "server/migrate.js",
     "server/start.js",
     `server/${RUNTIME_ACTIVATION_FILE}`,
     `server/${RUNTIME_INTEGRATION_PLAN_FILE}`,

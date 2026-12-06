@@ -15,7 +15,12 @@ import { cliOriginalError, cliTry, type CliAdapterError } from "../cli-errors.js
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { stageJobsEffect } from "./build-jobs.js";
 import { serverSource } from "./build-server.js";
-import { START_ENTRY_FILE, START_ENTRY_SOURCE } from "./build-container.js";
+import {
+  MIGRATE_ENTRY_FILE,
+  MIGRATE_ENTRY_SOURCE,
+  START_ENTRY_FILE,
+  START_ENTRY_SOURCE,
+} from "./build-container.js";
 import { buildManifest, buildProductionManifest } from "./build-manifest.js";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
 import { defaultBuildRuntime } from "../runtime/index.js";
@@ -136,6 +141,7 @@ export const writeBuildMetadata = Effect.fn("Project.buildMetadata")(function* (
     }),
   );
   yield* files.writeText(join(cohort.serverDirectory, START_ENTRY_FILE), START_ENTRY_SOURCE);
+  yield* files.writeText(join(cohort.serverDirectory, MIGRATE_ENTRY_FILE), MIGRATE_ENTRY_SOURCE);
 });
 
 /**

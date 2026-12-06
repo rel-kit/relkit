@@ -1964,6 +1964,15 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migration
   `mikro_orm_migrations` table when it is missing; that is not a migration. `relkit dev` runs the same
   generated server entry as a build, so the check is the same; it was verified on a built server.
 
+- The bundled server exports `migrateRelkitDatabases`; `server/migrate.js` calls it for every service and
+  `server/start.js` for `sqlite()` entries only, then starts the server. Its JSON result is that of
+  `relkit db migrate up` with one `databases` entry per service (`database`, `dialect`, `applied`); exits 2 for
+  configuration and 1 for a failed migration. The `Dockerfile` of `relkit docker` is unchanged: its image
+  already starts with `server/start.js`.
+- "Two migrate entries started together apply each migration once" is proven on Postgres through
+  `openMigrations(...).up()` in two connections at once (`integrations/packages/postgres/tests/database-migrations.test.ts`),
+  the path `applyMigrations` and so `server/migrate.js` take; not with two `migrate.js` processes.
+
 - On Postgres, `up` and `down` take `pg_advisory_xact_lock` in one transaction and run the migrations in it.
   MySQL and MongoDB add their lock with their packages (7.2, 7.3).
 

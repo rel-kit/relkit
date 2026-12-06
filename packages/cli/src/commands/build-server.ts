@@ -17,6 +17,7 @@ import { unsupportedTaskOptions } from "./task-option-warnings.js";
 import { jobRoutingNote } from "./job-routing-note.js";
 import { entryVariables } from "./entry-variables.js";
 import { serverTailSource } from "./build-server-tail.js";
+import { serverMigrateSource } from "./build-server-migrate.js";
 
 /** Opens the activation function; `createRelkit` calls it with `{ embedded: true }`. */
 const EMBEDDED_ACTIVATION_START = `/**
@@ -79,5 +80,13 @@ export function serverSource(
     ),
     serverTailSource(input),
     EMBEDDED_ACTIVATION_END,
+    serverMigrateSource(
+      graph.nodes.some(
+        (node) =>
+          node.kind === "service" &&
+          node.capability?.kind === "database" &&
+          "entities" in node.capability,
+      ),
+    ),
   ].join("");
 }
