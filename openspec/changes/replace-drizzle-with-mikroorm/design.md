@@ -1928,6 +1928,11 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 3, telemetry
 - The repeated-statement diagnostic is `RELKIT_DB_REPEATED_STATEMENT`, a `warn` record that fires once per
   statement shape when one invocation runs it more than 10 times; transaction control statements do not
   count. The limit is not configurable in this version.
+- `telemetry.database` sits in RelKit's telemetry configuration beside `redaction` and `exporters`, so
+  `defineApp`'s normalization and the graph validator check it with one rule: `statements` is `"off"` or
+  `"text"`, `slowQueryMs` an integer from 0 to 3,600,000, `maxStatementsPerSpan` an integer from 0 to 1000 and
+  `longTransactionMs` an integer from 1 to 3,600,000; an unknown option is rejected. Before this, the
+  normalizer rejected the `database` key, so phase 2's `longTransactionMs` could not be set.
 
 Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike task 0.9):
 

@@ -42,6 +42,12 @@ export interface AppTelemetryConfig<
   readonly exportSampling?: NonNullable<TelemetryConfiguration<Exporters>["exportSampling"]>;
   /** Exporters by name, such as `otlp()` or `sentry()`. */
   readonly exporters?: Exporters;
+  /**
+   * Statements, slow queries and long transactions of `relkit/database` services:
+   * `{ statements: "text", slowQueryMs: 200, maxStatementsPerSpan: 50, longTransactionMs: 5000 }`
+   * when left out.
+   */
+  readonly database?: NonNullable<TelemetryConfiguration<Exporters>["database"]>;
 }
 
 /** Opt-in `relkit check` rules.

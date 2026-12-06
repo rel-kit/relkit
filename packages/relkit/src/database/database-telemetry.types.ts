@@ -5,21 +5,10 @@
  * optional, so a service opened by a test records spans and nothing else.
  */
 import type { Context } from "effect";
-
-/** Statement capture: `"text"` records each statement's text as an event, `"off"` records none. */
-export type DatabaseStatementCapture = "off" | "text";
+import type { DatabaseTelemetryPolicy } from "../observability/telemetry-config.types.js";
 
 /** `telemetry.database` of `defineApp`. */
-export interface DatabaseTelemetryConfig {
-  /** Whether statements are recorded as events on the database span; `"text"` by default. */
-  readonly statements?: DatabaseStatementCapture;
-  /** A statement at least this slow, in milliseconds, writes a `warn` record; 200 by default. */
-  readonly slowQueryMs?: number;
-  /** The statements one span keeps; the rest are counted as dropped. 50 by default. */
-  readonly maxStatementsPerSpan?: number;
-  /** An invocation transaction open past this, in milliseconds, is reported; 5000 by default. */
-  readonly longTransactionMs?: number;
-}
+export type DatabaseTelemetryConfig = DatabaseTelemetryPolicy;
 
 /** The settings with their defaults applied. */
 export type DatabaseTelemetrySettings = Required<DatabaseTelemetryConfig>;

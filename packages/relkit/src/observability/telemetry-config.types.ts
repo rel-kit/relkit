@@ -39,6 +39,18 @@ export interface TelemetryExportSamplingPolicy {
   readonly minimumLogLevel?: LogLevel;
 }
 
+/** Database telemetry of `relkit/database` services, `telemetry.database` of `defineApp`. */
+export interface DatabaseTelemetryPolicy {
+  /** Whether each statement is recorded as an event on its database span; `"text"` by default. */
+  readonly statements?: "off" | "text";
+  /** A statement at least this slow, in milliseconds, writes a `warn` record; 200 by default. */
+  readonly slowQueryMs?: number;
+  /** The statements one span keeps, 0 to 1000; the rest are counted as dropped. 50 by default. */
+  readonly maxStatementsPerSpan?: number;
+  /** An invocation transaction open past this, in milliseconds, is reported; 5000 by default. */
+  readonly longTransactionMs?: number;
+}
+
 /** Capture, redaction, storage, sampling, and exporter configuration. */
 export interface TelemetryConfiguration<
   Exporters extends TelemetryExporterMap = TelemetryExporterMap,
@@ -53,4 +65,6 @@ export interface TelemetryConfiguration<
   readonly exportSampling?: TelemetryExportSamplingPolicy;
   /** Exporters by name, such as `otlp()` or `sentry()`. */
   readonly exporters?: Exporters;
+  /** Statements, slow queries and long transactions of `relkit/database` services. */
+  readonly database?: DatabaseTelemetryPolicy;
 }

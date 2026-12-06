@@ -5,6 +5,7 @@ import {
   type GraphValidationError,
 } from "./graph-validation-error.js";
 import { isStableId } from "../contracts/index.js";
+import { invalidDatabaseTelemetryOption } from "../observability/database-telemetry-config.js";
 const signals = new Set([
   "request",
   "invocation",
@@ -61,10 +62,17 @@ function validateTelemetryConfigurationUnsafe(
   if (!record(value)) fail(`Graph nodes[${index}].telemetry is invalid.`);
   exact(
     value,
-    ["capture", "redaction", "localRetention", "exportSampling", "exporters"],
+    ["capture", "redaction", "localRetention", "exportSampling", "exporters", "database"],
     index,
     fail,
   );
+  if (value.database !== undefined) {
+    const invalid = invalidDatabaseTelemetryOption(value.database);
+    if (invalid !== undefined)
+      fail(
+        `Graph nodes[${index}].telemetry.${invalid === "database" ? "database" : `database.${invalid}`} is invalid.`,
+      );
+  }
   if (value.capture !== undefined) validateCapture(value.capture, index, fail);
   if (value.redaction !== undefined) validateRedaction(value.redaction, index, fail);
   if (value.localRetention !== undefined)

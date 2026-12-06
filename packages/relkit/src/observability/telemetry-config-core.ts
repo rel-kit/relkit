@@ -1,6 +1,7 @@
 import { deepFreeze, isStableId, serializeJson } from "../contracts/index.js";
 import type { ObservabilitySignal } from "./model.js";
 import { redactionCore } from "./redaction-core.js";
+import { normalizeDatabaseTelemetry } from "./database-telemetry-config.js";
 import type {
   TelemetryCapturePolicy,
   TelemetryConfiguration,
@@ -47,18 +48,27 @@ function normalizeTelemetryConfiguration<Exporters extends TelemetryExporterMap>
   value: TelemetryConfiguration<Exporters> = {},
 ): TelemetryConfiguration<Exporters> {
   if (!record(value as unknown)) invalid("configuration");
-  exact(value, ["capture", "redaction", "localRetention", "exportSampling", "exporters"]);
+  exact(value, [
+    "capture",
+    "redaction",
+    "localRetention",
+    "exportSampling",
+    "exporters",
+    "database",
+  ]);
   const capture = normalizeCapture(value.capture);
   const redaction = normalizeRedaction(value.redaction);
   const localRetention = normalizeRetention(value.localRetention);
   const exportSampling = normalizeSampling(value.exportSampling);
   const exporters = normalizeExporters(value.exporters);
+  const database = normalizeDatabaseTelemetry(value.database);
   return frozen({
     ...(capture === undefined ? {} : { capture }),
     ...(redaction === undefined ? {} : { redaction }),
     ...(localRetention === undefined ? {} : { localRetention }),
     ...(exportSampling === undefined ? {} : { exportSampling }),
     ...(exporters === undefined ? {} : { exporters }),
+    ...(database === undefined ? {} : { database }),
   }) as unknown as TelemetryConfiguration<Exporters>;
 }
 function isTelemetryExporterDescriptor(value: unknown): value is TelemetryExporterDescriptor {
