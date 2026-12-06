@@ -7,7 +7,8 @@ import * as __relkit_module_3 from "../../src/services/account/functions/session
 import * as __relkit_module_4 from "../../src/services/account/service.ts";
 import * as __relkit_module_5 from "../../src/services/auth/service.ts";
 import * as __relkit_module_6 from "../../src/services/database/migrations/Migration20261206044751_auth.ts";
-import * as __relkit_module_7 from "../../src/services/database/service.ts";
+import * as __relkit_module_7 from "../../src/services/database/migrations/Migration20261206120000_drizzle_timestamps.ts";
+import * as __relkit_module_8 from "../../src/services/database/service.ts";
 
 __relkit_bindDescriptorIdentity(__relkit_module_0["default"], "relkit.example-auth");
 __relkit_bindDescriptorIdentity(__relkit_module_1["GET"], "route.get.account.profile");
@@ -18,7 +19,7 @@ __relkit_bindDescriptorIdentity(__relkit_module_3["default"], "account.session")
 __relkit_bindDescriptorIdentity(__relkit_module_4["default"], "account");
 __relkit_bindDescriptorIdentity(__relkit_module_4["default"]["session"], "account.session");
 __relkit_bindDescriptorIdentity(__relkit_module_5["default"], "auth");
-__relkit_bindDescriptorIdentity(__relkit_module_7["default"], "database");
+__relkit_bindDescriptorIdentity(__relkit_module_8["default"], "database");
 
 export const manifestContractVersion = 11 as const;
 export const manifestGeneratorVersion = 7 as const;
@@ -37,7 +38,7 @@ export const runtimeManifest = {
   routes: { "route.get.account.profile": __relkit_module_1["GET"], "route.get.session": __relkit_module_2["GET"] },
   constants: {  },
   prompts: {  },
-  services: { "account": __relkit_module_4["default"], "auth": __relkit_module_5["default"], "database": __relkit_module_7["default"] },
+  services: { "account": __relkit_module_4["default"], "auth": __relkit_module_5["default"], "database": __relkit_module_8["default"] },
   tasks: {  },
   jobs: {  },
   runtimeIntegrationsPlan: runtimeIntegrationsPlanReference,
@@ -45,5 +46,5 @@ export const runtimeManifest = {
   hooks: {  },
   requestTransforms: {  },
   application: __relkit_module_0["default"],
-  databaseMigrations: { "database": [{ name: "Migration20261206044751_auth", module: __relkit_module_6 }] },
+  databaseMigrations: { "database": [{ name: "Migration20261206044751_auth", module: __relkit_module_6 }, { name: "Migration20261206120000_drizzle_timestamps", module: __relkit_module_7 }] },
 } as const;

@@ -2058,6 +2058,17 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 6, samples):
   `RELKIT_DB_MIGRATION_PENDING`. Raw evidence stays in the session notes, not in the repository.
 - data-model's leftover Drizzle schema, `drizzle.config.ts` and `drizzle-*` dependencies are deleted by
   task 7.1 with the rest of Drizzle; the Drizzle migration folders stay as history (decision 16).
+- The Drizzle auth schema stored Better Auth's dates as `integer({ mode: "timestamp" })`, in seconds;
+  MikroORM reads and writes SQLite dates in milliseconds. Adopted as it is, an old user reads as created
+  in 1970 and Better Auth deletes every old session as expired at its first lookup. `examples/auth`
+  therefore carries a hand-written migration, `drizzle_timestamps`, after the initial one: it multiplies
+  each date column by 1000 where the value is an integer below 100000000000 (seconds), so a database
+  created by the migrations, which already holds milliseconds, is unchanged. Verified live: after it,
+  the old session cookie resolves and the old password signs in with the right dates. The changelog
+  states the rule for any application adopting such a database.
+- The only names of `examples/auth-drizzle` left outside the historical records are this change's own
+  documents, its source plan in `plans/`, and the package name of the frozen fixture
+  `tests/integration/database/fixtures/drizzle-auth`, which task 7.1 deletes.
 - An adopted database keeps the constraint names Drizzle gave it (`membership_identity`), which the
   MikroORM snapshot names differently; `status --check` compares the entities with the snapshot, so it
   cannot see this. A later migration that drops such a constraint by name must use the adopted name.

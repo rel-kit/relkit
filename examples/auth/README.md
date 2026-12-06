@@ -32,5 +32,8 @@ migration in `src/services/database/migrations`; review it and run `bun run db:m
 against the explicitly selected database. `relkit check` and `relkit dev` fail with
 `RELKIT_AUTH_ENTITIES_STALE` when the config and the entities differ. The folders of the
 earlier Drizzle migrations stay as history; a database they created adopts the first
-migration with `relkit db migrate create --initial`. Startup does not create tables. Tests
-run on an in-memory test database with every table, never on your local database.
+migration with `relkit db migrate create --initial`, then `bun run db:migrate` applies
+`drizzle_timestamps`, which turns the dates Drizzle stored in seconds into the
+milliseconds the entities read, so existing sessions stay valid. Startup does not create
+tables. Tests run on an in-memory test database with every table, never on your local
+database; `tests/migrations.test.ts` adopts a Drizzle-created database.
