@@ -12,7 +12,7 @@ A database service opens from a `database` entry of `relkit.config.ts`, and RelK
 // relkit.config.ts
 import { sqlite } from "relkit/database";
 // …
-database: { default: sqlite() }, // DATABASE_PATH; postgres() from @relkit/postgres reads DATABASE_URL
+database: { default: sqlite() }, // DATABASE_PATH; postgres() from @relkit/postgres reads DATABASE_URL, mysql() from @relkit/mysql MYSQL_URL
 ```
 
 Each entity lives in its own file, `src/services/database/entities/<name>.entity.ts`, and exports the entity under the file's name in PascalCase:
@@ -98,6 +98,10 @@ export default defineFunction({
 ```
 
 With `page` (from 1) and `perPage` (default 20, at most 100), `findMany` returns a page with the total instead of rows. `page` with `limit` or `offset` is a type error. `Order.schema.page(Order.schema.row.pick("id", "status"))` is a page of another row shape.
+
+On a `mysql()` entry (`@relkit/mysql`, `MYSQL_URL`; guide: https://relkit.dev/docs/modules/database/mysql) the methods are the same, but an `upsert` whose `create` sets another unique column fails with `RELKIT_DB_UPSERT_KEY`, and a failed migration keeps its earlier schema statements, because MySQL commits each one. Jobs and events need a `postgres()` entry.
+
+Vector search runs on a `postgres()` entry (guide: https://relkit.dev/docs/modules/database/vector-search). Declare `embedding: t.vector(1536).nullable()` (`{ precision: "half" }` above 2,000 dimensions) and `indexes: [{ on: "embedding", type: "vector", distance: "cosine", filterBy: ["organizationId"] }]`, then `findNearest({ field: "embedding", to, where, limit })` returns rows nearest first, each with `distance` (lower is closer), and leaves out rows without a vector. Compute embeddings in a job after the row is saved and write them with `update`; never call a model inside a write.
 
 Raw SQL runs through `database.query`; each `${value}` is a bound parameter, and `raw(text)` inserts trusted text such as a table name:
 
