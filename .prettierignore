@@ -12,3 +12,6 @@ docs/*technical-spec*.md
 apps/docs/content/blog/introducing-relkit.mdx
 # Deliberately malformed: the metrics reader must skip a file that is not JSON.
 tests/fixtures/metrics/partial/broken.json
+# Written by `relkit db migrate create`; an applied migration is never edited.
+**/migrations/.snapshot.json
+**/migrations/Migration*.ts

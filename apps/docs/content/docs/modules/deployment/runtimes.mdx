@@ -112,10 +112,10 @@ user. A Bun project still installs with Bun, which applies the dependency patche
 - **Databases** with `relkit/database`: the `database` entry picks the driver, and the runtime
   adapter supplies SQLite. Nothing changes in the service between runtimes:
 
-  | Entry        | Import from        | Bun            | Node          |
-  | ------------ | ------------------ | -------------- | ------------- |
-  | `sqlite()`   | `relkit/database`  | `bun:sqlite`   | `node:sqlite` |
-  | `postgres()` | `@relkit/postgres` | `pg`           | `pg`          |
+  | Entry        | Import from        | Bun          | Node          |
+  | ------------ | ------------------ | ------------ | ------------- |
+  | `sqlite()`   | `relkit/database`  | `bun:sqlite` | `node:sqlite` |
+  | `postgres()` | `@relkit/postgres` | `pg`         | `pg`          |
 
   Node 22 and 24 print an `ExperimentalWarning` the first time `node:sqlite` loads. RelKit's
   packages carry MikroORM and the Postgres driver; install nothing else.

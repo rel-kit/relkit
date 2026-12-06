@@ -93,7 +93,8 @@ export const AuthTeam = defineEntity(
     id: t.string().primary(),
     name: t.string(),
     memberCount: t.integer(),
-    organizationId: () => t.belongsTo(AuthOrganization, { column: "organizationId", onDelete: "cascade" }),
+    organizationId: () =>
+      t.belongsTo(AuthOrganization, { column: "organizationId", onDelete: "cascade" }),
     createdAt: t.datetime(),
     updatedAt: t.datetime().nullable(),
     teamMembers: () => t.hasMany(AuthTeamMember, "teamId"),
@@ -117,7 +118,8 @@ export const AuthMember = defineEntity(
   "AuthMember",
   (t) => ({
     id: t.string().primary(),
-    organizationId: () => t.belongsTo(AuthOrganization, { column: "organizationId", onDelete: "cascade" }),
+    organizationId: () =>
+      t.belongsTo(AuthOrganization, { column: "organizationId", onDelete: "cascade" }),
     userId: () => t.belongsTo(AuthUser, { column: "userId", onDelete: "cascade" }),
     role: t.string(),
     createdAt: t.datetime(),
@@ -129,7 +131,8 @@ export const AuthInvitation = defineEntity(
   "AuthInvitation",
   (t) => ({
     id: t.string().primary(),
-    organizationId: () => t.belongsTo(AuthOrganization, { column: "organizationId", onDelete: "cascade" }),
+    organizationId: () =>
+      t.belongsTo(AuthOrganization, { column: "organizationId", onDelete: "cascade" }),
     email: t.string().index(),
     role: t.string().nullable(),
     teamId: t.string().nullable(),

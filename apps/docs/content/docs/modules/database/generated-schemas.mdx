@@ -29,14 +29,14 @@ The example's User entity is the source:
 
 Each schema has a type of the same name from `relkit/database`:
 
-| Schema                       | Type                     | Shape for this entity                                                     |
-| ---------------------------- | ------------------------ | ------------------------------------------------------------------------- |
-| `User.schema.row`            | `Row<typeof User>`       | What a query returns: `{ id: number, email: string, active: boolean }`     |
-| `User.schema.insert`         | `Insert<typeof User>`    | What `insert({ data })` takes: required `email`; optional `id` and `active` |
-| `User.schema.update`         | `Update<typeof User>`    | What `update({ data })` takes: every field optional, without the primary key |
-| `User.schema.id`             |                          | The primary key alone, for a function that takes one row's key            |
-| `User.schema.page`           | `Page<typeof User>`      | What `findMany` returns with `page`: `rows`, `total`, `page`, `perPage`, `lastPage`, `nextPage` |
-| `User.schema.page(rowSchema)` | `Page<typeof User, Row>` | The same page, whose `rows` hold another row shape                        |
+| Schema                        | Type                     | Shape for this entity                                                                           |
+| ----------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
+| `User.schema.row`             | `Row<typeof User>`       | What a query returns: `{ id: number, email: string, active: boolean }`                          |
+| `User.schema.insert`          | `Insert<typeof User>`    | What `insert({ data })` takes: required `email`; optional `id` and `active`                     |
+| `User.schema.update`          | `Update<typeof User>`    | What `update({ data })` takes: every field optional, without the primary key                    |
+| `User.schema.id`              |                          | The primary key alone, for a function that takes one row's key                                  |
+| `User.schema.page`            | `Page<typeof User>`      | What `findMany` returns with `page`: `rows`, `total`, `page`, `perPage`, `lastPage`, `nextPage` |
+| `User.schema.page(rowSchema)` | `Page<typeof User, Row>` | The same page, whose `rows` hold another row shape                                              |
 
 The schemas describe row data, not the complete argument wrapper. Pass the data as `{ data }`; do not
 validate `{ where, data }` with an update schema.

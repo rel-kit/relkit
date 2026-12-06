@@ -23,15 +23,15 @@ RelKit runs MikroORM inside the module and manages it: an application never inst
 
 ## Keep the responsibilities separate
 
-| Responsibility      | What belongs here                                                         | Typical location                                         |
-| ------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Database entry      | Which database the app connects to, and its pool size                    | `database` in `relkit.config.ts`                         |
+| Responsibility      | What belongs here                                                          | Typical location                                         |
+| ------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Database entry      | Which database the app connects to, and its pool size                      | `database` in `relkit.config.ts`                         |
 | Database service    | The entities the service registers and methods for entities you do not own | `src/services/database/service.ts`                       |
-| Data model          | Stored record shapes, identities, relations, and constraints              | `src/services/database/entities/<name>.entity.ts`        |
-| Data operations     | Reusable queries and replaced built-in methods                            | `extend` in the entity file                              |
-| Business domain     | Validation, authorization, and workflows such as registering a member     | `src/services/users/functions/` or another owning domain |
-| Operational tooling | Schema migrations, backfills, backups, and recovery                       | `relkit db migrate`, outside business handlers           |
-| HTTP interface      | Which business operations callers can invoke                              | `src/routes/`                                            |
+| Data model          | Stored record shapes, identities, relations, and constraints               | `src/services/database/entities/<name>.entity.ts`        |
+| Data operations     | Reusable queries and replaced built-in methods                             | `extend` in the entity file                              |
+| Business domain     | Validation, authorization, and workflows such as registering a member      | `src/services/users/functions/` or another owning domain |
+| Operational tooling | Schema migrations, backfills, backups, and recovery                        | `relkit db migrate`, outside business handlers           |
+| HTTP interface      | Which business operations callers can invoke                               | `src/routes/`                                            |
 
 A Users function decides whether someone may join an organization. The database stores the user and
 membership and enforces the configured constraints. A route exposes that workflow only when the product
@@ -46,10 +46,10 @@ for where functions, tools, agents, jobs, and other domain members belong.
 
 `relkit/database` is the database module. Its entry decides the driver:
 
-| Entry        | Import from        | Reads                                   | Installs           |
-| ------------ | ------------------ | --------------------------------------- | ------------------ |
-| `sqlite()`   | `relkit/database`  | `DATABASE_PATH`, or the `path` option   | Nothing            |
-| `postgres()` | `@relkit/postgres` | `DATABASE_URL`, or the `url` option     | `@relkit/postgres` |
+| Entry        | Import from        | Reads                                 | Installs           |
+| ------------ | ------------------ | ------------------------------------- | ------------------ |
+| `sqlite()`   | `relkit/database`  | `DATABASE_PATH`, or the `path` option | Nothing            |
+| `postgres()` | `@relkit/postgres` | `DATABASE_URL`, or the `url` option   | `@relkit/postgres` |
 
 SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node, so a SQLite
 application's `package.json` names only `relkit`. A Postgres entry also runs jobs, events and

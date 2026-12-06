@@ -10,7 +10,11 @@ import { organization } from "better-auth/plugins";
 import { defineDatabase } from "relkit/database";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { sqliteDialect } from "relkit/runtime/bun/sqlite";
-import { activateBetterAuthService, defineBetterAuthService, relkitAuthDatabase } from "../src/drizzle.ts";
+import {
+  activateBetterAuthService,
+  defineBetterAuthService,
+  relkitAuthDatabase,
+} from "../src/drizzle.ts";
 import { authEntities } from "./fixtures/auth.entities.ts";
 
 const database = defineDatabase({ entities: authEntities });
@@ -40,7 +44,9 @@ const settings = {
 /** Auth over the activation, resolving the given context per call. */
 function activate(current: () => object) {
   const service = defineBetterAuthService({ auth: betterAuth(settings) });
-  return activateBetterAuthService(service, relkitAuthDatabase(current), "/api/auth", { isolated: true });
+  return activateBetterAuthService(service, relkitAuthDatabase(current), "/api/auth", {
+    isolated: true,
+  });
 }
 
 test("sign-up, sign-in, the session and an organization on a request of their own", async () => {
@@ -54,7 +60,10 @@ test("sign-up, sign-in, the session and an organization on a request of their ow
   const session = await auth.api.getSession({ headers: new Headers({ cookie }) });
   expect(session?.user.email).toBe("ada@example.com");
   // The session row is committed: another session of the same database reads it.
-  const tables = active.context as unknown as Record<string, { count(args: object): Promise<number> }>;
+  const tables = active.context as unknown as Record<
+    string,
+    { count(args: object): Promise<number> }
+  >;
   expect(await tables.authSessions!.count({})).toBe(1);
   const signIn = await auth.api.signInEmail({
     body: { email: "ada@example.com", password: "correct-horse-battery" },
@@ -83,7 +92,10 @@ test("inside an invocation, auth writes join its transaction and roll back with 
   }).catch((error: unknown) => error);
   current = active.context;
   expect((failure as Error).message).toBe("handler failed");
-  const tables = active.context as unknown as Record<string, { count(args: object): Promise<number> }>;
+  const tables = active.context as unknown as Record<
+    string,
+    { count(args: object): Promise<number> }
+  >;
   expect(await tables.authUsers!.count({})).toBe(0);
   await runDatabaseInvocation(activations, {}, async (invocation) => {
     current = invocation.database("database");

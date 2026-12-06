@@ -54,7 +54,11 @@ export async function databaseApp(driver: "sqlite" | "postgres" = "sqlite") {
       join(root, "node_modules/@relkit/postgres"),
     );
   }
-  await write(root, "package.json", JSON.stringify({ name: "migrate-fixture", type: "module", dependencies }));
+  await write(
+    root,
+    "package.json",
+    JSON.stringify({ name: "migrate-fixture", type: "module", dependencies }),
+  );
   await write(
     root,
     "relkit.config.ts",

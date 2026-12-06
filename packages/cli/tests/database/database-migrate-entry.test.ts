@@ -20,7 +20,8 @@ async function sqliteStep(root: string, env: Record<string, string>) {
     cwd: root,
     env: { ...process.env, ...env },
   });
-  if (built.exitCode !== 0) throw new Error(`relkit build failed: ${built.stdout.toString()}${built.stderr.toString()}`);
+  if (built.exitCode !== 0)
+    throw new Error(`relkit build failed: ${built.stdout.toString()}${built.stderr.toString()}`);
   const step = Bun.spawnSync(
     [
       process.execPath,

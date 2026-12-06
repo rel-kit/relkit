@@ -32,7 +32,9 @@ test("a nested call that fails drops its held publish and keeps its caller's", a
   expect(built.diagnostics).toEqual([]);
   const path = join(root, "orders.sqlite");
   const database = new Database(path);
-  database.run("create table if not exists orders (id integer primary key autoincrement, number text unique not null)");
+  database.run(
+    "create table if not exists orders (id integer primary key autoincrement, number text unique not null)",
+  );
   database.close();
   const file = join(root, "events.txt");
   const logs: string[] = [];
@@ -41,7 +43,10 @@ test("a nested call that fails drops its held publish and keeps its caller's", a
     port: 0,
     healthTimeoutMs: 20_000,
     environment: { NODE_ENV: "production", DATABASE_PATH: path, RELKIT_TEST_EVENT_FILE: file },
-    output: { stdout: (line: string) => void logs.push(line), stderr: (line: string) => void logs.push(line) },
+    output: {
+      stdout: (line: string) => void logs.push(line),
+      stderr: (line: string) => void logs.push(line),
+    },
   });
   const place = async (body: object) => {
     const response = await fetch(`http://127.0.0.1:${started.port}/orders`, {

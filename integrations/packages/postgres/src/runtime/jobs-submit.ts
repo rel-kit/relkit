@@ -158,7 +158,8 @@ export function submitStatement(
      */
     receipt: (rows: readonly unknown[]): RunHandle => {
       const row = rows[0] as (JobRunRow & { readonly duplicate?: boolean }) | undefined;
-      if (row === undefined) throw new Error("The run's dedupe key is held by a run not yet visible; retry.");
+      if (row === undefined)
+        throw new Error("The run's dedupe key is held by a run not yet visible; retry.");
       return handleOf(row, row.duplicate === true);
     },
   };

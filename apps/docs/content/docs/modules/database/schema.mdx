@@ -33,28 +33,28 @@ Here, `id` is a generated integer primary key, `email` is unique, and `active` i
 default of `true`. Defaults let an insert leave those values out. A nullable field and an optional
 insert field are different concepts; review both the row type and the insert type after changing a field.
 
-| Builder                                                  | Stores                                    |
-| -------------------------------------------------------- | ----------------------------------------- |
-| `t.id()`, `t.id("uuid")`                                 | A generated integer or UUID primary key   |
-| `t.string()`, `t.text()`                                 | Short and long text                       |
-| `t.integer()`, `t.bigint()`, `t.float()`, `t.decimal()`  | Numbers                                   |
-| `t.boolean()`                                            | A boolean                                 |
-| `t.datetime()`, `t.date()`                               | A date and time, or a date                |
-| `t.json()`, `t.uuid()`, `t.enum(["open", "shipped"])`    | JSON, a UUID, one of a fixed list         |
-| `...t.timestamps()`                                      | `createdAt` and `updatedAt`, set for you  |
+| Builder                                                 | Stores                                   |
+| ------------------------------------------------------- | ---------------------------------------- |
+| `t.id()`, `t.id("uuid")`                                | A generated integer or UUID primary key  |
+| `t.string()`, `t.text()`                                | Short and long text                      |
+| `t.integer()`, `t.bigint()`, `t.float()`, `t.decimal()` | Numbers                                  |
+| `t.boolean()`                                           | A boolean                                |
+| `t.datetime()`, `t.date()`                              | A date and time, or a date               |
+| `t.json()`, `t.uuid()`, `t.enum(["open", "shipped"])`   | JSON, a UUID, one of a fixed list        |
+| `...t.timestamps()`                                     | `createdAt` and `updatedAt`, set for you |
 
 Each field takes `.unique()`, `.index()`, `.primary()`, `.default(value)`, `.nullable()` and
 `.column(name)`.
 
 The third argument holds the entity's options:
 
-| Option    | Meaning                                                                                              |
-| --------- | ---------------------------------------------------------------------------------------------------- |
-| `table`   | The table name; defaults to the snake-case plural of the entity name                                 |
+| Option    | Meaning                                                                                                                      |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `table`   | The table name; defaults to the snake-case plural of the entity name                                                         |
 | `columns` | `"snake_case"` (default) writes `createdAt` as `created_at`; `"preserve"` keeps field names, for a table that already exists |
-| `uniques` | Composite unique keys, each a list of field or relation names                                        |
-| `indexes` | Composite indexes                                                                                    |
-| `extend`  | Added or replaced repository methods; see [Add repository methods](/docs/modules/database/models)    |
+| `uniques` | Composite unique keys, each a list of field or relation names                                                                |
+| `indexes` | Composite indexes                                                                                                            |
+| `extend`  | Added or replaced repository methods; see [Add repository methods](/docs/modules/database/models)                            |
 
 ## Define identities the repository can use
 

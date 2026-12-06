@@ -20,7 +20,9 @@ function fragment(recipe: string): string {
 }
 
 test("database installs only the Postgres entry's package, with no ORM, tool or patch", async () => {
-  const manifest = await Bun.file(resolve(root, "integrations/packages/postgres/package.json")).json();
+  const manifest = await Bun.file(
+    resolve(root, "integrations/packages/postgres/package.json"),
+  ).json();
   const source = fragment("database");
   expect(source).toContain(`@relkit/postgres@${manifest.version}`);
   expect(source).not.toMatch(/drizzle|mikro-orm|patchedDependencies/);

@@ -114,7 +114,10 @@ test("check and dev fail with RELKIT_AUTH_ENTITIES_STALE when the config enables
   );
   for (const args of [["check"], ["dev", "--port", "3499"]]) {
     const stale = await run(root, args, env);
-    expect(stale).toMatchObject({ code: 1, json: { error: { code: "RELKIT_AUTH_ENTITIES_STALE" } } });
+    expect(stale).toMatchObject({
+      code: 1,
+      json: { error: { code: "RELKIT_AUTH_ENTITIES_STALE" } },
+    });
     const message: string = stale.json.error.message;
     expect(message).toContain("Missing: AuthOrganization, AuthMember, AuthInvitation");
     expect(message).toContain("AuthSession.activeOrganizationId");

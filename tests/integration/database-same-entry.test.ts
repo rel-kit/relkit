@@ -34,14 +34,20 @@ test.skipIf(!postgresAvailable)(
   "events and job runs on the database's Postgres entry commit with the handler",
   async () => {
     database = (await acquirePostgres())!;
-    await database.query(`create table orders (id serial primary key, number text unique not null)`);
+    await database.query(
+      `create table orders (id serial primary key, number text unique not null)`,
+    );
     const root = await sameEntryProject();
     expect((await buildProject({ projectRoot: root })).ok).toBe(true);
     const started = await startProject({
       projectRoot: root,
       port: 0,
       healthTimeoutMs: 20_000,
-      environment: { NODE_ENV: "production", DATABASE_URL: database.url, RELKIT_WORKER_ROLE: "api" },
+      environment: {
+        NODE_ENV: "production",
+        DATABASE_URL: database.url,
+        RELKIT_WORKER_ROLE: "api",
+      },
     });
     const place = async (path: string, body: object) => {
       const response = await fetch(`http://127.0.0.1:${started.port}${path}`, {
@@ -59,12 +65,16 @@ test.skipIf(!postgresAvailable)(
       expect(placed.body.runId).toStartWith("run_");
       // The returned run id names the stored run, and the event row is the returned instance.
       expect(await count("relkit_job_runs", `run_id = '${placed.body.runId}'`)).toBe(1);
-      expect(await count("relkit_event_outbox", `instance_id = '${placed.body.instanceId}'`)).toBe(1);
+      expect(await count("relkit_event_outbox", `instance_id = '${placed.body.instanceId}'`)).toBe(
+        1,
+      );
 
       const nothingElse = await place("/orders", { fail: false });
       expect(nothingElse.status).toBe(200);
       expect(await count("relkit_job_runs", `run_id = '${nothingElse.body.runId}'`)).toBe(1);
-      expect(await count("relkit_event_outbox", `instance_id = '${nothingElse.body.instanceId}'`)).toBe(1);
+      expect(
+        await count("relkit_event_outbox", `instance_id = '${nothingElse.body.instanceId}'`),
+      ).toBe(1);
 
       const runs = await count("relkit_job_runs", "true");
       const events = await count("relkit_event_outbox", "true");

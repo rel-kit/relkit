@@ -64,10 +64,20 @@ describe.skipIf(!postgresAvailable)("job runs through the invocation's transacti
       expect(await jobs.processNext(executor)).toBe(false);
       return handle;
     });
-    expect(await database.query(`select run_id from relkit_job_runs where run_id = '${first.runId}'`)).toHaveLength(1);
+    expect(
+      await database.query(`select run_id from relkit_job_runs where run_id = '${first.runId}'`),
+    ).toHaveLength(1);
     await runDatabaseInvocation(services, {}, async (invocation) => {
-      const once = await trigger(invocation, jobs, submission("no-writes", { idempotencyKey: "k1" }));
-      const twice = await trigger(invocation, jobs, submission("no-writes", { idempotencyKey: "k1" }));
+      const once = await trigger(
+        invocation,
+        jobs,
+        submission("no-writes", { idempotencyKey: "k1" }),
+      );
+      const twice = await trigger(
+        invocation,
+        jobs,
+        submission("no-writes", { idempotencyKey: "k1" }),
+      );
       expect(twice).toMatchObject({ runId: once.runId, duplicate: true });
     });
     await expect(

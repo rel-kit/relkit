@@ -152,9 +152,7 @@ async function holdOrSubmit(
   if (holder === undefined)
     return runSubmission(admitAndSubmitEffect(runtime, task, input, options, job));
   const keyed = { ...given, idempotencyKey: holder.id };
-  const { admission, signal } = await runSubmission(
-    admitEffect(runtime, task, input, keyed, job),
-  );
+  const { admission, signal } = await runSubmission(admitEffect(runtime, task, input, keyed, job));
   const handle: RunHandle = Object.freeze({
     accepted: true,
     runId: holder.id,
@@ -171,7 +169,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 /** Preserves original Promise failures for compatibility callers. */
-async function runSubmission<A>(effect: Effect.Effect<A, JobSubmissionPipelineFailure>): Promise<A> {
+async function runSubmission<A>(
+  effect: Effect.Effect<A, JobSubmissionPipelineFailure>,
+): Promise<A> {
   const result = await Effect.runPromise(Effect.result(effect));
   if (Result.isFailure(result)) throw result.failure.cause;
   return result.success;

@@ -18,18 +18,18 @@ For a named query you call often, [add a repository method](/docs/modules/databa
 
 ## Choose an operation
 
-| Method                                                  | Result                                    |
-| ------------------------------------------------------- | ----------------------------------------- |
-| `findOne({ where, populate })`                          | The first matching row, or `null`         |
-| `findOneOrFail({ where, populate })`                    | The first matching row, or an error       |
-| `findMany({ where, orderBy, limit, offset, populate })` | Rows; `limit` defaults to 100             |
-| `findMany({ where, orderBy, populate, page, perPage })` | A page: the rows and the total            |
-| `count({ where })`                                      | The number of matching rows               |
-| `insert({ data })`                                      | The inserted row with its id              |
-| `update({ where, data })`                               | The updated row, or `null`                |
-| `upsert({ where, create, update })`                     | The inserted or updated row; atomic       |
-| `delete({ where })`                                     | The deleted row, or `null`                |
-| `insertMany`, `updateMany`, `deleteMany`                | Bulk writes; see below                    |
+| Method                                                  | Result                              |
+| ------------------------------------------------------- | ----------------------------------- |
+| `findOne({ where, populate })`                          | The first matching row, or `null`   |
+| `findOneOrFail({ where, populate })`                    | The first matching row, or an error |
+| `findMany({ where, orderBy, limit, offset, populate })` | Rows; `limit` defaults to 100       |
+| `findMany({ where, orderBy, populate, page, perPage })` | A page: the rows and the total      |
+| `count({ where })`                                      | The number of matching rows         |
+| `insert({ data })`                                      | The inserted row with its id        |
+| `update({ where, data })`                               | The updated row, or `null`          |
+| `upsert({ where, create, update })`                     | The inserted or updated row; atomic |
+| `delete({ where })`                                     | The deleted row, or `null`          |
+| `insertMany`, `updateMany`, `deleteMany`                | Bulk writes; see below              |
 
 Rows are plain results: assigning to a field of one saves nothing. Change rows through `update`.
 Handle a missing row explicitly in your business function; the database operation does not turn
@@ -116,7 +116,9 @@ output. A GET route reads `?page=3` as a number from the input schema:
 ```tsx
 import { useInfiniteRoute, useRoute } from "@relkit/client/react";
 
-const { data } = useRoute(api.orders.listOrders, { input: { status: "open", page: 3, perPage: 20 } });
+const { data } = useRoute(api.orders.listOrders, {
+  input: { status: "open", page: 3, perPage: 20 },
+});
 // data.rows, data.total, data.lastPage
 
 const feed = useInfiniteRoute(api.orders.listOrders, {

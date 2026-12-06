@@ -24,12 +24,12 @@ ready; apply migrations before starting code that depends on the new shape.
   The commands come with `relkit`; there is no separate migration tool to install or configure.
 </Callout>
 
-| Command                                                          | What it does                                                               |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `relkit db migrate create [--name <name>] [--initial]`           | Writes one migration from the entity diff; applies nothing                 |
-| `relkit db migrate up [--to <name>]`                             | Applies the pending migrations, each once                                  |
-| `relkit db migrate down [--to <name>]`                           | Reverts the last applied migration, or down to a named one                 |
-| `relkit db migrate status [--check]`                             | Lists applied, pending and unknown migrations                              |
+| Command                                                | What it does                                               |
+| ------------------------------------------------------ | ---------------------------------------------------------- |
+| `relkit db migrate create [--name <name>] [--initial]` | Writes one migration from the entity diff; applies nothing |
+| `relkit db migrate up [--to <name>]`                   | Applies the pending migrations, each once                  |
+| `relkit db migrate down [--to <name>]`                 | Reverts the last applied migration, or down to a named one |
+| `relkit db migrate status [--check]`                   | Lists applied, pending and unknown migrations              |
 
 Each takes `--database <service>`, the service's folder name, when the app has several database
 services. Generated applications run `create` as `bun run db:generate` and `up` as `bun run db:migrate`.

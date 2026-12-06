@@ -14,16 +14,22 @@ import { createTestApplication } from "../../src/application.js";
 import { createTestDatabase } from "../../src/test-database.js";
 import { addItem, database } from "../fixtures/relkit-database-resource.js";
 
-type Items = { items: { insert(args: object): Promise<object>; count(args: object): Promise<number> } };
+type Items = {
+  items: { insert(args: object): Promise<object>; count(args: object): Promise<number> };
+};
 
 test("postgres(): an embedded Postgres with a native enum and a vector column", async () => {
   const active = await createTestDatabase(database, { kind: "postgres" });
   try {
-    const context = active.context as unknown as Items & { query(statement: unknown): Promise<any[]> };
+    const context = active.context as unknown as Items & {
+      query(statement: unknown): Promise<any[]>;
+    };
     await context.items.insert({ data: { title: "a", status: "open" } });
     await expect(context.items.insert({ data: { title: "b", status: "nope" } })).rejects.toThrow();
     await context.query(sql`alter table items add column embedding vector(3)`);
-    await context.query(sql`update items set embedding = ${"[1,0,0]"}::vector where title = ${"a"}`);
+    await context.query(
+      sql`update items set embedding = ${"[1,0,0]"}::vector where title = ${"a"}`,
+    );
     const nearest = await context.query(
       sql`select title from items order by embedding <-> ${"[0.9,0.1,0]"}::vector limit 1`,
     );
@@ -39,7 +45,9 @@ test("two test databases never see each other's rows", async () => {
   const first = await createTestDatabase(database);
   const second = await createTestDatabase(database);
   try {
-    await (first.context as unknown as Items).items.insert({ data: { title: "x", status: "open" } });
+    await (first.context as unknown as Items).items.insert({
+      data: { title: "x", status: "open" },
+    });
     expect(await (first.context as unknown as Items).items.count({})).toBe(1);
     expect(await (second.context as unknown as Items).items.count({})).toBe(0);
   } finally {

@@ -35,7 +35,10 @@ for (const node of [false, true])
     const second = await run(root, ["db", "migrate", "create", "--name", "done"], env, node);
     expect(second.json.file).toMatch(/_done\.ts$/);
     const pending = await run(root, ["db", "migrate", "status", "--check"], env, node);
-    expect(pending).toMatchObject({ code: 1, json: { error: { code: "RELKIT_DB_MIGRATION_PENDING" } } });
+    expect(pending).toMatchObject({
+      code: 1,
+      json: { error: { code: "RELKIT_DB_MIGRATION_PENDING" } },
+    });
     expect((await run(root, ["db", "migrate", "up"], env, node)).json.applied).toHaveLength(1);
     expect(await run(root, ["db", "migrate", "status", "--check"], env, node)).toMatchObject({
       code: 0,

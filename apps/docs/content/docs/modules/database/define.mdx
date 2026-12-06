@@ -69,11 +69,7 @@ pinned versions.
 
 The data-model example opens a SQLite file from its `database` entry:
 
-<include
-  source="examples/data-model/relkit.config.ts"
-  lang="ts"
-  meta='title="relkit.config.ts"'
->
+<include source="examples/data-model/relkit.config.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/examples/data-model/relkit.config.ts
 </include>
 
@@ -97,13 +93,13 @@ There are no table-creation statements and no client to write here. Define the f
 [entities](/docs/modules/database/schema), then [create and apply a migration](/docs/modules/database/migrations)
 before starting the app.
 
-| Option       | Meaning                                                                                                    |
-| ------------ | ---------------------------------------------------------------------------------------------------------- |
-| `entities`   | Map of repository name to entity; required and not empty                                                   |
-| `connection` | Name of the `database` entry to use; else the entry `default`, else the only one                           |
-| `default`    | `true` makes this service `context.database` and the Better Auth database when the app has several         |
-| `id`         | An explicit service identity                                                                               |
-| `extend`     | Added or replaced methods for entities the application does not own, such as the generated auth entities   |
+| Option       | Meaning                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| `entities`   | Map of repository name to entity; required and not empty                                                 |
+| `connection` | Name of the `database` entry to use; else the entry `default`, else the only one                         |
+| `default`    | `true` makes this service `context.database` and the Better Auth database when the app has several       |
+| `id`         | An explicit service identity                                                                             |
+| `extend`     | Added or replaced methods for entities the application does not own, such as the generated auth entities |
 
 A service whose entry is missing fails `relkit check` with `RELKIT_APP_STORE_REQUIRED`. Two database
 services may not share one database: startup stops with `RELKIT_DATABASE_SHARED`.
@@ -113,10 +109,10 @@ services may not share one database: startup stops with `RELKIT_DATABASE_SHARED`
 
 ## Choose and size the entry
 
-| Entry        | What changes                                                    | Important limit                                                                                                       |
-| ------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Entry        | What changes                                                      | Important limit                                                                                                                            |
+| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | `sqlite()`   | A file, opened with `bun:sqlite` on Bun and `node:sqlite` on Node | One connection per entry per process; invocations that write wait for each other. See [transactions](/docs/modules/database/transactions). |
-| `postgres()` | A Postgres server, with a pool of connections                   | The entry also runs jobs, events and schedules, with a pool of its own.                                               |
+| `postgres()` | A Postgres server, with a pool of connections                     | The entry also runs jobs, events and schedules, with a pool of its own.                                                                    |
 
 `postgres()` takes `pool: { max }`, the most connections the database service opens:
 

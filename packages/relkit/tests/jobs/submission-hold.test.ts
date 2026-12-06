@@ -70,7 +70,9 @@ test("a task's own trigger is held and returns RelKit's run id at once", async (
   const { runtime, native, held } = holding();
   const handle = await runInJobsRuntime(runtime, () => task.trigger({ orderId: "A1" }));
   expect(handle).toMatchObject({ accepted: true, taskId: "orders.export" });
-  expect(handle.runId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u);
+  expect(handle.runId).toMatch(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u,
+  );
   expect(native).toHaveLength(0);
   // After the commit: the provider receives the same id as the run id and the idempotency key.
   const sent = await held[0]!();

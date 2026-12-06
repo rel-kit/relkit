@@ -53,13 +53,10 @@ afterAll(async () => {
 test.skipIf(url === undefined)(
   "Inngest receives a held trigger only after the commit, named by its run id",
   async () => {
-    const active = await activateDatabaseService(
-      defineDatabase({ entities: { orders: Order } }),
-      {
-        connection: { entry: "default", adapterId: "sqlite", path: ":memory:" },
-        sqliteDialect,
-      },
-    );
+    const active = await activateDatabaseService(defineDatabase({ entities: { orders: Order } }), {
+      connection: { entry: "default", adapterId: "sqlite", path: ":memory:" },
+      sqliteDialect,
+    });
     closers.push(active.close);
     await active.createSchema();
     let invocation: DatabaseInvocation | undefined;
@@ -73,7 +70,12 @@ test.skipIf(url === undefined)(
         return {
           id,
           hold: (handle, submit) => {
-            current.hold({ kind: "trigger", id, target: handle.jobId, send: async () => void (await submit()) });
+            current.hold({
+              kind: "trigger",
+              id,
+              target: handle.jobId,
+              send: async () => void (await submit()),
+            });
             return Promise.resolve(handle);
           },
         };

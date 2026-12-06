@@ -21,9 +21,9 @@ needs no running database, no migration and no database variables. When the app 
 Better Auth, import it from `@relkit/testing/better-auth` instead. See
 [the Hello fixture](/docs/learn/save-orders#keep-existing-http-tests-compatible).
 
-| Entry        | Test database                                                     | Needs   |
-| ------------ | ----------------------------------------------------------------- | ------- |
-| `sqlite()`   | In-memory SQLite, through the runtime's own driver                 | Nothing |
+| Entry        | Test database                                                      | Needs                                 |
+| ------------ | ------------------------------------------------------------------ | ------------------------------------- |
+| `sqlite()`   | In-memory SQLite, through the runtime's own driver                 | Nothing                               |
 | `postgres()` | An embedded Postgres inside the test process, with pgvector loaded | Nothing; `@relkit/testing` carries it |
 
 The embedded Postgres runs the same dialect as production, so Postgres enums, `jsonb` and vectors
@@ -45,7 +45,9 @@ afterAll(() => db.close());
 
 test("inserts a user", async () => {
   const user = await db.context.users.insert({ data: { email: "a@example.com" } });
-  expect(await db.context.users.findOne({ where: { id: user.id } })).toMatchObject({ active: true });
+  expect(await db.context.users.findOne({ where: { id: user.id } })).toMatchObject({
+    active: true,
+  });
 });
 ```
 

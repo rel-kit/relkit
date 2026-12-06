@@ -71,9 +71,7 @@ export const runDbEffect = Effect.fn("Cli.db.migrate")(
         });
         const response = yield* files
           .readText(resultPath)
-          .pipe(
-            Effect.flatMap((text) => Schema.decodeUnknownEffect(DbResponse)(JSON.parse(text))),
-          );
+          .pipe(Effect.flatMap((text) => Schema.decodeUnknownEffect(DbResponse)(JSON.parse(text))));
         if (child.exitCode !== (response.ok ? 0 : response.exitCode))
           return yield* Effect.fail(
             fail("RELKIT_DB_MIGRATE_FAILED", "Migration worker did not complete successfully."),

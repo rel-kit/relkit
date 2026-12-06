@@ -55,15 +55,19 @@ test.skipIf(!live)(
   "Trigger.dev receives a held trigger only after the commit, named by its run id",
   async () => {
     configure({ accessToken: key!, baseURL: baseUrl });
-    const active = await activateDatabaseService(
-      defineDatabase({ entities: { orders: Order } }),
-      { connection: { entry: "default", adapterId: "sqlite", path: ":memory:" }, sqliteDialect },
-    );
+    const active = await activateDatabaseService(defineDatabase({ entities: { orders: Order } }), {
+      connection: { entry: "default", adapterId: "sqlite", path: ":memory:" },
+      sqliteDialect,
+    });
     closers.push(active.close);
     await active.createSchema();
     let invocation: DatabaseInvocation | undefined;
     const sent = new Map<string, RunHandle>();
-    const adapter = createTriggerRuntime({ projectRef: "relkit-held-proof", baseUrl, secretKey: key! });
+    const adapter = createTriggerRuntime({
+      projectRef: "relkit-held-proof",
+      baseUrl,
+      secretKey: key!,
+    });
     const runtime = createJobsRuntime({
       adapter,
       holdSubmission: (request) => {
@@ -96,7 +100,9 @@ test.skipIf(!live)(
     const handled = await runDatabaseInvocation(services, report, async (current) => {
       invocation = current;
       const handle = await runInJobsRuntime(runtime, () => task.trigger({ number: "A1" }));
-      await (current.database("main") as typeof active.context).orders.insert({ data: { number: "A1" } });
+      await (current.database("main") as typeof active.context).orders.insert({
+        data: { number: "A1" },
+      });
       // Held: nothing was sent before the commit.
       expect(sent.size).toBe(0);
       return handle;

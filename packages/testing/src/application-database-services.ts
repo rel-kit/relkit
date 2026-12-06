@@ -36,10 +36,15 @@ const isRelkitDatabase = (service: DescriptorAny) => {
  */
 function kindOf(service: DescriptorAny, entries: TestServiceEntries | undefined): TestDatabaseKind {
   if (entries === undefined) return "sqlite";
-  const requested = (service as unknown as { capability: { connection?: string } }).capability.connection;
+  const requested = (service as unknown as { capability: { connection?: string } }).capability
+    .connection;
   let connection: { adapterId: string } | undefined;
   try {
-    connection = databaseEntryConnection(entries.application as never, requested, entries.values as never);
+    connection = databaseEntryConnection(
+      entries.application as never,
+      requested,
+      entries.values as never,
+    );
   } catch {
     // A variable the test environment leaves unset does not change the entry's kind.
     connection = undefined;
@@ -68,7 +73,8 @@ export async function openRelkitTestDatabases(
       const active = await createTestDatabase(declaration as never, {
         kind: kindOf(declaration, entries),
       });
-      const capability = (declaration as unknown as { capability: { default?: unknown } }).capability;
+      const capability = (declaration as unknown as { capability: { default?: unknown } })
+        .capability;
       opened.push({
         id: getDescriptorIdentity(declaration as object),
         context: active.context as object,
