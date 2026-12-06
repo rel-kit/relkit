@@ -20,8 +20,15 @@ import type {
   MigrationStatus,
 } from "./migrations.types.js";
 
-/** Tables no generated migration creates, changes or drops. */
-const SKIPPED_TABLES = [/^relkit_/, "__drizzle_migrations"];
+/**
+ * Tables no generated migration creates, changes or drops: RelKit's jobs and events tables under the
+ * entry's prefix, and an old Drizzle log.
+ * @param prefix - The entry's table prefix.
+ * @returns MikroORM's `skipTables`.
+ */
+function skippedTables(prefix = "relkit"): (string | RegExp)[] {
+  return [new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}_`), "__drizzle_migrations"];
+}
 
 /**
  * Opens the migrations of a service.
@@ -51,7 +58,7 @@ export async function openMigrations(
   });
   orm.config.set("schemaGenerator", {
     ...orm.config.get("schemaGenerator"),
-    skipTables: SKIPPED_TABLES,
+    skipTables: skippedTables(options.connection.tablePrefix),
     ignoreSchema: ["drizzle"],
   });
   MigratorClass.register(orm);

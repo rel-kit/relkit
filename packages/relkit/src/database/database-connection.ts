@@ -18,6 +18,8 @@ export interface DatabaseConnection {
   readonly path?: string;
   /** The most connections the service's pool opens. */
   readonly poolMax?: number;
+  /** The prefix of RelKit's own tables on a Postgres entry (`relkit` by default), kept out of migrations. */
+  readonly tablePrefix?: string;
 }
 
 /** The application fields the entry is read from. */
@@ -70,5 +72,6 @@ export function databaseEntryConnection(
     ...(typeof resolved.url === "string" ? { url: resolved.url } : {}),
     ...(typeof resolved.path === "string" ? { path: resolved.path } : {}),
     ...(typeof poolMax === "number" ? { poolMax } : {}),
+    ...(typeof resolved.tablePrefix === "string" ? { tablePrefix: resolved.tablePrefix } : {}),
   };
 }
