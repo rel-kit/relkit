@@ -52,6 +52,9 @@ test("the invocation's transaction span wraps its writes with a commit or rollba
   });
   const rollback = rolledBack.spans.find((item) => item.name === "relkit.database.transaction")!;
   expect(rollback.attributes?.["relkit.database.outcome"]).toBe("rollback");
+  // The handler's failure is on the function span; the rollback it causes is not an error.
+  expect(rollback.attributes).not.toHaveProperty("relkit.outcome");
+  expect(span.attributes).not.toHaveProperty("relkit.outcome");
   const insert = rolledBack.spans.find((item) => item.name === "relkit.database.insert")!;
   const times = (item: { startedAt?: unknown; completedAt?: unknown }) => [
     Date.parse(String(item.startedAt)),
@@ -78,6 +81,39 @@ test("an explicit transaction records its outcome", async () => {
     .filter((span) => span.name === "relkit.database.transaction")
     .map((span) => span.attributes?.["relkit.database.outcome"]);
   expect(outcomes).toEqual(["rollback", "commit"]);
+});
+
+test("an explicit transaction rolled back by a throw ends with an error status", async () => {
+  const { spans, failures } = await traced(async () => {
+    await invoke(async (db) => {
+      await db.users.insert({ data: { email: "inner@x" } });
+      await db
+        .transaction(async (tx) => {
+          await tx.users.insert({ data: { email: "undo@x" } });
+          throw new Error("undo secret");
+        })
+        .catch(() => undefined);
+    });
+  });
+  const transactions = spans.filter((span) => span.name === "relkit.database.transaction");
+  expect(transactions).toHaveLength(2);
+  const outcome = (value: string) =>
+    transactions.find((span) => span.attributes?.["relkit.database.outcome"] === value);
+  const [explicit, implicit] = [outcome("rollback"), outcome("commit")];
+  // The status exporters and the Inspector read: OTLP code 2 for any outcome but success.
+  expect(explicit!.attributes).toMatchObject({
+    "relkit.database.outcome": "rollback",
+    "relkit.outcome": "defect",
+    "error.message": "database.transaction failed",
+  });
+  expect((explicit as { outcome?: string }).outcome).toBe("defect");
+  expect(failures).toContain("database.transaction failed");
+  expect(JSON.stringify(spans)).not.toContain("undo secret");
+  // The invocation's own transaction committed the first insert.
+  expect(implicit!.attributes?.["relkit.database.outcome"]).toBe("commit");
+  expect(implicit!.attributes).not.toHaveProperty("relkit.outcome");
+  expect(await active.context.users.count({ where: { email: "inner@x" } })).toBe(1);
+  expect(await active.context.users.count({ where: { email: "undo@x" } })).toBe(0);
 });
 
 test("a slow statement writes a warn record with its text and trace", async () => {

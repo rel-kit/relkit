@@ -73,6 +73,12 @@ export function startTransactionSpan(telemetry?: DatabaseTelemetry): Transaction
       if (ended) return;
       ended = true;
       span.attribute("relkit.database.outcome", outcome);
+      // A rollback after a failed handler is not an error of its own; a failed commit is.
+      if (failed) {
+        span.attribute("relkit.outcome", "provider-failure");
+        span.attribute("error.type", "Error");
+        span.attribute("error.message", "database.transaction failed: RELKIT_DB_COMMIT_FAILED");
+      }
       span.end(
         now(),
         failed

@@ -183,7 +183,16 @@ export async function observeDatabaseCall<Value>(
             frameworkTrace.setAttributes({ [`relkit.database.${key}`]: count });
         } catch (cause) {
           failure = { cause };
-          throw boundedFailure(label, cause);
+          const bounded = boundedFailure(label, cause);
+          // Exporters and the Inspector read a span's status from these attributes, not its exit.
+          frameworkTrace.setAttributes({
+            "relkit.outcome": bounded.message.includes(": RELKIT_DB_")
+              ? "provider-failure"
+              : "defect",
+            "error.type": "Error",
+            "error.message": bounded.message,
+          });
+          throw bounded;
         } finally {
           if (label === "transaction")
             frameworkTrace.setAttributes({

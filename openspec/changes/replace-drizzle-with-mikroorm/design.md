@@ -1933,6 +1933,13 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 3, telemetry
   `"text"`, `slowQueryMs` an integer from 0 to 3,600,000, `maxStatementsPerSpan` an integer from 0 to 1000 and
   `longTransactionMs` an integer from 1 to 3,600,000; an unknown option is rejected. Before this, the
   normalizer rejected the `database` key, so phase 2's `longTransactionMs` could not be set.
+- A failed database call sets `relkit.outcome` (`provider-failure` with a `RELKIT_DB_*` code, else
+  `defect`) and `error.message` (`database.<op> failed`) on its span, since exporters and the Inspector read
+  the status from those attributes, not the span's exit. An explicit `transaction` rolled back by a throw is
+  such a failure. The invocation's own transaction is not: a rollback after a failed handler keeps an ok
+  status with `relkit.database.outcome` `rollback`, as the handler's failure is on the function span; only a
+  failed commit is an error. `relkit dev` checks `telemetry.database` with the same shape before the
+  configuration owner's rule; `relkit build` and `start` read it from `defineApp` at runtime.
 
 Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migrations):
 

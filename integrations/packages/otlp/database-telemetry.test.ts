@@ -74,6 +74,12 @@ async function run(mode: "off" | "development-redacted", statements: "text" | "o
       for (let index = 0; index < 12; index += 1)
         await db.secrets.count({ where: { token: SECRET } });
       await db.secrets.deleteMany({ where: { token: SECRET } });
+      await db
+        .transaction(async (tx) => {
+          await tx.secrets.insert({ data: { token: "undone" } });
+          throw new Error(SECRET);
+        })
+        .catch(() => undefined);
     },
   );
   runtime.close();
@@ -126,4 +132,20 @@ test("database spans carry the entry key, the entity and the target in OTLP", as
     "db.operation.name": "insert",
   });
   expect(JSON.stringify(spans)).toContain("db.statement");
+});
+
+test("a failed call and a rolled-back transaction have an error status in OTLP", async () => {
+  const { traces } = await run("off", "text");
+  type OtlpSpan = { name: string; status: { code: number; message?: string } };
+  const spans = (
+    traces as { resourceSpans: { scopeSpans: { spans: OtlpSpan[] }[] }[] }
+  ).resourceSpans.flatMap((resource) => resource.scopeSpans.flatMap((scope) => scope.spans));
+  const codes = (name: string) =>
+    spans.filter((span) => span.name === name).map((span) => span.status.code);
+  // The duplicate insert fails; the first succeeds and keeps an unset status.
+  expect(codes("relkit.database.insert").sort()).toEqual([0, 0, 2]);
+  expect(spans.find((span) => span.name === "relkit.database.transaction")!.status).toEqual({
+    code: 2,
+    message: "defect",
+  });
 });
