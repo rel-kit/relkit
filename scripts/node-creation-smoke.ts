@@ -23,7 +23,7 @@ import type { PreparedRegistryIndex } from "./node-creation-registry.js";
 
 const root = resolve(import.meta.dir, "..");
 /** Packages the extended run installs with `relkit add database` and `relkit add inspector`. */
-const ADDED_PACKAGES = ["@relkit/drizzle", "@relkit/inspector"] as const;
+const ADDED_PACKAGES = ["@relkit/postgres", "@relkit/inspector"] as const;
 
 /** Reads one `--name value` option. @param name - Option name. @returns Its value. */
 function option(name: string): string | undefined {

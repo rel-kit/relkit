@@ -67,6 +67,7 @@ export const standaloneRequests = [
   ["route", "/work/:value", "--mode", "service-route", "--service", "hello", "--map", "GET=work"],
   ["middleware", "Request Log", "--path", "/work/*"],
   ["transform", "Trim Input"],
-  ["database", "--dialect", "sqlite"],
+  // The job above adds a `database: { default: postgres() }` entry, which the service reuses.
+  ["database", "--driver", "postgres"],
   ["auth", "--database-dialect", "sqlite"],
 ] as const;

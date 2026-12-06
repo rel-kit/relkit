@@ -29,18 +29,13 @@ export const databaseOptionsEffect = Effect.fn("AddResolution.databaseOptions")(
     GeneratorDomainError | GeneratorIoError | GeneratorPromptError,
     GeneratorPrompt | GeneratorFileSystem
   > {
-    if (!state.has("orm")) {
-      const accepted = yield* state.confirmEffect("Use Drizzle ORM?", true);
-      if (accepted === false) cancelled("Database scaffolding requires Drizzle ORM.");
-      if (accepted) yield* state.optionEffect("orm", "drizzle");
-    }
-    if (!state.has("dialect")) {
-      const dialect = yield* state.selectEffect(
-        "Database dialect",
-        choices(["sqlite", "postgresql", "mysql"]),
+    if (!state.has("driver")) {
+      const driver = yield* state.selectEffect(
+        "Database driver",
+        choices(["sqlite", "postgres"]),
         "sqlite",
       );
-      if (dialect) yield* state.optionEffect("dialect", dialect);
+      if (driver) yield* state.optionEffect("driver", driver);
     }
   },
   (effect) => observeExecution("generator", "add.resolve.databaseOptions", scaffoldErrors(effect)),

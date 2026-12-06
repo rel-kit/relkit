@@ -13,7 +13,7 @@ import type { PlanBuilder } from "./plan-builder.js";
 import { scaffoldServiceBoundary } from "./scaffold-layout.js";
 import { ensureEnvironmentEffect } from "./provider-planning.js";
 import { authServiceSource, betterAuthFileSource } from "./render-auth-sources.js";
-import { renderDatabaseEffect } from "./render-database.js";
+import { renderDrizzleDatabaseEffect } from "./render-database.js";
 import type { RenderedDatabase } from "./render-database.types.js";
 import {
   addAuthSchemaEffect,
@@ -43,18 +43,21 @@ export const renderAuthEffect = Effect.fn("Scaffold.renderAuth")(
         new AddScaffoldError(ADD_FAILURE_CODES.collision, "Multiple database services exist."),
       );
     const found = existing[0];
-    let database: RenderedDatabase;
-    if (found) database = yield* domainTry(() => existingDatabase(found, request.databaseDialect));
-    else
-      database = yield* renderDatabaseEffect(builder, {
-        kind: "database",
-        projectRoot: builder.discovery.projectRoot,
-        install: request.install,
-        orm: "drizzle",
-        dialect: request.databaseDialect,
-        authSchema: true,
-      });
-    if (found) yield* addAuthSchemaEffect(builder, database);
+    // A relkit/database service gets generated auth entities from `relkit auth generate`.
+    const relkit =
+      found !== undefined && found.schemaPath === undefined && found.dialect === undefined;
+    if (relkit) yield* builder.nextStepEffect("relkit auth generate");
+    else {
+      let database: RenderedDatabase;
+      if (found)
+        database = yield* domainTry(() => existingDatabase(found, request.databaseDialect));
+      else
+        database = yield* renderDrizzleDatabaseEffect(builder, {
+          dialect: request.databaseDialect,
+          authSchema: true,
+        });
+      if (found) yield* addAuthSchemaEffect(builder, database);
+    }
     const servicePath = yield* domainTry(() => scaffoldServiceBoundary(builder.discovery, "auth"));
     yield* builder.createEffect(
       servicePath.replace(/[^/]+$/, "better-auth.ts"),

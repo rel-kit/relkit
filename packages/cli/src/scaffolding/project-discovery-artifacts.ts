@@ -95,10 +95,11 @@ function serviceFor(context: FactoryContext): DiscoveredService | undefined {
   const { candidate, factory, source, modules, binding, domain } = context;
   if (factory.kind !== "service" || domain === undefined) return undefined;
   let capability: DiscoveredService["capability"] = "generic";
-  if (factory.factory === "defineDrizzleService") capability = "database";
+  if (factory.factory === "defineDrizzleService" || factory.factory === "defineDatabase")
+    capability = "database";
   else if (factory.factory === "defineBetterAuthService") capability = "auth";
   const database =
-    capability === "database"
+    factory.factory === "defineDrizzleService"
       ? discoverDatabaseDetails(modules, candidate.fileName, source)
       : undefined;
   return {

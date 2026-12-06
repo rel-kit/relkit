@@ -20,7 +20,7 @@ test("route platform and singleton additions compile in every starter", async ()
     await add(root, ["route", "/users/:id/details", "--mode", "route"]);
     await add(root, ["middleware", "Request Log", "--path", "/users/*"]);
     await add(root, ["transform", "Trim Input"]);
-    await add(root, ["database", "--dialect", "sqlite", "--no-install"]);
+    await add(root, ["database", "--driver", "sqlite", "--no-install"]);
     await add(root, ["auth", "--database-dialect", "sqlite", "--no-install"]);
     await linkDependencies(root);
     const result = await checkProject({ projectRoot: root });
@@ -44,14 +44,19 @@ test("route platform and singleton additions compile in every starter", async ()
 }, 30_000);
 
 test("database and auth-chained schemas compile for all Bun-native dialects", async () => {
-  for (const dialect of ["sqlite", "postgresql", "mysql"] as const) {
-    for (const kind of ["database", "auth"] as const) {
-      const root = await project("minimal");
-      const option = kind === "database" ? "--dialect" : "--database-dialect";
-      await add(root, [kind, option, dialect, "--no-install"]);
-      await linkDependencies(root);
-      expect((await checkProject({ projectRoot: root })).diagnostics).toEqual([]);
-    }
+  const requests = [
+    ...(["sqlite", "postgres"] as const).map((driver) => ["database", "--driver", driver]),
+    ...(["sqlite", "postgresql", "mysql"] as const).map((dialect) => [
+      "auth",
+      "--database-dialect",
+      dialect,
+    ]),
+  ];
+  for (const args of requests) {
+    const root = await project("minimal");
+    await add(root, [...args, "--no-install"]);
+    await linkDependencies(root);
+    expect((await checkProject({ projectRoot: root })).diagnostics, args.join(" ")).toEqual([]);
   }
 }, 30_000);
 

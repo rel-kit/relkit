@@ -109,8 +109,7 @@ function platformRequest(
       return {
         ...common,
         kind: "database",
-        orm: choice(one(values, "orm"), "orm", ["drizzle"], "drizzle")!,
-        dialect: choice(one(values, "dialect"), "dialect", DIALECTS, "sqlite")!,
+        driver: choice(one(values, "driver"), "driver", ["sqlite", "postgres"], "sqlite")!,
       };
     case "auth":
       return {

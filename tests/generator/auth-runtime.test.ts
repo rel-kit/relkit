@@ -1,5 +1,5 @@
 /**
- * A project with `relkit add database` and `relkit add auth` on PostgreSQL passes `relkit check` on
+ * A project with `relkit add auth` and its Drizzle database on PostgreSQL passes `relkit check` on
  * Bun and Node, migrates, and signs up, signs in and reads the session over HTTP on Bun and Node. A
  * project created with the Better Auth 1.7.1 schema (required `account.issuer`) stops with
  * RELKIT_AUTH_SCHEMA_MISMATCH, and `relkit migrate --write`, `db:generate` and `db:migrate` bring it
@@ -33,7 +33,6 @@ const credentials = { email: "ada@example.com", password: "a-long-password", nam
 /** Generates the project, links its packages and points it at a fresh database. */
 async function authProject(database: string) {
   const root = await project("minimal");
-  await add(root, ["database", "--dialect", "postgresql", "--no-install"]);
   await add(root, ["auth", "--database-dialect", "postgresql", "--no-install"]);
   await linkDependencies(root);
   await linkDriver(root, "postgresql");
@@ -196,7 +195,7 @@ test(
   () =>
     withDatabase(async (database) => {
       const { root, env } = await authProject(database);
-      const schema = await readFile(join(root, "src/services/database/schema/auth.ts"), "utf8");
+      const schema = await readFile(join(root, "src/services/database/schema/index.ts"), "utf8");
       expect(schema).not.toContain("issuer");
       for (const runtime of ["bun", "node"] as const) {
         const check = await runOn(runtime, root, ["check", "--project-root", root], env);
@@ -224,7 +223,7 @@ test(
   () =>
     withDatabase(async (database) => {
       const { root, env } = await authProject(database);
-      const path = join(root, "src/services/database/schema/auth.ts");
+      const path = join(root, "src/services/database/schema/index.ts");
       const legacy = (await readFile(path, "utf8"))
         .replace(", timestamp }", ", timestamp, uniqueIndex }")
         .replace(

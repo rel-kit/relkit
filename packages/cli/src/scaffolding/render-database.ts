@@ -1,5 +1,6 @@
 /**
- * Plans one native Drizzle service at the selected application boundary, including
+ * Plans the native Drizzle service `relkit add auth` creates when the app has no database service
+ * (until the Drizzle service is removed), at the selected application boundary, including
  * schema tooling and environment declarations. Generator filesystem authority owns
  * source publication; no database client or migration runs during this workflow.
  */
@@ -8,7 +9,7 @@ import { Effect } from "effect";
 import { dirname } from "node:path";
 import { scaffoldServiceBoundary } from "./scaffold-layout.js";
 import { domainError, domainTry } from "create-relkit/generator-errors";
-import type { RenderedDatabase } from "./render-database.types.js";
+import type { DrizzleDatabaseRequest, RenderedDatabase } from "./render-database.types.js";
 export type { RenderedDatabase } from "./render-database.types.js";
 import { observeExecution } from "relkit/contracts/operation";
 import { GeneratorFileSystem } from "create-relkit/generator-filesystem";
@@ -17,8 +18,7 @@ import {
   type GeneratorDomainError,
   type GeneratorIoError,
 } from "create-relkit/generator-errors";
-import { runGeneratorPromise } from "create-relkit/generator-runtime";
-import { ADD_FAILURE_CODES, AddScaffoldError, type AddRequest } from "create-relkit/add-types";
+import { ADD_FAILURE_CODES, AddScaffoldError, type DatabaseDialect } from "create-relkit/add-types";
 import { PlanBuilder } from "./plan-builder.js";
 import { ensureEnvironmentEffect } from "./provider-planning.js";
 import { authSchemaSource } from "./render-auth-schema.js";
@@ -36,10 +36,10 @@ import {
  * @param request - Normalized scaffold request.
  * @returns The matched or planned database dialect, service path and schema path.
  */
-export const renderDatabaseEffect = Effect.fn("Scaffold.renderDatabase")(
+export const renderDrizzleDatabaseEffect = Effect.fn("Scaffold.renderDrizzleDatabase")(
   function* (
     builder: PlanBuilder,
-    request: Extract<AddRequest, { kind: "database" }>,
+    request: DrizzleDatabaseRequest,
   ): Effect.fn.Return<
     RenderedDatabase,
     GeneratorDomainError | GeneratorIoError,
@@ -86,22 +86,9 @@ export const renderDatabaseEffect = Effect.fn("Scaffold.renderDatabase")(
   (effect) => observeExecution("generator", "planning.renderDatabase", scaffoldErrors(effect)),
 );
 
-/**
- * Preserves the renderDatabase Promise compatibility API.
- * @param builder - Per-request planning owner.
- * @param request - Normalized scaffold request.
- * @returns The matched or planned database dialect, service path and schema path.
- */
-export function renderDatabase(
-  builder: PlanBuilder,
-  request: Extract<AddRequest, { kind: "database" }>,
-): Promise<RenderedDatabase> {
-  return runGeneratorPromise(renderDatabaseEffect(builder, request));
-}
-
 const databaseEnvironmentEffect = Effect.fn("Scaffold.databaseEnvironment")(function* (
   builder: PlanBuilder,
-  dialect: Extract<AddRequest, { kind: "database" }>["dialect"],
+  dialect: DatabaseDialect,
 ) {
   if (dialect === "sqlite") {
     yield* ensureEnvironmentEffect(

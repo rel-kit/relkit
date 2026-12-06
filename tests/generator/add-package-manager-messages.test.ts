@@ -78,9 +78,18 @@ for (const { name, field } of MANAGERS) {
     expect(formatAddResult(added)).not.toMatch(/\bbun\b/);
   }, 60_000);
 
-  test(`relkit add database without an install says which ${name} command applies the patch`, async () => {
+  test(`relkit add database without an install prints ${name} migration commands`, async () => {
     const root = await projectFor(field);
-    const added = await run(root, ["database", "--dialect", "sqlite", "--no-install"]).result;
+    const added = await run(root, ["database", "--driver", "postgres", "--no-install"]).result;
+    expect(added.nextSteps).toContain(manager.run("db:generate"));
+    expect(added.nextSteps).toContain(manager.run("db:migrate"));
+    expect(added.nextSteps).toContain(manager.installText);
+    expect(added.nextSteps.join("\n")).not.toMatch(/\bbun\b/);
+  }, 60_000);
+
+  test(`a Drizzle database without an install says which ${name} command applies the patch`, async () => {
+    const root = await projectFor(field);
+    const added = await run(root, ["auth", "--database-dialect", "sqlite", "--no-install"]).result;
     expect(added.nextSteps).toContain(manager.run("db:migrate"));
     expect(added.nextSteps).toContain(manager.installText);
     expect(added.nextSteps).toContain(manager.run("check"));
@@ -129,7 +138,7 @@ for (const { name, field } of MANAGERS) {
 
 test("the pnpm install add runs does not freeze the lockfile", async () => {
   const root = await projectFor("pnpm@11.1.0");
-  const { commands, result } = run(root, ["database", "--dialect", "sqlite"]);
+  const { commands, result } = run(root, ["database", "--driver", "postgres"]);
   await result;
   expect(commands[0]).toEqual(["pnpm", "install", "--no-frozen-lockfile"]);
 }, 60_000);

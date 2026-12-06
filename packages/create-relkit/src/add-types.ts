@@ -35,6 +35,8 @@ export type DurableProvider = "postgres";
 export type RouteMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
 /** Supported database dialect for Drizzle and authentication scaffolds. */
 export type DatabaseDialect = "sqlite" | "postgresql" | "mysql";
+/** The driver of a `relkit add database` service: the `database` entry it opens from. */
+export type DatabaseDriver = "sqlite" | "postgres";
 /** Project, installation and optional service selection shared by all add requests. */
 export interface AddRequestBase {
   readonly projectRoot: string;
@@ -106,9 +108,8 @@ export type AddRequest =
   | NamedRequest<"transform">
   | (AddRequestBase & {
       readonly kind: "database";
-      readonly orm: "drizzle";
-      readonly dialect: DatabaseDialect;
-      readonly authSchema?: boolean;
+      /** The entry function: `sqlite()` of `relkit/database` or `postgres()` of `@relkit/postgres`. */
+      readonly driver: DatabaseDriver;
     })
   | (AddRequestBase & {
       readonly kind: "auth";

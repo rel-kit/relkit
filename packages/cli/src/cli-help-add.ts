@@ -176,19 +176,23 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
       option("path", "string", "Validated middleware route scope"),
     ]),
     named("transform", "Create a string request transform"),
-    command("database", "Create the singleton Drizzle database service", "relkit add database", {
-      options: [
-        ...common,
-        option("orm", "choice", "Database ORM", [], ["drizzle"]),
-        option(
-          "dialect",
-          "choice",
-          "Database dialect (default: sqlite)",
-          [],
-          ["sqlite", "postgresql", "mysql"],
-        ),
-      ],
-    }),
+    command(
+      "database",
+      "Create the database service: its database entry, an entity, the service and the migration scripts",
+      "relkit add database [--driver <sqlite | postgres>]",
+      {
+        options: [
+          ...common,
+          option(
+            "driver",
+            "choice",
+            "The database entry's driver (default: sqlite); postgres installs @relkit/postgres",
+            [],
+            ["sqlite", "postgres"],
+          ),
+        ],
+      },
+    ),
     command(
       "auth",
       "Create Better Auth and its catch-all route, or enable a Better Auth plugin",

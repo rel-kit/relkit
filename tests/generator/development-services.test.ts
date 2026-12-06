@@ -65,7 +65,7 @@ test("add, relkit docker, compose up, check, dev and build need no configuration
     ["task", "Export", "--service", "hello"],
     ["job", "Export", "--service", "hello", "--target", "hello.export-task"],
     ["event", "Updated", "--service", "hello"],
-    ["database", "--dialect", "postgresql", "--no-install"],
+    ["database", "--driver", "postgres", "--no-install"],
   ])
     await add(root, args);
   const config = await readFile(join(root, "relkit.config.ts"), "utf8");

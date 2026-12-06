@@ -7,18 +7,19 @@ registerAddCleanup();
 
 test("generated SQLite defaults place mutable state below .relkit/state", async () => {
   const root = await project("minimal");
-  await add(root, ["database", "--dialect", "sqlite", "--no-install"]);
-  expect(await Bun.file(join(root, "src/platform/env.ts")).text()).toContain(
-    'env.string().default("./.relkit/state/app.sqlite")',
+  await add(root, ["database", "--driver", "sqlite", "--no-install"]);
+  expect(await Bun.file(join(root, "relkit.config.ts")).text()).toContain(
+    'sqlite({ path: "./.relkit/state/app.sqlite" })',
   );
-  expect(await Bun.file(join(root, ".env.example")).text()).toContain(
+  // The path is pinned in the entry; no variable is listed.
+  expect(await Bun.file(join(root, ".env.example")).text()).not.toContain(
     "DATABASE_PATH=./.relkit/state/app.sqlite",
   );
 });
 
-test("generated SQLite activation creates missing parent directories lazily", async () => {
+test("the auth-created Drizzle SQLite activation creates missing parent directories lazily", async () => {
   const root = await project("minimal");
-  await add(root, ["database", "--dialect", "sqlite", "--no-install"]);
+  await add(root, ["auth", "--database-dialect", "sqlite", "--no-install"]);
   await linkDependencies(root);
   const path = join(root, ".relkit/state/nested/runtime.sqlite");
   await Bun.write(

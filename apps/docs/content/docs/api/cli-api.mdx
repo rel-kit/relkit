@@ -3015,7 +3015,8 @@ declare const projectDiscoveryLive: Layer.Layer<
 
 ## `render-database.ts`
 
-Plans one native Drizzle service at the selected application boundary, including
+Plans the native Drizzle service `relkit add auth` creates when the app has no database service
+(until the Drizzle service is removed), at the selected application boundary, including
 schema tooling and environment declarations. Generator filesystem authority owns
 source publication; no database client or migration runs during this workflow.
 
@@ -3027,7 +3028,7 @@ Validated discovered/planned native database and registered schema locations.
 
 ```ts
 export interface RenderedDatabase {
-  readonly dialect: Extract<AddRequest, { kind: "database" }>["dialect"];
+  readonly dialect: DatabaseDialect;
   readonly servicePath: string;
   readonly schemaPath: string;
 }
@@ -3035,36 +3036,16 @@ export interface RenderedDatabase {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.types.ts#L10)
 
-### renderDatabase
-
-Preserves the renderDatabase Promise compatibility API.
-
-**Signature**
-
-```ts
-declare const renderDatabase: (
-  builder: PlanBuilder,
-  request: Extract<AddRequest, { kind: "database" }>,
-) => Promise<RenderedDatabase>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.ts#L95)
-
-### renderDatabaseEffect
+### renderDrizzleDatabaseEffect
 
 Plans database through the owning request and typed filesystem authority.
 
 **Signature**
 
 ```ts
-declare const renderDatabaseEffect: (
+declare const renderDrizzleDatabaseEffect: (
   builder: PlanBuilder,
-  request: AddRequestBase & {
-    readonly kind: "database";
-    readonly orm: "drizzle";
-    readonly dialect: DatabaseDialect;
-    readonly authSchema?: boolean;
-  },
+  request: DrizzleDatabaseRequest,
 ) => Effect.Effect<RenderedDatabase, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem>;
 ```
 
@@ -3076,6 +3057,21 @@ Carries the selected native database dialect and physical source destinations
 between database/auth scaffold stages. Values describe source declarations;
 no connection, transaction or provider ownership is acquired by planning.
 
+### DrizzleDatabaseRequest (interface)
+
+A request for the Drizzle database that `relkit add auth` creates when the app has none.
+
+**Signature**
+
+```ts
+export interface DrizzleDatabaseRequest {
+  readonly dialect: DatabaseDialect;
+  readonly authSchema?: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.types.ts#L17)
+
 ### RenderedDatabase (interface)
 
 Validated discovered/planned native database and registered schema locations.
@@ -3084,7 +3080,7 @@ Validated discovered/planned native database and registered schema locations.
 
 ```ts
 export interface RenderedDatabase {
-  readonly dialect: Extract<AddRequest, { kind: "database" }>["dialect"];
+  readonly dialect: DatabaseDialect;
   readonly servicePath: string;
   readonly schemaPath: string;
 }

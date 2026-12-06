@@ -27,7 +27,7 @@ const SILENTLY_IGNORED_BY_NPM = [
 
 /** The database added to a project and the `.env` that points it at a database. */
 export interface DatabaseSetup {
-  readonly dialect: "sqlite" | "postgresql";
+  readonly driver: "sqlite" | "postgres";
   /** Contents of `.env`; the connection value lives only there, never in the process environment. */
   readonly dotenv: string;
   /** File the database lives in, relative to the project, when it is a file. */
@@ -48,29 +48,28 @@ export async function addDatabase(
   setup: DatabaseSetup,
 ): Promise<void> {
   const run = commands(project);
-  await step(results, `add database (${setup.dialect}) and install`, async () => {
-    const add = run.relkit(["add", "database", "--dialect", setup.dialect]);
+  await step(results, `add database (${setup.driver}) and install`, async () => {
+    const add = run.relkit(["add", "database", "--driver", setup.driver]);
     const added = await mustSucceed(project, add);
     const manifest = JSON.parse(await readFile(join(project.directory, "package.json"), "utf8"));
-    for (const name of ["@relkit/drizzle", "drizzle-orm"])
-      if (manifest.dependencies?.[name] === undefined) throw new Error(`${name} was not added.`);
-    if (manifest.devDependencies?.["drizzle-kit"] === undefined)
-      throw new Error("drizzle-kit was not added.");
+    // Only the driver's RelKit package: nothing for sqlite(), @relkit/postgres for postgres().
+    const installed = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
+    const unexpected = installed.filter((name) => /drizzle|mikro-orm|^pg$|mysql2/u.test(name));
+    if (unexpected.length > 0) throw new Error(`add database installed ${unexpected.join(", ")}.`);
+    if (setup.driver === "postgres" && manifest.dependencies?.["@relkit/postgres"] === undefined)
+      throw new Error("@relkit/postgres was not added.");
     for (const name of ["db:generate", "db:migrate"])
       if (manifest.scripts?.[name] === undefined) throw new Error(`Script ${name} was not added.`);
     for (const field of SILENTLY_IGNORED_BY_NPM)
       if (field in manifest)
         throw new Error(`package.json has \`${field}\`, which ${project.manager} ignores.`);
-    if (project.manager === "npm" && manifest.allowScripts?.esbuild !== true)
-      throw new Error('An npm project needs `"allowScripts": { "esbuild": true }`.');
-    if (project.manager === "pnpm") {
-      const workspace = await readFile(join(project.directory, "pnpm-workspace.yaml"), "utf8");
-      if (!workspace.includes("patchedDependencies"))
-        throw new Error("pnpm-workspace.yaml has no patchedDependencies for Drizzle.");
-    }
     if (/not yet covered by allowScripts/i.test(added.output))
       throw new Error(`The install warned about allowScripts:\n${added.output.slice(-3000)}`);
-    await assertCandidateInstalled(candidate, project, ["@relkit/drizzle"]);
+    await assertCandidateInstalled(
+      candidate,
+      project,
+      setup.driver === "postgres" ? ["relkit", "@relkit/postgres"] : ["relkit"],
+    );
   });
 }
 
@@ -95,7 +94,7 @@ export async function migrateFromDotenv(
     const second = await mustSucceed(project, migrate);
     expectOutput(migrate, second, /up to date/, "The second migration was not a no-op");
     if (setup.file !== undefined && !existsSync(join(project.directory, setup.file)))
-      throw new Error(`${setup.file}, named only in .env, was not created.`);
+      throw new Error(`${setup.file} was not created.`);
   });
 }
 
