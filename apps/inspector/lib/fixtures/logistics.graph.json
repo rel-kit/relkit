@@ -2484,688 +2484,478 @@
       },
       {
         "capability": {
-          "dialect": "sqlite",
-          "kind": "drizzle",
-          "tables": [
+          "entities": [
             {
-              "columns": [
+              "entity": "Companies",
+              "fields": [
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "id",
+                  "kind": "string",
                   "name": "id",
-                  "notNull": true,
-                  "primaryKey": true,
-                  "unique": false
+                  "primary": true,
+                  "unique": true
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "name",
+                  "kind": "string",
                   "name": "name",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "legalName",
+                  "kind": "string",
                   "name": "legalName",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "taxId",
+                  "kind": "string",
                   "name": "taxId",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": true
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "email",
+                  "kind": "string",
                   "name": "email",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "phone",
+                  "kind": "string",
                   "name": "phone",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "address",
+                  "kind": "string",
                   "name": "address",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string enum",
-                  "hasDefault": true,
-                  "key": "status",
+                  "kind": "enum",
                   "name": "status",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "createdBy",
+                  "kind": "string",
                   "name": "createdBy",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "createdAt",
+                  "kind": "datetime",
                   "name": "createdAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "updatedAt",
+                  "kind": "datetime",
                   "name": "updatedAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 }
               ],
-              "customMethods": [],
-              "databaseName": "companies",
+              "methods": [],
               "name": "companies",
-              "selectors": [["id"], ["taxId"]]
+              "table": "companies"
             },
             {
-              "columns": [
+              "entity": "Employees",
+              "fields": [
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "id",
+                  "kind": "string",
                   "name": "id",
-                  "notNull": true,
-                  "primaryKey": true,
-                  "unique": false
+                  "primary": true,
+                  "unique": true
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "companyId",
+                  "kind": "string",
                   "name": "companyId",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "userId",
+                  "kind": "string",
                   "name": "userId",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string enum",
-                  "hasDefault": true,
-                  "key": "role",
+                  "kind": "enum",
                   "name": "role",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "jobTitle",
+                  "kind": "string",
                   "name": "jobTitle",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string enum",
-                  "hasDefault": true,
-                  "key": "status",
+                  "kind": "enum",
                   "name": "status",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "createdAt",
+                  "kind": "datetime",
                   "name": "createdAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "updatedAt",
+                  "kind": "datetime",
                   "name": "updatedAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 }
               ],
-              "customMethods": [],
-              "databaseName": "employees",
+              "methods": [],
               "name": "employees",
-              "selectors": [["id"], ["companyId", "userId"]]
+              "table": "employees"
             },
             {
-              "columns": [
+              "entity": "Notifications",
+              "fields": [
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "id",
+                  "kind": "string",
                   "name": "id",
-                  "notNull": true,
-                  "primaryKey": true,
-                  "unique": false
+                  "primary": true,
+                  "unique": true
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "userId",
+                  "kind": "string",
                   "name": "userId",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "kind",
+                  "kind": "string",
                   "name": "kind",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "title",
+                  "kind": "string",
                   "name": "title",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "body",
+                  "kind": "string",
                   "name": "body",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object json",
-                  "hasDefault": false,
-                  "key": "data",
+                  "kind": "json",
                   "name": "data",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "readAt",
+                  "kind": "datetime",
                   "name": "readAt",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "createdAt",
+                  "kind": "datetime",
                   "name": "createdAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 }
               ],
-              "customMethods": [],
-              "databaseName": "notifications",
+              "methods": [],
               "name": "notifications",
-              "selectors": [["id"]]
+              "table": "notifications"
             },
             {
-              "columns": [
+              "entity": "TripEvents",
+              "fields": [
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "id",
+                  "kind": "string",
                   "name": "id",
-                  "notNull": true,
-                  "primaryKey": true,
-                  "unique": false
+                  "primary": true,
+                  "unique": true
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "tripId",
+                  "kind": "string",
                   "name": "tripId",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string enum",
-                  "hasDefault": false,
-                  "key": "kind",
+                  "kind": "enum",
                   "name": "kind",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string enum",
-                  "hasDefault": false,
-                  "key": "status",
+                  "kind": "enum",
                   "name": "status",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "lat",
+                  "kind": "double",
                   "name": "lat",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "lng",
+                  "kind": "double",
                   "name": "lng",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "note",
+                  "kind": "string",
                   "name": "note",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "actorId",
+                  "kind": "string",
                   "name": "actorId",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "createdAt",
+                  "kind": "datetime",
                   "name": "createdAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 }
               ],
-              "customMethods": [],
-              "databaseName": "trip_events",
+              "methods": [],
               "name": "tripEvents",
-              "selectors": [["id"]]
+              "table": "trip_events"
             },
             {
-              "columns": [
+              "entity": "Trips",
+              "fields": [
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "id",
+                  "kind": "string",
                   "name": "id",
-                  "notNull": true,
-                  "primaryKey": true,
-                  "unique": false
+                  "primary": true,
+                  "unique": true
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "reference",
+                  "kind": "string",
                   "name": "reference",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": true
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "requestedBy",
+                  "kind": "string",
                   "name": "requestedBy",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "companyId",
+                  "kind": "string",
                   "name": "companyId",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "driverId",
+                  "kind": "string",
                   "name": "driverId",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "carId",
+                  "kind": "string",
                   "name": "carId",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string enum",
-                  "hasDefault": true,
-                  "key": "status",
+                  "kind": "enum",
                   "name": "status",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "pickupAddress",
+                  "kind": "string",
                   "name": "pickupAddress",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "pickupLat",
+                  "kind": "double",
                   "name": "pickupLat",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "pickupLng",
+                  "kind": "double",
                   "name": "pickupLng",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "dropoffAddress",
+                  "kind": "string",
                   "name": "dropoffAddress",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "dropoffLat",
+                  "kind": "double",
                   "name": "dropoffLat",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "dropoffLng",
+                  "kind": "double",
                   "name": "dropoffLng",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "cargoDescription",
+                  "kind": "string",
                   "name": "cargoDescription",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "cargoWeightKg",
+                  "kind": "double",
                   "name": "cargoWeightKg",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "scheduledAt",
+                  "kind": "datetime",
                   "name": "scheduledAt",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "startedAt",
+                  "kind": "datetime",
                   "name": "startedAt",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "completedAt",
+                  "kind": "datetime",
                   "name": "completedAt",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "cancelledAt",
+                  "kind": "datetime",
                   "name": "cancelledAt",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "cancellationReason",
+                  "kind": "string",
                   "name": "cancellationReason",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "lastLat",
+                  "kind": "double",
                   "name": "lastLat",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "number double",
-                  "hasDefault": false,
-                  "key": "lastLng",
+                  "kind": "double",
                   "name": "lastLng",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "lastLocationAt",
+                  "kind": "datetime",
                   "name": "lastLocationAt",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "createdAt",
+                  "kind": "datetime",
                   "name": "createdAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "updatedAt",
+                  "kind": "datetime",
                   "name": "updatedAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 }
               ],
-              "customMethods": [],
-              "databaseName": "trips",
+              "methods": [],
               "name": "trips",
-              "selectors": [["id"], ["reference"]]
+              "table": "trips"
             },
             {
-              "columns": [
+              "entity": "User",
+              "fields": [
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "id",
+                  "kind": "string",
                   "name": "id",
-                  "notNull": true,
-                  "primaryKey": true,
-                  "unique": false
-                },
-                {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "name",
-                  "name": "name",
-                  "notNull": true,
-                  "primaryKey": false,
-                  "unique": false
-                },
-                {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "email",
-                  "name": "email",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": true,
                   "unique": true
                 },
                 {
-                  "dataType": "boolean",
-                  "hasDefault": false,
-                  "key": "emailVerified",
+                  "kind": "string",
+                  "name": "name",
+                  "primary": false,
+                  "unique": false
+                },
+                {
+                  "kind": "string",
+                  "name": "email",
+                  "primary": false,
+                  "unique": true
+                },
+                {
+                  "kind": "boolean",
                   "name": "emailVerified",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "image",
+                  "kind": "string",
                   "name": "image",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string enum",
-                  "hasDefault": true,
-                  "key": "role",
+                  "kind": "enum",
                   "name": "role",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "string",
-                  "hasDefault": false,
-                  "key": "phone",
+                  "kind": "string",
                   "name": "phone",
-                  "notNull": false,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "createdAt",
+                  "kind": "datetime",
                   "name": "createdAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 },
                 {
-                  "dataType": "object date",
-                  "hasDefault": false,
-                  "key": "updatedAt",
+                  "kind": "datetime",
                   "name": "updatedAt",
-                  "notNull": true,
-                  "primaryKey": false,
+                  "primary": false,
                   "unique": false
                 }
               ],
-              "customMethods": [],
-              "databaseName": "user",
+              "methods": [],
               "name": "user",
-              "selectors": [["id"], ["email"]]
+              "table": "user"
             }
-          ]
+          ],
+          "kind": "database",
+          "opensFrom": "database"
         },
         "domainId": "database",
         "events": [],

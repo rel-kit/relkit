@@ -64,7 +64,7 @@ export function nodeCategory(node: GraphNode): NodeCategory {
       return "app";
     case "service": {
       const capability = capabilityKind(node);
-      if (capability === "drizzle" || capability === "database") return "database";
+      if (capability === "database") return "database";
       if (capability === "better-auth") return "auth";
       return "service";
     }
@@ -154,7 +154,7 @@ export const FILTERS: readonly FilterDefinition[] = [
   { id: "channels", label: "Channels", categories: ["channel"] },
   { id: "agents", label: "Agents", categories: ["agent"] },
   { id: "tools", label: "Tools", categories: ["tool"] },
-  { id: "data", label: "Database & tables", categories: ["database", "table"] },
+  { id: "data", label: "Database & entities", categories: ["database", "table"] },
   { id: "errors", label: "Errors", categories: ["error"] },
 ];
 

@@ -47,6 +47,7 @@ export const navigationGroups = [
       { href: "/jobs", label: "Jobs", icon: Clock3 },
       { href: "/events", label: "Events & listeners", icon: Radio },
       { href: "/channels", label: "Channels", icon: Radio },
+      { href: "/database", label: "Database", icon: Database },
       { href: "/buckets", label: "Buckets", icon: Database },
       { href: "/cache", label: "Cache", icon: Layers3 },
       { href: "/providers", label: "Providers", icon: Globe2 },
