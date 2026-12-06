@@ -1,96 +1,105 @@
 ---
 title: Testing
-description: Activate an isolated database, test portable and custom operations, verify migrations, and avoid cached-connection and environment surprises.
+description: Run tests on a fresh test database of the entry's kind, open one service with createTestDatabase, verify migrations, and avoid environment surprises.
 pagination: false
 sidebar:
   icon: flask-conical
 ---
 
-Verify queries, constraints, and rollback against an isolated database with your actual schema. Portable method mocks are useful
-for narrow business tests, but they do not prove constraints, query semantics, rollback, or driver behavior.
-Never point a test at a production connection or an existing developer database by default.
+Verify queries, constraints, and rollback against a real test database with every table of your
+entities. Method mocks are useful for narrow business tests, but they do not prove constraints, query
+semantics, rollback, or driver behavior. Tests never use your development or production database.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the selected adapter, native ORM, tooling
-  and application-owned patch.
+  configuration](/docs/modules/database/define), including the `database` entry.
 </Callout>
 
-For application HTTP fixtures, use `createTestApplication` from `@relkit/testing/drizzle` after
-adding a database. Update existing fixtures too, including tests of routes that do not query data:
-the fixture loads the whole application's services. When the app also declares Better Auth, use
-`@relkit/testing/better-auth` instead. The generic `@relkit/testing` application helper deliberately
-does not acquire either native integration. See [the updated Hello fixture](/docs/learn/save-orders#keep-existing-http-tests-compatible).
+For application HTTP fixtures, use `createTestApplication` from `@relkit/testing`. It opens each
+`relkit/database` service on a fresh test database with every table of its entities, so the test
+needs no running database, no migration and no database variables. When the app also declares
+Better Auth, import it from `@relkit/testing/better-auth` instead. See
+[the Hello fixture](/docs/learn/save-orders#keep-existing-http-tests-compatible).
 
-## Activate and close a service explicitly
+| Entry        | Test database                                                     | Needs   |
+| ------------ | ----------------------------------------------------------------- | ------- |
+| `sqlite()`   | In-memory SQLite, through the runtime's own driver                 | Nothing |
+| `postgres()` | An embedded Postgres inside the test process, with pgvector loaded | Nothing; `@relkit/testing` carries it |
 
-`activateDrizzleService(service, env)` returns `{ client, context, close }`. `client` is the native Drizzle
-client, `context` is the portable database API, and `close()` invokes the service's disposal hook.
-Direct activation takes resolved environment values; it does not parse your environment contract for you.
+The embedded Postgres runs the same dialect as production, so Postgres enums, `jsonb` and vectors
+work in tests. It takes about a second to start.
 
-The executable data-model test uses SQLite in memory and applies the generated Drizzle migration to
-that same connection before making queries. The application service does not create tables:
+## Open one service with createTestDatabase
 
-[Complete data-model test](https://github.com/rel-kit/relkit/blob/main/examples/data-model/tests/data-model.test.ts)
+`createTestDatabase(service, { kind })` from `@relkit/testing` opens one database service on a fresh
+test database and returns `{ context, close }`. `context` holds its repositories; `close()` drops the
+database. `kind` is `"sqlite"` (the default) or `"postgres"`:
 
-Run it from the example or application root:
+```ts title="tests/users.test.ts"
+import { afterAll, expect, test } from "bun:test";
+import { createTestDatabase } from "@relkit/testing";
+import database from "@app/services/database/service.js";
+
+const db = await createTestDatabase(database, { kind: "postgres" });
+afterAll(() => db.close());
+
+test("inserts a user", async () => {
+  const user = await db.context.users.insert({ data: { email: "a@example.com" } });
+  expect(await db.context.users.findOne({ where: { id: user.id } })).toMatchObject({ active: true });
+});
+```
+
+The executable [data-model test](https://github.com/rel-kit/relkit/blob/main/examples/data-model/tests/data-model.test.ts)
+runs on Bun, Node 22 and Node 24. Run it from the example root:
 
 ```sh
 bun test tests/data-model.test.ts
 ```
 
-It checks generated validation, all six CRUD operations, custom methods, override scope, composite
-selectors, pagination limits, and rollback. It also invokes the actual member-registration and email-change
-functions with an injected database context, testing both their generated schemas and public input
-validation. `finally` closes the database even when an assertion fails.
+It checks the repository methods, added and replaced methods, composite keys, transactions, and the
+actual member-registration and email-change functions with their input validation.
 
-## Isolate activation lifetimes
+## Isolate test lifetimes
 
-Repeated activation of the same descriptor object shares one cached activation. Changing the environment
-on a later call does not create a different database, and closing it does not currently remove the cache.
-Use one shared lifetime deliberately, a fresh descriptor for each independent test, or process isolation.
-Do not close the shared descriptor after one test and expect a second activation to reopen it.
+Each `createTestDatabase` call and each `createTestApplication` owns its own database. A test that
+inserts a row does not seed a separately running application, and another test file does not see
+it. Close each one after its tests, in `afterAll` or `finally`, so the database is dropped even
+when an assertion fails.
 
-An in-memory SQLite database belongs to its connection, not to the whole test suite or development server.
-A test that inserts a row does not seed a separately running application. For persistence and restart
-tests, use an explicit temporary file and close all connections before cleaning up that test-owned path.
+For persistence and restart tests, use an explicit temporary file with the service's real entry and
+close every connection before cleaning up that test-owned path.
 
 ## Test migrations separately
 
-The migration regression test launches Drizzle Kit twice against a temporary file and inserts rows
-through Drizzle between runs. A successful repeat verifies that the initial migration is not applied
-again and that the existing rows remain:
+Test databases are built from the entities, not from your migrations. Check that the migrations
+match the entities with:
 
-<include
-  source="examples/data-model/tests/migrations.test.ts"
-  lang="ts"
-  meta='title="tests/migrations.test.ts"'
->
-  /_snippets/source/examples/data-model/tests/migrations.test.ts
-</include>
+```sh
+bun run relkit db migrate status --check
+```
+
+It fails with `RELKIT_DB_MIGRATION_PENDING` or `RELKIT_DB_SCHEMA_DRIFT`. The data-model
+[migration test](https://github.com/rel-kit/relkit/blob/main/examples/data-model/tests/migrations.test.ts)
+(`examples/data-model/tests/migrations.test.ts`) runs `relkit db migrate up` twice against a
+temporary file and inserts rows between runs, verifying that a migration is not applied again and
+that the rows remain:
 
 ```sh
 bun test tests/migrations.test.ts
 ```
 
-Add upgrade fixtures for existing data, constraints, and backfills as migrations accumulate. A bootstrap
+Add upgrade fixtures for existing data, constraints, and backfills as migrations accumulate. A
 test on an empty database is not a replacement for testing upgrades from deployed schema versions.
 
 ## Choose the right application harness
 
-`createTestApplication` discovers the Drizzle service and activates its real client factory with the test
-environment. Set an isolated temporary path explicitly, migrate that file before starting the harness,
-and close the application afterward. The environment name alone does not make a custom database factory safe.
-For an in-memory database, migrations must run on the harness's actual connection; a separate process
-or another in-memory connection cannot initialize it. Direct activation as shown above gives the test
-control over that client.
+`createTestApplication` discovers the database service and opens it on a test database of its
+entry's kind. A standalone `invokeFunction` test does not discover the app's database service:
+provide a database context through its context hook, or use the application harness when you need
+service discovery and HTTP together. See [Testing](/docs/modules/operations/testing) and the
+[Testing API](/docs/api/testing).
 
-A standalone `invokeFunction` test does not automatically discover and activate the app's Drizzle service.
-Provide a database context through its context hook, or use the application harness when you need service
-discovery and HTTP together. See [Testing](/docs/modules/operations/testing) and the [Testing API](/docs/api/testing).
-
-Run additional contract tests on the production dialect for transaction isolation, concurrent writes,
-native model methods, and MySQL row recovery. The repository-backed database tutorial tests SQLite; it
-does not claim PostgreSQL or MySQL behavior was exercised by those tests.
+Run additional contract tests on the production database for transaction isolation and concurrent
+writes. The data-model tests run on SQLite; they do not claim Postgres behavior was exercised.
 
 <include>/_snippets/generated/related/docs-modules-database-testing.mdx</include>

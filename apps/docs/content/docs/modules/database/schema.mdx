@@ -1,100 +1,120 @@
 ---
-title: Define the schema
-description: Model tables, defaults, primary and unique keys, relationships, and validation without confusing TypeScript declarations with applied database changes.
+title: Define entities
+description: Model fields, defaults, primary and unique keys, relations, and table names with defineEntity, without confusing TypeScript declarations with applied database changes.
 pagination: false
 sidebar:
   icon: table-2
 ---
 
-Define your tables in `src/services/database/schema/` and export them from that directory's `index.ts`. The service's
-`schema` map determines which tables appear on `context.database`. You do not need a custom model file
-for every table: base operations are provided automatically.
+Define each entity in its own file, `src/services/database/entities/<name>.entity.ts`, and export it
+under the file's name in PascalCase. The service's `entities` map determines which repositories appear
+on `context.database`. Every entity gets the built-in methods; you do not write a repository for it.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the selected adapter, native ORM, tooling
-  and application-owned patch.
+  configuration](/docs/modules/database/define), including the `database` entry.
 </Callout>
 
 ## Model columns and defaults
 
 <include
-  source="examples/data-model/src/services/database/schema/index.ts#users-table"
+  source="examples/data-model/src/services/database/entities/user.entity.ts#users-entity"
   lang="ts"
-  meta='title="src/services/database/schema/index.ts — users"'
+  meta='title="src/services/database/entities/user.entity.ts"'
 >
-  /_snippets/source/examples/data-model/src/services/database/schema/index--users-table.ts
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--users-entity.ts
 </include>
 
-The exported key `users` becomes `context.database.users`; `sqliteTable("users", ...)` names the stored
-table. Column object keys are the names you use in filters and data, even if you explicitly choose
-different database column names.
+`defineEntity("User", (t) => ({ ... }))` names the entity and returns its fields. The service
+registers it as `users: User`, so the repository is `context.database.users`. Field names are the
+names you use in filters and data.
 
-Here, `id` is an auto-incrementing primary key, `email` is non-null and unique, and `active` is a boolean
-mapped to SQLite's integer storage with a default of `true`. Defaults allow those values to be omitted
-from inserts. Nullable columns and optional insert fields are different concepts; review both the
-selected row type and insert type after changing a column.
+Here, `id` is a generated integer primary key, `email` is unique, and `active` is a boolean with a
+default of `true`. Defaults let an insert leave those values out. A nullable field and an optional
+insert field are different concepts; review both the row type and the insert type after changing a field.
 
-Use one dialect throughout the service. Its schema export map must contain the table objects directly,
-not nested namespace objects. Non-table exports do not become portable table clients.
+| Builder                                                  | Stores                                    |
+| -------------------------------------------------------- | ----------------------------------------- |
+| `t.id()`, `t.id("uuid")`                                 | A generated integer or UUID primary key   |
+| `t.string()`, `t.text()`                                 | Short and long text                       |
+| `t.integer()`, `t.bigint()`, `t.float()`, `t.decimal()`  | Numbers                                   |
+| `t.boolean()`                                            | A boolean                                 |
+| `t.datetime()`, `t.date()`                               | A date and time, or a date                |
+| `t.json()`, `t.uuid()`, `t.enum(["open", "shipped"])`    | JSON, a UUID, one of a fixed list         |
+| `...t.timestamps()`                                      | `createdAt` and `updatedAt`, set for you  |
 
-## Define identities the portable API can use
+Each field takes `.unique()`, `.index()`, `.primary()`, `.default(value)`, `.nullable()` and
+`.column(name)`.
 
-Single-row operations require a complete primary or unique selector. The example's membership identity
-is a pair, not just an organization ID:
+The third argument holds the entity's options:
+
+| Option    | Meaning                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------- |
+| `table`   | The table name; defaults to the snake-case plural of the entity name                                 |
+| `columns` | `"snake_case"` (default) writes `createdAt` as `created_at`; `"preserve"` keeps field names, for a table that already exists |
+| `uniques` | Composite unique keys, each a list of field or relation names                                        |
+| `indexes` | Composite indexes                                                                                    |
+| `extend`  | Added or replaced repository methods; see [Add repository methods](/docs/modules/database/models)    |
+
+## Define identities the repository can use
+
+`update`, `upsert` and `delete` change one known row, so their `where` must be the primary key or a
+unique key. The example's membership identity is a pair, not just an organization ID:
 
 <include
-  source="examples/data-model/src/services/database/schema/index.ts#memberships-table"
+  source="examples/data-model/src/services/database/entities/membership.entity.ts#memberships-entity"
   lang="ts"
-  meta='title="src/services/database/schema/index.ts — memberships"'
+  meta='title="src/services/database/entities/membership.entity.ts"'
 >
-  /_snippets/source/examples/data-model/src/services/database/schema/index--memberships-table.ts
+  /_snippets/source/examples/data-model/src/services/database/entities/membership.entity--memberships-entity.ts
 </include>
 
-You can select a membership by its `id`, or by both `organizationId` and `userId`. A non-unique index
-helps query performance but does not make a safe single-row selector. Nullable key values are rejected
-by the portable selector check even when the database column allows null.
+You can change a membership by its `id`, or by both `organizationId` and `userId`. A non-unique
+index helps query performance but does not make a key. Any other `where` is a type error and fails at
+run time with `RELKIT_DB_WRITE_KEY`; see [Query data](/docs/modules/database/queries).
 
-A keyless table requires explicit overrides for `findOne`, `update`, `upsert`, and `delete` before the
-service can be defined. Prefer a real row identity when possible. Partial or expression indexes require
-care: do not assume their uniqueness can be represented by the portable selector metadata. Inspect the
-checked service and use a dedicated operation when necessary.
+## Model relations and constraints explicitly
 
-## Model relationships and constraints explicitly
+A field named `userId` is a plain value, not a foreign key. Declare a relation instead:
 
-A field named `userId` is not automatically a foreign key. The membership example declares uniqueness
-but no foreign-key constraint. Add native Drizzle references, indexes, checks, and delete/update policies
-for your actual model, then apply matching migrations. With SQLite, also configure and test foreign-key
-enforcement on the connection; a relationship type alone is not enforcement.
+```ts title="src/services/database/entities/membership.entity.ts"
+import { defineEntity } from "relkit/database";
+import { User } from "./user.entity.js";
 
-The portable client does not provide relation loading, joins, projections, or aggregation options.
-Use [custom models](/docs/modules/database/models) with Drizzle's query builder for those queries. Keep database
-constraints for durable integrity and function validation for actionable caller errors; neither replaces
-authorization or tenant scoping.
+export const Membership = defineEntity("Membership", (t) => ({
+  id: t.id(),
+  organizationId: t.string().index(),
+  role: t.enum(["member", "admin"]).default("member"),
+  user: () => t.belongsTo(User, { onDelete: "cascade" }),
+}));
+```
 
-## Use generated validation deliberately
+A relation needs the `() =>` in front; without it, two entities that reference each other fail to
+type-check. `t.belongsTo(Entity)` stores the related row's key under the relation's name, here
+`user`. `t.hasMany(Entity, "inverse")` is the other side, which rows never hold. `belongsTo` takes
+`nullable`, `column` and `onDelete`. Queries load relations with `populate`.
 
-The service creates `context.database.zodSchemas.<table>.select`, `.insert`, and `.update` from Drizzle's
-table definitions. Use `.parse()` or `.safeParse()` explicitly where needed. The base operation layer
-does not automatically run these Zod schemas around every read or write.
+Keep database constraints for durable integrity and function validation for actionable caller
+errors; neither replaces authorization or tenant scoping.
 
-A text column named `email` produces string validation, not an email-address business rule. Define
-the public function's input with the required business validation, and expose only the output fields
-callers should receive. Do not accept an entire insert shape from an untrusted caller if it includes
-server-owned IDs, roles, tenant IDs, or account flags.
+## Use entity schemas deliberately
 
-Continue with [Generated CRUD and schemas](/docs/modules/database/generated-schemas) for the complete
-select/insert/update shapes, runtime parsing, and customization examples. Apply table changes through
-[Drizzle Kit migrations](/docs/modules/database/migrations); changing this file alone does not alter stored data.
+Each entity carries `Entity.schema`, with `row`, `insert`, `update`, `id` and `page` schemas built
+from its fields. Use them as a function's `input` and `output`. A string field named `email`
+produces string validation, not an email-address business rule. Define the public function's input
+with the required business validation, and expose only the output fields callers should receive.
+Do not accept an entire insert shape from an untrusted caller if it includes server-owned IDs,
+roles, tenant IDs, or account flags.
 
-The public utility types include `Row`, `InsertArgs`, `Update`, `UpdateArgs`, and `DatabaseContext`.
-Use the [Drizzle API reference](/docs/api/drizzle) for their exact shapes and
+Continue with [Entity schemas](/docs/modules/database/generated-schemas) for the complete shapes and
+helpers. The public types include `Row`, `Insert`, `Update` and `Page`; see the
+[database reference](/docs/api/database) for their exact shapes and
 [Schemas](/docs/learn/concepts/schemas) for function contracts.
 
-## Apply a schema change in both places
+## Apply an entity change in both places
 
-Edit the table source, generate and review the Drizzle Kit migration, apply it to an isolated database, and rerun
-the application checks and focused tests. Adding a column in TypeScript does not alter an existing
+Edit the entity, create and review a migration, apply it to an isolated database, and rerun the
+application checks and focused tests. Adding a field in TypeScript does not alter an existing
 table, and `bun run check` does not run migrations. Continue with [Migrations](/docs/modules/database/migrations).
 
 <include>/_snippets/generated/related/docs-modules-database-schema.mdx</include>

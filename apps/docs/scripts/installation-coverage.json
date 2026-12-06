@@ -139,7 +139,6 @@
     "installation",
     "/_snippets/generated/installations/database.mdx"
   ],
-  "docs/modules/database/drizzle": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/generated-schemas": [
     "update",
     "continuation",

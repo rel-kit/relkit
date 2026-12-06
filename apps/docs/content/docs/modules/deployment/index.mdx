@@ -54,7 +54,7 @@ Any platform that keeps a Linux container running can host it.
 | Self-hosted application             | The image built from the `Dockerfile` that `relkit docker` writes      | One image for any always-on container host; [Deploy with Docker](/docs/modules/deployment/docker)                                     |
 | Connected file/cache resources      | S3-compatible storage and Redis                                        | Runtime connections to the stores your host or provider runs                                                                          |
 | Native durable tasks                | Inngest, Trigger.dev                                                   | Provider-specific worker publication, schedules, and supported run semantics; [job deployment](/docs/modules/jobs/deployment)         |
-| Application data and authentication | Drizzle with PostgreSQL, MySQL, or SQLite; Better Auth on that service | Application connection and auth activation; you own database hosting, migrations, and backups                                         |
+| Application data and authentication | `relkit/database` on PostgreSQL or SQLite; Better Auth on that service | Application connection and auth activation; you own database hosting, migrations, and backups                                         |
 | Models and telemetry                | Selected LangChain model SDKs, Sentry, OTLP                            | Selected runtime integration; no implicit provisioning or model account                                                               |
 
 ## Move from local to production deliberately

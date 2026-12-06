@@ -5,28 +5,17 @@
  */
 import type { InstallationRecipe } from "./installation-catalog.types.js";
 
-const database = { name: "@relkit/drizzle", capabilities: ["drizzle"] } as const;
 const nativeAgent = { name: "@relkit/langchain", capabilities: ["agent-execution"] } as const;
 // Channels and agent threads use a Redis `cache` entry.
 const agentState = { name: "@relkit/redis" } as const;
 const client = { name: "@relkit/client", peers: [] } as const;
 
 export const installationRecipes = {
-  database: {
-    title: "SQLite database",
-    selections: [database],
-    tools: ["drizzle-kit"],
-    drizzlePatch: true,
-  },
-  "database-mysql": {
-    title: "MySQL model declarations",
-    selections: [{ name: "@relkit/drizzle", capabilities: ["mysql"], includeOwner: false }],
-  },
+  // A sqlite() entry needs no package beyond relkit; a postgres() entry needs its package.
+  database: { title: "Postgres database", selections: [{ name: "@relkit/postgres" }] },
   auth: {
     title: "Better Auth backend",
-    selections: [database, { name: "@relkit/better-auth", capabilities: ["better-auth"] }],
-    tools: ["drizzle-kit"],
-    drizzlePatch: true,
+    selections: [{ name: "@relkit/better-auth", capabilities: ["better-auth"] }],
     betterFetch: true,
   },
   "auth-client": {

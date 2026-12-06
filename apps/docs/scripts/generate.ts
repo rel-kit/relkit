@@ -139,7 +139,7 @@ function renderCliReference(model: ReturnType<typeof getCliHelpModel>): string {
 function renderCommand(command: CliHelpCommand, depth: number): string {
   const heading = "#".repeat(Math.min(depth, 6));
   const sections = [
-    `${heading} \`${command.usage}\`\n\n${command.description}`,
+    `${heading} \`${command.usage}\`\n\n${escapeProse(command.description)}`,
     command.arguments.length
       ? table(
           "Argument",
@@ -187,6 +187,14 @@ function escapeCell(value: string): string {
     .replaceAll("\n", " ")
     .replaceAll("<", "&lt;")
     .replaceAll("{", "&#123;");
+}
+
+/** Keeps help prose, such as `.env.<mode>`, from being read as JSX.
+ * @param value - Literal help text.
+ * @returns The text with angle brackets and braces escaped.
+ */
+function escapeProse(value: string): string {
+  return value.replaceAll("<", "&lt;").replaceAll("{", "&#123;");
 }
 
 /** Formats and writes one owned artifact, or fails on any stale checked bytes.

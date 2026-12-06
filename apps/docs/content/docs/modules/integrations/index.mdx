@@ -59,7 +59,7 @@ variable stops the start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
 | `@relkit/otlp`        | OTLP trace exporter                                                 | [Observability](/docs/modules/operations/observability) |
 | `@relkit/inngest`     | Native durable-task adapter; reads `INNGEST_BASE_URL`               | [Jobs](/docs/modules/jobs/providers/inngest)            |
 | `@relkit/trigger`     | Trigger.dev task adapter and worker publication                     | [Jobs](/docs/modules/jobs/providers/trigger)            |
-| `@relkit/drizzle`     | Optional database integration and selected native ORM               | [Database installation](/docs/modules/database/define)  |
+| `@relkit/postgres`    | Postgres `database` entry: the database service, jobs and events    | [Database installation](/docs/modules/database/define)  |
 | `@relkit/better-auth` | Optional auth bridge; native SDK and React leaf selected separately | [Auth installation](/docs/modules/auth/better-auth)     |
 | `@relkit/langchain`   | Optional native agent engine and selected SDK versions              | [Agent installation](/guides/ai/build-an-offline-agent) |
 | `@relkit/inspector`   | Separately installed UI and history tool                            | [Inspector setup](/docs/modules/operations/inspector)   |
@@ -122,8 +122,7 @@ such as `"."`, or an explicit list when multiple authoring leaves are public:
 
 Every listed leaf must also exist in the package's `exports` map. The compiler accepts only those
 exact imports; listing a parent does not permit its children. Wildcards and path traversal are
-rejected. Drizzle declares its three dialect model entrypoints, and Better Auth declares its root
-and `./drizzle` bridge. Runtime internals, React adapters, and testing helpers do not become
+rejected. Better Auth declares its root entrypoint. Runtime internals, React adapters, and testing helpers do not become
 application authoring entrypoints through this declaration.
 
 <include>/_snippets/generated/related/docs-modules-integrations-index.mdx</include>

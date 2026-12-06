@@ -1,39 +1,43 @@
 ---
 title: Query data
-description: Use the six portable table operations, complete unique selectors, equality filters, bounded pagination, and explicit domain contracts.
+description: Use the repository methods, the key rule of single-row writes, filters, bulk methods, pagination, and raw SQL with explicit domain contracts.
 pagination: false
 sidebar:
   icon: search
 ---
 
-Read and change records from a function through `context.database.<table>`. This context is not a raw
-Drizzle client: it exposes a deliberately small API whose return values are consistent across supported
-dialects. For more advanced Drizzle queries, add a [custom model method](/docs/modules/database/models).
+Read and change records from a function through `context.database.<repository>`, one repository per
+registered entity. RelKit owns the method names. The contents of `where`, `orderBy` and `populate`
+are MikroORM's own query formats, passed through unchanged, such as `{ email: { $like: "%@acme.com" } }`.
+For a named query you call often, [add a repository method](/docs/modules/database/models).
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the selected adapter, native ORM, tooling
-  and application-owned patch.
+  configuration](/docs/modules/database/define), including the `database` entry.
 </Callout>
 
 ## Choose an operation
 
-| Method     | Arguments                                                   | Result                  |
-| ---------- | ----------------------------------------------------------- | ----------------------- |
-| `findOne`  | `{ where }` with a complete unique selector                 | Row or `null`           |
-| `findMany` | Optional `{ where, orderBy, limit, offset }`                | Array of rows           |
-| `insert`   | `{ data }`                                                  | Inserted row            |
-| `update`   | `{ where, data }` with a complete unique selector           | Updated row or `null`   |
-| `upsert`   | `{ where, create, update }` with a complete unique selector | Inserted or updated row |
-| `delete`   | `{ where }` with a complete unique selector                 | Deleted row or `null`   |
+| Method                                                  | Result                                    |
+| ------------------------------------------------------- | ----------------------------------------- |
+| `findOne({ where, populate })`                          | The first matching row, or `null`         |
+| `findOneOrFail({ where, populate })`                    | The first matching row, or an error       |
+| `findMany({ where, orderBy, limit, offset, populate })` | Rows; `limit` defaults to 100             |
+| `findMany({ where, orderBy, populate, page, perPage })` | A page: the rows and the total            |
+| `count({ where })`                                      | The number of matching rows               |
+| `insert({ data })`                                      | The inserted row with its id              |
+| `update({ where, data })`                               | The updated row, or `null`                |
+| `upsert({ where, create, update })`                     | The inserted or updated row; atomic       |
+| `delete({ where })`                                     | The deleted row, or `null`                |
+| `insertMany`, `updateMany`, `deleteMany`                | Bulk writes; see below                    |
 
-Mutations accept one record, not a bulk array. Handle a missing row explicitly in your business function;
-the database operation does not turn `null` into an HTTP `404`. Use a [declared error](/docs/learn/concepts/errors)
-when that is part of your public contract.
+Rows are plain results: assigning to a field of one saves nothing. Change rows through `update`.
+Handle a missing row explicitly in your business function; the database operation does not turn
+`null` into an HTTP `404`. Use a [declared error](/docs/learn/concepts/errors) when that is part of
+your public contract.
 
 For example, this Users operation changes an email address, handles a missing row, and returns an
-explicit public shape. The generated update schema validates row data; the function contract validates
-the caller's input:
+explicit public shape:
 
 <include
   source="examples/data-model/src/services/users/functions/update-user-email.function.ts"
@@ -44,48 +48,110 @@ the caller's input:
 </include>
 
 This internal example is not mounted as an HTTP write endpoint. Check the caller's permission to edit
-the selected user before exposing it. See [Generated CRUD and schemas](/docs/modules/database/generated-schemas)
-for what the validators generate and what they do not enforce.
+the selected user before exposing it. See [Entity schemas](/docs/modules/database/generated-schemas)
+for the shapes that validate data.
 
-## Use complete selectors for single rows
+## Use a key for single-row writes
 
-The `where` type is a partial row, but runtime validation requires a complete detected primary or unique
-key for `findOne`, `update`, `upsert`, and `delete`. Additional equality fields are allowed; all supplied
-fields participate in the filter. Unknown columns and null/undefined selector values are rejected.
+`update`, `delete` and `upsert` change one known row, so their `where` must be the primary key or one
+unique key of the entity. Any other `where` is a type error, and fails at run time with
+`RELKIT_DB_WRITE_KEY` on `update` and `delete` and `RELKIT_DB_UPSERT_KEY` on `upsert`, naming the
+entity and the fields. Without the rule, `update({ where: { status: "open" } })` would change
+whichever row the database returns first. Change many rows with `updateMany` and `deleteMany`.
 
-For the example's membership table, use `memberships.findOne({ where: { organizationId, userId } })`:
-both fields form the unique identity. An organization-only selector fails instead of selecting or
-mutating an arbitrary member. Use `findMany` when multiple matches are intentional.
+`upsert` is one atomic `insert … on conflict` statement on the `where` key, so concurrent callers
+cannot create two rows. `findOne` takes any `where` and returns the first match.
+
+For the example's membership entity, `memberships.update({ where: { organizationId, userId }, data })`
+works: both fields form a unique key. An organization-only `where` fails instead of changing an
+arbitrary member.
 
 ## Filter and paginate lists
 
-Portable `where` combines equality comparisons: all supplied fields must match. In `findMany`, `null` matches null values and
-`undefined` is invalid. Omit a filter field instead of passing `undefined`. An omitted or empty `where`
-allows all rows, subject to pagination.
+In the `where` of `findOne`, `findMany` and `count`, a key whose value is `undefined` is dropped,
+and `null` means `is null`. So `where: { status }` with an optional `status` returns rows of every
+status when the caller sends none. An omitted or empty `where` matches all rows, subject to the limit.
 
-`findMany` defaults to `limit: 100` and `offset: 0`. Limits are integers from zero through 1,000; offsets
-are nonnegative integers. `orderBy` accepts one column and `"asc"` or `"desc"`. Specify a stable ordering
-for pagination rather than relying on the database's incidental row order.
+In the `where` of a write, `undefined` is an error before any statement runs: the key error on
+`update`, `delete` and `upsert`, and `RELKIT_DB_FILTER_UNDEFINED` on `updateMany` and `deleteMany`.
+Dropping the key there would turn `deleteMany({ where: { organizationId } })` into a delete of every row.
 
-Alternative-match filters, ranges, pattern matching, joins, cursors, bulk writes, counts, and selected-column projections are not
-portable options. Implement the needed query in a model, with its own input validation and result limits.
-Keep queries parameterized through Drizzle's query builder. For native statements, see the
-[Drizzle documentation](https://orm.drizzle.team/docs/sql).
+`findMany` defaults to `limit: 100`. `orderBy` takes one or several fields, such as
+`{ createdAt: "desc", id: "asc" }`. Specify a stable order for pagination rather than relying on the
+database's incidental row order.
 
-## Understand dialect and upsert limits
+### Return a page
 
-The current portable `upsert` reads first, then inserts or updates. It is not a native atomic conflict
-statement. Concurrent writers can race; keep a unique database constraint and use a dialect-specific
-atomic operation or a tested concurrency strategy when required. Ensure `create` identifies the same
-logical row as `where`.
+With `page` and `perPage` in place of `limit` and `offset`, `findMany` returns a page with the total:
 
-SQLite and PostgreSQL normally return mutation rows using `returning()`. For MySQL, the integration wraps
-mutations in a transaction and reads back the row using a recoverable unique key. An insert that supplies
-only an unknown database-generated ID and no other unique value needs an override. Driver differences
-and isolation behavior still need real-database tests.
+```ts title="src/services/orders/functions/list-orders.function.ts"
+import { defineFunction } from "relkit/functions";
+import { z } from "zod";
+import { Order } from "@app/services/database/entities/order.entity.js";
 
-Model calls are not function invocations of their own. They do not automatically receive function
-retry policy, a per-query abort signal, or declared-error normalization. Configure driver timeouts and
-translate expected database failures at the business boundary without exposing database internals or credentials.
+export default defineFunction({
+  input: z.object({
+    status: z.enum(["open", "shipped"]).optional(),
+    page: z.number().int().min(1).default(1),
+    perPage: z.number().int().min(1).max(100).optional(),
+  }),
+  output: Order.schema.page,
+  handler: ({ status, page, perPage }, { database }) =>
+    database.orders.findMany({ where: { status }, orderBy: { createdAt: "desc" }, page, perPage }),
+});
+// { rows, total, page, perPage, lastPage, nextPage }
+```
+
+- `page` starts at 1. `perPage` defaults to 20 and cannot exceed 100. A function that fixes the
+  page size leaves `perPage` out of its input and passes `perPage: 20` itself.
+- `total` counts every row the `where` selects. `nextPage` is `null` on the last page. A page past
+  the end returns no rows and the real `total`.
+- `page` together with `limit` or `offset`, and `perPage` without `page`, are type errors.
+- When the input's `page` is optional with no default, the result is typed as a page or rows, so the
+  `output` does not type-check until the input has a default.
+
+The client needs nothing new: `page` and `perPage` are ordinary input, and the page is ordinary
+output. A GET route reads `?page=3` as a number from the input schema:
+
+```tsx
+import { useInfiniteRoute, useRoute } from "@relkit/client/react";
+
+const { data } = useRoute(api.orders.listOrders, { input: { status: "open", page: 3, perPage: 20 } });
+// data.rows, data.total, data.lastPage
+
+const feed = useInfiniteRoute(api.orders.listOrders, {
+  initialPageParam: 1,
+  input: (page) => ({ status: "open", page }),
+  getNextPageParam: (last) => last.nextPage ?? undefined,
+});
+```
+
+## Write many rows at once
+
+`insertMany`, `updateMany` and `deleteMany` each run one statement directly. They skip change
+tracking: they fire no per-row events or entity hooks, record no change counts per entity, and do
+not call replacements you wrote in `extend` for the single-row methods. Their trace records the
+statement and the number of rows the database reports. A later read in the same invocation returns
+the database's current values.
+
+## Run raw SQL
+
+`database.query` takes a statement built with `sql` from `relkit/database`:
+
+```ts
+import { sql } from "relkit/database";
+
+const rows = await database.query<{ status: string; n: number }>(
+  sql`select status, count(*) as n from orders where created_at >= ${since} group by status`,
+);
+```
+
+Each `${value}` is sent as a bound parameter and never joined into the text. `raw(text)` inserts
+trusted text, such as a table name. The statement runs in the invocation's transaction, and as
+`tx.query` inside `transaction`. Like the bulk methods, it skips change tracking.
+
+Repository calls are not function invocations of their own. They do not receive function retry
+policy or declared-error normalization. Translate expected database failures at the business
+boundary without exposing database internals or credentials.
 
 <include>/_snippets/generated/related/docs-modules-database-queries.mdx</include>

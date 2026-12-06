@@ -1,9 +1,10 @@
-/** Keeps the starter's Hello HTTP coverage after the application selects a native Drizzle service. */
+/** Keeps the starter's Hello HTTP coverage after the application adds its database service. */
 import { afterAll, expect, test } from "bun:test";
-import { createTestApplication } from "@relkit/testing/drizzle";
+import { createTestApplication } from "@relkit/testing";
 import config from "../../relkit.config.js";
 
-const testApp = await createTestApplication(config);
+// The database service opens on a fresh in-memory test database with every entity's table.
+const testApp = await createTestApplication(config, { resourceProviders: "fake" });
 
 test("GET /hello", async () => {
   const response = await testApp.http.get("/hello?name=Mustafa");

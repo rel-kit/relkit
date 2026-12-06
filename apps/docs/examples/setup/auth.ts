@@ -1,4 +1,4 @@
-/** Auth and Drizzle share one database; credentials remain in the backend environment. */
+/** Auth shares the application's database entry; credentials remain in the backend environment. */
 import { defineApp, defineEnv, env } from "relkit/config";
 
 export default defineApp({

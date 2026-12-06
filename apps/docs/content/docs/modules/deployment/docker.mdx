@@ -125,15 +125,29 @@ makes no claim for them. This comes from the hosts' own documentation, not from 
 
 ## Migrations
 
-The image starts the server; it does not change your database. Run migrations as one step before the
-new version takes traffic, from the build stage, which has the CLI and your source:
+The server does not change a Postgres database. While a migration is pending it stays not ready,
+`/healthz` answers 503, and it logs `RELKIT_DB_MIGRATION_PENDING`. Run the build's migrate entry once,
+from the new image, as the host's pre-deploy step, before the new version takes traffic:
 
 ```sh title="Terminal — application root"
-docker build --target build -t my-app-tools .
-docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app-tools ./node_modules/.bin/relkit db migrate
+docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app node server/migrate.js
 ```
 
-Do not migrate from every replica at startup. See [migrations](/docs/modules/database/migrations)
-for generating and reviewing them.
+`server/migrate.js` applies every pending migration of every database service. On Postgres it holds
+an advisory lock while it runs, so two replicas that run it at once apply each migration once. On a
+Bun image, run it with `bun` instead of `node`. The build stage, which has the CLI, can run
+`./node_modules/.bin/relkit db migrate up` instead.
+
+A host with no pre-deploy step runs the migrate entry and then the server in one command:
+
+```sh
+sh -c "node server/migrate.js && node server/start.js"
+```
+
+A `sqlite()` database is a file on the runtime's volume. The image's start entry, `server/start.js`,
+applies its migrations before it starts the server, so a SQLite app needs no extra step. The
+`Dockerfile` is the same for every kind of entry. A server whose database holds migrations newer than
+the image starts and warns with `RELKIT_DB_MIGRATION_UNKNOWN`; it never runs `down`. See
+[migrations](/docs/modules/database/migrations) for creating and reviewing them.
 
 <include>/_snippets/generated/related/docs-modules-deployment-docker.mdx</include>

@@ -39,13 +39,11 @@ test("database and auth scaffolds explain deferred install without requiring dup
     const source = guide(page);
     expect(source).toContain("--no-install");
     expect(source).toContain("bun install");
-    expect(source).toMatch(/patch|repair/);
   }
 });
 
 test("database continuations link setup before their first feature-dependent example", async () => {
   for (const page of [
-    "drizzle",
     "generated-schemas",
     "migrations",
     "models",
@@ -74,7 +72,7 @@ test("auth continuations establish backend setup before consuming its service", 
 });
 
 test("adding native services updates existing application test fixtures as well as new tests", async () => {
-  expect(guide("docs/learn/save-orders")).toContain("@relkit/testing/drizzle");
+  expect(guide("docs/learn/save-orders")).toContain("`@relkit/testing`");
   const source = readFileSync(
     resolve(
       import.meta.dir,
@@ -82,7 +80,7 @@ test("adding native services updates existing application test fixtures as well 
     ),
     "utf8",
   );
-  expect(source).toContain('from "@relkit/testing/drizzle"');
-  expect(source).not.toContain('from "@relkit/testing"');
+  expect(source).toContain('from "@relkit/testing"');
+  expect(source).not.toContain("drizzle");
   expect(guide("docs/learn/protect-orders")).toContain("@relkit/testing/better-auth");
 });

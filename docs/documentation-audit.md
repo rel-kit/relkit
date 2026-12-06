@@ -37,7 +37,6 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [client/streams.mdx](../apps/docs/content/docs/modules/client/streams.mdx)                                             | Keep             |
 | [database/better-auth.mdx](../apps/docs/content/docs/modules/database/better-auth.mdx)                                 | Keep             |
 | [database/define.mdx](../apps/docs/content/docs/modules/database/define.mdx)                                           | Keep             |
-| [database/drizzle.mdx](../apps/docs/content/docs/modules/database/drizzle.mdx)                                         | Keep             |
 | [database/first-database.mdx](../apps/docs/content/guides/database/register-users-in-a-transaction.mdx)                | Refine complete  |
 | [database/generated-schemas.mdx](../apps/docs/content/docs/modules/database/generated-schemas.mdx)                     | Keep             |
 | [database/index.mdx](../apps/docs/content/docs/modules/database/index.mdx)                                             | Refine complete  |

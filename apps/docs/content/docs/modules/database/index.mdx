@@ -1,6 +1,6 @@
 ---
 title: Database overview
-description: Organize durable application data, choose a database service, and keep persistence separate from business rules and public APIs.
+description: Organize durable application data with relkit/database entities, choose a database entry, and keep persistence separate from business rules and public APIs.
 pagination: false
 sidebar:
   icon: database
@@ -11,26 +11,27 @@ to that data and exposes data operations to business domains. It is not the busi
 
 <Callout type="tip" title="Start here" icon="route">
   Start with [PostgreSQL in local Docker](/docs/modules/database/local-docker). The [Orders
-  tutorial](/docs/learn/save-orders) is a complete SQLite alternative. The [Drizzle
-  reference](/docs/api/drizzle) lists the exact service, model, and query contracts.
+  tutorial](/docs/learn/save-orders) is a complete SQLite alternative. The [database
+  reference](/docs/api/database) lists the exact entity, service, and repository contracts.
 </Callout>
 
-Start with the data your product needs, then choose the database and integration that fit it. The
-architecture below applies whether your model uses relational tables or documents; the concrete schema,
-query, and migration APIs belong to the chosen integration.
+Start with the data your product needs, then choose the database entry that fits it. RelKit's
+`relkit/database` module describes stored data as entities and gives each one a typed repository.
+RelKit runs MikroORM inside the module and manages it: an application never installs or imports it.
 
 <include>/_setup/database.mdx</include>
 
 ## Keep the responsibilities separate
 
-| Responsibility      | What belongs here                                                          | Typical location                                                   |
-| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Database service    | Connection configuration, lifecycle, and integration-specific registration | `src/services/database/service.ts`                                 |
-| Data model          | Stored record shapes, identities, relationships, and constraints           | `src/services/database/schema/` in the current Drizzle integration |
-| Data operations     | Reusable queries and persistence-specific customization                    | `src/services/database/models/` for Drizzle custom methods         |
-| Business domain     | Validation, authorization, and workflows such as registering a member      | `src/services/users/functions/` or another owning domain           |
-| Operational tooling | Schema migrations, backfills, backups, and recovery                        | Application-root tooling, outside business handlers                |
-| HTTP interface      | Which business operations callers can invoke                               | `src/routes/`                                                      |
+| Responsibility      | What belongs here                                                         | Typical location                                         |
+| ------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Database entry      | Which database the app connects to, and its pool size                    | `database` in `relkit.config.ts`                         |
+| Database service    | The entities the service registers and methods for entities you do not own | `src/services/database/service.ts`                       |
+| Data model          | Stored record shapes, identities, relations, and constraints              | `src/services/database/entities/<name>.entity.ts`        |
+| Data operations     | Reusable queries and replaced built-in methods                            | `extend` in the entity file                              |
+| Business domain     | Validation, authorization, and workflows such as registering a member     | `src/services/users/functions/` or another owning domain |
+| Operational tooling | Schema migrations, backfills, backups, and recovery                       | `relkit db migrate`, outside business handlers           |
+| HTTP interface      | Which business operations callers can invoke                              | `src/routes/`                                            |
 
 A Users function decides whether someone may join an organization. The database stores the user and
 membership and enforces the configured constraints. A route exposes that workflow only when the product
@@ -43,33 +44,35 @@ for where functions, tools, agents, jobs, and other domain members belong.
 
 ## Choose an integration
 
-[Drizzle](/docs/modules/database/drizzle) is the database service integration available today. It supports
-relational table definitions and adds typed CRUD operations, generated validation schemas, custom
-models, and transactions.
+`relkit/database` is the database module. Its entry decides the driver:
 
-MongoDB and Prisma integrations are planned, not available APIs in this release. Their guides will
-describe their own APIs as they are introduced; Drizzle's method names are not a universal contract
-for future integrations. Database concepts stay separate from the currently implemented Drizzle workflow.
+| Entry        | Import from        | Reads                                   | Installs           |
+| ------------ | ------------------ | --------------------------------------- | ------------------ |
+| `sqlite()`   | `relkit/database`  | `DATABASE_PATH`, or the `path` option   | Nothing            |
+| `postgres()` | `@relkit/postgres` | `DATABASE_URL`, or the `url` option     | `@relkit/postgres` |
 
-For the Drizzle path, follow [Save and retrieve orders](/docs/learn/save-orders) for a complete
-SQLite example, then use [connection setup](/docs/modules/database/define) for other databases. Other database clients should remain behind your
-domain's own operations until a supported integration is available; they are not automatically
-registered by naming a file `service.ts`.
+SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node, so a SQLite
+application's `package.json` names only `relkit`. A Postgres entry also runs jobs, events and
+schedules. One entity syntax works for both.
+
+For a complete SQLite example, follow [Save and retrieve orders](/docs/learn/save-orders), then use
+[the database service](/docs/modules/database/define) for other entries. Other database clients should
+remain behind your domain's own operations; they are not registered by naming a file `service.ts`.
 
 ## Follow data through the application
 
 ```text
 Route, job, tool, or other entry point
   → owning domain's business function
-  → database service's data operations
+  → context.database.<repository>
   → database
 
-Schema changes → migration tooling → database
+Entity changes → relkit db migrate create → reviewed migration → relkit db migrate up → database
 ```
 
-The current Drizzle integration makes its typed client available through `context.database`.
-Business functions do not open a new connection for each call or declare `dependencies.database`.
-This injection and its exact types are documented in the [Drizzle service guide](/docs/modules/database/drizzle).
+The database service gives every function `context.database`, with one repository per registered
+entity. Business functions do not open a connection for each call or declare `dependencies.database`.
+Each invocation runs its writes in one transaction; see [Transactions](/docs/modules/database/transactions).
 
 From an existing app's root, check service discovery and generated context types after changing registration:
 
@@ -82,29 +85,24 @@ These commands check application structure and types; they do not provision a da
 
 ## Find the guide for your task
 
-The following implementation guides use the current Drizzle integration:
-
 <CardGroup cols={2}>
-  <Card title="Understand what the integration generates:" icon="database">
-    [Drizzle database service](/docs/modules/database/drizzle).
+  <Card title="Connect and configure the service:" icon="settings">
+    [Define the database service](/docs/modules/database/define).
   </Card>
-  <Card title="Connect and configure lifecycle:" icon="settings">
-    [Define a Drizzle service](/docs/modules/database/define).
+  <Card title="Define fields, keys, and relations:" icon="table-2">
+    [Define entities](/docs/modules/database/schema).
   </Card>
-  <Card title="Define tables, keys, and relationships:" icon="table-2">
-    [Define the schema](/docs/modules/database/schema).
-  </Card>
-  <Card title="Reuse and customize generated validation:" icon="braces">
-    [Generated CRUD and schemas](/docs/modules/database/generated-schemas).
+  <Card title="Reuse entity shapes in contracts:" icon="braces">
+    [Entity schemas](/docs/modules/database/generated-schemas).
   </Card>
   <Card title="Read and change records:" icon="search">
     [Query data](/docs/modules/database/queries).
   </Card>
   <Card title="Add a named query:" icon="box">
-    [Custom models](/docs/modules/database/models).
+    [Add repository methods](/docs/modules/database/models).
   </Card>
-  <Card title="Change a built-in operation:" icon="replace">
-    [Override operations](/docs/modules/database/overrides).
+  <Card title="Change a built-in method:" icon="replace">
+    [Replace built-in methods](/docs/modules/database/overrides).
   </Card>
   <Card title="Commit related writes together:" icon="git-merge">
     [Transactions](/docs/modules/database/transactions).
@@ -117,6 +115,9 @@ The following implementation guides use the current Drizzle integration:
   </Card>
   <Card title="Verify behavior safely:" icon="flask-conical">
     [Testing](/docs/modules/database/testing).
+  </Card>
+  <Card title="Start a Postgres database:" icon="container">
+    [PostgreSQL in local Docker](/docs/modules/database/local-docker).
   </Card>
   <Card title="Follow the complete application workflow:" icon="rocket">
     [Your first database](/guides/database/register-users-in-a-transaction).

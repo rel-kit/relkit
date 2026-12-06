@@ -81,11 +81,11 @@
       "title": "Database",
       "summary": "Organize application data, choose a database service, and customize persistence.",
       "guide": "docs/modules/database/index",
-      "apiPackage": "drizzle",
+      "apiPackage": "database",
       "entrypoints": [
-        { "source": "packages/drizzle/src/service.ts", "name": "defineDrizzleService" },
-        { "source": "packages/drizzle/src/model.ts", "name": "defineModel" },
-        { "source": "packages/drizzle/src/activation.ts", "name": "activateDrizzleService" }
+        { "source": "packages/relkit/src/database/define-database.ts", "name": "defineDatabase" },
+        { "source": "packages/relkit/src/database/define-entity.ts", "name": "defineEntity" },
+        { "source": "packages/relkit/src/database/sql.ts", "name": "sql" }
       ],
       "examples": ["examples/data-model/src/services/database/service.ts"]
     },
@@ -361,13 +361,13 @@
     },
     {
       "path": "docs/learn/save-orders",
-      "api": ["drizzle", "functions"],
+      "api": ["database", "functions"],
       "examples": ["examples/data-model/src/services/database/service.ts"],
       "next": "docs/learn/protect-orders"
     },
     {
       "path": "docs/learn/protect-orders",
-      "api": ["better-auth", "drizzle"],
+      "api": ["better-auth", "database"],
       "examples": ["examples/auth/src/services/auth/service.ts"],
       "next": "docs/learn/test-orders"
     },
@@ -688,7 +688,7 @@
     },
     {
       "path": "docs/modules/database/local-docker",
-      "api": ["drizzle", "config", "app"],
+      "api": ["database", "config", "app"],
       "examples": ["apps/docs/examples/setup/postgresql.ts"]
     },
     {
@@ -697,53 +697,48 @@
       "examples": ["examples/data-model/src/services/users/service.ts"]
     },
     {
-      "path": "docs/modules/database/drizzle",
-      "api": ["drizzle", "services"],
-      "examples": ["examples/data-model/src/services/database/service.ts"]
-    },
-    {
       "path": "docs/modules/database/define",
-      "api": ["drizzle", "config", "database"],
+      "api": ["database", "config"],
       "examples": ["examples/data-model/src/services/database/service.ts"]
     },
     {
       "path": "docs/modules/database/schema",
-      "api": ["drizzle", "schema"],
-      "examples": ["examples/data-model/src/services/database/schema/index.ts"]
+      "api": ["database", "schema"],
+      "examples": ["examples/data-model/src/services/database/entities/membership.entity.ts"]
     },
     {
       "path": "docs/modules/database/queries",
-      "api": ["drizzle", "functions"],
+      "api": ["database", "functions"],
       "examples": ["examples/data-model/src/services/users/functions/update-user-email.function.ts"]
     },
     {
       "path": "docs/modules/database/generated-schemas",
-      "api": ["drizzle", "schema"],
+      "api": ["database", "schema"],
       "examples": ["examples/data-model/src/services/users/functions/register-member.function.ts"]
     },
     {
       "path": "docs/modules/database/models",
-      "api": ["drizzle"],
+      "api": ["database"],
       "examples": ["examples/data-model/src/services/database/entities/user.entity.ts"]
     },
     {
       "path": "docs/modules/database/overrides",
-      "api": ["drizzle"],
+      "api": ["database"],
       "examples": ["examples/data-model/src/services/database/service.ts"]
     },
     {
       "path": "docs/modules/database/transactions",
-      "api": ["drizzle"],
+      "api": ["database"],
       "examples": ["examples/data-model/src/services/users/functions/register-member.function.ts"]
     },
     {
       "path": "docs/modules/database/migrations",
-      "api": ["drizzle"],
-      "examples": ["examples/data-model/drizzle.config.ts"]
+      "api": ["database", "drizzle"],
+      "examples": ["examples/data-model/tests/migrations.test.ts"]
     },
     {
       "path": "docs/modules/database/better-auth",
-      "api": ["drizzle", "routes"],
+      "api": ["database", "routes"],
       "examples": [
         "examples/auth/src/services/auth/service.ts",
         "examples/auth/src/services/database/entities/auth.entities.ts"
@@ -751,12 +746,12 @@
     },
     {
       "path": "docs/modules/database/testing",
-      "api": ["drizzle", "testing"],
+      "api": ["database", "testing"],
       "examples": ["examples/data-model/tests/data-model.test.ts"]
     },
     {
       "path": "guides/database/register-users-in-a-transaction",
-      "api": ["drizzle", "functions", "routes"],
+      "api": ["database", "functions", "routes"],
       "examples": ["examples/data-model/src/services/users/functions/register-member.function.ts"]
     },
     {
@@ -766,7 +761,7 @@
     },
     {
       "path": "docs/modules/auth/better-auth",
-      "api": ["better-auth", "drizzle", "config"],
+      "api": ["better-auth", "database", "config"],
       "examples": ["examples/auth/src/services/auth/service.ts"]
     },
     {
@@ -786,7 +781,7 @@
     },
     {
       "path": "docs/modules/auth/customization",
-      "api": ["better-auth", "drizzle"],
+      "api": ["better-auth", "database"],
       "examples": [
         "examples/auth/src/services/auth/service.ts",
         "examples/auth/src/services/database/entities/auth.entities.ts"
@@ -799,7 +794,7 @@
     },
     {
       "path": "guides/auth/email-password-sign-in",
-      "api": ["better-auth", "drizzle", "routes"],
+      "api": ["better-auth", "database", "routes"],
       "examples": ["examples/auth/README.md"]
     },
     {
@@ -1237,7 +1232,7 @@
     },
     {
       "path": "docs/modules/deployment/runtimes",
-      "api": ["app", "testing", "drizzle", "integrations/redis", "integrations/sentry"],
+      "api": ["app", "testing", "database", "integrations/redis", "integrations/sentry"],
       "examples": ["templates/default/v1/api/relkit.config.ts"]
     },
     { "path": "docs/modules/cli/index", "api": ["app"], "examples": [] },

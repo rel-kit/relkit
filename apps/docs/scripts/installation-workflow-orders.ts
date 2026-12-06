@@ -1,7 +1,7 @@
 /** Follows the manual database/auth guide with real installs, migration/data controls and authenticated production HTTP. */
 import assert from "node:assert/strict";
 import { readFile, readdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { Effect, Exit, Schema } from "effect";
 import { inspectionNative } from "../../../scripts/consumer-installation-native.js";
 import { applyTutorial } from "./orders-tutorial-project.js";
@@ -38,24 +38,32 @@ export const ordersWorkflow = Effect.fn("DocsInstallation.orders")(function* (
   yield* applyTutorial(project, "endpoint");
   yield* installWorkflowGuide(context, app, "database");
   yield* applyTutorial(project, "database");
-  yield* migrateOrders(context, app, "initial");
+  yield* migrateOrders(context, app, [
+    "run",
+    "relkit",
+    "db",
+    "migrate",
+    "create",
+    "--name",
+    "initial",
+  ]);
   yield* workflowCommand(context, app, [
     "--eval",
-    'import { Database } from "bun:sqlite"; const db=new Database(process.env.DATABASE_PATH); db.run("INSERT INTO orders VALUES (?, ?, ?, ?, ?)", ["before-auth", "preserved", 1, 1000, null]); db.close();',
+    'import { Database } from "bun:sqlite"; const db=new Database(process.env.DATABASE_PATH); db.run("INSERT INTO orders (order_id, sku, quantity, total_cents, owner_id) VALUES (?, ?, ?, ?, ?)", ["before-auth", "preserved", 1, 1000, null]); db.close();',
   ]);
   yield* checkWorkflowBackend(context, app);
   const appliedSql = yield* migrationSql(app);
   assert(Object.keys(appliedSql).length > 0, "Initial migration source is absent");
   yield* installWorkflowGuide(context, app, "auth");
   yield* applyTutorial(project, "auth");
-  yield* migrateOrders(context, app, "auth");
+  yield* migrateOrders(context, app, ["run", "relkit", "auth", "generate"]);
   const retainedSql = yield* migrationSql(app);
   for (const [path, sql] of Object.entries(appliedSql))
     assert.equal(retainedSql[path], sql, "Auth rewrote applied SQL");
-  yield* workflowCommand(context, app, ["run", "relkit", "db", "migrate"]);
+  yield* workflowCommand(context, app, ["run", "db:migrate"]);
   yield* workflowCommand(context, app, [
     "--eval",
-    'import assert from "node:assert/strict"; import { Database } from "bun:sqlite"; const db=new Database(process.env.DATABASE_PATH); assert.deepEqual(db.query("SELECT sku FROM orders WHERE orderId = ?").get("before-auth"), {sku:"preserved"}); db.close();',
+    'import assert from "node:assert/strict"; import { Database } from "bun:sqlite"; const db=new Database(process.env.DATABASE_PATH); assert.deepEqual(db.query("SELECT sku FROM orders WHERE order_id = ?").get("before-auth"), {sku:"preserved"}); db.close();',
   ]);
   yield* applyTutorial(project, "tests");
   yield* checkWorkflowBackend(context, app);
@@ -64,19 +72,19 @@ export const ordersWorkflow = Effect.fn("DocsInstallation.orders")(function* (
   yield* incompatibleDeclaration(context, app);
 });
 
-/** Uses the guide's actual migration commands and retains their source receipts for the next stage.
+/** Uses the guide's actual migration commands and retains their source files for the next stage.
  * @param context - Candidate command environment.
  * @param app - Owned SQLite app.
- * @param name - Guide's initial/auth migration label.
+ * @param create - The guide's command that creates the initial or auth migration.
  * @returns Completion after native migration and descriptor checking.
  */
 const migrateOrders = Effect.fn("DocsInstallation.migrate")(function* (
   context: InstallationWorkflow,
   app: string,
-  name: string,
+  create: readonly string[],
 ) {
-  yield* workflowCommand(context, app, ["--bun", "drizzle-kit", "generate", `--name=${name}`]);
-  yield* workflowCommand(context, app, ["run", "relkit", "db", "migrate"]);
+  yield* workflowCommand(context, app, [...create]);
+  yield* workflowCommand(context, app, ["run", "db:migrate"]);
   yield* workflowCommand(context, app, ["run", "check"]);
 });
 
@@ -96,7 +104,7 @@ const incompatibleDeclaration = Effect.fn("DocsInstallation.collision")(function
     ...manifest,
     dependencies: {
       ...installationDependencies(manifest.dependencies),
-      "@relkit/drizzle": "0.0.5",
+      "@relkit/better-auth": "0.0.5",
     },
   };
   yield* inspectionNative("docs.collision-write", () => writeFile(path, JSON.stringify(broken)));
@@ -133,7 +141,7 @@ function installationDependencies(value: Schema.Json | undefined) {
   return Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.String))(value ?? {});
 }
 
-/** Captures only applied SQL bytes; Drizzle may append its journal and new snapshots.
+/** Captures only applied migration files; `create` rewrites the snapshot, never an earlier migration.
  * @param app - Owned tutorial database application.
  * @returns Initial migration file paths mapped to their exact authored SQL.
  */
@@ -141,7 +149,7 @@ const migrationSql = (app: string) =>
   inspectionNative("docs.migration-sql", async () => {
     const root = join(app, "src/services/database/migrations");
     const paths = (await readdir(root, { recursive: true, encoding: "utf8" })).filter((path) =>
-      path.endsWith(".sql"),
+      /^Migration.*\.ts$/u.test(basename(path)),
     );
     return Object.fromEntries(
       await Promise.all(

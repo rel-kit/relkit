@@ -21,14 +21,23 @@ const check = Effect.fn("Tutorial.check")(function* () {
   yield* run(globalThis.process.execPath, "run", "check");
   yield* configureTutorial(project, false);
   yield* applyTutorial(project, "database");
-  yield* run(globalThis.process.execPath, "--bun", "drizzle-kit", "generate", "--name=initial");
-  yield* run(globalThis.process.execPath, "run", "relkit", "db", "migrate");
+  yield* run(
+    globalThis.process.execPath,
+    "run",
+    "relkit",
+    "db",
+    "migrate",
+    "create",
+    "--name",
+    "initial",
+  );
+  yield* run(globalThis.process.execPath, "run", "db:migrate");
   yield* run(globalThis.process.execPath, "run", "check");
   yield* run(globalThis.process.execPath, "run", "typecheck");
   yield* configureTutorial(project, true);
   yield* applyTutorial(project, "auth");
-  yield* run(globalThis.process.execPath, "--bun", "drizzle-kit", "generate", "--name=auth");
-  yield* run(globalThis.process.execPath, "run", "relkit", "db", "migrate");
+  yield* run(globalThis.process.execPath, "run", "relkit", "auth", "generate");
+  yield* run(globalThis.process.execPath, "run", "db:migrate");
   yield* run(globalThis.process.execPath, "run", "check");
   yield* applyTutorial(project, "tests");
   yield* run(globalThis.process.execPath, "run", "typecheck");

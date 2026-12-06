@@ -64,8 +64,8 @@ The run carries `<schedule>@<occurrence time>` as its occurrence identity.
 
 Publishing stores the event and one delivery per consumer. Each consumer's delivery is retried
 and dead-lettered on its own, so a failing consumer never re-runs the others. To publish an event
-together with your own writes, use the outbox on the Drizzle transaction: consumers see the event
-only if the transaction commits.
+together with your own writes, use `outbox(context.database)` from `@relkit/postgres`: it writes the
+event in the invocation's transaction, so consumers see it only if the transaction commits.
 
 <include
   source="apps/docs/examples/postgres/place-order.ts"

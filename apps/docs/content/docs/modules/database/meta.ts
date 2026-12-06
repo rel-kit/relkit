@@ -6,7 +6,6 @@ export default defineMeta({
   pages: [
     "index",
     "local-docker",
-    "drizzle",
     "define",
     "schema",
     "migrations",

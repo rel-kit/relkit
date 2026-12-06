@@ -21,7 +21,6 @@
     "src/**/*.ts",
     "tests/**/*.ts",
     "scripts/**/*.ts",
-    "drizzle.config.ts",
     "relkit.config.ts"
   ],
   "exclude": ["node_modules", ".relkit"]

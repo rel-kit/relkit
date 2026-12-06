@@ -1,14 +1,14 @@
 ---
 title: Test authentication
-description: Verify migrated auth storage, public and protected requests, sign-in failures, and session invalidation without touching development accounts.
+description: Verify auth storage, public and protected requests, sign-in failures, and session invalidation on a test database without touching development accounts.
 pagination: false
 sidebar:
   icon: flask-conical
 ---
 
 Test sign-in and protected requests with an isolated database and the real authentication handler. A mocked
-session is useful for a business permission test, but it does not prove sign-in, cookies, migrations,
-or route protection work together.
+session is useful for a business permission test, but it does not prove sign-in, cookies, the auth
+tables, or route protection work together.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using this guide, complete [Better Auth installation and
@@ -18,15 +18,17 @@ or route protection work together.
 
 ## Test the complete local flow
 
-The executable test migrates a temporary SQLite file before starting the application. It supplies
-both RelKit's parsed environment and Better Auth's process environment, then restores process values
-and removes only its temporary directory after closing the application:
+The executable test starts the application on a test database: in-memory SQLite with every table of
+the database service's entities, the generated auth entities included. No migration runs and your
+local database is never opened. The test supplies both RelKit's parsed environment and Better Auth's
+process environment, then restores process values after closing the application:
 
 [Complete auth integration test](https://github.com/rel-kit/relkit/blob/main/examples/auth/tests/auth.test.ts)
 
-Import `createTestApplication` from `@relkit/testing/better-auth` for this database-backed auth
-application. A database-only application uses `@relkit/testing/drizzle`; the general
-`@relkit/testing` harness does not install either SDK. Keep the selected integration and native SDK
+Import `createTestApplication` from `@relkit/testing/better-auth` for an application with an auth
+service. An application with a database and no auth uses the general `@relkit/testing` harness,
+which opens the same kind of test database and does not install the auth SDK. A `postgres()` entry
+gets an embedded Postgres instead of SQLite; see [Database testing](/docs/modules/database/testing). Keep the selected integration and native SDK
 packages in the application's dependencies, as shown in [Better Auth setup](/docs/modules/auth/better-auth).
 
 Run from the repository's `examples/auth` directory:
@@ -37,14 +39,15 @@ bun test tests/auth.test.ts
 
 The assertions cover:
 
-- Applying the checked-in migration and safely applying it again.
 - Anonymous access to public `/session` and rejection at protected `/account/profile`.
 - Email/password sign-up, the resulting cookie, and authenticated application/native session reads.
 - Sign-out followed by rejection of the old session cookie on a new request.
 - Rejection of a wrong password and successful subsequent sign-in.
 
 The HTTP harness does not store browser cookies automatically; the test forwards the returned cookie
-explicitly. It does not read the developer's cookie jar or mutate `./auth.sqlite`.
+explicitly. It does not read the developer's cookie jar or open `./auth.sqlite`. The test database
+proves the entities, not the migrations: `relkit db migrate status --check` fails when a migration is
+pending or the entities differ from the last recorded schema.
 
 ## Test a protected route in process
 
@@ -138,17 +141,18 @@ at live customer accounts.
 
 ## Diagnose common failures
 
-| Symptom                                    | Check first                                                                                                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Compiler rejects auth registration         | One Drizzle service, one auth service, and one recognized `ALL` catch-all mount                                                                         |
-| Auth tables are missing                    | Same database path/schema for app and migrations; migration ran before startup                                                                          |
-| `RELKIT_AUTH_SCHEMA_MISMATCH` at startup   | The Drizzle schema lists a column Better Auth never writes, such as [`account.issuer`](/docs/modules/auth/better-auth#remove-the-account-issuer-column) |
-| Service handler returns `503`              | Use runtime activation through the app, not the descriptor as a standalone server                                                                       |
-| Sign-in succeeds but profile returns `401` | Cookie sent on the next request, consistent hostname, correct public URL and cookie policy                                                              |
-| Auth callback/origin is rejected           | Actual `baseURL`, mounted path, exact trusted origins, and provider callback registration                                                               |
-| `/session` reports signed out              | This is a public optional-session function; inspect whether the request carries a valid cookie                                                          |
-| Session type is missing                    | Run `bun run check`, inspect the generated registry, then typecheck                                                                                     |
-| A signed-in user sees another user's data  | Add/test business authorization; route protection only checks authentication                                                                            |
+| Symptom                                    | Check first                                                                                                                                                              |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Compiler rejects auth registration         | One default database service, one auth service, and one auth mount                                                                                                       |
+| `RELKIT_AUTH_ENTITIES_STALE`               | The Better Auth file changed after the entities were generated: run `relkit auth generate`                                                                               |
+| Auth tables are missing                    | `authEntities` registered in the database service; same database for app and migrations; `relkit db migrate up` ran                                                      |
+| `RELKIT_AUTH_SCHEMA_MISMATCH` at startup   | The database lacks a table or column, or holds one Better Auth never writes, such as [`account.issuer`](/docs/modules/auth/better-auth#remove-the-account-issuer-column) |
+| Service handler returns `503`              | Use runtime activation through the app, not the descriptor as a standalone server                                                                                        |
+| Sign-in succeeds but profile returns `401` | Cookie sent on the next request, consistent hostname, correct public URL and cookie policy                                                                               |
+| Auth callback/origin is rejected           | Actual `baseURL`, mounted path, exact trusted origins, and provider callback registration                                                                                |
+| `/session` reports signed out              | This is a public optional-session function; inspect whether the request carries a valid cookie                                                                           |
+| Session type is missing                    | Run `bun run check`, inspect the generated registry, then typecheck                                                                                                      |
+| A signed-in user sees another user's data  | Add/test business authorization; route protection only checks authentication                                                                                             |
 
 Use status codes and redacted diagnostics during investigation. Do not print passwords, auth tokens,
 or entire request headers to troubleshoot a cookie problem.

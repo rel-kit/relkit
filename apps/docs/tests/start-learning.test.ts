@@ -43,7 +43,7 @@ test("extends the default minimal app into the same Orders journey", async () =>
   expect(read("first-route")).toContain(
     "templates/default/v1/api/src/services/orders/functions/create-order.function.ts",
   );
-  expect(read("save-orders")).toContain("src/services/database/schema/index.ts");
+  expect(read("save-orders")).toContain("src/services/database/entities/order.entity.ts");
   expect(read("protect-orders")).toContain("session's user ID");
   expect(read("test-orders")).toContain("bun run test");
   expect(read("build-and-run")).toContain("bun run start");

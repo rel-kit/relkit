@@ -19,15 +19,11 @@ function fragment(recipe: string): string {
   return readFileSync(path, "utf8");
 }
 
-test("database installs its current adapter and ORM with development-only Kit and owned patch", async () => {
-  const manifest = await Bun.file(resolve(root, "packages/drizzle/package.json")).json();
+test("database installs only the Postgres entry's package, with no ORM, tool or patch", async () => {
+  const manifest = await Bun.file(resolve(root, "integrations/packages/postgres/package.json")).json();
   const source = fragment("database");
-  expect(source).toContain(`@relkit/drizzle@${manifest.version}`);
-  expect(source).toContain("drizzle-orm@1.0.0-rc.5-169397b");
-  expect(source).toMatch(/bun add --dev[^\n]*drizzle-kit@/);
-  expect(source).not.toMatch(/bun add --dev[^\n]*@relkit\/drizzle@/);
-  expect(source).toContain("dist/patches/drizzle-orm.patch");
-  expect(source).toContain("patchedDependencies");
+  expect(source).toContain(`@relkit/postgres@${manifest.version}`);
+  expect(source).not.toMatch(/drizzle|mikro-orm|patchedDependencies/);
 });
 
 test("native agents install the execution owner and full SDK cohort without deep agents", async () => {
@@ -76,7 +72,6 @@ test("frontend recipes select only the peers used by their public leaf", async (
   expect(react).toContain("react@>=18.0.0");
   expect(react).toContain("@tanstack/react-query@>=5.80.2");
   expect(react).not.toContain("@relkit/app@");
-  expect(react).not.toContain("@relkit/drizzle@");
   expect(fragment("auth-react")).toContain("@relkit/better-auth@");
 });
 

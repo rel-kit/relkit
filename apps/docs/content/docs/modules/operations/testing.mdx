@@ -19,8 +19,9 @@ it explicitly before copying these tests:
 <include>/_snippets/generated/installations/testing.mdx</include>
 
 The generic harness installs no optional database, authentication or model SDK. Keep feature adapters
-and native SDKs in the application's selected runtime dependencies. Use `@relkit/testing/drizzle`
-for database tests, `@relkit/testing/better-auth` for database-backed auth, and native agent helpers
+and native SDKs in the application's selected runtime dependencies. `createTestApplication` from
+`@relkit/testing` opens each `relkit/database` service on a fresh test database. Use
+`@relkit/testing/better-auth` for database-backed auth, and native agent helpers
 from `@relkit/langchain` or `@relkit/langchain/testing` after [agent setup](/guides/ai/build-an-offline-agent).
 
 ## Test one function

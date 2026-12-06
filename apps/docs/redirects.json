@@ -211,7 +211,12 @@
   },
   {
     "from": "/docs/database/drizzle",
-    "to": "/docs/modules/database/drizzle",
+    "to": "/docs/modules/database/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/drizzle",
+    "to": "/docs/modules/database/define",
     "status": 301
   },
   {

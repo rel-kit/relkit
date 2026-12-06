@@ -34,7 +34,7 @@ export const authGuideRelations = [
   },
   {
     path: "docs/modules/auth/better-auth",
-    api: ["better-auth", "drizzle", "config"],
+    api: ["better-auth", "database", "config"],
     examples: ["examples/auth/src/services/auth/service.ts"],
   },
   {
@@ -50,14 +50,11 @@ export const authGuideRelations = [
   {
     path: "docs/modules/auth/clients",
     api: ["better-auth", "client"],
-    examples: [
-      "examples/auth/src/platform/auth-client.ts",
-      "examples/auth/public/index.html",
-    ],
+    examples: ["examples/auth/src/platform/auth-client.ts", "examples/auth/public/index.html"],
   },
   {
     path: "docs/modules/auth/customization",
-    api: ["better-auth", "drizzle"],
+    api: ["better-auth", "database"],
     examples: [
       "examples/auth/src/services/auth/service.ts",
       "examples/auth/src/services/database/entities/auth.entities.ts",
@@ -70,7 +67,7 @@ export const authGuideRelations = [
   },
   {
     path: "guides/auth/email-password-sign-in",
-    api: ["better-auth", "drizzle", "routes"],
+    api: ["better-auth", "database", "routes"],
     examples: ["examples/auth/README.md"],
   },
 ] satisfies readonly { path: string; api: readonly ApiPackage[]; examples: readonly string[] }[];

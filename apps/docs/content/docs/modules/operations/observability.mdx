@@ -168,6 +168,30 @@ keys such as `traceId`, `spanId`, and `requestId` are reserved for the runtime. 
 reports dropped or truncated data instead of implying that omitted telemetry was observed. Do not put secrets,
 payloads, or high-cardinality values such as random IDs into attributes.
 
+## Trace database calls
+
+Every repository method, `database.query` and transaction gets a `relkit.database.<operation>` span
+under its function, with the entry, the entity and OpenTelemetry's `db.*` attributes. A span lists
+the statement text of the call, never its parameter values, and the rows a write changed. A read
+takes `label`, which its statements carry as `relkit.database.label`. Set the limits in
+`telemetry.database` of `defineApp`:
+
+```ts title="relkit.config.ts"
+telemetry: {
+  database: {
+    statements: "text", // "off" records no statement text
+    slowQueryMs: 200, // a slower statement logs a warning
+    maxStatementsPerSpan: 50, // further statements are reported as dropped
+    longTransactionMs: 5000, // RELKIT_DB_LONG_TRANSACTION past this
+  },
+},
+```
+
+An invocation that runs the same statement shape more than 10 times logs
+`RELKIT_DB_REPEATED_STATEMENT`, a likely N+1 query. Bulk methods and `database.query` record the row
+count the database reports, not changes per entity. See [Transactions](/docs/modules/database/transactions)
+for `longTransactionMs`.
+
 ## Inspect a trace and its logs
 
 The trace view keeps nesting and overlapping work visible. Open a span to inspect its attributes, events, links,

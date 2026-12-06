@@ -20,7 +20,7 @@ export const deploymentGuideRelations = [
   ),
   relation(
     "docs/modules/deployment/runtimes",
-    ["app", "testing", "drizzle", "integrations/redis", "integrations/sentry"],
+    ["app", "testing", "database", "integrations/redis", "integrations/sentry"],
     ["templates/default/v1/api/relkit.config.ts"],
   ),
 ];

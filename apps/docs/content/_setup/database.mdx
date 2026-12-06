@@ -2,40 +2,41 @@
 
 For a new database service, use [PostgreSQL in local Docker](/docs/modules/database/local-docker).
 That walkthrough covers the CLI scaffold, the `database` entry, the generated `compose.yaml`,
-environment validation, and migration. Complete it before adding queries or auth tables.
+and the first migration. Complete it before adding queries or auth entities.
 
 <Steps>
 <Step title="Start the database and scaffold its service" icon="container">
 
 Follow the [Docker setup](/docs/modules/database/local-docker), which runs
-`bun run relkit add database --orm drizzle --dialect postgresql` once in an app with no database
-service, adds the `database` entry and starts the generated `compose.yaml`. The CLI installs the integration and creates the service, schema, and migration config.
+`bun run relkit add database --driver postgres` once in an app with no database service and
+starts the generated `compose.yaml`. The CLI adds the `database` entry, installs `@relkit/postgres`,
+and creates an example entity, the service and the migration scripts. Use `--driver sqlite` for a
+SQLite file; it installs nothing, because `relkit` carries the SQLite support.
 
 </Step>
-<Step title="Connect defineEnv to defineApp" icon="key-round">
+<Step title="Add the database entry to defineApp" icon="key-round">
 
-The CLI merges `DATABASE_URL` into `src/platform/env.ts`. Keep that contract imported by
-`relkit.config.ts`. This minimal inline example shows their relationship:
+The service opens from a `database` entry of `relkit.config.ts`. This minimal example shows the
+Postgres entry with a pool size:
 
 <include
   source="apps/docs/examples/setup/postgresql.ts"
   lang="ts"
-  meta='title="relkit.config.ts — equivalent inline environment"'
+  meta='title="relkit.config.ts — Postgres entry"'
 >
   /_snippets/source/apps/docs/examples/setup/postgresql.ts
 </include>
 
-Keep the actual URL in the backend's untracked `.env.local`, where `relkit docker` writes the
-development value. The Drizzle service opens it inside `client({ env })`; the `database` entry reads
-the same variable and also runs jobs, events and schedules.
+`postgres()` reads `DATABASE_URL`, which `defineEnv` here also requires at startup. Keep the
+actual URL in the backend's untracked `.env.local`, where `relkit docker` writes the development value. The same entry also runs jobs, events and
+schedules. `sqlite()` from `relkit/database` reads `DATABASE_PATH`, or takes `path`.
 
 </Step>
 <Step title="Migrate and verify" icon="clipboard-check">
 
-Use the [migration steps](/docs/modules/database/local-docker#pre-setup) to generate, review,
-and apply your schema, then run `bun run check`, `bun run typecheck`, and `bun run dev`.
-Existing SQLite/MySQL apps keep their dialect and history; the [SQLite tutorial](/docs/learn/save-orders)
-is an explicit alternative, not a conversion step.
+Use the [migration steps](/docs/modules/database/local-docker#pre-setup) to create, review,
+and apply the first migration, then run `bun run check`, `bun run typecheck`, and `bun run dev`.
+The [SQLite tutorial](/docs/learn/save-orders) is an explicit alternative, not a conversion step.
 
 </Step>
 </Steps>

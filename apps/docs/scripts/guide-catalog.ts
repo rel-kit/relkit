@@ -164,12 +164,12 @@ const relations = [
   ),
   relation(
     "docs/learn/save-orders",
-    ["drizzle", "functions"],
+    ["database", "functions"],
     ["examples/data-model/src/services/database/service.ts"],
   ),
   relation(
     "docs/learn/protect-orders",
-    ["better-auth", "drizzle"],
+    ["better-auth", "database"],
     ["examples/auth/src/services/auth/service.ts"],
   ),
   relation(
