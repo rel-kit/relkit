@@ -18,11 +18,12 @@ export type FieldKind =
   | "date"
   | "json"
   | "uuid"
+  | "objectId"
   | "enum"
   | "vector";
 
 /** How a primary key or field value is produced when an insert leaves it out. */
-export type FieldGenerated = "increment" | "uuid" | "now" | "now-update";
+export type FieldGenerated = "increment" | "uuid" | "objectId" | "now" | "now-update";
 
 /** The type-level flags of one field. */
 export interface FieldFlags {
@@ -117,6 +118,11 @@ export interface GeneratedKeyFlags {
   readonly optional: true;
   readonly unique: true;
   readonly primary: true;
+}
+
+/** The flags of a MongoDB ObjectId primary key: its type marks the entity as a MongoDB entity. */
+export interface ObjectIdKeyFlags extends GeneratedKeyFlags {
+  readonly objectId: true;
 }
 
 /** A field whose value and flags are not known: the constraint of field maps. */

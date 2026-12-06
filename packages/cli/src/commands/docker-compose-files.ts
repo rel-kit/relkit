@@ -10,6 +10,8 @@ export interface ComposeStores {
   readonly postgres: boolean;
   /** Whether a `database` entry is `mysql()`. */
   readonly mysql?: boolean;
+  /** Whether a `database` entry is `mongo()`. */
+  readonly mongo?: boolean;
   /** Whether a `cache` entry is `redis()`. */
   readonly redis: boolean;
   /** The keys of the `storage` entries that are `s3()`, the one that reads the plain names first. */
@@ -18,7 +20,7 @@ export interface ComposeStores {
 
 /** One service of `compose.yaml` and the variables that reach it. */
 export interface ComposeService {
-  readonly name: "db" | "mysql" | "redis" | "s3";
+  readonly name: "db" | "mysql" | "mongo" | "redis" | "s3";
   /** The service's lines under `services:`, indented by two spaces. */
   readonly block: string;
   readonly variables: readonly (readonly [name: string, value: string])[];
@@ -28,6 +30,9 @@ export const POSTGRES_IMAGE =
   "pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f";
 export const MYSQL_IMAGE =
   "mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5";
+/** MongoDB with `mongot` for vector search; it runs as a single-node replica set, for evaluation. */
+export const MONGO_IMAGE =
+  "mongodb/mongodb-atlas-local:8.0@sha256:7320595f400f078dd2535732e4e046b5a32d84fdc66cd483e210e6fc02aeddaa";
 export const REDIS_IMAGE =
   "redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952";
 export const MINIO_IMAGE =
@@ -74,6 +79,18 @@ ${READY}`,
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pdev", "--silent"]
 ${READY}`,
       variables: [["MYSQL_URL", "mysql://root:dev@127.0.0.1:3306/app"]],
+    });
+  if (stores.mongo === true)
+    services.push({
+      name: "mongo",
+      block: `  mongo:
+    image: ${MONGO_IMAGE}
+    ports: ["127.0.0.1:27017:27017"]
+    volumes: ["mongo:/data/db"]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/runner", "healthcheck"]
+${READY}`,
+      variables: [["MONGO_URL", "mongodb://127.0.0.1:27017/app?directConnection=true"]],
     });
   if (stores.redis)
     services.push({

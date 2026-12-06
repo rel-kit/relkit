@@ -14,7 +14,10 @@ export type DatabaseErrorCode =
   | "RELKIT_DB_FILTER_UNDEFINED"
   | "RELKIT_DB_NOT_FOUND"
   | "RELKIT_DB_PAGE"
-  | "RELKIT_DB_COMMIT_FAILED";
+  | "RELKIT_DB_COMMIT_FAILED"
+  | "RELKIT_DB_TRANSACTION_ABORTED"
+  | "RELKIT_DB_TRANSACTIONS_REQUIRED"
+  | "RELKIT_DB_QUERY_DIALECT";
 
 /** A database rule was broken, or a commit failed. */
 export class DatabaseError extends Data.TaggedError("DatabaseError")<{

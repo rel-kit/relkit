@@ -123,28 +123,39 @@ function hasMany<Target>(target: Target, inverse: string): HasMany<Target> {
 
 /** The builder passed to every entity's field callback. */
 export const fieldBuilder: FieldBuilder = Object.freeze({
-  id: (kind?: "uuid") =>
-    kind === "uuid"
+  id: (kind?: "uuid" | "objectId") =>
+    kind === "objectId"
       ? field(
           Object.freeze({
-            kind: "uuid",
+            kind: "objectId",
             nullable: false,
             unique: true,
             primary: true,
             index: false,
-            generated: "uuid",
+            generated: "objectId",
           }),
         )
-      : field(
-          Object.freeze({
-            kind: "integer",
-            nullable: false,
-            unique: true,
-            primary: true,
-            index: false,
-            generated: "increment",
-          }),
-        ),
+      : kind === "uuid"
+        ? field(
+            Object.freeze({
+              kind: "uuid",
+              nullable: false,
+              unique: true,
+              primary: true,
+              index: false,
+              generated: "uuid",
+            }),
+          )
+        : field(
+            Object.freeze({
+              kind: "integer",
+              nullable: false,
+              unique: true,
+              primary: true,
+              index: false,
+              generated: "increment",
+            }),
+          ),
   integer: () => base<number>("integer"),
   bigint: () => base<bigint>("bigint"),
   float: () => base<number>("float"),

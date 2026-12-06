@@ -51,6 +51,7 @@ export async function migrateRelkitDatabases(options = { sqliteOnly: false }) {
         sqliteDialect: async (path) => (await loadSqliteDialect()).sqliteDialect(path),
         postgresDriver: () => import(["@relkit/postgres", "database"].join("/")),
         mysqlDriver: () => import(["@relkit/mysql", "database"].join("/")),
+        mongoDriver: () => import(["@relkit/mongodb", "database"].join("/")),
       });
       databases.push({ database: id, dialect: connection.adapterId, applied });
     } catch {

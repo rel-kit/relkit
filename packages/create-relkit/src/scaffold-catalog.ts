@@ -33,6 +33,10 @@ export const SCAFFOLD_DEPENDENCIES = Object.freeze({
     section: "dependencies",
   },
   "@relkit/mysql": { version: buildCatalogProvider("@relkit/mysql"), section: "dependencies" },
+  "@relkit/mongodb": {
+    version: buildCatalogProvider("@relkit/mongodb"),
+    section: "dependencies",
+  },
   "@relkit/ai-sdk": { version: buildCatalogProvider("@relkit/ai-sdk"), section: "dependencies" },
   "@relkit/redis": { version: buildCatalogProvider("@relkit/redis"), section: "dependencies" },
   "@relkit/s3": { version: buildCatalogProvider("@relkit/s3"), section: "dependencies" },

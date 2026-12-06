@@ -100,6 +100,9 @@ test("an unresolved driver package of a database entry is named for RELKIT_DB_DE
   expect(missingDatabaseDriver("Cannot find module '@relkit/mysql'\nRequire stack:")).toBe(
     "@relkit/mysql",
   );
+  expect(missingDatabaseDriver("Cannot find package '@relkit/mongodb' imported from x")).toBe(
+    "@relkit/mongodb",
+  );
   expect(
     missingDatabaseDriver("Cannot find package '@relkit/postgres/database' imported from x"),
   ).toBe("@relkit/postgres");

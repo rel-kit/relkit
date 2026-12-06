@@ -109,10 +109,19 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
           }),
     count: (args: ReadArgs = {}) => session.read((em) => em.count(schema, readFilter(args.where))),
     findNearest: async (args: NearestArgs) => {
+      if (session.dialect === "mongo") {
+        const { findNearestMongo } = await import("./vector-mongo.js");
+        return session.read((em) =>
+          findNearestMongo(em, record, schema, {
+            ...args,
+            where: readFilter(args.where as FilterRecord | undefined),
+          }),
+        );
+      }
       if (session.dialect !== "postgres")
         throw databaseError(
           "RELKIT_DB_VECTOR_FIELD",
-          `${record.name} findNearest needs a postgres() entry`,
+          `${record.name} findNearest needs a postgres() or mongo() entry`,
           record.name,
         );
       const { findNearest } = await import("./vector.js");

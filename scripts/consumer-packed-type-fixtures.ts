@@ -20,7 +20,7 @@ import {
 
 const frontend = /^(?:react(?:-dom)?|@types\/react(?:-dom)?|@tanstack\/.*|@orpc\/tanstack-query)$/;
 const drivers = new RegExp(
-  `^(?:pg|mysql2|postgres|better-sqlite3|sqlite3|@libsql/client|@neondatabase/${["server", "less"].join("")})$`,
+  `^(?:pg|mysql2|mongodb|postgres|better-sqlite3|sqlite3|@libsql/client|@neondatabase/${["server", "less"].join("")})$`,
 );
 const native =
   /^(?:@relkit\/(?:better-auth|langchain)|better-auth|@better-auth\/.*|@better-fetch\/.*|@cloudflare\/workers-types|@langchain\/.*|deepagents|langsmith|@aws-sdk\/.*|@pulumi\/.*|@duckdb\/.*|duckdb|ioredis|@sentry\/.*|@opentelemetry\/(?:sdk|exporter).*|@modelcontextprotocol\/.*|@ag-ui\/.*|@scalar\/.*)$/;

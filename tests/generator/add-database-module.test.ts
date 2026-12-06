@@ -1,5 +1,5 @@
 /**
- * `relkit add database --driver <sqlite | postgres | mysql>` writes the `database` entry, an entity, the
+ * `relkit add database --driver <sqlite | postgres | mysql | mongo>` writes the `database` entry, an entity, the
  * `relkit/database` service and the migration scripts, installs only the driver's RelKit package
  * and has no `orm` option; on an empty app the commands `check`, `db:generate`, `db:migrate`,
  * `build` and `dev` then run with no edit between them.
@@ -126,4 +126,18 @@ test("mysql installs @relkit/mysql only, writes the entry and lists MYSQL_URL", 
     Object.keys(manifest.dependencies).filter((name: string) => /mikro|mysql2/u.test(name)),
   ).toEqual([]);
   expect(await readFile(join(root, ".env.example"), "utf8")).toContain("MYSQL_URL=");
+}, 60_000);
+
+test("mongo installs @relkit/mongodb only, writes the entry and lists MONGO_URL", async () => {
+  const root = await project("minimal");
+  await add(root, ["database", "--driver", "mongo", "--no-install"]);
+  const config = await readFile(join(root, "relkit.config.ts"), "utf8");
+  expect(config).toContain('import { mongo } from "@relkit/mongodb";');
+  expect(config).toContain('database: { "default": mongo() }');
+  const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  expect(Object.keys(manifest.dependencies)).toContain("@relkit/mongodb");
+  expect(
+    Object.keys(manifest.dependencies).filter((name: string) => /mikro|^mongodb$/u.test(name)),
+  ).toEqual([]);
+  expect(await readFile(join(root, ".env.example"), "utf8")).toContain("MONGO_URL=");
 }, 60_000);

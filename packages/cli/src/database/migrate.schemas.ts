@@ -19,7 +19,7 @@ export const MigrateSuccess = Schema.Struct({
     "db migrate status",
   ]),
   database: Schema.String,
-  dialect: Schema.Literals(["sqlite", "postgres", "mysql"]),
+  dialect: Schema.Literals(["sqlite", "postgres", "mysql", "mongo"]),
   /** The migration folder, relative to the application root. */
   migrationPath: Schema.String,
   /** `create`: the file written, absent when the entities match the last recorded schema. */

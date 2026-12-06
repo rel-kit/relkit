@@ -16,6 +16,8 @@ import type { DatabaseDialect, SessionPort } from "./session.types.js";
 import { isStatement, type SqlStatement } from "./sql.js";
 import { observeDatabaseCall } from "./database-telemetry.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
+import { databaseError } from "./database-errors.js";
+import { autoMongoSession } from "./mongo-session.js";
 
 const SESSION = Symbol.for("relkit.database.session");
 
@@ -75,6 +77,11 @@ export function bindDatabase(state: DatabaseState, session: SessionPort): object
     query: async (statement: SqlStatement) => {
       if (!isStatement(statement))
         throw new TypeError("database.query takes a statement built with sql`…`");
+      if (session.dialect === "mongo")
+        throw databaseError(
+          "RELKIT_DB_QUERY_DIALECT",
+          "database.query runs SQL, and this service opens a mongo() entry",
+        );
       return observe(
         "query",
         async () => {
@@ -106,6 +113,7 @@ export function bindDatabase(state: DatabaseState, session: SessionPort): object
  * @returns The session.
  */
 export function autoSession(orm: MikroORM, dialect: DatabaseDialect): SessionPort {
+  if (dialect === "mongo") return autoMongoSession(orm);
   const fork = () => orm.em.fork() as SqlEntityManager;
   const session: SessionPort = {
     dialect,

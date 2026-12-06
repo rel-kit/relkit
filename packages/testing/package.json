@@ -95,10 +95,14 @@
   },
   "peerDependencies": {
     "@relkit/better-auth": "workspace:*",
+    "@relkit/mongodb": "workspace:*",
     "@relkit/mysql": "workspace:*"
   },
   "peerDependenciesMeta": {
     "@relkit/better-auth": {
+      "optional": true
+    },
+    "@relkit/mongodb": {
       "optional": true
     },
     "@relkit/mysql": {
@@ -116,6 +120,7 @@
     "@effect/vitest": "catalog:",
     "@relkit/better-auth": "workspace:*",
     "@relkit/langchain": "workspace:*",
+    "@relkit/mongodb": "workspace:*",
     "@relkit/mysql": "workspace:*",
     "better-auth": "catalog:",
     "vitest": "catalog:"

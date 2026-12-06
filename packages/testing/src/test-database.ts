@@ -4,20 +4,23 @@
  * SQLite through the runtime's own driver (`bun:sqlite` on Bun, `node:sqlite` on Node); a
  * `postgres()` entry gets an embedded Postgres (PGlite, with pgvector loaded) that `@relkit/testing`
  * carries, so the application installs nothing and no service runs; a `mysql()` entry gets a fresh
- * database on the server of `MYSQL_URL`. The caller closes it, which drops the database.
+ * database on the server of `MYSQL_URL`, and a `mongo()` entry one on the replica set of `MONGO_URL`. The caller closes it, which drops the database.
  */
 import type { DatabaseService } from "relkit/database";
 import { activateDatabaseService, type DatabaseActivation } from "relkit/database/server";
 import { openMysqlTestDatabase } from "./test-database-mysql.js";
+import { openMongoTestDatabase } from "./test-database-mongo.js";
 
 /** The kinds of test database. */
-export type TestDatabaseKind = "sqlite" | "postgres" | "mysql";
+export type TestDatabaseKind = "sqlite" | "postgres" | "mysql" | "mongo";
 
 /** Options of `createTestDatabase`. */
 export interface TestDatabaseOptions {
   /** The kind of the entry the service opens from; `sqlite` when left out. */
   readonly kind?: TestDatabaseKind;
-  /** The MySQL server of a `mysql` test database; `MYSQL_URL` when left out. */
+  /**
+   * The server of a `mysql` or `mongo` test database; `MYSQL_URL` or `MONGO_URL` when left out.
+   */
   readonly url?: string;
 }
 
@@ -61,12 +64,14 @@ export async function createTestDatabase<S extends DatabaseService<any, any>>(
   const active =
     options.kind === "mysql"
       ? await openMysqlTestDatabase(service, options.url)
-      : options.kind === "postgres"
-        ? await activateDatabaseService(service, {
-            connection: { entry: "test", adapterId: "postgres" },
-            postgresDriver: embeddedPostgres,
-          })
-        : await openSqlite(service);
+      : options.kind === "mongo"
+        ? await openMongoTestDatabase(service, options.url)
+        : options.kind === "postgres"
+          ? await activateDatabaseService(service, {
+              connection: { entry: "test", adapterId: "postgres" },
+              postgresDriver: embeddedPostgres,
+            })
+          : await openSqlite(service);
   try {
     await active.createSchema();
   } catch (error) {

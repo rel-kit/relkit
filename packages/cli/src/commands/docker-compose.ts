@@ -99,6 +99,9 @@ function declaredStores(source: string, projectRoot: string): ComposeStores {
     mysql: profiles.some(
       (profile) => profile.capability === "database" && profile.adapter === "mysql",
     ),
+    mongo: profiles.some(
+      (profile) => profile.capability === "database" && profile.adapter === "mongo",
+    ),
     redis: profiles.some(
       (profile) => profile.capability === "cache" && profile.adapter === "redis",
     ),

@@ -91,7 +91,7 @@ export function databaseTelemetry(
 ): DatabaseTelemetry {
   return Object.freeze({
     profile,
-    system: dialect === "postgres" ? "postgresql" : dialect,
+    system: dialect === "postgres" ? "postgresql" : dialect === "mongo" ? "mongodb" : dialect,
     settings: Object.freeze({ ...DATABASE_TELEMETRY_DEFAULTS, ...options.settings }),
     instrumentation: options.instrumentation ?? Context.empty(),
     parameters: options.parameters === true,

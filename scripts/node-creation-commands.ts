@@ -54,7 +54,7 @@ export async function addDatabase(
     const manifest = JSON.parse(await readFile(join(project.directory, "package.json"), "utf8"));
     // Only the driver's RelKit package: nothing for sqlite(), @relkit/postgres for postgres().
     const installed = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
-    const unexpected = installed.filter((name) => /mikro-orm|^pg$|mysql2/u.test(name));
+    const unexpected = installed.filter((name) => /mikro-orm|^pg$|mysql2|^mongodb$/u.test(name));
     if (unexpected.length > 0) throw new Error(`add database installed ${unexpected.join(", ")}.`);
     if (setup.driver === "postgres" && manifest.dependencies?.["@relkit/postgres"] === undefined)
       throw new Error("@relkit/postgres was not added.");

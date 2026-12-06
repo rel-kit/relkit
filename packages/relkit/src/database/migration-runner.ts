@@ -62,6 +62,15 @@ export async function migrationsOf(
     readonly connection?: { readonly tablePrefix?: string };
   },
 ): Promise<Migrations> {
+  // MongoDB has no schema diff: its migrations come with its driver package.
+  if (active.dialect === "mongo") {
+    if (active.driverModule?.migrations === undefined)
+      throw new TypeError("The MongoDB driver module has no migrations: update @relkit/mongodb");
+    return active.driverModule.migrations(active, {
+      ...(options.folder === undefined ? {} : { folder: options.folder }),
+      ...(options.list === undefined ? {} : { list: options.list }),
+    });
+  }
   const { Migrator: MigratorClass } = await import("@mikro-orm/migrations");
   const { orm } = active;
   const folder = options.folder;

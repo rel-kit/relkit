@@ -40,7 +40,7 @@ export interface DatabaseTelemetry {
   /** The `database` entry key: `relkit.database.profile`. */
   readonly profile: string;
   /** The dialect, for `db.system.name`. */
-  readonly system: "sqlite" | "postgresql" | "mysql";
+  readonly system: "sqlite" | "postgresql" | "mysql" | "mongodb";
   /** The settings with their defaults. */
   readonly settings: DatabaseTelemetrySettings;
   /** The Effect services of the execution metrics. */

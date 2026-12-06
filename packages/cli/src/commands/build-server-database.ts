@@ -107,10 +107,11 @@ function openRelkitDatabase(node, service) {
   return relkitDatabase.activateDatabaseService(service, {
     connection,
     sqliteDialect: async (path) => (await loadSqliteDialect()).sqliteDialect(path),
-    // Resolved when a Postgres or MySQL entry opens, so an application without @relkit/postgres or
-    // @relkit/mysql still builds; every such application lists the package as a production dependency.
+    // Resolved when a Postgres, MySQL or MongoDB entry opens, so an application without its package
+    // still builds; every such application lists the package as a production dependency.
     postgresDriver: () => import(["@relkit/postgres", "database"].join("/")),
     mysqlDriver: () => import(["@relkit/mysql", "database"].join("/")),
+    mongoDriver: () => import(["@relkit/mongodb", "database"].join("/")),
     telemetry: databaseTelemetryOptions(),
   });
 }

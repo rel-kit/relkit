@@ -1,9 +1,10 @@
 /**
  * Opens a database service: loads MikroORM, builds the entities' metadata, connects with the
  * driver of the entry's function, and binds the repositories to a session. SQLite gets its Kysely
- * dialect from the runtime adapter and one connection per entry with `busy_timeout`; Postgres and
- * MySQL get their driver class from the RelKit package that carries it. Each activation owns one
- * MikroORM instance and closes it once.
+ * dialect from the runtime adapter and one connection per entry with `busy_timeout`; Postgres,
+ * MySQL and MongoDB get their driver class from the RelKit package that carries it. A MongoDB
+ * entry on a standalone server, which cannot run transactions, is refused. Each activation owns
+ * one MikroORM instance and closes it once.
  */
 import type { MikroORM, Options } from "@mikro-orm/core";
 import type { DatabaseConnection } from "./database-connection.js";
@@ -13,9 +14,14 @@ import { entityRuntimeOf } from "./define-entity.js";
 import { buildEntitySchemas } from "./entity-metadata.js";
 import { bindDatabase, autoSession, type DatabaseState } from "./database-context.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
-import type { DatabaseActivation, DatabaseActivationOptions } from "./activate-database.types.js";
+import type {
+  DatabaseActivation,
+  DatabaseActivationOptions,
+  DriverModule,
+} from "./activate-database.types.js";
 import { databaseTelemetry, observeDatabaseCall } from "./database-telemetry.js";
 import { databaseLogger } from "./database-logger.js";
+import { assertReplicaSet } from "./mongo-activation.js";
 export type {
   DatabaseActivation,
   DatabaseActivationOptions,
@@ -39,12 +45,13 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
 ): Promise<DatabaseActivation<S>> {
   const declaration = databaseRuntimeOf(service);
   const core = await import("@mikro-orm/core");
-  const { dialect, settings } = await driverSettings(options);
+  const { dialect, settings, module } = await driverSettings(options);
   assertVectorDialect(declaration.entities, dialect);
   const schemas = buildEntitySchemas(
     core.EntitySchema,
     Object.values(declaration.entities),
     core.Type as never,
+    dialect === "mongo",
   );
   const telemetry = databaseTelemetry(options.connection.entry, dialect, options.telemetry);
   const orm = await observeDatabaseCall(
@@ -61,6 +68,11 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
       } as Options);
       if (dialect === "sqlite")
         await opened.em.getConnection().execute(`pragma busy_timeout = ${SQLITE_BUSY_TIMEOUT_MS}`);
+      if (dialect === "mongo")
+        await assertReplicaSet(opened, options.connection.entry).catch(async (error: unknown) => {
+          await opened.close(true);
+          throw error;
+        });
       return opened;
     },
   );
@@ -74,6 +86,8 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     orm,
     telemetry,
     createSchema: () => orm.schema.create(),
+    entities: [...schemas.keys()],
+    ...(module === undefined ? {} : { driverModule: module }),
     close: () =>
       (closing ??= observeDatabaseCall(telemetry, { method: "close", builtIn: true }, () =>
         orm.close(true),
@@ -88,13 +102,13 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
  * @throws TypeError naming the entity and the field.
  */
 function assertVectorDialect(entities: Readonly<Record<string, object>>, dialect: DatabaseDialect) {
-  if (dialect === "postgres") return;
+  if (dialect === "postgres" || dialect === "mongo") return;
   for (const entity of Object.values(entities)) {
     const record = entityRuntimeOf(entity);
     for (const [key, field] of Object.entries(record.fields))
       if ((field as { spec?: { kind?: string } }).spec?.kind === "vector")
         throw new TypeError(
-          `Entity ${record.name} field "${key}" is a vector, which needs a postgres() entry; this service opens ${dialect}`,
+          `Entity ${record.name} field "${key}" is a vector, which needs a postgres() or mongo() entry; this service opens ${dialect}`,
         );
   }
 }
@@ -104,22 +118,30 @@ function assertVectorDialect(entities: Readonly<Record<string, object>>, dialect
  * @param options - The entry and driver sources.
  * @returns The dialect and the options for `MikroORM.init`.
  */
-async function driverSettings(
-  options: DatabaseActivationOptions,
-): Promise<{ readonly dialect: DatabaseDialect; readonly settings: Partial<Options> }> {
+async function driverSettings(options: DatabaseActivationOptions): Promise<{
+  readonly dialect: DatabaseDialect;
+  readonly settings: Partial<Options>;
+  readonly module?: DriverModule;
+}> {
   const { connection } = options;
   if (connection.adapterId === "sqlite")
     return { dialect: "sqlite", settings: await sqliteSettings(connection, options) };
-  if (connection.adapterId === "postgres" || connection.adapterId === "mysql") {
-    const source =
-      connection.adapterId === "postgres" ? options.postgresDriver : options.mysqlDriver;
+  const drivers = {
+    postgres: ["postgres", "@relkit/postgres", options.postgresDriver],
+    mysql: ["mysql", "@relkit/mysql", options.mysqlDriver],
+    mongo: ["mongo", "@relkit/mongodb", options.mongoDriver],
+  } as const;
+  const known = drivers[connection.adapterId as keyof typeof drivers];
+  if (known !== undefined) {
+    const [dialect, name, source] = known;
     const driver = source === undefined ? undefined : await source();
     if (driver === undefined || (connection.url === undefined && driver.options === undefined))
       throw new TypeError(
-        `database.${connection.entry} is ${connection.adapterId}(): install @relkit/${connection.adapterId === "postgres" ? "postgres" : "mysql"} and set its URL`,
+        `database.${connection.entry} is ${connection.adapterId}(): install ${name} and set its URL`,
       );
     return {
-      dialect: connection.adapterId,
+      dialect,
+      module: driver,
       settings: {
         driver: driver.driver,
         ...(driver.options ?? { clientUrl: connection.url }),

@@ -18,6 +18,14 @@ export interface DriverModule {
    * `driverOptions` in `@relkit/testing`.
    */
   readonly options?: object;
+  /**
+   * The migrations of a service on this driver, for a driver whose migrations are not MikroORM's
+   * SQL migrator: `@relkit/mongodb` supplies MongoDB's.
+   */
+  readonly migrations?: (
+    activation: DatabaseActivation<object>,
+    options: { readonly folder?: string; readonly list?: readonly object[] },
+  ) => Promise<import("./migrations.types.js").Migrations>;
 }
 
 /** How to open a database service. */
@@ -30,6 +38,8 @@ export interface DatabaseActivationOptions {
   readonly postgresDriver?: () => Promise<DriverModule>;
   /** Loads the MySQL driver of `@relkit/mysql`. */
   readonly mysqlDriver?: () => Promise<DriverModule>;
+  /** Loads the MongoDB driver of `@relkit/mongodb`. */
+  readonly mongoDriver?: () => Promise<DriverModule>;
   /** `telemetry.database`, the Effect instrumentation and the record writer of the runtime. */
   readonly telemetry?: DatabaseTelemetryOptions;
 }
@@ -53,6 +63,10 @@ export interface DatabaseActivation<S> {
   readonly telemetry?: DatabaseTelemetry;
   /** Creates every table of the entities, for tests on an empty database. */
   readonly createSchema: () => Promise<void>;
+  /** The run-time records of the service's entities. */
+  readonly entities: readonly import("./define-entity.types.js").EntityRuntime[];
+  /** The driver module the service opened with, for its own migrations. */
+  readonly driverModule?: DriverModule;
   /** Closes the connection once; later calls share the first. */
   readonly close: () => Promise<void>;
 }

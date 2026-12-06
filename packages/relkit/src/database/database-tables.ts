@@ -78,10 +78,15 @@ const plain = (entity: object | null): Row | null =>
  * The tables of a database context.
  * @param database - `context.database`, an activation's context or a `tx` of `transaction`.
  * @returns Table access on the context's session.
- * @throws TypeError for a value that is not a database context.
+ * @throws TypeError for a value that is not a database context, or one of a `mongo()` entry: Better
+ * Auth, its only user, needs a SQL database.
  */
 export function databaseTables(database: object): DatabaseTables {
   const session = sessionOf(database);
+  if (session.dialect === "mongo")
+    throw new TypeError(
+      "RELKIT_AUTH_CONFIG: Better Auth needs a SQL database, and its database service opens a mongo() entry. Give auth a sqlite(), postgres() or mysql() entry and keep MongoDB on another service.",
+    );
   const read = { disableIdentityMap: true } as const;
   const tables: DatabaseTables = {
     create: (table, data) =>

@@ -14,6 +14,7 @@ import type { DatabaseDialect, SessionPort } from "./session.types.js";
 import type { InvocationSession } from "./invocation-session.types.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
 import { startTransactionSpan, type TransactionSpan } from "./transaction-span.js";
+import { openMongoInvocationSession } from "./mongo-session.js";
 export type { InvocationSession } from "./invocation-session.types.js";
 
 /** The state the root session and its children share. */
@@ -127,7 +128,8 @@ function port(state: SharedState): SessionPort {
 }
 
 /**
- * Opens the session of one invocation on one database service; nothing runs until a query.
+ * Opens the session of one invocation on one database service; nothing runs until a query. A
+ * MongoDB service gets the session of `mongo-session.ts`, which has no savepoints.
  * @param orm - The activation's MikroORM instance.
  * @param dialect - The entry's dialect.
  * @param telemetry - The service's telemetry, for the transaction span.
@@ -138,6 +140,7 @@ export function openInvocationSession(
   dialect: DatabaseDialect,
   telemetry?: DatabaseTelemetry,
 ): InvocationSession {
+  if (dialect === "mongo") return openMongoInvocationSession(orm, telemetry);
   const state: SharedState = {
     orm,
     dialect,

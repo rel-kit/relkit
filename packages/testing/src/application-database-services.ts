@@ -54,9 +54,9 @@ function kindOf(
     connection = undefined;
   }
   const kind = connection?.adapterId ?? "sqlite";
-  if (kind !== "sqlite" && kind !== "postgres" && kind !== "mysql")
+  if (kind !== "sqlite" && kind !== "postgres" && kind !== "mysql" && kind !== "mongo")
     throw new Error(`@relkit/testing has no test database for a ${kind}() entry yet`);
-  // A MySQL entry's URL names the server; the test database is a fresh one on it.
+  // A MySQL or MongoDB entry's URL names the server; the test database is a fresh one on it.
   return connection?.url === undefined ? { kind } : { kind, url: connection.url };
 }
 

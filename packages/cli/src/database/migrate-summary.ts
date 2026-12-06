@@ -28,6 +28,8 @@ export function migrateSummary(result: MigrateSuccess): string {
         return result.recorded === true
           ? `Recorded ${result.file} as applied on ${result.database}: its tables already exist.`
           : `${result.file} is already in ${where} and no table exists yet: run relkit db migrate up.`;
+      if (result.dialect === "mongo")
+        return `Wrote ${result.file} in ${where}. MongoDB has no schema diff: fill it in by hand, then run relkit db migrate up.`;
       return result.recorded === true
         ? `Wrote ${result.file} in ${where} and recorded it as applied: the tables already exist.`
         : `Wrote ${result.file} in ${where}. Review it, then run relkit db migrate up.`;

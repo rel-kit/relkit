@@ -36,6 +36,8 @@ function jsonOf(spec: FieldSpec): JsonSchemaRecord {
       return { type: "string", format: "date" };
     case "uuid":
       return { type: "string", format: "uuid" };
+    case "objectId":
+      return { type: "string", pattern: "^[0-9a-f]{24}$" };
     case "json":
       return {};
     case "vector":

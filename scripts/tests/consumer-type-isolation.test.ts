@@ -15,7 +15,7 @@ const frontend = /^(?:react(?:\/|$)|@tanstack\/|@orpc\/tanstack-query(?:\/|$))/;
 const native =
   /^(?:@relkit\/(?:better-auth|langchain)(?:\/|$)|better-auth(?:\/|$)|@langchain\/|deepagents(?:\/|$)|langsmith(?:\/|$)|@aws-sdk\/|@pulumi\/|@duckdb\/|duckdb(?:\/|$)|ioredis(?:\/|$)|@sentry\/|@opentelemetry\/(?:sdk|exporter)|@modelcontextprotocol\/|@ag-ui\/|@scalar\/|react(?:\/|$)|@tanstack\/)/;
 const otherDrivers = new RegExp(
-  `^(?:pg|mysql2|postgres|better-sqlite3|sqlite3|@libsql/client|@neondatabase/${["server", "less"].join("")})(?:/|$)`,
+  `^(?:pg|mysql2|mongodb|postgres|better-sqlite3|sqlite3|@libsql/client|@neondatabase/${["server", "less"].join("")})(?:/|$)`,
 );
 
 /** Resolves real declarations; withheld imports fail normally without ambient substitutes. */

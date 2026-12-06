@@ -2151,6 +2151,50 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 7, MongoDB a
 - The migration generator builds an HNSW index with `create index concurrently` and marks that migration
   non-transactional (`isTransactional()` returns `false`), which closes rule 5 of decision 12. `createSchema`
   for tests still builds it in place.
+- MongoDB is a second backend inside `relkit/database`, beside the SQL one: the dialect `mongo`, its own
+  invocation session (`mongo-session.ts`: no savepoints, decision 21), upsert (`repository-mongo.ts`),
+  `findNearest` (`vector-mongo.ts`) and the replica-set check at start (`mongo-activation.ts`). The SQL
+  repositories are shared: the methods they call (`find`, `count`, `create`/`flush`, `insertMany`,
+  `nativeUpdate`, `nativeDelete`) exist on MikroORM's MongoDB entity manager too; `update` reads the
+  document back as on MySQL. The SQL path is unchanged.
+- Entities of a `mongo()` entry declare `t.id("objectId")`, a new key kind typed `string`: MongoDB's
+  `_id` ObjectId, returned as its 24-character hex string under the field's name. Plain `t.id()` stays the
+  SQL auto-increment integer, so an entity with it is refused on a `mongo()` entry, and an ObjectId key is
+  refused on a SQL entry, both when the service opens; the types never claim a number where MongoDB returns
+  a string. The same key type says which row `findNearest` returns (`NearestRow<E>`): `score` for an
+  entity with an ObjectId key, `distance` otherwise, as decided on 2026-12-06.
+- A failed write, or an explicit `transaction` callback that failed after a write, aborts a MongoDB
+  invocation: later writes fail at once and the commit rolls back and fails with
+  `RELKIT_DB_TRANSACTION_ABORTED`. A nested call runs on its caller's session; its failure after a write
+  aborts the caller. Outside an invocation a nested `transaction` joins the open one.
+- A `mongo()` entry whose server answers `hello` without `setName` (and is not a `mongos`) is refused with
+  `RELKIT_DB_TRANSACTIONS_REQUIRED`, naming the entry; the application does not become ready.
+- `upsert` on MongoDB reads the key first: an existing document gets `update`, and a missing one is inserted
+  by `updateOne` with `upsert: true` and only `$setOnInsert`, so `create`'s values win on insert as on SQL
+  (MongoDB refuses one field in both `$set` and `$setOnInsert`).
+- `database.query` on a `mongo()` entry fails with the new code `RELKIT_DB_QUERY_DIALECT`. Better Auth on
+  a MongoDB service fails at its first table access, at start, with `RELKIT_AUTH_CONFIG` saying it needs a
+  SQL database (the "or" of task 7.3); its entities would also be refused for their key.
+- MongoDB migrations use MikroORM's `@mikro-orm/migrations-mongodb`, carried by `@relkit/mongodb`, which
+  `relkit/database` reaches through the driver module (`DriverModule.migrations`), so `relkit` loads no
+  MongoDB package. Files import `Migration` from `@relkit/mongodb/migrations` and run outside a
+  transaction (MongoDB builds indexes outside one). `up` first runs MikroORM's `ensureIndexes`, since no
+  migration writes the entities' unique and plain indexes. A lock document `relkit.migrations` in
+  `relkit_locks`, with a ten-minute expiry, serializes concurrent runs. `drift` is true while a vector index
+  has no migration that creates it.
+- Vector search on MongoDB: the search index is named `<collection>_<field>_vector`, with `filterBy` as
+  `filter` fields; `create` writes `createSearchIndex` (which polls `listSearchIndexes` until `queryable`)
+  for each vector index no migration file names yet. `findNearest` runs `$vectorSearch` on the driver's
+  collection outside the invocation's transaction (the index sees committed documents only), so no
+  statement record holds the vector; `numCandidates` is twenty times the limit, at most 10,000. The
+  `filterBy` rule is checked when `findNearest` runs, with `RELKIT_DB_VECTOR_FIELD`, not by `relkit check`:
+  the filter is a run-time value.
+- The `compose.yaml` service of a `mongo()` entry is `mongodb/mongodb-atlas-local` (pinned), which is a
+  single-node replica set with `mongot`, so one service gives transactions and vector search in
+  development (decision 15: evaluation only). CI runs `mongo:8.0` as a replica set for the MongoDB suites
+  and the `atlas-local` image for the vector suite.
+- `@relkit/testing` opens a `mongo()` entry on a fresh `relkit_test_…` database of the replica set of
+  `MONGO_URL`, dropped after the test (task 7.4).
 
 ## Edits made to the Docker change
 

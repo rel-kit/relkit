@@ -17,6 +17,7 @@ import {
 } from "./repository-keys.js";
 import { toRow, type PlainRow, type RuntimeRepository } from "./repository.js";
 import type { RepositoryBinding } from "./session.types.js";
+import { mongoUpsert } from "./repository-mongo.js";
 
 /** The data of an insert or update as the run time sees it. */
 type DataRecord = Record<string, FilterRecord[string]>;
@@ -89,7 +90,8 @@ async function firstReturned(query: {
 }
 
 /**
- * `update` on one key: one `update … returning` statement, or an update and a read on MySQL.
+ * `update` on one key: one `update … returning` statement, or an update and a read on MySQL and
+ * MongoDB.
  * @param binding - The entity and its session.
  * @param em - The session's entity manager.
  * @param where - The key.
@@ -106,7 +108,7 @@ async function updateOne(
   const values = withUpdatedAt(record, data);
   if (Object.keys(values).length === 0)
     return toRow(await em.findOne(schema, where, { disableIdentityMap: true }));
-  if (session.dialect === "mysql") {
+  if (session.dialect === "mysql" || session.dialect === "mongo") {
     if ((await em.nativeUpdate(schema, where, values)) === 0) return null;
     const key = Object.fromEntries(
       Object.keys(where).map((name) => [name, values[name] ?? where[name]]),
@@ -137,6 +139,14 @@ async function upsertOne(
   const names = keyFilter(record, args.where, "RELKIT_DB_UPSERT_KEY");
   if (session.dialect === "mysql") mysqlUpsertKeys(record, names, args.create);
   const update = withUpdatedAt(record, args.update);
+  if (session.dialect === "mongo")
+    return mongoUpsert(
+      em,
+      schema,
+      args.where,
+      withGenerated(record, { ...args.create, ...args.where }),
+      update,
+    );
   // An empty update still needs a `do update` clause, so the existing row is returned.
   const merge = Object.keys(update).length > 0 ? update : { [names[0]!]: args.where[names[0]!] };
   const query = em

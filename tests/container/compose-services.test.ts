@@ -113,3 +113,35 @@ test("the MySQL service of the generated compose.yaml takes a connection right a
     await sql.close();
   }
 }, 300_000);
+
+test("the MongoDB service of the generated compose.yaml is a replica set that takes a transaction after up --wait", async () => {
+  const root = await mkdtemp(join(tmpdir(), "relkit-compose-mongo-"));
+  cleanups.push(() => rm(root, { recursive: true, force: true }));
+  const services = composeServices({ postgres: false, mongo: true, redis: false, buckets: [] });
+  expect(services.map((service) => service.name)).toEqual(["mongo"]);
+  await writeFile(join(root, "compose.yaml"), composeSource(services));
+  await writeFile(
+    join(root, ".env.local"),
+    envLocalSource(
+      undefined,
+      services.flatMap((service) => service.variables),
+    ).text,
+  );
+  const stop = await startCompose(root);
+  cleanups.push(stop);
+  const env = await envLocal(root);
+  // relkit/database refuses a standalone server, so opening the service proves a replica set.
+  const { defineDatabase, defineEntity } = await import("relkit/database");
+  const { activateDatabaseService } = await import("relkit/database/server");
+  const Probe = defineEntity("Probe", (t) => ({ id: t.id("objectId"), name: t.string() }));
+  const active = await activateDatabaseService(defineDatabase({ entities: { probes: Probe } }), {
+    connection: { entry: "default", adapterId: "mongo", url: env.MONGO_URL! },
+    mongoDriver: () => import("../../integrations/packages/mongodb/src/database/index.ts"),
+  });
+  try {
+    await active.context.transaction((tx) => tx.probes.insert({ data: { name: "one" } }));
+    expect(await active.context.probes.count()).toBe(1);
+  } finally {
+    await active.close();
+  }
+}, 300_000);

@@ -30,6 +30,7 @@ const COLUMN_TYPES: Readonly<Record<FieldKind, string>> = {
   date: "date",
   json: "json",
   uuid: "uuid",
+  objectId: "ObjectId",
   enum: "string",
   vector: "string",
 };
@@ -38,6 +39,8 @@ const COLUMN_TYPES: Readonly<Record<FieldKind, string>> = {
  * Builds one MikroORM schema per entity, resolving relations among them.
  * @param Schema - MikroORM's `EntitySchema` class.
  * @param entities - The registered entities.
+ * @param Base - MikroORM's `Type`, for vector fields on Postgres.
+ * @param document - Whether the service opens a `mongo()` entry: ObjectId keys and array vectors.
  * @returns The schemas, keyed by entity record.
  * @throws TypeError when a relation names an entity the service does not register.
  */
@@ -45,6 +48,7 @@ export function buildEntitySchemas(
   Schema: EntitySchemaClass,
   entities: readonly object[],
   Base?: TypeBase,
+  document = false,
 ): ReadonlyMap<EntityRuntime, EntitySchema> {
   const records = entities.map((entity) => entityRuntimeOf(entity));
   const byEntity = new Map(entities.map((entity, index) => [entity, records[index]!]));
@@ -60,16 +64,31 @@ export function buildEntitySchemas(
   };
   for (const record of records) {
     const properties: Record<string, PropertyDefinition> = {};
-    for (const [key, entry] of Object.entries(record.fields))
+    if (document) assertDocumentKey(record);
+    for (const [key, entry] of Object.entries(record.fields)) {
+      const spec = typeof entry === "function" ? undefined : (entry as AnyField).spec;
+      if (spec?.kind === "objectId") {
+        if (!document)
+          throw new TypeError(
+            `Entity ${record.name} field "${key}" is t.id("objectId"), which needs a mongo() entry`,
+          );
+        // MongoDB keeps the key in `_id`; rows carry it as the hex string under the field's name.
+        properties._id = { type: "ObjectId", primary: true };
+        properties[key] = { type: "string", serializedPrimaryKey: true };
+        continue;
+      }
       properties[key] =
-        typeof entry === "function"
+        spec === undefined
           ? relationProperty(
               record,
               key,
               entry as () => BelongsTo<object> | HasMany<object>,
               lookup,
             )
-          : fieldProperty(record, key, (entry as AnyField).spec, Base);
+          : document && spec.kind === "vector"
+            ? { type: "json", ...(spec.nullable ? { nullable: true } : {}) }
+            : fieldProperty(record, key, spec, Base);
+    }
     schemas.set(
       record,
       new Schema({
@@ -79,14 +98,32 @@ export function buildEntitySchemas(
         uniques: record.uniques.map((names) => ({ properties: [...names] as never })),
         indexes: [
           ...record.indexes.map((names) => ({ properties: [...names] as never })),
-          ...record.vectorIndexes.map((index) =>
-            vectorIndexSql(record, index, vectorColumn(record, index.on)),
-          ),
+          // A MongoDB vector index is a search index, which the migration creates.
+          ...(document
+            ? []
+            : record.vectorIndexes.map((index) =>
+                vectorIndexSql(record, index, vectorColumn(record, index.on)),
+              )),
         ] as never,
       }),
     );
   }
   return schemas;
+}
+
+/**
+ * Fails an entity of a `mongo()` entry whose primary key is not `t.id("objectId")`.
+ * @param record - The entity.
+ * @throws TypeError naming the entity and `t.id("objectId")`.
+ */
+function assertDocumentKey(record: EntityRuntime): void {
+  const keys = Object.values(record.fields).filter(
+    (entry) => typeof entry !== "function" && (entry as AnyField).spec.primary,
+  ) as AnyField[];
+  if (keys.length !== 1 || keys[0]!.spec.kind !== "objectId")
+    throw new TypeError(
+      `Entity ${record.name} opens on a mongo() entry, whose entities take the key t.id("objectId")`,
+    );
 }
 
 /**

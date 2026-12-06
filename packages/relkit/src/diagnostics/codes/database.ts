@@ -20,8 +20,8 @@ export const databaseCodes = [
     code: "RELKIT_DB_VECTOR_FIELD",
     title: "findNearest needs a vector field",
     happened:
-      "`findNearest` named a field that is not a `t.vector` field of the entity, or a vector of another length, or the entity's database is not Postgres.",
-    fix: "Pass the name of a `t.vector` field and a vector of its dimensions, on a `postgres()` entry.",
+      "`findNearest` named a field that is not a `t.vector` field with a vector index, a vector of another length, or, on MongoDB, a `where` field the index's `filterBy` does not list; or the entity's database is SQLite or MySQL.",
+    fix: "Pass the name of an indexed `t.vector` field and a vector of its dimensions, filter only on `filterBy` fields on MongoDB, and use a `postgres()` or `mongo()` entry.",
   },
   {
     code: "RELKIT_TEST_DATABASE_UNAVAILABLE",
@@ -63,6 +63,27 @@ export const databaseCodes = [
     happened:
       "The handler returned, but its database transaction failed to commit, so none of its writes were kept and the caller received this error instead of the handler's value.",
     fix: "Read the cause; retry the call when the failure is transient, such as a serialization failure or a lost connection.",
+  },
+  {
+    code: "RELKIT_DB_TRANSACTION_ABORTED",
+    title: "A failed write aborted the MongoDB transaction",
+    happened:
+      "On MongoDB a failed write, such as a duplicate key, aborts the invocation's transaction: MongoDB has no savepoints. The invocation failed with this code even if the handler caught the error, and none of its writes were kept. A nested call joins its caller's transaction, so its failed write fails the caller too.",
+    fix: 'Check before writing, such as reading the unique key first, or set `transaction: "per-call"` on a function that must go on after a failed write.',
+  },
+  {
+    code: "RELKIT_DB_TRANSACTIONS_REQUIRED",
+    title: "MongoDB needs a replica set",
+    happened:
+      "A `mongo()` entry points at a standalone MongoDB server, which cannot run transactions, so RelKit refused to open it and the application did not become ready. The message names the entry.",
+    fix: "Run MongoDB as a replica set; a single node is enough. The `compose.yaml` service that `relkit docker` writes is one, and so is every MongoDB Atlas cluster.",
+  },
+  {
+    code: "RELKIT_DB_QUERY_DIALECT",
+    title: "database.query runs SQL",
+    happened:
+      "`database.query` was called on a service of a `mongo()` entry. It runs a SQL statement, which MongoDB has none of. Nothing ran.",
+    fix: "Use the repository methods, or MikroORM's MongoDB entity manager through `relkit/database/advanced`.",
   },
   {
     code: "RELKIT_DB_LONG_TRANSACTION",

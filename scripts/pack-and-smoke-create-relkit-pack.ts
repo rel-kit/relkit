@@ -63,6 +63,7 @@ export async function packPackages(
       "@relkit/s3",
       "@relkit/postgres",
       "@relkit/mysql",
+      "@relkit/mongodb",
       ...extraRoots,
     ],
     manifests,

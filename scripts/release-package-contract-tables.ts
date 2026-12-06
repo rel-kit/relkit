@@ -75,5 +75,6 @@ export const integrationSubpaths: Readonly<Record<string, readonly string[]>> = 
   "@relkit/trigger": ["runtime", "deployment"],
   "@relkit/postgres": ["runtime", "database"],
   "@relkit/mysql": ["database"],
+  "@relkit/mongodb": ["database"],
   "@relkit/ai-sdk": ["runtime"],
 };

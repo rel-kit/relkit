@@ -31,7 +31,7 @@ export function dependencyOwner(dependency: string, consumer: string, developmen
       capability: "selected-http-transport",
       finalOwner: "@relkit/runtime-hono optional entrypoint",
     };
-  if (/^(?:better-auth|pg|mysql2|better-sqlite3)$/.test(dependency))
+  if (/^(?:better-auth|pg|mysql2|mongodb|better-sqlite3)$/.test(dependency))
     return { capability: "selected-auth-database", finalOwner: consumer };
   if (dependency === "typescript" && consumer === "create-relkit")
     return { capability: "existing-project-editing", finalOwner: "@relkit/cli" };

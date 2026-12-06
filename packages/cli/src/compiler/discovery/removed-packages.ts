@@ -33,7 +33,11 @@ export function withRemovedPackageHint(message: string): string {
 }
 
 /** The RelKit packages that carry a database driver, by the entry function they export. */
-const DATABASE_DRIVERS: ReadonlySet<string> = new Set(["@relkit/postgres", "@relkit/mysql"]);
+const DATABASE_DRIVERS: ReadonlySet<string> = new Set([
+  "@relkit/postgres",
+  "@relkit/mysql",
+  "@relkit/mongodb",
+]);
 
 /**
  * Names the driver package of a `database` entry whose import failed to resolve.

@@ -1,12 +1,14 @@
 /**
  * The port between repositories and the session they run on. The database service gives each
  * invocation one session; a repository asks it for the current entity manager and runs every write
- * through `write`, which is where the session opens its transaction and savepoint.
+ * through `write`, which is where the session opens its transaction and savepoint. On MongoDB the
+ * entity manager is MikroORM's `MongoEntityManager`, typed here as the SQL one: repositories call
+ * only the methods both share there, and the MongoDB paths that need more cast it back.
  */
 import type { SqlEntityManager } from "@mikro-orm/sql";
 
-/** The SQL databases RelKit opens through MikroORM. */
-export type DatabaseDialect = "sqlite" | "postgres" | "mysql";
+/** The databases RelKit opens through MikroORM: three SQL databases and MongoDB. */
+export type DatabaseDialect = "sqlite" | "postgres" | "mysql" | "mongo";
 
 /** What a repository needs from its session. */
 export interface SessionPort {

@@ -21,6 +21,8 @@ export const descriptions: Record<string, string> = {
   "@relkit/postgres": "Durable Postgres jobs, events and schedules for RelKit.",
   "@relkit/mysql":
     "The MySQL database entry of RelKit and MikroORM's MySQL driver for relkit/database.",
+  "@relkit/mongodb":
+    "The MongoDB database entry of RelKit and MikroORM's MongoDB driver for relkit/database.",
   "create-relkit": POSITIONING,
   relkit: POSITIONING,
 };

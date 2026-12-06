@@ -16,6 +16,7 @@ import type {
   Update,
 } from "./entity.types.js";
 import type { BelongsTo, Field, HasMany } from "./fields.types.js";
+import type { NearestRow } from "./nearest.types.js";
 
 /** Comparison operators on one field, in MikroORM's format. */
 export interface FieldOperators<Value> {
@@ -175,8 +176,9 @@ export interface Repository<E> {
   /** The number of rows that match. */
   count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
   /**
-   * The rows nearest to a vector, nearest first, by the field's vector index (Postgres with
-   * pgvector). Rows without a vector are left out; each row carries `distance`, lower is closer.
+   * The rows nearest to a vector, nearest first, by the field's vector index. On Postgres
+   * (pgvector) rows without a vector are left out and each row carries `distance`, lower is closer;
+   * on MongoDB (an entity with `t.id("objectId")`) each row carries `score`, higher is closer.
    */
   findNearest(args: {
     readonly field: VectorFieldNames<E>;
@@ -185,7 +187,7 @@ export interface Repository<E> {
     /** At most this many rows; 10 by default, up to 1000. */
     readonly limit?: number;
     readonly label?: string;
-  }): Promise<(Row<E> & { readonly distance: number })[]>;
+  }): Promise<NearestRow<E>[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
   /** Inserts many rows in one statement; returns the number inserted. */

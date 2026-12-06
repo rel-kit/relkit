@@ -11,6 +11,7 @@ import type {
   Field,
   FieldMap,
   GeneratedKeyFlags,
+  ObjectIdKeyFlags,
   HasMany,
   JsonValue,
   RequiredFlags,
@@ -178,6 +179,11 @@ export interface FieldBuilder {
   id(): Field<number, GeneratedKeyFlags>;
   /** A UUID primary key generated on insert. */
   id(kind: "uuid"): Field<string, GeneratedKeyFlags>;
+  /**
+   * A MongoDB ObjectId primary key, stored as `_id` and returned as its 24-character hex string.
+   * Every entity of a `mongo()` entry declares it, and only those entities do.
+   */
+  id(kind: "objectId"): Field<string, ObjectIdKeyFlags>;
   integer(): Field<number, RequiredFlags>;
   bigint(): Field<bigint, RequiredFlags>;
   float(): Field<number, RequiredFlags>;

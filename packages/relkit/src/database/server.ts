@@ -11,6 +11,9 @@ export type {
 export { databaseEntryConnection } from "./database-connection.js";
 export type { DatabaseConnection } from "./database-connection.js";
 export { databaseRuntimeOf } from "./define-database.js";
+export { entityRuntimeOf } from "./define-entity.js";
+export { mongoSearchIndexes } from "./vector-mongo.js";
+export type { MongoSearchIndex } from "./vector-mongo.js";
 export { sessionOf } from "./database-context.js";
 export { databaseTables } from "./database-tables.js";
 export type { DatabaseTables, TableShape } from "./database-tables.js";
