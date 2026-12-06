@@ -26,12 +26,23 @@ a `distance` and optional `filterBy` fields. The same declaration SHALL serve Po
 ### Requirement: Nearest-neighbour search
 
 A repository of an entity with a vector field SHALL provide `findNearest({ field, to, where, limit })`, which
-returns the nearest rows first.
+returns the nearest rows first. Each row SHALL carry the database's own result field, without conversion: on
+Postgres `distance`, where lower is closer; on MongoDB `score`, where higher is closer.
 
 #### Scenario: A filtered search
 
 - **WHEN** a handler calls `findNearest` with `where: { organizationId }` and `limit: 5`
 - **THEN** it returns up to five rows of that organization, nearest first
+
+#### Scenario: Result field on Postgres
+
+- **WHEN** `findNearest` runs on a Postgres entry
+- **THEN** each row carries `distance`, and the rows are in ascending order of `distance`
+
+#### Scenario: Result field on MongoDB
+
+- **WHEN** `findNearest` runs on a MongoDB entry
+- **THEN** each row carries `score`, and the rows are in descending order of `score`
 
 ### Requirement: Postgres results are complete and safe to build
 

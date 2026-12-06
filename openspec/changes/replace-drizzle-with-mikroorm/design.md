@@ -1193,7 +1193,7 @@ select "d".* from "document" as "d" where "d"."organization_id" = 'acme'
 | Largest indexable vector | 2,000 dimensions; 4,000 as `halfvec` | 8,192 dimensions |
 | Filtering | Applied after the index scan, so results can come back short | Only on fields declared in the index as `filter` |
 | Freshness | Index updates with the write | Eventually consistent |
-| Result value | Distance, lower is closer | Score |
+| Result value | `distance` on each row, lower is closer | `score` on each row, higher is closer |
 | Availability | Postgres 13+ with pgvector installed | Atlas, or self-managed 8.2+ with the `mongot` search process |
 
 **What RelKit has to handle on Postgres.** Items 1 to 4 were observed in the test run. Item 5 is from
@@ -1239,9 +1239,8 @@ documentation.
   are.
 
 **Not yet tested**: MikroORM connected to a live Postgres for these queries (the SQL it generated was run
-directly); anything on a live MongoDB; one result field for both databases. Because vector search is Core,
-tasks 7.5 and 7.6 run the first two against live databases before the release, and open question 3 is
-answered before task 7.5.
+directly); anything on a live MongoDB. Because vector search is Core, tasks 7.5 and 7.6 run both against live
+databases before the release. Each row carries the database's own result field ("Decided", 2026-12-06).
 
 ### 13. Labs capabilities
 
@@ -1724,7 +1723,8 @@ no database table is changed by the upgrade itself, only by a migration the deve
 
 ## Open questions
 
-Questions 1 and 2 block nothing in phases 2 to 8. Question 3 needs an answer before task 7.5. Fourteen
+Questions 1 and 2 block nothing in phases 2 to 8. Question 3, one result field for vector search, was answered
+by the user on 2026-12-06 and is under "Decided". Fourteen
 questions were answered by the user on 2026-12-04 and one, the page of another row shape, on 2026-12-05; they
 are under "Decided". Two earlier questions of the plan were closed by evidence: the option names for view entities, and how Better Auth applies defaults.
 
@@ -1732,9 +1732,6 @@ are under "Decided". Two earlier questions of the plan were closed by evidence: 
    on a span. Add an internal way to record a finished span so each statement gets its own bar?
 2. **Read-your-own-writes.** After a write, should that user's reads stay on the primary for a few seconds, or
    is this documented as a limit in the first version?
-3. **One result field for vector search.** Postgres returns a distance and MongoDB a score. Return each under
-   its own name, or convert to one field once the conversion is confirmed? Vector search is Core, so this
-   needs an answer before task 7.5.
 The plan's question on MongoDB vector search timing is closed under "Decided".
 
 ## Decided
@@ -2095,6 +2092,13 @@ Decided by the lead under the owner's delegation, 2026-12-05, to revisit (spike 
   and Drizzle's history out of every diff; the migrator lock is RelKit's own (decision 9).
 - The embedded Postgres of `@relkit/testing` is `@mikro-orm/pglite` with `@electric-sql/pglite-pgvector`,
   started once per test file (decision 14).
+
+By the user on 2026-12-06 (open question 3):
+
+- Vector search returns each database's own result field, with no conversion. A Postgres row from
+  `findNearest` carries `distance`, lower is closer; a MongoDB row carries `score`, higher is closer. The
+  types say which: a repository on a Postgres entry returns `Row & { distance: number }`, one on a MongoDB
+  entry `Row & { score: number }`, and the guide states both directions.
 
 ## Edits made to the Docker change
 
