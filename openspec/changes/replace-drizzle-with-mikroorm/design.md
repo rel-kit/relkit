@@ -1990,6 +1990,12 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migration
 - On Postgres, `up` and `down` take `pg_advisory_xact_lock` in one transaction and run the migrations in it.
   MySQL and MongoDB add their lock with their packages (7.2, 7.3).
 
+By the user on 2026-12-06 ("Yes, impacted only"):
+
+- The gate of task 5.10 is the impacted suites that `scripts/ci-scope-table.ts` selects for the changed
+  paths (the `docs` and `packaging` groups for the docs), run locally; `bun run prepush:full` runs once,
+  on GitHub CI, before the change merges.
+
 Decided by the lead under the owner's delegation, 2026-12-06 (phase 5, dependents):
 
 - A generated auth entity names each field by Better Auth's `fieldName` (its column), so the keys the

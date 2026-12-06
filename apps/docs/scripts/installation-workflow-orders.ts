@@ -60,7 +60,7 @@ export const ordersWorkflow = Effect.fn("DocsInstallation.orders")(function* (
   const retainedSql = yield* migrationSql(app);
   for (const [path, sql] of Object.entries(appliedSql))
     assert.equal(retainedSql[path], sql, "Auth rewrote applied SQL");
-  yield* workflowCommand(context, app, ["run", "db:migrate"]);
+  yield* workflowCommand(context, app, ["run", "relkit", "db", "migrate", "up"]);
   yield* workflowCommand(context, app, [
     "--eval",
     'import assert from "node:assert/strict"; import { Database } from "bun:sqlite"; const db=new Database(process.env.DATABASE_PATH); assert.deepEqual(db.query("SELECT sku FROM orders WHERE order_id = ?").get("before-auth"), {sku:"preserved"}); db.close();',
@@ -84,7 +84,7 @@ const migrateOrders = Effect.fn("DocsInstallation.migrate")(function* (
   create: readonly string[],
 ) {
   yield* workflowCommand(context, app, [...create]);
-  yield* workflowCommand(context, app, ["run", "db:migrate"]);
+  yield* workflowCommand(context, app, ["run", "relkit", "db", "migrate", "up"]);
   yield* workflowCommand(context, app, ["run", "check"]);
 });
 

@@ -15,7 +15,13 @@ export const installationRecipes = {
   database: { title: "Postgres database", selections: [{ name: "@relkit/postgres" }] },
   auth: {
     title: "Better Auth backend",
-    selections: [{ name: "@relkit/better-auth", capabilities: ["better-auth"] }],
+    // @relkit/better-auth and the Better Auth test helper still import @relkit/drizzle at run time;
+    // task 7.1 of replace-drizzle-with-mikroorm removes it from this recipe.
+    selections: [
+      { name: "@relkit/drizzle", capabilities: ["drizzle"] },
+      { name: "@relkit/better-auth", capabilities: ["better-auth"] },
+    ],
+    drizzlePatch: true,
     betterFetch: true,
   },
   "auth-client": {
