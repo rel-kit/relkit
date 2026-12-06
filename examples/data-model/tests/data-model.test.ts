@@ -30,7 +30,11 @@ const sqliteDialect = async (path: string) =>
  * @returns Completion after every statement ran.
  */
 async function applyMigrations(query: (text: string) => Promise<object>): Promise<void> {
-  for (const folder of (await readdir(migrations)).sort()) {
+  // Drizzle's migrations are folders; the files beside them are relkit/database's.
+  const folders = (await readdir(migrations, { withFileTypes: true }))
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  for (const folder of folders.sort()) {
     const text = await readFile(join(migrations, folder, "migration.sql"), "utf8");
     for (const statement of text.split("--> statement-breakpoint")) await query(statement.trim());
   }

@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { join } from "node:path";
 import { NodeSqliteDialect } from "@mikro-orm/sql";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { defineDatabase, defineEntity } from "../../src/database/index.js";
+import { defineDatabase, defineEntity, type DatabaseService } from "../../src/database/index.js";
 import { openMigrations } from "../../src/database/migration-runner.js";
 import { activateDatabaseService } from "../../src/database/activate-database.js";
 import { database } from "./fixtures.js";
@@ -22,7 +22,7 @@ beforeEach(async () => {
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-const open = (service = database, path = join(root, "app.sqlite")) =>
+const open = (service: DatabaseService<any, any> = database, path = join(root, "app.sqlite")) =>
   openMigrations(service, {
     connection: { entry: "default", adapterId: "sqlite", path },
     sqliteDialect: (file) => new NodeSqliteDialect(file),

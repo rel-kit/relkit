@@ -34,6 +34,7 @@ test("the selection rule reads the entry, its URL and its pool size", () => {
   });
   expect(databaseEntryConnection(app, "reports", values)).toEqual({
     entry: "reports",
+    tablePrefix: "relkit",
     adapterId: "postgres",
     url: values.REPORTS_DATABASE_URL,
   });
