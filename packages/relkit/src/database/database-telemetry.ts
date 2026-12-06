@@ -26,6 +26,7 @@ const LABELS = new Set([
   "findOne",
   "findMany",
   "count",
+  "findNearest",
   "insert",
   "update",
   "upsert",

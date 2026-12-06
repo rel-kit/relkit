@@ -15,7 +15,7 @@ sidebar:
 - [defineEntity](/docs/api/database#defineentity)
 - [sql](/docs/api/database#sql)
 
-For configuration and examples, read [Database](/docs/modules/database), [local docker](/docs/modules/database/local-docker), [mysql](/docs/modules/database/mysql).
+For configuration and examples, read [Database](/docs/modules/database), [local docker](/docs/modules/database/local-docker), [vector search](/docs/modules/database/vector-search).
 
 For a complete workflow, follow [register users in a transaction](/guides/database/register-users-in-a-transaction), [email password sign in](/guides/auth/email-password-sign-in).
 
@@ -87,7 +87,7 @@ declare const defineEntity: <
 ) => Entity<Name, Fields, Keys, Methods>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L40)
 
 Since v0.13.0
 
@@ -219,7 +219,7 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L36)
 
 ### ormOf
 
@@ -231,7 +231,7 @@ MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit'
 declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L140)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L164)
 
 ## `activate-database.types.ts`
 
@@ -556,7 +556,7 @@ A database rule was broken, or a commit failed.
 declare class DatabaseError
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L20)
 
 ### DatabaseErrorCode (type alias)
 
@@ -567,6 +567,8 @@ The codes a `DatabaseError` carries.
 ```ts
 type DatabaseErrorCode =
   | "RELKIT_DB_UPSERT_KEY"
+  | "RELKIT_DB_VECTOR_VERSION"
+  | "RELKIT_DB_VECTOR_FIELD"
   | "RELKIT_DB_WRITE_KEY"
   | "RELKIT_DB_FILTER_UNDEFINED"
   | "RELKIT_DB_NOT_FOUND"
@@ -590,7 +592,7 @@ declare const databaseError: (
 ) => DatabaseError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L38)
 
 ## `database-invocation.ts`
 
@@ -937,7 +939,7 @@ The defaults of `telemetry.database`.
 declare const DATABASE_TELEMETRY_DEFAULTS: Required<DatabaseTelemetryPolicy>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L48)
 
 ### DatabaseSpanState (interface)
 
@@ -960,7 +962,7 @@ export interface DatabaseSpanState {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L56)
 
 ### databaseLabel
 
@@ -972,7 +974,7 @@ The label of a call: a built-in method's operation, or `extension` for a custom 
 declare const databaseLabel: (call: Pick<DatabaseCall, "method" | "builtIn">) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L106)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L107)
 
 ### databaseSpanState
 
@@ -984,7 +986,7 @@ The state of the database span a statement runs under.
 declare const databaseSpanState: (span: object) => DatabaseSpanState | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L76)
 
 ### databaseTelemetry
 
@@ -1000,7 +1002,7 @@ declare const databaseTelemetry: (
 ) => DatabaseTelemetry;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L86)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L87)
 
 ### observeDatabaseCall
 
@@ -1021,7 +1023,7 @@ declare const observeDatabaseCall: <Value>(
 ) => Promise<Value>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L156)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-telemetry.ts#L157)
 
 ## `database-telemetry.types.ts`
 
@@ -1382,8 +1384,13 @@ export interface EntityOptions<
   readonly columns?: "preserve" | "snake_case";
   /** Composite unique keys, each a list of field or relation names. */
   readonly uniques?: Keys;
-  /** Composite indexes, each a list of field or relation names. */
-  readonly indexes?: readonly (readonly (keyof Fields & string)[])[];
+  /**
+   * Composite indexes, each a list of field or relation names, and vector indexes of `t.vector`
+   * fields: `{ on: "embedding", type: "vector", distance: "cosine" }`.
+   */
+  readonly indexes?: readonly (
+    readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
+  )[];
   /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
@@ -1416,12 +1423,14 @@ export interface EntityRuntime {
   readonly uniques: readonly (readonly string[])[];
   /** Composite indexes. */
   readonly indexes: readonly (readonly string[])[];
+  /** Vector indexes. */
+  readonly vectorIndexes: readonly VectorIndex[];
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L65)
 
 ### entityRuntimeOf
 
@@ -1437,7 +1446,7 @@ TypeError when the value is not an entity.
 declare const entityRuntimeOf: (value: object) => EntityRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L83)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L84)
 
 ### isEntity
 
@@ -1449,7 +1458,7 @@ Whether a value is an entity.
 declare const isEntity: (value: object | null | undefined) => boolean;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L94)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L95)
 
 ## `define-entity.types.ts`
 
@@ -1478,8 +1487,13 @@ export interface EntityOptions<
   readonly columns?: "preserve" | "snake_case";
   /** Composite unique keys, each a list of field or relation names. */
   readonly uniques?: Keys;
-  /** Composite indexes, each a list of field or relation names. */
-  readonly indexes?: readonly (readonly (keyof Fields & string)[])[];
+  /**
+   * Composite indexes, each a list of field or relation names, and vector indexes of `t.vector`
+   * fields: `{ on: "embedding", type: "vector", distance: "cosine" }`.
+   */
+  readonly indexes?: readonly (
+    readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
+  )[];
   /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
@@ -1512,12 +1526,14 @@ export interface EntityRuntime {
   readonly uniques: readonly (readonly string[])[];
   /** Composite indexes. */
   readonly indexes: readonly (readonly string[])[];
+  /** Vector indexes. */
+  readonly vectorIndexes: readonly VectorIndex[];
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L65)
 
 ### ExtendCallback (type alias)
 
@@ -1529,7 +1545,57 @@ An `extend` callback as the run time calls it.
 type ExtendCallback = (repo: object) => ExtendMethods<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L62)
+
+### VectorIndex (interface)
+
+A vector index of a `t.vector` field, searched by `findNearest`: an HNSW index on Postgres.
+
+**Signature**
+
+```ts
+export interface VectorIndex<Field extends string = string> {
+  /** The `t.vector` field. */
+  readonly on: Field;
+  readonly type: "vector";
+  /** The distance `findNearest` orders by: cosine, Euclidean (`l2`) or negative inner product. */
+  readonly distance: "cosine" | "l2" | "inner";
+  /** Fields a search filters on. MongoDB requires them in its search index; Postgres filters any field. */
+  readonly filterBy?: readonly Field[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L51)
+
+## `entity-indexes.ts`
+
+Reads the `indexes` option of `defineEntity`: lists of field names become composite indexes, and
+`{ on, type: "vector", distance }` entries become vector indexes of `t.vector` fields, checked
+against pgvector's dimension limit so `relkit check` fails before a migration would.
+
+### entityIndexes
+
+Splits and validates the indexes of an entity.
+
+**Throws**
+
+TypeError for a vector index on a field that is not a vector, an unknown distance or
+filter field, or a full-precision vector too long to index.
+
+**Signature**
+
+```ts
+declare const entityIndexes: (
+  name: string,
+  fields: FieldMap,
+  indexes: readonly unknown[],
+) => {
+  indexes: ReadonlyArray<ReadonlyArray<string>>;
+  vectorIndexes: ReadonlyArray<VectorIndex<string>>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-indexes.ts#L21)
 
 ## `entity-metadata.ts`
 
@@ -1548,7 +1614,7 @@ MikroORM's `EntitySchema` class, as the opener passes it.
 type EntitySchemaClass = typeof EntitySchema;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L14)
 
 ### buildEntitySchemas
 
@@ -1564,10 +1630,11 @@ TypeError when a relation names an entity the service does not register.
 declare const buildEntitySchemas: (
   Schema: EntitySchemaClass,
   entities: readonly object[],
+  Base?: TypeBase,
 ) => ReadonlyMap<EntityRuntime, EntitySchema>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L44)
 
 ## `entity-schema-fields.ts`
 
@@ -1602,7 +1669,7 @@ declare const fieldSchema: (
 ) => Schema<FieldInput, FieldInput>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema-fields.ts#L114)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-schema-fields.ts#L127)
 
 ## `entity-schema.ts`
 
@@ -1799,6 +1866,14 @@ export interface FieldBuilder {
   date(): Field<string, RequiredFlags>;
   json<Value extends JsonValue = JsonValue>(): Field<Value, RequiredFlags>;
   uuid(): Field<string, RequiredFlags>;
+  /**
+   * An embedding of `dimensions` numbers: `vector(n)` on Postgres (pgvector), `halfvec(n)` with
+   * `{ precision: "half" }`. Search it with `findNearest` after declaring a vector index.
+   */
+  vector(
+    dimensions: number,
+    options?: { readonly precision?: "full" | "half" },
+  ): Field<number[], RequiredFlags>;
   enum<const Values extends readonly [string, ...string[]]>(
     values: Values,
   ): Field<Values[number], RequiredFlags>;
@@ -2042,7 +2117,7 @@ A field whose value and flags are not known: the constraint of field maps.
 type AnyField = Field<any, FieldFlags>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L118)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L123)
 
 ### BelongsTo (interface)
 
@@ -2064,7 +2139,7 @@ export interface BelongsTo<Target, Nullable extends boolean = false> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L130)
 
 ### BelongsToOptions (interface)
 
@@ -2083,7 +2158,7 @@ export interface BelongsToOptions<Nullable extends boolean> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L153)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L158)
 
 ### Field (interface)
 
@@ -2112,7 +2187,7 @@ export interface Field<Value, Flags extends FieldFlags> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L82)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L87)
 
 ### FieldDefault (type alias)
 
@@ -2124,7 +2199,7 @@ A literal default value or a factory of one.
 type FieldDefault = string | number | boolean | null | (() => FieldValue);
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L63)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L68)
 
 ### FieldEntry (type alias)
 
@@ -2136,7 +2211,7 @@ One entry of an entity's field map.
 type FieldEntry = AnyField | RelationThunk;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L166)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L171)
 
 ### FieldFlags (interface)
 
@@ -2157,7 +2232,7 @@ export interface FieldFlags {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L28)
 
 ### FieldGenerated (type alias)
 
@@ -2169,7 +2244,7 @@ How a primary key or field value is produced when an insert leaves it out.
 type FieldGenerated = "increment" | "uuid" | "now" | "now-update";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L25)
 
 ### FieldKind (type alias)
 
@@ -2190,7 +2265,8 @@ type FieldKind =
   | "date"
   | "json"
   | "uuid"
-  | "enum";
+  | "enum"
+  | "vector";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L9)
@@ -2208,7 +2284,7 @@ return type while the entity's own type is still being inferred, which breaks ev
 type FieldMap = Readonly<Record<string, object>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L174)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L179)
 
 ### FieldSpec (interface)
 
@@ -2238,10 +2314,14 @@ export interface FieldSpec {
   readonly values?: readonly string[];
   /** The length of a `string` column. */
   readonly length?: number;
+  /** The dimensions of a `vector` column. */
+  readonly dimensions?: number;
+  /** A `vector` stored at half precision (`halfvec`), which an index takes up to 4,000 dimensions. */
+  readonly half?: boolean;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L40)
 
 ### FieldValue (type alias)
 
@@ -2253,7 +2333,7 @@ A value a field can hold.
 type FieldValue = string | number | bigint | boolean | Date | null | JsonValue;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L71)
 
 ### GeneratedKeyFlags (interface)
 
@@ -2270,7 +2350,7 @@ export interface GeneratedKeyFlags {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L110)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L115)
 
 ### HasMany (interface)
 
@@ -2288,7 +2368,7 @@ export interface HasMany<Target> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L141)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L146)
 
 ### JsonValue (type alias)
 
@@ -2301,7 +2381,7 @@ type JsonValue =
   string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L74)
 
 ### RelationOnDelete (type alias)
 
@@ -2313,7 +2393,7 @@ What a foreign key does when the referenced row is deleted.
 type RelationOnDelete = "cascade" | "set null" | "set default" | "restrict" | "no action";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L150)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L155)
 
 ### RelationThunk (type alias)
 
@@ -2325,7 +2405,7 @@ A relation written behind `() =>`.
 type RelationThunk = () => BelongsTo<any, boolean> | HasMany<any>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L163)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L168)
 
 ### RequiredFlags (interface)
 
@@ -2342,7 +2422,7 @@ export interface RequiredFlags {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L102)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L107)
 
 ### WithFlags (type alias)
 
@@ -2356,7 +2436,7 @@ type WithFlags<F extends FieldFlags, Patch extends Partial<FieldFlags>> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L73)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L78)
 
 ## `held-sends.ts`
 
@@ -2546,7 +2626,7 @@ export interface BelongsTo<Target, Nullable extends boolean = false> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L130)
 
 ### Database
 
@@ -2623,6 +2703,8 @@ The codes a `DatabaseError` carries.
 ```ts
 type DatabaseErrorCode =
   | "RELKIT_DB_UPSERT_KEY"
+  | "RELKIT_DB_VECTOR_VERSION"
+  | "RELKIT_DB_VECTOR_FIELD"
   | "RELKIT_DB_WRITE_KEY"
   | "RELKIT_DB_FILTER_UNDEFINED"
   | "RELKIT_DB_NOT_FOUND"
@@ -2733,8 +2815,13 @@ export interface EntityOptions<
   readonly columns?: "preserve" | "snake_case";
   /** Composite unique keys, each a list of field or relation names. */
   readonly uniques?: Keys;
-  /** Composite indexes, each a list of field or relation names. */
-  readonly indexes?: readonly (readonly (keyof Fields & string)[])[];
+  /**
+   * Composite indexes, each a list of field or relation names, and vector indexes of `t.vector`
+   * fields: `{ on: "embedding", type: "vector", distance: "cosine" }`.
+   */
+  readonly indexes?: readonly (
+    readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
+  )[];
   /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
@@ -2790,7 +2877,7 @@ export interface Field<Value, Flags extends FieldFlags> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L82)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L87)
 
 ### FieldBuilder
 
@@ -2817,6 +2904,14 @@ export interface FieldBuilder {
   date(): Field<string, RequiredFlags>;
   json<Value extends JsonValue = JsonValue>(): Field<Value, RequiredFlags>;
   uuid(): Field<string, RequiredFlags>;
+  /**
+   * An embedding of `dimensions` numbers: `vector(n)` on Postgres (pgvector), `halfvec(n)` with
+   * `{ precision: "half" }`. Search it with `findNearest` after declaring a vector index.
+   */
+  vector(
+    dimensions: number,
+    options?: { readonly precision?: "full" | "half" },
+  ): Field<number[], RequiredFlags>;
   enum<const Values extends readonly [string, ...string[]]>(
     values: Values,
   ): Field<Values[number], RequiredFlags>;
@@ -2851,7 +2946,7 @@ export interface FieldFlags {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L28)
 
 ### FieldKind
 
@@ -2872,7 +2967,8 @@ type FieldKind =
   | "date"
   | "json"
   | "uuid"
-  | "enum";
+  | "enum"
+  | "vector";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L9)
@@ -3004,7 +3100,7 @@ export interface HasMany<Target> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L141)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L146)
 
 ### Insert
 
@@ -3035,7 +3131,7 @@ type JsonValue =
   string | number | boolean | null | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L69)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L74)
 
 ### KeyWhere
 
@@ -3133,7 +3229,7 @@ What a foreign key does when the referenced row is deleted.
 type RelationOnDelete = "cascade" | "set null" | "set default" | "restrict" | "no action";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L150)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L155)
 
 ### Repository
 
@@ -3162,6 +3258,18 @@ export interface Repository<E> {
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
   count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
+  /**
+   * The rows nearest to a vector, nearest first, by the field's vector index (Postgres with
+   * pgvector). Rows without a vector are left out; each row carries `distance`, lower is closer.
+   */
+  findNearest(args: {
+    readonly field: VectorFieldNames<E>;
+    readonly to: readonly number[];
+    readonly where?: Where<E>;
+    /** At most this many rows; 10 by default, up to 1000. */
+    readonly limit?: number;
+    readonly label?: string;
+  }): Promise<(Row<E> & { readonly distance: number })[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
   /** Inserts many rows in one statement; returns the number inserted. */
@@ -3609,7 +3717,9 @@ declare const checkMigrations: (
 The generator of RelKit's migration files: MikroORM's TypeScript migration class, importing
 `Migration` from `relkit/database/migrations`. An application lists `relkit`, not
 `@mikro-orm/migrations`, so a file that imported MikroORM's package directly would not resolve
-under a strict install (pnpm) and could pick another copy of the core.
+under a strict install (pnpm) and could pick another copy of the core. A migration that creates a
+pgvector column or index starts with `create extension if not exists vector`, which MikroORM's
+schema diff never writes.
 
 ### RelkitMigrationGenerator (class)
 
@@ -3621,7 +3731,7 @@ Writes a migration class that imports `Migration` from RelKit.
 declare class RelkitMigrationGenerator
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-generator.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-generator.ts#L12)
 
 ### generateMigrationFile (method)
 
@@ -3636,7 +3746,7 @@ declare const generateMigrationFile: (
 ) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-generator.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-generator.ts#L19)
 
 ## `migration-lock.ts`
 
@@ -4081,7 +4191,7 @@ declare const observedRepository: (
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-telemetry.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-telemetry.ts#L46)
 
 ## `repository-writes.ts`
 
@@ -4120,7 +4230,7 @@ A plain row as the run time returns it.
 type PlainRow = Record<string, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L19)
 
 ### ReadArgs (interface)
 
@@ -4140,7 +4250,7 @@ export interface ReadArgs {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L25)
 
 ### RuntimeRepository (type alias)
 
@@ -4152,7 +4262,7 @@ The run-time shape of a repository.
 type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L22)
 
 ### bindRepository
 
@@ -4170,7 +4280,7 @@ declare const bindRepository: (
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L131)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L147)
 
 ### builtInRepository
 
@@ -4182,7 +4292,7 @@ Builds the built-in repository of one entity.
 declare const builtInRepository: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L118)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L134)
 
 ### findOptions
 
@@ -4194,7 +4304,7 @@ The MikroORM find options of a read.
 declare const findOptions: (args: ReadArgs) => FindOptions<object>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L49)
 
 ### toRow
 
@@ -4206,7 +4316,7 @@ Turns a loaded entity into a plain row: relations become keys unless populated.
 declare const toRow: (entity: object | null) => PlainRow | null;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L40)
 
 ## `repository.types.ts`
 
@@ -4225,11 +4335,9 @@ The names of the built-in methods.
 type BuiltInMethod = keyof Repository<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L198)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L210)
 
 ### EntityRepository (type alias)
-
-An entity's repository with its `extend` methods: replacements win, additions are added.
 
 **Signature**
 
@@ -4237,7 +4345,7 @@ An entity's repository with its `extend` methods: replacements win, additions ar
 type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L215)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L236)
 
 ### ExtendCheck (type alias)
 
@@ -4249,7 +4357,7 @@ The signatures a replacement in `extend` must keep.
 type ExtendCheck<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L212)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L224)
 
 ### ExtendMethods (type alias)
 
@@ -4267,7 +4375,7 @@ type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L205)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L217)
 
 ### FieldOperators (interface)
 
@@ -4468,6 +4576,18 @@ export interface Repository<E> {
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
   count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
+  /**
+   * The rows nearest to a vector, nearest first, by the field's vector index (Postgres with
+   * pgvector). Rows without a vector are left out; each row carries `distance`, lower is closer.
+   */
+  findNearest(args: {
+    readonly field: VectorFieldNames<E>;
+    readonly to: readonly number[];
+    readonly where?: Where<E>;
+    /** At most this many rows; 10 by default, up to 1000. */
+    readonly limit?: number;
+    readonly label?: string;
+  }): Promise<(Row<E> & { readonly distance: number })[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
   /** Inserts many rows in one statement; returns the number inserted. */
@@ -4490,6 +4610,24 @@ export interface Repository<E> {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L157)
+
+### VectorFieldNames (type alias)
+
+The `t.vector` fields of an entity.
+
+**Signature**
+
+```ts
+type VectorFieldNames<E> = {
+  [K in keyof FieldsOf<E>]: FieldsOf<E>[K] extends Field<infer Value, any>
+    ? NonNullable<Value> extends number[]
+      ? K & string
+      : never
+    : never;
+}[keyof FieldsOf<E>];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L228)
 
 ### Where (type alias)
 
@@ -5388,3 +5526,157 @@ declare const startTransactionSpan: (telemetry?: DatabaseTelemetry) => Transacti
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/transaction-span.ts#L39)
+
+## `vector-schema.ts`
+
+The schema side of vector search on Postgres with pgvector: the column type of `t.vector`, the
+HNSW index of a vector index, and the dimension limit of an index. Nothing here loads MikroORM,
+so `relkit check` reads entity files without the ORM; MikroORM's `Type` is passed in.
+
+### FULL_PRECISION_INDEX_LIMIT
+
+pgvector's largest HNSW index at full precision; `halfvec` takes 4,000.
+
+**Signature**
+
+```ts
+declare const FULL_PRECISION_INDEX_LIMIT: 2000;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-schema.ts#L10)
+
+### METRICS
+
+The operator and the operator class of each distance metric.
+
+**Signature**
+
+```ts
+declare const METRICS: {
+  readonly cosine: { readonly operator: "<=>"; readonly ops: "cosine_ops" };
+  readonly l2: { readonly operator: "<->"; readonly ops: "l2_ops" };
+  readonly inner: { readonly operator: "<#>"; readonly ops: "ip_ops" };
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-schema.ts#L13)
+
+### TypeBase (type alias)
+
+The base class MikroORM custom types extend, passed in so entity files never load the ORM.
+
+**Signature**
+
+```ts
+type TypeBase = abstract new () => {
+  convertToDatabaseValue(value: unknown): unknown;
+  convertToJSValue(value: unknown): unknown;
+  getColumnType(prop: object): string;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-schema.ts#L20)
+
+### assertIndexable
+
+Rejects an indexed full-precision vector longer than pgvector's HNSW limit.
+
+**Throws**
+
+TypeError naming the field and `{ precision: "half" }`.
+
+**Signature**
+
+```ts
+declare const assertIndexable: (name: string, field: string, spec: FieldSpec) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-schema.ts#L82)
+
+### vectorIndexSql
+
+The statement that creates a vector index; MikroORM writes it into the migration.
+
+**Signature**
+
+```ts
+declare const vectorIndexSql: (
+  record: EntityRuntime,
+  index: VectorIndex,
+  column: string,
+) => { readonly name: string; readonly expression: string };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-schema.ts#L61)
+
+### vectorType
+
+Builds the MikroORM type of one vector field: `vector(n)` or `halfvec(n)`, written in pgvector's
+text form `[1,2,3]` and read back as numbers.
+
+**Signature**
+
+```ts
+declare const vectorType: (Base: TypeBase, spec: FieldSpec) => object;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-schema.ts#L33)
+
+## `vector.ts`
+
+`findNearest` on Postgres with pgvector. A search excludes rows without a vector, orders by the
+index's distance operator and returns each row with its `distance` (lower is closer). When it
+filters, it turns on pgvector's iterative scan with `set local` for that statement and back to
+the default after it, inside the invocation's transaction or one of its own, so a filtered search
+is not cut short and no setting stays on a pooled connection. The vector itself is never
+recorded: the span carries its dimensions, the limit and the distance metric.
+
+### NearestArgs (interface)
+
+The arguments of `findNearest`.
+
+**Signature**
+
+```ts
+export interface NearestArgs {
+  readonly field: string;
+  readonly to: readonly number[];
+  readonly where?: Readonly<Record<string, unknown>>;
+  readonly limit?: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector.ts#L23)
+
+### findNearest
+
+Runs one nearest-neighbour search.
+
+**Throws**
+
+DatabaseError `RELKIT_DB_VECTOR_FIELD` or `RELKIT_DB_VECTOR_VERSION`.
+
+**Signature**
+
+```ts
+declare const findNearest: (
+  em: SqlEntityManager,
+  record: EntityRuntime,
+  schema: EntitySchema,
+  args: NearestArgs,
+) => Promise<Record<string, unknown>[]>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector.ts#L42)
+
+### supportsIterativeScan
+
+Whether a pgvector version has the iterative index scan.
+
+**Signature**
+
+```ts
+declare const supportsIterativeScan: (version: string) => boolean;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector.ts#L156)

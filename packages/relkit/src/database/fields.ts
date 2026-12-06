@@ -157,6 +157,17 @@ export const fieldBuilder: FieldBuilder = Object.freeze({
   date: () => base<string>("date"),
   json: () => base<JsonValue>("json"),
   uuid: () => base<string>("uuid"),
+  vector: (dimensions: number, options?: { readonly precision?: "full" | "half" }) => {
+    if (!Number.isSafeInteger(dimensions) || dimensions < 1 || dimensions > 16_000)
+      throw new TypeError("vector dimensions must be an integer from 1 to 16000");
+    const precision = options?.precision ?? "full";
+    if (precision !== "full" && precision !== "half")
+      throw new TypeError('vector precision must be "full" or "half"');
+    return base<number[]>("vector", {
+      dimensions,
+      ...(precision === "half" ? { half: true } : {}),
+    });
+  },
   enum: (values: readonly string[]) => {
     if (
       !Array.isArray(values) ||

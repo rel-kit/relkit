@@ -4,6 +4,7 @@
  * are resolved only when the database service opens. The returned entity is frozen and carries its
  * run-time record under a symbol that `entityRuntimeOf` reads; it loads no ORM code.
  */
+import { entityIndexes } from "./entity-indexes.js";
 import { fieldBuilder } from "./fields.js";
 import { buildEntitySchemas } from "./entity-schema.js";
 import type { Entity, FieldBuilder } from "./entity.types.js";
@@ -60,7 +61,7 @@ export function defineEntity<
     table: settings.table ?? tableName(name),
     columns: settings.columns ?? "snake_case",
     uniques: Object.freeze((settings.uniques ?? []).map((key) => Object.freeze([...key]))),
-    indexes: Object.freeze((settings.indexes ?? []).map((key) => Object.freeze([...key]))),
+    ...entityIndexes(name, map, (settings as { indexes?: readonly unknown[] }).indexes ?? []),
     ...(settings.extend === undefined ? {} : { extend: settings.extend }),
   });
   const entity = { kind: "entity" as const, name };
@@ -136,7 +137,9 @@ function validateOptions<O extends object>(name: string, options: O): EntityOpti
 }
 
 /** The options as the run time reads them. */
-type EntityOptionsRecord = Partial<Omit<EntityRuntime, "name" | "fields">>;
+type EntityOptionsRecord = Partial<
+  Omit<EntityRuntime, "name" | "fields" | "indexes" | "vectorIndexes">
+>;
 
 /**
  * Checks that every entry is a field or a relation thunk, that one field is the primary key, and

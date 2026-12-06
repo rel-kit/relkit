@@ -8,6 +8,7 @@ import type { EntitySchema } from "@mikro-orm/core";
 import type { EntityRuntime } from "./define-entity.types.js";
 import { entityRuntimeOf } from "./define-entity.js";
 import type { AnyField, BelongsTo, FieldKind, FieldSpec, HasMany } from "./fields.types.js";
+import { vectorIndexSql, vectorType, type TypeBase } from "./vector-schema.js";
 
 /** MikroORM's `EntitySchema` class, as the opener passes it. */
 export type EntitySchemaClass = typeof EntitySchema;
@@ -30,6 +31,7 @@ const COLUMN_TYPES: Readonly<Record<FieldKind, string>> = {
   json: "json",
   uuid: "uuid",
   enum: "string",
+  vector: "string",
 };
 
 /**
@@ -42,6 +44,7 @@ const COLUMN_TYPES: Readonly<Record<FieldKind, string>> = {
 export function buildEntitySchemas(
   Schema: EntitySchemaClass,
   entities: readonly object[],
+  Base?: TypeBase,
 ): ReadonlyMap<EntityRuntime, EntitySchema> {
   const records = entities.map((entity) => entityRuntimeOf(entity));
   const byEntity = new Map(entities.map((entity, index) => [entity, records[index]!]));
@@ -66,7 +69,7 @@ export function buildEntitySchemas(
               entry as () => BelongsTo<object> | HasMany<object>,
               lookup,
             )
-          : fieldProperty(record, key, (entry as AnyField).spec);
+          : fieldProperty(record, key, (entry as AnyField).spec, Base);
     schemas.set(
       record,
       new Schema({
@@ -74,7 +77,12 @@ export function buildEntitySchemas(
         tableName: record.table,
         properties: properties as never,
         uniques: record.uniques.map((names) => ({ properties: [...names] as never })),
-        indexes: record.indexes.map((names) => ({ properties: [...names] as never })),
+        indexes: [
+          ...record.indexes.map((names) => ({ properties: [...names] as never })),
+          ...record.vectorIndexes.map((index) =>
+            vectorIndexSql(record, index, vectorColumn(record, index.on)),
+          ),
+        ] as never,
       }),
     );
   }
@@ -88,9 +96,18 @@ export function buildEntitySchemas(
  * @param spec - The field description.
  * @returns The property definition.
  */
-function fieldProperty(record: EntityRuntime, key: string, spec: FieldSpec): PropertyDefinition {
+function fieldProperty(
+  record: EntityRuntime,
+  key: string,
+  spec: FieldSpec,
+  Base?: TypeBase,
+): PropertyDefinition {
+  if (spec.kind === "vector" && Base === undefined)
+    throw new TypeError(
+      `Entity ${record.name} field "${key}" is a vector, which needs MikroORM's Type`,
+    );
   return {
-    type: COLUMN_TYPES[spec.kind],
+    type: spec.kind === "vector" ? vectorType(Base!, spec) : COLUMN_TYPES[spec.kind],
     ...(spec.primary ? { primary: true } : {}),
     ...(spec.generated === "increment" ? { autoincrement: true } : {}),
     ...(spec.unique && !spec.primary ? { unique: true } : {}),
@@ -101,6 +118,20 @@ function fieldProperty(record: EntityRuntime, key: string, spec: FieldSpec): Pro
     ...columnName(record, key, spec.column),
     ...generatedValue(spec),
   };
+}
+
+/**
+ * The column of a vector field as MikroORM names it: pinned, preserved, or snake case.
+ * @param record - The owning entity.
+ * @param key - The field name.
+ * @returns The column name.
+ */
+function vectorColumn(record: EntityRuntime, key: string): string {
+  const pinned = (record.fields[key] as AnyField).spec.column;
+  if (pinned !== undefined) return pinned;
+  return record.columns === "preserve"
+    ? key
+    : key.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
 }
 
 /**

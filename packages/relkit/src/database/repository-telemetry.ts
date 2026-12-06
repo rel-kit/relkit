@@ -16,6 +16,7 @@ const BUILT_INS: Readonly<Record<string, ((value: unknown) => ExecutionWorkload)
   findOneOrFail: undefined,
   findMany: undefined,
   count: undefined,
+  findNearest: (rows) => ({ rows: Array.isArray(rows) ? rows.length : 0 }),
   insert: () => ({ creates: 1 }),
   update: (row) => ({ updates: row === null ? 0 : 1 }),
   delete: (row) => ({ deletes: row === null ? 0 : 1 }),

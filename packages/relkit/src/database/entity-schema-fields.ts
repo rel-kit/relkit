@@ -38,6 +38,13 @@ function jsonOf(spec: FieldSpec): JsonSchemaRecord {
       return { type: "string", format: "uuid" };
     case "json":
       return {};
+    case "vector":
+      return {
+        type: "array",
+        items: { type: "number" },
+        minItems: spec.dimensions ?? 0,
+        maxItems: spec.dimensions ?? 0,
+      };
     case "enum":
       return { type: "string", enum: [...(spec.values ?? [])] };
     default:
@@ -77,6 +84,12 @@ function check(
       return dateValue(mode, value);
     case "json":
       return { value };
+    case "vector":
+      return Array.isArray(value) &&
+        value.length === spec.dimensions &&
+        value.every((item) => typeof item === "number" && Number.isFinite(item))
+        ? { value }
+        : `Expected ${spec.dimensions} numbers`;
     case "enum":
       return typeof value === "string" && (spec.values ?? []).includes(value)
         ? { value }

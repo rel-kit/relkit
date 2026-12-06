@@ -28,8 +28,13 @@ export interface EntityOptions<
   readonly columns?: "preserve" | "snake_case";
   /** Composite unique keys, each a list of field or relation names. */
   readonly uniques?: Keys;
-  /** Composite indexes, each a list of field or relation names. */
-  readonly indexes?: readonly (readonly (keyof Fields & string)[])[];
+  /**
+   * Composite indexes, each a list of field or relation names, and vector indexes of `t.vector`
+   * fields: `{ on: "embedding", type: "vector", distance: "cosine" }`.
+   */
+  readonly indexes?: readonly (
+    readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
+  )[];
   /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
@@ -37,6 +42,20 @@ export interface EntityOptions<
   readonly extend?: (
     repo: Repository<Entity<Name, Fields, Keys>>,
   ) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
+}
+
+/**
+ * A vector index of a `t.vector` field, searched by `findNearest`: an HNSW index on Postgres.
+ * @typeParam Field - The field names of the entity.
+ */
+export interface VectorIndex<Field extends string = string> {
+  /** The `t.vector` field. */
+  readonly on: Field;
+  readonly type: "vector";
+  /** The distance `findNearest` orders by: cosine, Euclidean (`l2`) or negative inner product. */
+  readonly distance: "cosine" | "l2" | "inner";
+  /** Fields a search filters on. MongoDB requires them in its search index; Postgres filters any field. */
+  readonly filterBy?: readonly Field[];
 }
 
 /** An `extend` callback as the run time calls it. */
@@ -56,6 +75,8 @@ export interface EntityRuntime {
   readonly uniques: readonly (readonly string[])[];
   /** Composite indexes. */
   readonly indexes: readonly (readonly string[])[];
+  /** Vector indexes. */
+  readonly vectorIndexes: readonly VectorIndex[];
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }

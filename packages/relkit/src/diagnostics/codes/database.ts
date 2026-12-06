@@ -10,6 +10,20 @@ export const databaseCodes = [
     fix: "Put the primary key or one complete unique key in `where`, or declare the key in the entity's `uniques`; on MySQL, leave other unique columns out of `create`.",
   },
   {
+    code: "RELKIT_DB_VECTOR_VERSION",
+    title: "pgvector is too old for a filtered search",
+    happened:
+      "`findNearest` with `where` needs pgvector 0.8.0 or later for its iterative index scan, and the database has an older version. The message names both versions. Nothing was read.",
+    fix: "Upgrade the `vector` extension with `alter extension vector update`, or search without `where`.",
+  },
+  {
+    code: "RELKIT_DB_VECTOR_FIELD",
+    title: "findNearest needs a vector field",
+    happened:
+      "`findNearest` named a field that is not a `t.vector` field of the entity, or a vector of another length, or the entity's database is not Postgres.",
+    fix: "Pass the name of a `t.vector` field and a vector of its dimensions, on a `postgres()` entry.",
+  },
+  {
     code: "RELKIT_DB_WRITE_KEY",
     title: "Update and delete need a unique key",
     happened:

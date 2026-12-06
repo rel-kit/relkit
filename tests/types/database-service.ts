@@ -99,3 +99,21 @@ expectType<
 >();
 void billingDb.invoices.findMany({ page: 2 }).then((page) => page.rows.map((row) => row.status));
 void billingDb.invoices.findMany({ limit: 5 }).then((rows) => rows.map((row) => row.status));
+
+// findNearest takes a t.vector field and returns rows with `distance`.
+const Passage = defineEntity(
+  "Passage",
+  (t) => ({ id: t.id(), body: t.text(), embedding: t.vector(3).nullable() }),
+  { indexes: [{ on: "embedding", type: "vector", distance: "cosine" }] },
+);
+const passages = defineDatabase({ entities: { passages: Passage } });
+declare const search: Database<typeof passages>;
+const nearest = search.passages.findNearest({ field: "embedding", to: [1, 2, 3], limit: 2 });
+expectType<Equal<Awaited<typeof nearest>[number]["distance"], number>>();
+expectType<Equal<Awaited<typeof nearest>[number]["body"], string>>();
+// @ts-expect-error findNearest takes a vector field, not a text field
+void search.passages.findNearest({ field: "body", to: [1, 2, 3] });
+// @ts-expect-error a vector index is on a field of the entity
+defineEntity("Bad", (t) => ({ id: t.id(), v: t.vector(3) }), {
+  indexes: [{ on: "w", type: "vector", distance: "l2" }],
+});

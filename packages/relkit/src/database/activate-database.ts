@@ -9,6 +9,7 @@ import type { MikroORM, Options } from "@mikro-orm/core";
 import type { DatabaseConnection } from "./database-connection.js";
 import type { Database, DatabaseService } from "./define-database.types.js";
 import { databaseRuntimeOf } from "./define-database.js";
+import { entityRuntimeOf } from "./define-entity.js";
 import { buildEntitySchemas } from "./entity-metadata.js";
 import { bindDatabase, autoSession, type DatabaseState } from "./database-context.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
@@ -38,8 +39,13 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
 ): Promise<DatabaseActivation<S>> {
   const declaration = databaseRuntimeOf(service);
   const core = await import("@mikro-orm/core");
-  const schemas = buildEntitySchemas(core.EntitySchema, Object.values(declaration.entities));
   const { dialect, settings } = await driverSettings(options);
+  assertVectorDialect(declaration.entities, dialect);
+  const schemas = buildEntitySchemas(
+    core.EntitySchema,
+    Object.values(declaration.entities),
+    core.Type as never,
+  );
   const telemetry = databaseTelemetry(options.connection.entry, dialect, options.telemetry);
   const orm = await observeDatabaseCall(
     telemetry,
@@ -73,6 +79,24 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
         orm.close(true),
       )),
   });
+}
+
+/**
+ * Fails an entity with a vector field on a database other than Postgres.
+ * @param entities - The service's entities.
+ * @param dialect - The entry's dialect.
+ * @throws TypeError naming the entity and the field.
+ */
+function assertVectorDialect(entities: Readonly<Record<string, object>>, dialect: DatabaseDialect) {
+  if (dialect === "postgres") return;
+  for (const entity of Object.values(entities)) {
+    const record = entityRuntimeOf(entity);
+    for (const [key, field] of Object.entries(record.fields))
+      if ((field as { spec?: { kind?: string } }).spec?.kind === "vector")
+        throw new TypeError(
+          `Entity ${record.name} field "${key}" is a vector, which needs a postgres() entry; this service opens ${dialect}`,
+        );
+  }
 }
 
 /**

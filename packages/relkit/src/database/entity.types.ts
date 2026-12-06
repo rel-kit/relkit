@@ -191,6 +191,14 @@ export interface FieldBuilder {
   date(): Field<string, RequiredFlags>;
   json<Value extends JsonValue = JsonValue>(): Field<Value, RequiredFlags>;
   uuid(): Field<string, RequiredFlags>;
+  /**
+   * An embedding of `dimensions` numbers: `vector(n)` on Postgres (pgvector), `halfvec(n)` with
+   * `{ precision: "half" }`. Search it with `findNearest` after declaring a vector index.
+   */
+  vector(
+    dimensions: number,
+    options?: { readonly precision?: "full" | "half" },
+  ): Field<number[], RequiredFlags>;
   enum<const Values extends readonly [string, ...string[]]>(
     values: Values,
   ): Field<Values[number], RequiredFlags>;

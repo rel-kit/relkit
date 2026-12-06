@@ -18,7 +18,8 @@ export type FieldKind =
   | "date"
   | "json"
   | "uuid"
-  | "enum";
+  | "enum"
+  | "vector";
 
 /** How a primary key or field value is produced when an insert leaves it out. */
 export type FieldGenerated = "increment" | "uuid" | "now" | "now-update";
@@ -57,6 +58,10 @@ export interface FieldSpec {
   readonly values?: readonly string[];
   /** The length of a `string` column. */
   readonly length?: number;
+  /** The dimensions of a `vector` column. */
+  readonly dimensions?: number;
+  /** A `vector` stored at half precision (`halfvec`), which an index takes up to 4,000 dimensions. */
+  readonly half?: boolean;
 }
 
 /** A literal default value or a factory of one. */

@@ -13,6 +13,7 @@ import { findPage } from "./repository-page.js";
 import type { RepositoryBinding } from "./session.types.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
 import { observedRepository } from "./repository-telemetry.js";
+import type { NearestArgs } from "./vector.js";
 
 /** A plain row as the run time returns it. */
 export type PlainRow = Record<string, unknown>;
@@ -107,6 +108,21 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
             );
           }),
     count: (args: ReadArgs = {}) => session.read((em) => em.count(schema, readFilter(args.where))),
+    findNearest: async (args: NearestArgs) => {
+      if (session.dialect !== "postgres")
+        throw databaseError(
+          "RELKIT_DB_VECTOR_FIELD",
+          `${record.name} findNearest needs a postgres() entry`,
+          record.name,
+        );
+      const { findNearest } = await import("./vector.js");
+      return session.read((em) =>
+        findNearest(em, record, schema, {
+          ...args,
+          where: readFilter(args.where as FilterRecord | undefined),
+        }),
+      );
+    },
   } as RuntimeRepository;
 }
 

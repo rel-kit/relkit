@@ -119,6 +119,11 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh postgres-conformance
+      - name: Vector search conformance on this runtime
+        if: contains(fromJSON(inputs.suites), 'vector-conformance')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh vector-conformance
       - name: MySQL database conformance on this runtime
         if: contains(fromJSON(inputs.suites), 'mysql-conformance')
         env:

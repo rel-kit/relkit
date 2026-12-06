@@ -64,6 +64,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
   core("Database module", ["relkit/database"], ["/docs/modules/database/define"]),
   core("MySQL database", ["@relkit/mysql"], ["/docs/modules/database/mysql"]),
+  core("Vector search on Postgres", ["relkit/database"], ["/docs/modules/database/vector-search"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/modules/auth/better-auth"]),
   core(
     "Built-in telemetry",

@@ -2124,6 +2124,17 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 7):
   that its earlier statements stay applied on MySQL.
 - `relkit check` maps an unresolved import of `@relkit/postgres` or `@relkit/mysql` to
   `RELKIT_DB_DEPENDENCY`, and an import of `@relkit/drizzle` names `defineDatabase` as its replacement.
+- Vector columns use RelKit's own MikroORM type (the text form `[1,2,3]`, `vector(n)` or `halfvec(n)`)
+  instead of the `pgvector` npm package: the conversion is all the package would add, and it keeps
+  `@relkit/postgres` and the embedded test Postgres free of another dependency. MikroORM's `Type` is passed
+  in when the service opens, so entity files still load without the ORM.
+- `findNearest` binds the query vector as a parameter: MikroORM's `raw()` inlined it into the statement
+  text, which the statement records would have kept. `limit` defaults to 10 (at most 1,000).
+  `RELKIT_DB_VECTOR_FIELD` covers a field that is not an indexed vector, a vector of the wrong length and a
+  non-Postgres entry; an entity with a vector field on SQLite or MySQL fails when its service opens.
+- The vector index is created in the migration's transaction. A concurrent build (rule 5) is deferred: the
+  Postgres migration lock holds every migration in one transaction (decision 9), and moving it to a
+  session-level lock is its own change. The guide says the build blocks writes.
 - data-model's Node migrate-entry test failed under `bun run test` because the Bun user agent hands a Node CLI
   over to Bun, which writes a Bun-target build; it was not a missing `ws` dependency. The Node leg sets
   `RELKIT_BUN_HANDOFF=0`, as the other Node-leg tests do.

@@ -692,6 +692,11 @@
       "examples": ["apps/docs/examples/setup/postgresql.ts"]
     },
     {
+      "path": "docs/modules/database/vector-search",
+      "api": ["database", "functions"],
+      "examples": ["apps/docs/examples/setup/vector-search.ts"]
+    },
+    {
       "path": "docs/modules/database/mysql",
       "api": ["database", "config", "integrations/mysql"],
       "examples": ["apps/docs/examples/setup/mysql.ts"]

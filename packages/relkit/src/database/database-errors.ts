@@ -8,6 +8,8 @@ import { Data } from "effect";
 /** The codes a {@link DatabaseError} carries. */
 export type DatabaseErrorCode =
   | "RELKIT_DB_UPSERT_KEY"
+  | "RELKIT_DB_VECTOR_VERSION"
+  | "RELKIT_DB_VECTOR_FIELD"
   | "RELKIT_DB_WRITE_KEY"
   | "RELKIT_DB_FILTER_UNDEFINED"
   | "RELKIT_DB_NOT_FOUND"

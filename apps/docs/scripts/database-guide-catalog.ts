@@ -31,6 +31,7 @@ export const databaseGuideGroup = {
     "models",
     "overrides",
     "transactions",
+    "vector-search",
     "better-auth",
     "testing",
   ],
@@ -41,6 +42,11 @@ export const databaseGuideRelations = [
     path: "docs/modules/database/local-docker",
     api: ["database", "config", "app"],
     examples: ["apps/docs/examples/setup/postgresql.ts"],
+  },
+  {
+    path: "docs/modules/database/vector-search",
+    api: ["database", "functions"],
+    examples: ["apps/docs/examples/setup/vector-search.ts"],
   },
   {
     path: "docs/modules/database/mysql",

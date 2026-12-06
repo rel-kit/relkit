@@ -15,7 +15,7 @@ import type {
   Simplify,
   Update,
 } from "./entity.types.js";
-import type { BelongsTo, HasMany } from "./fields.types.js";
+import type { BelongsTo, Field, HasMany } from "./fields.types.js";
 
 /** Comparison operators on one field, in MikroORM's format. */
 export interface FieldOperators<Value> {
@@ -174,6 +174,18 @@ export interface Repository<E> {
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
   count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
+  /**
+   * The rows nearest to a vector, nearest first, by the field's vector index (Postgres with
+   * pgvector). Rows without a vector are left out; each row carries `distance`, lower is closer.
+   */
+  findNearest(args: {
+    readonly field: VectorFieldNames<E>;
+    readonly to: readonly number[];
+    readonly where?: Where<E>;
+    /** At most this many rows; 10 by default, up to 1000. */
+    readonly limit?: number;
+    readonly label?: string;
+  }): Promise<(Row<E> & { readonly distance: number })[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
   /** Inserts many rows in one statement; returns the number inserted. */
@@ -212,4 +224,13 @@ export type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K
 export type ExtendCheck<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] };
 
 /** An entity's repository with its `extend` methods: replacements win, additions are added. */
+/** The `t.vector` fields of an entity. */
+export type VectorFieldNames<E> = {
+  [K in keyof FieldsOf<E>]: FieldsOf<E>[K] extends Field<infer Value, any>
+    ? NonNullable<Value> extends number[]
+      ? K & string
+      : never
+    : never;
+}[keyof FieldsOf<E>];
+
 export type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;

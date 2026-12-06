@@ -75,6 +75,9 @@ case "$suite" in
   postgres-conformance)
     strip_types integrations/packages/postgres/tests/conformance/postgres-conformance.ts
     ;;
+  vector-conformance)
+    strip_types integrations/packages/postgres/tests/conformance/vector-conformance.ts
+    ;;
   mysql-conformance)
     strip_types integrations/packages/mysql/tests/conformance/mysql-conformance.ts
     ;;
