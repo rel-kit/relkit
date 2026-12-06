@@ -14,7 +14,7 @@ declare global {
     interface ApplicationEnv extends RelkitApplicationEnv {}
     interface ApplicationConnections extends RelkitApplicationConnections {}
     interface ApplicationContextRegistry {
-      readonly database: import("@relkit/drizzle").DatabaseContext<
+      readonly database: import("relkit/database").Database<
         (typeof import("./database.js"))["default"]
       >;
       readonly auth: import("relkit/functions").AuthContext<

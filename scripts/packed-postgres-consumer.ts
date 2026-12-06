@@ -131,6 +131,6 @@ const events = outbox(context);
 // @ts-expect-error An insert needs every required field.
 context.orders.insert({ data: {} });
 // @ts-expect-error update takes a primary or unique key.
-context.orders.update({ where: { total: 1 }, set: { total: 2 } });
+context.orders.update({ where: { total: 1 }, data: { total: 2 } });
 void [created, page, rows, events];
 `;
