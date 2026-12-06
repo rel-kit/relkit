@@ -227,12 +227,7 @@ test("the listed integrations are no dependency of a template, RelKit or another
       .filter((path) => path !== "")
       .flatMap((path) => {
         const manifest = JSON.parse(read(path)) as Record<string, Record<string, string>>;
-        return [
-          "dependencies",
-          "devDependencies",
-          "peerDependencies",
-          "optionalDependencies",
-        ]
+        return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]
           .flatMap((section) => Object.keys(manifest[section] ?? {}))
           .filter((name) => ownJob[name] !== path);
       }),
