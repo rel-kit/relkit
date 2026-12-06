@@ -38,9 +38,10 @@ fails on an indexed full-precision vector over 2,000 dimensions and names the fi
 ## Migrate
 
 `relkit db migrate create` writes the column, the HNSW index, and first
-`create extension if not exists vector`. Apply it with `relkit db migrate up`. The index is created in
-the migration's transaction, which blocks writes to the table while it builds; on a large table, build
-the index in a maintenance window.
+`create extension if not exists vector`. Apply it with `relkit db migrate up`. The index is built with
+`create index concurrently`, so writes to the table go on while it builds. Postgres refuses a
+concurrent build inside a transaction, so that migration is non-transactional
+(`isTransactional()` returns `false`): if a statement fails, the ones before it stay applied.
 
 </Step>
 <Step>

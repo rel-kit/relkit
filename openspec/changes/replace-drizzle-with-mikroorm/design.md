@@ -2133,12 +2133,24 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 7):
   text, which the statement records would have kept. `limit` defaults to 10 (at most 1,000).
   `RELKIT_DB_VECTOR_FIELD` covers a field that is not an indexed vector, a vector of the wrong length and a
   non-Postgres entry; an entity with a vector field on SQLite or MySQL fails when its service opens.
-- The vector index is created in the migration's transaction. A concurrent build (rule 5) is deferred: the
+- (Superseded on 2026-12-07, below.) The vector index is created in the migration's transaction. A concurrent build (rule 5) is deferred: the
   Postgres migration lock holds every migration in one transaction (decision 9), and moving it to a
   session-level lock is its own change. The guide says the build blocks writes.
 - data-model's Node migrate-entry test failed under `bun run test` because the Bun user agent hands a Node CLI
   over to Bun, which writes a Bun-target build; it was not a missing `ws` dependency. The Node leg sets
   `RELKIT_BUN_HANDOFF=0`, as the other Node-leg tests do.
+
+Decided by the lead under the owner's delegation, 2026-12-07 (phase 7, MongoDB and the 7.5 gaps):
+
+- The Postgres migration lock is a session lock, `pg_advisory_lock(hashtext('relkit.migrations'))`, held on
+  one pinned pooled connection outside any transaction while the migrations run on others. Each migration
+  runs in its own transaction there (MikroORM's `allOrNothing: false`), and a non-transactional one outside
+  any, so a failed migration stops the run with the ones before it applied and recorded. This replaces the
+  one-transaction run of decision 9 on Postgres; MySQL keeps its `get_lock` and SQLite its single process.
+  The run needs two pooled connections, which the default pool has.
+- The migration generator builds an HNSW index with `create index concurrently` and marks that migration
+  non-transactional (`isTransactional()` returns `false`), which closes rule 5 of decision 12. `createSchema`
+  for tests still builds it in place.
 
 ## Edits made to the Docker change
 

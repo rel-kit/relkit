@@ -4,7 +4,9 @@
  * `@mikro-orm/migrations`, so a file that imported MikroORM's package directly would not resolve
  * under a strict install (pnpm) and could pick another copy of the core. A migration that creates a
  * pgvector column or index starts with `create extension if not exists vector`, which MikroORM's
- * schema diff never writes.
+ * schema diff never writes. Its HNSW index is built with `create index concurrently`, so the build
+ * does not block writes, and the migration is non-transactional, since Postgres refuses a
+ * concurrent build inside a transaction.
  */
 import { TSMigrationGenerator } from "@mikro-orm/migrations";
 
@@ -27,11 +29,22 @@ export class RelkitMigrationGenerator extends TSMigrationGenerator {
       pgvector && !diff.up.some((statement) => /create extension/iu.test(statement))
         ? ["create extension if not exists vector;", ...diff.up]
         : diff.up;
-    return super
-      .generateMigrationFile(className, { up, down: diff.down })
+    const concurrent = up.map((statement) =>
+      statement.replace(
+        /^create index (?="[^"]+" on "[^"]+" using hnsw)/iu,
+        "create index concurrently ",
+      ),
+    );
+    const source = super
+      .generateMigrationFile(className, { up: concurrent, down: diff.down })
       .replace(
         "import { Migration } from '@mikro-orm/migrations';",
         'import { Migration } from "relkit/database/migrations";',
       );
+    if (concurrent.every((statement, index) => statement === up[index])) return source;
+    return source.replace(
+      /\}\n$/u,
+      "  override isTransactional(): boolean {\n    return false;\n  }\n\n}\n",
+    );
   }
 }

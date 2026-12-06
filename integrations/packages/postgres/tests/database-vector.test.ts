@@ -2,13 +2,17 @@
  * Vector search of `relkit/database` on Postgres with pgvector, against a live database: the
  * generated migration creates the extension, a `vector(n)` column and an HNSW index; `findNearest`
  * returns rows nearest first with `distance`, leaves out rows without a vector, returns a full page
- * when few rows match the filter, and leaves no scan setting on the connection. An indexed
+ * when few rows match the filter, and leaves no scan setting on the connection. The HNSW index is
+ * built concurrently in a non-transactional migration under the session lock, and a function that
+ * calls `findNearest` serves as an agent tool through `asTool`. An indexed
  * full-precision vector over 2,000 dimensions fails when the entity is declared.
  */
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
+import { defineFunction } from "relkit";
 import { defineDatabase, defineEntity, sql } from "relkit/database";
+import { s } from "relkit/schema";
 import { openMigrations } from "relkit/database/migrations";
 import { activateDatabaseService } from "relkit/database/server";
 import { createSpanId, createTraceId } from "relkit/contracts";
@@ -79,7 +83,10 @@ describe.skipIf(!postgresAvailable)("vector search on Postgres", () => {
       source.indexOf('create table "documents"'),
     );
     expect(source).toContain('"embedding" vector(3) null');
-    expect(source).toContain('using hnsw ("embedding" vector_l2_ops)');
+    expect(source).toContain(
+      'create index concurrently "documents_embedding_idx" on "documents" using hnsw ("embedding" vector_l2_ops)',
+    );
+    expect(source).toContain("override isTransactional(): boolean {\n    return false;");
     const [index] = await database.query(
       "select indexdef from pg_indexes where tablename = 'documents' and indexdef like '%hnsw%'",
     );
@@ -181,5 +188,40 @@ describe.skipIf(!postgresAvailable)("vector search on Postgres", () => {
       "relkit.database.rows": 1,
     });
     expect(JSON.stringify(spans)).not.toContain("0.25,0.5,0.75");
+  }, 60_000);
+
+  test("a function that calls findNearest serves as an agent tool", async () => {
+    const { db } = await setup();
+    await db.documents.insertMany({
+      data: [
+        { organizationId: "acme", embedding: [1, 0, 0] },
+        { organizationId: "acme", embedding: [0, 0, 1] },
+        { organizationId: "other", embedding: [1, 0, 0] },
+      ],
+    });
+    const search = defineFunction({
+      id: "documents.search",
+      input: s.object({ organizationId: s.string(), vector: s.array(s.number()) }),
+      output: s.array(s.object({ id: s.number(), distance: s.number() })),
+      handler: async ({ organizationId, vector }) =>
+        (
+          await db.documents.findNearest({
+            field: "embedding",
+            to: vector,
+            where: { organizationId },
+            limit: 5,
+          })
+        ).map((row) => ({ id: row.id, distance: row.distance })),
+    });
+    const tool = search.asTool({
+      description: "Find an organization's documents nearest a vector",
+      sideEffect: "read",
+      approval: "never",
+    });
+    expect(tool.id).toBe("documents.search.tool");
+    const found = await tool.invoke({ organizationId: "acme", vector: [1, 0, 0] });
+    expect(found).toHaveLength(2);
+    expect(found[0]!.distance).toBe(0);
+    expect(found[0]!.distance).toBeLessThan(found[1]!.distance);
   }, 60_000);
 });

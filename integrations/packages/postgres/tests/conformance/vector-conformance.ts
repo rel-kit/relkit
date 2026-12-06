@@ -2,12 +2,13 @@
  * Vector search conformance of `relkit/database` on Postgres with pgvector for one runtime: CI runs
  * it with `bun` on the Bun leg and with `node --experimental-strip-types` on each Node leg, against
  * the job's pgvector service (`RELKIT_TEST_POSTGRES_URL`). It imports the built packages. A
- * generated migration creates the extension, the column and the HNSW index; `findNearest` returns
+ * generated migration creates the extension, the column and the HNSW index, built concurrently in a
+ * non-transactional migration under the session lock; `findNearest` returns
  * rows nearest first with `distance` and without rows that have no vector, a filtered search that
  * few rows match returns a full page, and no pooled connection keeps the scan setting.
  */
 import { strict as assert } from "node:assert";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { defineDatabase, defineEntity, sql } from "relkit/database";
 import { openMigrations } from "relkit/database/migrations";
@@ -38,8 +39,15 @@ const folder = await mkdtemp(join(base, "vector-"));
 const connection = { entry: "default", adapterId: "postgres", url: database.url };
 try {
   const migrations = await openMigrations(service, { connection, postgresDriver, folder });
-  await migrations.create({ name: "documents" });
+  const created = await migrations.create({ name: "documents" });
+  const source = await readFile(join(folder, created.file!), "utf8");
+  assert.match(source, /create index concurrently "documents_embedding_idx"/u);
+  assert.match(source, /isTransactional\(\): boolean \{\n\s+return false;/u);
   assert.equal((await migrations.up()).length, 1);
+  const [index] = await database.query(
+    "select indexdef from pg_indexes where tablename = 'documents' and indexdef like '%hnsw%'",
+  );
+  assert.match(String(index?.indexdef), /vector_cosine_ops/u);
   await migrations.close();
   const active = await activateDatabaseService(service, { connection, postgresDriver });
   try {

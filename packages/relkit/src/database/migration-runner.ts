@@ -6,8 +6,9 @@
  * are discovered in the service's folder for the CLI; a build passes the migrations it lists
  * instead. The snapshot of the last recorded schema sits in the folder as `.snapshot.json` and is
  * written only by `create`, never by `up` or `down`, so a server on a read-only filesystem can
- * migrate. On Postgres, `up` and `down` hold a transaction
- * lock, so two runs started together apply each migration once.
+ * migrate. On Postgres, `up` and `down` hold a session lock, so two runs started together apply
+ * each migration once; each migration runs in its own transaction there, so a non-transactional
+ * one (a concurrent index build) runs outside any.
  */
 import type { Migrator } from "@mikro-orm/migrations";
 import { activateDatabaseService } from "./activate-database.js";
@@ -74,6 +75,8 @@ export async function migrationsOf(
     snapshotName: ".snapshot",
     snapshotOnMigrate: false,
     silent: true,
+    // Under the session lock, a concurrent index build cannot run beside an open run transaction.
+    ...(active.dialect === "postgres" ? { allOrNothing: false } : {}),
   });
   orm.config.set("schemaGenerator", {
     ...orm.config.get("schemaGenerator"),

@@ -104,8 +104,10 @@ A server whose database has a pending migration stays not ready, `/healthz` answ
 
 `relkit build` writes a migrate entry beside the server, `server/migrate.js` in the image. It applies
 the pending migrations of every database service with the production install alone, so the runtime
-image can run it. On Postgres it holds an advisory lock while it applies them: two replicas that run
-it at once apply each migration once.
+image can run it. On Postgres it holds a session advisory lock while it applies them: two replicas that
+run it at once apply each migration once. Each migration runs in its own transaction, and a
+non-transactional one, such as a concurrent vector index build, outside any; a failed migration stops
+the run, with the migrations before it applied.
 
 - **Postgres.** Run the migrate entry once, from the new image, as the host's pre-deploy step, before
   the new version takes traffic. A host with no pre-deploy step runs it and then the server in one
