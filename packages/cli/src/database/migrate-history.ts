@@ -15,10 +15,13 @@ const MIGRATION_FILE = /^(?!.*\.d\.ts$).+\.(?:ts|js)$/;
  * Loads every migration file of a folder.
  * @param folder - The service's migration folder.
  * @param relative - The folder as the message shows it.
- * @returns The number of migration files; 0 when the folder does not exist.
+ * @returns Each migration's name and class, in order; none when the folder does not exist.
  * @throws MigrateFailure `RELKIT_DB_HISTORY` naming the first file that does not load.
  */
-export async function preflightHistory(folder: string, relative: string): Promise<number> {
+export async function preflightHistory(
+  folder: string,
+  relative: string,
+): Promise<{ name: string; class: new (...args: never[]) => object }[]> {
   const files = (await readdir(folder).catch(() => [] as string[])).filter((file) =>
     MIGRATION_FILE.test(file),
   );
@@ -28,6 +31,7 @@ export async function preflightHistory(folder: string, relative: string): Promis
       exitCode: 2,
       message: `Migration history in ${relative} is unreadable: ${what}. Restore the file from version control; never edit a migration that has been applied.`,
     });
+  const list: { name: string; class: new (...args: never[]) => object }[] = [];
   for (const file of files.sort()) {
     let module: Record<string, unknown>;
     try {
@@ -35,10 +39,14 @@ export async function preflightHistory(folder: string, relative: string): Promis
     } catch {
       throw fail(`${file} does not load`);
     }
-    const exported = Object.values(module).some(
+    const exported = Object.values(module).find(
       (value) => typeof value === "function" && typeof value.prototype?.up === "function",
     );
-    if (!exported) throw fail(`${file} exports no migration class`);
+    if (exported === undefined) throw fail(`${file} exports no migration class`);
+    list.push({
+      name: file.replace(/\.(?:ts|js)$/, ""),
+      class: exported as new (...args: never[]) => object,
+    });
   }
   const snapshot = await readFile(join(folder, ".snapshot.json"), "utf8").catch(() => undefined);
   if (snapshot !== undefined) {
@@ -48,5 +56,5 @@ export async function preflightHistory(folder: string, relative: string): Promis
       throw fail(".snapshot.json is not JSON");
     }
   }
-  return files.length;
+  return list;
 }

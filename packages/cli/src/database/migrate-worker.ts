@@ -80,13 +80,14 @@ async function execute(root: string, args: MigrateArgs): Promise<MigrateResponse
   if (connection.adapterId === "sqlite")
     await mkdir(dirname(resolve(root, connection.path!)), { recursive: true });
   const migrationPath = relative(root, target.folder) || ".";
-  await preflightHistory(target.folder, migrationPath);
+  const list = await preflightHistory(target.folder, migrationPath);
   const drivers = await driverSources(root, connection.adapterId);
   const { openMigrations } = await appModule(root, "relkit/database/migrations", "relkit");
   const migrations = await openMigrations(target.service, {
     connection,
     ...drivers,
     folder: target.folder,
+    list,
   });
   try {
     const base = {

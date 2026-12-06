@@ -311,6 +311,8 @@ export interface DatabaseConnection {
   readonly path?: string;
   /** The most connections the service's pool opens. */
   readonly poolMax?: number;
+  /** The prefix of RelKit's own tables on a Postgres entry (`relkit` by default), kept out of migrations. */
+  readonly tablePrefix?: string;
 }
 ```
 
@@ -334,7 +336,7 @@ declare const databaseEntryConnection: (
 ) => DatabaseConnection | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-connection.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-connection.ts#L43)
 
 ## `database-context.ts`
 
@@ -3342,6 +3344,453 @@ export interface InvocationSession {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.types.ts#L5)
 
+## `migration-adopt.ts`
+
+Adoption of a database whose tables already exist, for `create --initial` when the service's
+folder already holds its first migration (a repository sample, or a teammate who wrote it): the
+tables of every entity exist, so that migration is recorded as applied instead of written again,
+and `up` never runs it on top of the tables. With none of the tables, there is nothing to adopt;
+with only some, adoption is refused, as MikroORM refuses an initial migration then.
+
+### adoptExisting
+
+Records the folder's first migration as applied when the entities' tables all exist.
+
+**Throws**
+
+TypeError naming the tables when only some of them exist.
+
+**Signature**
+
+```ts
+declare const adoptExisting: (
+  orm: MikroORM,
+  migrator: Migrator,
+  first: string,
+) => Promise<CreatedMigration>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-adopt.ts#L20)
+
+## `migration-check.ts`
+
+The server's startup check of a database service's migrations: which migrations the build lists
+that the database has not applied (the server stays not ready, `RELKIT_DB_MIGRATION_PENDING`), and
+which applied ones the build does not list (after a rolled-back deploy; the server is ready and
+warns once, `RELKIT_DB_MIGRATION_UNKNOWN`). It reads the migration log on the service's own
+connection and applies nothing. `applyMigrations` applies them for the build's migrate entry.
+
+### BuiltMigration (interface)
+
+A migration the build lists: its name and its imported module.
+
+**Signature**
+
+```ts
+export interface BuiltMigration {
+  /** The file name without its extension. */
+  readonly name: string;
+  /** The module namespace; its exported class extends `Migration`. */
+  readonly module: Readonly<Record<string, unknown>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L13)
+
+### MigrationCheck (interface)
+
+What the check found.
+
+**Signature**
+
+```ts
+export interface MigrationCheck {
+  /** Listed migrations the database has not applied. */
+  readonly pending: readonly string[];
+  /** Applied migrations the build does not list. */
+  readonly unknown: readonly string[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L21)
+
+### applyMigrations
+
+Applies the pending migrations the build lists, for the migrate entry and the start entry. It
+opens and closes its own connection, and holds RelKit's lock on Postgres.
+
+**Signature**
+
+```ts
+declare const applyMigrations: (
+  service: DatabaseService<any, any>,
+  listed: readonly BuiltMigration[],
+  options: DatabaseActivationOptions,
+) => Promise<readonly string[]>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L68)
+
+### checkMigrations
+
+Checks an open service against the migrations its build lists.
+
+**Signature**
+
+```ts
+declare const checkMigrations: (
+  active: DatabaseActivation<object>,
+  listed: readonly BuiltMigration[],
+) => Promise<MigrationCheck>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L34)
+
+## `migration-generator.ts`
+
+The generator of RelKit's migration files: MikroORM's TypeScript migration class, importing
+`Migration` from `relkit/database/migrations`. An application lists `relkit`, not
+`@mikro-orm/migrations`, so a file that imported MikroORM's package directly would not resolve
+under a strict install (pnpm) and could pick another copy of the core.
+
+### RelkitMigrationGenerator (class)
+
+Writes a migration class that imports `Migration` from RelKit.
+
+**Signature**
+
+```ts
+declare class RelkitMigrationGenerator
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-generator.ts#L10)
+
+### generateMigrationFile (method)
+
+Generates the file text of one migration.
+
+**Signature**
+
+```ts
+declare const generateMigrationFile: (
+  className: string,
+  diff: { up: string[]; down: string[] },
+) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-generator.ts#L17)
+
+## `migration-lock.ts`
+
+The lock RelKit holds while migrations run, since MikroORM's migrator takes none. On Postgres,
+the run opens one transaction, takes `pg_advisory_xact_lock` in it and runs every migration in
+that transaction: a second run waits on the lock, then reads the migration log after the first
+one committed and finds nothing pending. The lock ends with the transaction, so a crashed run
+holds nothing. SQLite runs one instance per database and gets no lock; MySQL and MongoDB add
+theirs with their packages.
+
+### withMigrationLock
+
+Runs migration work under the lock of the dialect.
+
+**Signature**
+
+```ts
+declare const withMigrationLock: <Value>(
+  orm: MikroORM,
+  dialect: DatabaseDialect,
+  run: (transaction?: unknown) => Promise<Value>,
+) => Promise<Value>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-lock.ts#L24)
+
+## `migration-runner.ts`
+
+The migrations of one database service, for `relkit db migrate`, the migrate entry of a build and
+the server's readiness check. It opens the service as the server does, registers MikroORM's
+Migrator on that instance with RelKit's settings, and keeps RelKit's own tables (`relkit_*`) and
+an old Drizzle log out of every diff. Files are discovered in the service's folder for the CLI;
+a build passes the migrations it lists instead. The snapshot of the last recorded schema sits in
+the folder as `.snapshot.json` and is written only by `create`, never by `up` or `down`, so a
+server on a read-only filesystem can migrate. On Postgres, `up` and `down` hold a transaction
+lock, so two runs started together apply each migration once.
+
+### migrationsOf
+
+The migrations of an open service, on its own connection: the server checks them at startup
+without a second connection, which SQLite must not open in one process.
+
+**Signature**
+
+```ts
+declare const migrationsOf: (
+  active: DatabaseActivation<object>,
+  options: Pick<MigrationsOptions, "folder" | "list"> & {
+    readonly connection?: { readonly tablePrefix?: string };
+  },
+) => Promise<Migrations>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner.ts#L57)
+
+### openMigrations
+
+Opens the migrations of a service.
+
+**Throws**
+
+TypeError when the entry cannot be opened.
+
+**Signature**
+
+```ts
+declare const openMigrations: (
+  service: DatabaseService<any, any>,
+  options: MigrationsOptions,
+) => Promise<Migrations>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner.ts#L42)
+
+## `migrations.ts`
+
+`relkit/database/migrations`: the base class of RelKit's migration files, and how
+`relkit db migrate`, the migrate entry of a build and the server open a service's migrations.
+A migration file imports `Migration` from here, so an application needs no MikroORM package of
+its own. Loading this module loads MikroORM's migrator.
+
+### CreatedMigration
+
+What `create` wrote.
+
+**Signature**
+
+```ts
+export interface CreatedMigration {
+  /** The file name, or undefined when the entities match the last recorded schema. */
+  readonly file?: string;
+  /** How many statements its `up` runs. */
+  readonly statements: number;
+  /** For `--initial`: whether the tables existed, so the migration was recorded as applied. */
+  readonly recorded?: boolean;
+  /** For `--initial`: the folder already held the migration, so nothing was written. */
+  readonly existing?: true;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L21)
+
+### ListedMigration
+
+A migration the build lists: its name and its class.
+
+**Signature**
+
+```ts
+export interface ListedMigration {
+  /** The name the migration log records: the file name without its extension. */
+  readonly name: string;
+  /** The migration class the file exports. */
+  readonly class: new (...args: never[]) => object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L5)
+
+### Migration
+
+**Signature**
+
+```ts
+declare const Migration: typeof Migration;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.ts#L7)
+
+### MigrationStatus
+
+Where a service's migrations stand.
+
+**Signature**
+
+```ts
+export interface MigrationStatus {
+  /** Applied migrations, in the order they ran. */
+  readonly executed: readonly string[];
+  /** Known migrations not applied yet, in order. */
+  readonly pending: readonly string[];
+  /** Applied migrations this folder or build does not know, such as after a rolled-back deploy. */
+  readonly unknown: readonly string[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L33)
+
+### Migrations
+
+The migrations of one open database service.
+
+**Signature**
+
+```ts
+export interface Migrations {
+  /** Writes one migration from the entity diff, or the initial migration of an existing schema. */
+  readonly create: (options?: {
+    readonly name?: string;
+    readonly initial?: boolean;
+  }) => Promise<CreatedMigration>;
+  /** Applies the pending migrations, up to `to`; returns the names applied. */
+  readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** Reverts applied migrations down to `to`, or the last one; returns the names reverted. */
+  readonly down: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** The applied, pending and unknown migrations. */
+  readonly status: () => Promise<MigrationStatus>;
+  /** Whether the entities differ from the last recorded schema. */
+  readonly drift: () => Promise<boolean>;
+  /** Closes the connection. */
+  readonly close: () => Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L43)
+
+### MigrationsOptions
+
+How to open the migrations of a service.
+
+**Signature**
+
+```ts
+export interface MigrationsOptions extends DatabaseActivationOptions {
+  /** The service's migration folder, for `relkit db migrate`: files are discovered there. */
+  readonly folder?: string;
+  /** The migrations a build lists, in order, for the migrate entry and the server's check. */
+  readonly list?: readonly ListedMigration[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L13)
+
+### openMigrations
+
+**Signature**
+
+```ts
+declare const openMigrations: (
+  service: DatabaseService<any, any>,
+  options: MigrationsOptions,
+) => Promise<Migrations>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.ts#L8)
+
+## `migrations.types.ts`
+
+The options and results of the migrations of one database service.
+
+### CreatedMigration (interface)
+
+What `create` wrote.
+
+**Signature**
+
+```ts
+export interface CreatedMigration {
+  /** The file name, or undefined when the entities match the last recorded schema. */
+  readonly file?: string;
+  /** How many statements its `up` runs. */
+  readonly statements: number;
+  /** For `--initial`: whether the tables existed, so the migration was recorded as applied. */
+  readonly recorded?: boolean;
+  /** For `--initial`: the folder already held the migration, so nothing was written. */
+  readonly existing?: true;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L21)
+
+### ListedMigration (interface)
+
+A migration the build lists: its name and its class.
+
+**Signature**
+
+```ts
+export interface ListedMigration {
+  /** The name the migration log records: the file name without its extension. */
+  readonly name: string;
+  /** The migration class the file exports. */
+  readonly class: new (...args: never[]) => object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L5)
+
+### MigrationStatus (interface)
+
+Where a service's migrations stand.
+
+**Signature**
+
+```ts
+export interface MigrationStatus {
+  /** Applied migrations, in the order they ran. */
+  readonly executed: readonly string[];
+  /** Known migrations not applied yet, in order. */
+  readonly pending: readonly string[];
+  /** Applied migrations this folder or build does not know, such as after a rolled-back deploy. */
+  readonly unknown: readonly string[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L33)
+
+### Migrations (interface)
+
+The migrations of one open database service.
+
+**Signature**
+
+```ts
+export interface Migrations {
+  /** Writes one migration from the entity diff, or the initial migration of an existing schema. */
+  readonly create: (options?: {
+    readonly name?: string;
+    readonly initial?: boolean;
+  }) => Promise<CreatedMigration>;
+  /** Applies the pending migrations, up to `to`; returns the names applied. */
+  readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** Reverts applied migrations down to `to`, or the last one; returns the names reverted. */
+  readonly down: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** The applied, pending and unknown migrations. */
+  readonly status: () => Promise<MigrationStatus>;
+  /** Whether the entities differ from the last recorded schema. */
+  readonly drift: () => Promise<boolean>;
+  /** Closes the connection. */
+  readonly close: () => Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L43)
+
+### MigrationsOptions (interface)
+
+How to open the migrations of a service.
+
+**Signature**
+
+```ts
+export interface MigrationsOptions extends DatabaseActivationOptions {
+  /** The service's migration folder, for `relkit db migrate`: files are discovered there. */
+  readonly folder?: string;
+  /** The migrations a build lists, in order, for the migrate entry and the server's check. */
+  readonly list?: readonly ListedMigration[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L13)
+
 ## `repository-keys.ts`
 
 The filter and key rules of the repository, applied by RelKit before any statement runs. A read
@@ -3920,6 +4369,23 @@ type WithRelations<E, P extends PropertyKey> = {
 `relkit/database/server`: what the generated server, `@relkit/testing` and RelKit's own packages
 use to open a database service. Applications do not import it; they receive `context.database`.
 
+### BuiltMigration
+
+A migration the build lists: its name and its imported module.
+
+**Signature**
+
+```ts
+export interface BuiltMigration {
+  /** The file name without its extension. */
+  readonly name: string;
+  /** The module namespace; its exported class extends `Migration`. */
+  readonly module: Readonly<Record<string, unknown>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L13)
+
 ### DatabaseActivation
 
 An open database service.
@@ -3990,6 +4456,8 @@ export interface DatabaseConnection {
   readonly path?: string;
   /** The most connections the service's pool opens. */
   readonly poolMax?: number;
+  /** The prefix of RelKit's own tables on a Postgres entry (`relkit` by default), kept out of migrations. */
+  readonly tablePrefix?: string;
 }
 ```
 
@@ -4180,6 +4648,23 @@ export interface InvocationSession {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.types.ts#L5)
 
+### MigrationCheck
+
+What the check found.
+
+**Signature**
+
+```ts
+export interface MigrationCheck {
+  /** Listed migrations the database has not applied. */
+  readonly pending: readonly string[];
+  /** Applied migrations the build does not list. */
+  readonly unknown: readonly string[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L21)
+
 ### SessionPort
 
 What a repository needs from its session.
@@ -4245,6 +4730,33 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L5)
+
+### applyMigrations
+
+**Signature**
+
+```ts
+declare const applyMigrations: (
+  service: DatabaseService<any, any>,
+  listed: readonly BuiltMigration[],
+  options: DatabaseActivationOptions,
+) => Promise<readonly string[]>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L30)
+
+### checkMigrations
+
+**Signature**
+
+```ts
+declare const checkMigrations: (
+  active: DatabaseActivation<object>,
+  listed: readonly BuiltMigration[],
+) => Promise<MigrationCheck>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L30)
 
 ### createHeldSends
 

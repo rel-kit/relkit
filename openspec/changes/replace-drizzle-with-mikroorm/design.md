@@ -1973,6 +1973,13 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migration
   `openMigrations(...).up()` in two connections at once (`integrations/packages/postgres/tests/database-migrations.test.ts`),
   the path `applyMigrations` and so `server/migrate.js` take; not with two `migrate.js` processes.
 
+- `relkit db migrate` hands MikroORM the migration classes it loaded in its history check as a list, rather
+  than letting MikroORM glob the folder: MikroORM globs with `withFileTypes`, which Bun 1.3.10's `fs.glob`
+  lacks, unless the optional `tinyglobby` is installed, which an application's install does not have (found
+  by the image test of 4.7). A build lists its migrations anyway.
+- The image test of 4.7 starts a new container after the migrate entry ran: the server checks migrations
+  at startup only, so a running not-ready server turns ready on its next start.
+
 - On Postgres, `up` and `down` take `pg_advisory_xact_lock` in one transaction and run the migrations in it.
   MySQL and MongoDB add their lock with their packages (7.2, 7.3).
 

@@ -513,19 +513,78 @@ Manage application database migrations
 
 `relkit db` — Manage application database migrations
 
-#### `relkit db migrate`
+#### `relkit db migrate <create | up | down | status>`
 
-Apply pending migrations using the application's installed tools
+Create, apply, revert and check the migrations of a database service. The database entry's variables come from the process environment and the application's .env, .env.<mode>, .env.local and .env.<mode>.local files; a value already in the process environment wins
 
-| Option   | Value  | Description                                                                                                                                                                                                                                                                         |
-| -------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| --config | string | Application Drizzle config; defaults to drizzle.config.ts. Relative paths use the application root. The config reads the process environment and the application's .env, .env.&lt;mode>, .env.local and .env.&lt;mode>.local files; a value already in the process environment wins |
+| Option   | Value  | Description                                                                                                                                          |
+| -------- | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| --config | string | Drizzle config of an application that still uses @relkit/drizzle; defaults to drizzle.config.ts. Applications on relkit/database use the subcommands |
 
 ##### Examples
 
-`relkit db migrate` — Apply the pending migrations with the project's Drizzle configuration
+`relkit db migrate up` — Apply the pending migrations of the database service
 
-`relkit db migrate --config ./drizzle.staging.config.ts` — Use another Drizzle configuration file
+`relkit db migrate --config ./drizzle.staging.config.ts` — Apply the migrations of an application that still uses @relkit/drizzle
+
+##### `relkit db migrate create [--name <name>] [--initial] [--database <service>]`
+
+Write one migration from the difference between the entities and the last recorded schema; applies nothing
+
+| Option     | Value   | Description                                                                               |
+| ---------- | ------- | ----------------------------------------------------------------------------------------- |
+| --name     | string  | A name added to the migration's file name                                                 |
+| --initial  | boolean | Record the current schema as the first migration; marked applied when the tables exist    |
+| --database | string  | The database service, by its folder name; required when the application has more than one |
+
+###### Examples
+
+`relkit db migrate create --name add-orders` — Write a migration from the entity changes; nothing is applied
+
+`relkit db migrate create --initial` — Record an existing database's schema as the first migration
+
+##### `relkit db migrate up [--to <name>] [--database <service>]`
+
+Apply the pending migrations, each once
+
+| Option     | Value  | Description                                                                               |
+| ---------- | ------ | ----------------------------------------------------------------------------------------- |
+| --to       | string | Stop after this migration                                                                 |
+| --database | string | The database service, by its folder name; required when the application has more than one |
+
+###### Examples
+
+`relkit db migrate up` — Apply every pending migration, each once
+
+`relkit db migrate up --database billing` — Migrate one of several database services
+
+##### `relkit db migrate down [--to <name>] [--database <service>]`
+
+Revert the last applied migration, or down to a named one
+
+| Option     | Value  | Description                                                                               |
+| ---------- | ------ | ----------------------------------------------------------------------------------------- |
+| --to       | string | Revert down to this migration                                                             |
+| --database | string | The database service, by its folder name; required when the application has more than one |
+
+###### Examples
+
+`relkit db migrate down` — Revert the last applied migration
+
+##### `relkit db migrate status [--check] [--database <service>]`
+
+List applied, pending and unknown migrations
+
+| Option     | Value   | Description                                                                               |
+| ---------- | ------- | ----------------------------------------------------------------------------------------- |
+| --check    | boolean | Fail when a migration is pending or the entities differ from the last recorded schema     |
+| --database | string  | The database service, by its folder name; required when the application has more than one |
+
+###### Examples
+
+`relkit db migrate status` — List applied, pending and unknown migrations
+
+`relkit db migrate status --check` — Fail in CI when a migration is pending or the entities changed without one
 
 ### `relkit dev`
 
