@@ -342,16 +342,17 @@ export const cliCodes = [
   },
   {
     code: "RELKIT_DB_DEPENDENCY",
-    title: "Drizzle is not installed",
-    happened: "`relkit db migrate` needs `drizzle-orm` and `drizzle-kit` installed in your app.",
-    fix: "Add `drizzle-orm` to the app's dependencies and `drizzle-kit` to its development dependencies, then migrate again.",
+    title: "A database package is not installed",
+    happened:
+      "`relkit db migrate` needs a package the application does not have: the driver package of its database entry, such as `@relkit/postgres`, or `drizzle-orm` and `drizzle-kit` for an application on `@relkit/drizzle`.",
+    fix: "Add the package the message names to the application's dependencies, then migrate again.",
   },
   {
     code: "RELKIT_DB_HISTORY",
-    title: "Migration history is missing or incompatible",
+    title: "Migration history is missing or unreadable",
     happened:
-      "`relkit db migrate` found no migration files, an empty history or one written for a different Drizzle version.",
-    fix: "Run the `db:generate` script (`npm run db:generate`, `pnpm run db:generate` or `bun run db:generate`), review the generated migrations for your installed Drizzle versions, then migrate again.",
+      "`relkit db migrate` found a migration file that does not load or exports no migration class, a snapshot that is not JSON, or, for `@relkit/drizzle`, an empty history or one written for a different Drizzle version.",
+    fix: "Restore the file from version control, or run the `db:generate` script to write the migration again; never edit a migration that has been applied.",
   },
   {
     code: "RELKIT_DB_MIGRATE_FAILED",

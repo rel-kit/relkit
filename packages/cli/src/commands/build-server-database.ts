@@ -64,6 +64,36 @@ async function settleNestedDatabaseCall(event) {
   else await child.rollback();
 }
 
+/**
+ * Checks, at startup, each service of relkit/database against the migrations the build lists, and
+ * applies nothing. A pending migration keeps the server not ready with RELKIT_DB_MIGRATION_PENDING;
+ * an applied migration the build does not list (a rolled-back deploy) is one RELKIT_DB_MIGRATION_UNKNOWN
+ * warning, and the server is ready. Receives the default service, whose resource is still starting.
+ */
+async function relkitMigrationsReady(active) {
+  const others = await Promise.all(otherDatabaseStartups.map(([id, startup]) => startup.then((value) => [id, value])));
+  const services = [...(databaseNode === undefined ? [] : [[databaseNode.id, active]]), ...others].filter(([, value]) => value.bind !== undefined);
+  let ready = true;
+  for (const [id, value] of services) {
+    const log = (level, code, message, count) => writeRuntimeLog(telemetry.collect({ version: 2, signal: "log", timestamp: new Date().toISOString(), level, component: "runtime.database", message: code + ": " + message, fields: { code, database: id, migrations: count }, generationId, graphHash, source: "direct" }));
+    let check;
+    try {
+      check = await relkitDatabase.checkMigrations(value, runtimeManifest.databaseMigrations?.[id] ?? []);
+    } catch {
+      ready = false;
+      log("error", "RELKIT_DB_MIGRATE_FAILED", "The migration log of " + id + " could not be read; the server is not ready.", 0);
+      continue;
+    }
+    if (check.pending.length > 0) {
+      ready = false;
+      log("error", "RELKIT_DB_MIGRATION_PENDING", id + " has " + check.pending.length + " pending migration(s): " + check.pending.join(", ") + ". Run relkit db migrate up, or node server/migrate.js in the image; the server applies nothing and is not ready until then.", check.pending.length);
+    }
+    if (check.unknown.length > 0)
+      log("warn", "RELKIT_DB_MIGRATION_UNKNOWN", id + " has applied migration(s) this build does not list: " + check.unknown.join(", ") + ". The server never runs down; roll the schema back yourself if you need to.", check.unknown.length);
+  }
+  if (ready) runtimeOwner.setReady("database", true);
+}
+
 /** Opens a service of relkit/database from its database entry, with this runtime's SQLite dialect. */
 function openRelkitDatabase(node, service) {
   if (storeError !== undefined) return Promise.reject(storeError);

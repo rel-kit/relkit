@@ -28,6 +28,10 @@ import {
   transformExpressionsFor,
 } from "./generate-manifest-expressions.js";
 import { renderManifest } from "./generate-manifest-format.js";
+import {
+  databaseMigrationExpressions,
+  databaseMigrationModules,
+} from "./generate-manifest-migrations.js";
 import { identityBindingStatements } from "./generate-manifest-identities.js";
 
 export const MANIFEST_CODES = Object.freeze({
@@ -104,7 +108,11 @@ export const generateManifestEffect: (
       ...tasks,
       ...jobs,
     ]);
-    const bindings = importBindings(modules);
+    // The migration files of each database service, imported so a build carries them.
+    const migrationModules = databaseMigrationModules(services, input);
+    const bindings = importBindings(
+      [...new Set([...modules, ...[...migrationModules.values()].flat()])].sort(),
+    );
     const identityBindings = identityBindingStatements(input.descriptors, bindings, input);
     const functionExpressions = functionExpressionsFor(
       functions,
@@ -162,6 +170,7 @@ export const generateManifestEffect: (
         taskExpressions,
         jobExpressions,
         identityBindings,
+        databaseMigrationExpressions(migrationModules, bindings),
       ),
       diagnostics,
       true,

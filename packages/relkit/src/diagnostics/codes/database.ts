@@ -51,6 +51,27 @@ export const databaseCodes = [
     fix: 'Set `transaction: "per-call"` on a function that waits on a model, an HTTP call or a stream, so each write commits on its own.',
   },
   {
+    code: "RELKIT_DB_MIGRATION_PENDING",
+    title: "A migration is pending",
+    happened:
+      "The database has not applied a migration that the build lists, or `relkit db migrate status --check` found one. A server stays not ready until it is applied, and applies nothing itself.",
+    fix: "Run `relkit db migrate up`, or `node server/migrate.js` from the image before the new server takes traffic, then start or check again.",
+  },
+  {
+    code: "RELKIT_DB_MIGRATION_UNKNOWN",
+    title: "The database has a migration this build does not know",
+    happened:
+      "The database has applied a migration that this build does not list, usually after a deploy was rolled back. The server is ready; RelKit never runs `down` on its own.",
+    fix: "Deploy the build that has the migration again, or roll the schema back yourself with `relkit db migrate down` from that build.",
+  },
+  {
+    code: "RELKIT_DB_SCHEMA_DRIFT",
+    title: "The entities differ from the recorded schema",
+    happened:
+      "`relkit db migrate status --check` found entity changes that no migration records yet.",
+    fix: "Run `relkit db migrate create` to write the migration, review it, and commit it with the entity change.",
+  },
+  {
     code: "RELKIT_DB_SLOW_QUERY",
     title: "A statement was slow",
     happened:

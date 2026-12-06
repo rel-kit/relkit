@@ -10,6 +10,7 @@
  */
 import type { Migrator } from "@mikro-orm/migrations";
 import { activateDatabaseService } from "./activate-database.js";
+import type { DatabaseActivation } from "./activate-database.types.js";
 import type { DatabaseService } from "./define-database.types.js";
 import { RelkitMigrationGenerator } from "./migration-generator.js";
 import { withMigrationLock } from "./migration-lock.js";
@@ -43,6 +44,22 @@ export async function openMigrations(
   options: MigrationsOptions,
 ): Promise<Migrations> {
   const active = await activateDatabaseService(service, options);
+  return migrationsOf(active, options);
+}
+
+/**
+ * The migrations of an open service, on its own connection: the server checks them at startup
+ * without a second connection, which SQLite must not open in one process.
+ * @param active - The open service.
+ * @param options - Its entry, and the folder or the build's list.
+ * @returns The migrations; `close` closes the service.
+ */
+export async function migrationsOf(
+  active: DatabaseActivation<object>,
+  options: Pick<MigrationsOptions, "folder" | "list"> & {
+    readonly connection?: { readonly tablePrefix?: string };
+  },
+): Promise<Migrations> {
   const { Migrator: MigratorClass } = await import("@mikro-orm/migrations");
   const { orm } = active;
   const folder = options.folder;
@@ -59,7 +76,7 @@ export async function openMigrations(
   });
   orm.config.set("schemaGenerator", {
     ...orm.config.get("schemaGenerator"),
-    skipTables: skippedTables(options.connection.tablePrefix),
+    skipTables: skippedTables(options.connection?.tablePrefix),
     ignoreSchema: ["drizzle"],
   });
   MigratorClass.register(orm);

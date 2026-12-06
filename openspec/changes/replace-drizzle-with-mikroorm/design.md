@@ -1956,6 +1956,14 @@ Decided by the lead under the owner's delegation, 2026-12-06 (phase 4, migration
   that migration as applied when every entity's table exists, writes nothing, and refuses when only some
   exist; with an empty folder it is MikroORM's own initial migration. This is how a database created by the
   old Drizzle migrations adopts the committed first migration without running it twice.
+- The compiler lists each `relkit/database` service's migration files in the runtime manifest as
+  `databaseMigrations` (only when a service has some), importing them, so a build carries them. A new
+  migration file reaches a running `relkit dev` with the next compile, not by itself.
+- The server checks the migrations in the initialize step of the default `database` resource, on each
+  service's own connection, and only then marks the `database` area ready. Reading the log creates an empty
+  `mikro_orm_migrations` table when it is missing; that is not a migration. `relkit dev` runs the same
+  generated server entry as a build, so the check is the same; it was verified on a built server.
+
 - On Postgres, `up` and `down` take `pg_advisory_xact_lock` in one transaction and run the migrations in it.
   MySQL and MongoDB add their lock with their packages (7.2, 7.3).
 
