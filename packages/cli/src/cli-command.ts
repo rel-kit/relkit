@@ -2,6 +2,7 @@
 import { Command } from "effect/cli";
 import { migrateCommand } from "./cli-command-migrate.js";
 import { dbCommand } from "./cli-command-db.js";
+import { authCommand, removeCommand } from "./cli-command-auth.js";
 import { inspectorCommand } from "./cli-command-inspector.js";
 import { mcpCommand } from "./cli-command-mcp.js";
 import { basicCommands } from "./cli-command-basic.js";
@@ -24,8 +25,10 @@ export function createCliCommand(select: SelectInvocation) {
       Command.withSubcommands([
         create,
         add,
+        removeCommand(select),
         migrateCommand(select),
         dbCommand(select),
+        authCommand(select),
         dev,
         inspectorCommand(select),
         mcpCommand(select),

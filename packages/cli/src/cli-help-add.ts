@@ -189,20 +189,32 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
         ),
       ],
     }),
-    command("auth", "Create Better Auth and its catch-all route", "relkit add auth", {
-      options: [
-        ...common,
-        option("adapter", "choice", "Authentication adapter", [], ["better-auth"]),
-        option(
-          "database-dialect",
-          "choice",
-          "Database dialect when one must be created (default: sqlite)",
-          [],
-          ["sqlite", "postgresql", "mysql"],
-        ),
-        option("base-path", "string", "Auth base path (default: /api/auth)"),
-      ],
-    }),
+    command(
+      "auth",
+      "Create Better Auth and its catch-all route, or enable a Better Auth plugin",
+      "relkit add auth [plugin]",
+      {
+        arguments: [
+          argument(
+            "plugin",
+            false,
+            "A Better Auth plugin to enable, such as organization: adds it to the config, regenerates the auth entities and creates the migration",
+          ),
+        ],
+        options: [
+          ...common,
+          option("adapter", "choice", "Authentication adapter", [], ["better-auth"]),
+          option(
+            "database-dialect",
+            "choice",
+            "Database dialect when one must be created (default: sqlite)",
+            [],
+            ["sqlite", "postgresql", "mysql"],
+          ),
+          option("base-path", "string", "Auth base path (default: /api/auth)"),
+        ],
+      },
+    ),
     durableProvider("jobs", "Add a jobs provider profile"),
     durableProvider("events", "Add an events provider profile"),
     command("inspector", "Enable the inspector bridge and its local UI", "relkit add inspector", {

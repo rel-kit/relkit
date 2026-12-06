@@ -415,9 +415,13 @@ Create the singleton Drizzle database service
 
 `relkit add database` — Create the singleton Drizzle database service
 
-#### `relkit add auth`
+#### `relkit add auth [plugin]`
 
-Create Better Auth and its catch-all route
+Create Better Auth and its catch-all route, or enable a Better Auth plugin
+
+| Argument | Value    | Description                                                                                                                          |
+| -------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| plugin   | optional | A Better Auth plugin to enable, such as organization: adds it to the config, regenerates the auth entities and creates the migration |
 
 | Option             | Value                     | Description                                                                                      |
 | ------------------ | ------------------------- | ------------------------------------------------------------------------------------------------ |
@@ -431,7 +435,7 @@ Create Better Auth and its catch-all route
 
 ##### Examples
 
-`relkit add auth` — Create Better Auth and its catch-all route
+`relkit add auth` — Create Better Auth and its catch-all route, or enable a Better Auth plugin
 
 #### `relkit add jobs`
 
@@ -475,6 +479,30 @@ Enable the inspector bridge and its local UI
 ##### Examples
 
 `relkit add inspector` — Enable the inspector bridge and its local UI
+
+### `relkit remove <kind>`
+
+Remove a part of the application
+
+#### Examples
+
+`relkit remove` — Remove a part of the application
+
+#### `relkit remove auth <plugin> [--database <service>]`
+
+Remove a Better Auth plugin from the config, regenerate the auth entities and create the migration that drops its tables; that migration is never applied for you
+
+| Argument | Value    | Description                                  |
+| -------- | -------- | -------------------------------------------- |
+| plugin   | required | The Better Auth plugin, such as organization |
+
+| Option     | Value  | Description                                                                                       |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------- |
+| --database | string | The database service the auth entities belong to; required when the application has more than one |
+
+##### Examples
+
+`relkit remove auth` — Remove a Better Auth plugin from the config, regenerate the auth entities and create the migration that drops its tables; that migration is never applied for you
 
 ### `relkit migrate [--write | --rollback <record>]`
 
@@ -585,6 +613,26 @@ List applied, pending and unknown migrations
 `relkit db migrate status` — List applied, pending and unknown migrations
 
 `relkit db migrate status --check` — Fail in CI when a migration is pending or the entities changed without one
+
+### `relkit auth <command>`
+
+Keep the auth entities in step with the Better Auth config
+
+#### Examples
+
+`relkit auth` — Keep the auth entities in step with the Better Auth config
+
+#### `relkit auth generate [--database <service>]`
+
+Regenerate the auth entities from the Better Auth config and create their migration; applies nothing
+
+| Option     | Value  | Description                                                                                       |
+| ---------- | ------ | ------------------------------------------------------------------------------------------------- |
+| --database | string | The database service the auth entities belong to; required when the application has more than one |
+
+##### Examples
+
+`relkit auth generate` — Regenerate the auth entities from the Better Auth config and create their migration; applies nothing
 
 ### `relkit dev`
 

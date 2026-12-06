@@ -2,6 +2,7 @@
 import { Cause, Effect, Layer } from "effect";
 import { runMigrateEffect } from "./commands/migrate.js";
 import { runDbEffect } from "./commands/db.js";
+import { runAuthEffect } from "./commands/auth.js";
 import { processLayer } from "./services/process.service.js";
 import { fileSystemLayer } from "./services/filesystem.service.js";
 import { layoutMigrationLayer } from "./migration/layout-migration.service.js";
@@ -142,6 +143,15 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
       );
     case "db":
       return runDbEffect(args, context).pipe(
+        Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
+      );
+    case "auth":
+      return runAuthEffect(args, context).pipe(
+        Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
+      );
+    case "remove":
+      // `remove auth <plugin>`: the only kind `remove` has.
+      return runAuthEffect(["remove", ...args.slice(1)], context).pipe(
         Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
       );
     default:

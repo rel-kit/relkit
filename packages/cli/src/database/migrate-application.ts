@@ -54,8 +54,15 @@ async function importPath(root: string, specifier: string): Promise<string> {
     const base = join(directory, "node_modules", name);
     const text = await readFile(join(base, "package.json"), "utf8").catch(() => undefined);
     if (text !== undefined) {
-      const exported = (JSON.parse(text) as { exports?: Record<string, { import?: string }> })
-        .exports?.[subpath]?.import;
+      const entry = (JSON.parse(text) as { exports?: Record<string, unknown> }).exports?.[subpath];
+      // RelKit's packages name the `import` condition; others, such as better-auth, only `default`.
+      const pick = (value: unknown): string | undefined =>
+        typeof value === "string"
+          ? value
+          : value !== null && typeof value === "object"
+            ? (pick(Reflect.get(value, "import")) ?? pick(Reflect.get(value, "default")))
+            : undefined;
+      const exported = pick(entry);
       if (exported === undefined) throw new Error("Subpath not exported");
       return join(base, exported);
     }

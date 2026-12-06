@@ -10,6 +10,7 @@ import { jobs } from "./cli-help-jobs.js";
 import { projectRoot } from "./cli-help-options.js";
 import { migrateHelp } from "./cli-help-migrate.js";
 import { dbHelp } from "./cli-help-db.js";
+import { authHelp, removeHelp } from "./cli-help-auth.js";
 import { inspectorHelp } from "./cli-help-inspector.js";
 import { mcpHelp } from "./cli-help-mcp.js";
 import { dockerHelp } from "./cli-help-docker.js";
@@ -53,8 +54,10 @@ const root = withExamples(
         ],
       }),
       addHelp,
+      removeHelp,
       migrateHelp,
       dbHelp,
+      authHelp,
       command("dev", "Run the app and its selected development features", "relkit dev", {
         examples: [
           example("relkit dev", "Run the application and rebuild it on every save"),

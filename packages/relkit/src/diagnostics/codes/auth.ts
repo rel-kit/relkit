@@ -24,6 +24,13 @@ export const authCodes = [
     fix: "Change the field in the Better Auth config to a supported type (`string`, `number`, `boolean`, `date`, `json`, `string[]`, `number[]` or a list of values), then run `relkit auth generate` again.",
   },
   {
+    code: "RELKIT_AUTH_CONFIG",
+    title: "An auth command cannot find or load what it needs",
+    happened:
+      "`relkit auth generate`, `relkit add auth <plugin>` or `relkit remove auth <plugin>` found no Better Auth config (`better-auth.ts` beside an auth service), no database service of `relkit/database`, a config that does not load or brings its own database, or a plugin `better-auth/plugins` does not export. Nothing was written.",
+    fix: "Follow the message: add the auth service with `relkit add auth`, add a database with `relkit add database`, fix the config so it loads, or name a plugin Better Auth exports. A config that sets its own `database` needs no generated entities.",
+  },
+  {
     code: "RELKIT_AUTH_ENTITIES_STALE",
     title: "The generated auth entities do not match the Better Auth config",
     happened:
