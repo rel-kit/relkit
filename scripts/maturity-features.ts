@@ -152,6 +152,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   labs("Database filters", [], ["/docs/modules/database/filters"]),
   labs("Read replicas", [], ["/docs/modules/database/read-replicas"]),
   labs("Database views", [], ["/docs/modules/database/views"]),
+  labs("Entity hooks and audit trail", [], ["/docs/modules/database/hooks-and-audit"]),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];
@@ -172,6 +173,9 @@ export const LABS_SOURCES_IN_CORE: ReadonlySet<string> = new Set([
   "packages/relkit/src/database/causal-token.ts",
   "packages/relkit/src/database/define-view.ts",
   "packages/relkit/src/database/define-view.types.ts",
+  "packages/relkit/src/database/entity-lifecycle.ts",
+  "packages/relkit/src/database/entity-lifecycle-options.ts",
+  "packages/relkit/src/database/audit-entity.ts",
   "packages/client/src/causal-fetch.ts",
   "packages/relkit/src/database/define-entity.types.ts",
   "packages/relkit/src/database/define-database.types.ts",

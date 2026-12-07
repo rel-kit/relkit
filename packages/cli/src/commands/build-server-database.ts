@@ -47,6 +47,11 @@ function databaseRouting(node) {
     access: node?.database === "read" ? "read" : "write",
     ...(node?.consistency === "eventual" ? { consistency: "eventual" } : {}),
     ...(causal === undefined ? {} : { positions: causal.positions }),
+    // The audit trail's actor: the signed-in user of the request, when there is one.
+    actor: async () => {
+      const session = await authRequestStorage.getStore()?.getSession?.().catch(() => null);
+      return typeof session?.user?.id === "string" ? session.user.id : null;
+    },
     record: (entry, position) => {
       if (causal === undefined) return;
       causal.positions = { ...causal.positions, [entry]: position };

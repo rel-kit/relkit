@@ -37,6 +37,8 @@ export interface InvocationRouting {
   readonly positions?: Readonly<Record<string, string>>;
   /** Receives the primary's position after a commit that wrote, for the caller's next token. */
   readonly record?: (entry: string, position: string) => void;
+  /** The signed-in user's id for the audit trail, from `context.auth`. */
+  readonly actor?: () => Promise<string | null>;
 }
 
 /** Why a read went where it went. */
@@ -123,6 +125,7 @@ export function routedSession(
   };
   const port: SessionPort = Object.freeze({
     ...base.port,
+    ...(routing.actor === undefined ? {} : { actor: routing.actor }),
     read,
     ...(routing.access === "read"
       ? { write: async () => readOnly(), transaction: async () => readOnly() }

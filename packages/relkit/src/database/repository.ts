@@ -11,6 +11,7 @@ import { readFilter, type FilterRecord } from "./repository-keys.js";
 import { filterOption, withActiveFilters } from "./entity-filters.js";
 import type { FilterParams } from "./define-entity.types.js";
 import { writeMethods } from "./repository-writes.js";
+import { lifecycleWrites } from "./entity-lifecycle.js";
 import { findPage } from "./repository-page.js";
 import type { RepositoryBinding } from "./session.types.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
@@ -179,7 +180,7 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
 export function builtInRepository(binding: RepositoryBinding): RuntimeRepository {
   const view = binding.record.view;
   if (view === undefined)
-    return Object.freeze({ ...readMethods(binding), ...writeMethods(binding) });
+    return Object.freeze({ ...readMethods(binding), ...lifecycleWrites(binding, writeMethods) });
   // A view (Labs) is read-only; a materialized view also recomputes its rows.
   const { findOne, findOneOrFail, findMany, count } = readMethods(binding);
   const refresh = () =>

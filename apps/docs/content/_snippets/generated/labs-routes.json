@@ -4,6 +4,7 @@
   "/docs/api/integrations/sentry",
   "/docs/api/integrations/trigger",
   "/docs/modules/database/filters",
+  "/docs/modules/database/hooks-and-audit",
   "/docs/modules/database/read-replicas",
   "/docs/modules/database/views",
   "/docs/modules/jobs/providers/inngest",

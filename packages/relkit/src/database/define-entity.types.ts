@@ -44,6 +44,20 @@ export interface EntityOptions<
    */
   readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
   /**
+   * Lifecycle hooks of the key writes `insert`, `update`, `upsert` and `delete`. Each runs in the
+   * write's savepoint: a hook that throws fails the write, which then writes nothing. Bulk methods
+   * and `database.query` run no hook. Each run is counted per entity and hook name.
+   * @experimental Labs: entity hooks can change in any release.
+   */
+  readonly hooks?: EntityHooks;
+  /**
+   * Records each key write in the service's audit trail: who made it, from `context.auth`, the
+   * entity, the action and the names of the fields it set, never their values. Bulk methods and
+   * `database.query` write no audit record.
+   * @experimental Labs: the audit trail can change in any release.
+   */
+  readonly audit?: boolean;
+  /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
    */
@@ -108,6 +122,32 @@ export interface ViewRuntime {
   readonly reads: readonly string[];
 }
 
+/** A row or the data of a write, as a hook receives it. */
+type HookRecord = Readonly<Record<string, unknown>>;
+
+/**
+ * The lifecycle hooks of an entity's key writes. A `before` hook receives what the call passed and an
+ * `after` hook the row it wrote, or `null` when no row matched.
+ * @experimental Labs: entity hooks can change in any release.
+ */
+export interface EntityHooks {
+  readonly beforeInsert?: (args: { readonly data: HookRecord }) => void | Promise<void>;
+  readonly afterInsert?: (args: { readonly row: HookRecord }) => void | Promise<void>;
+  readonly beforeUpdate?: (args: {
+    readonly where: HookRecord;
+    readonly data: HookRecord;
+  }) => void | Promise<void>;
+  readonly afterUpdate?: (args: { readonly row: HookRecord | null }) => void | Promise<void>;
+  readonly beforeUpsert?: (args: {
+    readonly where: HookRecord;
+    readonly create: HookRecord;
+    readonly update: HookRecord;
+  }) => void | Promise<void>;
+  readonly afterUpsert?: (args: { readonly row: HookRecord }) => void | Promise<void>;
+  readonly beforeDelete?: (args: { readonly where: HookRecord }) => void | Promise<void>;
+  readonly afterDelete?: (args: { readonly row: HookRecord | null }) => void | Promise<void>;
+}
+
 /** An `extend` callback as the run time calls it. */
 export type ExtendCallback = (repo: object) => ExtendMethods<never>;
 
@@ -131,6 +171,10 @@ export interface EntityRuntime {
   readonly view?: ViewRuntime;
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
+  /** The lifecycle hooks (Labs). */
+  readonly hooks?: EntityHooks;
+  /** Whether key writes are recorded in the audit trail (Labs). */
+  readonly audit?: boolean;
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }

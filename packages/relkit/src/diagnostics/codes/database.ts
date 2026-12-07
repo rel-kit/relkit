@@ -72,6 +72,13 @@ export const databaseCodes = [
     fix: 'Move the write to a function without `database: "read"`, or remove `database: "read"` from this one.',
   },
   {
+    code: "RELKIT_DB_HOOK_FAILED",
+    title: "An entity hook failed",
+    happened:
+      "A `before` or `after` hook of an entity threw during `insert`, `update`, `upsert` or `delete`. The write and its audit record were undone, and the write's span names the entity and the hook.",
+    fix: "Read the cause on the error; fix the hook, or the data it rejected.",
+  },
+  {
     code: "RELKIT_DB_COMMIT_FAILED",
     title: "The invocation's transaction failed to commit",
     happened:

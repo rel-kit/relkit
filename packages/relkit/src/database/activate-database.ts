@@ -23,6 +23,7 @@ import { databaseTelemetry, observeDatabaseCall } from "./database-telemetry.js"
 import { databaseLogger } from "./database-logger.js";
 import { assertReplicaSet } from "./mongo-activation.js";
 import { openReplicas } from "./replica-activation.js";
+import { auditEntity } from "./audit-entity.js";
 export type {
   DatabaseActivation,
   DatabaseActivationOptions,
@@ -48,9 +49,13 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
   const core = await import("@mikro-orm/core");
   const { dialect, settings, module } = await driverSettings(options);
   assertVectorDialect(declaration.entities, dialect);
+  const audited = Object.values(declaration.entities).some(
+    (entity) => entityRuntimeOf(entity).audit === true,
+  );
+  const audit = audited ? auditEntity(dialect === "mongo") : undefined;
   const schemas = buildEntitySchemas(
     core.EntitySchema,
-    Object.values(declaration.entities),
+    [...Object.values(declaration.entities), ...(audit === undefined ? [] : [audit])],
     core.Type as never,
     dialect === "mongo",
   );
@@ -77,7 +82,14 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
       return opened;
     },
   );
-  const state: DatabaseState = { declaration, schemas, dialect, telemetry };
+  const auditSchema = audit === undefined ? undefined : schemas.get(entityRuntimeOf(audit));
+  const state: DatabaseState = {
+    declaration,
+    schemas,
+    dialect,
+    telemetry,
+    ...(auditSchema === undefined ? {} : { auditSchema }),
+  };
   // The replicas share the primary's schemas, so a repository's schema names the same entity there.
   const replicaSet = await openReplicas(orm, dialect, options.connection, settings, schemas).catch(
     async (error: unknown) => {

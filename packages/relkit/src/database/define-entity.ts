@@ -6,6 +6,7 @@
  */
 import { entityIndexes } from "./entity-indexes.js";
 import { entityFilters } from "./entity-filters.js";
+import { entityLifecycleOptions } from "./entity-lifecycle-options.js";
 import { fieldBuilder } from "./fields.js";
 import { buildEntitySchemas } from "./entity-schema.js";
 import type { Entity, FieldBuilder } from "./entity.types.js";
@@ -14,7 +15,9 @@ import type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
 export type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
 
 const ENTITY_RUNTIME = Symbol.for("relkit.database.entity");
-const OPTION_NAMES = new Set(["table", "columns", "uniques", "indexes", "filters", "extend"]);
+const OPTION_NAMES = new Set([
+  ...["table", "columns", "uniques", "indexes", "filters", "hooks", "audit", "extend"],
+]);
 
 /**
  * Declares an entity.
@@ -64,6 +67,7 @@ export function defineEntity<
     uniques: Object.freeze((settings.uniques ?? []).map((key) => Object.freeze([...key]))),
     ...entityIndexes(name, map, (settings as { indexes?: readonly unknown[] }).indexes ?? []),
     filters: entityFilters(name, (settings as { filters?: unknown }).filters),
+    ...entityLifecycleOptions(name, settings as { hooks?: unknown; audit?: unknown }),
     ...(settings.extend === undefined ? {} : { extend: settings.extend }),
   });
   return entityValue(runtime) as Entity<Name, Fields, Keys, Methods>;
@@ -153,7 +157,10 @@ function validateOptions<O extends object>(name: string, options: O): EntityOpti
 
 /** The options as the run time reads them. */
 type EntityOptionsRecord = Partial<
-  Omit<EntityRuntime, "name" | "fields" | "indexes" | "vectorIndexes" | "filters">
+  Omit<
+    EntityRuntime,
+    "name" | "fields" | "indexes" | "vectorIndexes" | "filters" | "hooks" | "audit"
+  >
 >;
 
 /**

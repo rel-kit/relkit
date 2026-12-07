@@ -4,14 +4,16 @@
  * `RELKIT_TEST_POSTGRES_URL` or a container (`RELKIT_TEST_DOCKER=1`). It imports the built packages.
  * Views: a generated migration creates a database view and a materialized view from their queries;
  * a virtual entity, the view and the materialized view return their rows, the materialized view
- * changes only after `refresh`, and no view has a write method.
+ * changes only after `refresh`, and no view has a write method. Hooks and audit: the migration
+ * creates `audit_records`; a throwing hook fails the write with `RELKIT_DB_HOOK_FAILED` and keeps no
+ * row or record; an audited update records the actor and the field names, never a value.
  */
 import { strict as assert } from "node:assert";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { defineDatabase, defineEntity, defineView, sql } from "relkit/database";
 import { openMigrations } from "relkit/database/migrations";
-import { activateDatabaseService } from "relkit/database/server";
+import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { acquirePostgres } from "../postgres-harness.ts";
 
 const runtime =
@@ -53,6 +55,19 @@ const service = defineDatabase({
   entities: { orders: Order, totals: CustomerTotal, bigOrders: BigOrder, counts: DailyCount },
 });
 const postgresDriver = () => import("@relkit/postgres/database");
+const Account = defineEntity(
+  "Account",
+  (t) => ({ id: t.id(), email: t.string().unique(), plan: t.string() }),
+  {
+    audit: true,
+    hooks: {
+      beforeInsert: ({ data }) => {
+        if (String(data.email).endsWith("@blocked.test")) throw new Error("blocked");
+      },
+    },
+  },
+);
+const accounts = defineDatabase({ entities: { accounts: Account } });
 
 const database = await acquirePostgres();
 assert.ok(database, "Set RELKIT_TEST_POSTGRES_URL or RELKIT_TEST_DOCKER=1");
@@ -95,6 +110,55 @@ try {
     console.log(`views: pass on ${runtime}`);
   } finally {
     await active.close();
+  }
+  const auditFolder = await mkdtemp(join(base, "audit-"));
+  try {
+    const auditMigrations = await openMigrations(accounts, {
+      connection,
+      postgresDriver,
+      folder: auditFolder,
+    });
+    const auditMigration = await auditMigrations.create({ name: "audit" });
+    assert.match(
+      await readFile(join(auditFolder, auditMigration.file!), "utf8"),
+      /create table "audit_records"/u,
+    );
+    await auditMigrations.up();
+    await auditMigrations.close();
+  } finally {
+    await rm(auditFolder, { recursive: true, force: true });
+  }
+  const audited = await activateDatabaseService(accounts, { connection, postgresDriver });
+  try {
+    await assert.rejects(
+      audited.context.accounts.insert({ data: { email: "x@blocked.test", plan: "free" } }),
+      /RELKIT_DB_HOOK_FAILED/u,
+    );
+    assert.equal(await audited.context.accounts.count(), 0);
+    await runDatabaseInvocation(
+      new Map([["main", audited]]) as never,
+      { routing: { access: "write", actor: async () => "user_7" } },
+      async (invocation) => {
+        const db = invocation.database("main") as typeof audited.context;
+        const row = await db.accounts.insert({ data: { email: "a@acme.test", plan: "free" } });
+        await db.accounts.update({ where: { id: row.id }, data: { plan: "pro" } });
+      },
+    );
+    const records = await database.query(
+      "select actor, entity, action, fields::text as fields from audit_records order by at",
+    );
+    assert.deepEqual(
+      records.map((record) => [record.actor, record.entity, record.action]),
+      [
+        ["user_7", "Account", "insert"],
+        ["user_7", "Account", "update"],
+      ],
+    );
+    assert.deepEqual(JSON.parse(String(records[1]!.fields)), ["plan"]);
+    assert.ok(!JSON.stringify(records).includes("acme.test"), "no value is recorded");
+    console.log(`hooks and audit: pass on ${runtime}`);
+  } finally {
+    await audited.close();
   }
 } finally {
   await rm(folder, { recursive: true, force: true });

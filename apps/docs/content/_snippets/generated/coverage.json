@@ -703,6 +703,7 @@
       "examples": []
     },
     { "path": "docs/modules/database/views", "api": ["database"], "examples": [] },
+    { "path": "docs/modules/database/hooks-and-audit", "api": ["database"], "examples": [] },
     {
       "path": "docs/modules/database/mysql",
       "api": ["database", "config", "integrations/mysql"],

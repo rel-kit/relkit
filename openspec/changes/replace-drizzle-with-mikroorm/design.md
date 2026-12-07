@@ -2296,6 +2296,27 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, views):
 - The Tier 1 proof is `integrations/packages/postgres/tests/conformance/labs-conformance.ts` (all three
   kinds through a generated migration) on Bun, Node 22 and Node 24, and the SQLite tests.
 
+Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, hooks and audit):
+
+- Hooks are RelKit's, not MikroORM's: RelKit's `update`, `delete` and bulk writes are single
+  statements that MikroORM's entity events never see. The hooks are `before`/`after` of `insert`,
+  `update`, `upsert` and `delete`; they observe and may throw, and do not change the data.
+- An entity with hooks or `audit: true` runs each key write in a `transaction` of the session, so the
+  write, its hooks and its audit record share one savepoint (one transaction outside an invocation),
+  and a throwing hook or a failed audit insert undoes all of it. A hook failure is
+  `RELKIT_DB_HOOK_FAILED`; the write's span gets `relkit.database.hook` = `<Entity>.<hook>`.
+- "Counted per entity and hook name" is one `relkit.database.hook` span per run, with
+  `relkit.database.entity` and `relkit.database.hook`.
+- The audit trail is a RelKit entity, `AuditRecord` on the table `audit_records` (not under the
+  `relkit_` prefix, which migrations skip), added to a service's schemas when one of its entities has
+  `audit: true`, so migrations create it. A record holds the actor, the entity, the action, the field
+  names, the function and invocation ids and the time. It holds no value, and not the row's key
+  either, since a key is a value.
+- The actor is the signed-in user's id (`user.id` of the request's auth session) that the generated
+  server passes with the invocation's routing; outside a request it is null.
+- The Tier 1 proof is the Postgres `labs-conformance.ts` (migration, failing hook, audit records) on
+  Bun, Node 22 and Node 24, and the SQLite tests with spans.
+
 ## Edits made to the Docker change
 
 So that `docker-only-deploy-and-local-defaults` and this change agree:

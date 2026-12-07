@@ -36,6 +36,7 @@ export const databaseGuideGroup = {
     "filters",
     "read-replicas",
     "views",
+    "hooks-and-audit",
     "better-auth",
     "testing",
   ],
@@ -64,6 +65,11 @@ export const databaseGuideRelations = [
   },
   {
     path: "docs/modules/database/views",
+    api: ["database"],
+    examples: [],
+  },
+  {
+    path: "docs/modules/database/hooks-and-audit",
     api: ["database"],
     examples: [],
   },

@@ -44,6 +44,8 @@ export interface DatabaseState {
   readonly dialect: DatabaseDialect;
   /** The service's telemetry; repositories, `query` and `transaction` record spans with it. */
   readonly telemetry?: DatabaseTelemetry;
+  /** The audit trail's schema, when an entity has `audit: true` (Labs). */
+  readonly auditSchema?: EntitySchema;
 }
 
 /**
@@ -63,7 +65,15 @@ export function bindDatabase(
     const record = entityRuntimeOf(entity);
     const schema = state.schemas.get(record)!;
     repositories[name] = bindRepository(
-      { record, schema, session, ...(filters === undefined ? {} : { filters }) },
+      {
+        record,
+        schema,
+        session,
+        ...(filters === undefined ? {} : { filters }),
+        ...(record.audit === true && state.auditSchema !== undefined
+          ? { audit: state.auditSchema }
+          : {}),
+      },
       state.declaration.extend[name],
       state.telemetry,
     );

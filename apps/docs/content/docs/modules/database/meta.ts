@@ -20,6 +20,7 @@ export default defineMeta({
     "filters",
     "read-replicas",
     "views",
+    "hooks-and-audit",
     "better-auth",
     "testing",
   ],

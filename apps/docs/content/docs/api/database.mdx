@@ -87,7 +87,7 @@ declare const defineEntity: <
 ) => Entity<Name, Fields, Keys, Methods>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L44)
 
 Since v0.13.0
 
@@ -236,7 +236,7 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L44)
 
 ### ormOf
 
@@ -248,7 +248,7 @@ MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit'
 declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L199)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L211)
 
 ## `activate-database.types.ts`
 
@@ -438,6 +438,25 @@ export * as orm from "./advanced-orm.js";
 
 Since v0.13.0
 
+## `audit-entity.ts`
+
+The audit trail's own entity (Labs): one `audit_records` row per audited key write, opened with a
+service that registers an entity with `audit: true` and created by its migrations. It holds the
+actor, the entity name, the action, the field names, the function and invocation, and the time;
+never a field value. A `mongo()` entry gets an ObjectId key.
+
+### auditEntity
+
+The audit trail's entity for a dialect.
+
+**Signature**
+
+```ts
+declare const auditEntity: (document: boolean) => object;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/audit-entity.ts#L15)
+
 ## `causal-token.ts`
 
 The request and response header of the token.
@@ -610,6 +629,8 @@ export interface DatabaseState {
   readonly dialect: DatabaseDialect;
   /** The service's telemetry; repositories, `query` and `transaction` record spans with it. */
   readonly telemetry?: DatabaseTelemetry;
+  /** The audit trail's schema, when an entity has `audit: true` (Labs). */
+  readonly auditSchema?: EntitySchema;
 }
 ```
 
@@ -626,7 +647,7 @@ on its own and no loaded row is shared.
 declare const autoSession: (orm: MikroORM, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L127)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L137)
 
 ### bindDatabase
 
@@ -642,7 +663,7 @@ declare const bindDatabase: (
 ) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L58)
 
 ### sessionOf
 
@@ -671,7 +692,7 @@ The session of an open transaction: reads and writes share its entity manager, a
 declare const transactionSession: (em: SqlEntityManager, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L149)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L159)
 
 ## `database-errors.ts`
 
@@ -689,7 +710,7 @@ A database rule was broken, or a commit failed.
 declare class DatabaseError
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L26)
 
 ### DatabaseErrorCode (type alias)
 
@@ -711,7 +732,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_TRANSACTIONS_REQUIRED"
   | "RELKIT_DB_QUERY_DIALECT"
   | "RELKIT_DB_FILTER_PARAMS"
-  | "RELKIT_DB_READ_ONLY";
+  | "RELKIT_DB_READ_ONLY"
+  | "RELKIT_DB_HOOK_FAILED";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
@@ -730,7 +752,7 @@ declare const databaseError: (
 ) => DatabaseError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L44)
 
 ## `database-invocation.ts`
 
@@ -1552,6 +1574,20 @@ export interface EntityOptions<
    */
   readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
   /**
+   * Lifecycle hooks of the key writes `insert`, `update`, `upsert` and `delete`. Each runs in the
+   * write's savepoint: a hook that throws fails the write, which then writes nothing. Bulk methods
+   * and `database.query` run no hook. Each run is counted per entity and hook name.
+   * @experimental Labs: entity hooks can change in any release.
+   */
+  readonly hooks?: EntityHooks;
+  /**
+   * Records each key write in the service's audit trail: who made it, from `context.auth`, the
+   * entity, the action and the names of the fields it set, never their values. Bulk methods and
+   * `database.query` write no audit record.
+   * @experimental Labs: the audit trail can change in any release.
+   */
+  readonly audit?: boolean;
+  /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
    */
@@ -1589,12 +1625,16 @@ export interface EntityRuntime {
   readonly view?: ViewRuntime;
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
+  /** The lifecycle hooks (Labs). */
+  readonly hooks?: EntityHooks;
+  /** Whether key writes are recorded in the audit trail (Labs). */
+  readonly audit?: boolean;
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L115)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L155)
 
 ### entityRuntimeOf
 
@@ -1610,7 +1650,7 @@ TypeError when the value is not an entity.
 declare const entityRuntimeOf: (value: object) => EntityRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L99)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L103)
 
 ### entityValue
 
@@ -1622,7 +1662,7 @@ Builds the frozen value of an entity or a view from its run-time record.
 declare const entityValue: (runtime: EntityRuntime) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L77)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L81)
 
 ### isEntity
 
@@ -1634,7 +1674,7 @@ Whether a value is an entity.
 declare const isEntity: (value: object | null | undefined) => boolean;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L110)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L114)
 
 ### tableName
 
@@ -1646,7 +1686,7 @@ The default table name: the snake-case plural of the entity name.
 declare const tableName: (name: string) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L119)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L123)
 
 ## `define-entity.types.ts`
 
@@ -1669,7 +1709,7 @@ export interface EntityFilter<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L89)
 
 ### EntityFilterRuntime (interface)
 
@@ -1684,7 +1724,36 @@ export interface EntityFilterRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L83)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L97)
+
+### EntityHooks (interface)
+
+The lifecycle hooks of an entity's key writes. A `before` hook receives what the call passed and an
+`after` hook the row it wrote, or `null` when no row matched.
+
+**Signature**
+
+```ts
+export interface EntityHooks {
+  readonly beforeInsert?: (args: { readonly data: HookRecord }) => void | Promise<void>;
+  readonly afterInsert?: (args: { readonly row: HookRecord }) => void | Promise<void>;
+  readonly beforeUpdate?: (args: {
+    readonly where: HookRecord;
+    readonly data: HookRecord;
+  }) => void | Promise<void>;
+  readonly afterUpdate?: (args: { readonly row: HookRecord | null }) => void | Promise<void>;
+  readonly beforeUpsert?: (args: {
+    readonly where: HookRecord;
+    readonly create: HookRecord;
+    readonly update: HookRecord;
+  }) => void | Promise<void>;
+  readonly afterUpsert?: (args: { readonly row: HookRecord }) => void | Promise<void>;
+  readonly beforeDelete?: (args: { readonly where: HookRecord }) => void | Promise<void>;
+  readonly afterDelete?: (args: { readonly row: HookRecord | null }) => void | Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L133)
 
 ### EntityOptions (interface)
 
@@ -1724,6 +1793,20 @@ export interface EntityOptions<
    */
   readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
   /**
+   * Lifecycle hooks of the key writes `insert`, `update`, `upsert` and `delete`. Each runs in the
+   * write's savepoint: a hook that throws fails the write, which then writes nothing. Bulk methods
+   * and `database.query` run no hook. Each run is counted per entity and hook name.
+   * @experimental Labs: entity hooks can change in any release.
+   */
+  readonly hooks?: EntityHooks;
+  /**
+   * Records each key write in the service's audit trail: who made it, from `context.auth`, the
+   * entity, the action and the names of the fields it set, never their values. Bulk methods and
+   * `database.query` write no audit record.
+   * @experimental Labs: the audit trail can change in any release.
+   */
+  readonly audit?: boolean;
+  /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
    */
@@ -1761,12 +1844,16 @@ export interface EntityRuntime {
   readonly view?: ViewRuntime;
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
+  /** The lifecycle hooks (Labs). */
+  readonly hooks?: EntityHooks;
+  /** Whether key writes are recorded in the audit trail (Labs). */
+  readonly audit?: boolean;
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L115)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L155)
 
 ### ExtendCallback (type alias)
 
@@ -1778,7 +1865,7 @@ An `extend` callback as the run time calls it.
 type ExtendCallback = (repo: object) => ExtendMethods<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L112)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L152)
 
 ### FilterParams (type alias)
 
@@ -1791,7 +1878,7 @@ on, and an object turns it on with those params.
 type FilterParams = Readonly<Record<string, boolean | object>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L93)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L107)
 
 ### VectorIndex (interface)
 
@@ -1811,7 +1898,7 @@ export interface VectorIndex<Field extends string = string> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L73)
 
 ### ViewKind (type alias)
 
@@ -1824,7 +1911,7 @@ view and `"materialized"` a Postgres materialized view.
 type ViewKind = "virtual" | "view" | "materialized";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L100)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L114)
 
 ### ViewRuntime (interface)
 
@@ -1842,7 +1929,7 @@ export interface ViewRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L117)
 
 ## `define-view.ts`
 
@@ -1964,7 +2051,7 @@ The MikroORM options of a view (Labs): a virtual entity, a view or a materialize
 declare const viewSchemaOptions: (record: EntityRuntime) => Readonly<Record<string, unknown>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.ts#L136)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.ts#L138)
 
 ## `define-view.types.ts`
 
@@ -2168,6 +2255,68 @@ declare const entityIndexes: (
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-indexes.ts#L21)
+
+## `entity-lifecycle-options.ts`
+
+Checks the `hooks` and `audit` options of an entity (Labs).
+
+### HOOK_NAMES
+
+The hook names an entity may declare.
+
+**Signature**
+
+```ts
+declare const HOOK_NAMES: Set<string>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-lifecycle-options.ts#L8)
+
+### entityLifecycleOptions
+
+Validates the options.
+
+**Throws**
+
+TypeError for an unknown hook, a hook that is not a function, or an `audit` that is not a
+boolean.
+
+**Signature**
+
+```ts
+declare const entityLifecycleOptions: (
+  name: string,
+  options: { readonly hooks?: unknown; readonly audit?: unknown },
+) => { readonly hooks?: EntityHooks; readonly audit?: true };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-lifecycle-options.ts#L21)
+
+## `entity-lifecycle.ts`
+
+Entity hooks and the audit trail (Labs). The key writes of an entity with hooks or `audit: true`
+run in one savepoint of their own (a transaction of their own outside an invocation): the
+`before` hook, the write, the `after` hook and the audit record. A hook that throws fails the
+write with `RELKIT_DB_HOOK_FAILED`, names the entity and the hook on the write's span, and the
+savepoint undoes the write and its audit record. Each hook run is a `relkit.database.hook` span
+with the entity and the hook name, so telemetry counts runs per entity and hook. An audit record
+names the actor (from `context.auth`), the entity, the action and the fields the write set; it
+never holds their values or the row's key.
+
+### lifecycleWrites
+
+Wraps the key writes of an entity with hooks or an audit trail.
+
+**Signature**
+
+```ts
+declare const lifecycleWrites: (
+  binding: RepositoryBinding,
+  writes: (binding: RepositoryBinding) => RuntimeRepository,
+) => RuntimeRepository;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-lifecycle.ts#L39)
 
 ## `entity-metadata.ts`
 
@@ -3313,7 +3462,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_TRANSACTIONS_REQUIRED"
   | "RELKIT_DB_QUERY_DIALECT"
   | "RELKIT_DB_FILTER_PARAMS"
-  | "RELKIT_DB_READ_ONLY";
+  | "RELKIT_DB_READ_ONLY"
+  | "RELKIT_DB_HOOK_FAILED";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
@@ -3413,7 +3563,7 @@ export interface EntityFilter<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L89)
 
 ### EntityOptions
 
@@ -3452,6 +3602,20 @@ export interface EntityOptions<
    * @experimental Labs: filters can change in any release.
    */
   readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
+  /**
+   * Lifecycle hooks of the key writes `insert`, `update`, `upsert` and `delete`. Each runs in the
+   * write's savepoint: a hook that throws fails the write, which then writes nothing. Bulk methods
+   * and `database.query` run no hook. Each run is counted per entity and hook name.
+   * @experimental Labs: entity hooks can change in any release.
+   */
+  readonly hooks?: EntityHooks;
+  /**
+   * Records each key write in the service's audit trail: who made it, from `context.auth`, the
+   * entity, the action and the names of the fields it set, never their values. Bulk methods and
+   * `database.query` write no audit record.
+   * @experimental Labs: the audit trail can change in any release.
+   */
+  readonly audit?: boolean;
   /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
@@ -5014,6 +5178,8 @@ export interface InvocationRouting {
   readonly positions?: Readonly<Record<string, string>>;
   /** Receives the primary's position after a commit that wrote, for the caller's next token. */
   readonly record?: (entry: string, position: string) => void;
+  /** The signed-in user's id for the audit trail, from `context.auth`. */
+  readonly actor?: () => Promise<string | null>;
 }
 ```
 
@@ -5049,7 +5215,7 @@ type RouteReason =
   "write-function" | "no-replica" | "eventual" | "no-token" | "caught-up" | "replica-behind";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L45)
 
 ### routedSession
 
@@ -5066,7 +5232,7 @@ declare const routedSession: (
 ) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L100)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L102)
 
 ## `repository-keys.ts`
 
@@ -5262,7 +5428,7 @@ A plain row as the run time returns it.
 type PlainRow = Record<string, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L22)
 
 ### ReadArgs (interface)
 
@@ -5284,7 +5450,7 @@ export interface ReadArgs {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L28)
 
 ### RuntimeRepository (type alias)
 
@@ -5296,7 +5462,7 @@ The run-time shape of a repository.
 type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L25)
 
 ### bindRepository
 
@@ -5314,7 +5480,7 @@ declare const bindRepository: (
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L207)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L210)
 
 ### builtInRepository
 
@@ -5326,7 +5492,7 @@ Builds the built-in repository of one entity.
 declare const builtInRepository: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L179)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L180)
 
 ### findOptions
 
@@ -5338,7 +5504,7 @@ The MikroORM find options of a read.
 declare const findOptions: (args: ReadArgs, context?: FilterParams) => FindOptions<object>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L71)
 
 ### toRow
 
@@ -5350,7 +5516,7 @@ Turns a loaded entity into a plain row: relations become keys unless populated.
 declare const toRow: (entity: object | null) => PlainRow | null;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L44)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L45)
 
 ## `repository.types.ts`
 
@@ -6080,6 +6246,8 @@ export interface InvocationRouting {
   readonly positions?: Readonly<Record<string, string>>;
   /** Receives the primary's position after a commit that wrote, for the caller's next token. */
   readonly record?: (entry: string, position: string) => void;
+  /** The signed-in user's id for the audit trail, from `context.auth`. */
+  readonly actor?: () => Promise<string | null>;
 }
 ```
 
@@ -6176,7 +6344,7 @@ type RouteReason =
   "write-function" | "no-replica" | "eventual" | "no-token" | "caught-up" | "replica-behind";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L45)
 
 ### SessionPort
 
@@ -6211,6 +6379,8 @@ export interface SessionPort {
    * @returns The callback's result, after the commit.
    */
   transaction<Value>(run: (session: SessionPort) => Promise<Value>): Promise<Value>;
+  /** The signed-in user's id for the audit trail, from `context.auth` (Labs). */
+  readonly actor?: () => Promise<string | null>;
 }
 ```
 
@@ -6516,12 +6686,14 @@ export interface RepositoryBinding {
   readonly schema: import("@mikro-orm/core").EntitySchema;
   /** The session the repository runs on. */
   readonly session: SessionPort;
+  /** The audit trail's schema, for an entity with `audit: true` (Labs). */
+  readonly audit?: import("@mikro-orm/core").EntitySchema;
   /** The filter params of `database.withFilters`, for every call of the repository (Labs). */
   readonly filters?: import("./define-entity.types.js").FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/session.types.ts#L45)
 
 ### SessionPort (interface)
 
@@ -6556,6 +6728,8 @@ export interface SessionPort {
    * @returns The callback's result, after the commit.
    */
   transaction<Value>(run: (session: SessionPort) => Promise<Value>): Promise<Value>;
+  /** The signed-in user's id for the audit trail, from `context.auth` (Labs). */
+  readonly actor?: () => Promise<string | null>;
 }
 ```
 
