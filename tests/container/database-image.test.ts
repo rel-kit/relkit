@@ -21,13 +21,14 @@ const cleanups: (() => Promise<void>)[] = [];
 const managers = (process.env.RELKIT_IMAGE_MANAGERS ?? "bun,npm").split(",") as ImageManager[];
 const fixtures = join(import.meta.dir, "fixtures");
 
+// Removing containers, Compose projects and images can take longer than bun's 5 s hook limit.
 afterEach(async () => {
   for (const name of containers.splice(0)) await docker(["rm", "--force", name]);
   for (const cleanup of cleanups.splice(0)) await cleanup();
   for (const volume of volumes.splice(0)) await docker(["volume", "rm", "--force", volume]);
   for (const image of images.splice(0)) await docker(["image", "rm", "--force", image]);
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
-});
+}, 120_000);
 
 /**
  * Builds one stage of the app's Dockerfile.
