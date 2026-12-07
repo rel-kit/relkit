@@ -39,20 +39,26 @@ test("moving one to Core without Tier 1 tests that run nightly fails", () => {
   }
 });
 
-test("moving one to Core without its docs badge and tags in the same change fails", () => {
-  for (const name of LABS) {
-    const features = promoted(name);
-    const problems = maturityProblems(root, features);
+// Each case scans the repository's docs and sources, as `maturity.test.ts` does; CI containers are
+// slower than a laptop, so the cases get the same 30 s budget as that suite.
+test.each(LABS)(
+  "moving %s to Core without its docs badge and tags in the same change fails",
+  (name) => {
+    const problems = maturityProblems(root, promoted(name));
     const route = MATURITY_FEATURES.find((feature) => feature.name === name)!.docs[0]!;
     expect(problems).toContain(`${route} is flagged Labs but documents Core feature ${name}`);
     expect(
       problems.some((problem) => problem.includes("must not tag declarations @experimental")),
     ).toBe(true);
-  }
+  },
+  30_000,
+);
+
+test("a Labs source stays out of Core until its feature moves", () => {
   expect(
     labsSourcesInCore(promoted("Database views")).has(
       "packages/relkit/src/database/define-view.ts",
     ),
   ).toBe(false);
   expect(labsSourcesInCore().has("packages/relkit/src/database/define-view.ts")).toBe(true);
-});
+}, 30_000);
