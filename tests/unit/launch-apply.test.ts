@@ -14,9 +14,9 @@ import {
 const launch = resolve(import.meta.dir, "../../scripts/launch");
 const drafts = parseDrafts(readFileSync(resolve(launch, "good-first-issues.md"), "utf8"));
 
-test("about ten good first issue drafts, each with a title, known labels and a done condition", () => {
-  expect(drafts).toHaveLength(10);
-  expect(new Set(drafts.map((draft) => draft.title)).size).toBe(10);
+test("nine good first issue drafts, each with a title, known labels and a done condition", () => {
+  expect(drafts).toHaveLength(9);
+  expect(new Set(drafts.map((draft) => draft.title)).size).toBe(9);
   for (const draft of drafts) {
     expect(draft.labels).toContain("good first issue");
     for (const label of draft.labels) expect(LABELS.map(({ name }) => name)).toContain(label);
@@ -45,8 +45,8 @@ function emptyRepository(writes: string[][]): GitHub {
 test("every change goes through write, so a dry run reports them without making any", async () => {
   const writes: string[][] = [];
   const { changes } = await applyLaunch(emptyRepository(writes), "owner/name", drafts, "text");
-  // Discussions, the description, four labels, ten issues and the existing issues.
-  expect(changes).toBe(2 + LABELS.length + 10 + EXISTING_GOOD_FIRST_ISSUES.length);
+  // Discussions, the description, four labels, nine issues and the existing issues.
+  expect(changes).toBe(2 + LABELS.length + 9 + EXISTING_GOOD_FIRST_ISSUES.length);
   expect(writes).toHaveLength(changes);
   expect(writes[0]).toEqual(["repo", "edit", "owner/name", "--enable-discussions"]);
 });
