@@ -100,7 +100,7 @@
 
 ## 8. Release
 
-- [ ] 8.1 Run the release check on the breaking changesets; verify it passes with the changelog entry and without a migration rule.
+- [x] 8.1 Run the release check on the breaking changesets; verify it passes with the changelog entry and without a migration rule. — Local proof (2026-12-07, on f67b064c9): `bun scripts/breaking-migrations.ts` passed (06:16:48–49) at version 0.12.2, so the pre-1.0 rule applies: all 24 pending changesets that versioning groups under Breaking, the six `drizzle-removed-*` entries and `database-invocation-session` among them, show `Before:` and `After:` code spans, none links a `/guides/migrate/` section, and `packages/cli/src/migration/code-rules` has no Drizzle or database rule; `bun run release:check` (build of the tooling, then `release-check.ts --readiness`, whose `bun run check` runs the same breaking check) passed with 19 packages, 19 artifacts and 5 templates packed and smoked (06:17:04–06:24:50).
 - [ ] 8.2 Run `bun scripts/ci-local.ts` on the commit, with the new database jobs; verify it passes.
 - [ ] 8.3 Compare the 1.0 criteria with the target date on the versioning page, now that MySQL, MongoDB and vector search are Core; if a criterion will miss the date, ask the user for the new date and write it on the page; verify the criteria snippet still builds.
 
