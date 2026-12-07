@@ -33,8 +33,8 @@
       "import": "./dist/database/index.js"
     },
     "./migrations": {
-      "types": "./dist/database/migration.d.ts",
-      "import": "./dist/database/migration.js"
+      "types": "./dist/migrations/index.d.ts",
+      "import": "./dist/migrations/index.js"
     }
   },
   "relkit": {

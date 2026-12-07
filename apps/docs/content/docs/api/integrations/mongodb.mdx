@@ -93,80 +93,6 @@ declare const withMongoLock: <Value>(orm: MikroORM, run: () => Promise<Value>) =
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/database/migration-lock.ts#L39)
 
-## `migration.ts`
-
-`@relkit/mongodb/migrations`: the base class of a MongoDB migration. MongoDB has no schema diff,
-so `relkit db migrate create` writes a blank class to fill by hand, with the search index of each
-new vector index. A migration runs outside a transaction, since MongoDB builds indexes and search
-indexes outside one. `createSearchIndex` waits until the index is queryable: MongoDB builds it in
-the `mongot` process, and a search before then fails.
-
-### Migration (class)
-
-A MongoDB migration of a database service.
-
-**Example**
-
-```ts
-import { Migration } from "@relkit/mongodb/migrations";
-export class Migration20261207000000 extends Migration {
-  override async up(): Promise<void> {
-    await this.getCollection("articles").updateMany({}, { $set: { status: "draft" } });
-  }
-}
-```
-
-**Signature**
-
-```ts
-declare class Migration
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/database/migration.ts#L30)
-
-Since v0.13.0
-
-### isTransactional (method)
-
-MongoDB migrations run outside a transaction.
-
-**Signature**
-
-```ts
-declare const isTransactional: () => boolean;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/database/migration.ts#L32)
-
-### createSearchIndex (method)
-
-Creates a vector search index and waits until MongoDB reports it queryable. The collection is
-created first when it does not exist yet.
-
-**Throws**
-
-Error when the index is not queryable within five minutes.
-
-**Signature**
-
-```ts
-declare const createSearchIndex: (index: MongoSearchIndex) => Promise<void>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/database/migration.ts#L43)
-
-### dropSearchIndex (method)
-
-Drops a search index.
-
-**Signature**
-
-```ts
-declare const dropSearchIndex: (collection: string, name: string) => Promise<void>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/database/migration.ts#L71)
-
 ## `migrations.ts`
 
 The migrations of a database service on a `mongo()` entry, on MikroORM's MongoDB migrator. MongoDB
@@ -189,7 +115,7 @@ declare const migrations: (
 ) => Promise<Migrations>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/database/migrations.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/database/migrations.ts#L71)
 
 ## `index.ts`
 
@@ -228,6 +154,80 @@ declare const mongo: (options?: MongoOptions) => MongoAdapter;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/index.ts#L2)
+
+## `index.ts`
+
+`@relkit/mongodb/migrations`: the base class of a MongoDB migration. MongoDB has no schema diff,
+so `relkit db migrate create` writes a blank class to fill by hand, with the search index of each
+new vector index. A migration runs outside a transaction, since MongoDB builds indexes and search
+indexes outside one. `createSearchIndex` waits until the index is queryable: MongoDB builds it in
+the `mongot` process, and a search before then fails.
+
+### Migration (class)
+
+A MongoDB migration of a database service.
+
+**Example**
+
+```ts
+import { Migration } from "@relkit/mongodb/migrations";
+export class Migration20261207000000 extends Migration {
+  override async up(): Promise<void> {
+    await this.getCollection("articles").updateMany({}, { $set: { status: "draft" } });
+  }
+}
+```
+
+**Signature**
+
+```ts
+declare class Migration
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L30)
+
+Since v0.13.0
+
+### isTransactional (method)
+
+MongoDB migrations run outside a transaction.
+
+**Signature**
+
+```ts
+declare const isTransactional: () => boolean;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L32)
+
+### createSearchIndex (method)
+
+Creates a vector search index and waits until MongoDB reports it queryable. The collection is
+created first when it does not exist yet.
+
+**Throws**
+
+Error when the index is not queryable within five minutes.
+
+**Signature**
+
+```ts
+declare const createSearchIndex: (index: MongoSearchIndex) => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L43)
+
+### dropSearchIndex (method)
+
+Drops a search index.
+
+**Signature**
+
+```ts
+declare const dropSearchIndex: (collection: string, name: string) => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L71)
 
 ## `providers.ts`
 

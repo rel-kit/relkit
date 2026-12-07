@@ -18,9 +18,7 @@
       "@relkit/client/react": ["../../packages/client/src/react/index.ts"],
       "@relkit/client/tanstack-query": ["../../packages/client/src/tanstack-query.ts"],
       "@relkit/client/jobs": ["../../packages/client/src/jobs/index.ts"],
-      "@relkit/mongodb/migrations": [
-        "../../integrations/packages/mongodb/src/database/migration.ts"
-      ],
+      "@relkit/mongodb/migrations": ["../../integrations/packages/mongodb/src/migrations/index.ts"],
       "@relkit/langchain/testing": ["../../integrations/packages/langchain/src/testing/agents.ts"],
       "@relkit/testing/agents-conformance": ["../../packages/testing/src/agents-conformance.ts"],
       "@relkit/testing/conformance": ["../../packages/testing/src/conformance.ts"],
