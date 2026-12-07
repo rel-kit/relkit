@@ -112,6 +112,28 @@ test("a type with no rule fails with RELKIT_AUTH_FIELD_UNSUPPORTED, naming the t
   );
 });
 
+test("a model or field name that is not an identifier fails before it reaches the generated code", () => {
+  const field: Record<string, AuthTable> = {
+    user: { modelName: "user", fields: { "x: 1 }); evil(); ({ y": { type: "string" } } },
+  };
+  expect(() => renderAuthEntities(field, options)).toThrow(
+    /RELKIT_AUTH_FIELD_UNSUPPORTED: field .* is not a TypeScript identifier/u,
+  );
+  const model: Record<string, AuthTable> = {
+    "user-x": { modelName: "user", fields: { name: { type: "string" } } },
+  };
+  expect(() => renderAuthEntities(model, options)).toThrow(/model user-x .* not a TypeScript/u);
+});
+
+test("strings pasted into the generated code are escaped JSON", () => {
+  const handmade: Record<string, AuthTable> = {
+    user: { modelName: "users</script> ", fields: { name: { type: "string" } } },
+  };
+  const { source } = renderAuthEntities(handmade, options);
+  expect(source).toContain('table: "users\\u003c\\u002fscript\\u003e\\u2028"');
+  expect(source).not.toContain("</script>");
+});
+
 test("two runs write the same bytes, and a config change changes the hash", () => {
   const config = { plugins: [organization()] };
   const first = renderAuthEntities(tables(config), options);
