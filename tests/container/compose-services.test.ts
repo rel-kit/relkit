@@ -9,6 +9,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import {
   composeServices,
   composeSource,
@@ -134,13 +135,19 @@ test("the MongoDB service of the generated compose.yaml is a replica set that ta
   const { defineDatabase, defineEntity } = await import("relkit/database");
   const { activateDatabaseService } = await import("relkit/database/server");
   const Probe = defineEntity("Probe", (t) => ({ id: t.id("objectId"), name: t.string() }));
+  // A driver failure can reach the runner with no printable message; name it and its cause.
+  const named = (step: string) => (error: unknown) => {
+    throw new Error(`MongoDB ${step} failed: ${inspect(error, { depth: 4 })}`);
+  };
   const active = await activateDatabaseService(defineDatabase({ entities: { probes: Probe } }), {
     connection: { entry: "default", adapterId: "mongo", url: env.MONGO_URL! },
     mongoDriver: () => import("../../integrations/packages/mongodb/src/database/index.ts"),
-  });
+  }).catch(named("open"));
   try {
     await active.context.transaction((tx) => tx.probes.insert({ data: { name: "one" } }));
     expect(await active.context.probes.count()).toBe(1);
+  } catch (error) {
+    named("probe")(error);
   } finally {
     await active.close();
   }

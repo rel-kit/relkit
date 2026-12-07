@@ -9,6 +9,7 @@ export const ARTIFACTS = [
   "package.json",
   "server/index.js",
   "server/index.ts",
+  "server/migrate.js",
   "server/runtime-activation.json",
   "server/runtime-integrations.plan.json",
   "server/runtime-integrations.ts",
