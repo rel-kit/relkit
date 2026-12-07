@@ -7,7 +7,9 @@ import {
   RUNTIME_INTEGRATION_PLAN_FILE,
   RUNTIME_INTEGRATION_PLAN_VERSION,
 } from "relkit/contracts";
+import { defineCache } from "relkit/cache";
 import { hashGraph } from "relkit/graph";
+import { z } from "relkit/schema";
 import { redis } from "../../integrations/packages/redis/src/index.ts";
 import {
   generateManifest,
@@ -115,9 +117,22 @@ describe("runtime manifest generation", () => {
     const app = defineApp({
       id: "commerce",
       env: defineEnv({}),
-      cache: redis({ url: env.secret("CACHE_URL") }),
+      cache: { default: redis({ url: env.secret("CACHE_URL") }) },
     });
-    const result = normalizeCompilation({ descriptors: [app] });
+    // A binding exists only for a feature that uses it.
+    const prices = defineCache({ id: "orders.prices", key: z.string(), value: z.number() });
+    const result = normalizeCompilation({
+      descriptors: [app, prices],
+      runtimeIntegrationPackages: [
+        {
+          integrationId: "redis",
+          packageName: "@relkit/redis",
+          packageVersion: "0.1.0",
+          exportName: "./runtime",
+          registrations: [{ capability: "cache", adapterId: "redis", protocolVersion: 1 }],
+        },
+      ],
+    });
     const graphValue = result.graph;
     const provider = graphValue?.nodes.find((node) => node.kind === "provider");
 
@@ -136,7 +151,17 @@ describe("runtime manifest generation", () => {
     expect(result.outputs.manifest).toContain("runtimeIntegrationsPlanReference");
     expect(JSON.parse(result.outputs.runtimeIntegrations)).toEqual({
       graphHash: result.graphHash,
-      integrations: [],
+      integrations: [
+        {
+          adapterId: "redis",
+          capability: "cache",
+          exportName: "./runtime",
+          integrationId: "redis",
+          packageName: "@relkit/redis",
+          packageVersion: "0.1.0",
+          protocolVersion: 1,
+        },
+      ],
       version: 1,
     });
     expect(JSON.parse(result.outputs.runtimeActivation)).toMatchObject({

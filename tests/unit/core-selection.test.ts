@@ -16,7 +16,7 @@ test("a change to one feature selects that feature's tests", () => {
   });
   expect(selectCore(root, ["integrations/packages/s3/src/s3.ts"])).toEqual({
     features: ["Buckets"],
-    suites: ["local-conformance", "s3-conformance", "core-app"],
+    suites: ["s3-conformance", "core-app"],
     coreTests: ["buckets"],
   });
 });
@@ -48,7 +48,7 @@ test("a change outside the Core features selects nothing, and a Labs provider it
     "sentry-conformance",
   ]);
   expect(isCorePath("README.md")).toBe(false);
-  expect(isCorePath("packages/drizzle/src/index.ts")).toBe(true);
+  expect(isCorePath("packages/relkit/src/database/index.ts")).toBe(true);
 });
 
 test("every source of the Core package is a Core path", () => {

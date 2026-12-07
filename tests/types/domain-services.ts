@@ -1,17 +1,13 @@
-/** Checks authoring inference for domain services and explicitly selected SQLite model extensions.
+/** Checks authoring inference for domain services and an entity's `extend` methods.
  * Compile-time assignments exercise public service and native operation contracts without acquiring resources.
  */
 import { defineBetterAuthService } from "@relkit/better-auth";
-import { defineDrizzleService, defineModel, type DatabaseContext } from "@relkit/drizzle/sqlite";
+import { defineDatabase, defineEntity, type Database } from "relkit/database";
 import { defineEvent } from "relkit/events";
 import { defineFunction, type AuthContext } from "relkit/functions";
 import { defineServiceRoutes, defineServiceRoutesEffect } from "relkit/routes";
 import { z } from "relkit/schema";
 import { defineService } from "relkit/services";
-import {
-  sqliteTable,
-  text,
-} from "../../packages/drizzle/node_modules/drizzle-orm/sqlite-core/index.js";
 
 const getOrder = defineFunction({
   id: "orders.get",
@@ -51,25 +47,19 @@ defineServiceRoutes(orders, { GET: "created" });
 defineServiceRoutes(orders, { GET: "internal" });
 void internal;
 
-const user = sqliteTable("user", { email: text().primaryKey() });
-const userModel = defineModel({
-  table: user,
-  extend: {
-    byEmail: ({ table }, email: string) => ({ table, email }),
-  },
+const User = defineEntity("User", (t) => ({ email: t.string().primary() }), {
+  extend: (repo) => ({
+    byEmail: (email: string) => repo.findOne({ where: { email } }),
+  }),
 });
-const database = defineDrizzleService({
-  schema: { user },
-  client: () => ({}) as never,
-  models: { user: userModel },
-});
-declare const contextDatabase: DatabaseContext<typeof database>;
-contextDatabase.user.byEmail("user@example.com");
-// @ts-expect-error model consumers do not pass the injected context argument
-contextDatabase.user.byEmail({ table: user }, "user@example.com");
+const database = defineDatabase({ entities: { user: User } });
+declare const contextDatabase: Database<typeof database>;
+void contextDatabase.user.byEmail("user@example.com");
+// @ts-expect-error an extend method takes its own arguments only
+void contextDatabase.user.byEmail({ where: {} }, "user@example.com");
 
 defineBetterAuthService({ emailAndPassword: { enabled: true } });
-// @ts-expect-error the Drizzle service supplies the Better Auth database
+// @ts-expect-error the database service supplies the Better Auth database
 defineBetterAuthService({ database: {} });
 // @ts-expect-error basePath is inferred from the auth route
 defineBetterAuthService({ basePath: "/api/auth" });

@@ -97,7 +97,6 @@ export const failed: CheckResult = {
     runtimeActivation: "",
     runtimeIntegrations: "",
     runtimeIntegrationImports: "",
-    localServices: "",
     diagnostics: "",
     openapi: "",
     client: "",

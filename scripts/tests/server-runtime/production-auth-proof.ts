@@ -3,50 +3,22 @@ import { strict as assert } from "node:assert";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { runCommand } from "../../pack-and-smoke-create-relkit-support.js";
 
 /** Fixture-only environment; the owned runtime assigns its actual URL before startup. */
 export const PRODUCTION_AUTH_SECRET =
   "isolated-production-proof-secret-never-use-in-production-12345";
 
 /**
- * Initializes maintained migrations twice and checks the installed SDK's actual rollback path.
+ * Creates the empty SQLite file of the `auth` entry; the build's `server/start.js` applies the
+ * auth migrations to it before the server reports ready.
  * @param root - Owned acceptance fixture or relocated application root.
- * @returns The owned migrated SQLite database path after two migrations and real rollback verification.
+ * @returns The database path.
  */
 export async function prepareProductionDatabase(root: string): Promise<string> {
   const state = join(root, ".relkit/state");
   await mkdir(state, { recursive: true });
-  const path = join(root, ".relkit/build/migrate-proof.mjs");
-  await writeFile(
-    path,
-    `
-import { strict as assert } from "node:assert";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { Database } from "bun:sqlite";
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
-import { sql } from "drizzle-orm";
-const declarations = readFileSync(join(dirname(Bun.resolveSync("drizzle-orm", import.meta.dirname)), "sqlite-core/effect/db.d.ts"), "utf8");
-assert.ok(declarations.includes('from "effect/sql/SqlError"'));
-assert.ok(!declarations.includes('from "effect/unstable/sql/SqlError"'));
-const sqlite = new Database(process.argv[2]);
-try {
-  const database = drizzle({ client: sqlite });
-  migrate(database, { migrationsFolder: process.argv[3] });
-  migrate(database, { migrationsFolder: process.argv[3] });
-  sqlite.exec("CREATE TABLE __production_rollback (value INTEGER)");
-  assert.throws(() => database.transaction((transaction) => {
-    transaction.run(sql.raw("INSERT INTO __production_rollback VALUES (42)"));
-    throw new Error("production-rollback");
-  }), /production-rollback/);
-  assert.equal(sqlite.query("SELECT count(*) AS count FROM __production_rollback").get().count, 0);
-} finally { sqlite.close(); }
-`,
-  );
   const database = join(state, "auth.sqlite");
-  await runCommand(["run", "--no-env-file", path, database, join(root, "migrations")], root);
+  await writeFile(database, "");
   return database;
 }
 

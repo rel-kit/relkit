@@ -10,7 +10,7 @@ import {
   authServiceLayer,
   authFactoryLiveLayer,
   type AuthConfiguration,
-} from "../../src/drizzle.js";
+} from "../../src/index.js";
 import { BetterAuthRelkitClientProvider } from "../../src/react.js";
 
 const declaration = defineBetterAuthService({

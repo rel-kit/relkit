@@ -1,6 +1,5 @@
 import { expect, test } from "bun:test";
 import { trigger } from "./src/index.ts";
-import { localRecipe } from "./src/local.ts";
 import { deploymentProfile } from "./src/deployment/index.ts";
 import {
   createTriggerHttpClient,
@@ -13,19 +12,13 @@ import { createTriggerTask } from "./src/runtime/task-binding.ts";
 import type { NativeControlReceipt } from "relkit/jobs/adapter";
 import { createBindingValueRef } from "relkit/provider";
 
-test("declares pinned Trigger connections and a separate local recipe", () => {
+test("declares pinned Trigger connections", () => {
   const adapter = trigger({
     projectRef: "local",
     secretKey: createBindingValueRef("triggerKey", "secret-string"),
   });
   expect(adapter.adapterId).toBe("trigger");
-  expect(adapter.localRecipe).toEqual({
-    integrationId: "trigger",
-    recipeId: "trigger-docker",
-    recipeVersion: 2,
-  });
-  expect(localRecipe.containers?.map((unit) => unit.id)).toEqual(["postgres", "trigger"]);
-  expect(localRecipe.workers?.map((unit) => unit.id)).toEqual(["worker"]);
+  expect(adapter).not.toHaveProperty("localRecipe");
   expect(deploymentProfile.sdk).toBe("4.5.16");
   expect(() => trigger({ observation: { pollInterval: "1 second" } })).toThrow();
   expect(() => trigger({ limits: { inputBytes: 2_000_000 } })).toThrow();
@@ -331,3 +324,31 @@ function context() {
     serviceGeneration: "generation",
   };
 }
+
+test("a held trigger's run id is its Trigger.dev idempotency key and run metadata", async () => {
+  const { triggerOptions } = await import("./src/runtime/sdk-native-support.ts");
+  const runId = "0193f4c2-7b1e-7a2b-8c3d-4e5f6a7b8c9d";
+  const options = triggerOptions(
+    {
+      jobId: "orders.export",
+      taskId: "orders.export",
+      taskVersion: "1",
+      buildId: "build",
+      input: {},
+      operationId: "op-1",
+      runId,
+      idempotencyKey: runId,
+      acceptanceIdentity: "acceptance",
+    },
+    {
+      signal: new AbortController().signal,
+      application: "app",
+      environment: "test",
+      scope: "default",
+      service: "trigger",
+      serviceGeneration: "generation",
+    },
+  );
+  expect(options.idempotencyKey).toBe(runId);
+  expect(options.metadata).toMatchObject({ relkitRunId: runId });
+});

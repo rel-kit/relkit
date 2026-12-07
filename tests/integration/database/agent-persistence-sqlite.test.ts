@@ -3,20 +3,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Database } from "bun:sqlite";
 import { expect, test } from "bun:test";
-import { drizzle } from "../../../packages/drizzle/node_modules/drizzle-orm/bun-sqlite/index.js";
-import {
-  integer,
-  sqliteTable,
-  text,
-} from "../../../packages/drizzle/node_modules/drizzle-orm/sqlite-core/index.js";
 
 const repositoryRoot = resolve(import.meta.dir, "../../..");
 const worker = join(import.meta.dir, "agent-persistence-sqlite-worker.ts");
 const tsx = join(repositoryRoot, "node_modules/.bun/node_modules/tsx/dist/cli.mjs");
-const records = sqliteTable("app_records", {
-  id: integer().primaryKey(),
-  value: text().notNull(),
-});
 
 test("isolates native SQLite checkpoints and preserves real driver ownership", async () => {
   const root = await mkdtemp(join(tmpdir(), "relkit-agent-persistence-"));
@@ -26,8 +16,7 @@ test("isolates native SQLite checkpoints and preserves real driver ownership", a
   const application = new Database(applicationPath);
   try {
     application.run("create table app_records (id integer primary key, value text not null)");
-    const applicationDb = drizzle({ client: application });
-    await applicationDb.insert(records).values({ id: 1, value: "unchanged" });
+    application.run("insert into app_records (id, value) values (1, 'unchanged')");
 
     const child = Bun.spawn([Bun.which("node") ?? "node", tsx, worker, borrowedPath, ownedPath], {
       cwd: repositoryRoot,
@@ -59,7 +48,9 @@ test("isolates native SQLite checkpoints and preserves real driver ownership", a
     });
     expect(result.borrowedAfterRelease.checkpoints).toBeGreaterThan(0);
 
-    expect(await applicationDb.select().from(records)).toEqual([{ id: 1, value: "unchanged" }]);
+    expect(application.query("select id, value from app_records").all()).toEqual([
+      { id: 1, value: "unchanged" },
+    ]);
     expect(tableNames(application)).toEqual(["app_records"]);
     const checkpointDatabase = new Database(borrowedPath);
     try {

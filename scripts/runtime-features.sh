@@ -63,9 +63,6 @@ case "$suite" in
     RELKIT_TEST_DOCKER=1 bun test integrations/packages/redis/tests/runtime-conformance.test.ts
     RELKIT_TEST_DOCKER=1 vitest tests/agents/redis-agent-state-cases.test.ts
     ;;
-  sqlite-conformance)
-    "$runtime" packages/drizzle/tests/conformance/sqlite-conformance.mjs
-    ;;
   sentry-conformance)
     bun test integrations/packages/sentry/tests/runtime-conformance.test.ts
     ;;
@@ -77,6 +74,15 @@ case "$suite" in
     ;;
   postgres-conformance)
     strip_types integrations/packages/postgres/tests/conformance/postgres-conformance.ts
+    ;;
+  vector-conformance)
+    strip_types integrations/packages/postgres/tests/conformance/vector-conformance.ts
+    ;;
+  mysql-conformance)
+    strip_types integrations/packages/mysql/tests/conformance/mysql-conformance.ts
+    ;;
+  mongodb-conformance)
+    strip_types integrations/packages/mongodb/tests/conformance/mongodb-conformance.ts
     ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts

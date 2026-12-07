@@ -20,7 +20,7 @@
   },
   "engines": {
     "bun": ">=1.3.10",
-    "node": ">=22.13.0"
+    "node": ">=22.17.0"
   },
   "type": "module",
   "bin": {
@@ -147,6 +147,22 @@
       "types": "./dist/app/config.d.ts",
       "import": "./dist/app/config.js"
     },
+    "./database": {
+      "types": "./dist/database/index.d.ts",
+      "import": "./dist/database/index.js"
+    },
+    "./database/advanced": {
+      "types": "./dist/database/advanced.d.ts",
+      "import": "./dist/database/advanced.js"
+    },
+    "./database/migrations": {
+      "types": "./dist/database/migrations.d.ts",
+      "import": "./dist/database/migrations.js"
+    },
+    "./database/server": {
+      "types": "./dist/database/server.d.ts",
+      "import": "./dist/database/server.js"
+    },
     "./config/resolution": {
       "types": "./dist/config/resolution.d.ts",
       "import": "./dist/config/resolution.js"
@@ -162,10 +178,6 @@
     "./contracts/operation": {
       "types": "./dist/contracts/operation.d.ts",
       "import": "./dist/contracts/operation.js"
-    },
-    "./deploy": {
-      "types": "./dist/deploy/index.d.ts",
-      "import": "./dist/deploy/index.js"
     },
     "./diagnostics": {
       "types": "./dist/diagnostics/index.d.ts",
@@ -234,10 +246,6 @@
     "./jobs/server": {
       "types": "./dist/jobs/server.d.ts",
       "import": "./dist/jobs/server.js"
-    },
-    "./local-service": {
-      "types": "./dist/local-service/index.d.ts",
-      "import": "./dist/local-service/index.js"
     },
     "./observability": {
       "types": "./dist/observability/index.d.ts",
@@ -315,13 +323,17 @@
       "types": "./dist/runtime/bun/index.d.ts",
       "import": "./dist/runtime/bun/index.js"
     },
+    "./runtime/bun/sqlite": {
+      "types": "./dist/runtime/bun/sqlite-dialect.d.ts",
+      "import": "./dist/runtime/bun/sqlite-dialect.js"
+    },
     "./runtime/node": {
       "types": "./dist/runtime/node/index.d.ts",
       "import": "./dist/runtime/node/index.js"
     },
-    "./runtime/workers": {
-      "types": "./dist/runtime/workers/index.d.ts",
-      "import": "./dist/runtime/workers/index.js"
+    "./runtime/node/sqlite": {
+      "types": "./dist/runtime/node/sqlite-dialect.d.ts",
+      "import": "./dist/runtime/node/sqlite-dialect.js"
     },
     "./runtime-effect": {
       "types": "./dist/runtime-effect/index.d.ts",
@@ -372,6 +384,9 @@
     "@effect/platform-bun": "catalog:",
     "@effect/platform-node-shared": "catalog:",
     "@hono/node-server": "2.1.6",
+    "@mikro-orm/core": "catalog:",
+    "@mikro-orm/migrations": "catalog:",
+    "@mikro-orm/sql": "catalog:",
     "@opentelemetry/api": "1.9.1",
     "@orpc/contract": "catalog:",
     "@orpc/server": "1.16.1",
@@ -379,6 +394,7 @@
     "effect": "catalog:",
     "hono": "catalog:",
     "hono-rate-limiter": "0.5.4",
+    "kysely": "catalog:",
     "semver": "7.8.5",
     "ws": "8.23.0"
   },

@@ -1,74 +1,46 @@
 /** Selects commerce's runtime, explicit Scalar reference UI and development inspection bridge.
  * Application service data and migration history remain owned by their declared services.
  */
-import "@relkit/pulumi";
 import { defineApp, env as binding } from "relkit/config";
-import { aws } from "@relkit/aws";
-import { docker } from "@relkit/docker";
 import { inngest } from "@relkit/inngest";
 import { otlp } from "@relkit/otlp";
-import { redis, redisAgentState, redisRealtime } from "@relkit/redis";
+import { redis } from "@relkit/redis";
 import { s3 } from "@relkit/s3";
 import { sentry } from "@relkit/sentry";
+import { sqlite } from "relkit/database";
 import env from "@app/platform/env.js";
 
 export default defineApp({
   id: "commerce-api",
   env,
+  // The database service opens this SQLite file; it reads DATABASE_PATH.
+  database: { default: sqlite() },
   // #region storage-profile
-  bucket: {
+  // The entry key is where objects live. Both the assets and the agent workspace buckets use
+  // `assets`, so they keep sharing one bucket; its variables are ASSETS_S3_*, then S3_*.
+  storage: {
     // #region storage-local-profile
-    assets: docker(
-      s3({
-        endpoint: binding.url("ASSETS_S3_ENDPOINT"),
-        bucketName: binding.string("ASSETS_S3_BUCKET"),
-        region: binding.string("ASSETS_S3_REGION"),
-        credentials: {
-          accessKeyId: binding.secret("ASSETS_S3_ACCESS_KEY_ID"),
-          secretAccessKey: binding.secret("ASSETS_S3_SECRET_ACCESS_KEY"),
-        },
-        forcePathStyle: true,
-      }),
-    ),
+    assets: s3(),
     // #endregion storage-local-profile
-    "agent-workspace": docker(
-      s3({
-        endpoint: binding.url("ASSETS_S3_ENDPOINT"),
-        bucketName: binding.string("ASSETS_S3_BUCKET"),
-        region: binding.string("ASSETS_S3_REGION"),
-        credentials: {
-          accessKeyId: binding.secret("ASSETS_S3_ACCESS_KEY_ID"),
-          secretAccessKey: binding.secret("ASSETS_S3_SECRET_ACCESS_KEY"),
-        },
-        forcePathStyle: true,
-      }),
-    ),
-    receipts: aws(s3({ signedUrlTtlSeconds: 300 }), { versioning: true }),
+    receipts: s3({ signedUrlTtlSeconds: 300 }),
   },
   // #endregion storage-profile
   // #region cache-profile
+  // Each key is the name its data is stored under, so the old profile names stay as keys.
   cache: {
     // #region cache-local-profile
-    requests: docker(redis({ url: binding.secret("REQUESTS_REDIS_URL") })),
+    requests: redis(),
     // #endregion cache-local-profile
-    timeline: aws(redis(), { engine: "valkey", replicas: 1 }),
+    timeline: redis(),
+    // #region realtime-profiles
+    default: redis({ url: binding.secret("REALTIME_REDIS_URL") }),
+    agents: redis({ url: binding.secret("AGENT_STATE_REDIS_URL") }),
+    // #endregion realtime-profiles
   },
   // #endregion cache-profile
-  // #region realtime-profiles
-  realtime: docker(redisRealtime({ url: binding.secret("REALTIME_REDIS_URL") })),
-  "agent-state": {
-    agents: docker(redisAgentState({ url: binding.secret("AGENT_STATE_REDIS_URL") })),
-  },
-  // #endregion realtime-profiles
   // #region jobs-profile
-  jobs: { default: docker(inngest()) },
-  defaults: {
-    bucket: "assets",
-    cache: "requests",
-    realtime: "default",
-    "agent-state": "agents",
-    jobs: "default",
-  },
+  // The one job service runs every job; INNGEST_BASE_URL names its address.
+  providers: { default: inngest() },
   // #endregion jobs-profile
   // #region telemetry
   telemetry: {
@@ -88,9 +60,6 @@ export default defineApp({
     },
   },
   // #endregion telemetry
-  // #region deployment-profile
-  deployment: { engine: "pulumi", host: "aws" },
-  // #endregion deployment-profile
   server: {
     port: 4000,
     maxBodyBytes: 1_048_576,

@@ -1,15 +1,12 @@
 /**
- * A project with `relkit add database` and `relkit add auth` on PostgreSQL passes `relkit check` on
- * Bun and Node, migrates, and signs up, signs in and reads the session over HTTP on Bun and Node. A
- * project created with the Better Auth 1.7.1 schema (required `account.issuer`) stops with
- * RELKIT_AUTH_SCHEMA_MISMATCH, and `relkit migrate --write`, `db:generate` and `db:migrate` bring it
- * forward with its existing user. Needs a local PostgreSQL (skipped otherwise) and
- * `turbo run build --filter=@relkit/cli --filter=@relkit/better-auth --filter=@relkit/drizzle`.
+ * A project with `relkit add auth` and the `relkit/database` service it creates on PostgreSQL
+ * generates its auth entities, passes `relkit check` on Bun and Node, migrates, and signs up,
+ * signs in and reads the session over HTTP on Bun and Node. Needs a local PostgreSQL (skipped
+ * otherwise) and `turbo run build --filter=@relkit/cli --filter=@relkit/better-auth`.
  */
 import { expect, test as nativeTest } from "bun:test";
 import { spawn } from "node:child_process";
 import { connect } from "node:net";
-import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   add,
@@ -18,7 +15,7 @@ import {
   project,
   registerAddCleanup,
 } from "./add-acceptance-fixture.js";
-import { linkDriver, linkDrizzleKit, runOn } from "./database-runtimes.fixture.js";
+import { runOn } from "./database-runtimes.fixture.js";
 
 registerAddCleanup();
 const repository = resolve(import.meta.dir, "../..");
@@ -33,11 +30,8 @@ const credentials = { email: "ada@example.com", password: "a-long-password", nam
 /** Generates the project, links its packages and points it at a fresh database. */
 async function authProject(database: string) {
   const root = await project("minimal");
-  await add(root, ["database", "--dialect", "postgresql", "--no-install"]);
   await add(root, ["auth", "--database-dialect", "postgresql", "--no-install"]);
   await linkDependencies(root);
-  await linkDriver(root, "postgresql");
-  await linkDrizzleKit(root);
   const env = {
     DATABASE_URL: `postgres://localhost:5432/${database}`,
     BETTER_AUTH_SECRET: "auth-runtime-test-secret-auth-runtime-test-secret",
@@ -45,21 +39,10 @@ async function authProject(database: string) {
   return { root, env };
 }
 
-/** Runs drizzle-kit generate on Node, as the scaffold's `db:generate` script does. */
-function generate(root: string, env: Record<string, string>, name: string) {
-  const kit = join(root, "node_modules/drizzle-kit/bin.cjs");
-  const result = Bun.spawnSync(["node", kit, "generate", `--name=${name}`], {
-    cwd: root,
-    env: { ...process.env, ...env, npm_config_user_agent: undefined },
-  });
-  expect(result.exitCode, `${result.stdout}${result.stderr}`).toBe(0);
-}
-
-/** Reads the SQL of the newest generated migration. */
-async function newestMigration(root: string) {
-  const folder = join(root, "src/services/database/migrations");
-  const newest = (await readdir(folder)).sort().at(-1)!;
-  return readFile(join(folder, newest, "migration.sql"), "utf8");
+/** Runs one CLI command on Node and expects it to pass. */
+async function pass(root: string, env: Record<string, string>, args: readonly string[]) {
+  const result = await runOn("node", root, [...args], env);
+  expect(result.code, `${args.join(" ")}: ${result.stdout}${result.stderr}`).toBe(0);
 }
 
 /**
@@ -196,15 +179,13 @@ test(
   () =>
     withDatabase(async (database) => {
       const { root, env } = await authProject(database);
-      const schema = await readFile(join(root, "src/services/database/schema/auth.ts"), "utf8");
-      expect(schema).not.toContain("issuer");
+      await pass(root, env, ["auth", "generate"]);
       for (const runtime of ["bun", "node"] as const) {
         const check = await runOn(runtime, root, ["check", "--project-root", root], env);
         expect(check.code, `${runtime}: ${check.stdout}${check.stderr}`).toBe(0);
       }
-      generate(root, env, "auth");
-      const migrated = await runOn("node", root, ["db", "migrate"], env);
-      expect(migrated.code, migrated.stdout + migrated.stderr).toBe(0);
+      await pass(root, env, ["db", "migrate", "create", "--name", "auth"]);
+      await pass(root, env, ["db", "migrate", "up"]);
       for (const runtime of ["bun", "node", "node-dev"] as const) {
         const server = await serve(runtime, root, env);
         try {
@@ -214,75 +195,6 @@ test(
         } finally {
           await server.stop();
         }
-      }
-    }),
-  240_000,
-);
-
-test(
-  "a project on the 1.7.1 schema reports the mismatch and migrates without losing its user",
-  () =>
-    withDatabase(async (database) => {
-      const { root, env } = await authProject(database);
-      const path = join(root, "src/services/database/schema/auth.ts");
-      const legacy = (await readFile(path, "utf8"))
-        .replace(", timestamp }", ", timestamp, uniqueIndex }")
-        .replace(
-          /export const account = pgTable\("account", \{\n([\s\S]*?)\n\}\);/u,
-          (_match, body: string) =>
-            `export const account = pgTable(\n  "account",\n  {\n${body
-              .replace(
-                "accountId: text().notNull(),",
-                "accountId: text().notNull(),\n  issuer: text().notNull(),",
-              )
-              .split("\n")
-              .map((line) => `  ${line}`)
-              .join(
-                "\n",
-              )}\n  },\n  (table) => [uniqueIndex("account_issuer_account_id").on(table.issuer, table.accountId)],\n);`,
-        );
-      expect(legacy).toContain("issuer: text().notNull()");
-      await writeFile(path, legacy);
-      generate(root, env, "auth");
-      expect(await newestMigration(root)).toContain('"issuer" text NOT NULL');
-      expect((await runOn("node", root, ["db", "migrate"], env)).code).toBe(0);
-      const sql = (statement: string) =>
-        Bun.spawnSync(["psql", "-h", "localhost", "-d", database, "-Atc", statement]);
-      // A user created on 1.7.1: Better Auth's own password hash, the credential account with issuer.
-      const crypto = await import(
-        Bun.resolveSync("better-auth/crypto", join(repository, "packages/better-auth"))
-      );
-      const hash = (await crypto.hashPassword(credentials.password)) as string;
-      const seeded = sql(
-        `insert into "user" values ('u1','Old','old@example.com',true,null,now(),now());` +
-          `insert into account (id, "accountId", issuer, "providerId", "userId", password, "createdAt", "updatedAt") values ('a1','u1','credential','credential','u1','${hash}',now(),now())`,
-      );
-      expect(seeded.exitCode, String(seeded.stderr)).toBe(0);
-
-      const refused = await serve("bun", root, env);
-      await refused.stop();
-      expect(refused.output()).toContain("RELKIT_AUTH_SCHEMA_MISMATCH");
-      expect(refused.output()).toContain("Column account.issuer is required");
-
-      const migration = await runOn("bun", root, ["migrate", "--write", "--project-root", root]);
-      expect(migration.code, migration.stdout + migration.stderr).toBe(0);
-      expect(migration.stdout).toContain("better-auth-account-issuer");
-      expect(await readFile(path, "utf8")).not.toContain("issuer");
-      generate(root, env, "drop_account_issuer");
-      expect(await newestMigration(root)).toBe(
-        'DROP INDEX "account_issuer_account_id";--> statement-breakpoint\nALTER TABLE "account" DROP COLUMN "issuer";',
-      );
-      expect((await runOn("node", root, ["db", "migrate"], env)).code).toBe(0);
-      expect(String(sql(`select count(*) from account`).stdout).trim()).toBe("1");
-
-      const server = await serve("bun", root, env);
-      try {
-        await signFlow(server.origin, "old@example.com", false);
-        await signFlow(server.origin, "new@example.com", true);
-      } catch (cause) {
-        throw new Error(`${String(cause)}\n${server.output()}`);
-      } finally {
-        await server.stop();
       }
     }),
   240_000,

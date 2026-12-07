@@ -45,24 +45,6 @@ export function packageManagerVersion(manifest: PackageJson): string | undefined
   return typeof engine === "string" ? engine : undefined;
 }
 
-/** Detects the established explicit or dependency-owned Pulumi opt-in.
- * @param manifest - Optional metadata object.
- * @param config - Validated configuration or unknown candidate.
- * @returns Whether deployment prerequisites should run.
- */
-export function detectDeployment(manifest: PackageJson | undefined, config: unknown): boolean {
-  const dependencies = Object.entries({
-    ...record(manifest?.dependencies),
-    ...record(manifest?.devDependencies),
-  });
-  return (
-    dependencies.some(
-      ([name, value]) => name.includes("pulumi") || String(value).includes("pulumi"),
-    ) ||
-    (isRecord(config) && config.deployment !== undefined)
-  );
-}
-
 /** Preserves the opaque application/defineEnv marker compatibility contract.
  * @param value - Imported descriptor candidate.
  * @returns Whether the application and environment markers are present.

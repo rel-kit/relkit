@@ -11,16 +11,26 @@ for (const [packageName, exports] of Object.entries(expected)) {
     const nativeBunLeaf =
       packageName === "create-relkit" ||
       packageName === "@relkit/cli" ||
-      (packageName === "relkit" && subpath === "./runtime/bun");
+      (packageName === "relkit" &&
+        (subpath === "./runtime/bun" || subpath === "./runtime/bun/sqlite"));
     if (bunOnly && !nativeBunLeaf && (typeof target === "string" || target.bun === undefined))
       continue;
     // A require-only entry, such as the CLI's editor plugin, is not an ESM import target.
-    if (typeof target !== "string" && !target.import && !target.default && !target.bun) continue;
+    if (
+      typeof target !== "string" &&
+      !target.import &&
+      !target.default &&
+      !target.bun &&
+      !target.node
+    )
+      continue;
     const specifier = subpath === "." ? packageName : `${packageName}${subpath.slice(1)}`;
     let importTarget = target;
     if (typeof target !== "string") {
       importTarget = target.import ?? target.default;
       if (process.versions.bun && target.bun !== undefined) importTarget = target.bun;
+      // A `node` condition serves Node, as `bun` serves Bun.
+      if (!process.versions.bun && target.node !== undefined) importTarget = target.node;
       if (!process.versions.bun && target.bun !== undefined && importTarget === undefined) {
         await rejectImport(specifier);
         continue;

@@ -18,7 +18,7 @@ import type {
   PostgresJobsRuntimeOptions,
   PostgresTaskDefinition,
 } from "./jobs-runtime.types.js";
-import { retryRun, submitRun, unknownSubmission } from "./jobs-submit.js";
+import { retryRun, submitRun, submitStatement, unknownSubmission } from "./jobs-submit.js";
 import { createPostgresJobWorker } from "./jobs-worker.js";
 import { createScheduleOperations } from "./schedules-store.js";
 import { tickSchedules } from "./schedules-tick.js";
@@ -70,6 +70,7 @@ export function createPostgresJobsRuntime(
       const handle = await database.run(submitRun(tables, request, context), context.signal);
       return options.faults?.loseSubmitResponse === true ? unknownSubmission(request) : handle;
     },
+    prepareSubmit: (request, context) => submitStatement(tables, request, context),
     get: (runId, context) => database.run(getRun(tables, runId, context), context.signal),
     list: (query, context) => database.run(listRuns(tables, query, context), context.signal),
     observe: (request, context) =>

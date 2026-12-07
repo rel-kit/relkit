@@ -21,18 +21,8 @@ exports[`check errors 2`] = `
 exports[`creation errors 1`] = `
 {
   "code": 2,
-  "stderr": "RELKIT_CREATE_UNTESTED: template=minimal/jobs=none/cloud=aws/deploy=pulumi/examples=on has not been tested with <versions>, and --strict refuses untested combinations. Tested: <combinations>. See https://relkit.dev/docs/modules/cli/relkit-create-untested
+  "stderr": "RELKIT_CREATE_UNTESTED: template=agent/examples=on has not been tested with <versions>, and --strict refuses untested combinations. Tested: <combinations>. See https://relkit.dev/docs/modules/cli/relkit-create-untested
   next: Pick a tested combination listed in the message, or continue without \`--strict\` and run the new project's \`check\` script.",
-}
-`;
-
-exports[`deploy errors 1`] = `
-{
-  "code": 1,
-  "stderr": "RELKIT_DEPLOY_CHECK_FAILED: Project check failed: RELKIT_CHECK_FAILED.
-  next: Run \`relkit check\`, fix the errors it reports, then run \`relkit deploy\` again.
-  docs: https://relkit.dev/docs/errors/relkit-deploy-check-failed",
-  "stdout": [],
 }
 `;
 

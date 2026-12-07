@@ -11,31 +11,25 @@ export interface ServiceMemberRef {
 }
 
 /**
- * Column metadata for a Drizzle service table.
- * @remarks IDs and source locations follow the versioned graph contract.
- * @example const inspect = (value: DrizzleColumnMetadata): void => { console.log(value); };
+ * One entity of a database service in the graph.
+ * @example const inspect = (value: DatabaseEntityMetadata): void => { console.log(value); };
  */
-export interface DrizzleColumnMetadata {
-  readonly key: string;
+export interface DatabaseEntityMetadata {
+  /** The repository name. */
   readonly name: string;
-  readonly dataType: string;
-  readonly notNull: boolean;
-  readonly hasDefault: boolean;
-  readonly primaryKey: boolean;
-  readonly unique: boolean;
-}
-
-/**
- * Table and selector metadata for a Drizzle service.
- * @remarks IDs and source locations follow the versioned graph contract.
- * @example const inspect = (value: DrizzleTableMetadata): void => { console.log(value); };
- */
-export interface DrizzleTableMetadata {
-  readonly name: string;
-  readonly databaseName: string;
-  readonly columns: readonly DrizzleColumnMetadata[];
-  readonly selectors: readonly (readonly string[])[];
-  readonly customMethods: readonly string[];
+  /** The entity name. */
+  readonly entity: string;
+  /** The table name. */
+  readonly table: string;
+  /** Its fields and relations. */
+  readonly fields: readonly {
+    readonly name: string;
+    readonly kind: string;
+    readonly unique: boolean;
+    readonly primary: boolean;
+  }[];
+  /** The names of its `extend` methods. */
+  readonly methods: readonly string[];
 }
 
 /**
@@ -45,9 +39,12 @@ export interface DrizzleTableMetadata {
  */
 export type ServiceCapability =
   | {
-      readonly kind: "drizzle";
-      readonly dialect: "pg" | "mysql" | "sqlite";
-      readonly tables: readonly DrizzleTableMetadata[];
+      /** A database service of `relkit/database`: its entities, never an ORM object. */
+      readonly kind: "database";
+      readonly opensFrom: "database";
+      readonly connection?: string;
+      readonly default?: true;
+      readonly entities: readonly DatabaseEntityMetadata[];
     }
   | {
       readonly kind: "better-auth";
@@ -55,8 +52,8 @@ export type ServiceCapability =
       readonly databaseServiceId: string;
       /** RelKit mounts the handler at `basePath`; false when a route mounts it, or nothing does. */
       readonly mount?: boolean;
-      /** `custom` when the Better Auth instance brings its own database. */
-      readonly database?: "drizzle" | "custom";
+      /** `custom` when the Better Auth instance brings its own database, else `relkit`. */
+      readonly database?: "relkit" | "custom";
     };
 
 /**

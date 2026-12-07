@@ -113,14 +113,23 @@ test("opens the context menu only for an empty TTY invocation", async () => {
   expect(captured.stdout[0]).toContain("USAGE");
 });
 
-test("maps the project local-services action to a useful status command", async () => {
+test("does not offer local services in the project menu", async () => {
+  const offered: string[] = [];
   expect(
     await resolveRootMenu([], {
       enabled: true,
       cwd: new URL("../../templates/default/v1/minimal", import.meta.url).pathname,
-      promptDriver: { ...quietPrompt, select: async () => "local" as never },
+      promptDriver: {
+        ...quietPrompt,
+        select: async (options) => {
+          offered.push(...options.options.map((option) => String(option.value)));
+          return "check" as never;
+        },
+      },
     }),
-  ).toEqual(["local", "status"]);
+  ).toEqual(["check"]);
+  expect(offered).toContain("check");
+  expect(offered).not.toContain("local");
 });
 
 function scaffoldApi(prompted: boolean) {

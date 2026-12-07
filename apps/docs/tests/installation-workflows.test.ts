@@ -22,8 +22,8 @@ const baseline = {
   devDependencies: { "@relkit/cli": "0.7.11" },
 };
 const selected = {
-  dependencies: { "@relkit/drizzle": "0.7.10", "drizzle-orm": "1.0.0-rc.5-169397b" },
-  devDependencies: { "drizzle-kit": "1.0.0-rc.5-ab785fc" },
+  dependencies: { "@relkit/postgres": "0.7.10", pg: "8.23.0" },
+  devDependencies: { "@types/pg": "8.15.6" },
 };
 const actual = {
   ...baseline,
@@ -48,7 +48,9 @@ test("guide steps retain command/repair order and reject synthesized dependency 
   const source =
     '```sh\nbun add package\n```\n```json\n{"patchedDependencies":{"orm@1":"patches/orm.patch"}}\n```\n```sh\nbun install\n```';
   expect(guideSteps(source).map((step) => step.kind)).toEqual(["command", "repair", "command"]);
-  expect(() => guideSteps('```json\n{"dependencies":{"@relkit/drizzle":"0.7.10"}}\n```')).toThrow();
+  expect(() =>
+    guideSteps('```json\n{"dependencies":{"@relkit/postgres":"0.7.10"}}\n```'),
+  ).toThrow();
   expect(() => guideSteps('```json\n{"scripts":{"check":"true"}}\n```')).toThrow();
 });
 
@@ -75,7 +77,7 @@ test("missing selected SDKs and undeclared broad example dependencies are refuse
   expect(() =>
     assertGuideManifest(
       baseline,
-      { ...actual, dependencies: { ...baseline.dependencies, "@relkit/drizzle": "0.7.10" } },
+      { ...actual, dependencies: { ...baseline.dependencies, "@relkit/postgres": "0.7.10" } },
       selected,
     ),
   ).toThrow();

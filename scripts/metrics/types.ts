@@ -53,7 +53,7 @@ export interface RuntimeHttpResult {
 /** Timings of a newcomer walkthrough. */
 export interface WalkthroughResult {
   readonly protocol: "relkit.walkthrough-result";
-  readonly kind: "create-to-first-route" | "create-to-railway";
+  readonly kind: "create-to-first-route";
   /** `passed` ran live; `failed` ran live and stopped; `stubbed` exercised the flow without the service. */
   readonly outcome: "passed" | "failed" | "stubbed";
   /** Seconds from the first command to the finish line; null when the walkthrough did not finish live. */
@@ -82,6 +82,15 @@ export interface ContributionsResult {
   readonly createdAt: string;
 }
 
+/** Outcome of the release-readiness run of the image test. */
+export interface ImageTestResult {
+  readonly protocol: "relkit.image-test-result";
+  readonly outcome: "success" | "failure";
+  /** Managers whose images were built and run: `bun` runs on Bun, `npm` and `pnpm` on Node. */
+  readonly managers: readonly string[];
+  readonly createdAt: string;
+}
+
 /** Every input found in an inputs directory. */
 export interface MetricInputs {
   readonly canary: readonly CreationCanaryResult[];
@@ -89,6 +98,7 @@ export interface MetricInputs {
   readonly walkthroughs: readonly WalkthroughResult[];
   readonly nodeCanary: readonly NodeCanaryResult[];
   readonly coreNightly: CoreNightlyResult | undefined;
+  readonly imageTest: ImageTestResult | undefined;
   /** The GitHub runner's measurement in the reference container. */
   readonly devLoop: ContainerReport | undefined;
   readonly agentEvals: AgentEvalSummaryFile | undefined;
@@ -102,7 +112,7 @@ export type MetricStatus = "met" | "not-met" | "no-data";
 export type MetricId =
   | "creation-success"
   | "time-to-first-route"
-  | "time-to-railway"
+  | "image-test"
   | "runtimes-http"
   | "creation-node"
   | "core-nightly"

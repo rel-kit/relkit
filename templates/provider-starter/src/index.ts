@@ -32,14 +32,14 @@ export interface StarterCacheOptions {
 }
 
 /**
- * Defines a cache profile backed by the starter's in-memory cache.
+ * Defines a cache entry backed by the starter's in-memory cache.
  * @param options - Cache settings.
  * @returns The provider descriptor.
  * @example
  * ```ts
- * import { defineApp } from "relkit/config";
+ * import { defineApp, defineEnv } from "relkit/config";
  * import { starterCache } from "relkit-provider-starter";
- * export default defineApp({ cache: { memory: starterCache() }, defaults: { cache: "memory" } });
+ * export default defineApp({ env: defineEnv({}), cache: { memory: starterCache() } });
  * ```
  */
 export function starterCache(options: StarterCacheOptions = {}): StarterCacheAdapter {

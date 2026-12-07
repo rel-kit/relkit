@@ -35,14 +35,6 @@ export type DevActivationFingerprint =
   | ((
       candidate: StartedCandidate,
     ) => RuntimeActivationFingerprint | PromiseLike<RuntimeActivationFingerprint>);
-/** Existing manually owned local service compatibility boundary. */
-export interface DevLocalServices {
-  /**
-   * Joins native local resource cleanup before session shutdown completes.
-   * @returns Shared local owner release completion.
-   */
-  readonly close: () => Promise<void>;
-}
 /** Development host inputs; all process/session resources belong to one lifetime. */
 export interface DevOptions {
   readonly projectRoot?: string;
@@ -145,9 +137,8 @@ export interface DevOptions {
     readonly columns?: number;
   };
   readonly observability?: Omit<SupervisorObservabilityOptions, "activationFingerprint">;
-  readonly localServices?: DevLocalServices;
-  /** Native orchestration hook; acquired local owners close in the same session graph. */
-  readonly localServicesEffect?: Effect.Effect<void>;
+  /** Closes the session's compiler during shutdown, in the same session graph. */
+  readonly compilerCloseEffect?: Effect.Effect<void>;
   /**
    * Native invalidation hook, captured by the owning compiler/cache service.
    * @param files - Admitted changed paths.

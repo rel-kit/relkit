@@ -1,6 +1,5 @@
 import manifest from "../package.json" with { type: "json" };
 import { ADD_FAILURE_CODES, AddScaffoldError } from "./add-types.js";
-import type { DependencyPatchDescriptor } from "./dependency-patches.types.js";
 
 /**
  * Reads a concrete dependency version materialized into this package at build time.
@@ -24,32 +23,6 @@ function concreteVersion(version: unknown, name: string): string {
     invalid(`The generator build catalog has no concrete version for ${name}.`);
   }
   return version;
-}
-
-/**
- * Validates the patch descriptor against its centrally materialized dependency version.
- * @param name - Patched external package name.
- * @returns The immutable version, Bun patch key, asset path, and content hash.
- */
-export function buildCatalogPatch(name: string): DependencyPatchDescriptor {
-  const patch = record(record(buildCatalog().patches)[name]);
-  const version = buildCatalogDependency(name);
-  if (
-    patch.version !== version ||
-    patch.key !== `${name}@${version}` ||
-    typeof patch.asset !== "string" ||
-    !/^patches\/[a-z0-9-]+\.patch$/u.test(patch.asset) ||
-    typeof patch.hash !== "string" ||
-    !/^[a-f0-9]{64}$/u.test(patch.hash)
-  ) {
-    invalid(`The generator build catalog has an invalid patch descriptor for ${name}.`);
-  }
-  return Object.freeze({
-    version,
-    key: `${name}@${version}`,
-    asset: patch.asset,
-    hash: patch.hash,
-  });
 }
 
 /**

@@ -1,21 +1,38 @@
 ---
 title: Transactions
-description: Commit related database operations together, verify rollback, and understand transaction-bound models, isolation, and external side effects.
+description: Understand the transaction of each invocation, savepoints, nested calls, per-call mode, and events and jobs sent after the commit.
 pagination: false
 sidebar:
   icon: git-merge
 ---
 
-Use a transaction when related database changes must either all succeed or all be rolled back. The callback receives another database context with the same table methods, models,
-overrides, and validation schemas, bound to the transaction.
+Each function invocation is one transaction per database it writes. Related writes in a handler
+either all commit or are all rolled back, without a callback. `database.transaction(async (tx) => …)`
+still works when you want an explicit inner transaction.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the selected adapter, native ORM, tooling
-  and application-owned patch.
+  configuration](/docs/modules/database/define), including the `database` entry.
 </Callout>
 
-## Use the callback's context
+## Know the rules of an invocation
+
+1. The first write opens the transaction on that database. Reads before it run outside a transaction.
+2. Each write runs in its own savepoint. A write that fails and that the handler catches undoes only
+   that call; the handler's other writes stay.
+3. When the handler returns a value, the transaction commits, and the response is sent after the
+   commit. A commit that fails fails the invocation with `RELKIT_DB_COMMIT_FAILED`.
+4. When the handler throws or **returns a declared error**, every write is rolled back. So does a
+   timeout, a client that aborts the request, or shutdown past its grace period.
+5. A function called by another function joins the caller's transaction in a savepoint. If the inner
+   call fails, only its own writes are undone and the caller goes on; if the caller fails later,
+   everything is undone. An event function, a job step and a request each start their own transaction.
+6. There is no transaction across two databases.
+
+A handler that writes a row, such as a failed sign-in or a declined payment, and then returns a
+declared error loses that row. A function that must keep such a row sets `transaction: "per-call"`.
+
+## Use an explicit transaction
 
 Registering a new member creates two records: the user and their organization membership. Neither
 should remain without the other if a write fails:
@@ -28,54 +45,61 @@ should remain without the other if a write fails:
   /_snippets/source/examples/data-model/src/services/users/functions/register-member.function.ts
 </include>
 
-The function validates input, builds the insert data with a generated schema, and awaits both writes
-inside the callback. If the membership insert fails after the user insert, neither new record is kept.
-If both succeed, the caller receives their IDs. The role is chosen by the application, not the caller.
+The invocation's own transaction already gives this guarantee; the explicit `transaction` makes it
+visible and also works in `"per-call"` mode. If the callback resolves, its writes are kept and its
+value returned. If it rejects, its writes are rolled back and the error propagates. Catching an
+error inside the callback and returning normally keeps the preceding changes; throw when the whole
+operation must fail. Use `tx.users` rather than the outer database context inside the callback.
 
 This example models persistence, not permission to invite members. Check the caller's organization
 access before invoking the workflow; it is intentionally not mounted as a public write route.
 
-If the callback resolves, the transaction commits and returns its value. If it rejects, the transaction
-rolls back and the error propagates. Catching an error inside the callback and returning normally can
-commit the preceding changes; throw when the whole operation must fail.
+## Choose per-call mode for long work
 
-Await every operation. Use `tx.users` rather than the outer database context inside the callback.
-Custom model methods invoked on `tx` receive the bound native Drizzle transaction client, and overrides
-that call `base` use that binding too.
+A transaction held while a handler waits on a model, an HTTP call or a stream keeps row locks on
+Postgres and the only write lock on SQLite. Set `transaction: "per-call"` for such work:
 
-## Understand the portable limits
+```ts
+defineFunction({
+  transaction: "per-call",
+  handler: async (input, { database }) => {
+    // Each write commits on its own.
+  },
+});
+```
 
-Nested portable transactions are rejected; savepoints and isolation-level options are not exposed by
-this helper. PostgreSQL and MySQL delegate to the driver's transaction implementation. SQLite manages
-the transaction on its shared connection and serializes portable transaction callbacks per client object.
+`"per-call"` opens no invocation transaction: each write commits on its own. It is the default for
+agent functions and streaming routes; `"invocation"` is the default for every other function.
+`defineEventFunction` takes the same option. When an invocation transaction stays open longer than
+`telemetry.database.longTransactionMs` (default 5000), the diagnostic `RELKIT_DB_LONG_TRANSACTION`
+names the function, the database and how long it was held. The transaction is not cut.
 
-That SQLite serialization is not a global lock: ordinary operations outside the helper are not gated
-by it. On a shared SQLite connection, unrelated work can interleave with an open transaction. Do not
-assume the helper provides per-request isolation under concurrent traffic. Use a driver/connection
-strategy appropriate to the workload and verify it with concurrency tests.
+On SQLite, RelKit opens one connection per entry per process, so invocations that write wait for each
+other. Keep SQLite transactions short.
 
-A transaction does not automatically make a read-then-write sequence race-free at every isolation
-level. The portable `upsert` and the sample `findOneAndUpdate` both perform separate statements. Use
-database uniqueness, conditional writes, native conflict handling, and deliberate isolation where needed.
+## Send events and jobs after the commit
 
-## Keep transactions short and database-only
+An event published or a job triggered in the handler leaves after the commit, and is dropped on
+rollback. `trigger` returns the run id at once.
 
-Do not wait for an AI model, a remote HTTP call, or a long-running job inside a database transaction.
-Locks and connections remain occupied, and a function deadline does not guarantee cancellation of a
-query or rollback of an external effect. Configure driver-level timeouts and cancellation as supported.
+- **Same Postgres entry.** When the event or job is stored on a Postgres entry that a database of the
+  invocation uses, its row is written in the invocation's transaction. It commits with your rows or not
+  at all. The [Postgres outbox](/docs/modules/jobs/providers/postgres) uses this path.
+- **Everything else is held.** Any other publish or trigger, such as Inngest, Trigger.dev or a SQLite
+  database, is held in memory and sent after the commit. A held send is at most once: if the process
+  crashes between the commit and the send, the send is lost, and nothing retries it.
 
-Publishing an [event](/docs/modules/events), enqueueing a [job](/docs/modules/jobs), or writing a [bucket object](/docs/modules/storage)
-inside this callback does not enlist that system in the database transaction. A rollback cannot undo
-those effects. Use a suitable transactional outbox or reconciliation design when a committed change
-must reliably trigger follow-up work; RelKit does not create that guarantee merely by awaiting both calls.
+Under `"per-call"`, a publish or trigger follows the commit of the write before it. Writing a
+[bucket object](/docs/modules/storage) or calling a remote API inside a handler is never part of the
+transaction; a rollback cannot undo it.
 
 ## Test the failure path
 
-Assert that committed rows remain and rolled-back rows do not. Add tests for custom methods called through
-`tx`, constraint failures, and the concurrency behavior your application depends on. Use a real isolated
-database when testing transactions, not an object mock that only counts calls.
+Assert that committed rows remain and rolled-back rows do not, including a handler that returns a
+declared error. Add tests for nested calls, constraint failures, and the concurrency behavior your
+application depends on. Use a real test database, not an object mock that only counts calls.
 
-Continue with [Migrations](/docs/modules/database/migrations) for changes to the schema itself, or
-[Testing](/docs/modules/database/testing) for activation and cleanup.
+Continue with [Migrations](/docs/modules/database/migrations) for changes to the entities themselves, or
+[Testing](/docs/modules/database/testing) for test databases.
 
 <include>/_snippets/generated/related/docs-modules-database-transactions.mdx</include>

@@ -1,24 +1,24 @@
 /**
  * A small application for the Inspector's channel page under a real `relkit dev`: inspection
- * enabled, local realtime, a public channel `alpha.feed`, a guarded channel `alpha.private` whose
+ * enabled, Redis realtime, a public channel `alpha.feed`, a guarded channel `alpha.private` whose
  * guard refuses everyone, and `POST /post`, which triggers `posted` on the public channel.
  */
 import { mkdirSync, symlinkSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { startRedis } from "../services/containers.js";
 import { createDevFixture } from "../../../packages/cli/tests/dev-reload/dev-reload.fixture.js";
 import type { DevFixture } from "../../../packages/cli/tests/dev-reload/dev-reload.fixture.types.js";
 
 const repository = resolve(import.meta.dirname, "../../..");
 
 const CONFIG = `import { defineApp } from "relkit";
-import { localRealtime } from "@relkit/local";
+import { redis } from "@relkit/redis";
 import env from "./src/platform/env.js";
 
 export default defineApp({
   env,
   inspector: { enabled: true },
-  realtime: localRealtime(),
-  defaults: { realtime: "default" },
+  cache: { default: redis() },
   server: { port: 3000 },
 });
 `;
@@ -87,9 +87,12 @@ export function createChannelFixture(): DevFixture {
   );
   mkdirSync(join(fixture.root, "node_modules/@relkit"), { recursive: true });
   symlinkSync(
-    join(repository, "integrations/packages/local"),
-    join(fixture.root, "node_modules/@relkit/local"),
+    join(repository, "integrations/packages/redis"),
+    join(fixture.root, "node_modules/@relkit/redis"),
     "dir",
   );
-  return fixture;
+  // Channels run on Redis in development too; `bun test` reads `.env` in test mode.
+  const service = startRedis();
+  fixture.write(".env", `REDIS_URL=${service.url}\n`);
+  return { ...fixture, remove: () => (service.stop(), fixture.remove()) };
 }

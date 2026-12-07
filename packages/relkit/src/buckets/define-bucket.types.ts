@@ -1,7 +1,8 @@
 import type {
   DescriptorBase,
   DescriptorMetadata,
-  ProviderProfileName,
+  ConnectionName,
+  RemovedOption,
 } from "../contracts/index.js";
 
 /** Visibility policy for a bucket.
@@ -30,8 +31,11 @@ export type BucketDescriptorAny = BucketDescriptor<string>;
 export interface DefineBucketOptions<Id extends string> extends DescriptorMetadata {
   /** Stable, unique name of the bucket; keep it when the file moves or is renamed. */
   readonly id: Id;
-  /** The bucket provider profile that stores the objects; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"bucket">;
+  /** The \`storage\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"bucket">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Whether stored objects are `"private"` or readable by anyone (`"public"`). */
   readonly visibility: BucketVisibility;
   /** Largest size of one stored object, in bytes. */

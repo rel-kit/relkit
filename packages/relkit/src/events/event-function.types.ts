@@ -2,7 +2,8 @@ import type {
   DescriptorBase,
   DescriptorMetadata,
   MaybePromise,
-  ProviderProfileName,
+  ConnectionName,
+  RemovedOption,
 } from "../contracts/index.js";
 import type {
   ErrorDescriptorAny,
@@ -88,14 +89,22 @@ export interface DefineEventFunctionOptions<
   readonly event: Event;
   /** `"durable"` (default) stores and retries each delivery; `"ephemeral"` keeps nothing. */
   readonly delivery?: EventDelivery;
-  /** The event provider profile whose deliveries the function handles. */
-  readonly profile?: ProviderProfileName<"event">;
+  /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"event">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Retry policy for failed durable deliveries. Defaults to one attempt, so no retry. */
   readonly retry?: Partial<EventRetryPolicy>;
   /** Most deliveries of the event that this function handles at once. */
   readonly concurrency?: number;
   /** Time limit in milliseconds for handling one delivery. */
   readonly timeoutMs?: number;
+  /**
+   * How the handler's database writes commit: together when it returns (the default), or each on
+   * its own with `"per-call"`, so a row written before a declared error stays.
+   */
+  readonly transaction?: "per-call" | "invocation";
   /** Everything the handler calls, by kind; each entry becomes a client on `context`. */
   readonly dependencies?: Dependencies;
   /** Declared errors the handler may return. */
@@ -139,6 +148,7 @@ export interface EventFunctionDescriptor<
   readonly retry: EventRetryPolicy;
   readonly concurrency?: number;
   readonly timeoutMs?: number;
+  readonly transaction?: "per-call" | "invocation";
   readonly dependencies?: Dependencies;
   readonly errors?: Errors;
   readonly handler: EventFunctionHandler<Event, Dependencies, Errors>;

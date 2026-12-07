@@ -8,7 +8,7 @@ sidebar:
 
 An integration connects a RelKit capability to a provider, such as S3 for files or Redis for cached values. Services, functions, routes, and events
 depend on checked capability contracts; integrations connect those contracts to Redis, S3,
-telemetry exporters, local Docker services, and deployment platforms.
+Postgres, telemetry exporters and job services.
 
 <Callout type="tip" title="Start here" icon="route">
   For your first local integration, follow [Cache product
@@ -20,10 +20,13 @@ telemetry exporters, local Docker services, and deployment platforms.
 
 ## Pre-setup
 
-Start with a working minimal app and Docker. Install the owner of each selected adapter,
-then bind it in `relkit.config.ts` through `defineApp`. Use `docker(adapter())` when it has
-a local recipe; the wrapper supplies development connection values. Follow the module's
-setup before adding its first resource:
+Start with a working minimal app and Docker. Install the owner of each selected adapter, then add
+it as a named entry of `defineApp` in `relkit.config.ts`: `database: { default: postgres() }`,
+`cache: { default: redis() }`, `storage: { default: s3() }`, or a job service or model under
+`providers`. Each entry reads its connection from variables named after its key. `relkit docker`
+then writes a `compose.yaml` with a local service per kind of store and puts their values in
+`.env.local`; `docker compose up -d` starts them. Follow the module's setup before adding its first
+resource:
 
 <CardGroup cols={2}>
   <Card title="Buckets and MinIO" href="/docs/modules/storage#pre-setup" icon="hard-drive" arrow />
@@ -39,50 +42,43 @@ setup before adding its first resource:
   <Card title="Agent state" href="/docs/modules/ai#pre-setup" icon="bot" arrow />
 </CardGroup>
 
-Named connection bindings such as `binding.secret(...)` select provider values; `defineEnv`
-declares application values available to functions. Keep the distinction when configuring
+Named connection bindings such as `binding.secret(...)` override an entry's variable names;
+`defineEnv` declares application values available to functions. Keep the distinction when configuring
 [environment contracts](/docs/learn/concepts/environment). Run `bun run check` before
-`bun run dev`; a package installation alone creates no profile or running resource.
-The [Docker coverage table](/docs/modules/integrations/local-docker#supported-local-services)
-identifies providers without a recipe.
+`bun run dev`; a package installation alone creates no entry or running service. A missing store
+variable stops the start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
 
 ## Choose packages by role
 
-| Package               | Role                                                                             | Continue with                                                 |
-| --------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `@relkit/redis`       | Redis cache adapter and pinned local recipe                                      | [Caching](/docs/modules/caching)                              |
-| `@relkit/s3`          | S3-compatible bucket adapter and pinned MinIO recipe                             | [Storage](/docs/modules/storage)                              |
-| `@relkit/sentry`      | Error telemetry exporter                                                         | [Observability](/docs/modules/operations/observability)       |
-| `@relkit/otlp`        | OTLP trace exporter                                                              | [Observability](/docs/modules/operations/observability)       |
-| `@relkit/docker`      | Local-recipe selector and Docker materializer                                    | [Local Docker](/docs/modules/integrations/local-docker)       |
-| `@relkit/local`       | Filesystem event/job, realtime and agent-state profiles; local lifecycle support | [Local providers](/docs/modules/integrations/local-providers) |
-| `@relkit/aws`         | AWS host, infrastructure ownership, and access materialization                   | [AWS deployment](/docs/modules/deployment/aws)                |
-| `@relkit/pulumi`      | Pulumi deployment engine                                                         | [Deployment](/docs/modules/deployment)                        |
-| `@relkit/cloudflare`  | R2/KV runtime adapters; no application host                                      | [Connected providers](/docs/modules/deployment/providers)     |
-| `@relkit/inngest`     | Native durable-task adapter and account-free Docker recipe                       | [Jobs](/docs/modules/jobs/providers/inngest)                  |
-| `@relkit/trigger`     | Trigger.dev task adapter and worker publication                                  | [Jobs](/docs/modules/jobs/providers/trigger)                  |
-| `@relkit/effect-mq`   | PostgreSQL-backed retryable task adapter                                         | [Jobs](/docs/modules/jobs/providers/effect-mq)                |
-| `@relkit/drizzle`     | Optional database integration and selected native ORM                            | [Database installation](/docs/modules/database/define)        |
-| `@relkit/better-auth` | Optional auth bridge; native SDK and React leaf selected separately              | [Auth installation](/docs/modules/auth/better-auth)           |
-| `@relkit/langchain`   | Optional native agent engine and selected SDK versions                           | [Agent installation](/guides/ai/build-an-offline-agent)       |
-| `@relkit/inspector`   | Separately installed UI and history tool                                         | [Inspector setup](/docs/modules/operations/inspector)         |
+| Package               | Role                                                                | Continue with                                           |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| `@relkit/redis`       | Redis cache, realtime and agent-state adapter                       | [Caching](/docs/modules/caching)                        |
+| `@relkit/s3`          | S3-compatible bucket adapter                                        | [Storage](/docs/modules/storage)                        |
+| `@relkit/postgres`    | Postgres database entry that runs jobs, events and schedules        | [Postgres jobs](/docs/modules/jobs/providers/postgres)  |
+| `@relkit/sentry`      | Error telemetry exporter                                            | [Observability](/docs/modules/operations/observability) |
+| `@relkit/otlp`        | OTLP trace exporter                                                 | [Observability](/docs/modules/operations/observability) |
+| `@relkit/inngest`     | Native durable-task adapter; reads `INNGEST_BASE_URL`               | [Jobs](/docs/modules/jobs/providers/inngest)            |
+| `@relkit/trigger`     | Trigger.dev task adapter and worker publication                     | [Jobs](/docs/modules/jobs/providers/trigger)            |
+| `@relkit/postgres`    | Postgres `database` entry: the database service, jobs and events    | [Database installation](/docs/modules/database/define)  |
+| `@relkit/better-auth` | Optional auth bridge; native SDK and React leaf selected separately | [Auth installation](/docs/modules/auth/better-auth)     |
+| `@relkit/langchain`   | Optional native agent engine and selected SDK versions              | [Agent installation](/guides/ai/build-an-offline-agent) |
+| `@relkit/inspector`   | Separately installed UI and history tool                            | [Inspector setup](/docs/modules/operations/inspector)   |
 
 Install standalone packages when you want the smallest dependency surface:
 
 <Tabs sync={false} hash={false}>
-<Tab title="Docker Redis" icon="database">
+<Tab title="Redis" icon="database">
 
-For Docker Redis, the selected recipe is:
+For Redis, install:
 
 <include>/_snippets/generated/installations/redis.mdx</include>
 
 </Tab>
-<Tab title="Cloudflare KV/R2" icon="cloud">
+<Tab title="S3" icon="hard-drive">
 
-For connected Cloudflare KV/R2 instead, install its owner and supply that adapter's named connection
-values. This does not select AWS/Pulumi or a Docker recipe:
+For an S3-compatible bucket instead, install:
 
-<include>/_snippets/generated/installations/cloudflare.mdx</include>
+<include>/_snippets/generated/installations/s3.mdx</include>
 
 </Tab>
 </Tabs>
@@ -104,13 +100,13 @@ Install the model provider package selected by your application directly.
 
 ## Understand ownership
 
-Connected adapters wire a resource that already exists. `docker(adapter)` selects the adapter's local recipe
-for development only. Infrastructure wrappers such as `aws(adapter)` let the deployment stack own a resource.
-The deployment engine and host are separate roles, so selecting AWS hosting does not claim every connected
-Redis, S3-compatible, Cloudflare, or model resource.
+An entry connects to a service that already exists. In development, that is the service of your
+`compose.yaml`; in production, the Postgres, Redis or S3-compatible store your host or provider
+gives you. RelKit never starts a store for the running application, and the image keeps no durable
+state: see [Deploy with Docker](/docs/modules/deployment/docker).
 
-Run `bun run check` to validate package registration, source wrappers, profile selection, and deployment-role
-compatibility before starting a runtime or previewing infrastructure.
+Run `bun run check` to validate package registration, entries and each feature's `connection` before
+starting a runtime.
 
 ## Declare authoring entrypoints
 
@@ -126,8 +122,7 @@ such as `"."`, or an explicit list when multiple authoring leaves are public:
 
 Every listed leaf must also exist in the package's `exports` map. The compiler accepts only those
 exact imports; listing a parent does not permit its children. Wildcards and path traversal are
-rejected. Drizzle declares its three dialect model entrypoints, and Better Auth declares its root
-and `./drizzle` bridge. Runtime internals, React adapters, and testing helpers do not become
+rejected. Better Auth declares its root entrypoint. Runtime internals, React adapters, and testing helpers do not become
 application authoring entrypoints through this declaration.
 
 <include>/_snippets/generated/related/docs-modules-integrations-index.mdx</include>

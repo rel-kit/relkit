@@ -19,7 +19,7 @@ Queue-only integrations MUST reject durable task mode when unsupported.
 
 #### Scenario: Honest retryable mode
 
-- **WHEN** a durable task binds to the queue-only effect-mq profile
+- **WHEN** a durable task binds to a queue-only job service
 - **THEN** activation fails; an explicitly retryable task can use its certified trigger/read subset
 
 ### Requirement: TJ-021 Native SDK reuse
@@ -42,12 +42,19 @@ Every advertised feature MUST be supported for the pinned SDK/backend/deployment
 
 ### Requirement: TJ-043 Three provider implementations with a scoped certification gate
 
-This new jobs-integration milestone MUST include only Inngest, Trigger.dev, and effect-mq integration implementations, Docker recipes, provider documentation and release certification. The default account-free durable recipe MUST be Inngest with persisted native dependencies; effect-mq MUST NOT inherit unsupported durable-sleep capabilities. Existing unrelated integrations and the explicitly gated legacy path SHALL remain available. This change's certification gate requires the Inngest and effect-mq local subsets; Trigger native/Docker evidence and Pulumi, AWS, and managed-cloud evidence are explicitly deferred and MUST remain not-tested rather than passed.
+The jobs integrations SHALL include the Inngest and Trigger.dev adapters and their documentation, without
+container recipes. `@relkit/effect-mq` and `effectMq()` SHALL NOT exist. Untested deployment modes SHALL
+remain not-tested rather than passed.
 
 #### Scenario: Scoped provider certification
 
-- **WHEN** this change is release-checked
-- **THEN** Inngest and effect-mq have executable local evidence, Trigger and deferred deployment modes remain explicitly not-tested, and effect-mq durable sleep remains rejected unless separately proven
+- **WHEN** the adapters are release-checked
+- **THEN** each claim has executable evidence or is marked not-tested
+
+#### Scenario: The removed adapter
+
+- **WHEN** an application lists `effectMq()` in `providers`
+- **THEN** type checking and `relkit check` report it and name Postgres jobs on a `database` entry
 
 ### Requirement: Every adapter deploys native executable work
 
@@ -86,5 +93,37 @@ Reports SHALL identify provider, SDK/backend/runtime/deployment versions, featur
 
 #### Scenario: Peer incompatibility
 
-- **WHEN** the chosen effect-mq package requires an incompatible Effect peer
+- **WHEN** the SDK of a job adapter requires an incompatible Effect peer
 - **THEN** compatibility fails before installation/activation is treated as supported
+
+### Requirement: Hosted job services need an explicit address
+
+`inngest()` and `trigger()` SHALL require an address from their documented variable or an option, and
+SHALL NOT fall back to a loopback address in any environment. The `RELKIT_INNGEST_BASE_URL` and
+`RELKIT_INNGEST_SERVE_ORIGIN` overrides SHALL NOT be read.
+
+#### Scenario: Address is missing
+
+- **WHEN** an application with `inngest()` in `providers` starts and `INNGEST_BASE_URL` is not set
+- **THEN** it does not become ready and names the variable
+
+#### Scenario: Only the old override is set
+
+- **WHEN** `RELKIT_INNGEST_BASE_URL` is set and `INNGEST_BASE_URL` is not
+- **THEN** the application does not become ready and names `INNGEST_BASE_URL`
+
+### Requirement: RelKit makes the run id of a triggered job
+
+`trigger` SHALL return a run id that RelKit makes, a UUIDv7, before anything is sent. An integration that sends
+to a job service SHALL pass that id as the service's idempotency or dedupe key, and reading a run by that id
+SHALL find it. A send held for a database commit SHALL be at most once.
+
+#### Scenario: A Trigger.dev job
+
+- **WHEN** a handler triggers a Trigger.dev job and commits
+- **THEN** the run is created with the returned id as its idempotency key, and `runs get` with that id finds it
+
+#### Scenario: The same id is sent twice
+
+- **WHEN** an integration sends the same run id to its service twice
+- **THEN** the service creates one run for that id

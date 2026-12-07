@@ -14,14 +14,7 @@ export interface LoadedPackage {
 }
 
 /** Declared package role used by compile-time tooling integrations. */
-export type IntegrationPackageRole =
-  | "localRecipe"
-  | "localMaterializer"
-  | "localService"
-  | "engine"
-  | "host"
-  | "infrastructure"
-  | "access";
+export type IntegrationPackageRole = "engine" | "host" | "infrastructure" | "access";
 
 /** Package owner and selected role whose export must remain inside the canonical package root. */
 export interface ResolveIntegrationPackageRoleOptions {

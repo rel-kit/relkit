@@ -43,9 +43,6 @@ function createCommand(select: SelectInvocation) {
       {
         name: stringArgument(createPath, "name", false),
         template: optionalChoice(createPath, "template"),
-        cloud: optionalChoice(createPath, "cloud"),
-        deploy: optionalChoice(createPath, "deploy"),
-        jobs: optionalChoice(createPath, "jobs"),
         directory: optionalString(createPath, "directory"),
         install: booleanFlag(createPath, "install"),
         noInstall: booleanFlag(createPath, "no-install"),
@@ -61,9 +58,6 @@ function createCommand(select: SelectInvocation) {
           select("create", [
             ...(Option.isSome(value.name) ? [value.name.value] : []),
             ...optionArgs("template", value.template),
-            ...optionArgs("cloud", value.cloud),
-            ...optionArgs("deploy", value.deploy),
-            ...optionArgs("jobs", value.jobs),
             ...optionArgs("directory", value.directory),
             ...booleanArgs("install", value.install),
             ...booleanArgs("no-install", value.noInstall),
@@ -105,13 +99,10 @@ function projectCommand(
         projectRoot: optionalString(path, "project-root"),
         ...(port ? { port: optionalInteger(path, "port", true) } : {}),
         ...(inspectorPort ? { inspectorPort: optionalInteger(path, "inspector-port") } : {}),
-        ...(name === "build"
-          ? { runtime: optionalChoice(path, "runtime"), target: optionalChoice(path, "target") }
-          : {}),
+        ...(name === "build" ? { runtime: optionalChoice(path, "runtime") } : {}),
         ...(name === "check" ? { includeOutputs: booleanFlag(path, "include-outputs") } : {}),
         ...(name === "dev"
           ? {
-              local: optionalChoice(path, "local"),
               logLevel: optionalChoice(path, "log-level"),
               verbose: booleanFlag(path, "verbose"),
               noColor: booleanFlag(path, "no-color"),
@@ -128,11 +119,9 @@ function projectCommand(
               ? optionArgs("inspector-port", value.inspectorPort)
               : []),
             ...(value && "runtime" in value ? optionArgs("runtime", value.runtime) : []),
-            ...(value && "target" in value ? optionArgs("target", value.target) : []),
             ...("includeOutputs" in value
               ? booleanArgs("include-outputs", value.includeOutputs)
               : []),
-            ...(value && "local" in value ? optionArgs("local", value.local) : []),
             ...("logLevel" in value ? optionArgs("log-level", value.logLevel) : []),
             ...("verbose" in value ? booleanArgs("verbose", value.verbose) : []),
             ...("noColor" in value ? booleanArgs("no-color", value.noColor) : []),
@@ -160,8 +149,6 @@ function doctorCommand(select: SelectInvocation) {
         port: optionalInteger(path, "port", true),
         inspectorPort: optionalInteger(path, "inspector-port"),
         noPorts: booleanFlag(path, "no-ports"),
-        pulumi: booleanFlag(path, "pulumi"),
-        noPulumi: booleanFlag(path, "no-pulumi"),
       },
       (value) =>
         Effect.sync(() =>
@@ -170,8 +157,6 @@ function doctorCommand(select: SelectInvocation) {
             ...optionArgs("port", value.port),
             ...optionArgs("inspector-port", value.inspectorPort),
             ...booleanArgs("no-ports", value.noPorts),
-            ...booleanArgs("pulumi", value.pulumi),
-            ...booleanArgs("no-pulumi", value.noPulumi),
           ]),
         ),
     ),

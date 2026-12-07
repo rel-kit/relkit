@@ -19,31 +19,11 @@
       "version": "0.12.2"
     },
     {
-      "name": "@relkit/aws",
-      "version": "0.12.2"
-    },
-    {
-      "name": "@relkit/cloudflare",
-      "version": "0.12.2"
-    },
-    {
-      "name": "@relkit/docker",
-      "version": "0.12.2"
-    },
-    {
-      "name": "@relkit/effect-mq",
-      "version": "0.12.2"
-    },
-    {
       "name": "@relkit/inngest",
       "version": "0.12.2"
     },
     {
       "name": "@relkit/langchain",
-      "version": "0.12.2"
-    },
-    {
-      "name": "@relkit/local",
       "version": "0.12.2"
     },
     {
@@ -55,7 +35,11 @@
       "version": "0.12.2"
     },
     {
-      "name": "@relkit/pulumi",
+      "name": "@relkit/mongodb",
+      "version": "0.12.2"
+    },
+    {
+      "name": "@relkit/mysql",
       "version": "0.12.2"
     },
     {
@@ -88,10 +72,6 @@
     },
     {
       "name": "create-relkit",
-      "version": "0.12.2"
-    },
-    {
-      "name": "@relkit/drizzle",
       "version": "0.12.2"
     },
     {

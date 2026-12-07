@@ -1,0 +1,4 @@
+{"runtime":"node v22.23.2","busyTimeoutMs":5000,"journal":"delete","outcomes":["ok","database is locked"],"ms":5481,"rows":1}
+{"runtime":"bun","busyTimeoutMs":5000,"journal":"delete","outcomes":["ok","database is locked"],"ms":5266,"rows":1}
+{"runtime":"node v22.23.2","busyTimeoutMs":5000,"journal":"wal","outcomes":["ok","database is locked"],"ms":5470,"rows":1}
+{"runtime":"bun","busyTimeoutMs":5000,"journal":"wal","outcomes":["ok","database is locked"],"ms":5251,"rows":1}

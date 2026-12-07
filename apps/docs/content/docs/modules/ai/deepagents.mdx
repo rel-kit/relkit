@@ -81,9 +81,7 @@ Before you choose a driver:
 - The supported drivers are listed in [LangGraph, persistence, and resume](/docs/modules/ai/graphs-persistence#declare-checkpoint-and-memory-resources).
   Redis works as a checkpointer. `RedisStore` does not satisfy `defineMemoryDb`'s types with the
   tested versions, so a Redis memory store is not supported.
-- Agents do not run on Cloudflare Workers: `relkit check` reports
-  [`RELKIT_WORKERS_PROVIDER_UNSUPPORTED`](/docs/errors/relkit-workers-provider-unsupported) for the
-  `agent-state` profile. Agents run on Bun and Node.
+- Agents run on Bun and Node.
 
 ## Define the agent
 

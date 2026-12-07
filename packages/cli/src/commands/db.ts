@@ -7,21 +7,21 @@ import { cliValidation } from "../cli-errors.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { CliProcess } from "../services/process.service.js";
-import { migrationSummary } from "../database/migration-summary.js";
-import { MigrationResponse } from "../database/migration.schemas.js";
+import { migrateSummary } from "../database/migrate-summary.js";
+import { MigrateResponse } from "../database/migrate.schemas.js";
 import { nodeTypeScriptFlags, runtime } from "../runtime/index.js";
 import { oneShotEnvironment } from "../runtime/one-shot-environment.js";
 
 /** Captures configuration/tool output and publishes only after worker and temporary cleanup settle. */
 export const runDbEffect = Effect.fn("Cli.db.migrate")(
   function* (args: readonly string[], context: CliCommandContext) {
-    const config = yield* cliValidation(() => {
-      if (
-        args[0] !== "migrate" ||
-        (args.length !== 1 && (args.length !== 3 || args[1] !== "--config" || !args[2]))
-      )
-        throw fail("RELKIT_DB_CONFIG", "Expected relkit db migrate [--config <path>].", 2);
-      return args[2] ?? "drizzle.config.ts";
+    yield* cliValidation(() => {
+      if (args[0] !== "migrate" || !["create", "up", "down", "status"].includes(args[1] ?? ""))
+        throw fail(
+          "RELKIT_DB_CONFIG",
+          "Expected relkit db migrate create | up | down | status.",
+          2,
+        );
     });
     const result = yield* Effect.scoped(
       Effect.gen(function* () {
@@ -34,18 +34,18 @@ export const runDbEffect = Effect.fn("Cli.db.migrate")(
         const resultPath = join(temporary, "result.json");
         const extension = import.meta.url.endsWith(".ts") ? "ts" : "js";
         const worker = fileURLToPath(
-          new URL(`../database/migration-worker.${extension}`, import.meta.url),
+          new URL(`../database/migrate-worker.${extension}`, import.meta.url),
         );
         const cwd = context.cwd ?? process.cwd();
-        // Node loads no dotenv file; the configuration and drizzle-kit see the application's files
-        // under the process environment. Under Bun this is the process environment unchanged.
+        // Node loads no dotenv file; the worker sees the application's files under the process
+        // environment. Under Bun this is the process environment unchanged.
         const environment = yield* oneShotEnvironment(cwd);
-        // The worker loads `drizzle.config.ts`, so on Node it runs with the TypeScript hooks.
+        // The worker loads `relkit.config.ts`, so on Node it runs with the TypeScript hooks.
         const [command, ...flags] =
           runtime.name === "bun" ? [process.execPath] : nodeTypeScriptFlags();
         const child = yield* processes.run({
           command: command!,
-          args: [...flags, worker, config, resultPath],
+          args: [...flags, worker, resultPath, ...args.slice(1)],
           cwd,
           environment,
           maximumOutputBytes: 64 * 1024,
@@ -53,9 +53,7 @@ export const runDbEffect = Effect.fn("Cli.db.migrate")(
         const response = yield* files
           .readText(resultPath)
           .pipe(
-            Effect.flatMap((text) =>
-              Schema.decodeUnknownEffect(MigrationResponse)(JSON.parse(text)),
-            ),
+            Effect.flatMap((text) => Schema.decodeUnknownEffect(MigrateResponse)(JSON.parse(text))),
           );
         if (child.exitCode !== (response.ok ? 0 : response.exitCode))
           return yield* Effect.fail(
@@ -68,7 +66,7 @@ export const runDbEffect = Effect.fn("Cli.db.migrate")(
       context.reporter.error(result.code, result.message);
       return result.exitCode;
     }
-    context.reporter.output(result, migrationSummary(result.applied, result.history));
+    context.reporter.output(result, migrateSummary(result));
     return CLI_EXIT_CODES.success;
   },
   (effect, _args, context) =>

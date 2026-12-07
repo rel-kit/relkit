@@ -182,6 +182,8 @@ jobs:
       docs: ${{ steps.select.outputs.docs }}
       packaging: ${{ steps.select.outputs.packaging }}
       postgres: ${{ steps.select.outputs.postgres }}
+      mysql: ${{ steps.select.outputs.mysql }}
+      mongodb: ${{ steps.select.outputs.mongodb }}
       container: ${{ steps.select.outputs.container }}
       workflows: ${{ steps.select.outputs.workflows }}
       core: ${{ steps.select.outputs.core }}
@@ -283,7 +285,6 @@ jobs:
             --filter='./integrations/packages/*' \
             --filter='!@relkit/trigger' \
             --filter='!@relkit/inngest' \
-            --filter='!@relkit/effect-mq' \
             --output-logs=errors-only
       - name: Build the providers the type-check skips
         # tests/unit/release-first-party-exports.test.ts packs every published package and expects
@@ -292,7 +293,6 @@ jobs:
           bun x turbo run build \
             --filter=@relkit/trigger \
             --filter=@relkit/inngest \
-            --filter=@relkit/effect-mq \
             --output-logs=errors-only
       - name: Run focused tests
         run: |
@@ -339,7 +339,8 @@ jobs:
       contents: read
     services:
       postgres:
-        image: postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685
+        # Postgres 16 with pgvector, as in the generated compose.yaml (design decision 22).
+        image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
         env:
           POSTGRES_PASSWORD: relkit
         ports:
@@ -363,6 +364,73 @@ jobs:
         run: bun x turbo run build --filter=@relkit/postgres... --output-logs=errors-only
       - name: Run the Postgres jobs, events and schedule suites
         run: bun run test:postgres
+
+  mysql-backend:
+    name: MySQL database
+    needs: scope
+    if: needs.scope.outputs.mysql == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    services:
+      mysql:
+        image: mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5
+        env:
+          MYSQL_ROOT_PASSWORD: relkit
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -prelkit --silent"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 60
+    env:
+      RELKIT_TEST_MYSQL_URL: mysql://root:relkit@127.0.0.1:3306/mysql
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      - run: bun scripts/ci-install.ts
+      - name: Build the MySQL package and its test dependencies
+        run: >-
+          bun x turbo run build --filter=@relkit/mysql... --filter=@relkit/testing...
+          --output-logs=errors-only
+      - name: Run the MySQL database suites and the MySQL test databases of @relkit/testing
+        run: bun run test:mysql
+
+  mongodb-backend:
+    name: MongoDB database
+    needs: scope
+    if: needs.scope.outputs.mongodb == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      RELKIT_TEST_MONGO_URL: mongodb://127.0.0.1:27017/?directConnection=true
+      RELKIT_TEST_MONGO_STANDALONE_URL: mongodb://127.0.0.1:27018/
+      RELKIT_TEST_MONGO_SEARCH_URL: mongodb://127.0.0.1:27019/?directConnection=true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.3.10"
+      # A service container cannot take `--replSet`, so the servers start in a step.
+      - name: Start a MongoDB replica set, a standalone server and atlas-local
+        run: scripts/ci-mongodb.sh
+      - run: bun scripts/ci-install.ts
+      - name: Build the MongoDB package and its test dependencies
+        run: >-
+          bun x turbo run build --filter=@relkit/mongodb... --filter=@relkit/testing...
+          --output-logs=errors-only
+      - name: Run the MongoDB database suites and the MongoDB test databases of @relkit/testing
+        run: bun run test:mongodb
 
   # The same jobs the nightly run uses (core-nightly.yml): the feature suites and the HTTP suite on
   # Bun, Node 22 and Node 24, creation on Node without Bun, and the container images.
@@ -586,6 +654,8 @@ jobs:
         types-and-tests,
         workspace-typecheck,
         postgres-backend,
+        mysql-backend,
+        mongodb-backend,
         core-runtimes,
         docs-installations,
         dependency-review,
@@ -606,6 +676,8 @@ jobs:
       DOCS: ${{ needs.scope.outputs.docs }}
       PACKAGING: ${{ needs.scope.outputs.packaging }}
       POSTGRES: ${{ needs.scope.outputs.postgres }}
+      MYSQL: ${{ needs.scope.outputs.mysql }}
+      MONGODB: ${{ needs.scope.outputs.mongodb }}
       CORE: ${{ needs.scope.outputs.core }}
       CREATION: ${{ needs.scope.outputs.creation }}
       QUICKSTART: ${{ needs.scope.outputs.quickstart }}
@@ -615,6 +687,8 @@ jobs:
       TYPES_RESULT: ${{ needs.types-and-tests.result }}
       WORKSPACE_TYPECHECK_RESULT: ${{ needs.workspace-typecheck.result }}
       POSTGRES_RESULT: ${{ needs.postgres-backend.result }}
+      MYSQL_RESULT: ${{ needs.mysql-backend.result }}
+      MONGODB_RESULT: ${{ needs.mongodb-backend.result }}
       CORE_RUNTIMES_RESULT: ${{ needs.core-runtimes.result }}
       DOCS_INSTALLATIONS_RESULT: ${{ needs.docs-installations.result }}
       DEPENDENCY_REVIEW_RESULT: ${{ needs.dependency-review.result }}
@@ -643,6 +717,8 @@ jobs:
           selected "$COMPLETE" "$TESTED_TREE_RESULT"
           selected "$FULL" "$METRICS_RESULT"
           selected "$POSTGRES" "$POSTGRES_RESULT"
+          selected "$MYSQL" "$MYSQL_RESULT"
+          selected "$MONGODB" "$MONGODB_RESULT"
           # Every leg of every runtime job: a called workflow fails when one of its jobs fails.
           selected "$CORE" "$CORE_RUNTIMES_RESULT"
           selected "$DOCS" "$DOCS_INSTALLATIONS_RESULT"

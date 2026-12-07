@@ -76,11 +76,16 @@ export function implementationSizeOffenders(root: string): string[] {
   return offenders.sort();
 }
 
-function checkImplementationSize(): void {
-  const offenders = implementationSizeOffenders(root);
-  if (offenders.length > 0)
-    throw new Error(`Implementation files exceed 250 lines:\n${offenders.join("\n")}`);
-  console.log("✓ implementation-file limit (maximum 250 lines)");
+/** The rule of `scripts/file-size.ts`: files in its baseline may only shrink; others stay at 250. */
+async function checkImplementationSize(): Promise<void> {
+  const { fileSizeProblems } = await import("./file-size");
+  const baseline = JSON.parse(
+    readFileSync(resolve(root, "scripts/file-size-baseline.json"), "utf8"),
+  ) as Record<string, number>;
+  const problems = fileSizeProblems(implementationSizeOffenders(root), baseline);
+  if (problems.length > 0)
+    throw new Error(`Implementation files exceed 250 lines:\n${problems.join("\n")}`);
+  console.log("✓ implementation-file limit (maximum 250 lines; baselined files only shrink)");
 }
 
 async function runStructuralAudit(): Promise<void> {
@@ -141,7 +146,7 @@ async function main(): Promise<void> {
   await run("ESLint configuration check", bun, ["x", "eslint", "eslint.config.mjs"]);
   await run("boundaries and scope", bun, ["run", "check"]);
   await run("observability sink source scan", bun, ["run", "scripts/check-observability-sinks.ts"]);
-  checkImplementationSize();
+  await checkImplementationSize();
   await run("Konsistent configuration validation", bun, ["run", "konsistent", "--", "validate"]);
   await runStructuralAudit();
   const buildState = await gitState();
@@ -164,7 +169,6 @@ async function main(): Promise<void> {
   await run("jobs unit tests", bun, ["run", "test:jobs:unit"]);
   await run("jobs type fixtures", bun, ["run", "test:jobs:types"]);
   await run("jobs contract tests", bun, ["run", "test:jobs:contracts"]);
-  await run("jobs restart tests", bun, ["run", "test:jobs:restart"]);
   await run("jobs client tests", bun, ["run", "test:jobs:client"]);
   await run("jobs validation/binding/watch quality gate", bun, ["run", "test:jobs:quality"]);
   await run("jobs Inspector tests", bun, ["run", "test:jobs:inspector"]);

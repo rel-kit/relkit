@@ -1,7 +1,6 @@
 /** Writes native consumers and verifies real installed closure and compiler outcomes. */
 import { mkdir, realpath, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createHash } from "node:crypto";
 import { Effect } from "effect";
 import { inspectInstallation } from "./consumer-installation.js";
 import {
@@ -31,18 +30,14 @@ const compilerOptions = {
  * Materializes only packed source identities and feature-selected official native requirements.
  * @param root - Owned external consumer directory.
  * @param fixture - Explicit independent selection.
- * @param catalog - Packed creator dependency and patch metadata.
- * @param creator - Verified creator archive owning the exact Drizzle patch bytes.
- * @returns Lazy filesystem completion; patch mismatch fails before installation.
+ * @param catalog - Packed creator dependency metadata.
+ * @returns Lazy filesystem completion.
  */
 export const writePackedTypeFixture = Effect.fn("PackedTypes.write")(function* (
   root: string,
   fixture: PackedTypeFixture,
   catalog: PackedTypeCatalogValue,
-  creator: string,
 ) {
-  const patch = catalog.patches["drizzle-orm"];
-  if (fixture.drizzle) yield* writePackedDrizzlePatch(root, creator, patch);
   yield* inspectionNative("fixture.write", async () => {
     await mkdir(root, { recursive: true });
     const overrides = { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] };
@@ -63,9 +58,6 @@ export const writePackedTypeFixture = Effect.fn("PackedTypes.write")(function* (
               : {}),
           },
           ...(fixture.auth ? { overrides, pnpm: { overrides } } : {}),
-          ...(fixture.drizzle
-            ? { patchedDependencies: { [patch.key]: "patches/drizzle-orm.patch" } }
-            : {}),
         },
         null,
         2,
@@ -83,29 +75,6 @@ export const writePackedTypeFixture = Effect.fn("PackedTypes.write")(function* (
       await writeFile(join(root, "runtime.ts"), fixture.runtimeSource);
   });
 });
-
-/**
- * Copies the selected native patch from actual packed creator bytes.
- * @param root - Owned consumer destination.
- * @param creator - Candidate creator archive.
- * @param patch - Validated candidate asset and exact SHA256.
- * @returns Lazy finite copy; altered or missing native patch bytes fail visibly.
- */
-export function writePackedDrizzlePatch(
-  root: string,
-  creator: string,
-  patch: PackedTypeCatalogValue["patches"]["drizzle-orm"],
-) {
-  return inspectionNative("fixture.patch", async () => {
-    const path = `package/dist/${patch.asset}`;
-    const files = await new Bun.Archive(await Bun.file(creator).bytes()).files(path);
-    const bytes = await files.get(path)?.bytes();
-    if (bytes === undefined || createHash("sha256").update(bytes).digest("hex") !== patch.hash)
-      throw new Error("Packed Drizzle patch is absent or has mismatching bytes");
-    await mkdir(join(root, "patches"), { recursive: true });
-    await writeFile(join(root, "patches/drizzle-orm.patch"), bytes);
-  });
-}
 
 /**
  * Proves importer-context containment and absence against the real installation.

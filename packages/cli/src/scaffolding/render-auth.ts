@@ -1,7 +1,8 @@
 /**
  * Plans the application's Better Auth file and its service at the compiler-selected
- * layout; RelKit mounts the handler, so no route is planned. Existing databases retain their owner/schema/dialect; the transaction
- * owns source publication and no live client, migration or secret is created here.
+ * layout; RelKit mounts the handler, so no route is planned. Without a database service it plans
+ * one of `relkit/database` first; the auth entities come from `relkit auth generate`. The
+ * transaction owns source publication and no live client, migration or secret is created here.
  */
 
 import { Effect } from "effect";
@@ -13,13 +14,8 @@ import type { PlanBuilder } from "./plan-builder.js";
 import { scaffoldServiceBoundary } from "./scaffold-layout.js";
 import { ensureEnvironmentEffect } from "./provider-planning.js";
 import { authServiceSource, betterAuthFileSource } from "./render-auth-sources.js";
-import { renderDatabaseEffect } from "./render-database.js";
-import type { RenderedDatabase } from "./render-database.types.js";
-import {
-  addAuthSchemaEffect,
-  existingDatabase,
-  validateAuthBasePath,
-} from "./render-auth-database.js";
+import { renderDatabaseEffect } from "./render-relkit-database.js";
+import { validateAuthBasePath } from "./render-auth-database.js";
 
 /**
  * Plans native auth/database composition: the Better Auth file and its service.
@@ -42,19 +38,23 @@ export const renderAuthEffect = Effect.fn("Scaffold.renderAuth")(
       return yield* domainError(
         new AddScaffoldError(ADD_FAILURE_CODES.collision, "Multiple database services exist."),
       );
-    const found = existing[0];
-    let database: RenderedDatabase;
-    if (found) database = yield* domainTry(() => existingDatabase(found, request.databaseDialect));
-    else
-      database = yield* renderDatabaseEffect(builder, {
+    if (existing.length === 0) {
+      if (request.databaseDialect === "mysql")
+        return yield* domainError(
+          new AddScaffoldError(
+            ADD_FAILURE_CODES.usage,
+            "relkit add auth creates a sqlite or postgresql database; add the database first.",
+          ),
+        );
+      yield* renderDatabaseEffect(builder, {
         kind: "database",
-        projectRoot: builder.discovery.projectRoot,
+        projectRoot: request.projectRoot,
         install: request.install,
-        orm: "drizzle",
-        dialect: request.databaseDialect,
-        authSchema: true,
+        driver: request.databaseDialect === "postgresql" ? "postgres" : "sqlite",
       });
-    if (found) yield* addAuthSchemaEffect(builder, database);
+    }
+    // The database service gets generated auth entities from `relkit auth generate`.
+    yield* builder.nextStepEffect("relkit auth generate");
     const servicePath = yield* domainTry(() => scaffoldServiceBoundary(builder.discovery, "auth"));
     yield* builder.createEffect(
       servicePath.replace(/[^/]+$/, "better-auth.ts"),

@@ -40,7 +40,7 @@ function report(metrics: MetricResult[], createdAt = "2026-11-23T16:30:28.415Z")
 const page = report([
   metric("reload-p95", { status: "not-met", value: "2415 ms", numeric: 2415 }),
   metric("time-to-first-route", { value: "13 s", numeric: 13 }),
-  metric("time-to-railway", { status: "no-data", value: "no data", numeric: null }),
+  metric("image-test", { status: "no-data", value: "no data", numeric: null }),
 ]);
 
 test("a value that moves by ten percent or less is not a change", () => {
@@ -83,18 +83,18 @@ test("the pull request body shows the report's values and the targets that are n
       target: "Under 1000 ms",
     }),
     page.metrics[1]!,
-    metric("time-to-railway", {
-      name: "Railway",
+    metric("image-test", {
+      name: "Image test",
       status: "no-data",
       value: "no data",
       numeric: null,
-      detail: "Measured by the Railway job.",
+      detail: "Measured by the Image test job.",
     }),
   ]);
   const body = pullRequestBody(next, metricChanges(page, next), "https://example.test/run/1");
   expect(body).toContain("- Reload p95: 2700 ms (not met), was 2415 ms (not met).");
   expect(body).toContain("## Targets not met\n\n- Reload p95: 2700 ms, target Under 1000 ms.");
-  expect(body).toContain("- Railway: Measured by the Railway job.");
+  expect(body).toContain("- Image test: Measured by the Image test job.");
   expect(body).toContain("| Reload p95 | 2700 ms | Under 1000 ms | Not met |");
   expect(body).toContain("[the weekly metrics run](https://example.test/run/1)");
 });

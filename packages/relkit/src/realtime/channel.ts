@@ -57,11 +57,18 @@ export const defineChannelEffect = Effect.fn("Realtime.defineChannel")(
           reason: "A channel without events must declare presence",
         }),
       );
+    if (Object.hasOwn(options, "profile"))
+      return yield* Effect.fail(
+        new ChannelValidationError({
+          operation: "channel.define",
+          reason: '"profile" is not a defineChannel option. Use connection.',
+        }),
+      );
     const profile =
-      options.profile === undefined
+      options.connection === undefined
         ? undefined
         : yield* Effect.try({
-            try: () => normalizeId(options.profile as string),
+            try: () => normalizeId(options.connection as string),
             catch: (error) =>
               new ChannelValidationError({
                 operation: "channel.define",

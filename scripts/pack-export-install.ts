@@ -6,7 +6,6 @@ import { consumerRegistry } from "./consumer-registry.js";
 import { consumerInstallCommand } from "./consumer-install-command.js";
 import { readManifests, readPackedManifest } from "./pack-and-smoke-create-relkit-pack.js";
 import { PackedTypeCatalog } from "./consumer-packed-type.schemas.js";
-import { writePackedDrizzlePatch } from "./consumer-packed-type-validation.js";
 import { exportNative } from "./pack-export-native.js";
 import type { ExportCommand } from "./pack-export.types.js";
 import { consumerInputFailure } from "./consumer-installation-native.js";
@@ -91,24 +90,13 @@ const installSelection = Effect.fn("ExportSmoke.installSelection")(function* (
   yield* run({ ...command, args: [...command.args, "--ignore-scripts"] });
 });
 
-/** Reuses verified packed repair bytes only when the selected public exports require their SDK. */
+/** Writes the manifest of the selected public exports and their SDKs. */
 const writeSelection = Effect.fn("ExportSmoke.selectionManifest")(function* (
   root: string,
   dependencies: Readonly<Record<string, string>>,
   context: Effect.Success<ReturnType<typeof exportInstallContext>>,
 ) {
   const catalog = context.catalog.buildCatalog;
-  const patch = catalog.patches["drizzle-orm"];
-  if (
-    dependencies["drizzle-orm"] !== undefined &&
-    dependencies["drizzle-orm"] !== catalog.dependencies["drizzle-orm"]
-  )
-    return yield* consumerInputFailure(
-      "export.patch",
-      "Selected Drizzle version does not match packed repair metadata",
-    );
-  if (dependencies["drizzle-orm"] !== undefined)
-    yield* writePackedDrizzlePatch(root, context.creator, patch);
   const overrides = { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] };
   yield* exportNative("selected.manifest", async () => {
     await mkdir(root, { recursive: true });
@@ -118,11 +106,6 @@ const writeSelection = Effect.fn("ExportSmoke.selectionManifest")(function* (
         private: true,
         type: "module",
         dependencies,
-        ...(dependencies["drizzle-orm"] === undefined
-          ? {}
-          : {
-              patchedDependencies: { [patch.key]: "patches/drizzle-orm.patch" },
-            }),
         ...(dependencies["better-auth"] === undefined ? {} : { overrides }),
       }),
     );

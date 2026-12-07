@@ -1,4 +1,4 @@
-/** Lazy authentication authoring; select /drizzle for native database activation. @packageDocumentation */
+/** Lazy authentication authoring and its server activation on `relkit/database`. @packageDocumentation */
 import { createDescriptorBase } from "relkit/contracts";
 import { deprecated } from "relkit/diagnostics";
 import { createUnboundIdentity } from "relkit/invocation";
@@ -14,6 +14,20 @@ import type {
 import { BETTER_AUTH_HANDLER, BETTER_AUTH_RUNTIME } from "./symbols.js";
 
 export { BETTER_AUTH_HANDLER };
+export { activateBetterAuthService } from "./activation.js";
+export { generateBetterAuthOpenApi } from "./openapi.js";
+export { AuthFailure } from "./auth.errors.js";
+export { AuthFactory, authFactoryLiveLayer } from "./auth.factory.js";
+export { AuthService, authServiceLayer, authLiveLayer } from "./auth.service.js";
+export { resolveBetterAuthAccess } from "./access.js";
+export { relkitAuthDatabase } from "./relkit-adapter.js";
+export type { RelkitAuthDatabase } from "./relkit-adapter.js";
+export type { BetterAuthActivationOptions } from "./activation.types.js";
+export type {
+  AuthConfiguration,
+  AuthServiceInterface,
+  AuthFactoryInterface,
+} from "./auth.types.js";
 export type { BetterAuthAccess, BetterAuthAccessOf } from "./access.types.js";
 export type {
   BetterAuthInstance,
@@ -36,8 +50,8 @@ const DEFAULT_BASE_PATH = "/api/auth";
  * @param options - The instance, and `mount: false` to skip mounting its handler.
  * @returns A frozen declaration and stable handler; inactive handlers return 503.
  * @remarks Write `export const auth = betterAuth({...})` in a Better Auth file and pass it here.
- * When the server starts, RelKit rebuilds the instance from `auth.options`, adding the Drizzle
- * service's adapter when `database` is unset and `/api/auth` when `basePath` is unset, and mounts
+ * When the server starts, RelKit rebuilds the instance from `auth.options`, adding RelKit's
+ * adapter over the database service when `database` is unset and `/api/auth` when `basePath` is unset, and mounts
  * the handler at `basePath` unless `mount` is `false`. Importing the file during `relkit check`
  * stays offline: without a database Better Auth uses an in-memory adapter.
  * @example
@@ -58,10 +72,10 @@ export function defineBetterAuthService<const Instance extends BetterAuthInstanc
   BetterAuthAccessOf<Instance["options"]>
 >;
 /**
- * Defines lazy authentication from Better Auth options, using the application's Drizzle database.
+ * Defines lazy authentication from Better Auth options, using the application's database service.
  * @deprecated Write a Better Auth file and pass its instance as `defineBetterAuthService({ auth })`.
  * @typeParam Options - Native options retaining session and plugin inference.
- * @param options - Native SDK configuration plus optional Drizzle adapter settings.
+ * @param options - Native SDK configuration.
  * @returns A frozen declaration and stable handler; inactive handlers return 503.
  * @throws TypeError When options is not an object or specifies database/basePath.
  * @category Services
@@ -82,7 +96,7 @@ export function defineBetterAuthService(
       "a Better Auth file passed as `defineBetterAuthService({ auth })`",
     );
     if (Object.hasOwn(options, "database"))
-      throw new TypeError("Better Auth service database is provided by the Drizzle service");
+      throw new TypeError("Better Auth service database is provided by the database service");
     if (Object.hasOwn(options, "basePath"))
       throw new TypeError("Better Auth basePath is derived from its ALL route");
   }
@@ -104,7 +118,7 @@ export function defineBetterAuthService(
           kind: "better-auth" as const,
           basePath: native?.basePath ?? DEFAULT_BASE_PATH,
           mount: instance.mount !== false,
-          database: native?.database === undefined ? ("drizzle" as const) : ("custom" as const),
+          database: native?.database === undefined ? ("relkit" as const) : ("custom" as const),
         };
   const descriptor = {
     ...createDescriptorBase("service", createUnboundIdentity()),

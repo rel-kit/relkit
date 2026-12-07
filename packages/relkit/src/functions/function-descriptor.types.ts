@@ -43,6 +43,8 @@ export interface FunctionDescriptor<
   readonly progress?: ProgressSchema;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How its database writes commit: `"per-call"` commits each on its own. */
+  readonly transaction?: "per-call" | "invocation";
   readonly tool?: ToolMetadata;
   readonly onBefore?: FunctionLifecycleHook<Input, Dependencies, ProgressSchema>;
   readonly onAfter?: FunctionLifecycleHook<Output, Dependencies, ProgressSchema>;
@@ -94,6 +96,24 @@ export interface DefineFunctionOptions<
   readonly timeoutMs?: number;
   /** Most invocations that run at once in one process; further ones wait in order. */
   readonly concurrency?: number;
+  /**
+   * How the handler's database writes commit. `"invocation"`, the default, commits them together
+   * when the handler returns and rolls them back when it fails; `"per-call"` commits each write on
+   * its own, the default for a streaming output and an agent function.
+   */
+  readonly transaction?: "per-call" | "invocation";
+  /**
+   * `"read"` for a function that only reads: it reads from a replica of its database entry when one
+   * has caught up with the caller's last write, and its context has no write method.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly database?: "read" | "write";
+  /**
+   * `"eventual"` lets a read function use a replica that has not caught up with the caller's last
+   * write; `"causal"`, the default, reads from the primary then.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly consistency?: "causal" | "eventual";
   /** Tool description and policy that `.asTool()` uses when called without options. */
   readonly tool?: FunctionToolMetadata;
   /** Runs before the handler and may replace the validated input. */

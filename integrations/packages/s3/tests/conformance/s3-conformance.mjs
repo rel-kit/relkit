@@ -1,15 +1,19 @@
 // S3 bucket conformance for one runtime: run by `bun` and by `node` against MinIO, which it starts
-// in Docker from the package's own recipe. Plain JavaScript importing the built package, so the
+// in Docker from the image `relkit docker` pins. Plain JavaScript importing the built package, so the
 // provider uses the runtime's own `fetch` and crypto. It runs the published bucket suite, and checks
 // that MinIO itself refuses an upload outside what a signed URL was issued for.
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { localRecipe } from "@relkit/s3/local-recipe";
 import { createS3BucketProvider } from "@relkit/s3/runtime";
 import { assertConformance, runConformance } from "@relkit/testing/conformance";
 import { createBucketsConformanceHarness } from "@relkit/testing/buckets-conformance";
+
+// The MinIO image of the generated `compose.yaml`; each folder under /data is a bucket.
+const MINIO_IMAGE =
+  "ghcr.io/teableio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e";
+const BUCKET = "relkit";
 
 const runtime =
   typeof process.versions.bun === "string"
@@ -31,11 +35,11 @@ const container = docker(
   ...["run", "--detach", "--publish", "127.0.0.1::9000"],
   ...["--env", `MINIO_ROOT_USER=${secrets.accessKeyId}`],
   ...["--env", `MINIO_ROOT_PASSWORD=${secrets.secretAccessKey}`],
-  ...[localRecipe.image, ...localRecipe.command],
+  ...["--entrypoint", "sh", MINIO_IMAGE],
+  ...["-c", `mkdir -p /data/${BUCKET} && minio server /data`],
 );
 try {
   const api = Number(docker("port", container, "9000/tcp").split("\n")[0].split(":").at(-1));
-  const context = { ports: { api, console: api }, secrets };
   for (let attempt = 0; ; attempt += 1) {
     const ready = await fetch(`http://127.0.0.1:${api}/minio/health/ready`).then(
       (response) => response.ok,
@@ -45,10 +49,9 @@ try {
     assert.ok(attempt < 240, "MinIO did not start");
     await sleep(250);
   }
-  await localRecipe.initialize(context);
-  const { endpoint, bucketName, region } = localRecipe.outputs(context);
   const connection = {
-    ...{ endpoint, bucketName, region, forcePathStyle: true },
+    ...{ endpoint: `http://127.0.0.1:${api}`, bucketName: BUCKET, region: "us-east-1" },
+    forcePathStyle: true,
     credentials: secrets,
   };
   const report = await runConformance(

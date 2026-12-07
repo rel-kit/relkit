@@ -5,11 +5,6 @@
  */
 import { Schema } from "effect";
 
-/** Ordered local binding identities preserved in the serialized plan. */
-export const CommerceLocalBindings = Schema.Struct({
-  services: Schema.Array(Schema.Struct({ bindingId: Schema.String })),
-});
-
 /** Ordered capability registrations and owning modules in the runtime plan. */
 export const CommerceRuntimePackages = Schema.Struct({
   integrations: Schema.Array(

@@ -33,7 +33,7 @@ const taught = [
   ["env"],
   ["graph"],
   ["jobs"],
-  ["local"],
+  ["docker"],
 ] as const;
 
 test("the commands a new user runs declare two or three real examples", () => {

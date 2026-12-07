@@ -1983,7 +1983,7 @@ assertBucketDescriptor(defineBucket({ id: "assets", visibility: "private" }));
 declare const assertBucketDescriptor: (value: unknown) => asserts value is BucketDescriptorAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L177)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L181)
 
 ### assertBucketDescriptorEffect
 
@@ -2003,7 +2003,7 @@ declare const assertBucketDescriptorEffect: (
 ) => Effect.Effect<void, BucketValidationError, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L186)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L190)
 
 ### defineBucketEffect
 
@@ -2041,7 +2041,7 @@ isBucketDescriptor(defineBucket({ id: "assets", visibility: "private" }));
 declare const isBucketDescriptor: (value: unknown) => value is BucketDescriptorAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L124)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L128)
 
 ### isBucketDescriptorEffect
 
@@ -2059,7 +2059,7 @@ Effect.runSync(isBucketDescriptorEffect({}));
 declare const isBucketDescriptorEffect: (value: unknown) => Effect.Effect<boolean, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L133)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.ts#L137)
 
 ## `define-bucket.types.ts`
 
@@ -2084,7 +2084,7 @@ export interface BucketDescriptor<Id extends string> extends DescriptorBase<"buc
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L16)
 
 ### BucketDescriptorAny (type alias)
 
@@ -2102,7 +2102,7 @@ const bucket: BucketDescriptorAny = defineBucket({ id: "assets", visibility: "pr
 type BucketDescriptorAny = BucketDescriptor<string>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L26)
 
 ### BucketVisibility (type alias)
 
@@ -2120,7 +2120,7 @@ const visibility: BucketVisibility = "private";
 type BucketVisibility = "private" | "public";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L11)
 
 ### DefineBucketOptions (interface)
 
@@ -2138,8 +2138,11 @@ const options: DefineBucketOptions<"assets"> = { id: "assets", visibility: "priv
 export interface DefineBucketOptions<Id extends string> extends DescriptorMetadata {
   /** Stable, unique name of the bucket; keep it when the file moves or is renamed. */
   readonly id: Id;
-  /** The bucket provider profile that stores the objects; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"bucket">;
+  /** The \`storage\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"bucket">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Whether stored objects are `"private"` or readable by anyone (`"public"`). */
   readonly visibility: BucketVisibility;
   /** Largest size of one stored object, in bytes. */
@@ -2149,7 +2152,7 @@ export interface DefineBucketOptions<Id extends string> extends DescriptorMetada
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/buckets/define-bucket.types.ts#L31)
 
 ## `index.ts`
 

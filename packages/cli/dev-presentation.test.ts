@@ -97,7 +97,7 @@ test("reports the private bridge separately from the standalone UI", () => {
   expect(events[0]?.fields).toEqual({ bridge: "http://127.0.0.1:43100" });
 });
 
-test("keeps inspector disconnect output out of normal shutdown while retaining cleanup failures", () => {
+test("keeps inspector disconnect output out of normal shutdown while retaining failures", () => {
   const output: string[] = [];
   const log = createDevLogger({
     compile: async () => {
@@ -113,7 +113,7 @@ test("keeps inspector disconnect output out of normal shutdown while retaining c
   });
   log({
     level: "error",
-    event: "dev.local-services.cleanup-failed",
+    event: "dev.storage.failed",
     fields: { message: "cleanup timed out" },
   });
   expect(output.some((line) => line.includes("ECONNREFUSED"))).toBe(false);

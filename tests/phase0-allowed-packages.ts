@@ -33,14 +33,6 @@ export const allowedPackages: readonly [Files, Files] = [
       },
     },
     {
-      path: "integrations/packages/local",
-      name: "@relkit/local",
-      source: 'import "relkit/provider"; import "relkit/providers-local";',
-      dependencies: {
-        relkit: "workspace:*",
-      },
-    },
-    {
       path: "integrations/catalog",
       name: "@relkit/integrations",
       source: "export {};",

@@ -43,8 +43,6 @@ export function configurationFor(
   try {
     return resolveProviderBindingConfiguration(requirement.binding, {
       ...optional("values", options.bindingValues),
-      ...optional("local", options.localBindingValues),
-      ...optional("infrastructure", options.infrastructureBindingValues),
     });
   } catch (cause) {
     if (cause instanceof ProviderBindingResolutionError)

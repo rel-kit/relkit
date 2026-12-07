@@ -19,7 +19,7 @@ export default defineAgent({
   output: z.object({ answer: z.string() }),
   instructions: "Greet the person the message names.",
   tools: [greet],
-  stateProfile: "default",
+  state: "default",
   client: { public: true },
   chat: { input: "message", output: "answer" },
   controls: ["stop"],

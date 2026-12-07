@@ -6,5 +6,5 @@ export default defineEvent({
   id: "orders.placed",
   version: 1,
   input: s.object({ orderId: s.string(), quantity: s.number().int() }),
-  profile: "local",
+  connection: "local",
 });

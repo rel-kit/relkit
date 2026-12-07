@@ -104,7 +104,7 @@ export function createInngestRuntime(options: InngestRuntimeOptions): InngestRun
       }
       if (options.eventKey === undefined)
         throw new Error("Inngest eventKey is required for submission.");
-      const eventId = providerEventId(request, context);
+      const eventId = request.runId ?? providerEventId(request, context);
       const pending = pendingSubmissions.get(eventId);
       if (pending !== undefined) return duplicateReceipt(await pending);
       const operation = submitInngestEvent(client, request, context, records, submitted);
@@ -170,15 +170,13 @@ export const runtimeIntegration: RuntimeProviderIntegration<"inngest"> = Object.
         const eventKey = optionalText(connection.eventKey);
         const signingKey = optionalText(connection.signingKey);
         const appVersion = optionalText(connection.appVersion);
-        const serveOrigin =
-          optionalText(process.env.RELKIT_INNGEST_SERVE_ORIGIN) ??
-          optionalText(connection.serveOrigin);
+        const serveOrigin = optionalText(connection.serveOrigin);
+        const baseUrl = optionalText(connection.baseUrl);
+        if (baseUrl === undefined)
+          throw new Error("Inngest needs its address: set INNGEST_BASE_URL or the baseUrl option.");
         const runtime = createInngestRuntime({
           appId: optionalText(connection.appId) ?? "relkit",
-          baseUrl:
-            optionalText(process.env.RELKIT_INNGEST_BASE_URL) ??
-            optionalText(connection.baseUrl) ??
-            "http://127.0.0.1:8288",
+          baseUrl,
           ...(eventKey === undefined ? {} : { eventKey }),
           ...(signingKey === undefined ? {} : { signingKey }),
           ...(appVersion === undefined ? {} : { appVersion }),

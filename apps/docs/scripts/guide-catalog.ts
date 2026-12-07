@@ -90,7 +90,6 @@ export const guideGroups = [
     "comparison",
     "inngest",
     "trigger",
-    "effect-mq",
     "postgres",
   ]),
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
@@ -133,7 +132,7 @@ const relations = [
   frontendGuideRelation,
   relation(
     "guides/caching/cache-product-prices",
-    ["cache", "functions", "testing", "integrations/redis", "integrations/docker"],
+    ["cache", "functions", "testing", "integrations/redis"],
     ["examples/commerce/tests/fixtures/get-price.function.ts"],
   ),
   relation(
@@ -150,7 +149,7 @@ const relations = [
       "integrations/packages/postgres/tests/jobs-conformance.test.ts",
     ],
   ),
-  ...["comparison", "inngest", "trigger", "effect-mq"].map((page) =>
+  ...["comparison", "inngest", "trigger"].map((page) =>
     relation(
       `docs/modules/jobs/providers/${page}`,
       ["jobs"],
@@ -165,13 +164,13 @@ const relations = [
   ),
   relation(
     "docs/learn/save-orders",
-    ["drizzle", "functions"],
+    ["database", "functions"],
     ["examples/data-model/src/services/database/service.ts"],
   ),
   relation(
     "docs/learn/protect-orders",
-    ["better-auth", "drizzle"],
-    ["examples/auth-drizzle/src/services/auth/service.ts"],
+    ["better-auth", "database"],
+    ["examples/auth/src/services/auth/service.ts"],
   ),
   relation(
     "docs/learn/test-orders",

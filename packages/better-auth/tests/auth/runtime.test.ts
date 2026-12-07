@@ -5,7 +5,7 @@ import { AuthFailure } from "../../src/auth.errors.js";
 import { AuthService, authNativeOf } from "../../src/auth.service.js";
 import { authTestDatabase, authTestLayer, nativeAuthStub } from "./auth-test-layer.js";
 
-it.effect("substitutes the factory and preserves native method properties and API admission", () =>
+it.effect("substitutes the factory and preserves native method properties", () =>
   Effect.gen(function* () {
     const database = yield* authTestDatabase();
     let calls = 0;
@@ -38,62 +38,13 @@ it.effect("substitutes the factory and preserves native method properties and AP
       Promise.resolve(Reflect.apply(Reflect.get(auth.api, "extraEndpoint"), auth.api, [])),
     );
     expect(calls).toBe(2);
-    yield* Effect.promise(() => database.close());
-    const closed = yield* Effect.promise(() =>
-      Promise.allSettled([
-        auth.handler(new Request("http://localhost/api/auth/get-session")),
-        auth.fetch(new Request("http://localhost/api/auth/get-session")),
-        auth.api.getSession({ headers: new Headers() }),
-        Reflect.apply(Reflect.get(auth.api, "extraEndpoint"), auth.api, []),
-      ]),
-    );
-    expect(closed.every((result) => result.status === "rejected")).toBe(true);
-    expect(calls).toBe(2);
   }).pipe(Effect.scoped),
 );
 
-it.effect("keeps eager SDK context initialization admitted until native completion", () =>
+it.effect("interruption waits for the uncancellable native handler", () =>
   Effect.gen(function* () {
     const events: string[] = [];
-    const database = yield* authTestDatabase(() => {
-      events.push("dispose");
-    });
-    const started = yield* Deferred.make<void>();
-    const finish = yield* Deferred.make<void>();
-    const context = Effect.runPromise(Deferred.await(finish)).then(() => {
-      events.push("initialized");
-      return {};
-    });
-    const native = nativeAuthStub({ context });
-    const outcome = Effect.gen(function* () {
-      yield* Deferred.succeed(started, undefined);
-      return native;
-    });
-    const owner = yield* Effect.acquireRelease(
-      Effect.sync(() =>
-        ManagedRuntime.make(
-          authTestLayer({ database, options: {}, basePath: "/api/auth" }, outcome),
-        ),
-      ),
-      (runtime) => Effect.promise(() => runtime.dispose()),
-    );
-    const acquisition = owner.runPromise(AuthService);
-    yield* Deferred.await(started);
-    const closing = database.close();
-    expect(events).toEqual([]);
-    yield* Deferred.succeed(finish, undefined);
-    yield* Effect.promise(() => acquisition);
-    yield* Effect.promise(() => closing);
-    expect(events).toEqual(["initialized", "dispose"]);
-  }).pipe(Effect.scoped),
-);
-
-it.effect("interruption waits for uncancellable native handler before DB release", () =>
-  Effect.gen(function* () {
-    const events: string[] = [];
-    const database = yield* authTestDatabase(() => {
-      events.push("dispose");
-    });
+    const database = yield* authTestDatabase();
     const started = yield* Deferred.make<void>();
     const finish = yield* Deferred.make<void>();
     const caller = new AbortController();
@@ -125,15 +76,13 @@ it.effect("interruption waits for uncancellable native handler before DB release
     expect(received).toBe(request);
     caller.abort();
     expect(received?.signal.aborted).toBe(true);
-    const closing = database.close();
     // Request interruption synchronously; joining is deferred until the native gate settles.
     yield* Effect.sync(() => fiber.interruptUnsafe());
     expect(events).toEqual([]);
     yield* Deferred.succeed(finish, undefined);
     const exit = yield* Fiber.await(fiber);
     expect(Exit.isFailure(exit) && Cause.hasInterrupts(exit.cause)).toBe(true);
-    yield* Effect.promise(() => closing);
-    expect(events).toEqual(["native finished", "dispose"]);
+    expect(events).toEqual(["native finished"]);
   }).pipe(Effect.scoped),
 );
 

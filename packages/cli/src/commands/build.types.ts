@@ -9,7 +9,6 @@ import type { CheckOptions } from "./check.types.js";
 import type { CheckResult } from "./check-result.types.js";
 import type { JobsManifest, LoadedToolingConfig } from "../compiler/index.js";
 import type { ApplicationGraph } from "relkit/graph";
-import type { ProductionRepairs } from "./build-production-repairs.js";
 import type { RuntimeAdapterName } from "relkit/runtime";
 
 /** Build inputs; an injected check remains the established public compatibility seam. */
@@ -21,16 +20,8 @@ export interface BuildOptions extends CheckOptions {
    * @returns The accepted check cohort or existing public diagnostics.
    */
   readonly check?: (options: CheckOptions) => Promise<CheckResult>;
-  readonly providerOverridesGeneration?: string;
   /** Runtime the production server and container run on; defaults to Bun. */
   readonly runtime?: RuntimeAdapterName;
-  /** Deploy target whose rules the build enforces; `vercel` refuses local durable state and stale crons. */
-  readonly target?: "vercel";
-  /**
-   * Bundles a development build too. Local Docker job workers run the generation's
-   * `server/index.js` in a container that mounts only the generation and `node_modules`.
-   */
-  readonly developmentBundle?: boolean;
   /** Internal preparation requests Bun's consumed-input inventory beside the entrypoint. */
   readonly bundleInputInventory?: "bun.inputs.json";
 }
@@ -60,7 +51,6 @@ export interface BuildManifestInputs {
   readonly graphHash: string;
   readonly activationFingerprint: RuntimeActivationFingerprint;
   readonly hasJobs: boolean;
-  readonly hasLocalServices: boolean;
   /** Recorded only for a non-default runtime, so Bun manifests stay unchanged. */
   readonly runtime?: RuntimeAdapterName;
   readonly tooling: Pick<LoadedToolingConfig, "server" | "inspector">;
@@ -69,12 +59,10 @@ export interface BuildManifestInputs {
 /** Validated sources and identity captured once before materializing a stage. */
 export interface BuildStageCohort {
   readonly productionDependencies: Readonly<Record<string, string>>;
-  readonly productionRepairs: ProductionRepairs;
   readonly graph: ApplicationGraph;
   readonly graphHash: string;
   readonly jobsManifest: JobsManifest | undefined;
   readonly manifestSource: string;
-  readonly localServicesPlanSource: string | undefined;
   readonly activationFingerprint: RuntimeActivationFingerprint;
   readonly tooling: Pick<LoadedToolingConfig, "server" | "inspector">;
   readonly serverDirectory: string;

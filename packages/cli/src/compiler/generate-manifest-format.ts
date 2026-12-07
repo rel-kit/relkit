@@ -32,6 +32,7 @@ import type { ImportBinding } from "./generate-manifest-utils.js";
  * @param tasks - Task descriptors participating in generation.
  * @param jobs - Job bindings participating in generation.
  * @param identityBindings - Source identity rebinding statements.
+ * @param databaseMigrations - Each database service's listed migrations, when it has any.
  * @returns Deterministic executable manifest TypeScript source.
  */
 export function renderManifest(
@@ -53,6 +54,7 @@ export function renderManifest(
   tasks: ReadonlyMap<string, string> = new Map(),
   jobs: ReadonlyMap<string, string> = new Map(),
   identityBindings: readonly string[] = [],
+  databaseMigrations: ReadonlyMap<string, string> = new Map(),
 ): string {
   const imports = [...bindings.values()]
     .map(
@@ -91,6 +93,9 @@ export function renderManifest(
     `  hooks: ${renderMap(hooks)},`,
     `  requestTransforms: ${renderMap(transforms)},`,
     ...(application === undefined ? [] : [`  application: ${application},`]),
+    ...(databaseMigrations.size === 0
+      ? []
+      : [`  databaseMigrations: ${renderMap(databaseMigrations)},`]),
     "} as const;",
     "",
   ].join("\n");

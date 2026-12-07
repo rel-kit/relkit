@@ -12,7 +12,6 @@ import { CliGenerator } from "./services/generator.service.js";
 import { CliInteraction } from "./cli-interaction.service.js";
 import { cliAdapterError, cliOriginalError } from "./cli-errors.js";
 import { createScaffoldStatusEffect } from "./cli-status.js";
-import { finishScaffoldLocalEffect } from "./scaffold-local.js";
 import { showScaffoldPlan, scaffoldProgress } from "./scaffold-presentation.js";
 import {
   CLI_EXIT_CODES,
@@ -81,11 +80,11 @@ export const executeCreateEffect = Effect.fn("Scaffold.create")(
 );
 
 /**
- * Composes add planning, explicit consent, owned mutation and separate Docker consent.
+ * Composes add planning, explicit consent and owned mutation.
  * @param args - Original add arguments.
  * @param context - Invocation presentation and cancellation policy.
  * @param runtime - Existing I/O injection.
- * @returns Lazy exit status after mutation cleanup and optional local startup.
+ * @returns Lazy exit status after mutation cleanup.
  */
 export const executeAddEffect = Effect.fn("Scaffold.add")(
   function* (args: readonly string[], context: CliCommandContext, runtime: CliRuntime) {
@@ -124,9 +123,8 @@ export const executeAddEffect = Effect.fn("Scaffold.add")(
       ...(context.json ? {} : { onProgress: scaffoldProgress(status, runtime, context) }),
     });
     status.finish(true, "Scaffold applied.");
-    const completed = yield* finishScaffoldLocalEffect(result, context, prompt);
-    context.reporter.output(completed.result, formatAddResult(completed.result));
-    return completed.exitCode;
+    context.reporter.output(result, formatAddResult(result));
+    return 0;
   },
   (effect) => observeCli("scaffold.add", effect),
 );

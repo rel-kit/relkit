@@ -1,4 +1,4 @@
-/** Jobs: the local backend accepts a durable run, executes it and retries a failed attempt. */
+/** Jobs: the Postgres backend accepts a durable run, executes it and retries a failed attempt. */
 import { expect, test } from "vitest";
 import { call, eventually, unique } from "./support.js";
 

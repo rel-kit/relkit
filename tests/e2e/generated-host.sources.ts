@@ -1,4 +1,4 @@
-/** Controlled public SDK source for browser AI/realtime validation, using an offline native model and explicit local provider configuration. */
+/** Controlled public SDK source for browser AI/realtime validation, using an offline native model and a Redis cache entry. */
 export const generatedBrowserSources = {
   "src/services/validation/service.ts": `/** Owns the controlled validation channel beneath a useful native service boundary. */
 import { defineService } from "relkit/services";
@@ -10,12 +10,11 @@ import { defineFunction } from "relkit/functions";
 import { z } from "relkit/schema";
 export default defineFunction({ id: "validation.ping", input: z.object({}), output: z.string(), handler: async () => "ready" });
 `,
-  "relkit.config.ts": `/** Explicit local providers for the controlled browser acceptance application. */
+  "relkit.config.ts": `/** One Redis entry serves the channels and agent threads of the browser acceptance application. */
 import { defineApp, defineEnv } from "relkit/config";
-import { localAgentState, localRealtime } from "@relkit/local";
+import { redis } from "@relkit/redis";
 export default defineApp({ id: "browser-generated-host", env: defineEnv({}),
-  realtime: localRealtime(), "agent-state": localAgentState(),
-  defaults: { realtime: "default", "agent-state": "default" },
+  cache: { default: redis() },
 });
 `,
   "src/services/hello/agents/consumer.agent.ts": `/** Public offline agent whose declared input is validated before model execution. */
@@ -25,7 +24,7 @@ import { FakeToolCallingModel } from "langchain";
 export default defineAgent({ id: "hello.consumer",
   input: z.object({ message: z.string().min(1) }), output: z.object({ answer: z.string() }),
   model: new FakeToolCallingModel({ toolCalls: [[{ name: "relkit_output", args: { value: { answer: "Offline response" } }, id: "offline-output" }]] }),
-  instructions: "Return the controlled offline response", tools: [], stateProfile: "default",
+  instructions: "Return the controlled offline response", tools: [], state: "default",
   client: { public: true }, limits: { maxSteps: 2, maxToolCalls: 1, timeoutMs: 5000 },
 });
 `,

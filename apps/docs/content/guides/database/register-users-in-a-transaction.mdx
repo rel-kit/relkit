@@ -1,14 +1,14 @@
 ---
 title: Register users in a transaction
-description: Add SQLite tables and a Drizzle service to an existing RelKit app, customize the Users model, and verify the database and public query path.
+description: Add SQLite entities and a relkit/database service to an existing RelKit app, customize the Users repository, and verify the database and public query path.
 pagination: false
 sidebar:
   icon: database
 ---
 
 Add a Users database to an existing RelKit app using the executable data-model example. You will define
-tables, generate migrations, add a custom query and an override, and use the generated CRUD schemas
-in a member-registration transaction. You will expose a read operation and verify the result.
+entities, create migrations, add a custom query and a replaced method, and use the repositories in a
+member-registration transaction. You will expose a read operation and verify the result.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You'll need an existing RelKit application, Bun 1.3.10 or later, and a new local SQLite database.
@@ -16,7 +16,7 @@ in a member-registration transaction. You will expose a read operation and verif
 </Callout>
 
 Use an installed app with the standard `@app/*` alias. If needed, follow [Create an app](/docs/learn/create-an-app).
-If a database service already exists, extend it instead of adding a second one. Preserve existing schema,
+If a database service already exists, extend it instead of adding a second one. Preserve existing entities,
 environment fields, public service members, and routes.
 
 <Steps>
@@ -24,29 +24,28 @@ environment fields, public service members, and routes.
 
 ## 1. Scaffold the database baseline [#scaffold-the-database-baseline]
 
-From an existing application root, the CLI can create the Drizzle service, dialect-specific `items`
-table, migration configuration, environment contract, ignore rules, dependencies, and database scripts:
+From an existing application root, the CLI can create the `database` entry, an example entity, the
+`relkit/database` service, ignore rules, and the database scripts:
 
 ```sh
-bun run relkit add database --orm drizzle --dialect sqlite
+bun run relkit add database --driver sqlite
 ```
 
-Use `postgresql` or `mysql` for the other dialects. The command installs packages and
-runs `relkit check`, but deliberately does not create or apply a migration. Run the reported
-`db:generate` and `db:migrate` next steps only after reviewing the schema and setting `DATABASE_PATH` or
-`DATABASE_URL`. To follow the richer Users tutorial below, replace the generated `items` placeholder with
-the shown Users and Memberships schema instead of adding a second database service.
+Use `--driver postgres` for Postgres; it also installs `@relkit/postgres`. SQLite installs nothing,
+because `relkit` carries it and the runtime has the driver. The command runs `relkit check`, but
+deliberately does not create or apply a migration. Run the reported `db:generate` and `db:migrate`
+next steps only after reviewing the entities. To follow the richer Users tutorial below, replace the
+generated `Item` entity with the Users and Memberships entities shown instead of adding a second
+database service.
 
-The scaffold also registers the application-owned Drizzle declaration patch. If you selected
-`--no-install`, run `bun install` and `bun run check` before continuing. A skipped installation
-has not verified the project. The separate [manual setup](/docs/modules/database/define) is for apps
-where you are creating the service yourself; it is not an extra prerequisite after this scaffold.
+If you selected `--no-install`, run `bun install` and `bun run check` before continuing. A skipped
+installation has not verified the project. The separate [manual setup](/docs/modules/database/define)
+is for apps where you are creating the service yourself; it is not an extra prerequisite after this scaffold.
 
-SQLite is the headless default. The generated service opens the database with
-`openSqliteDatabase`, `openPostgresDatabase` or `openMysqlDatabase` from `@relkit/drizzle`, which
-load the driver of the runtime that runs them (see [Runtimes](/docs/modules/deployment/runtimes)). `--orm` accepts only `drizzle`. Database is a singleton under
-the detected service root: `src/services/database` in grouped apps or `src/database` in existing flat
-apps. `--service` and `--create-service` do not select its location.
+SQLite is the headless default. It uses `bun:sqlite` on Bun and `node:sqlite` on Node, so the same
+service runs on both runtimes (see [Runtimes](/docs/modules/deployment/runtimes)). Database is a
+singleton under the detected service root: `src/services/database` in grouped apps or `src/database`
+in existing flat apps. `--service` and `--create-service` do not select its location.
 
 For every scaffolding flag, see the [CLI reference](/docs/api/cli).
 
@@ -55,55 +54,57 @@ For every scaffolding flag, see the [CLI reference](/docs/api/cli).
 
 ## 2. Prepare SQLite and the environment [#prepare-sqlite-and-the-environment]
 
-The scaffold has already installed the compatible adapter, ORM and migration tooling. For a manual
-installation, complete [Define a Drizzle service](/docs/modules/database/define) instead. This tutorial uses
-Bun's built-in SQLite driver and requires no external server.
+The service opens from the `database` entry of `relkit.config.ts`. For a manual installation,
+complete [Define the database service](/docs/modules/database/define) instead. This tutorial uses
+the runtime's built-in SQLite driver and requires no external server.
 
-Add `DATABASE_PATH` to your environment contract:
-
-<include
-  source="examples/data-model/src/platform/env.ts"
-  lang="ts"
-  meta='title="src/platform/env.ts"'
->
-  /_snippets/source/examples/data-model/src/platform/env.ts
+<include source="examples/data-model/relkit.config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/examples/data-model/relkit.config.ts
 </include>
 
-Keep that contract referenced by `relkit.config.ts`. Do not overwrite an existing configuration with a
-new minimal one. This example defaults to `./data-model.sqlite`, which retains data after restart.
-Start with a new local file, not an existing database with unrelated tables or data.
+`sqlite()` with no `path` reads `DATABASE_PATH`. The scaffold pins `path` instead; keep either, but
+use the same file for the migration commands and the server. Do not overwrite an existing
+configuration with a new minimal one. Start with a new local file, not an existing database with
+unrelated tables or data:
+
+```sh
+export DATABASE_PATH=./data-model.sqlite
+```
 
 </Step>
 <Step icon="table-properties">
 
-## 3. Define tables and a custom model [#define-tables-and-a-custom-model]
+## 3. Define entities and a custom method [#define-tables-and-a-custom-model]
 
-Create or extend `src/services/database/schema/index.ts`:
-
-<include
-  source="examples/data-model/src/services/database/schema/index.ts"
-  lang="ts"
-  meta='title="src/services/database/schema/index.ts"'
->
-  /_snippets/source/examples/data-model/src/services/database/schema/index.ts
-</include>
-
-Users has an integer identity, unique email, and active flag. Memberships has its own identity and a
-composite unique key. Its `userId` is not a foreign-key constraint in this demonstration; add the
-[relationships and constraints](/docs/modules/database/schema) your application needs.
-
-Add `src/services/database/models/users.model.ts`:
+Add `src/services/database/entities/user.entity.ts`:
 
 <include
-  source="examples/data-model/src/services/database/models/users.model.ts"
+  source="examples/data-model/src/services/database/entities/user.entity.ts"
   lang="ts"
-  meta='title="src/services/database/models/users.model.ts"'
+  meta='title="src/services/database/entities/user.entity.ts"'
 >
-  /_snippets/source/examples/data-model/src/services/database/models/users.model.ts
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity.ts
 </include>
 
-The custom methods receive `{ table, database }` automatically. Read [Custom models](/docs/modules/database/models)
-for the sample's pattern-matching, pagination, and atomicity limits before adapting it for public search.
+Users has an integer identity, unique email, and active flag. `extend` adds `byEmailDomain` and
+`findOneAndUpdate`, and replaces `findOne` to hide inactive users. The replacement is not a global
+soft-delete policy. Read [Add repository methods](/docs/modules/database/models) for the sample's
+pattern-matching, pagination, and atomicity limits before adapting it for public search.
+
+Add `src/services/database/entities/membership.entity.ts`:
+
+<include
+  source="examples/data-model/src/services/database/entities/membership.entity.ts"
+  lang="ts"
+  meta='title="src/services/database/entities/membership.entity.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/entities/membership.entity.ts
+</include>
+
+Memberships has its own identity and a composite unique key. Its `userId` is a plain value in this
+demonstration; declare a [relation](/docs/modules/database/schema) when your application needs one.
+`columns: "preserve"` keeps field names as column names, because this example's tables existed
+before its entities.
 
 </Step>
 <Step icon="boxes">
@@ -120,35 +121,25 @@ Create or merge `src/services/database/service.ts`:
   /_snippets/source/examples/data-model/src/services/database/service.ts
 </include>
 
-The example opens SQLite with `bun:sqlite`, so it runs on Bun. To run the same service on Node.js, open the database with `openSqliteDatabase` from `@relkit/drizzle/sqlite`; see [Runtimes](/docs/modules/deployment/runtimes).
-
-This connects the schema and model, adds an inactive-user override for `findOne`, and closes SQLite on
-disposal. It does not create tables. The `findOne` override is not a global soft-delete policy.
+The keys `users` and `memberships` become `context.database.users` and `context.database.memberships`.
+RelKit opens and closes the connection. The service does not create tables.
 
 </Step>
 <Step icon="git-pull-request">
 
 ## 5. Generate and apply the initial migration [#generate-and-apply-the-initial-migration]
 
-The scaffold installed the compatible Drizzle Kit version. Add this configuration:
-
-<include source="examples/data-model/drizzle.config.ts" lang="ts" meta='title="drizzle.config.ts"'>
-  /_snippets/source/examples/data-model/drizzle.config.ts
-</include>
-
-From your application's root, generate the migration from the table definitions and apply it:
+From your application's root, create the migration from the entities and apply it:
 
 ```sh
-export DATABASE_PATH=./data-model.sqlite
-bun x drizzle-kit generate --name=initial
-bun run relkit db migrate
+bun run relkit db migrate create --name initial
+bun run relkit db migrate up
 ```
 
 Review the generated migration before applying it. In the repository example, the initial migration
-already exists, so set `DATABASE_PATH` and run `bun run db:migrate` instead of creating another one.
-Keep this environment value for the server, and commit generated SQL and required metadata under
-`src/services/database/migrations` with the schema. The installed command owns execution;
-scaffolding and service startup do not apply SQL.
+already exists, so run `bun run db:migrate` instead of creating another one. Commit the migration and
+its `.snapshot.json` under `src/services/database/migrations` with the entities. Scaffolding and
+service startup do not apply migrations; a server with a pending one stays not ready.
 
 Run the compiler now so the database context is available to the next function:
 
@@ -159,7 +150,7 @@ bun run check
 </Step>
 <Step icon="user-plus">
 
-## 6. Create a member with generated CRUD [#create-a-member-with-generated-crud]
+## 6. Create a member with the repositories [#create-a-member-with-generated-crud]
 
 Add the registration workflow:
 
@@ -171,12 +162,11 @@ Add the registration workflow:
   /_snippets/source/examples/data-model/src/services/users/functions/register-member.function.ts
 </include>
 
-The table service provides `users.insert`, `memberships.insert`, and the insert validator without
-requiring a custom model for either operation. The transaction commits both records together.
-See [Generated CRUD and schemas](/docs/modules/database/generated-schemas) and
+Every entity has `insert` without a custom method. The transaction commits both records together;
+the invocation's own transaction would too. See [Entity schemas](/docs/modules/database/generated-schemas) and
 [Transactions](/docs/modules/database/transactions) for their contracts.
 
-Add the email-change workflow, which uses the generated update/select schemas:
+Add the email-change workflow, which updates one user by its key:
 
 <include
   source="examples/data-model/src/services/users/functions/update-user-email.function.ts"
@@ -224,7 +214,7 @@ Connect the public operation to HTTP if you want an endpoint:
   /_snippets/source/examples/data-model/src/routes/users/route.ts
 </include>
 
-The route invokes the Users service, not the private database model. Function validation and output
+The route invokes the Users service, not the database repository. Function validation and output
 contracts remain the public boundary; the database service does not automatically expose CRUD routes.
 
 </Step>
@@ -232,8 +222,8 @@ contracts remain the public boundary; the database service does not automaticall
 
 ## 8. Verify database behavior [#verify-database-behavior]
 
-Create `tests/registration.test.ts`. It uses a separate in-memory SQLite database and the migrations
-you generated above. The second case makes membership creation fail after its insert, then checks
+Create `tests/registration.test.ts`. It opens the entities on a fresh in-memory SQLite
+database with `createTestDatabase`, with every table created; no migration runs. The second case makes membership creation fail after its insert, then checks
 that the transaction removes both writes. Your application's database is untouched.
 
 <include
@@ -254,7 +244,7 @@ export DATABASE_PATH=./data-model.sqlite
 bun run dev
 ```
 
-Tests use an independent in-memory connection; they do not seed the running server. In a second
+Tests use an independent in-memory database; they do not seed the running server. In a second
 terminal, query the migrated application:
 
 ```sh
@@ -269,12 +259,12 @@ containing that email, its generated numeric ID, and `active: true`. Use a diffe
 registration; email uniqueness is enforced by the database.
 
 Inspect the checked `database` service and Users function in the Inspector, normally at
-`http://localhost:3210`, and inspect `.relkit/generated/context-registry.d.ts` for the typed table methods.
+`http://localhost:3210`, and inspect `.relkit/generated/context-registry.d.ts` for the typed repository methods.
 The `listUsers` function is also directly invokable from the Inspector with `{ "domain": "example.com" }`.
 
 Before deployment, add application-specific authorization, bounded queries, driver configuration,
 and tested backup and migration procedures. Continue with [Integrate Better Auth](/docs/modules/database/better-auth)
-to plan authentication tables and session wiring.
+to plan authentication entities and session wiring.
 
 </Step>
 </Steps>

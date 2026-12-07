@@ -83,7 +83,7 @@ export function sdkAgent() {
     instructions: "Answer order questions.",
     tools: [refundTool],
     limits: { maxSteps: 4, maxToolCalls: 2, timeoutMs: 20_000 },
-    stateProfile: "default",
+    state: "default",
     client: { authorize: () => true },
     chat: { input: "message", output: "answer" },
     controls: ["stop", "approve"],

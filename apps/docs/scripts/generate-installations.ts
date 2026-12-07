@@ -1,9 +1,9 @@
 /**
  * Emits reusable installation instructions from selected owner metadata. The
  * existing generator owns formatting, freshness checks and output files; this
- * producer resolves commands and application-owned repairs without SDK startup.
+ * producer resolves commands and declaration repairs without SDK startup.
  */
-import { buildCatalogDependency, buildCatalogPatch } from "create-relkit/build-catalog";
+import { buildCatalogDependency } from "create-relkit/build-catalog";
 import { resolveCatalogVersion } from "create-relkit/catalog-resolution";
 import { Effect } from "effect";
 import { installationDeclarations, loadInstallationCatalog } from "./installation-catalog.js";
@@ -62,20 +62,10 @@ export function renderInstallation(
   parts.push(
     `From this guide's application/package root, install only its selected requirements:\n\n${shell([command("bun add", declarations.dependencies), command("bun add --dev", declarations.devDependencies)].filter(Boolean))}`,
   );
-  if (recipe.drizzlePatch) parts.push(drizzleRepair());
   parts.push(
     "Keep these owner-specific versions and the lockfile together. Runtime SDKs belong in `dependencies`; build/type tooling belongs in `devDependencies`. Installing an adapter does not supply its optional SDK peers or enable the feature's configuration.",
   );
   return `${parts.join("\n\n")}\n`;
-}
-
-/** Renders the release-owned Drizzle asset and its application-level registration.
- * @returns Ordered copy, manifest merge and reinstall instructions.
- */
-function drizzleRepair(): string {
-  const patch = buildCatalogPatch("drizzle-orm");
-  const path = `patches/${patch.key}.patch`;
-  return `The selected Drizzle version also needs the release's declaration repair. The development-only \`create-relkit\` package supplies its exact asset; a dependency cannot register Bun patches for its consumer.\n\n${shell(["mkdir -p patches", `cp node_modules/create-relkit/dist/${patch.asset} ${quote(path)}`])}\n\nMerge this entry into the application's existing \`patchedDependencies\`, preserving other patches. Keep the asset in source control:\n\n${json({ patchedDependencies: { [patch.key]: path } })}\n\nThen apply the registered repair before check/typecheck:\n\n${shell(["bun install"])}`;
 }
 
 /** Lists only the separately installed native checkpoint/store drivers tested by their owner.

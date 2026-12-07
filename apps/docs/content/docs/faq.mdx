@@ -14,7 +14,7 @@ RelKit is pre-1.0. You can build and run a production server today, following th
 
 ## Which runtimes does RelKit support? [#runtimes]
 
-Applications run on **Bun 1.3.10 or later**. Node.js support is planned, followed by Cloudflare Workers for HTTP. Until then, choose RelKit only if you can run Bun in development and production.
+Applications run on **Bun 1.3.10 or later** and on **Node.js 22 (22.17 or later) and 24**. See [runtime tiers](/docs/modules/deployment/runtimes).
 
 ## Do I need to know Effect? [#effect]
 
@@ -34,7 +34,7 @@ Zod 4. New projects depend on `zod` and import `z` from it. RelKit accepts any [
 
 ## Can I use my own database or libraries? [#libraries]
 
-Yes. A function is ordinary TypeScript, so it can call any library. For SQL databases, the [Drizzle integration](/docs/modules/database) adds typed access, migrations and local Docker setup. Other integrations cover [authentication](/docs/modules/auth), [storage](/docs/modules/storage), [caching](/docs/modules/caching) and [job providers](/docs/modules/jobs/providers).
+Yes. A function is ordinary TypeScript, so it can call any library. For SQL databases, the [`relkit/database` module](/docs/modules/database) adds entities, typed access, migrations and local Docker setup. Other integrations cover [authentication](/docs/modules/auth), [storage](/docs/modules/storage), [caching](/docs/modules/caching) and [job providers](/docs/modules/jobs/providers).
 
 ## How does RelKit work with coding agents? [#coding-agents]
 

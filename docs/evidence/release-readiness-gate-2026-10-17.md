@@ -13,7 +13,7 @@ responses without cleanup failures:
 
 The macOS report recorded host load averages of 13.720 / 10.383 / 9.261.
 Its four slow starts were 1,254.823, 1,609.263, 1,046.087, and 1,465.238 ms.
-The [original failed report](../../openspec/changes/separate-release-readiness-performance/evidence/hosted-failed-fresh.json)
+The [original failed report](../../openspec/changes/archive/2026-12-04-separate-release-readiness-performance/evidence/hosted-failed-fresh.json)
 is retained byte-for-byte, SHA-256
 `dd8b04fbbc2109d0d95855412a4fac397e9ee8a5496504225fc1c3dd02424164`.
 These are performance failures. Correct responses alone do not establish

@@ -31,7 +31,7 @@ export type AiSdkModelAdapter = ProviderAdapter<typeof model, "ai-sdk-model">;
 /**
  * Binds a model profile to an AI SDK model ID.
  * @param options - The model ID the AI SDK resolves.
- * @returns A `model` provider for `defineApp({ model: { default: ... } })`.
+ * @returns A model entry for `defineApp({ providers: { default: ... } })`.
  * @example
  * ```ts
  * import { aiSdkModel } from "@relkit/ai-sdk";

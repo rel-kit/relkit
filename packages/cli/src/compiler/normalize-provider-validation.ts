@@ -10,11 +10,6 @@ import {
 } from "./normalize-types.js";
 import { isRecord } from "./normalize-utils.js";
 
-export {
-  validateProviderReleaseSources,
-  validateProviderReleaseSourcesEffect,
-} from "./normalize-provider-release.js";
-
 /**
  * Checks singleton provider declarations across the application.
  * @param work - Invocation-owned descriptors, indexes, and diagnostics.
@@ -78,53 +73,6 @@ export const validateProviderSingletonsEffect = Effect.fn("Compiler.validateProv
  */
 export function validateProviderSingletons(work: NormalizationWork): void {
   return runCompilerSync(validateProviderSingletonsEffect(work));
-}
-
-/**
- * Checks bucket profile identity uniqueness.
- * @param work - Invocation-owned descriptors, indexes, and diagnostics.
- * @returns A lazy effect yielding the checked result; findings append to the workspace diagnostics.
- * @remarks Unexpected metadata access failures remain defects.
- * @see {@link normalizeCompilationEffect} for ordered stage composition.
- */
-export const validateUniqueBucketProfilesEffect = Effect.fn(
-  "Compiler.validateUniqueBucketProfiles",
-)(
-  function* (work: NormalizationWork) {
-    const profiles = new Map<string, NormalizedDescriptor>();
-    for (const descriptor of work.descriptors.filter((entry) => entry.kind === "bucket")) {
-      const value = isRecord(descriptor.value) ? descriptor.value : {};
-      const profile = typeof value.profile === "string" ? value.profile : "default";
-      const previous = profiles.get(profile);
-      if (previous === undefined) profiles.set(profile, descriptor);
-      else {
-        add(
-          work,
-          descriptor,
-          NORMALIZE_CODES.bucketProfileDuplicate,
-          `Bucket profile "${profile}" is already owned by "${previous.id}".`,
-          "error",
-          previous,
-        );
-      }
-    }
-  },
-  (effect, work) =>
-    observeCompiler("normalization", "validateUniqueBucketProfiles", effect, () => ({
-      descriptors: work.descriptors.length,
-      diagnostics: work.diagnostics.length,
-    })),
-);
-
-/**
- * Checks bucket profile identity uniqueness.
- * @param work - Invocation-owned descriptors, indexes, and diagnostics.
- * @returns The checked result after executing the Effect at the compatibility boundary.
- * @remarks Unexpected metadata access failures remain defects.
- * @see {@link normalizeCompilationEffect} for ordered stage composition.
- */
-export function validateUniqueBucketProfiles(work: NormalizationWork): void {
-  return runCompilerSync(validateUniqueBucketProfilesEffect(work));
 }
 
 /**

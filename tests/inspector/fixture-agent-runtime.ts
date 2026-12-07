@@ -74,7 +74,7 @@ const graph = defineGraph({
       .addEdge("complete", END),
   checkpointer: new MemorySaver(),
   limits: { maxSteps: 8, maxToolCalls: 2, timeoutMs: 5_000 },
-  stateProfile: "default",
+  connection: "default",
   client: { authorize: () => true, state: ["todos"] },
   controls: ["stop"],
 });

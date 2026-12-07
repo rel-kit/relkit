@@ -5,27 +5,24 @@ export const descriptions: Record<string, string> = {
   "@relkit/app": "Deprecated: RelKit is now the relkit package. This release re-exports relkit.",
   "@relkit/better-auth": "Better Auth integration for RelKit routes.",
   "@relkit/cli":
-    "The RelKit CLI: compiler, development server, client generator, build, inspection and deployment.",
+    "The RelKit CLI: compiler, development server, client generator, build and inspection.",
   "@relkit/client": "Typed RelKit client helpers, including TanStack Query integration.",
-  "@relkit/drizzle": "Drizzle ORM integration for RelKit functions.",
   "@relkit/inspector":
     "Standalone RelKit development inspector, collector, and local diagnostic history.",
   "@relkit/langchain": "Explicit native LangChain agent execution for RelKit.",
   "@relkit/ai-sdk": "Optional Vercel AI SDK agent adapter for RelKit.",
   "@relkit/testing": "Testing utilities and local providers for RelKit applications.",
-  "@relkit/aws": "AWS host and infrastructure integration for RelKit.",
-  "@relkit/cloudflare": "Cloudflare integration for RelKit.",
-  "@relkit/docker": "Docker local-service integration for RelKit.",
-  "@relkit/local": "Local-service orchestration integration for RelKit.",
   "@relkit/otlp": "OTLP telemetry integration for RelKit.",
-  "@relkit/pulumi": "Pulumi deployment-engine integration for RelKit.",
   "@relkit/redis": "Redis integration for RelKit.",
   "@relkit/s3": "S3-compatible storage integration for RelKit.",
   "@relkit/sentry": "Sentry telemetry integration for RelKit.",
   "@relkit/inngest": "Inngest durable-jobs integration for RelKit.",
   "@relkit/trigger": "Trigger.dev jobs integration for RelKit.",
-  "@relkit/effect-mq": "Effect MQ retryable-jobs integration for RelKit.",
   "@relkit/postgres": "Durable Postgres jobs, events and schedules for RelKit.",
+  "@relkit/mysql":
+    "The MySQL database entry of RelKit and MikroORM's MySQL driver for relkit/database.",
+  "@relkit/mongodb":
+    "The MongoDB database entry of RelKit and MikroORM's MongoDB driver for relkit/database.",
   "create-relkit": POSITIONING,
   relkit: POSITIONING,
 };

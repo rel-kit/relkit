@@ -15,7 +15,8 @@ An event function reacts to a published event without returning a result to the 
 ## Scaffold an event-only function
 
 First complete [event runtime installation and binding](/guides/events/react-to-order-events#install-and-bind-the-selected-event-runtime).
-The scaffold reuses or selects a profile; a manually copied subscriber does not install a provider.
+A durable function needs a Postgres `database` entry; the scaffold adds one when the app has none. An
+ephemeral function needs no store.
 
 After [defining the `orders.created` event](/docs/modules/events/define#define-the-event), run from
 the application root:
@@ -27,7 +28,7 @@ bun run relkit add event-function on-order-created --service orders \
 
 Creates `src/services/orders/functions/on-order-created.function.ts`. `--event` selects an existing
 event by ID, binding, or filename. The default delivery is `durable`; choose `transient` for
-non-durable delivery. `--profile` selects a compatible event provider profile. In a terminal,
+non-durable delivery. `--profile` names the `database` entry that stores its deliveries. In a terminal,
 omitted choices are prompted; headless execution needs an unambiguous event target.
 
 The function is event-only, not a public callable service member. Review the placeholder handler
@@ -68,13 +69,14 @@ idempotency key where repeated event delivery could duplicate business work.
 An event function chooses its `delivery`. The scaffold command calls the second choice `transient`;
 the `defineEventFunction` option is `"ephemeral"`.
 
-| Delivery            | Stored            | Survives a restart | Retried on failure | Duplicates possible |
-| ------------------- | ----------------- | ------------------ | ------------------ | ------------------- |
-| `durable` (default) | Yes, in a journal | Yes                | Yes                | Yes                 |
-| `ephemeral`         | No                | No                 | No                 | No                  |
+| Delivery            | Stored           | Survives a restart | Retried on failure | Duplicates possible |
+| ------------------- | ---------------- | ------------------ | ------------------ | ------------------- |
+| `durable` (default) | Yes, in Postgres | Yes                | Yes                | Yes                 |
+| `ephemeral`         | No               | No                 | No                 | No                  |
 
-**Durable delivery is at least once.** The local provider writes each delivery to a journal under
-`.relkit/state` before it runs the handler. A failed attempt is retried by the event function's
+**Durable delivery is at least once.** The Postgres `database` entry stores the event and one
+delivery per durable function in its database before any handler runs. Every running server shares
+the deliveries, and each delivery is leased by one of them at a time. A failed attempt is retried by the event function's
 `retry` policy, and a delivery that was running when the process stopped is made available again,
 so the same event can reach the handler more than once. There is no exactly-once guarantee and no
 ordering across events or by key. Make the handler idempotent. The event's `instanceId` and
@@ -88,13 +90,10 @@ ordering across events or by key. Make the handler idempotent. The event's `inst
   /_snippets/source/apps/docs/examples/events/idempotent-confirmation.function.ts
 </include>
 
-**Ephemeral delivery has no queue.** It runs the handler right away for each published event and
-keeps nothing. It admits at most 100 simultaneous handler runs per event function (the local
-provider's default capacity) and holds no backlog. When all 100 are busy, a newly published event is
-dropped, not queued. The newest event is the one lost; events already running finish. A dropped
-event is not retried, and that function's delivery result reports `status: "dropped"`
-with `dropReason: "capacity"` (the local provider also counts it in its `dropped` counter). A handler that throws is not retried either, and a restart loses any event
-that was running. Use `ephemeral` only for work you can afford to lose, such as cache invalidation
+**Ephemeral delivery has no queue.** It runs the handler right away, in the process that published the
+event, and keeps nothing. It needs no store: an app with no `database` entry publishes events and runs
+their ephemeral functions in process. A handler that throws is not retried, and a restart loses any
+event that was running. Use `ephemeral` only for work you can afford to lose, such as cache invalidation
 or live notifications, and use `durable` for anything that must happen.
 
 ## Add another subscriber

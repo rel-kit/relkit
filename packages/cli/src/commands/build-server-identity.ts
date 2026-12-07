@@ -14,12 +14,7 @@ import { serverRegistrationPlanSource } from "./build-server-plan.js";
  */
 export function serverIdentitySource(input: ServerSourceEmission): string {
   const { graph, graphHash, activation, openapi, clientContract, options } = input;
-  const {
-    jobsManifestVerification,
-    localServicesVerification,
-    providerOverridesSource,
-    localServicesInspectorSource,
-  } = options;
+  const { jobsManifestVerification } = options;
   return `const graph = ${canonicalJson(graph)};
 const graphHash = ${JSON.stringify(graphHash)};
 const activationFingerprint = ${canonicalJson(activation)};
@@ -35,16 +30,12 @@ const nativeJobsManifest = ${activation.jobsManifestHash === undefined ? "undefi
 if (runtimeIntegrationsPlan.version !== ${RUNTIME_INTEGRATION_PLAN_VERSION}) throw new Error("Runtime integration plan version " + String(runtimeIntegrationsPlan.version) + " is unsupported; rebuild with relkit build.");
 if (runtimeIntegrationsPlan.graphHash !== graphHash) throw new Error("Runtime integration plan does not match the application graph; rebuild with relkit build.");
 if (artifactHash(runtimeIntegrationsPlan) !== activationFingerprint.runtimeIntegrationsPlanHash) throw new Error("Runtime integration plan fingerprint verification failed.");
-${localServicesVerification}
-${providerOverridesSource}
-${localServicesInspectorSource}
 const environment = resolveEnvironment(process.env.RELKIT_ENV, process.env.NODE_ENV);
 const generationId = ${input.configuration.httpApplication === "prepared" ? "`generation-${tokenFrom(process.env.RELKIT_GENERATION_TOKEN)}`" : 'process.env.RELKIT_GENERATION_ID ?? "generation.runtime"'};
 const sourceToken = tokenFrom(process.env.RELKIT_SOURCE_TOKEN);
 const generationToken = tokenFrom(process.env.RELKIT_GENERATION_TOKEN);
 const sourceValues = Object.fromEntries(Object.entries(process.env).filter((entry) => entry[1] !== undefined));
-const infrastructureBindingValues = parseInfrastructureBindingValues(process.env.RELKIT_INFRASTRUCTURE_BINDINGS);
-const databaseNodes = (plan.services ?? []).filter((service) => service.capability?.kind === "drizzle");
+const databaseNodes = (plan.services ?? []).filter((service) => service.capability?.kind === "database");
 // ctx.database and Better Auth use the service marked default, or the only one.
 const databaseNode = databaseNodes.find((service) => service.capability.default === true) ?? databaseNodes[0];
 const authNode = plan.services?.find((service) => service.capability?.kind === "better-auth");

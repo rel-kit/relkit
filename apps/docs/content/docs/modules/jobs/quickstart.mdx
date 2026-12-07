@@ -8,7 +8,7 @@ sidebar:
 
 Define an Orders export task, expose it through a job, and follow the run to completion. It is an optional extension after
 the [Orders API tutorial](/docs/learn/build-and-run), not a file replacement in your protected
-`relkit-orders` app. You need Bun, repository dependencies, and Docker for a live provider run.
+`relkit-orders` app. You need Bun, repository dependencies, and Docker for a live run.
 
 <include>/_setup/jobs.mdx</include>
 
@@ -17,9 +17,10 @@ the [Orders API tutorial](/docs/learn/build-and-run), not a file replacement in 
 
 ## 1. Define a task
 
-When adapting this to a separate lean app, first complete [Inngest's selected installation and
-binding](/docs/modules/jobs/providers/inngest). The repository example already declares its native SDK and
-local tooling; copying task/job files does not install them. Provider creation combinations remain unavailable.
+In your own app, jobs run on a Postgres `database` entry, `database: { default: postgres() }`
+from `@relkit/postgres`; `relkit add job` adds it when the app has none. The commerce example runs
+its jobs on [Inngest](/docs/modules/jobs/providers/inngest) instead, as a job service under
+`providers`. Copying task and job files does not install either.
 
 In your own application, with an existing `orders` service and no export task yet, run:
 
@@ -59,8 +60,8 @@ bun run relkit add job export-orders --service orders \
 ```
 
 `--target` is the task's stable ID. This creates `src/services/orders/jobs/export-orders.job.ts`
-and registers the job on the service. Review its provider profile and client policy before
-running it. It does not create the HTTP trigger below. See the
+and registers the job on the service. Review its client policy before running it; with more than one
+job service, its `connection` names the one that runs it. It does not create the HTTP trigger below. See the
 [job command reference](/docs/api/cli#relkit-add-job-name) for all flags.
 
 The job gives the task a public name and client policy. The HTTP route below is a separate
@@ -88,9 +89,9 @@ entry point; its handler accepts a run and returns `202`, not the CSV output.
   /_snippets/source/examples/commerce/src/routes/orders/export/route.ts
 </include>
 
-The commerce Orders service exports both the task and job. Its `relkit.config.ts` binds
-`jobs.default` to `docker(inngest())`, so the compiler can check durable capabilities. When
-adapting this to your own app, add a supported job binding before starting a run.
+The commerce Orders service exports both the task and job. Its `relkit.config.ts` names one job
+service, `providers: { default: inngest() }`, which reads `INNGEST_BASE_URL`, so the compiler can
+check durable capabilities. In your own app, a Postgres `database` entry runs the job.
 
 The generated job owns acceptance checks and client operations while
 the task remains the unit of execution and compatibility.
@@ -120,11 +121,12 @@ Use [job clients](/docs/modules/jobs/clients) for the complete trigger/watch lif
 ```sh title="Terminal — examples/commerce"
 bun run check
 bun run typecheck
-bun ../../packages/cli/dist/bin.js local up --detach
-bun ../../packages/cli/dist/bin.js local status
+docker compose up -d --wait
 ```
 
-Start `bun run dev` after the provider reports ready. In another terminal, submit a run:
+The commerce `compose.yaml` starts Redis, MinIO and an Inngest development server. Put their values
+in an untracked `.env.local`, such as `INNGEST_BASE_URL=http://127.0.0.1:8288`; `relkit dev` names any
+variable that is missing. Start `bun run dev` once the services are healthy. In another terminal, submit a run:
 
 ```sh title="Second terminal — examples/commerce"
 bun ../../packages/cli/dist/bin.js jobs capabilities
@@ -134,11 +136,10 @@ curl -i -X POST http://127.0.0.1:4000/orders/export \
 ```
 
 Expect HTTP `202` and a `RunHandle` with a `runId`; read or watch that ID until completion.
-The local provider is
-selected by the project binding. Use `relkit local reset --dry-run` before clearing local state.
+`docker compose down` stops the services and keeps their volumes.
 
 Run `bun run test` from `examples/commerce` before changing the task. A passing test checks
-application behavior, while the Docker run checks the selected provider.
+application behavior, while the Docker run checks the job service.
 
 </Step>
 </Steps>

@@ -51,4 +51,12 @@ export const telemetryConfigurationSchema = Schema.Struct({
     }),
   ),
   exporters: Schema.optionalKey(Schema.Record(Schema.String, exporter)),
+  database: Schema.optionalKey(
+    Schema.Struct({
+      statements: Schema.optionalKey(Schema.Literals(["off", "text"])),
+      slowQueryMs: Schema.optionalKey(Schema.Number),
+      maxStatementsPerSpan: Schema.optionalKey(Schema.Number),
+      longTransactionMs: Schema.optionalKey(Schema.Number),
+    }),
+  ),
 });

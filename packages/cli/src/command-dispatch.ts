@@ -2,6 +2,8 @@
 import { Cause, Effect, Layer } from "effect";
 import { runMigrateEffect } from "./commands/migrate.js";
 import { runDbEffect } from "./commands/db.js";
+import { runAuthEffect } from "./commands/auth.js";
+import { authStaleGate, projectRootOf } from "./auth/auth-stale-gate.js";
 import { processLayer } from "./services/process.service.js";
 import { fileSystemLayer } from "./services/filesystem.service.js";
 import { layoutMigrationLayer } from "./migration/layout-migration.service.js";
@@ -9,21 +11,18 @@ import { codeMigrationLayer } from "./migration/code-migration.service.js";
 import { executeProjectEffect } from "./command-project.js";
 import { executeStartEffect } from "./command-start.js";
 import { runDevCommandEffect } from "./commands/dev-command.js";
-import { runDeployEffect } from "./commands/deploy.js";
+import { runDockerEffect } from "./commands/docker.js";
 import { runDoctorEffect } from "./commands/doctor.js";
 import { runEnvEffect } from "./commands/env.js";
 import { runGraphEffect } from "./commands/graph.js";
-import { runLocalEffect } from "./commands/local.js";
 import { runClientEffect } from "./commands/client.js";
 import { runJobsEffect } from "./commands/jobs.js";
 import { runInspectorEffect } from "./commands/inspector.js";
 import { contributorTerminalLayer } from "./contributor-process.service.js";
 import { projectLiveLayer } from "./services/project.service.js";
 import { clientLiveLayer } from "./services/client.service.js";
-import { deploymentLiveLayer } from "./services/deployment.service.js";
 import { doctorLiveLayer } from "./commands/doctor-project.service.js";
 import { startLiveLayer } from "./commands/start.service.js";
-import { localLiveLayer } from "./services/local.service.js";
 import { devLiveLayer } from "./services/dev.service.js";
 import { jobsLiveLayer } from "./services/jobs.service.js";
 import { environmentProjectLayer } from "./commands/env-project.service.js";
@@ -95,9 +94,16 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
           { ...invocation, command: "check", args: args.filter((arg) => arg !== "--prepare") },
           context,
         ).pipe(Effect.provide(projectLiveLayer));
-      return runDevCommandEffect(args, context).pipe(
-        Effect.provide(devLiveLayer()),
-        Effect.as(CLI_EXIT_CODES.success),
+      return authStaleGate(projectRootOf(args, context.cwd ?? process.cwd())).pipe(
+        Effect.flatMap((stale) => {
+          if (stale === undefined)
+            return runDevCommandEffect(args, context).pipe(
+              Effect.provide(devLiveLayer()),
+              Effect.as(CLI_EXIT_CODES.success),
+            );
+          context.reporter.error(stale.code, stale.message);
+          return Effect.succeed(stale.exitCode);
+        }),
       );
     case "start":
       return executeStartEffect(args, context).pipe(Effect.provide(startLiveLayer()));
@@ -115,10 +121,8 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
         "RELKIT_ENV_FAILED",
         "RELKIT_ENV_USAGE",
       );
-    case "local":
-      return runLocalEffect(args, context).pipe(Effect.provide(localLiveLayer()));
-    case "deploy":
-      return runDeployEffect(args, context).pipe(Effect.provide(deploymentLiveLayer()));
+    case "docker":
+      return runDockerEffect(args, context).pipe(Effect.provide(fileSystemLayer));
     case "client":
       return runClientEffect(args, context).pipe(Effect.provide(clientLiveLayer));
     case "jobs":
@@ -147,6 +151,15 @@ function selectCommandEffect(invocation: CliInvocation, context: CliCommandConte
       );
     case "db":
       return runDbEffect(args, context).pipe(
+        Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
+      );
+    case "auth":
+      return runAuthEffect(args, context).pipe(
+        Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
+      );
+    case "remove":
+      // `remove auth <plugin>`: the only kind `remove` has.
+      return runAuthEffect(["remove", ...args.slice(1)], context).pipe(
         Effect.provide(Layer.merge(processLayer, fileSystemLayer)),
       );
     default:

@@ -155,8 +155,8 @@ describe.serial("isolated evaluator", () => {
   });
 
   test("retries a timed-out evaluation once with a longer budget", async () => {
-    // A cold first evaluation on a loaded machine can exceed the budget (finding of the
-    // Cloudflare newcomer run 4); the retry passes it while a hanging module still fails.
+    // A cold first evaluation on a loaded machine can exceed the budget (found on a CI deploy
+    // run); the retry passes it while a hanging module still fails.
     const projectRoot = await mkdtemp(join(tmpdir(), "relkit-evaluator-"));
     try {
       await writeFile(

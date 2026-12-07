@@ -33,14 +33,12 @@ export async function case5Creation() {
     interactive: true,
     promptDriver: prompt,
   });
-  expect(questions).toEqual(["Project name", "Starter template", "Jobs service", "Destination"]);
+  expect(questions).toEqual(["Project name", "Starter template", "Destination"]);
   expect(resolved).toEqual({
     prompted: true,
     options: {
       name: "sample-app",
       template: "minimal",
-      cloud: "none",
-      deploy: "none",
       install: true,
       git: true,
       examples: true,
@@ -67,12 +65,6 @@ export async function case6Creation() {
     "sample-app",
     "--template",
     "api",
-    "--cloud",
-    "aws",
-    "--deploy",
-    "pulumi",
-    "--jobs",
-    "effect-mq-docker",
     "--directory",
     "apps/sample",
     "--no-install",
@@ -83,13 +75,12 @@ export async function case6Creation() {
     interactive: true,
     promptDriver: prompt,
   });
-  expect(resolved.options).toMatchObject({ template: "api", jobs: "effect-mq-docker" });
+  expect(resolved.options).toMatchObject({ template: "api" });
+  expect(resolved.options).not.toHaveProperty("jobs");
   expect(resolved.warnings).toEqual([
     {
       code: "RELKIT_CREATE_UNTESTED",
-      message: expect.stringContaining(
-        "template=api/jobs=effect-mq-docker/cloud=aws/deploy=pulumi/examples=off",
-      ),
+      message: expect.stringContaining("template=api/examples=off"),
       docs: "https://relkit.dev/docs/modules/cli/relkit-create-untested",
     },
   ]);
@@ -102,7 +93,7 @@ export async function case7Creation() {
   const resolved = await resolveCreateOptionsDetails(["sample-app"], {
     interactive: true,
     promptDriver: driver({
-      select: { "Starter template": "minimal", "Jobs service": "none" },
+      select: { "Starter template": "minimal" },
       text: { Destination: "apps/sample-api" },
     }),
   });

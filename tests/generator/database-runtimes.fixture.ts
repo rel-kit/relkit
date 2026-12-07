@@ -1,31 +1,7 @@
-/** Links a generated database project's Node driver and runs the CLI or a script on one runtime. */
-import { mkdir, symlink } from "node:fs/promises";
+/** Runs the CLI or a script of a generated database project on one runtime. */
 import { join, resolve } from "node:path";
 
 const repository = resolve(import.meta.dir, "../..");
-const hoisted = join(repository, "node_modules/.bun/node_modules");
-
-/**
- * Links the driver package the scaffold added for a dialect, as an install would.
- * @param root - Generated project.
- * @param dialect - Database dialect; SQLite needs no package.
- * @returns Completion after the link exists.
- */
-export async function linkDriver(root: string, dialect: "sqlite" | "postgresql" | "mysql") {
-  const name = { sqlite: undefined, postgresql: "pg", mysql: "mysql2" }[dialect];
-  if (name === undefined) return;
-  await mkdir(join(root, "node_modules"), { recursive: true });
-  await symlink(join(hoisted, name), join(root, "node_modules", name));
-}
-
-/**
- * Links the installed drizzle-kit, as an install of the scaffold's development dependency would.
- * @param root - Generated project.
- * @returns Completion after the link exists.
- */
-export async function linkDrizzleKit(root: string) {
-  await symlink(join(hoisted, "drizzle-kit"), join(root, "node_modules/drizzle-kit"));
-}
 
 /**
  * Runs the CLI, or a TypeScript script, on Node or Bun from the project directory. Node runs the

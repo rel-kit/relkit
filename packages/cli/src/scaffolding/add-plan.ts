@@ -12,7 +12,7 @@ import { PlanBuilder } from "./plan-builder.js";
 import { ProjectDiscoveryServiceTag, projectDiscoveryLive } from "./project-discovery.js";
 import { renderAgentEffect, renderToolEffect } from "./render-ai.js";
 import { renderAuthEffect } from "./render-auth.js";
-import { renderDatabaseEffect } from "./render-database.js";
+import { renderDatabaseEffect } from "./render-relkit-database.js";
 import { renderDurableProviderEffect } from "./render-durable-provider.js";
 import { renderInspectorEffect } from "./render-inspector.js";
 import {

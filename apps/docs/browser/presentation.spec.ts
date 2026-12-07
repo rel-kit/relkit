@@ -99,21 +99,19 @@ test("alternative setup tabs support keyboard selection and preserve both Markdo
 }) => {
   await page.goto("/docs/modules/integrations");
   const redis = page.getByRole("tab", { name: "Docker Redis", exact: true });
-  const cloudflare = page.getByRole("tab", { name: "Cloudflare KV/R2", exact: true });
+  const s3 = page.getByRole("tab", { name: "S3", exact: true });
   await expect(redis).toHaveAttribute("aria-selected", "true");
   await redis.press("ArrowRight");
-  await expect(cloudflare).toBeFocused();
-  await expect(cloudflare).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Cloudflare KV/R2", exact: true })).toContainText(
-    "@relkit/cloudflare",
-  );
-  await cloudflare.press("Home");
+  await expect(s3).toBeFocused();
+  await expect(s3).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "S3", exact: true })).toContainText("@relkit/s3");
+  await s3.press("Home");
   await expect(redis).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel", { name: "Docker Redis", exact: true })).toContainText(
     "@relkit/redis",
   );
   const markdown = await (await request.get("/docs/modules/integrations.md")).text();
-  for (const text of ["Docker Redis", "Cloudflare KV/R2", "@relkit/redis", "@relkit/cloudflare"])
+  for (const text of ["Docker Redis", "S3", "@relkit/redis", "@relkit/s3"])
     expect(markdown).toContain(text);
   expect(markdown).not.toContain("<include");
 });
@@ -169,27 +167,4 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     .locator('[data-blume-card] a[href="/docs/modules/storage/read-delete"]')
     .press("Enter");
   await expect(page).toHaveURL(/\/docs\/modules\/storage\/read-delete$/);
-});
-
-test("realtime setup alternatives retain keyboard access and both Markdown recipes", async ({
-  page,
-  request,
-}) => {
-  await page.goto("/docs/modules/realtime/providers#configure-the-application");
-  const local = page.getByRole("tab", { name: "Local filesystem", exact: true });
-  const redis = page.getByRole("tab", { name: "Connected Redis", exact: true });
-  await expect(local).toHaveAttribute("aria-selected", "true");
-  await local.press("ArrowRight");
-  await expect(redis).toBeFocused();
-  await expect(page.getByRole("tabpanel", { name: "Connected Redis", exact: true })).toContainText(
-    "@relkit/redis",
-  );
-  await redis.press("Home");
-  await expect(page.getByRole("tabpanel", { name: "Local filesystem", exact: true })).toContainText(
-    "@relkit/local",
-  );
-  const markdown = await (await request.get("/docs/modules/realtime/providers.md")).text();
-  for (const text of ["Local filesystem", "Connected Redis", "@relkit/local", "@relkit/redis"])
-    expect(markdown).toContain(text);
-  expect(markdown).not.toContain("<include");
 });

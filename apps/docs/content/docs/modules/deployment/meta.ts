@@ -3,15 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Deployment",
   icon: "cloud-upload",
-  pages: [
-    "index",
-    "local-docker",
-    "runtimes",
-    "railway",
-    "vercel",
-    "cloudflare",
-    "aws",
-    "providers",
-  ],
+  pages: ["index", "docker", "runtimes"],
   display: "page",
 });

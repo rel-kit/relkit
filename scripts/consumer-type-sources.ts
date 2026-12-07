@@ -17,40 +17,25 @@ const invoke: typeof invokeFunction = invokeFunction;
 `;
 
 export const sqliteSource = `
-import { Database } from "bun:sqlite";
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { activateDrizzleService, defineDrizzleService } from "@relkit/drizzle";
-import { defineModel } from "@relkit/drizzle/sqlite";
-import { createTestApplication } from "@relkit/testing/drizzle";
-const users = sqliteTable("users", { id: integer().primaryKey(), name: text().notNull() });
-const model = defineModel({
-  table: users,
-  extend: {
-    names: ({ table, database }) => database.select({ name: table.name }).from(table),
-  },
-});
-const service = defineDrizzleService({
-  schema: { users },
-  models: { users: model },
-  client: () => drizzle({ client: new Database(":memory:") }),
-});
-async function read() {
-  const active = await activateDrizzleService(service, {});
-  try {
-    const rows = await active.context.users.findMany({});
-    const name: string | undefined = rows[0]?.name;
-    const names: { name: string }[] = await active.context.users.names();
-    return name;
-  } finally {
-    await active.close();
-  }
+import { defineDatabase, defineEntity, type Database } from "relkit/database";
+import { createTestApplication } from "@relkit/testing";
+const User = defineEntity(
+  "User",
+  (t) => ({ id: t.id(), name: t.string() }),
+  { extend: (repo) => ({ names: async () => (await repo.findMany({})).map(({ name }) => ({ name })) }) },
+);
+const service = defineDatabase({ entities: { users: User } });
+async function read(database: Database<typeof service>) {
+  const rows = await database.users.findMany({});
+  const name: string | undefined = rows[0]?.name;
+  const names: { name: string }[] = await database.users.names();
+  return name;
 }
 const harness: typeof createTestApplication = createTestApplication;
 `;
 
 /** A wrong native extension result must remain a compiler error rather than erase into a permissive type. */
 export const sqliteMisuseSource = sqliteSource.replace(
-  "const names: { name: string }[] = await active.context.users.names();",
-  "const invalid: number = (await active.context.users.names())[0]!.name;",
+  "const names: { name: string }[] = await database.users.names();",
+  "const invalid: number = (await database.users.names())[0]!.name;",
 );

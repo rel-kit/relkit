@@ -4,15 +4,11 @@
  * acquire a database or install the plugin's public schema/reference routes.
  * The exported Promise function is the server compatibility boundary.
  */
-import {
-  nativeCall,
-  observeSpecializedOperation,
-  squashDrizzleCause,
-} from "@relkit/drizzle/server";
 import type { JsonValue } from "relkit/contracts";
 import type { Auth } from "better-auth";
 import { Cause, Context, Effect, Exit, Layer } from "effect";
 import { AuthFailure } from "./auth.errors.js";
+import { nativeCall, observeSpecializedOperation, squashAuthCause } from "./native-call.js";
 import { projectAuthOpenApi } from "./openapi-projection.js";
 import { documentQueryParameters } from "./openapi-query.js";
 import { withoutUnservedOperations } from "./openapi-served.js";
@@ -57,11 +53,7 @@ export class AuthOpenApi extends Context.Service<
               documentQueryParameters(native, Object.values(api)),
               context.options.basePath,
             );
-          }).pipe(
-            Effect.mapError(
-              (failure) => new AuthFailure({ operation: "auth.openapi", cause: failure.cause }),
-            ),
-          ),
+          }),
         ),
       ),
     }),
@@ -84,7 +76,7 @@ export async function generateBetterAuthOpenApi(
     AuthOpenApi.use((service) => service.generate()).pipe(Effect.provide(layer)),
   );
   if (Exit.isSuccess(exit)) return exit.value;
-  throw squashDrizzleCause(
+  throw squashAuthCause(
     Cause.map(exit.cause, (failure) => (failure instanceof AuthFailure ? failure.cause : failure)),
   );
 }

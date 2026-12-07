@@ -1,7 +1,7 @@
 {
   "name": "@relkit/cli",
   "version": "0.12.2",
-  "description": "The RelKit CLI: compiler, development server, client generator, build, inspection and deployment.",
+  "description": "The RelKit CLI: compiler, development server, client generator, build and inspection.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -21,7 +21,7 @@
   },
   "engines": {
     "bun": ">=1.3.10",
-    "node": ">=22.13.0"
+    "node": ">=22.17.0"
   },
   "type": "module",
   "bin": {
@@ -56,10 +56,6 @@
       "types": "./dist/tooling.d.ts",
       "import": "./dist/tooling.js"
     },
-    "./deploy-targets": {
-      "types": "./dist/commands/deploy-targets.d.ts",
-      "import": "./dist/commands/deploy-targets.js"
-    },
     "./scaffolding": {
       "types": "./dist/scaffolding/index.d.ts",
       "import": "./dist/scaffolding/index.js"
@@ -81,11 +77,10 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:",
-    "@types/ws": "8.18.1",
     "@modelcontextprotocol/client": "2.3.0",
     "@modelcontextprotocol/server": "2.3.0",
-    "@relkit/local": "workspace:*",
-    "@relkit/pulumi": "workspace:*",
+    "@types/ws": "8.18.1",
+    "better-auth": "catalog:",
     "relkit-typescript": "workspace:*",
     "vitest": "catalog:"
   },
@@ -120,10 +115,15 @@
         "@langchain/langgraph-checkpoint-postgres": "1.0.5",
         "@langchain/langgraph-checkpoint-redis": "1.0.11",
         "@langchain/langgraph-checkpoint-sqlite": "1.0.4",
+        "@mikro-orm/core": "7.2.13",
+        "@mikro-orm/migrations": "7.2.13",
+        "@mikro-orm/migrations-mongodb": "7.2.13",
+        "@mikro-orm/mongodb": "7.2.13",
+        "@mikro-orm/mysql": "7.2.13",
+        "@mikro-orm/postgresql": "7.2.13",
+        "@mikro-orm/sql": "7.2.13",
         "@orpc/client": "1.16.1",
         "@orpc/contract": "1.16.1",
-        "@pulumi/aws": "7.43.0",
-        "@pulumi/pulumi": "3.259.0",
         "@tailwindcss/postcss": "4.3.3",
         "@tanstack/react-query": "5.102.3",
         "@types/bun": "1.3.10",
@@ -134,15 +134,14 @@
         "ai": "7.0.153",
         "better-auth": "1.7.7",
         "deepagents": "1.13.3",
-        "drizzle-kit": "1.0.0-rc.5-ab785fc",
-        "drizzle-orm": "1.0.0-rc.5-169397b",
         "effect": "4.0.1",
-        "effect-mq": "0.7.0",
         "hono": "4.13.16",
         "inngest": "4.20.0",
+        "kysely": "0.29.9",
         "langchain": "1.5.10",
         "langsmith": "0.10.8",
         "lucide-react": "1.34.0",
+        "mongodb": "7.9.1",
         "mysql2": "3.23.1",
         "next": "16.4.5",
         "pg": "8.23.0",
@@ -153,15 +152,7 @@
         "typescript": "5.9.3",
         "vitest": "5.0.1"
       },
-      "effectVersion": "4.0.1",
-      "patches": {
-        "drizzle-orm": {
-          "version": "1.0.0-rc.5-169397b",
-          "key": "drizzle-orm@1.0.0-rc.5-169397b",
-          "asset": "patches/drizzle-orm.patch",
-          "hash": "10ea188b9409dd19aac7bf27f4b12911ae4844c063362b9c2bd11d6a3d936374"
-        }
-      }
+      "effectVersion": "4.0.1"
     }
   }
 }

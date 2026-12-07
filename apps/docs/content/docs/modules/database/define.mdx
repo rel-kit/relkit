@@ -1,30 +1,28 @@
 ---
-title: Define a Drizzle service
-description: Install compatible dependencies, configure a Drizzle client and environment, generate context types, and manage connection lifecycle.
+title: Define the database service
+description: Add a database entry, register entities with defineDatabase, size the connection pool, generate context types, and understand the connection lifecycle.
 pagination: false
 sidebar:
   icon: settings
 ---
 
-Register your database connection and tables with `defineDrizzleService` in `src/services/database/service.ts`. Use `defineDrizzleService`
-from `@relkit/drizzle` in `src/services/database/service.ts`. Do not wrap it in an
-ordinary `defineService`, add a `database` member to another service, or add a database provider profile
-to `relkit.config.ts`. The specialized service is the registration.
+Register your entities with `defineDatabase` from `relkit/database` in `src/services/database/service.ts`.
+Do not wrap it in an ordinary `defineService` or add a `database` member to another service. The
+specialized service is the registration; the connection comes from a `database` entry of `relkit.config.ts`.
 
 ## Pre-setup
 
 For a new database, complete [PostgreSQL in local Docker](/docs/modules/database/local-docker)
-before configuring the service. It supplies the running database, `DATABASE_URL` contract,
-and migration steps. The detailed manual example below uses SQLite; keep your existing
-dialect and migrations when following it, and use the corresponding native driver.
+before configuring the service. It supplies the running database, the `database` entry and the
+first migration. The manual example below uses SQLite.
 
 <Steps>
 <Step>
 
 ## Install compatible packages
 
-The minimal app does not install the optional database integration. Choose one setup path from
-the application root, then continue with the connection and schema below.
+The minimal app has no database service. Choose one setup path from the application root, then
+continue with the entry and entities below.
 
 <Tabs sync={false} hash={false}>
 <Tab title="CLI" icon="terminal">
@@ -32,59 +30,55 @@ the application root, then continue with the connection and schema below.
 ### Scaffold the database baseline
 
 ```sh title="Terminal — application root"
-bun run relkit add database --orm drizzle --dialect postgresql
+bun run relkit add database --driver postgres
 ```
 
-This creates `src/services/database/service.ts`, an `items` placeholder in
-`src/services/database/schema/index.ts`, and `drizzle.config.ts`. It merges the environment
-contract and examples, installs the selected packages and declaration repair, and checks the app.
-Replace the placeholder schema with your tables. The command does not apply migrations.
+This adds `database: { default: postgres() }` to `relkit.config.ts` unless a `database` entry
+exists, installs `@relkit/postgres`, and lists `DATABASE_URL` in `.env.example`. It creates an
+example entity, `src/services/database/entities/item.entity.ts`, the service
+`src/services/database/service.ts`, and the `db:generate` (`relkit db migrate create`) and
+`db:migrate` (`relkit db migrate up`) scripts. Replace the `Item` entity with your own. The command
+opens no database and applies no migration.
 
-Use this once when the application has no database service. For an existing service, edit its
-configuration and preserve its schema and migration history. Use `--dialect sqlite` for the
-manual file-backed example below, or `--dialect mysql` with a running MySQL database.
+Use `--driver sqlite` for a SQLite file: it writes `sqlite({ path: "./.relkit/state/app.sqlite" })`
+and installs nothing. Use this once when the application has no database service. For an existing
+service, edit its entities and preserve its migration history.
 
 With `--no-install`, run `bun install` and `bun run check` before continuing. See the
-[database command reference](/docs/api/cli#relkit-add-database) and
+[database command reference](/docs/api/cli#relkit-add-database---driver-sqlite--postgres--mysql--mongo) and
 [complete SQLite guide](/guides/database/register-users-in-a-transaction).
 
 </Tab>
 <Tab title="Manual" icon="file-code">
 
-Install the compatible owner-specific package versions before creating the files below. All RelKit packages
-share one version; keep existing manifest settings when merging the repair.
+A SQLite application needs no package beyond `relkit`: it carries the module and uses the runtime's
+own SQLite driver. For Postgres, install the package of its entry. All RelKit packages share one version.
 
 <include>/_snippets/generated/installations/database.mdx</include>
 
 </Tab>
 </Tabs>
 
-Bun includes the SQLite driver used here. The scaffold's PostgreSQL/MySQL clients use `bun:sql`;
-other native Drizzle clients need their own selected driver and a running database. The
-[MySQL model entrypoint](/docs/modules/database/models) also requires its declaration peer. Do not mix
-older Drizzle APIs with this release candidate without checking types.
+Never install or import MikroORM or a database driver yourself: RelKit's packages carry them at
+pinned versions.
 
 </Step>
 <Step>
 
-## Configure environment and client creation
+## Add the database entry
 
-The data-model example uses this environment contract:
+The data-model example opens a SQLite file from its `database` entry:
 
-<include
-  source="examples/data-model/src/platform/env.ts"
-  lang="ts"
-  meta='title="src/platform/env.ts"'
->
-  /_snippets/source/examples/data-model/src/platform/env.ts
+<include source="examples/data-model/relkit.config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/examples/data-model/relkit.config.ts
 </include>
 
-Merge `DATABASE_PATH` into your existing `defineEnv()` and keep that descriptor in `defineApp({ env })`.
-The example defaults to `./data-model.sqlite`; ensure its parent directory exists and is writable.
-Use the same path for the app and [migration tooling](/docs/modules/database/migrations). A test may explicitly
-use `:memory:`, which is isolated to a connection and disappears when it closes.
+`sqlite()` reads `DATABASE_PATH` for the entry `default`, and `<KEY>_DATABASE_PATH`, then
+`DATABASE_PATH`, for another key. Pass `path` to pin the file instead. `postgres()` from
+`@relkit/postgres` reads `DATABASE_URL` the same way, or takes `url`. Use the same values for the app
+and [migration commands](/docs/modules/database/migrations).
 
-The complete service includes optional models and overrides:
+The service registers its entities by name:
 
 <include
   source="examples/data-model/src/services/database/service.ts"
@@ -94,39 +88,49 @@ The complete service includes optional models and overrides:
   /_snippets/source/examples/data-model/src/services/database/service.ts
 </include>
 
-The example opens SQLite with `bun:sqlite`, so it runs on Bun. To run the same service on Node.js, open the database with `openSqliteDatabase` from `@relkit/drizzle/sqlite`; see [Runtimes](/docs/modules/deployment/runtimes).
+Each key of `entities` becomes a repository on `context.database`, such as `context.database.users`.
+There are no table-creation statements and no client to write here. Define the fields in
+[entities](/docs/modules/database/schema), then [create and apply a migration](/docs/modules/database/migrations)
+before starting the app.
 
-`schema` is the flat map of table exports. `client({ env })` returns the actual Drizzle database, or a
-promise for it. Open the connection inside this factory, not at module top level. Descriptor discovery
-inspects the schema without activating the factory; the generated server activates it during startup.
+| Option       | Meaning                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------- |
+| `entities`   | Map of repository name to entity; required and not empty                                                 |
+| `connection` | Name of the `database` entry to use; else the entry `default`, else the only one                         |
+| `default`    | `true` makes this service `context.database` and the Better Auth database when the app has several       |
+| `id`         | An explicit service identity                                                                             |
+| `extend`     | Added or replaced methods for entities the application does not own, such as the generated auth entities |
 
-There are no table-creation statements to write here. The client factory only opens the connection.
-Define the model in [Drizzle tables](/docs/modules/database/schema), then use
-[Drizzle Kit](/docs/modules/database/migrations) to generate and apply its migrations before starting the app.
-
-`models` and `overrides` are optional; omit both for base CRUD. `dispose(database)` closes the underlying
-driver or pool. RelKit calls it during normal runtime shutdown. A process crash still requires normal
-database recovery; shutdown hooks are not backup or durability guarantees.
+A service whose entry is missing fails `relkit check` with `RELKIT_APP_STORE_REQUIRED`. Two database
+services may not share one database: startup stops with `RELKIT_DATABASE_SHARED`.
 
 </Step>
 <Step>
 
-## Choose and customize the driver
+## Choose and size the entry
 
-| Dialect    | What changes                                                             | Important integration limit                                                                                                                       |
-| ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| SQLite     | SQLite tables, the runtime's SQLite client, file path or memory database | The portable transaction helper shares a connection; review its [concurrency limits](/docs/modules/database/transactions).                        |
-| PostgreSQL | PostgreSQL table definitions and a compatible async Drizzle client/pool  | Portable transactions delegate to the client's transaction implementation.                                                                        |
-| MySQL      | MySQL tables and a compatible async Drizzle client/pool                  | Returned mutation rows need a recoverable primary/unique key; see [queries](/docs/modules/database/queries#understand-dialect-and-upsert-limits). |
+| Entry        | What changes                                                      | Important limit                                                                                                                            |
+| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sqlite()`   | A file, opened with `bun:sqlite` on Bun and `node:sqlite` on Node | One connection per entry per process; invocations that write wait for each other. See [transactions](/docs/modules/database/transactions). |
+| `postgres()` | A Postgres server, with a pool of connections                     | The entry also runs jobs, events and schedules, with a pool of its own.                                                                    |
 
-Driver construction remains native Drizzle configuration. Configure TLS, connection limits, query
-timeouts, logging, and pool disposal there as appropriate for that driver. RelKit does not add these as
-service options or translate tables between dialects. The executable guides here verify Bun SQLite;
-test other drivers against their actual database before deploying.
+`postgres()` takes `pool: { max }`, the most connections the database service opens:
 
-Use secret environment fields for credentials or a credential-bearing connection URL. Do not log them or
-hard-code production values. `RELKIT_ENV=test` does not replace this custom client factory with an
-in-memory database: set a safe test database value explicitly.
+```ts title="relkit.config.ts"
+database: { default: postgres({ pool: { max: 10 } }) },
+```
+
+Without `pool`, the driver's default of 10 applies. Count an entry's connections against the
+server's limit:
+
+- An invocation that writes holds one connection from the first write until it returns. At most
+  `max` invocations write at once in one process; the others wait for a connection.
+- Jobs, events and schedules on the same entry keep their own pool of up to 10 connections.
+- So one server process opens up to `max` plus 10 connections to that entry. Multiply by the number
+  of replicas, and add one for each `relkit db migrate` or migrate entry that runs beside them.
+
+Use secret variables for credentials or a credential-bearing connection URL. Do not log them or
+hard-code production values.
 
 </Step>
 <Step>
@@ -144,22 +148,38 @@ The compiler emits `.relkit/generated/context-registry.d.ts`, which supplies `co
 typed application environment fields. Keep the generated declaration included by your TypeScript
 configuration, as generated projects do. Do not hand-edit it or add a competing global declaration.
 
-If the database or a model method is missing from editor types, check table exports and model registration,
+If a repository or an `extend` method is missing from editor types, check the `entities` map,
 rerun the compiler, then confirm the declaration is included. The service has an inferred identity from
 its domain; an explicit `id` is optional and must follow the same domain identity rules.
 
 </Step>
 </Steps>
 
-## Understand activation ownership
+## Use several databases
 
-Activation is cached by descriptor object within a process. Repeated activation shares the original
-client and environment; it is not a per-request or per-tenant connection factory. `close()` is idempotent,
-but currently does not evict that cached activation, so activating the same closed descriptor does not
-reopen it. Use fresh service objects or isolated processes for independent test lifetimes.
+An application can define several database services, each on its own entry. Mark one with
+`default: true`: it is `context.database` and the database Better Auth uses. A single service is the
+default without the flag.
+
+```ts title="src/services/analytics/service.ts"
+import { defineDatabase } from "relkit/database";
+import { PageView } from "./entities/page-view.entity.js";
+
+export default defineDatabase({ entities: { pageViews: PageView }, connection: "analytics" });
+```
+
+A function reaches another service by declaring it under `dependencies.databases`.
+`context.databases.<name>` is typed with that service's repositories. There is no transaction across
+two databases. `relkit db migrate` takes `--database <service>` when the app has several.
+
+## Understand the connection lifecycle
+
+RelKit opens the connection when the server starts, because it reads the migration log to check for
+pending migrations, and closes it after admitted work drains at shutdown. You write no `client` or
+`dispose`. Each invocation gets its own session on the connection, with the repositories bound to it.
 
 The service is not a managed database provisioning request. Arrange durable storage or a database server,
-backups, credentials, network access, and migrations separately. For Better Auth, keep the auth tables
-in this same Drizzle schema and follow [Integrate Better Auth](/docs/modules/database/better-auth).
+backups, credentials, network access, and migrations separately. For Better Auth, register the
+generated auth entities in this same service and follow [Integrate Better Auth](/docs/modules/database/better-auth).
 
 <include>/_snippets/generated/related/docs-modules-database-define.mdx</include>

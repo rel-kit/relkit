@@ -308,20 +308,6 @@ execute again, and how to make handlers idempotent with keys.
 - **THEN** it explains at-least-once delivery, re-runs after recovery and idempotency keys, with an
   example
 
-### Requirement: An event function without a profile uses the application's default
-
-An event function that names no `profile` SHALL be bound to the application's default event profile, or to its only event profile, by the same selection that binds an event without a profile. A profile that is named SHALL be kept and checked against the application's profiles.
-
-#### Scenario: Only named profiles
-
-- **WHEN** an application has one event profile named `local` and an event function without `profile`
-- **THEN** the application compiles without a diagnostic and the function's trigger is bound to `local`
-
-#### Scenario: A default beside a profile named default
-
-- **WHEN** an application has event profiles `default` and `audit`, `defaults.event` is `audit`, and an event function has no `profile`
-- **THEN** the function's trigger is bound to `audit`
-
 ### Requirement: Sensitive event fields are redacted where the payload is recorded
 
 The fields an event lists in `sensitiveFields` SHALL be replaced by the redaction marker wherever RelKit records the event's payload or shows it to someone other than the handler: logs, telemetry and exported telemetry, the Inspector's records and payload views, and error reports. Handlers, event functions and replay SHALL receive the payload unchanged.
@@ -330,3 +316,119 @@ The fields an event lists in `sensitiveFields` SHALL be replaced by the redactio
 
 - **WHEN** an event with a sensitive field is published and delivered to an event function
 - **THEN** the recorded payload of the publication and of the delivery carries the marker in place of the field, and the function receives the field's value
+
+### Requirement: Event delivery modes and stores
+
+An event function with `delivery: "ephemeral"` SHALL run in process with no store and no event provider.
+A durable event function SHALL need a Postgres `database`, and SHALL never be run as ephemeral in its place.
+
+#### Scenario: Ephemeral event without a database
+
+- **WHEN** an application with no `database` publishes an event whose function is ephemeral
+- **THEN** the function runs
+
+#### Scenario: Durable event without a database
+
+- **WHEN** an application with a durable event function and no Postgres `database` is checked
+- **THEN** the check fails and names the function, the `database` key and `delivery: "ephemeral"`
+
+### Requirement: An event function without a connection uses the default entry
+
+An event function that names no `connection` SHALL use the same entry as an event without one: the Postgres
+`database` entry `default`, or the only one. A named entry SHALL be kept and checked against the application's
+entries.
+
+#### Scenario: Only one named entry
+
+- **WHEN** an application has one Postgres `database` entry keyed `main` and an event function without `connection`
+- **THEN** the application compiles without a diagnostic and the function's trigger is bound to `main`
+
+#### Scenario: A default beside another entry
+
+- **WHEN** an application has Postgres `database` entries `default` and `audit`, and an event function has no `connection`
+- **THEN** the function's trigger is bound to `default`
+
+### Requirement: Publishes follow the database commit
+
+An event published inside a handler SHALL leave the invocation only after its database transactions commit,
+and SHALL be dropped when they roll back. The publish record SHALL carry which outcome happened. A function
+with `transaction: "per-call"` SHALL publish after the commit of the write before it.
+
+#### Scenario: A consumer reads the row
+
+- **WHEN** a handler inserts an order, publishes `orderPlaced` and returns
+- **THEN** the event function finds the order
+
+#### Scenario: A handler rolls back
+
+- **WHEN** a handler publishes an event and then throws
+- **THEN** no consumer receives the event, and the publish record says it was dropped
+
+### Requirement: A publish on the invocation's Postgres entry is a write
+
+An event stored in a Postgres `database` entry that a database of the invocation uses SHALL be written
+through the invocation's transaction on that entry. Such a publish is a write: it SHALL open the transaction
+when no write has, and SHALL NOT be held in memory.
+
+#### Scenario: Events on the same Postgres entry
+
+- **WHEN** durable events and the database service use the same Postgres entry
+- **THEN** the event row and the handler's rows commit in one transaction
+
+#### Scenario: A durable publish and no other write
+
+- **WHEN** a handler publishes a durable event stored on its database's Postgres entry, before its first
+  write or with no write at all, and returns
+- **THEN** the event row was written in the invocation's transaction and commits with it; it is never held
+  in memory
+
+#### Scenario: The outbox is called directly
+
+- **WHEN** a handler calls `outbox(database).publish(event, payload)`
+- **THEN** the event is written on the invocation's session and is visible to consumers only after the commit
+
+### Requirement: Other publishes are held until the handler ends
+
+Every publish that is not stored in a Postgres entry that a database of the invocation uses SHALL be held in
+memory and sent when the handler ends: after the commit on success, dropped on failure. This SHALL hold for
+Redis, another entry and a SQLite database, also when the publish comes before the first write or the handler
+writes nothing. A held publish SHALL be sent at most once: a crash between the commit and the send loses it.
+
+#### Scenario: A publish before the first write
+
+- **WHEN** a handler publishes an event to Redis, then writes a row, then returns
+- **THEN** the event is sent only after the row is committed
+
+#### Scenario: The process stops after the commit
+
+- **WHEN** the process stops after a commit and before a held publish is sent
+- **THEN** the rows stay committed and the event is not sent; the docs name this limit
+
+### Requirement: Job triggers follow the database commit
+
+`trigger` inside a handler SHALL return a run id that RelKit makes, a UUIDv7, at once. A run stored in the same
+Postgres entry SHALL be inserted through the handler's transaction, which the trigger opens when no write
+has. A send to a job service SHALL be held, sent
+after the commit at most once with the id as its idempotency key, and dropped on rollback; a failure after the
+commit SHALL be reported with the run id. On rollback no run SHALL exist.
+
+#### Scenario: A job is triggered before more writes
+
+- **WHEN** a handler triggers a job, receives its run id, writes a row and returns
+- **THEN** the job starts only after the commit and finds the row
+
+#### Scenario: A triggered job and a rollback
+
+- **WHEN** a handler triggers a job and then throws
+- **THEN** no run exists for the returned id
+
+#### Scenario: The id names the run at the service
+
+- **WHEN** a handler triggers an Inngest job and the handler commits
+- **THEN** the run at Inngest carries the returned id as its idempotency key, and reading the run by that id
+  finds it
+
+#### Scenario: A job service is unreachable after the commit
+
+- **WHEN** the handler's transaction commits and the send to the job service fails
+- **THEN** the rows stay committed and the failure is recorded with the run id

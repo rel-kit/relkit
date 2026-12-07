@@ -1,0 +1,153 @@
+---
+title: Deploy with Docker
+description: Write a Dockerfile with relkit docker, build one image, and run it on any host that keeps a Linux container running.
+pagination: false
+sidebar:
+  icon: container
+---
+
+A RelKit application ships as one container image. `relkit docker` writes the `Dockerfile` once, and
+the file is yours to edit. The image runs on any host that keeps a Linux container running, with
+Postgres, Redis and S3 from the host or from a provider you choose.
+
+## Pre-setup
+
+Start with a checked application, a running Docker daemon and one lockfile beside `package.json`:
+`bun.lock`, `package-lock.json` or `pnpm-lock.yaml`.
+
+```sh title="Terminal — application root"
+bun run check
+bun run typecheck
+bun run test
+```
+
+<Steps>
+<Step title="Write the Docker files" icon="file-code">
+
+```sh title="Terminal — application root"
+bun x relkit docker
+```
+
+With npm, run `npx relkit docker`; with pnpm, `pnpm exec relkit docker`. It writes:
+
+| File            | What it holds                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------ |
+| `Dockerfile`    | A build stage, a production dependencies stage and a small runtime stage                   |
+| `.dockerignore` | Keeps `node_modules`, `.relkit`, `.env` files, `.git` and local databases out of the build |
+| `compose.yaml`  | One development service per kind of store the config names: Postgres, Redis, MinIO for S3  |
+| `.env.local`    | The development values of those services; names already in the file are left alone         |
+
+The lockfile picks the package manager and the runtime: `bun.lock` builds on Bun, `package-lock.json`
+and `pnpm-lock.yaml` build on Node 24 with no Bun in the image. `--runtime node` runs a Bun project on
+Node. A file that already differs stops the command with `RELKIT_DOCKER_FILE_CONFLICT`; `--force`
+replaces the `Dockerfile` and `.dockerignore`. A `compose.yaml` that differs is never replaced: the
+command prints the service blocks and variables it lacks.
+
+Each stage copies the manifest, the lockfile and the package manager's own files (`bunfig.toml`,
+`.npmrc`, `pnpm-workspace.yaml`, `patches/`), installs, and only then copies the source, so a source
+edit reuses the install. If your install reads other files of the project, add them to that `COPY`
+line.
+
+</Step>
+<Step title="Develop with the services" icon="container">
+
+```sh title="Terminal — application root"
+docker compose up -d
+bun run dev
+```
+
+`relkit dev` reads `.env.local`. A store variable that is missing stops the start with
+`RELKIT_PROVIDER_ENV_MISSING` and names the variable. `docker compose down` stops the services and
+keeps their volumes.
+
+</Step>
+<Step title="Build the image" icon="package">
+
+```sh title="Terminal — application root"
+docker build -t my-app .
+```
+
+The build runs `relkit build` inside the image. It never reads your `.env` files.
+
+</Step>
+<Step title="Run it with a local Postgres" icon="play">
+
+Apps with jobs, events or schedules need Postgres. Start one on a network the app joins:
+
+```sh title="Terminal — application root"
+docker network create my-app
+docker run -d --name my-app-db --network my-app -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=app postgres:16-alpine
+docker run --rm --name my-app -p 3000:3000 --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app
+```
+
+In another terminal:
+
+```sh title="Second terminal"
+curl -f http://127.0.0.1:3000/healthz
+```
+
+Expect `{"status":"ready","live":true,"ready":true}`. An app with no stores needs only
+`docker run --rm -p 3000:3000 my-app`. Inside a container, `127.0.0.1` is the container itself: use
+the service's name on the network, as above, or the address your host gives.
+
+</Step>
+</Steps>
+
+## What a host must provide
+
+| A host must provide                                                 | Why                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One always-on container, Linux, HTTP on `PORT`                      | Workers, schedules and event delivery run in the server process |
+| `DATABASE_URL` to Postgres, when jobs, events or schedules are used | Durable state is not kept in the container                      |
+| Redis and S3 variables, when the config names them                  | Cache, realtime, agent state, uploads                           |
+| A health check on `/healthz`, HTTP 200 when ready                   | Traffic must wait for providers                                 |
+| SIGTERM and 70 s before kill                                        | The server drains for 60 s                                      |
+| WebSocket pass-through, when realtime is used                       | Long connections                                                |
+| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy             | Otherwise clients could forge the scheme                        |
+
+Each `defineApp` entry reads its variables from the host: `DATABASE_URL` for `database.default`,
+`REDIS_URL` for `cache.default`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and
+`S3_SECRET_ACCESS_KEY` for `storage.default`, and the same names with the entry key in upper snake case
+for other entries. A missing one keeps `/healthz` at 503 and names the variable in the log. Set
+secrets in your host's secret store; the image holds no `.env` values.
+
+The image runs as a non-root user and needs no writable root file system. It answers `/healthz` with
+503 while providers start and while it drains, and reports the same through its Docker `HEALTHCHECK`.
+Two or more containers on one Postgres share the work: each job run, event delivery and schedule
+occurrence runs once.
+
+## Function-style container hosts
+
+Hosts that run a container only while a request is open, such as Vercel containers or Cloudflare
+Containers that sleep, answer HTTP. They do not keep a process alive between requests, so jobs,
+schedules, events and WebSockets do not run there unless the host offers an always-on mode. RelKit
+makes no claim for them. This comes from the hosts' own documentation, not from RelKit's tests.
+
+## Migrations
+
+The server does not change a Postgres database. While a migration is pending it stays not ready,
+`/healthz` answers 503, and it logs `RELKIT_DB_MIGRATION_PENDING`. Run the build's migrate entry once,
+from the new image, as the host's pre-deploy step, before the new version takes traffic:
+
+```sh title="Terminal — application root"
+docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app node server/migrate.js
+```
+
+`server/migrate.js` applies every pending migration of every database service. On Postgres it holds
+an advisory lock while it runs, so two replicas that run it at once apply each migration once. On a
+Bun image, run it with `bun` instead of `node`. The build stage, which has the CLI, can run
+`./node_modules/.bin/relkit db migrate up` instead.
+
+A host with no pre-deploy step runs the migrate entry and then the server in one command:
+
+```sh
+sh -c "node server/migrate.js && node server/start.js"
+```
+
+A `sqlite()` database is a file on the runtime's volume. The image's start entry, `server/start.js`,
+applies its migrations before it starts the server, so a SQLite app needs no extra step. The
+`Dockerfile` is the same for every kind of entry. A server whose database holds migrations newer than
+the image starts and warns with `RELKIT_DB_MIGRATION_UNKNOWN`; it never runs `down`. See
+[migrations](/docs/modules/database/migrations) for creating and reviewing them.
+
+<include>/_snippets/generated/related/docs-modules-deployment-docker.mdx</include>

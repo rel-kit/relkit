@@ -51,8 +51,8 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("Env and config", ["relkit/config"], ["/docs/learn/concepts/environment"]),
   core("Events", ["relkit/events"], ["/docs/modules/events"]),
   core(
-    "Jobs with local and Postgres backends, schedules with Postgres",
-    ["relkit/jobs", "@relkit/local", "relkit/providers-local", "relkit/local-service"],
+    "Jobs and schedules with Postgres",
+    ["relkit/jobs", "@relkit/postgres"],
     ["/docs/modules/jobs"],
   ),
   core(
@@ -62,7 +62,10 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
-  core("Drizzle", ["@relkit/drizzle"], ["/docs/modules/database/drizzle"]),
+  core("Database module", ["relkit/database"], ["/docs/modules/database/define"]),
+  core("MySQL database", ["@relkit/mysql"], ["/docs/modules/database/mysql"]),
+  core("MongoDB database", ["@relkit/mongodb"], ["/docs/modules/database/mongodb"]),
+  core("Vector search", ["relkit/database"], ["/docs/modules/database/vector-search"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/modules/auth/better-auth"]),
   core(
     "Built-in telemetry",
@@ -70,7 +73,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/operations/observability"],
   ),
   core("Typed client", ["@relkit/client"], ["/docs/modules/client"]),
-  core("Testing", ["@relkit/testing"], ["/docs/modules/operations/testing"]),
+  core(
+    "Testing",
+    ["@relkit/testing", "relkit/providers-local"],
+    ["/docs/modules/operations/testing"],
+  ),
   core("CLI", ["relkit", "@relkit/cli", "create-relkit"], ["/docs/modules/cli"]),
   core(
     "Inspector",
@@ -108,7 +115,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/modules/realtime/providers",
       "/docs/api/realtime",
     ],
-    "The local and Redis providers, on Bun and Node; the Durable Object provider follows the Cloudflare Workers runtime",
+    "The Redis provider, on Bun and Node",
   ),
   core(
     "Agent adapters (LangChain, DeepAgents and AI SDK)",
@@ -122,7 +129,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/api/integrations/langchain",
       "/docs/api/integrations/ai-sdk",
     ],
-    "Adapter protocol version 1, on Bun and Node, with each SDK inside the supported range its package declares; agent state is refused on Cloudflare Workers",
+    "Adapter protocol version 1, on Bun and Node, with each SDK inside the supported range its package declares",
   ),
   core(
     "Graph workflows",
@@ -130,22 +137,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/ai/graphs-persistence"],
     "With the checkpoint and memory drivers the guide lists as supported",
   ),
-  core(
-    "Docker deploy",
-    ["@relkit/docker", "relkit/deploy"],
-    ["/docs/modules/deployment/local-docker"],
-  ),
-
-  core("Railway deploy", [], ["/docs/modules/deployment/railway"]),
-  core("Vercel deploy", [], ["/docs/modules/deployment/vercel"]),
-  labs("Cloudflare deploy", [], ["/docs/modules/deployment/cloudflare"]),
-  labs("Cloudflare Workers runtime", [], ["/docs/modules/deployment/cloudflare"]),
-  labs(
-    "AWS hosting",
-    ["@relkit/aws", "@relkit/pulumi"],
-    ["/docs/modules/deployment/aws", "/docs/api/integrations/aws", "/docs/api/integrations/pulumi"],
-  ),
-  labs("Cloudflare bindings", ["@relkit/cloudflare"], ["/docs/api/integrations/cloudflare"]),
+  core("Docker image of relkit docker", ["@relkit/cli"], ["/docs/modules/deployment/docker"]),
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],
@@ -156,11 +148,71 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["@relkit/trigger"],
     ["/docs/modules/jobs/providers/trigger", "/docs/api/integrations/trigger"],
   ),
-  labs(
-    "Effect MQ job adapter",
-    ["@relkit/effect-mq"],
-    ["/docs/modules/jobs/providers/effect-mq", "/docs/api/integrations/effect-mq"],
-  ),
+  // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_BY_FEATURE.
+  labs("Database filters", [], ["/docs/modules/database/filters"]),
+  labs("Read replicas", [], ["/docs/modules/database/read-replicas"]),
+  labs("Database views", [], ["/docs/modules/database/views"]),
+  labs("Entity hooks and audit trail", [], ["/docs/modules/database/hooks-and-audit"]),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];
+
+const DATABASE = "packages/relkit/src/database";
+const FUNCTIONS = "packages/relkit/src/functions";
+const replicaEntry = (name: string) => [
+  `integrations/packages/${name}/src/replicas.ts`,
+  `integrations/packages/${name}/src/providers.types.ts`,
+];
+
+/**
+ * Labs sources inside Core packages, by the feature that owns them: their declarations carry
+ * `@experimental`. A file is exempt from the Core tag check only while one of its features is Labs,
+ * so moving a feature to Core fails the check until its tags go, in the same change. A key that is
+ * no row of the table, such as `relkit/database/advanced`
+ * (docs/adr/0010-mikroorm-database-module.md), stays Labs. Option and context types shared with
+ * Core carry the tag on their Labs members only.
+ */
+export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
+  "relkit/database/advanced": [`${DATABASE}/advanced.ts`, `${DATABASE}/advanced-orm.ts`],
+  "Database filters": [
+    `${DATABASE}/entity-filters.ts`,
+    `${DATABASE}/define-entity.types.ts`,
+    `${DATABASE}/define-database.types.ts`,
+  ],
+  "Read replicas": [
+    `${DATABASE}/replica-session.ts`,
+    `${DATABASE}/replica-positions.ts`,
+    `${DATABASE}/replica-activation.ts`,
+    `${DATABASE}/causal-token.ts`,
+    "packages/client/src/causal-fetch.ts",
+    `${FUNCTIONS}/function-descriptor.types.ts`,
+    `${FUNCTIONS}/function-context.types.ts`,
+    `${FUNCTIONS}/define-function-inference.types.ts`,
+    ...replicaEntry("postgres"),
+    ...replicaEntry("mysql"),
+    ...replicaEntry("mongodb"),
+  ],
+  "Database views": [`${DATABASE}/define-view.ts`, `${DATABASE}/define-view.types.ts`],
+  "Entity hooks and audit trail": [
+    `${DATABASE}/entity-lifecycle.ts`,
+    `${DATABASE}/entity-lifecycle-options.ts`,
+    `${DATABASE}/audit-entity.ts`,
+    `${DATABASE}/define-entity.types.ts`,
+  ],
+};
+
+/**
+ * The Labs sources inside Core packages for a maturity table.
+ * @param features - The table.
+ * @returns The files whose `@experimental` tags the Core check allows.
+ */
+export function labsSourcesInCore(
+  features: readonly Pick<MaturityFeature, "name" | "tier">[] = MATURITY_FEATURES,
+): ReadonlySet<string> {
+  const core = new Set(features.filter(({ tier }) => tier === "core").map(({ name }) => name));
+  return new Set(
+    Object.entries(LABS_SOURCES_BY_FEATURE)
+      .filter(([feature]) => !core.has(feature))
+      .flatMap(([, files]) => files),
+  );
+}

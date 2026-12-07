@@ -7,7 +7,6 @@
 import { prefilterSources, type AstSourceModule } from "../compiler/index.js";
 import { serviceSource, normalizeSourcePath } from "relkit/contracts";
 import { readFactoryStringProperty } from "./source-edit.js";
-import { discoverDatabaseDetails } from "./project-discovery-database.js";
 import { serviceMembers } from "./project-discovery-members.js";
 import type { FactoryContext, DiscoveredCollections } from "./project-discovery-artifacts.types.js";
 import type { DiscoveredArtifact, DiscoveredService } from "./project-discovery-types.js";
@@ -92,21 +91,16 @@ function artifactFor(context: FactoryContext): DiscoveredArtifact {
  * @returns Service metadata, or absence for nonservice declarations.
  */
 function serviceFor(context: FactoryContext): DiscoveredService | undefined {
-  const { candidate, factory, source, modules, binding, domain } = context;
+  const { candidate, factory, source, binding, domain } = context;
   if (factory.kind !== "service" || domain === undefined) return undefined;
   let capability: DiscoveredService["capability"] = "generic";
-  if (factory.factory === "defineDrizzleService") capability = "database";
+  if (factory.factory === "defineDatabase") capability = "database";
   else if (factory.factory === "defineBetterAuthService") capability = "auth";
-  const database =
-    capability === "database"
-      ? discoverDatabaseDetails(modules, candidate.fileName, source)
-      : undefined;
   return {
     domain,
     path: candidate.fileName,
     binding,
     capability,
-    ...(database ?? {}),
     members: serviceMembers(
       candidate.facts.serviceMembers.filter((member) => member.service === factory.binding),
       source,

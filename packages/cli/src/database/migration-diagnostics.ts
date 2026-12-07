@@ -1,9 +1,7 @@
 /**
- * Turns a failure to import the application's Drizzle configuration into a diagnostic the user can
- * act on. The configuration's own message is shown, because it usually names what is missing (an
- * unset variable), but only after masking what could be a secret: credentials inside URLs and
- * `password=`-style pairs. A missing module keeps the dependency hint; anything else the
- * configuration threw gets the environment hint. Paths under the application root are shortened.
+ * Masks a message taken from the application's configuration before it is shown: the message
+ * usually names what is missing (an unset variable), but may hold a secret, such as credentials
+ * inside URLs and `password=`-style pairs. Paths under the application root are shortened.
  */
 
 /** Longest configuration message shown; the rest is cut. */
@@ -31,24 +29,4 @@ export function sanitizeConfigMessage(message: string, root: string): string {
   return masked.length > MAXIMUM_MESSAGE_LENGTH
     ? `${masked.slice(0, MAXIMUM_MESSAGE_LENGTH)}…`
     : masked;
-}
-
-/**
- * Describes why importing the Drizzle configuration failed.
- * @typeParam Failure - Whatever the import rejected with.
- * @param error - Value the import rejected with.
- * @param root - Application root.
- * @returns A dependency diagnostic for a module that is not installed, otherwise the
- * configuration's sanitized message with the environment hint.
- */
-export function configLoadMessage<Failure>(error: Failure, root: string): string {
-  const message = error instanceof Error ? error.message : String(error);
-  const code = typeof error === "object" && error !== null && "code" in error ? error.code : "";
-  if (code === "ERR_MODULE_NOT_FOUND" || /^Cannot find (?:package|module) /u.test(message)) {
-    const specifier = /Cannot find (?:package|module) '([^']+)'/u.exec(message)?.[1];
-    const name = specifier === undefined ? "a module" : sanitizeConfigMessage(specifier, root);
-    return `Could not load Drizzle configuration: it imports ${name}, which is not installed. Install the application's dependencies.`;
-  }
-  const reason = sanitizeConfigMessage(message, root) || "it threw without a message";
-  return `Could not load Drizzle configuration: ${reason.replace(/\.$/u, "")}. Set the variables it reads in the environment or in the application's .env files.`;
 }

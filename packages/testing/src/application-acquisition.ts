@@ -98,7 +98,11 @@ export const acquireApplication = Effect.fn("Testing.application.acquire")(
     const services = yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () =>
-          (loaded.services ?? loaded.platform.services)(loaded.root, runtime.env, loaded.routes),
+          (loaded.services ?? loaded.platform.services)(loaded.root, runtime.env, loaded.routes, {
+            application: app,
+            // A database service without a client opens from its entry's variables.
+            values: { ...process.env, ...loaded.bindingValues },
+          }),
         catch: (cause) => cause,
       }),
       (value, exit) => cleanup(() => value.close(), cleanupFailures, Exit.isFailure(exit)),

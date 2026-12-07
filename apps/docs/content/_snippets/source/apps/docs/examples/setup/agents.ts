@@ -1,11 +1,8 @@
-/** Agent checkpoints and live updates use separate Docker Redis capabilities. */
+/** Agent checkpoints and live updates both use the Redis cache entry, which reads REDIS_URL. */
 import { defineApp, defineEnv } from "relkit/config";
-import { docker } from "@relkit/docker";
-import { redisAgentState, redisRealtime } from "@relkit/redis";
+import { redis } from "@relkit/redis";
 
 export default defineApp({
   env: defineEnv({}),
-  realtime: docker(redisRealtime()),
-  "agent-state": docker(redisAgentState()),
-  defaults: { realtime: "default", "agent-state": "default" },
+  cache: { default: redis() },
 });

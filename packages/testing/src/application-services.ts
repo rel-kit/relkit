@@ -1,7 +1,5 @@
 /** Owns scoped database/auth activation for a test application in either service layout. */
-import { getDescriptorIdentity } from "relkit/invocation";
-import { activateBetterAuthService } from "@relkit/better-auth/drizzle";
-import { activateDrizzleService } from "@relkit/drizzle";
+import { activateBetterAuthService, relkitAuthDatabase } from "@relkit/better-auth";
 import { observeExecution, runExecutionPromise } from "relkit/contracts/operation";
 import { Context, Effect, Layer, ManagedRuntime } from "effect";
 import type { TestRoute } from "./application-routes.js";
@@ -10,11 +8,14 @@ import { loadApplicationServices, soleNativeService } from "./application-servic
 import { disposeTestingOwner, testingLoggerLayer } from "./testing-owner.js";
 import type {
   ApplicationServicesPlatform,
-  NativeDatabase,
-  DatabaseDeclaration,
   AuthDeclaration,
 } from "./application-native-services.types.js";
-import type { ServiceEnvironment, TestApplicationServices } from "./application-services.types.js";
+import type {
+  ServiceEnvironment,
+  TestApplicationServices,
+  TestServiceEntries,
+} from "./application-services.types.js";
+import { openRelkitTestDatabases } from "./application-database-services.js";
 export type { ApplicationServicesPlatform } from "./application-native-services.types.js";
 export type { TestApplicationServices } from "./application-services.types.js";
 
@@ -28,8 +29,6 @@ export class TestServicesPlatform extends Context.Service<
     () =>
       ({
         load: loadApplicationServices,
-        database: (service, env, options) =>
-          activateDrizzleService(service, env, { ...options, isolated: true }),
         auth: (service, database, basePath) =>
           activateBetterAuthService(service, database, basePath, { isolated: true }),
       }) satisfies ApplicationServicesPlatform,
@@ -46,42 +45,35 @@ export class TestServices extends Context.Service<
    * @param root - Authored project root.
    * @param env - Already validated environment values.
    * @param routes - Authored HTTP routes.
+   * @param entries - Application and variables a service without a client opens from.
    * @returns Scoped authorities requiring the replaceable native platform.
    */
   make: Effect.fn("Testing.services.acquire")(
-    function* (root: string, env: ServiceEnvironment, routes: readonly TestRoute[]) {
+    function* (
+      root: string,
+      env: ServiceEnvironment,
+      routes: readonly TestRoute[],
+      entries?: TestServiceEntries,
+    ) {
       const platform = yield* TestServicesPlatform;
-      const instrumentation = yield* Effect.context<never>();
       const services = yield* platform.load(root);
-      const declaration = soleNativeService(services, "drizzle") as DatabaseDeclaration | undefined;
-      let database: NativeDatabase | undefined;
-      if (declaration !== undefined)
-        database = yield* Effect.acquireRelease(
-          Effect.tryPromise({
-            try: () => platform.database(declaration, env, { instrumentation }),
-            catch: nativeServiceError,
-          }),
-          (active) => Effect.promise(() => active.close()),
-        );
+      // relkit/database services open on test databases, and auth runs on the default one
+      // through RelKit's adapter.
+      const relkit = yield* Effect.acquireRelease(
+        Effect.tryPromise({
+          try: () => openRelkitTestDatabases(services, entries),
+          catch: nativeServiceError,
+        }),
+        (opened) => Effect.promise(() => opened.close()),
+      );
+      const primary = relkit.primary;
       const auth = yield* acquireApplicationAuth(
         platform,
         soleNativeService(services, "better-auth") as AuthDeclaration | undefined,
-        database,
+        primary === undefined ? undefined : relkitAuthDatabase(() => primary),
         routes,
       );
-      return Object.freeze({
-        context: Object.freeze(
-          database === undefined || declaration === undefined
-            ? {}
-            : {
-                database: database.context,
-                databases: Object.freeze({
-                  [getDescriptorIdentity(declaration as object)]: database.context,
-                }),
-              },
-        ),
-        ...auth,
-      });
+      return Object.freeze({ context: Object.freeze(relkit.context), ...auth });
     },
     (effect) => observeExecution("testing", "services.acquire", effect),
   ),
@@ -98,14 +90,16 @@ export const TestServicesPlatformLive = Layer.effect(
  * @param root - Authored project root.
  * @param env - Validated environment.
  * @param routes - Routes including the optional auth mount.
+ * @param entries - Application and variables a service without a client opens from.
  * @returns A Layer requiring TestServicesPlatform.
  */
 export function testServicesLayer(
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) {
-  return Layer.effect(TestServices, TestServices.make(root, env, routes));
+  return Layer.effect(TestServices, TestServices.make(root, env, routes, entries));
 }
 
 /**
@@ -113,15 +107,17 @@ export function testServicesLayer(
  * @param root - Source project root.
  * @param env - Validated environment.
  * @param routes - Authored HTTP routes.
+ * @param entries - Application and variables a service without a client opens from.
  * @returns Context and a hook that waits for every finalizer.
  */
 export async function activateTestServices(
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ): Promise<TestApplicationServices> {
   const owner = ManagedRuntime.make(
-    testServicesLayer(root, env, routes).pipe(
+    testServicesLayer(root, env, routes, entries).pipe(
       Layer.provide(TestServicesPlatformLive),
       Layer.provideMerge(testingLoggerLayer()),
     ),

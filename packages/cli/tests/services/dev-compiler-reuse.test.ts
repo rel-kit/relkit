@@ -22,7 +22,6 @@ const diagnostic: CheckResult = {
     runtimeActivation: "",
     runtimeIntegrations: "",
     runtimeIntegrationImports: "",
-    localServices: "",
     diagnostics: "",
     openapi: "",
     client: "",

@@ -16,7 +16,7 @@ RelKit reads your source and builds one **application graph**: every service, fu
 
 - **Checks before you run.** `bun run check` validates the whole graph, such as duplicate or ambiguous routes and invalid declarations, and reports each problem with a `RELKIT_*` code.
 - **An HTTP server and its contract.** The same schemas validate requests, produce the OpenAPI document and type the generated client.
-- **Background work without glue code.** Jobs, schedules and events use local providers in development and Inngest, Trigger.dev or Effect MQ when you need them.
+- **Background work without glue code.** Jobs, schedules and events run on your Postgres database, or on Inngest or Trigger.dev when you need them.
 - **A live map of the app.** The optional [Inspector](/docs/modules/operations/inspector) shows the graph, traces and logs, and lets you call a function by hand.
 - **Help for coding agents.** New projects include an agent skill in `.agents/skills/relkit`, and the docs publish [`llms.txt`](https://relkit.dev/llms.txt), so an agent can find the right file and API without guessing.
 
@@ -27,8 +27,8 @@ Handlers are plain `async` functions. RelKit uses [Effect](https://effect.websit
 <Callout type="warning" title="RelKit is young" icon="triangle-alert">
   RelKit is pre-1.0 and has few outside users so far. Applications run on **Bun 1.3.10 or later**;
   Node.js support is planned. One release with breaking changes is planned before 1.0, and it will
-  ship with a migration command and a migration guide. Production deployment is documented for [a
-  built Bun server, local Docker and AWS with Pulumi](/docs/modules/deployment).
+  ship with a migration command and a migration guide. Production deployment is documented for [one
+  container image built with `relkit docker`](/docs/modules/deployment).
 </Callout>
 
 If you need a framework with years of production use, a large community or Node.js today, one of the alternatives below is a safer choice for now.

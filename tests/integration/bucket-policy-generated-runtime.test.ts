@@ -9,6 +9,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { createS3BucketProvider } from "../../integrations/packages/s3/src/runtime/index.ts";
+import { SERVER_DATABASE_SOURCE } from "../../packages/cli/src/commands/build-server-database.ts";
 import { SERVER_INVOCATION_SOURCE } from "../../packages/cli/src/commands/build-server-invocation.ts";
 import { SERVER_RUNTIME_SOURCE } from "../../packages/cli/src/commands/build-server-runtime.ts";
 import * as engine from "../../packages/relkit/src/engine/index.ts";
@@ -125,6 +126,7 @@ function generatedServer(profile: string, byProfile: Readonly<Record<string, obj
     databaseStartup: undefined,
     databaseNode: undefined,
     otherDatabaseStartups: [],
+    databaseSessionStorage: { getStore: () => undefined },
     contextResolver: { resolve: async () => ({}) },
     currentExecutionContext: () => undefined,
     publicTrace: {},
@@ -132,7 +134,7 @@ function generatedServer(profile: string, byProfile: Readonly<Record<string, obj
   const source = SERVER_RUNTIME_SOURCE.replaceAll("import.meta.url", '"file:///server/"');
   return new Function(
     ...Object.keys(scope),
-    `${source}\n${SERVER_INVOCATION_SOURCE}\nreturn { invokeHttp, relkitHandle };`,
+    `${source}\n${SERVER_INVOCATION_SOURCE}\n${SERVER_DATABASE_SOURCE}\nreturn { invokeHttp, relkitHandle };`,
   )(...Object.values(scope)) as GeneratedServer;
 }
 

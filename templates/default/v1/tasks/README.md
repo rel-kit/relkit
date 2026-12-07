@@ -1,15 +1,13 @@
 # my-app
 
-A small RelKit task and job project with a selected provider and domain-owned worker.
-Its package manifest declares that provider's adapter/native SDKs. Follow the current
-provider guide before running it: Inngest and Effect MQ have documented local paths,
-while Trigger's provider/server compatibility remains unverified. A successful install
-does not certify provider-native execution.
+A small RelKit task and job project. Its jobs and schedules run on Postgres, so it
+needs no account: `compose.yaml` runs Postgres in Docker, and `.env.local` holds its
+`DATABASE_URL`. The tests use fakes and need no service.
 
 ```sh
 bun install
 bun run check
-bun run relkit local up --detach
+docker compose up -d
 bun run dev
 ```
 
@@ -30,5 +28,6 @@ bun run build
 The example task is `orders.export-orders`; its fake export writes no external data.
 Its boundary, task, job and function live in `src/services/orders/`; routes remain
 in `src/routes/`, and shared configuration lives in Platform. Public descriptors
-remain ordinary TypeScript. Additions preserve an existing flat application's
-root; `relkit migrate layout` previews an optional coordinated move.
+remain ordinary TypeScript. To run jobs on a job service instead, add one with
+`relkit add`. Additions preserve an existing flat application's root;
+`relkit migrate layout` previews an optional coordinated move.

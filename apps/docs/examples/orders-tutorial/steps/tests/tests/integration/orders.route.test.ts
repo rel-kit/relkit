@@ -1,30 +1,14 @@
-/** Verifies migrated order persistence and authentication through the selected native test owner. */
+/** Verifies order persistence and per-user access through real sign-up cookies on a fresh test database. */
 import { expect, test } from "bun:test";
-import { Database } from "bun:sqlite";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
 import { createTestApplication, type TestApplication } from "@relkit/testing/better-auth";
-import { drizzle } from "drizzle-orm/bun-sqlite";
-import { migrate } from "drizzle-orm/bun-sqlite/migrator";
 import config from "../../relkit.config.js";
 const headers = { "content-type": "application/json", origin: "http://127.0.0.1:3000" };
 test("orders persist and remain private to their owner", async () => {
-  const root = await mkdtemp(join(tmpdir(), "relkit-orders-guide-"));
-  const path = join(root, "orders.sqlite");
   const previous = process.env.BETTER_AUTH_SECRET;
   process.env.BETTER_AUTH_SECRET = "isolated-test-secret-never-use-in-production-12345";
-  const sqlite = new Database(path);
-  try {
-    await migrate(drizzle({ client: sqlite }), {
-      migrationsFolder: resolve(import.meta.dir, "../../src/services/database/migrations"),
-    });
-  } finally {
-    sqlite.close();
-  }
+  // Every entity's table is created on a fresh in-memory test database; no migration runs.
   const app = await createTestApplication(config, {
     env: {
-      DATABASE_PATH: path,
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
       BETTER_AUTH_URL: "http://127.0.0.1:3000",
     },
@@ -54,7 +38,6 @@ test("orders persist and remain private to their owner", async () => {
     await app.close();
     if (previous === undefined) delete process.env.BETTER_AUTH_SECRET;
     else process.env.BETTER_AUTH_SECRET = previous;
-    await rm(root, { recursive: true, force: true });
   }
 });
 

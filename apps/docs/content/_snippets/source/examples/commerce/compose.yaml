@@ -1,0 +1,27 @@
+# Development services of the commerce example: the services `relkit docker` writes for its
+# `cache` and `storage` entries, plus an Inngest dev server for `providers.default`, which is not
+# generated. Redis listens on 6380 here, because a developer machine often runs its own on 6379.
+# Start them with `docker compose up -d`; the values are in `.env.local`.
+services:
+  redis:
+    image: redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952
+    ports: ["127.0.0.1:6380:6379"]
+    volumes: ["redis:/data"]
+  s3:
+    image: ghcr.io/teableio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e
+    environment: { MINIO_ROOT_USER: dev, MINIO_ROOT_PASSWORD: dev-password }
+    entrypoint: sh
+    # Each folder is a bucket: `assets` for storage.assets, `receipts` for storage.receipts.
+    command: -c "mkdir -p /data/assets /data/receipts && minio server /data"
+    ports: ["127.0.0.1:9000:9000"]
+    volumes: ["s3:/data"]
+  inngest:
+    image: inngest/inngest@sha256:d5365a31f8bf504dc2d54ddd114fcdc1a0413f8b57a450365c095ab6234ad8c2
+    # A self-hosted server, as RelKit's Inngest runtime expects; the keys are development values.
+    command: >-
+      inngest start --port 8288 --event-key dev-event-key
+      --signing-key signkey-dev-0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0
+      --sdk-url http://host.docker.internal:4000/api/inngest
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8288:8288"]
+volumes: { redis: {}, s3: {} }

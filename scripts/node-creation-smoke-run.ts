@@ -33,10 +33,10 @@ import { startPreparedRegistry, type PreparedRegistryIndex } from "./node-creati
 import { step, summarize, type Project, type StepResult } from "./node-creation-steps.js";
 
 const SQLITE: DatabaseSetup = {
-  dialect: "sqlite",
-  // A path other than the scaffold's default proves `.env` is read.
-  dotenv: "DATABASE_PATH=./.relkit/state/node-smoke.sqlite\n",
-  file: ".relkit/state/node-smoke.sqlite",
+  driver: "sqlite",
+  // The scaffolded sqlite() entry pins its path, so the commands need no variable.
+  dotenv: "",
+  file: ".relkit/state/app.sqlite",
 };
 
 /**

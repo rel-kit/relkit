@@ -412,21 +412,46 @@ declare const cleanup: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-cleanup.ts#L5)
 
-## `application-drizzle-services.ts`
+## `application-database-services.ts`
 
-Selected database-only test acquisition; authentication SDKs are never imported.
+Opens an application's `relkit/database` services for one test application: each on a fresh
+test database of its entry's kind, with every table of its entities, closed with the
+application. The default service is `context.database`; every service is in `context.databases`
+under its id.
 
-### activateDrizzleTestServices
+### RelkitTestDatabases (interface)
 
-Acquires the sole database and releases it exactly once with the returned owner.
+The open test databases of an application.
 
 **Signature**
 
 ```ts
-declare const activateDrizzleTestServices: TestServiceActivator;
+export interface RelkitTestDatabases {
+  /** `database` and `databases`, or nothing when the application has no such service. */
+  readonly context: Readonly<Record<string, unknown>>;
+  /** The default service's context, for auth. */
+  readonly primary?: object;
+  /** Closes every database once. */
+  readonly close: () => Promise<void>;
+}
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-drizzle-services.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-services.ts#L14)
+
+### openRelkitTestDatabases
+
+Opens every `relkit/database` service of the application.
+
+**Signature**
+
+```ts
+declare const openRelkitTestDatabases: (
+  services: readonly DescriptorAny[],
+  entries: TestServiceEntries | undefined,
+) => Promise<RelkitTestDatabases>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-database-services.ts#L69)
 
 ## `application-errors.ts`
 
@@ -446,7 +471,7 @@ declare const nativeServiceError: <Failure>(cause: Failure) => Error;
 
 ## `application-generic-services.ts`
 
-General application acquisition never imports a native database or authentication SDK.
+General application acquisition: relkit/database services on test databases; never an authentication SDK.
 
 ### activateGenericTestServices
 
@@ -458,7 +483,7 @@ Rejects an unselected native helper before returning an incomplete application.
 declare const activateGenericTestServices: TestServiceActivator;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-generic-services.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-generic-services.ts#L8)
 
 ## `application-http.ts`
 
@@ -482,7 +507,7 @@ declare const handleTestRequest: (
 
 ## `application-native-services.types.ts`
 
-Drizzle/Better Auth contracts reachable only through the selected testing helper.
+Better Auth contracts reachable only through the selected testing helper.
 
 ### ApplicationServicesPlatform (interface)
 
@@ -495,12 +520,11 @@ export interface ApplicationServicesPlatform {
   readonly load: (
     root: string,
   ) => Effect.Effect<readonly DescriptorAny[], Error | SourceLocationError>;
-  readonly database: typeof activateDrizzleService;
   readonly auth: typeof activateBetterAuthService;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L11)
 
 ### AuthDeclaration (type alias)
 
@@ -510,17 +534,7 @@ export interface ApplicationServicesPlatform {
 type AuthDeclaration = Parameters<typeof activateBetterAuthService>[0];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L10)
-
-### DatabaseDeclaration (type alias)
-
-**Signature**
-
-```ts
-type DatabaseDeclaration = Parameters<typeof activateDrizzleService>[0];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L8)
 
 ### NativeAuth (type alias)
 
@@ -530,17 +544,17 @@ type DatabaseDeclaration = Parameters<typeof activateDrizzleService>[0];
 type NativeAuth = Awaited<ReturnType<typeof activateBetterAuthService>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L8)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L7)
 
 ### NativeDatabase (type alias)
 
 **Signature**
 
 ```ts
-type NativeDatabase = Awaited<ReturnType<typeof activateDrizzleService>>;
+type NativeDatabase = RelkitAuthDatabase;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L7)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L6)
 
 ## `application-platform.ts`
 
@@ -910,7 +924,7 @@ declare const acquireApplicationAuth: (
         BetterAuthAccess<string, string>
       >
     | undefined,
-  database: DrizzleActivation<DrizzleServiceDescriptor<any, any, any, any>> | undefined,
+  database: RelkitAuthDatabase | undefined,
   routes: ReadonlyArray<TestRoute>,
 ) => Effect.Effect<
   Pick<TestApplicationServices, "auth" | "authHandler" | "authBasePath">,
@@ -960,7 +974,7 @@ Error When more than one declaration owns the capability.
 **Signature**
 
 ```ts
-declare const soleNativeService: <Kind extends "drizzle" | "better-auth">(
+declare const soleNativeService: <Kind extends "better-auth">(
   services: readonly DescriptorAny[],
   kind: Kind,
 ) => DescriptorAny | undefined;
@@ -983,12 +997,11 @@ export interface ApplicationServicesPlatform {
   readonly load: (
     root: string,
   ) => Effect.Effect<readonly DescriptorAny[], Error | SourceLocationError>;
-  readonly database: typeof activateDrizzleService;
   readonly auth: typeof activateBetterAuthService;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-native-services.types.ts#L11)
 
 ### TestApplicationServices
 
@@ -1019,7 +1032,7 @@ Database and authentication authorities whose lifetime follows their Layer.
 declare class TestServices
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L39)
 
 ### TestServicesPlatform (class)
 
@@ -1031,7 +1044,7 @@ Native activation dependencies acquired once per application owner.
 declare class TestServicesPlatform
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L23)
 
 ### TestServicesPlatformLive
 
@@ -1043,7 +1056,7 @@ Live native adapters; no database or auth client is acquired by this Layer.
 declare const TestServicesPlatformLive: Layer.Layer<TestServicesPlatform, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L91)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L83)
 
 ### activateTestServices
 
@@ -1056,10 +1069,11 @@ declare const activateTestServices: (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Promise<TestApplicationServices>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L118)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L113)
 
 ### testServicesLayer
 
@@ -1072,10 +1086,11 @@ declare const testServicesLayer: (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Layer.Layer<TestServices, Error, TestServicesPlatform>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L103)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.ts#L96)
 
 ## `application-services.types.ts`
 
@@ -1123,10 +1138,26 @@ type TestServiceActivator = (
   root: string,
   env: ServiceEnvironment,
   routes: readonly TestRoute[],
+  entries?: TestServiceEntries,
 ) => Promise<TestApplicationServices>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.types.ts#L20)
+
+### TestServiceEntries (interface)
+
+The application and variable values a database service without a client opens from.
+
+**Signature**
+
+```ts
+export interface TestServiceEntries {
+  readonly application: unknown;
+  readonly values: Readonly<Record<string, unknown>>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application-services.types.ts#L28)
 
 ## `application-source-files.ts`
 
@@ -1615,8 +1646,8 @@ declare const signedUploadCase: (
 
 ## `buckets-conformance.ts`
 
-Shared bucket provider conformance suite. Every first-party bucket provider (local, S3,
-Cloudflare R2) runs these cases, and provider authors run the same ones.
+Shared bucket provider conformance suite. Every first-party bucket provider (local, S3) runs
+these cases, and provider authors run the same ones.
 
 ### "./buckets-conformance.types.js" (namespace export)
 
@@ -1930,7 +1961,7 @@ export interface TestBucketObject {
 ## `cache-conformance.ts`
 
 Shared cache provider conformance suite. Every first-party cache provider (local, Redis, Redis
-over HTTP, Cloudflare KV) runs these cases, and provider authors run the same ones.
+over HTTP) runs these cases, and provider authors run the same ones.
 
 ### "./cache-conformance.types.js" (namespace export)
 
@@ -2038,7 +2069,7 @@ export interface CacheConformanceOptions {
    * missing binding, a fault switch). The `backend-failure` case is skipped without it.
    */
   readonly failing?: () => CacheConformanceProvider;
-  /** Smallest TTL the backend accepts, such as 60 000 ms on Cloudflare KV; 0 by default. */
+  /** Smallest TTL the backend accepts, such as 60 000 ms on a hosted key-value store; 0 by default. */
   readonly minTtlMs?: number;
 }
 ```
@@ -2462,7 +2493,7 @@ export interface TestCacheSnapshot {
 ## `conformance.ts`
 
 Shared runner and assertions of the RelKit conformance suites. The suites use no Node or Bun
-built-ins, so the same cases run on Bun, Node and inside workerd.
+built-ins, so the same cases run on Bun and Node.
 
 ### "./conformance.types.js" (namespace export)
 
@@ -2699,179 +2730,6 @@ export interface ConformanceReport {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/conformance.types.ts#L30)
-
-## `deploy-target-conformance.ts`
-
-Shared deploy-target conformance suite. The Railway, Vercel and Cloudflare targets of
-`relkit deploy init` run these cases, and a new target runs the same ones.
-
-### "./deploy-target-conformance.types.js" (namespace export)
-
-Re-exports all named exports from the "./deploy-target-conformance.types.js" module.
-
-**Signature**
-
-```ts
-export * from "./deploy-target-conformance.types.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.ts#L14)
-
-### DEPLOY_TARGET_CONFORMANCE_CASES
-
-The cases every deploy target passes.
-
-**Signature**
-
-```ts
-declare const DEPLOY_TARGET_CONFORMANCE_CASES: ReadonlyArray<DeployTargetConformanceCase>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.ts#L17)
-
-### createDeployTargetConformanceHarness
-
-Creates the deploy-target conformance harness for one target.
-
-**Example**
-
-```ts
-import { railwayDeployTarget } from "@relkit/cli/deploy-targets";
-import { runConformance } from "@relkit/testing/conformance";
-import { createDeployTargetConformanceHarness } from "@relkit/testing/deploy-target-conformance";
-
-const harness = createDeployTargetConformanceHarness({
-  target: railwayDeployTarget,
-  root: process.cwd(),
-});
-console.log((await runConformance(harness)).passed);
-```
-
-**Signature**
-
-```ts
-declare const createDeployTargetConformanceHarness: (
-  options: DeployTargetConformanceOptions,
-) => ConformanceHarness<DeployTargetConformanceCaseId>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.ts#L45)
-
-## `deploy-target-conformance.types.ts`
-
-Inputs of the shared deploy-target conformance suite.
-
-### DeployTargetConformanceCase (type alias)
-
-One deploy-target conformance case.
-
-**Signature**
-
-```ts
-type DeployTargetConformanceCase = ConformanceCase<DeployTargetConformanceCaseId>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.types.ts#L29)
-
-### DeployTargetConformanceCaseId (type alias)
-
-Case ids of the deploy-target suite.
-
-**Signature**
-
-```ts
-type DeployTargetConformanceCaseId =
-  | "naming"
-  | "every-runtime"
-  | "deterministic"
-  | "relative-paths"
-  | "ci-workflow"
-  | "next-steps"
-  | "graph-required";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.types.ts#L19)
-
-### DeployTargetConformanceOptions (interface)
-
-What a deploy target supplies to run the suite.
-
-**Signature**
-
-```ts
-export interface DeployTargetConformanceOptions {
-  /** The target under test, such as `railwayDeployTarget` from `@relkit/cli/deploy-targets`. */
-  readonly target: DeployTarget;
-  /** Project root passed to `plan`; it holds whatever project files the target reads. */
-  readonly root: string;
-  /**
-   * A compiled application graph for targets that set `needsGraph`. The suite passes it as text
-   * and also checks that a missing or broken graph is refused.
-   */
-  readonly graph?: unknown;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/deploy-target-conformance.types.ts#L6)
-
-## `drizzle.ts`
-
-Selected database application harness; database ownership remains scoped to each test.
-
-### TestApplication
-
-Owned compiled test application, direct HTTP facade and complete release boundary.
-
-**Signature**
-
-```ts
-export interface TestApplication {
-  readonly runtime: TestRuntime;
-  readonly http: TestHttpClient;
-  readonly clock: TestClock;
-  readonly fakes: TestFakes;
-  readonly observability: TestObservability;
-  readonly close: () => Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application.types.ts#L26)
-
-### TestApplicationOptions
-
-Explicit test application project, environment and native platform inputs.
-
-**Signature**
-
-```ts
-type TestApplicationOptions = Omit<TestRuntimeOptions, "app"> & {
-  /** Directory of the application to load. Defaults to the current working directory. */
-  readonly projectRoot?: string;
-  /** Values for the names that provider bindings reference, such as `CACHE_URL`. */
-  readonly bindingValues?: Readonly<Record<string, JsonValue>>;
-  /** `"fake"` gives each bucket and cache profile without a replacement a test fake. */
-  readonly resourceProviders?: "configured" | "fake";
-  /** Starts the application's services for the test, such as its database and auth. */
-  readonly services?: TestServiceActivator;
-};
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/application.types.ts#L14)
-
-### createTestApplication
-
-Acquires the general harness with the explicit native database service installer.
-
-**Signature**
-
-```ts
-declare const createTestApplication: (
-  app: { readonly env: object },
-  options?: TestApplicationOptions,
-) => Promise<TestApplication>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/drizzle.ts#L8)
 
 ## `event-controls.types.ts`
 
@@ -3748,6 +3606,52 @@ export interface TestEventTriggerOptions<Output = unknown> {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/events.types.ts#L25)
+
+## `fake-durable-providers.ts`
+
+In-process stand-ins for the event, job, realtime and agent-state bindings of a test application
+that runs with `resourceProviders: "fake"`, so its tests need no Postgres or Redis. They are the
+local providers of `relkit/providers-local`, kept under one temporary root per binding and
+removed when the application closes. An application cannot select them outside tests.
+
+### DURABLE_FAKE_CAPABILITIES
+
+The capabilities whose bindings get an in-process stand-in.
+
+**Signature**
+
+```ts
+declare const DURABLE_FAKE_CAPABILITIES: readonly ["event", "job", "realtime", "agent-state"];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L18)
+
+### DurableFakeCapability (type alias)
+
+One of `DURABLE_FAKE_CAPABILITIES`.
+
+**Signature**
+
+```ts
+type DurableFakeCapability = (typeof DURABLE_FAKE_CAPABILITIES)[number];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L21)
+
+### createDurableFake
+
+Creates the stand-in of one binding.
+
+**Signature**
+
+```ts
+declare const createDurableFake: (
+  capability: DurableFakeCapability,
+  profile: string,
+) => Promise<{ readonly provider: unknown; readonly close: () => Promise<void> }>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/fake-durable-providers.ts#L29)
 
 ## `fake-utils.ts`
 
@@ -4923,7 +4827,7 @@ export interface InvokeFunctionOptions<Context extends { readonly signal: AbortS
 declare const JOBS_CONFORMANCE_FIXTURES: ReadonlyArray<JobsConformanceFixture>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L60)
 
 ### JobsConformanceFixture
 
@@ -5181,6 +5085,16 @@ export interface TestClock {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime.types.ts#L46)
+
+### TestDatabaseUnavailableError
+
+**Signature**
+
+```ts
+declare const TestDatabaseUnavailableError: typeof TestDatabaseUnavailableError;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L19)
 
 ### TestEventCloseOptions
 
@@ -5613,7 +5527,7 @@ declare const TestProviderReplacements: Readonly<
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L23)
 
 ### TestRuntime
 
@@ -5697,7 +5611,7 @@ declare const assertObservabilityHookTypes: (
 ) => readonly ObservabilityHookEvent[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L30)
 
 ### assertResponseStatus
 
@@ -5707,7 +5621,7 @@ declare const assertObservabilityHookTypes: (
 declare const assertResponseStatus: (response: Response, expected: number) => Response;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L31)
 
 ### createBunHttpListener
 
@@ -5720,7 +5634,7 @@ declare const createBunHttpListener: (
 ) => Promise<TestHttpListener>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L32)
 
 ### createDeterministicJobsAdapter
 
@@ -5730,7 +5644,7 @@ declare const createBunHttpListener: (
 declare const createDeterministicJobsAdapter: (options?: TestJobsAdapterOptions) => TestJobsAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L55)
 
 ### createHttpTestClient
 
@@ -5743,7 +5657,7 @@ declare const createHttpTestClient: (
 ) => TestHttpClient;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L33)
 
 ### createJobsConformanceHarness
 
@@ -5755,7 +5669,7 @@ declare const createJobsConformanceHarness: (
 ) => JobsConformanceHarness;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L58)
 
 ### createObservabilityAssertions
 
@@ -5765,7 +5679,7 @@ declare const createJobsConformanceHarness: (
 declare const createObservabilityAssertions: () => TestObservability;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L34)
 
 ### createTestAgentStateProvider
 
@@ -5775,7 +5689,7 @@ declare const createObservabilityAssertions: () => TestObservability;
 declare const createTestAgentStateProvider: (root: string) => AgentStateProvider;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L24)
 
 ### createTestApplication
 
@@ -5798,7 +5712,7 @@ declare const createTestApplication: (
 declare const createTestBucket: (options?: TestBucketFakeOptions) => TestBucketFake;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L25)
 
 ### createTestBucketFake
 
@@ -5808,7 +5722,7 @@ declare const createTestBucket: (options?: TestBucketFakeOptions) => TestBucketF
 declare const createTestBucketFake: (options?: TestBucketFakeOptions) => TestBucketFake;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L25)
 
 ### createTestCache
 
@@ -5823,7 +5737,7 @@ declare const createTestCache: <
 ) => TestCacheFake<InferInput<KeySchema>, InferOutput<ValueSchema>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L27)
 
 ### createTestCacheFake
 
@@ -5838,7 +5752,20 @@ declare const createTestCacheFake: <
 ) => TestCacheFake<InferInput<KeySchema>, InferOutput<ValueSchema>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L27)
+
+### createTestDatabase
+
+**Signature**
+
+```ts
+declare const createTestDatabase: <S extends DatabaseService<any, any>>(
+  service: S,
+  options?: TestDatabaseOptions,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L18)
 
 ### createTestEvent
 
@@ -5850,7 +5777,7 @@ declare const createTestEvent: <Payload = unknown, Output = unknown>(
 ) => Promise<TestEventFake<Payload, Output>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L63)
 
 ### createTestEventFake
 
@@ -5862,7 +5789,7 @@ declare const createTestEventFake: <Payload = unknown, Output = unknown>(
 ) => Promise<TestEventFake<Payload, Output>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L63)
 
 ### createTestFakes
 
@@ -5872,7 +5799,7 @@ declare const createTestEventFake: <Payload = unknown, Output = unknown>(
 declare const createTestFakes: (stateRoot: string, options?: TestFakesOptions) => TestFakes;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L21)
 
 ### createTestHttpClient
 
@@ -5885,7 +5812,7 @@ declare const createTestHttpClient: (
 ) => TestHttpClient;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L35)
 
 ### createTestHttpListener
 
@@ -5898,7 +5825,7 @@ declare const createTestHttpListener: (
 ) => Promise<TestHttpListener>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L36)
 
 ### createTestJobsAdapter
 
@@ -5908,7 +5835,7 @@ declare const createTestHttpListener: (
 declare const createTestJobsAdapter: (options?: TestJobsAdapterOptions) => TestJobsAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L55)
 
 ### createTestObservability
 
@@ -5918,7 +5845,7 @@ declare const createTestJobsAdapter: (options?: TestJobsAdapterOptions) => TestJ
 declare const createTestObservability: () => TestObservability;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L37)
 
 ### createTestRealtimeProvider
 
@@ -5928,7 +5855,7 @@ declare const createTestObservability: () => TestObservability;
 declare const createTestRealtimeProvider: (root: string) => RealtimeProvider;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L24)
 
 ### createTestRuntime
 
@@ -5970,7 +5897,7 @@ declare const responseJson: <T = unknown>(
 ) => Promise<T>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L38)
 
 ### responseText
 
@@ -5980,7 +5907,7 @@ declare const responseJson: <T = unknown>(
 declare const responseText: (response: Response, expectedStatus?: number) => Promise<string>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L39)
 
 ### runJobsConformance
 
@@ -5993,7 +5920,7 @@ declare const runJobsConformance: (
 ) => Promise<readonly string[]>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/index.ts#L59)
 
 ## `invoke-function.ts`
 
@@ -6652,7 +6579,7 @@ declare const activateTestProviders: (
 ) => Promise<ProviderRegistry | undefined>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L55)
 
 ### copyTestProviderReplacements
 
@@ -6666,7 +6593,7 @@ declare const copyTestProviderReplacements: (
 ) => TestProviderReplacements;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/provider-replacements.ts#L26)
 
 ## `provider-replacements.types.ts`
 
@@ -6839,9 +6766,8 @@ declare const scopeFor: (
 
 ## `realtime-conformance.ts`
 
-Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis,
-Cloudflare Durable Objects) runs these cases with two instances on one backend, and provider
-authors run the same ones.
+Shared realtime provider conformance suite. Every first-party realtime provider (local, Redis)
+runs these cases with two instances on one backend, and provider authors run the same ones.
 
 ### "./realtime-conformance.types.js" (namespace export)
 
@@ -6853,7 +6779,7 @@ Re-exports all named exports from the "./realtime-conformance.types.js" module.
 export * from "./realtime-conformance.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L18)
 
 ### REALTIME_CONFORMANCE_CASES
 
@@ -6865,7 +6791,7 @@ The cases every realtime provider passes.
 declare const REALTIME_CONFORMANCE_CASES: ReadonlyArray<RealtimeConformanceCase>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L21)
 
 ### createRealtimeConformanceHarness
 
@@ -6892,7 +6818,7 @@ declare const createRealtimeConformanceHarness: (
 ) => ConformanceHarness<RealtimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/realtime-conformance.ts#L55)
 
 ## `realtime-conformance.types.ts`
 
@@ -7098,7 +7024,7 @@ declare const closeRuntime: (
 
 ## `runtime-conformance.ts`
 
-Shared runtime adapter conformance suite. The Bun, Node and Workers adapters run these cases
+Shared runtime adapter conformance suite. The Bun and Node adapters run these cases
 inside the runtime they adapt, and a new adapter runs the same ones. The full HTTP behavior of a
 built application (static files, WebSocket echo, streaming) stays in the runtime HTTP suite.
 
@@ -7170,7 +7096,7 @@ One runtime conformance case.
 type RuntimeConformanceCase = ConformanceCase<RuntimeConformanceCaseId>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L36)
 
 ### RuntimeConformanceCaseId (type alias)
 
@@ -7190,7 +7116,7 @@ type RuntimeConformanceCaseId =
   | "modules";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/runtime-conformance.types.ts#L25)
 
 ### RuntimeConformanceOptions (interface)
 
@@ -7204,8 +7130,7 @@ export interface RuntimeConformanceOptions {
   readonly adapter: RuntimeAdapter;
   /**
    * `process` for runtimes with a listener, a filesystem and child processes (Bun, Node);
-   * `isolate` for runtimes without them (Cloudflare Workers), whose adapter must refuse those
-   * operations instead.
+   * `isolate` for runtimes without them, whose adapter must refuse those operations instead.
    */
   readonly kind: "process" | "isolate";
   /** A variable set in the environment of the run, read back through the adapter. */
@@ -7642,6 +7567,151 @@ declare class InvalidTestSnapshot
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/storage-failure.ts#L4)
+
+## `test-database-mongo.ts`
+
+The MongoDB test database of `createTestDatabase`: a fresh database with a unique `relkit_test_…`
+name on the replica set of `MONGO_URL` (the `compose.yaml` service in development, a `docker run
+… --replSet` step in CI), dropped when the test closes it. The developer's own database is never
+written, and two runs at once get two databases. The driver comes from the application's
+`@relkit/mongodb`.
+
+### openMongoTestDatabase
+
+Opens a service on a fresh MongoDB database and creates its indexes.
+
+**Throws**
+
+TestDatabaseUnavailableError when no URL is set or the server cannot be reached.
+
+**Signature**
+
+```ts
+declare const openMongoTestDatabase: <S extends DatabaseService<any, any>>(
+  service: S,
+  serverUrl?: string | undefined,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-mongo.ts#L23)
+
+## `test-database-mysql.ts`
+
+The MySQL test database of `createTestDatabase`: a fresh database with a unique `relkit_test_…`
+name on the MySQL server of `MYSQL_URL` (the `compose.yaml` service in development, a service
+container in CI), dropped when the test closes it. The developer's own database is never written,
+and two runs at once get two databases. The driver comes from the application's `@relkit/mysql`.
+
+### TestDatabaseUnavailableError (class)
+
+Fails when no test database server can be reached, naming the variable and the two commands.
+
+**Signature**
+
+```ts
+declare class TestDatabaseUnavailableError {
+  constructor(reason: string, variable = "MYSQL_URL", server = "a MySQL server");
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-mysql.ts#L11)
+
+### code (property)
+
+**Signature**
+
+```ts
+readonly code: "RELKIT_TEST_DATABASE_UNAVAILABLE"
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-mysql.ts#L12)
+
+### openMysqlTestDatabase
+
+Opens a service on a fresh MySQL database and creates its tables.
+
+**Throws**
+
+TestDatabaseUnavailableError when no URL is set or the server cannot be reached.
+
+**Signature**
+
+```ts
+declare const openMysqlTestDatabase: <S extends DatabaseService<any, any>>(
+  service: S,
+  serverUrl?: string | undefined,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database-mysql.ts#L35)
+
+## `test-database.ts`
+
+`createTestDatabase`: opens a database service of `relkit/database` on a fresh database of the
+entry's kind with every table of its entities, for one test. A `sqlite()` entry gets in-memory
+SQLite through the runtime's own driver (`bun:sqlite` on Bun, `node:sqlite` on Node); a
+`postgres()` entry gets an embedded Postgres (PGlite, with pgvector loaded) that `@relkit/testing`
+carries, so the application installs nothing and no service runs; a `mysql()` entry gets a fresh
+database on the server of `MYSQL_URL`, and a `mongo()` entry one on the replica set of `MONGO_URL`. The caller closes it, which drops the database.
+
+### TestDatabaseKind (type alias)
+
+The kinds of test database.
+
+**Signature**
+
+```ts
+type TestDatabaseKind = "sqlite" | "postgres" | "mysql" | "mongo";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L15)
+
+### TestDatabaseOptions (interface)
+
+Options of `createTestDatabase`.
+
+**Signature**
+
+```ts
+export interface TestDatabaseOptions {
+  /** The kind of the entry the service opens from; `sqlite` when left out. */
+  readonly kind?: TestDatabaseKind;
+  /**
+   * The server of a `mysql` or `mongo` test database; `MYSQL_URL` or `MONGO_URL` when left out.
+   */
+  readonly url?: string;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L18)
+
+### createTestDatabase
+
+Opens a fresh test database for a database service, with its tables created.
+
+**Example**
+
+```ts
+import { createTestDatabase } from "@relkit/testing";
+import { defineDatabase, defineEntity } from "relkit/database";
+
+const User = defineEntity("User", (t) => ({ id: t.id(), email: t.string().unique() }));
+const database = defineDatabase({ entities: { users: User } });
+const test = await createTestDatabase(database);
+await test.context.users.insert({ data: { email: "a@example.com" } });
+await test.close();
+```
+
+**Signature**
+
+```ts
+declare const createTestDatabase: <S extends DatabaseService<any, any>>(
+  service: S,
+  options?: TestDatabaseOptions,
+) => Promise<DatabaseActivation<S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L60)
 
 ## `test-jobs-adapter-controls.ts`
 

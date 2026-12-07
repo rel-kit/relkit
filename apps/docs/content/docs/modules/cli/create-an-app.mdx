@@ -25,7 +25,7 @@ Pass `--template` or pick a template when prompted:
 CI measures each template on each supported runtime before a release. If your combination of template, options, RelKit version and Bun version has not been measured, creation prints a warning and continues:
 
 ```txt title="Terminal"
-RELKIT_CREATE_UNTESTED: template=api/jobs=none/cloud=none/deploy=none/examples=on has not been tested with RelKit 0.8.8 on Bun 1.4. Creation continues; pass --strict to refuse untested combinations. See https://relkit.dev/docs/modules/cli/relkit-create-untested
+RELKIT_CREATE_UNTESTED: template=api/examples=on has not been tested with RelKit 0.8.8 on Bun 1.4. Creation continues; pass --strict to refuse untested combinations. See https://relkit.dev/docs/modules/cli/relkit-create-untested
 ```
 
 Bun patch releases don't trigger the warning: a project tested on Bun 1.3.10 counts as tested on Bun 1.3.11. Interactive creation marks untested templates in the list.

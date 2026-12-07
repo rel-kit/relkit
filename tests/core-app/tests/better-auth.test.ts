@@ -1,4 +1,4 @@
-/** Better Auth and Drizzle: sign-up, the session, a protected route, sign-out and sign-in. */
+/** Better Auth on relkit/database: sign-up, the session, a protected route, sign-out and sign-in. */
 import { expect, test } from "vitest";
 import { call, unique } from "./support.js";
 

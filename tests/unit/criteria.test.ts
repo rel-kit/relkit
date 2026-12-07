@@ -72,7 +72,7 @@ test("a criterion without a report shows no data and names its job", () => {
     MEASURED_BY["core-nightly"],
     MEASURED_BY["creation-success"],
     MEASURED_BY["creation-node"],
-    MEASURED_BY["time-to-railway"],
+    MEASURED_BY["image-test"],
     MEASURED_BY["time-to-first-route"],
     MEASURED_BY["runtimes-http"],
     MEASURED_BY["reload-p95"],

@@ -2,21 +2,13 @@ import type { ProviderBindingNode } from "../../src/graph/index.js";
 import { expect, test } from "vitest";
 import { resolveProviderBindingConfiguration } from "../../src/engine/provider-binding-resolution.js";
 
-test("keeps local provider values scoped by binding and outside application environment", () => {
+test("resolves named binding values outside application environment", () => {
   const applicationEnvironment = Object.freeze({ CACHE_URL: "handler-visible" });
   const values = Object.freeze({ CACHE_URL: "redis://pipeline" });
-  const local = Object.freeze({
-    "provider.cache.requests": Object.freeze({ url: "redis://requests" }),
-    "provider.cache.timeline": Object.freeze({ url: "redis://timeline" }),
-  });
 
-  expect(resolveProviderBindingConfiguration(binding("requests"), { values, local })).toEqual({
+  expect(resolveProviderBindingConfiguration(binding("requests"), { values })).toEqual({
     behavior: { connectionTimeoutMs: 250 },
-    connection: { url: "redis://requests" },
-  });
-  expect(resolveProviderBindingConfiguration(binding("timeline"), { values, local })).toEqual({
-    behavior: { connectionTimeoutMs: 250 },
-    connection: { url: "redis://timeline" },
+    connection: { url: "redis://pipeline" },
   });
   expect(applicationEnvironment).toEqual({ CACHE_URL: "handler-visible" });
   expect(values).toEqual({ CACHE_URL: "redis://pipeline" });

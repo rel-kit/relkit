@@ -5,13 +5,15 @@ import type { CliHelpCommand, CliHelpModel } from "./cli-help-model.types.js";
 import { addHelp } from "./cli-help-add.js";
 import { withExamples } from "./cli-help-examples.js";
 import { clientHelp } from "./cli-help-client.js";
-import { deploy, env, graph, local } from "./cli-help-system.js";
+import { env, graph } from "./cli-help-system.js";
 import { jobs } from "./cli-help-jobs.js";
 import { projectRoot } from "./cli-help-options.js";
 import { migrateHelp } from "./cli-help-migrate.js";
 import { dbHelp } from "./cli-help-db.js";
+import { authHelp, removeHelp } from "./cli-help-auth.js";
 import { inspectorHelp } from "./cli-help-inspector.js";
 import { mcpHelp } from "./cli-help-mcp.js";
+import { dockerHelp } from "./cli-help-docker.js";
 
 export type * from "./cli-help-model.types.js";
 
@@ -43,15 +45,6 @@ const root = withExamples(
             [],
             ["minimal", "api", "agent", "fullstack", "tasks"],
           ),
-          option("cloud", "choice", "Cloud selection", [], ["aws", "none"]),
-          option("deploy", "choice", "Deployment selection", [], ["pulumi", "none"]),
-          option(
-            "jobs",
-            "choice",
-            "Jobs service for the tasks template",
-            [],
-            ["inngest-docker", "effect-mq-docker", "trigger-docker"],
-          ),
           option("directory", "string", "Destination directory"),
           ...["install", "no-install", "git", "no-git", "examples", "no-examples"].map((name) =>
             option(name, "boolean", `${title(name)} generated project setup`),
@@ -61,8 +54,10 @@ const root = withExamples(
         ],
       }),
       addHelp,
+      removeHelp,
       migrateHelp,
       dbHelp,
+      authHelp,
       command("dev", "Run the app and its selected development features", "relkit dev", {
         examples: [
           example("relkit dev", "Run the application and rebuild it on every save"),
@@ -81,7 +76,6 @@ const root = withExamples(
             "integer",
             "Retired; configure inspector.connection.port, or run relkit inspector --port",
           ),
-          option("local", "choice", "Start required local services", [], ["on", "off"]),
           ...devLogOptions,
         ],
       }),
@@ -120,10 +114,6 @@ const root = withExamples(
             "relkit build --runtime node",
             "Build a Node.js server, whichever runtime runs relkit",
           ),
-          example(
-            "relkit build --target vercel",
-            "Build for Vercel, which runs the Node.js server",
-          ),
         ],
         options: [
           projectRoot,
@@ -132,9 +122,8 @@ const root = withExamples(
             "choice",
             "Runtime the production server runs on (default: node when relkit runs on Node.js, bun when it runs on Bun)",
             [],
-            ["bun", "node", "workers"],
+            ["bun", "node"],
           ),
-          option("target", "choice", "Deploy target whose build rules apply", [], ["vercel"]),
         ],
       }),
       command("start", "Start the built application; run `relkit build` first", "relkit start", {
@@ -153,7 +142,6 @@ const root = withExamples(
       }),
       graph,
       env,
-      local,
       jobs,
       command("doctor", "Check local prerequisites and ports", "relkit doctor", {
         examples: [
@@ -170,11 +158,9 @@ const root = withExamples(
             "Retired; configure inspector.connection.port for the application bridge",
           ),
           option("no-ports", "boolean", "Skip port availability checks"),
-          option("pulumi", "boolean", "Require Pulumi"),
-          option("no-pulumi", "boolean", "Skip Pulumi requirements"),
         ],
       }),
-      deploy,
+      dockerHelp,
       clientHelp,
     ],
   }),

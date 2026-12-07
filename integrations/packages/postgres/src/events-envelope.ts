@@ -1,6 +1,6 @@
 /**
  * Builds the event envelope that publication persists in the outbox. Both the
- * provider's `publish` and the Drizzle outbox use it, so an event written
+ * provider's `publish` and the outbox use it, so an event written
  * inside an application transaction is indistinguishable from one published
  * directly. Pure construction; no connection is opened.
  */

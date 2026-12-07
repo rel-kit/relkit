@@ -12,6 +12,11 @@ import { PROVIDER_CAPABILITIES, type GraphNode, type ProviderBindingNode } from 
 import type { DependencyCategory } from "relkit/engine";
 import type { TestApplicationArtifacts } from "./application-registry.js";
 import type { TestFakes } from "./fakes.js";
+import {
+  createDurableFake,
+  DURABLE_FAKE_CAPABILITIES,
+  type DurableFakeCapability,
+} from "./fake-durable-providers.js";
 
 /**
  * Copies explicit capability/profile replacements before resource acquisition.
@@ -66,7 +71,7 @@ export async function activateTestProviders(
     ...(bindingValues === undefined ? {} : { bindingValues }),
     replacements: runtimeReplacements(
       fakeResources
-        ? resourceReplacements(artifacts.graph.nodes, replacements, fakes)
+        ? await resourceReplacements(artifacts.graph.nodes, replacements, fakes)
         : replacements,
     ),
   });
@@ -80,27 +85,35 @@ export async function activateTestProviders(
 }
 
 /**
- * Creates explicit bucket/cache fake replacements for missing generated profiles.
+ * Creates fake replacements for the generated bindings the test supplies none for: bucket and
+ * cache fakes, and in-process event, job, realtime and agent-state providers.
  * @param nodes - Compiled native graph nodes.
  * @param replacements - Explicit native capability/profile replacements.
  * @param fakes - Acquired owner-local deterministic dependency sources.
  * @returns The combined replacement map without replacing already supplied profiles.
  */
-function resourceReplacements(
+async function resourceReplacements(
   nodes: readonly GraphNode[],
   replacements: TestProviderReplacements,
   fakes: TestFakes,
-): TestProviderReplacements {
-  const bucket = { ...replacements.bucket };
-  const cache = { ...replacements.cache };
+): Promise<TestProviderReplacements> {
+  const result: Record<string, Record<string, unknown>> = {};
+  for (const [capability, profiles] of Object.entries(replacements))
+    result[capability] = { ...profiles };
   for (const binding of nodes) {
     if (binding.kind !== "provider") continue;
-    if (binding.capability === "bucket" && bucket[binding.profile] === undefined)
-      bucket[binding.profile] = fakes.createBucket(binding.id);
-    if (binding.capability === "cache" && cache[binding.profile] === undefined)
-      cache[binding.profile] = fakes.createCache(binding.id);
+    const profiles = (result[binding.capability] ??= {});
+    if (profiles[binding.profile] !== undefined) continue;
+    if (binding.capability === "bucket") profiles[binding.profile] = fakes.createBucket(binding.id);
+    else if (binding.capability === "cache")
+      profiles[binding.profile] = fakes.createCache(binding.id);
+    else if ((DURABLE_FAKE_CAPABILITIES as readonly string[]).includes(binding.capability))
+      profiles[binding.profile] = await createDurableFake(
+        binding.capability as DurableFakeCapability,
+        binding.profile,
+      );
   }
-  return { ...replacements, bucket, cache };
+  return result as TestProviderReplacements;
 }
 
 /**

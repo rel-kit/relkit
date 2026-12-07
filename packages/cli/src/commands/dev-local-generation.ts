@@ -1,4 +1,4 @@
-/** Executes one serialized generation with initial-check reuse, typed diagnostics and local worker activation. */
+/** Executes one serialized generation with initial-check reuse and typed diagnostics. */
 import { Effect, Ref } from "effect";
 import type { CandidateCompile, CandidateCompileRequest } from "../supervisor/index.js";
 import { DEFAULT_TOOLING_CONFIG } from "../compiler/index.js";
@@ -6,13 +6,8 @@ import { cliTry } from "../cli-errors.js";
 import { CliProject } from "../services/project.service.js";
 import { formatDevDiagnostics } from "./dev-local-diagnostics.js";
 import { telemetryConfigurationFromGraphEffect } from "./dev-telemetry-config.js";
-import {
-  reconcileGenerationServices,
-  activateGenerationWorkers,
-} from "./dev-generation-services.js";
 import type { DevCompilerOptions } from "./dev-local.types.js";
 import type { DevGenerationState } from "./dev-local-generation.types.js";
-import type { DevLocalReconcileResult } from "./dev-local-services.types.js";
 
 /**
  * Builds an accepted generation using the caller's captured project authority.
@@ -40,32 +35,22 @@ export const compileDevGenerationEffect = Effect.fn("Dev.compileGeneration")(fun
           (checked.config ?? DEFAULT_TOOLING_CONFIG).inspector,
           request,
         );
-  let local = yield* reconcileGenerationServices(options, state, checked);
-  // Local Docker job workers run the bundled entry and keep their own copy of the handlers.
-  const workers = (local?.workerBindings.length ?? 0) > 0;
   const built = yield* project.build({
     projectRoot: options.projectRoot,
     mode: "development",
     buildDirectory: request.outputDirectory,
     check: async () => checked,
-    ...(workers ? { developmentBundle: true } : {}),
-    ...(local?.generationId === undefined
-      ? {}
-      : { providerOverridesGeneration: local.generationId }),
   });
   if (!built.ok)
     return yield* cliTry("dev.build.diagnostics", () => {
       throw new Error(formatDevDiagnostics(options.projectRoot, built.diagnostics, options.color));
     });
-  local = yield* activateGenerationWorkers(options, state, checked, request, local);
-  // Later saves compare against this check to decide whether they can swap in place; a
-  // generation with local workers is never swapped, because the workers would keep old code.
-  if (!workers)
-    yield* Ref.update(
-      state.checks,
-      (checks) => new Map([...[...checks].slice(-4), [request.token.generationToken, checked]]),
-    );
-  return generationReceipt(local, inspection, workers);
+  // Later saves compare against this check to decide whether they can swap in place.
+  yield* Ref.update(
+    state.checks,
+    (checks) => new Map([...[...checks].slice(-4), [request.token.generationToken, checked]]),
+  );
+  return generationReceipt(inspection);
 });
 
 /**
@@ -103,37 +88,16 @@ const selectGenerationCheck = Effect.fn("Dev.selectGenerationCheck")(function* (
 });
 
 /**
- * Projects local reconciliation and inspection evidence into the supervisor's build receipt.
- * @param local - Optional accepted local services and worker environment.
+ * Projects inspection evidence into the supervisor's build receipt.
  * @param inspection - Optional inspector credentials selected by this generation's policy.
- * @param bundled - Whether the generation was bundled for local workers.
  * @returns Backend entrypoint and only the environment selected by this generation.
  */
 function generationReceipt(
-  local: DevLocalReconcileResult | undefined,
   inspection: Readonly<Record<string, string | undefined>> | undefined,
-  bundled: boolean,
 ): Awaited<ReturnType<CandidateCompile>> {
+  // Bun runs the generated TypeScript entry directly.
   return {
-    // Bun runs the generated TypeScript entry directly unless local workers needed a bundle.
-    entrypoint: bundled ? "server/index.js" : "server/index.ts",
-    ...(local === undefined && inspection === undefined
-      ? {}
-      : {
-          environment: {
-            ...inspection,
-            ...(local === undefined
-              ? {}
-              : {
-                  RELKIT_LOCAL_SERVICE_INSPECTOR_STATE: local.inspectorState,
-                  ...(local.generationId === undefined
-                    ? {}
-                    : {
-                        RELKIT_PROVIDER_OVERRIDES_FILE: local.owner.overrideFile,
-                        ...(local.workerBindings.length ? { RELKIT_WORKER_ROLE: "api" } : {}),
-                      }),
-                }),
-          },
-        }),
+    entrypoint: "server/index.ts",
+    ...(inspection === undefined ? {} : { environment: { ...inspection } }),
   };
 }

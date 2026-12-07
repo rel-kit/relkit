@@ -42,8 +42,88 @@ function createDependencySources(providerRegistry) {
     cache: Object.fromEntries(plan.caches.map((node) => [node.id, provider(providerRegistry, "cache", node.profile)])),
     jobs: Object.fromEntries((plan.jobs ?? []).map((node) => [node.jobId ?? node.id, jobTriggerSource(node)])),
     tasks: Object.fromEntries(Object.entries(runtimeManifest.tasks ?? {})),
-    events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, provider(providerRegistry, "event", node.profile)])),
+    events: Object.fromEntries((plan.events ?? []).map((node) => [node.id, heldPublish(provider(providerRegistry, "event", node.profile), node.id)])),
   };
+}
+
+/**
+ * The database sessions of the running invocation, when it writes per invocation: a nested call's
+ * own, so its held sends join its caller's only when it succeeds and are dropped when it fails.
+ */
+function heldSendsInvocation() {
+  const store = typeof databaseSessionStorage === "undefined" ? undefined : databaseSessionStorage.getStore();
+  if (store === undefined) return undefined;
+  const current = currentExecutionContext()?.invocationId;
+  return (current === undefined ? undefined : store.children.get(current)) ?? store.invocation;
+}
+
+/** Holds a publish made inside an invocation until its writes commit; it is dropped on rollback. */
+function heldPublish(eventProvider, eventId) {
+  if (eventProvider === undefined || typeof eventProvider.publish !== "function") return eventProvider;
+  return { ...eventProvider, publish: (payload, options, context) => {
+    const invocation = heldSendsInvocation();
+    if (invocation === undefined) return eventProvider.publish(payload, options, context);
+    const sameEntry = typeof eventProvider.prepare === "function" ? samePostgresEntry(eventProvider.profile) : undefined;
+    if (sameEntry !== undefined) return publishInTransaction(invocation, sameEntry, eventProvider, eventId, payload, options, context);
+    const instanceId = relkitDatabase.uuidv7();
+    invocation.hold({ kind: "publish", id: instanceId, target: eventId, send: async () => { await eventProvider.publish(payload, options, context); } });
+    return { accepted: true, instanceId };
+  } };
+}
+
+/** The database service of the invocation that opened the Postgres entry the events run on. */
+function samePostgresEntry(entry) {
+  const activations = databaseSessionStorage.getStore()?.activations;
+  if (activations === undefined) return undefined;
+  for (const [id, activation] of activations) if (activation.dialect === "postgres" && activation.entry === entry) return id;
+  return undefined;
+}
+
+/**
+ * Writes a durable event through the invocation's transaction on the same Postgres entry, so its
+ * consumers see it only after the commit and a rollback removes it; it is a write, so it opens the
+ * transaction when no write has. Its in-process consumers run after the commit.
+ */
+async function publishInTransaction(invocation, databaseId, eventProvider, eventId, payload, options, context) {
+  const { envelope, statement } = eventProvider.prepare(payload, options, context);
+  await invocation.session(databaseId).port.write((em) => em.execute(statement.text, [...statement.parameters], "run"));
+  invocation.hold({ kind: "publish", id: envelope.instanceId, target: eventId, send: async () => eventProvider.afterCommit(envelope) });
+  return { accepted: true, ...envelope };
+}
+
+/**
+ * Holds a job trigger made inside an invocation until its writes commit, for every trigger of the
+ * jobs runtime: \`context.jobs\` and a task's own \`trigger\`. The input is validated at once and the
+ * handler gets the run id at once, a UUIDv7 sent as the run id and the idempotency key. A trigger
+ * on the Postgres entry of the invocation's database is written in its transaction instead.
+ */
+function holdSubmission(adapter, profile) {
+  return (request) => {
+    const invocation = heldSendsInvocation();
+    if (invocation === undefined) return undefined;
+    if (typeof adapter?.prepareSubmit === "function" && samePostgresEntry(profile) !== undefined) return undefined;
+    const id = request.idempotencyKey ?? relkitDatabase.uuidv7();
+    return { id, hold: (handle, submit) => {
+      invocation.hold({ kind: "trigger", id, target: handle.jobId, send: async () => { await submit(); } });
+      return Promise.resolve(handle);
+    } };
+  };
+}
+
+/**
+ * Writes a job run through the invocation's transaction on the same Postgres entry, so a worker sees
+ * it only after the commit and a rollback removes it; it is a write, so it opens the transaction.
+ */
+function submitInTransaction(adapter, profile) {
+  if (typeof adapter?.prepareSubmit !== "function") return adapter;
+  return { ...adapter, submit: async (request, context) => {
+    const invocation = heldSendsInvocation();
+    const databaseId = invocation === undefined ? undefined : samePostgresEntry(profile);
+    if (databaseId === undefined) return adapter.submit(request, context);
+    const prepared = adapter.prepareSubmit(request, context);
+    const rows = await invocation.session(databaseId).port.write((em) => em.execute(prepared.text, [...prepared.parameters], "all"));
+    return prepared.receipt(rows);
+  } };
 }
 
 // A dependency and the manifest name a job by its authored id; a task-backed job's graph node id adds "job.".
@@ -78,9 +158,10 @@ async function createNativeJobsRuntimes(providerRegistry) {
   const runtimes = new Map();
   for (const job of plan.jobs ?? []) {
     if (runtimes.has(job.profile)) continue;
-    const adapter = provider(providerRegistry, "job", job.profile);
+    const adapter = submitInTransaction(provider(providerRegistry, "job", job.profile), job.profile);
     const runtime = createJobsRuntime({
       adapter,
+      holdSubmission: holdSubmission(adapter, job.profile),
       application: graph.appId,
       environment,
       scope: "default",

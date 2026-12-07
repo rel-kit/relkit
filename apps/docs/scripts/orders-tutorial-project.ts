@@ -54,10 +54,6 @@ export const prepareTutorial = Effect.fn("Tutorial.prepare")(function* (project:
           project.app,
           "--template",
           "minimal",
-          "--cloud",
-          "none",
-          "--deploy",
-          "none",
           "--no-install",
           "--no-git",
         ]),
@@ -71,10 +67,7 @@ export const prepareTutorial = Effect.fn("Tutorial.prepare")(function* (project:
   });
   yield* Effect.tryPromise({
     try: async () => {
-      await symlink(
-        join(root, "examples/auth-drizzle/node_modules"),
-        join(project.app, "node_modules"),
-      );
+      await symlink(join(root, "examples/auth/node_modules"), join(project.app, "node_modules"));
       for (const path of ["src/services/orders", "src/routes/orders"])
         await cp(join(root, "templates/default/v1/api", path), join(project.app, path), {
           recursive: true,
@@ -135,18 +128,16 @@ export const configureTutorial = Effect.fn("Tutorial.dependencies")(function* (
     ...(yield* Schema.decodeUnknownEffect(Schema.Record(Schema.String, Schema.String))(
       manifest.scripts,
     )),
-    "db:generate": "bun --bun drizzle-kit generate",
-    "db:migrate": "relkit db migrate",
+    "db:generate": "relkit db migrate create",
+    "db:migrate": "relkit db migrate up",
   };
   const versionText = yield* Effect.promise(() =>
-    readFile(join(root, "packages/drizzle/package.json"), "utf8"),
+    readFile(join(root, "packages/better-auth/package.json"), "utf8"),
   );
   const { version } = yield* Schema.decodeUnknownEffect(
     Schema.fromJsonString(Schema.Struct({ version: Schema.String })),
   )(versionText);
-  dependencies["@relkit/drizzle"] = version;
-  dependencies["drizzle-orm"] = "1.0.0-rc.5-169397b";
-  devDependencies["drizzle-kit"] = "1.0.0-rc.5-ab785fc";
+  // SQLite needs no package beyond relkit: `sqlite()` and the entities come from relkit/database.
   if (auth) {
     dependencies["@relkit/better-auth"] = version;
     dependencies["better-auth"] = "1.7.7";

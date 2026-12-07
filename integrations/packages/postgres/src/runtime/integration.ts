@@ -69,13 +69,13 @@ export const runtimeIntegration: RuntimeProviderIntegration<"postgres"> = Object
 }) satisfies RuntimeProviderIntegration<"postgres">;
 
 /**
- * Resolves the connection: `RELKIT_POSTGRES_URL` wins over the authored URL.
+ * Resolves the connection from the entry's URL; no other variable stands in for it.
  * @param context - Provider construction context.
  * @returns Connection options.
  * @throws Error when no URL is available.
  */
 function databaseOptions(context: RuntimeProviderContext): PostgresDatabaseOptions {
-  const url = text(process.env.RELKIT_POSTGRES_URL) ?? text(context.connection.url);
+  const url = text(context.connection.url);
   if (url === undefined)
     throw new Error(`Postgres ${context.capability} profile ${context.profile} needs a url`);
   const schema = text(context.connection.schema);

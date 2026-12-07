@@ -13,7 +13,7 @@ import {
 const cache = defineProviderCapability("cache");
 const integration = defineIntegrationReference("redis");
 
-test("resolves local, infrastructure, named, fallback, and default values in order", () => {
+test("resolves named, fallback, and default values", () => {
   const adapter = defineProviderAdapter({
     integration,
     capability: cache,
@@ -30,21 +30,6 @@ test("resolves local, infrastructure, named, fallback, and default values in ord
     behavior: defineProviderBehavior({}),
   });
 
-  expect(
-    resolveProviderConnection(adapter, {
-      profile: "requests",
-      local: { url: "redis://local" },
-      infrastructure: { url: "redis://infrastructure" },
-      values: { CACHE_URL: "redis://runtime" },
-    }),
-  ).toEqual({ url: "redis://local", timeoutMs: 500, tls: true });
-  expect(
-    resolveProviderConnection(adapter, {
-      profile: "requests",
-      infrastructure: { url: "redis://infrastructure" },
-      values: { CACHE_URL: "redis://runtime" },
-    }).url,
-  ).toBe("redis://infrastructure");
   const named = resolveProviderConnection(adapter, {
     profile: "requests",
     values: { CACHE_URL: "redis://runtime" },
@@ -53,7 +38,7 @@ test("resolves local, infrastructure, named, fallback, and default values in ord
   expect(Object.isFrozen(named)).toBe(true);
 });
 
-test("rejects authoritative conflicts and reports missing names without values", () => {
+test("reports missing names without values", () => {
   const adapter = defineProviderAdapter({
     integration,
     capability: cache,
@@ -63,12 +48,6 @@ test("rejects authoritative conflicts and reports missing names without values",
     behavior: defineProviderBehavior({}),
   });
 
-  expect(() =>
-    resolveProviderConnection(adapter, {
-      profile: "requests",
-      infrastructure: { url: "synthetic-secret-output" },
-    }),
-  ).toThrow('cache.requests connection field "url" conflicts with infrastructure output');
   let error: unknown;
   try {
     resolveProviderConnection(adapter, { profile: "requests" });
@@ -83,22 +62,4 @@ test("rejects authoritative conflicts and reports missing names without values",
     field: "url",
   });
   expect(String(error)).toContain('requires binding value "CACHE_URL"');
-  expect(String(error)).not.toContain("synthetic-secret-output");
-});
-
-test("rejects outputs for undeclared connection fields", () => {
-  const adapter = defineProviderAdapter({
-    integration,
-    capability: cache,
-    adapterId: "redis",
-    connectionContract: defineConnectionContract({ url: {} }),
-    connection: {},
-    behavior: defineProviderBehavior({}),
-  });
-  expect(() =>
-    resolveProviderConnection(adapter, {
-      profile: "default",
-      local: { endpoint: "redis://local" },
-    }),
-  ).toThrow('cache.default connection field "endpoint" is not declared for local output');
 });

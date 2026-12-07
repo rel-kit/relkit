@@ -27,10 +27,6 @@ export const createRuntimeActivationFingerprintEffect = Effect.fn(
     if (input.jobsManifestSource !== undefined)
       yield* requiredEffect(input.jobsManifestSource, "jobsManifestSource");
     yield* requiredEffect(input.runtimeIntegrationsPlanSource, "runtimeIntegrationsPlanSource");
-    if (input.localServicesPlanSource !== undefined)
-      yield* requiredEffect(input.localServicesPlanSource, "localServicesPlanSource");
-    if (input.providerOverridesGeneration !== undefined)
-      yield* requiredEffect(input.providerOverridesGeneration, "providerOverridesGeneration");
     return Object.freeze({
       graphHash: input.graphHash,
       manifestHash: hashGeneratedArtifact(input.manifestSource),
@@ -38,12 +34,6 @@ export const createRuntimeActivationFingerprintEffect = Effect.fn(
         ? {}
         : { jobsManifestHash: hashGeneratedArtifact(input.jobsManifestSource) }),
       runtimeIntegrationsPlanHash: hashGeneratedArtifact(input.runtimeIntegrationsPlanSource),
-      ...(input.localServicesPlanSource === undefined
-        ? {}
-        : { localServicesPlanHash: hashGeneratedArtifact(input.localServicesPlanSource) }),
-      ...(input.providerOverridesGeneration === undefined
-        ? {}
-        : { providerOverridesGeneration: input.providerOverridesGeneration }),
       ...(input.schemaLibraries !== undefined && Object.keys(input.schemaLibraries).length > 0
         ? { schemaLibrariesHash: hashGeneratedArtifact(canonicalJson(input.schemaLibraries)) }
         : input.schemaLibrariesHash === undefined
@@ -57,7 +47,6 @@ export const createRuntimeActivationFingerprintEffect = Effect.fn(
         input.manifestSource,
         input.jobsManifestSource,
         input.runtimeIntegrationsPlanSource,
-        input.localServicesPlanSource,
       ].filter((source): source is string => source !== undefined);
       return {
         artifacts: sources.length,

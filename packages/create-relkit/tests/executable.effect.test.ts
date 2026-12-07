@@ -1,6 +1,8 @@
 import { expect, it } from "@effect/vitest";
 import { spawn } from "node:child_process";
-import { resolve } from "node:path";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import { Effect } from "effect";
 
 it.live("uses Bun regardless of a BUN executable override", () =>
@@ -39,6 +41,38 @@ it.live("keeps source barrel imports passive and executable JSON stdout singular
       error: { code: "RELKIT_CREATE_USAGE" },
     });
   }),
+);
+
+it.live(
+  "rejects the removed --jobs, --cloud and --deploy options as usage errors before writing",
+  () =>
+    Effect.promise(async () => {
+      const bin = resolve(process.cwd(), "packages/create-relkit/src/bin.ts");
+      const cwd = await mkdtemp(join(tmpdir(), "relkit-create-removed-"));
+      try {
+        for (const [flag, value] of [
+          ["--jobs", "inngest-docker"],
+          ["--cloud", "aws"],
+          ["--deploy", "pulumi"],
+        ] as const) {
+          const { stdout, code } = await runBun(
+            [bin, "demo", flag, value, "--no-install", "--no-git", "--json"],
+            cwd,
+          );
+          expect(code).toBe(2);
+          expect(JSON.parse(stdout)).toMatchObject({
+            ok: false,
+            error: {
+              code: "RELKIT_CREATE_USAGE",
+              message: expect.stringContaining(`Unknown create option: ${flag}`),
+            },
+          });
+          expect(await readdir(cwd)).toEqual([]);
+        }
+      } finally {
+        await rm(cwd, { recursive: true, force: true });
+      }
+    }),
 );
 
 /**

@@ -18,11 +18,11 @@ Set `maxDuration` or `maxElapsed` on the task. `maxDuration` is the longest acti
 time asleep or waiting to retry does not count. `maxElapsed` is the longest total time from the
 acceptance of a run, with delays, sleep and retries.
 
-The local backend from `@relkit/local` enforces both. An attempt that reaches `maxDuration` fails with
+The local backend of `relkit/providers-local`, which the `@relkit/testing` fakes use, enforces both. An attempt that reaches `maxDuration` fails with
 `RELKIT_TIMEOUT` and is retried while the task's `retry` allows it. A run that reaches `maxElapsed` is
 not retried. A run stopped by either limit ends with the status `timed-out`.
 
-The Inngest, Trigger.dev, Effect MQ and Postgres backends do not enforce these limits. `relkit check`
+The Inngest, Trigger.dev and Postgres backends do not enforce these limits. `relkit check`
 reports each such task and limit with the warning
 [`RELKIT_JOB_TASK_OPTION_UNSUPPORTED`](/docs/errors/relkit-job-task-option-unsupported), and the
 server logs the same warning when it starts. On those backends, enforce the limit in the handler.
@@ -39,7 +39,7 @@ Durable sleep records a continuation with the provider. A durable task calls
 `context.sleep("1 hour", { key: "wait-before-notifying" })`; it must not use `setTimeout` in a worker
 process because a restart would lose the continuation.
 
-Providers differ. Inngest currently supports durable sleep for its supported path. Effect MQ does not advertise durable sleep. Trigger Docker does not claim checkpointed sleep. Check capabilities before relying on a long pause.
+Providers differ. Inngest currently supports durable sleep for its supported path. Trigger Docker does not claim checkpointed sleep. Check capabilities before relying on a long pause.
 
 Use UTC for provider-native schedules. A task that needs a local business timezone should calculate the next instant explicitly and persist the business timezone in its input.
 

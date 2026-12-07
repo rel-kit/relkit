@@ -15,7 +15,14 @@ import { createEventEnvelope } from "../events-envelope.js";
 import { openPostgresDatabase } from "./database.js";
 import type { BackgroundFiber } from "./database.types.js";
 import { forkWorkerLoop } from "./jobs-loops.js";
-import { leaseDelivery, publishEvent, registerConsumer, settleDelivery } from "./events-store.js";
+import {
+  leaseDelivery,
+  publishEvent,
+  publishStatement,
+  registerConsumer,
+  settleDelivery,
+} from "./events-store.js";
+import type { UnknownEventEnvelope } from "relkit/events";
 import type {
   PostgresEventProvider,
   PostgresEventProviderOptions,
@@ -63,6 +70,11 @@ export function createPostgresEventProvider(
       options.pollIntervalMs ?? 1_000,
     );
   };
+  const afterCommit = (envelope: UnknownEventEnvelope) => {
+    for (const trigger of triggers.values())
+      if (trigger.delivery === "ephemeral" && trigger.eventId === envelope.eventId)
+        void trigger.invoke(envelope).catch(() => undefined);
+  };
   const provider: PostgresEventProvider = {
     database,
     registerContract: async () => undefined,
@@ -87,11 +99,21 @@ export function createPostgresEventProvider(
         context.propagation,
       );
       await database.run(publishEvent(database.tables, profile, envelope), context.signal);
-      for (const trigger of triggers.values())
-        if (trigger.delivery === "ephemeral" && trigger.eventId === envelope.eventId)
-          void trigger.invoke(envelope).catch(() => undefined);
+      afterCommit(envelope);
       return { accepted: true as const, ...envelope };
     },
+    profile,
+    prepare: (payload, publishOptions, context) => {
+      const envelope = createEventEnvelope(
+        context.eventId,
+        context.version,
+        payload,
+        publishOptions,
+        context.propagation,
+      );
+      return { envelope, statement: publishStatement(database.tables, profile, envelope) };
+    },
+    afterCommit: (envelope) => afterCommit(envelope),
     deliverDue,
     startConsumers,
     close: async () => {

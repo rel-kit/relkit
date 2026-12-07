@@ -59,9 +59,9 @@ test("GET /hello", async () => {
 afterAll(() => testApp.close());
 ```
 
-The general harness has no native auth, database, or agent SDK dependency. For a database application,
-import `createTestApplication` from `@relkit/testing/drizzle`; database-backed authentication uses
-`@relkit/testing/better-auth`. Install the selected integration and native SDK packages explicitly.
+The general harness has no native auth or agent SDK dependency. For a database application,
+`createTestApplication` from `@relkit/testing` creates the entities' tables in a test database of the
+entry's kind; database-backed authentication uses `@relkit/testing/better-auth`. Install the selected integration and native SDK packages explicitly.
 Native agent helpers come from `@relkit/langchain/testing` alongside the selected agent integration.
 
 Tests run in Bun. Keep matching Bun typings in the application's development
@@ -110,10 +110,7 @@ From the RelKit repository root, the shipped focused commands are:
 | Canonical examples               | `bun run test:examples`         |
 | Documentation and doctests       | `bun run test:docs`             |
 | Browser E2E                      | `bun run test:e2e`              |
-| Deployment plan and Pulumi tests | `bun run test:deployment`       |
-| Optional real-AWS integration    | `bun run test:aws-integration`  |
 | Container lifecycle              | `bun run test:container`        |
-| Redis/MinIO Docker lifecycle     | `bun run test:local-docker`     |
 | Redaction and security           | `bun run test:security`         |
 | All local test layers            | `bun run test:all`              |
 | Build                            | `bun run build`                 |
@@ -124,16 +121,15 @@ From the RelKit repository root, the shipped focused commands are:
 GitHub's merge-blocking `CI Gate` runs frozen install, formatting, lint,
 boundaries, TypeScript compilation, and focused unit, compiler, contract, and
 security tests in parallel jobs. It does not run a full build, browser,
-container, scaffold, Pulumi, or cloud acceptance. The separate release workflow
+container, or scaffold acceptance. The separate release workflow
 starts only after successful main-branch CI.
 
 `bun run prepush` mirrors the merge-blocking CI checks without Docker.
 `bun run verify` remains the full local fail-fast sequence. It includes
 co-located package tests, runtime layers, restart, inspector, packed generator
 smoke, build reproducibility, and release readiness. Run `bun run prepush:full`
-with Docker available for the remaining container, Redis/MinIO, local deployment,
-browser, and end-to-end acceptance. Real AWS acceptance requires explicit local
-authorization and is not scheduled or required by GitHub Actions.
+with Docker available for the remaining container, Redis/MinIO, browser, and
+end-to-end acceptance. No test or workflow creates a cloud resource.
 
 For a packed generator smoke run and the reproducible performance baseline:
 

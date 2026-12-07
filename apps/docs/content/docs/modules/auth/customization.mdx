@@ -6,8 +6,8 @@ sidebar:
   icon: sliders-horizontal
 ---
 
-Configure sign-in providers, plugins, and session policy on your existing authentication service. Except for RelKit's reserved `database` and `basePath`, the options follow
-the installed Better Auth API. The `drizzle` option configures its adapter separately.
+Configure sign-in providers, plugins, and session policy on your existing authentication service. The options in `src/services/auth/better-auth.ts` follow
+the installed Better Auth API. When they set no `database`, RelKit adds the default database service.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using this guide, complete [Better Auth installation and
@@ -18,11 +18,11 @@ the installed Better Auth API. The `drizzle` option configures its adapter separ
 The executable example starts with email/password only:
 
 <include
-  source="examples/auth-drizzle/src/services/auth/service.ts"
+  source="examples/auth/src/services/auth/better-auth.ts"
   lang="ts"
-  meta='title="src/services/auth/service.ts"'
+  meta='title="src/services/auth/better-auth.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/service.ts
+  /_snippets/source/examples/auth/src/services/auth/better-auth.ts
 </include>
 
 This page identifies the configuration points and work each change requires. The example does not
@@ -31,15 +31,15 @@ Typecheck against your installed Better Auth version and test each enabled flow 
 
 ## Configure sign-in and email delivery
 
-| Requirement                         | Better Auth option                               | Additional work                                                                                 |
-| ----------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| Enable email/password               | `emailAndPassword.enabled`                       | Sign-up/sign-in UI, password policy, abuse protection                                           |
-| Require verified email              | `emailAndPassword.requireEmailVerification`      | Verification delivery, callback page, expired-link handling                                     |
-| Send verification messages          | `emailVerification.sendVerificationEmail`        | Implement the async delivery callback using its supplied user and verification URL              |
-| Choose verification delivery timing | `emailVerification.sendOnSignUp`, `sendOnSignIn` | Ensure the UI explains the resulting flow                                                       |
-| Send password reset messages        | `emailAndPassword.sendResetPassword`             | Implement delivery and a reset page; test token expiry and reuse                                |
-| Social sign-in                      | `socialProviders`                                | Server-only provider credentials, registered callback URLs, client flow, account-linking policy |
-| Extend authentication behavior      | `plugins`                                        | Required tables/migrations, plugin options, and any matching client plugin                      |
+| Requirement                         | Better Auth option                               | Additional work                                                                                  |
+| ----------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Enable email/password               | `emailAndPassword.enabled`                       | Sign-up/sign-in UI, password policy, abuse protection                                            |
+| Require verified email              | `emailAndPassword.requireEmailVerification`      | Verification delivery, callback page, expired-link handling                                      |
+| Send verification messages          | `emailVerification.sendVerificationEmail`        | Implement the async delivery callback using its supplied user and verification URL               |
+| Choose verification delivery timing | `emailVerification.sendOnSignUp`, `sendOnSignIn` | Ensure the UI explains the resulting flow                                                        |
+| Send password reset messages        | `emailAndPassword.sendResetPassword`             | Implement delivery and a reset page; test token expiry and reuse                                 |
+| Social sign-in                      | `socialProviders`                                | Server-only provider credentials, registered callback URLs, client flow, account-linking policy  |
+| Extend authentication behavior      | `plugins`                                        | `relkit add auth <plugin>`, a reviewed migration, plugin options, and any matching client plugin |
 
 Enabling verified-email sign-in without delivering verification messages can lock users out. These
 callbacks are native Better Auth callbacks, not RelKit function handlers: they do not receive a RelKit
@@ -53,45 +53,58 @@ denied, and failed callbacks as well as successful sign-in.
 
 ## Customize the persisted data model
 
-The example's auth tables are ordinary Drizzle definitions owned by the database domain:
+The example's auth tables are entities that `relkit auth generate` writes from the Better Auth file
+into the database service:
 
 <include
-  source="examples/auth-drizzle/src/services/database/schema/index.ts"
+  source="examples/auth/src/services/database/entities/auth.entities.ts"
   lang="ts"
-  meta='title="src/services/database/schema/index.ts"'
+  meta='title="src/services/database/entities/auth.entities.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/database/schema/index.ts
+  /_snippets/source/examples/auth/src/services/database/entities/auth.entities.ts
 </include>
 
-For additional stored user/session fields, coordinate three changes: Better Auth's model
-`additionalFields` configuration, matching Drizzle columns, and a reviewed migration. Configure the
-field's type, required/default behavior, and whether clients may supply it using the native field
-options. Privileged fields such as roles must not be writable through public sign-up/profile input;
-use server-controlled assignment and verify it with a negative test.
+Never edit this file: the next `relkit auth generate` rewrites it. Customization goes in the Better
+Auth file. For additional stored user or session fields, add them to the model's `additionalFields`,
+then regenerate:
 
-For renamed models or fields, align native `modelName`/`fields` settings with the adapter's schema
-mapping. `drizzle.schema` changes the tables seen by the adapter, not the tables registered by the
-database service or migrated by Kit. Preserve the auth model's required fields and constraints.
-
-In the existing repository example, choose the database and generate a change after editing the schema:
-
-```sh
-export DATABASE_PATH=./auth.sqlite
-bun run db:generate --name=auth-fields
+```ts title="src/services/auth/better-auth.ts — excerpt"
+user: { additionalFields: { locale: { type: "string", required: false } } },
 ```
 
+```sh title="Terminal — application root"
+bun run relkit auth generate
+```
+
+The command adds the field to the entity, here `locale: t.string().nullable()` on `AuthUser`, and
+creates one migration beside the database service. Configure the field's type, required/default
+behavior, and whether clients may supply it using the native field options. Privileged fields such
+as roles must not be writable through public sign-up/profile input; use server-controlled assignment
+and verify it with a negative test. A field type with no mapping rule fails with
+`RELKIT_AUTH_FIELD_UNSUPPORTED`, and nothing is written.
+
+Plugins work the same way. `relkit add auth <plugin>` adds the plugin to the Better Auth file,
+regenerates the entities and creates the migration in one step; `relkit remove auth <plugin>`
+reverses it. The migration that drops a removed plugin's tables is never applied for you:
+
+```sh title="Terminal — application root"
+bun run relkit add auth organization
+bun run relkit remove auth organization
+```
+
+For renamed models or fields, set Better Auth's native `modelName` and `fields` options, then
+regenerate; the entities pin those table and column names. If the Better Auth file and the generated
+file differ, `relkit check` and `relkit dev` fail with `RELKIT_AUTH_ENTITIES_STALE` and name what is
+missing.
+
 Review the generated migration, test it on isolated data, and apply it with `bun run db:migrate`
-before deploying code that relies on those fields. Other apps can use the underlying
-[Drizzle Kit commands](/docs/modules/database/migrations). Adding options does not migrate a database.
+(`relkit db migrate up`) before deploying code that relies on those fields. See
+[Migrations](/docs/modules/database/migrations). Adding options does not migrate a database.
 
-Plugin requirements are additional to the four core tables. Use the plugin's installed types and
-schema requirements rather than guessing columns. Better Auth's own schema generator expects native
-configuration; the RelKit service descriptor is not its activated `betterAuth()` instance. See
-[Database integration](/docs/modules/database/better-auth) before choosing a schema-generation workflow.
-
-Application profiles can instead live in a separate domain table referencing the auth user ID. That
-keeps product-specific fields out of credential storage. Add the foreign keys and deletion policy your
-model needs: the example's `userId` columns alone do not declare foreign-key constraints.
+Application profiles can instead live in an entity of your own that relates to the auth user, such as
+`user: () => t.belongsTo(AuthUser)`. That keeps product-specific fields out of credential storage.
+To add query methods to a generated entity, use the `extend` option of `defineDatabase`, because the
+entity file itself is regenerated. See [Integrate Better Auth](/docs/modules/database/better-auth).
 
 ## Set session and revocation policy deliberately
 
@@ -106,7 +119,7 @@ and privileged changes under the actual configuration.
 
 Use auth-supported password, account, and session operations for lifecycle changes. Directly updating
 an account's password column or deleting arbitrary auth rows bypasses the auth system's expected
-hashing, linking, and cleanup behavior. RelKit CRUD schemas and overrides do not enforce that behavior.
+hashing, linking, and cleanup behavior. Entity schemas and `extend` methods do not enforce that behavior.
 
 ## Review deployment security
 

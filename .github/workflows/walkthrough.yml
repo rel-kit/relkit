@@ -1,8 +1,8 @@
 name: Newcomer walkthrough
 
 # Times a newcomer's path from `create-relkit` to a route that answers on the dev server and writes
-# the result for the metrics report. The Railway half of the walkthrough is the railway-newcomer
-# workflow. Weekly and on demand; creation changes already run the creation canary on pull requests.
+# the result for the metrics report. Weekly and on demand; creation changes already run the
+# creation canary on pull requests.
 on:
   schedule:
     - cron: "29 5 * * 1"

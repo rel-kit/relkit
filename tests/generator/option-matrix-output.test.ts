@@ -1,7 +1,7 @@
 /**
- * Verifies JSON creation output, safe formatting and explicit cloud/deployment
- * selection. Decoded metadata is read from published fixtures; fake process
- * authority keeps these option tests free of cloud or installation work.
+ * Verifies JSON creation output, safe formatting and that creation adds no cloud
+ * or deployment packages. Decoded metadata is read from published fixtures; fake
+ * process authority keeps these option tests free of installation work.
  */
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
@@ -13,17 +13,12 @@ import {
   formatGenerateResult,
 } from "../../packages/cli/src/scaffolding/index.ts";
 import relkitManifest from "../../packages/relkit/package.json" with { type: "json" };
-import awsManifest from "../../integrations/packages/aws/package.json" with { type: "json" };
-import pulumiManifest from "../../integrations/packages/pulumi/package.json" with { type: "json" };
 import { makeRoot, contextFor, createOptions } from "./option-matrix-fixture.js";
 import { GeneratedManifest, GeneratedOutput } from "./option-matrix.schemas.js";
 
 const JSON_CREATE_ARGUMENTS = [
   "@scope/json-app",
   "--template=agent",
-  "--cloud",
-  "none",
-  "--deploy=none",
   "--no-install",
   "--no-git",
   "--no-examples",
@@ -34,16 +29,14 @@ const JSON_CREATE_ARGUMENTS = [
 ];
 
 test("normalizes JSON options and keeps generated results JSON-safe", async () => {
-  expect(normalizeCreateOptions(["default-app"])).toMatchObject({
-    cloud: "none",
-    deploy: "none",
-  });
+  for (const removed of [["--cloud", "aws"], ["--deploy=pulumi"], ["--cloud=none"]])
+    expect(() => normalizeCreateOptions(["default-app", ...removed])).toThrow(
+      `Unknown create option: ${removed[0]}`,
+    );
   const options = normalizeCreateOptions(JSON_CREATE_ARGUMENTS, { json: false });
   expect(options).toMatchObject({
     name: "@scope/json-app",
     template: "agent",
-    cloud: "none",
-    deploy: "none",
     install: false,
     git: false,
     examples: false,
@@ -80,31 +73,22 @@ test("normalizes JSON options and keeps generated results JSON-safe", async () =
   expect(formatGenerateResult(json)).not.toContain("route:");
 });
 
-test("adds AWS and Pulumi only when explicitly selected", async () => {
+test("adds no cloud host or deployment engine to a generated project", async () => {
   const root = await makeRoot();
   const result = await generateProject(
-    createOptions("deployed-app", {
-      cloud: "aws",
-      deploy: "pulumi",
-      install: false,
-      git: false,
-    }),
+    createOptions("plain-app", { install: false, git: false }),
     contextFor(root),
   );
   const manifest = Schema.decodeUnknownSync(GeneratedManifest)(
     JSON.parse(await readFile(join(result.destination, "package.json"), "utf8")),
   );
   const config = await readFile(join(result.destination, "relkit.config.ts"), "utf8");
-  expect(manifest.dependencies).toMatchObject({
-    relkit: relkitManifest.version,
-    "@relkit/aws": awsManifest.version,
-    "@relkit/pulumi": pulumiManifest.version,
-  });
-  expect(manifest.scripts).toMatchObject({
-    "deploy:preview": "relkit deploy preview",
-    deploy: "relkit deploy up",
-  });
-  expect(config).toContain('import "@relkit/aws";');
-  expect(config).toContain('import "@relkit/pulumi";');
-  expect(config).toContain('deployment: { engine: "pulumi", host: "aws" }');
+  expect(manifest.dependencies).toMatchObject({ relkit: relkitManifest.version });
+  expect(Object.keys(manifest.dependencies)).not.toContain("@relkit/aws");
+  expect(Object.keys(manifest.dependencies)).not.toContain("@relkit/pulumi");
+  expect(Object.keys(manifest.scripts)).not.toContain("deploy");
+  expect(result).not.toHaveProperty("cloud");
+  expect(result).not.toHaveProperty("deploy");
+  expect(config).not.toContain("deployment");
+  expect(config).not.toContain("relkit:create");
 });

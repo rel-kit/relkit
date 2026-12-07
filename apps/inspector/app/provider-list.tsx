@@ -10,7 +10,7 @@ import { Field } from "../components/ui/field";
 import { Pagination } from "../components/ui/pagination";
 import type { InspectorObject, InspectorQuery } from "../lib/api-types";
 import { createInspectorClient, INSPECTOR_BACKEND_CONNECTED_EVENT } from "../lib/client";
-import { providerHealth, releaseSourceSummary } from "../lib/provider-provenance";
+import { bindingCount, providerHealth } from "../lib/provider-provenance";
 import { ProviderCard, providerItem, type ProviderItem } from "./provider-card";
 
 /** Provider bindings as a grid of health cards: one card per capability binding. */
@@ -74,9 +74,7 @@ export function ProviderList() {
         description="Capability bindings from the active graph, without connection values or secrets."
         badges={
           <span className="rounded-sm border border-border px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
-            {state === "loading" && items.length === 0
-              ? "…"
-              : releaseSourceSummary(items.map((item) => item.source))}
+            {state === "loading" && items.length === 0 ? "…" : bindingCount(items.length)}
           </span>
         }
         actions={

@@ -1,5 +1,4 @@
-// Redis protocol checks shared by the socket conformance runner (Bun and Node) and the
-// Workers conformance Worker, which runs them over HTTP inside workerd.
+// Redis protocol checks run by the socket conformance runner on Bun and Node.
 import { strict as assert } from "node:assert";
 
 /**

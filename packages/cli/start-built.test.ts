@@ -50,7 +50,6 @@ async function writeBuiltCohort(root: string) {
     runtimeActivationFile: `server/${RUNTIME_ACTIVATION_FILE}`,
     runtimeIntegrationsPlanFile: `server/${RUNTIME_INTEGRATION_PLAN_FILE}`,
     entrypoint: "server/index.js",
-    containerEntrypoint: "server/index.js",
   };
   await mkdir(join(root, "server"));
   await Promise.all([

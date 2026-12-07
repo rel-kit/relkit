@@ -15,7 +15,6 @@ import {
   validateGraphShapeEffect,
   type ApplicationGraph,
 } from "relkit/graph";
-import { LOCAL_SERVICE_PLAN_FILE } from "relkit/local-service";
 import {
   CliFailureError,
   cliAdapterError,
@@ -37,8 +36,11 @@ import type { BuiltManifest } from "./start-built.types.js";
  */
 export const readBuiltWorkflow = Effect.fn("BuiltProject.validate")(
   function* (buildDirectory: string) {
-    const graph = yield* readBuiltGraphEffect(buildDirectory);
+    // Both artifacts' versions are checked before either is validated, so a build from another
+    // release fails with the message that says to rebuild.
+    const graphValue = yield* readBuiltGraphEffect(buildDirectory);
     const manifest = yield* readBuiltManifestEffect(buildDirectory);
+    const graph = yield* validateBuiltGraphEffect(graphValue, buildDirectory);
     const graphHash = hashGraph(graph);
     yield* validateBuiltPathsEffect(buildDirectory, manifest, graphHash);
     yield* validateBuiltArtifactsEffect(buildDirectory, manifest, graphHash);
@@ -47,7 +49,7 @@ export const readBuiltWorkflow = Effect.fn("BuiltProject.validate")(
   (effect) => observeCli("start.built.validate", effect),
 );
 
-/** Validates the graph owner contract before promoting untrusted JSON to the graph type. */
+/** Reads the built graph and checks its contract version. */
 const readBuiltGraphEffect = Effect.fn("BuiltProject.graph")(function* (buildDirectory: string) {
   const files = yield* CliFileSystem;
   const graphValue: unknown = yield* files
@@ -65,6 +67,14 @@ const readBuiltGraphEffect = Effect.fn("BuiltProject.graph")(function* (buildDir
       "Built graph contract",
     ),
   );
+  return graphValue;
+});
+
+/** Validates the graph owner contract before promoting untrusted JSON to the graph type. */
+const validateBuiltGraphEffect = Effect.fn("BuiltProject.graphShape")(function* (
+  graphValue: unknown,
+  buildDirectory: string,
+) {
   yield* validateGraphShapeEffect(graphValue, buildDirectory).pipe(
     Effect.mapError((error) => cliAdapterError("start.graph", error)),
   );
@@ -74,7 +84,10 @@ const readBuiltGraphEffect = Effect.fn("BuiltProject.graph")(function* (buildDir
   return graph;
 });
 
-/** Decodes manifest metadata and retains the existing version-check order and diagnostics. */
+/**
+ * Checks the manifest's versions before decoding it, so a build from another release fails with
+ * the version that says to rebuild rather than a shape error; then decodes its metadata.
+ */
 const readBuiltManifestEffect = Effect.fn("BuiltProject.manifest")(function* (
   buildDirectory: string,
 ) {
@@ -83,24 +96,24 @@ const readBuiltManifestEffect = Effect.fn("BuiltProject.manifest")(function* (
     Effect.catch(buildMissing(buildDirectory, "manifest.json")),
     Effect.flatMap((source) => cliTry("start.manifest.json", () => JSON.parse(source) as unknown)),
   );
-  const manifest = yield* Schema.decodeUnknownEffect(builtManifestSchema)(manifestValue).pipe(
+  const versions = Schema.is(builtJsonObject)(manifestValue) ? manifestValue : {};
+  yield* cliTry("start.version", () =>
+    expectVersion(versions.contractVersion, CONTRACT_VERSION, "Built public contract"),
+  );
+  yield* cliTry("start.version", () =>
+    expectVersion(versions.graphVersion, GRAPH_VERSION, "Built graph manifest"),
+  );
+  yield* cliTry("start.version", () =>
+    expectVersion(versions.manifestVersion, MANIFEST_VERSION, "Built runtime manifest"),
+  );
+  yield* cliTry("start.version", () =>
+    expectVersion(versions.generatorVersion, GENERATOR_VERSION, "Built generator"),
+  );
+  return yield* Schema.decodeUnknownEffect(builtManifestSchema)(manifestValue).pipe(
     Effect.mapError(() =>
       cliAdapterError("start.manifest", new Error("Built manifest paths are invalid.")),
     ),
   );
-  yield* cliTry("start.version", () =>
-    expectVersion(manifest.contractVersion, CONTRACT_VERSION, "Built public contract"),
-  );
-  yield* cliTry("start.version", () =>
-    expectVersion(manifest.graphVersion, GRAPH_VERSION, "Built graph manifest"),
-  );
-  yield* cliTry("start.version", () =>
-    expectVersion(manifest.manifestVersion, MANIFEST_VERSION, "Built runtime manifest"),
-  );
-  yield* cliTry("start.version", () =>
-    expectVersion(manifest.generatorVersion, GENERATOR_VERSION, "Built generator"),
-  );
-  return manifest;
 });
 
 /** Checks cohort identity and fixed emitted paths before any manifest-directed file access. */
@@ -116,33 +129,20 @@ const validateBuiltPathsEffect = Effect.fn("BuiltProject.paths")(function* (
   }
   if (
     manifest.entrypoint !== "server/index.js" ||
-    manifest.containerEntrypoint !== "server/index.js" ||
     manifest.runtimeManifestFile !== "server/runtime.manifest.ts" ||
     (manifest.jobsManifestFile !== undefined &&
       manifest.jobsManifestFile !== "jobs.manifest.json") ||
     manifest.runtimeActivationFile !== `server/${RUNTIME_ACTIVATION_FILE}` ||
-    manifest.runtimeIntegrationsPlanFile !== `server/${RUNTIME_INTEGRATION_PLAN_FILE}` ||
-    (manifest.localServicesPlanFile !== undefined &&
-      manifest.localServicesPlanFile !== `server/${LOCAL_SERVICE_PLAN_FILE}`)
+    manifest.runtimeIntegrationsPlanFile !== `server/${RUNTIME_INTEGRATION_PLAN_FILE}`
   ) {
     return yield* Effect.fail(
       cliAdapterError("start.built", new Error("Built manifest paths are invalid.")),
     );
   }
-  if (manifest.runtime === "workers")
-    return yield* Effect.fail(
-      cliAdapterError(
-        "start.built",
-        new Error(
-          "This build is a Cloudflare Workers bundle; run it with `wrangler dev` (see relkit deploy init cloudflare) or rebuild with --runtime bun or node.",
-        ),
-      ),
-    );
   const files = yield* CliFileSystem;
-  for (const entrypoint of new Set([manifest.entrypoint, manifest.containerEntrypoint]))
-    yield* files
-      .stat(join(buildDirectory, entrypoint))
-      .pipe(Effect.catch(buildMissing(buildDirectory, entrypoint)));
+  yield* files
+    .stat(join(buildDirectory, manifest.entrypoint))
+    .pipe(Effect.catch(buildMissing(buildDirectory, manifest.entrypoint)));
 });
 
 /**

@@ -1,14 +1,15 @@
-Check Docker before continuing. After adding the resource and its service registration, run from the app root:
+Write and start the development services, then check and run the app from the app root:
 
 ```sh title="Terminal — application root"
-docker version
+bun x relkit docker
+docker compose up -d --wait
 bun run check
 bun run typecheck
 bun run dev
 ```
 
-`check` validates the graph; it starts no containers. `dev` starts only Docker recipes used by
-that graph, waits for readiness, and binds their generated connection values. An unused profile
-alone does not start a container. Keep the server running and use `bun run relkit local status`
-in another terminal to inspect the services. [Local Docker](/docs/modules/integrations/local-docker)
-covers detached startup and stopping services while retaining their volumes.
+`relkit docker` writes a `compose.yaml` with one service per kind of store in `defineApp` and puts
+their values in `.env.local`. `check` validates the graph and starts nothing. `dev` reads `.env.local`;
+a missing store variable stops it with `RELKIT_PROVIDER_ENV_MISSING`. `docker compose down` stops the
+services and keeps their volumes. [Development services](/docs/modules/integrations/local-docker)
+covers changing them.

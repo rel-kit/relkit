@@ -2,7 +2,7 @@
 type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<
   (typeof import("./relkit.config.js"))["default"]["env"]["shape"]
 >;
-type RelkitApplicationProfiles = import("relkit/config").ApplicationProfilesOf<
+type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<
   (typeof import("./relkit.config.js"))["default"]
 >;
 type RelkitApplicationAccess = import("@relkit/better-auth").InferBetterAuthAccess<
@@ -12,9 +12,9 @@ type RelkitApplicationAccess = import("@relkit/better-auth").InferBetterAuthAcce
 declare global {
   namespace Relkit {
     interface ApplicationEnv extends RelkitApplicationEnv {}
-    interface ApplicationProfiles extends RelkitApplicationProfiles {}
+    interface ApplicationConnections extends RelkitApplicationConnections {}
     interface ApplicationContextRegistry {
-      readonly database: import("@relkit/drizzle").DatabaseContext<
+      readonly database: import("relkit/database").Database<
         (typeof import("./database.js"))["default"]
       >;
       readonly auth: import("relkit/functions").AuthContext<

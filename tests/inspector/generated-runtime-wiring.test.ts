@@ -43,7 +43,7 @@ function application() {
     const runtimeState = () => ({ ready: { provider: true }, stopping: false });
     const generationId = "test", graphHash = "sha256:test", activationFingerprint = undefined;
     const graph = { nodes: [], edges: [] }, environment = "test", internalEndpointsEnabled = true;
-    const runtimeIntegrationsPlan = {}, localServicesInspector = {};
+    const runtimeIntegrationsPlan = {};
     const telemetryConfiguration = {}, telemetry = { exportCounters: () => ({}), exporterStats: () => [] };
     ${SERVER_RUNTIME_SUPPORT_SOURCE}
     ${source}

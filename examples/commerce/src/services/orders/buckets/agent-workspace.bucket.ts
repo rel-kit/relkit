@@ -3,7 +3,7 @@ import { defineBucket } from "relkit/buckets";
 
 const agentWorkspace = defineBucket({
   id: "orders.agent-workspace",
-  profile: "agent-workspace",
+  connection: "assets",
   visibility: "private",
   maxObjectBytes: 256_000,
   allowedContentTypes: ["text/markdown", "text/plain"],

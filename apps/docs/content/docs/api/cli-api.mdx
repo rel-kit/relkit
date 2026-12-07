@@ -27,7 +27,7 @@ Re-exports all named exports from the "./cli-help-model.types.js" module.
 export * from "./cli-help-model.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L18)
 
 ### findCliHelp
 
@@ -39,7 +39,7 @@ Resolves a command path in the static tree without executing the command.
 declare const findCliHelp: (path: readonly string[]) => CliHelpCommand | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L196)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L182)
 
 ### getCliHelpModel
 
@@ -51,7 +51,7 @@ Returns a frozen static help tree without acquiring command services.
 declare const getCliHelpModel: (version: string) => CliHelpModel;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L188)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/cli-help-model.ts#L174)
 
 ## `cli-help-model.types.ts`
 
@@ -199,164 +199,6 @@ export * from "./generate.js";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/client-generator/index.ts#L1)
-
-## `deploy-target.types.ts`
-
-The deploy-target contract behind `relkit deploy init <target>`. A target renders the native
-platform configuration and a CI workflow for one project and changes no cloud resource; the
-command writes the files, refusing to overwrite differing ones without `--force`.
-
-### DeployTarget (interface)
-
-A platform target for `relkit deploy init`.
-
-**Signature**
-
-```ts
-export interface DeployTarget {
-  /** The `relkit deploy init <id>` argument, in lower case. */
-  readonly id: string;
-  /** Display name in command output. */
-  readonly label: string;
-  /** Runtimes the target accepts with `--runtime`. */
-  readonly runtimes: readonly RuntimeAdapterName[];
-  /** Runtime used without `--runtime`; one of `runtimes`. */
-  readonly defaultRuntime: RuntimeAdapterName;
-  /** True when the target reads the compiled graph, so `relkit check` must have run. */
-  readonly needsGraph: boolean;
-  /**
-   * Renders the files and next steps. Pure apart from reading project files: it never calls the
-   * platform. Rejects with an Error whose `code` is a `RELKIT_DEPLOY_*` code when the input is
-   * unusable, such as a graph that is not valid JSON.
-   * @param input - Project root, runtime and graph.
-   * @returns The plan.
-   */
-  readonly plan: (input: DeployTargetInput) => Promise<DeployTargetPlan>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L37)
-
-### DeployTargetFile (interface)
-
-One generated file, relative to the project root.
-
-**Signature**
-
-```ts
-export interface DeployTargetFile {
-  /** POSIX path relative to the project root, such as `.github/workflows/deploy.yml`. */
-  readonly path: string;
-  readonly content: string;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L9)
-
-### DeployTargetInput (interface)
-
-What `relkit deploy init` passes to a target.
-
-**Signature**
-
-```ts
-export interface DeployTargetInput {
-  /** Absolute project root; a target may read project files such as `package.json`. */
-  readonly root: string;
-  /** Runtime selected with `--runtime`, always one of the target's `runtimes`. */
-  readonly runtime: RuntimeAdapterName;
-  /**
-   * The compiled application graph (`.relkit/generated/application.graph.json`) as text, when
-   * the target sets `needsGraph`; undefined otherwise.
-   */
-  readonly graph: string | undefined;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L16)
-
-### DeployTargetPlan (interface)
-
-A target's rendering for one project.
-
-**Signature**
-
-```ts
-export interface DeployTargetPlan {
-  /** Files in write order. */
-  readonly files: readonly DeployTargetFile[];
-  /** What the developer does next, one step per entry. */
-  readonly nextSteps: readonly string[];
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-target.types.ts#L29)
-
-## `deploy-targets.ts`
-
-The first-party deploy targets, each an implementation of the public `DeployTarget` contract:
-Railway (Docker image on Bun or Node), Vercel (Node functions) and Cloudflare (Workers). Every
-target passes the shared suite in `@relkit/testing/deploy-target-conformance`.
-
-### "./deploy-target.types.js" (namespace export)
-
-Re-exports all named exports from the "./deploy-target.types.js" module.
-
-**Signature**
-
-```ts
-export * from "./deploy-target.types.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L15)
-
-### DEPLOY_TARGETS
-
-Every platform target `relkit deploy init` accepts, in documentation order.
-
-**Signature**
-
-```ts
-declare const DEPLOY_TARGETS: ReadonlyArray<DeployTarget>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L88)
-
-### cloudflareDeployTarget
-
-Cloudflare: `wrangler.jsonc` with bindings derived from the graph and a deploy workflow.
-
-**Signature**
-
-```ts
-declare const cloudflareDeployTarget: DeployTarget;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L72)
-
-### railwayDeployTarget
-
-Railway: a source Dockerfile, `railway.json` and a deploy workflow.
-
-**Signature**
-
-```ts
-declare const railwayDeployTarget: DeployTarget;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L21)
-
-### vercelDeployTarget
-
-Vercel: `vercel.json` with crons from the graph's schedules, the function entry and a workflow.
-
-**Signature**
-
-```ts
-declare const vercelDeployTarget: DeployTarget;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/deploy-targets.ts#L38)
 
 ## `dev-session.ts`
 
@@ -619,24 +461,6 @@ type DevActivationFingerprint =
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L33)
 
-### DevLocalServices
-
-Existing manually owned local service compatibility boundary.
-
-**Signature**
-
-```ts
-export interface DevLocalServices {
-  /**
-   * Joins native local resource cleanup before session shutdown completes.
-   * @returns Shared local owner release completion.
-   */
-  readonly close: () => Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
-
 ### DevLog
 
 Synchronous native logging callback; failures cannot change session lifecycle.
@@ -773,9 +597,8 @@ export interface DevOptions {
     readonly columns?: number;
   };
   readonly observability?: Omit<SupervisorObservabilityOptions, "activationFingerprint">;
-  readonly localServices?: DevLocalServices;
-  /** Native orchestration hook; acquired local owners close in the same session graph. */
-  readonly localServicesEffect?: Effect.Effect<void>;
+  /** Closes the session's compiler during shutdown, in the same session graph. */
+  readonly compilerCloseEffect?: Effect.Effect<void>;
   /**
    * Native invalidation hook, captured by the owning compiler/cache service.
    * @param files - Admitted changed paths.
@@ -785,7 +608,7 @@ export interface DevOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
 
 ### DevSession
 
@@ -795,7 +618,7 @@ export interface DevOptions {
 declare const DevSession: typeof DevSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L8)
 
 ### acquireDevSessionEffect
 
@@ -819,7 +642,7 @@ declare const acquireDevSessionEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L15)
 
 ### runDev
 
@@ -831,7 +654,7 @@ Runs development until the session's scoped shutdown completes.
 declare const runDev: (options: DevOptions) => Promise<void>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L36)
 
 ### startDev
 
@@ -843,7 +666,7 @@ Starts and returns the manually owned public development session.
 declare const startDev: (options: DevOptions) => Promise<DevSession>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.ts#L29)
 
 ## `dev.types.ts`
 
@@ -864,24 +687,6 @@ type DevActivationFingerprint =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L33)
-
-### DevLocalServices (interface)
-
-Existing manually owned local service compatibility boundary.
-
-**Signature**
-
-```ts
-export interface DevLocalServices {
-  /**
-   * Joins native local resource cleanup before session shutdown completes.
-   * @returns Shared local owner release completion.
-   */
-  readonly close: () => Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
 
 ### DevLog (type alias)
 
@@ -1019,9 +824,8 @@ export interface DevOptions {
     readonly columns?: number;
   };
   readonly observability?: Omit<SupervisorObservabilityOptions, "activationFingerprint">;
-  readonly localServices?: DevLocalServices;
-  /** Native orchestration hook; acquired local owners close in the same session graph. */
-  readonly localServicesEffect?: Effect.Effect<void>;
+  /** Closes the session's compiler during shutdown, in the same session graph. */
+  readonly compilerCloseEffect?: Effect.Effect<void>;
   /**
    * Native invalidation hook, captured by the owning compiler/cache service.
    * @param files - Admitted changed paths.
@@ -1031,7 +835,7 @@ export interface DevOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/commands/dev.types.ts#L39)
 
 ## `editor.ts`
 
@@ -1258,7 +1062,7 @@ Re-exports all named exports from the "./jobs/build-id.js" module.
 export * from "./jobs/build-id.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L42)
 
 ### "./jobs/diagnostics.js" (namespace export)
 
@@ -1270,7 +1074,7 @@ Re-exports all named exports from the "./jobs/diagnostics.js" module.
 export * from "./jobs/diagnostics.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L39)
 
 ### "./jobs/discover.js" (namespace export)
 
@@ -1282,7 +1086,7 @@ Re-exports all named exports from the "./jobs/discover.js" module.
 export * from "./jobs/discover.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L37)
 
 ### "./jobs/manifest.js" (namespace export)
 
@@ -1294,7 +1098,7 @@ Re-exports all named exports from the "./jobs/manifest.js" module.
 export * from "./jobs/manifest.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L44)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L43)
 
 ### "./jobs/names.js" (namespace export)
 
@@ -1306,7 +1110,7 @@ Re-exports all named exports from the "./jobs/names.js" module.
 export * from "./jobs/names.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L38)
 
 ### "./jobs/provider-requirements.js" (namespace export)
 
@@ -1318,7 +1122,7 @@ Re-exports all named exports from the "./jobs/provider-requirements.js" module.
 export * from "./jobs/provider-requirements.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L40)
 
 ### "./jobs/replay-diagnostics.js" (namespace export)
 
@@ -1330,7 +1134,7 @@ Re-exports all named exports from the "./jobs/replay-diagnostics.js" module.
 export * from "./jobs/replay-diagnostics.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L41)
 
 ### "./jobs/worker-entries.js" (namespace export)
 
@@ -1342,7 +1146,7 @@ Re-exports all named exports from the "./jobs/worker-entries.js" module.
 export * from "./jobs/worker-entries.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L46)
 
 ### "./layout-contract.js" (namespace export)
 
@@ -1356,18 +1160,6 @@ export * from "./layout-contract.js";
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L15)
 
-### "./local-service-plan.js" (namespace export)
-
-Re-exports all named exports from the "./local-service-plan.js" module.
-
-**Signature**
-
-```ts
-export * from "./local-service-plan.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L27)
-
 ### "./normalize.js" (namespace export)
 
 Re-exports all named exports from the "./normalize.js" module.
@@ -1378,7 +1170,7 @@ Re-exports all named exports from the "./normalize.js" module.
 export * from "./normalize.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L27)
 
 ### "./project-typecheck.js" (namespace export)
 
@@ -1390,7 +1182,7 @@ Re-exports all named exports from the "./project-typecheck.js" module.
 export * from "./project-typecheck.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L28)
 
 ### "./route-file.js" (namespace export)
 
@@ -1402,7 +1194,7 @@ Re-exports all named exports from the "./route-file.js" module.
 export * from "./route-file.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L33)
 
 ### "./route-module-checks.js" (namespace export)
 
@@ -1414,7 +1206,7 @@ Re-exports all named exports from the "./route-module-checks.js" module.
 export * from "./route-module-checks.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L33)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L32)
 
 ### "./runtime-integration-imports.js" (namespace export)
 
@@ -1426,7 +1218,7 @@ Re-exports all named exports from the "./runtime-integration-imports.js" module.
 export * from "./runtime-integration-imports.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L35)
 
 ### "./runtime-integration-plan.js" (namespace export)
 
@@ -1438,7 +1230,7 @@ Re-exports all named exports from the "./runtime-integration-plan.js" module.
 export * from "./runtime-integration-plan.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L34)
 
 ### "./source-resolution.service.js" (namespace export)
 
@@ -1474,7 +1266,7 @@ Re-exports all named exports from the "./watch.js" module.
 export * from "./watch.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L36)
 
 ### AuthoredSourceInspectionError
 
@@ -1552,7 +1344,7 @@ declare const JobsManifestSchema: Struct<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L44)
 
 ### LoadedToolingConfigSchema
 
@@ -1582,12 +1374,11 @@ declare const LoadedToolingConfigSchema: Struct<{
     readonly connection: Struct<{ readonly host: String; readonly port: Number }>;
     readonly maxPreviewBytes: Number;
   }>;
-  readonly deployment: optionalKey<Struct<{ readonly engine: String; readonly host: String }>>;
   readonly check: optionalKey<Struct<{ readonly unusedErrors: Boolean }>>;
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L45)
 
 ### SourceResolutionError
 
@@ -1607,7 +1398,7 @@ declare const SourceResolutionError: typeof SourceResolutionError;
 declare const TypecheckInputError: typeof TypecheckInputError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L30)
 
 ### TypecheckInputOperations
 
@@ -1617,7 +1408,7 @@ declare const TypecheckInputError: typeof TypecheckInputError;
 declare const TypecheckInputOperations: TypecheckInputOperations;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L31)
 
 ### TypecheckInputWitness
 
@@ -1627,7 +1418,7 @@ declare const TypecheckInputOperations: TypecheckInputOperations;
 declare const TypecheckInputWitness: TypecheckInputWitness;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L31)
 
 ### TypecheckInputs
 
@@ -1637,7 +1428,7 @@ declare const TypecheckInputWitness: TypecheckInputWitness;
 declare const TypecheckInputs: typeof TypecheckInputs;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L29)
 
 ### retainParsedSources
 
@@ -1659,7 +1450,7 @@ declare const typecheckInputsLayer: (
 ) => Layer<TypecheckInputs, TypecheckInputError, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/compiler/index.ts#L29)
 
 ## `editor.ts`
 
@@ -2262,7 +2053,7 @@ Formats the completed add result and verification status.
 declare const formatAddResult: (result: AddResult) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/add-output.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/add-output.ts#L44)
 
 ### formatScaffoldPlan
 
@@ -2798,18 +2589,6 @@ export * from "./project-discovery.js";
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/index.ts#L6)
 
-### "./render-database.js" (namespace export)
-
-Re-exports all named exports from the "./render-database.js" module.
-
-**Signature**
-
-```ts
-export * from "./render-database.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/index.ts#L14)
-
 ### "./source-edit.js" (namespace export)
 
 Re-exports all named exports from the "./source-edit.js" module.
@@ -3073,7 +2852,7 @@ export interface DiscoveredArtifact {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L32)
 
 ### DiscoveredProfile (interface)
 
@@ -3083,7 +2862,7 @@ Static provider capability, name, adapter/model identity and default selection.
 
 ```ts
 export interface DiscoveredProfile {
-  readonly capability: "bucket" | "cache" | "job" | "event" | "model";
+  readonly capability: "bucket" | "cache" | "job" | "event" | "model" | "database";
   readonly name: string;
   readonly adapter?: string;
   readonly modelId?: string;
@@ -3091,11 +2870,11 @@ export interface DiscoveredProfile {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L50)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L47)
 
 ### DiscoveredService (interface)
 
-Source-declared service identity, capability, members and optional database facts.
+Source-declared service identity, capability and members.
 
 **Signature**
 
@@ -3105,13 +2884,11 @@ export interface DiscoveredService {
   readonly path: string;
   readonly binding: string;
   readonly capability: "generic" | "database" | "auth";
-  readonly dialect?: DatabaseDialect;
-  readonly schemaPath?: string;
   readonly members: readonly DiscoveredServiceMember[];
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L21)
 
 ### DiscoveredServiceMember (interface)
 
@@ -3126,7 +2903,7 @@ export interface DiscoveredServiceMember {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L13)
 
 ### ProjectDiscovery (interface)
 
@@ -3146,11 +2923,10 @@ export interface ProjectDiscovery {
   readonly services: readonly DiscoveredService[];
   readonly artifacts: readonly DiscoveredArtifact[];
   readonly profiles: readonly DiscoveredProfile[];
-  readonly awsPulumiDeployment: boolean;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery-types.ts#L58)
 
 ## `project-discovery.ts`
 
@@ -3222,85 +2998,6 @@ declare const projectDiscoveryLive: Layer.Layer<
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/project-discovery.ts#L24)
-
-## `render-database.ts`
-
-Plans one native Drizzle service at the selected application boundary, including
-schema tooling and environment declarations. Generator filesystem authority owns
-source publication; no database client or migration runs during this workflow.
-
-### RenderedDatabase
-
-Validated discovered/planned native database and registered schema locations.
-
-**Signature**
-
-```ts
-export interface RenderedDatabase {
-  readonly dialect: Extract<AddRequest, { kind: "database" }>["dialect"];
-  readonly servicePath: string;
-  readonly schemaPath: string;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.types.ts#L10)
-
-### renderDatabase
-
-Preserves the renderDatabase Promise compatibility API.
-
-**Signature**
-
-```ts
-declare const renderDatabase: (
-  builder: PlanBuilder,
-  request: Extract<AddRequest, { kind: "database" }>,
-) => Promise<RenderedDatabase>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.ts#L95)
-
-### renderDatabaseEffect
-
-Plans database through the owning request and typed filesystem authority.
-
-**Signature**
-
-```ts
-declare const renderDatabaseEffect: (
-  builder: PlanBuilder,
-  request: AddRequestBase & {
-    readonly kind: "database";
-    readonly orm: "drizzle";
-    readonly dialect: DatabaseDialect;
-    readonly authSchema?: boolean;
-  },
-) => Effect.Effect<RenderedDatabase, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.ts#L39)
-
-## `render-database.types.ts`
-
-Carries the selected native database dialect and physical source destinations
-between database/auth scaffold stages. Values describe source declarations;
-no connection, transaction or provider ownership is acquired by planning.
-
-### RenderedDatabase (interface)
-
-Validated discovered/planned native database and registered schema locations.
-
-**Signature**
-
-```ts
-export interface RenderedDatabase {
-  readonly dialect: Extract<AddRequest, { kind: "database" }>["dialect"];
-  readonly servicePath: string;
-  readonly schemaPath: string;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/cli/src/scaffolding/render-database.types.ts#L10)
 
 ## `source-edit.ts`
 

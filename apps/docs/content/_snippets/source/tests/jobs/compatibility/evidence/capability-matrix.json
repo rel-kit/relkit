@@ -3,7 +3,7 @@
   "recordedAt": "2026-09-20",
   "status": "ready",
   "completionScope": {
-    "certified": ["inngest self-hosted Docker", "effect-mq self-hosted PostgreSQL"],
+    "certified": ["inngest self-hosted Docker"],
     "deferred": ["Trigger native/Docker evidence", "Pulumi, AWS, and managed-cloud evidence"],
     "diagnostic": "Deferred modes remain not-tested and are not support claims for this change."
   },
@@ -11,7 +11,6 @@
     "tests/jobs/compatibility/evidence/inngest-native.json",
     "tests/jobs/compatibility/evidence/phase0-1.6-1.10.json",
     "tests/jobs/compatibility/evidence/phase0-1.11.json",
-    "tests/jobs/compatibility/evidence/phase0-effect-mq.json",
     "tests/jobs/compatibility/evidence/phase5-adapters.json",
     "tests/jobs/compatibility/evidence/phase9-regressions.json",
     "tests/jobs/compatibility/evidence/phase9-native-completion.json",
@@ -19,9 +18,16 @@
     "tests/jobs/compatibility/evidence/phase9-coverage.json"
   ],
   "providerCatalog": [
-    { "provider": "inngest", "package": "@relkit/inngest", "recipe": "inngest-docker@2" },
-    { "provider": "trigger", "package": "@relkit/trigger", "recipe": "trigger-docker@2" },
-    { "provider": "effect-mq", "package": "@relkit/effect-mq", "recipe": "effect-mq-docker@2" }
+    {
+      "provider": "inngest",
+      "package": "@relkit/inngest",
+      "recipe": "inngest-docker@2"
+    },
+    {
+      "provider": "trigger",
+      "package": "@relkit/trigger",
+      "recipe": "trigger-docker@2"
+    }
   ],
   "requiredCommonSubset": {
     "features": [
@@ -31,10 +37,10 @@
       "cancel request",
       "native scheduling"
     ],
-    "minimumNativeEngines": 2,
-    "nativeEnginesProven": ["inngest", "effect-mq"],
+    "minimumNativeEngines": 1,
+    "nativeEnginesProven": ["inngest"],
     "gate": "ready",
-    "diagnostic": "Inngest and effect-mq prove the declared common subset; Trigger has an executable native-shaped adapter and account-free recipe, but provider-native Docker/managed evidence remains not-tested. Inngest local listing and unsupported schedule/version diagnostics remain unchanged."
+    "diagnostic": "Inngest proves the declared common subset; Trigger has an executable native-shaped adapter, but provider-native Docker/managed evidence remains not-tested. Inngest local listing and unsupported schedule/version diagnostics remain unchanged."
   },
   "variants": [
     {
@@ -98,38 +104,6 @@
       ],
       "diagnostics": [
         "Task registration, scoped subscription cleanup, and schedule declarations have local structural coverage only; this does not certify a Trigger server."
-      ]
-    },
-    {
-      "provider": "effect-mq",
-      "profile": "managed",
-      "deployment": "cloud",
-      "status": "unsupported",
-      "features": { "durableSleep": "unsupported" },
-      "evidence": []
-    },
-    {
-      "provider": "effect-mq",
-      "profile": "self-hosted",
-      "deployment": "docker",
-      "status": "passed",
-      "features": {
-        "durableAcceptance": "native",
-        "retryableExecution": "native",
-        "currentStateRead": "native",
-        "cancelRequest": "native",
-        "nativeScheduling": "native",
-        "scheduleOwnership": "native",
-        "durableSleep": "unsupported"
-      },
-      "evidence": [
-        "tests/jobs/compatibility/evidence/phase0-1.6-1.10.json",
-        "tests/jobs/compatibility/evidence/phase0-effect-mq.json",
-        "tests/jobs/compatibility/evidence/phase5-adapters.json"
-      ],
-      "diagnostics": [
-        "LISTEN wake-ups are unavailable under the pinned Effect runtime; native polling fallback was observed and correctness passed.",
-        "Durable sleep remains unsupported by the queue/retryable profile."
       ]
     }
   ]

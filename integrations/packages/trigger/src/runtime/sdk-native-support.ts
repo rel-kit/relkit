@@ -38,6 +38,8 @@ export function metadata(
     ...(parentRunId === undefined ? {} : { relkitParentRunId: parentRunId }),
     ...(request.scheduledFor === undefined ? {} : { relkitScheduledFor: request.scheduledFor }),
     ...(retryOfRunId === undefined ? {} : { relkitRetryOfRunId: retryOfRunId }),
+    // A held trigger's run id, which the handler received before Trigger.dev made its own.
+    ...(request.runId === undefined ? {} : { relkitRunId: request.runId }),
     ...(correlationId === undefined ? {} : { relkitCorrelationId: correlationId }),
     ...(propagation === undefined ? {} : { relkitPropagation: JSON.stringify(propagation) }),
   };
@@ -48,7 +50,9 @@ export function triggerOptions(
   context: OperationContext,
 ): Record<string, unknown> {
   return {
+    // A held trigger's run id is its idempotency key, so a repeated send names the same run.
     idempotencyKey:
+      request.runId ??
       request.acceptanceIdentity ??
       context.acceptanceIdentity ??
       request.idempotencyKey ??

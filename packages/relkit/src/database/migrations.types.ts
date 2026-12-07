@@ -1,0 +1,59 @@
+/** The options and results of the migrations of one database service. */
+import type { DatabaseActivationOptions } from "./activate-database.types.js";
+
+/** A migration the build lists: its name and its class. */
+export interface ListedMigration {
+  /** The name the migration log records: the file name without its extension. */
+  readonly name: string;
+  /** The migration class the file exports. */
+  readonly class: new (...args: never[]) => object;
+}
+
+/** How to open the migrations of a service. */
+export interface MigrationsOptions extends DatabaseActivationOptions {
+  /** The service's migration folder, for `relkit db migrate`: files are discovered there. */
+  readonly folder?: string;
+  /** The migrations a build lists, in order, for the migrate entry and the server's check. */
+  readonly list?: readonly ListedMigration[];
+}
+
+/** What `create` wrote. */
+export interface CreatedMigration {
+  /** The file name, or undefined when the entities match the last recorded schema. */
+  readonly file?: string;
+  /** How many statements its `up` runs. */
+  readonly statements: number;
+  /** For `--initial`: whether the tables existed, so the migration was recorded as applied. */
+  readonly recorded?: boolean;
+  /** For `--initial`: the folder already held the migration, so nothing was written. */
+  readonly existing?: true;
+}
+
+/** Where a service's migrations stand. */
+export interface MigrationStatus {
+  /** Applied migrations, in the order they ran. */
+  readonly executed: readonly string[];
+  /** Known migrations not applied yet, in order. */
+  readonly pending: readonly string[];
+  /** Applied migrations this folder or build does not know, such as after a rolled-back deploy. */
+  readonly unknown: readonly string[];
+}
+
+/** The migrations of one open database service. */
+export interface Migrations {
+  /** Writes one migration from the entity diff, or the initial migration of an existing schema. */
+  readonly create: (options?: {
+    readonly name?: string;
+    readonly initial?: boolean;
+  }) => Promise<CreatedMigration>;
+  /** Applies the pending migrations, up to `to`; returns the names applied. */
+  readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** Reverts applied migrations down to `to`, or the last one; returns the names reverted. */
+  readonly down: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** The applied, pending and unknown migrations. */
+  readonly status: () => Promise<MigrationStatus>;
+  /** Whether the entities differ from the last recorded schema. */
+  readonly drift: () => Promise<boolean>;
+  /** Closes the connection. */
+  readonly close: () => Promise<void>;
+}

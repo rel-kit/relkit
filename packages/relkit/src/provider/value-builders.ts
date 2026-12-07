@@ -9,7 +9,6 @@ import {
   type ProviderError,
 } from "./provider-observability.js";
 import type {
-  ProviderAccess,
   ProviderBehavior,
   ProviderConnectionContract,
   ProviderConnectionField,
@@ -84,31 +83,4 @@ export function defineProviderBehavior<const Value extends JsonValue>(
   value: Value,
 ): ProviderBehavior<Value> {
   return runProvider(defineProviderBehaviorEffect(value));
-}
-/** Define immutable access metadata in an Effect.
- * @param value - Serializable access metadata.
- * @returns An Effect with frozen access or a tagged validation error.
- * @example Effect.runSync(defineProviderAccessEffect({ actions: ["cache:read"] }));
- */
-export function defineProviderAccessEffect<const Value extends JsonValue>(
-  value: Value,
-): Effect.Effect<ProviderAccess<Value>, ProviderError> {
-  return observeProvider(
-    "access.define",
-    providerCalculation(
-      "INVALID_DESCRIPTOR",
-      () => frozen({ kind: "provider-access", value }) as ProviderAccess<Value>,
-    ),
-  );
-}
-/** Define immutable access metadata synchronously.
- * @param value - Serializable access metadata.
- * @returns Frozen access metadata.
- * @throws TypeError for invalid JSON.
- * @example defineProviderAccess({ actions: ["cache:read"] });
- */
-export function defineProviderAccess<const Value extends JsonValue>(
-  value: Value,
-): ProviderAccess<Value> {
-  return runProvider(defineProviderAccessEffect(value));
 }

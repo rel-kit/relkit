@@ -35,7 +35,6 @@ const provider = redis({ url: env.secret("CACHE_URL") });
 const application = defineApp({
   env: defineEnv({}),
   cache: { primary: provider },
-  defaults: { cache: "primary" },
 });
 
 export type AuthoringTypeEvidence = [

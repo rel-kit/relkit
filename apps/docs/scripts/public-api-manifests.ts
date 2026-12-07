@@ -25,13 +25,11 @@ export function exportSource(directory: string, target: string): string {
 /** `relkit` areas that applications and integrations do not import directly. */
 const INTERNAL_RELKIT_AREAS = new Set([
   "contracts",
-  "deploy",
   "diagnostics",
   "engine",
   "graph",
   "inspector-api",
   "invocation",
-  "local-service",
   "observability",
   "openapi",
   "runtime",
@@ -53,7 +51,6 @@ function referenceOwner(name: string, subpath: string): string {
 const MERGED_AREAS: Readonly<Record<string, readonly string[]>> = {
   "@relkit/cli": ["compiler", "client-generator", "supervisor"],
   "@relkit/inspector": ["observability-local"],
-  "@relkit/pulumi": ["deploy-pulumi"],
 };
 
 /** Inventories supported and explicitly internal import paths independently of the docs catalog.

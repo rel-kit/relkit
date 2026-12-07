@@ -65,10 +65,7 @@ export function formatDevLog(record: LogRecord, options: DevLogFormatOptions = {
         .map(([label, value]) => `${String(label).padEnd(10)} ${value}`);
     } else if (event === "dev.shutdown.started") message = "Stopping development server";
     else if (event === "dev.stopped") message = "Development server stopped";
-    else if (event === "dev.local-services.cleanup-failed") {
-      message = "Local service cleanup failed";
-      details = [String(f.message)];
-    } else if (event === "dev.inspector.stopped") message = "Inspector bridge stopped";
+    else if (event === "dev.inspector.stopped") message = "Inspector bridge stopped";
     else if (event === "dev.storage.failed") {
       message = "Telemetry storage unavailable; restart dev to recover";
       details = [String(f.message)];

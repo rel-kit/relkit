@@ -1,0 +1,90 @@
+---
+title: Filters
+description: Declare named filters on an entity, such as a tenant filter, so every query and relation load sees only the rows they keep.
+pagination: false
+sidebar:
+  icon: filter
+labs: true
+---
+
+<Badge variant="warning">Labs</Badge> Filters can change in any release.
+
+A filter is a named `where` on an entity. Once it is on, it applies to every query of that entity:
+`findOne`, `findMany` and its pages, `count`, `findNearest`, the key writes `update` and `delete`,
+the bulk writes `updateMany` and `deleteMany`, and every relation load that reaches the entity with
+`populate`. A replaced method in `extend` is not a filter: it hides rows from that one method only.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Before using these examples, complete [database installation and
+  configuration](/docs/modules/database/define), including the `database` entry.
+</Callout>
+
+## Add a tenant filter
+
+A multi-tenant table keeps the tenant in a column. Declare the filter with a `where` callback that
+takes its params, and turn it on by `default`:
+
+```ts title="src/services/database/entities/project.entity.ts"
+import { defineEntity } from "relkit/database";
+
+export const Project = defineEntity(
+  "Project",
+  (t) => ({
+    id: t.id(),
+    organizationId: t.string().index(),
+    name: t.string(),
+    archived: t.boolean().default(false),
+  }),
+  {
+    filters: {
+      tenant: {
+        where: (params: { organizationId: string }) => ({
+          organizationId: params.organizationId,
+        }),
+        default: true,
+      },
+      live: { where: { archived: false }, default: true },
+    },
+  },
+);
+```
+
+## Give the filter its params
+
+`database.withFilters` returns the same database, on the same session and transaction, with the
+params on every repository call. Set it once at the top of the handler, from the signed-in user:
+
+```ts
+const db = context.database.withFilters({
+  tenant: { organizationId: context.auth.organizationId },
+});
+const projects = await db.projects.findMany({ orderBy: { name: "asc" } });
+```
+
+A tenant filter fails closed. A call that reaches `Project` while `tenant` is on and has no params
+fails with `RELKIT_DB_FILTER_PARAMS` before any statement runs, so a handler that forgot
+`withFilters` reads no other tenant's rows.
+
+## Turn a filter off for one call
+
+A read's `filters` turns a filter on or off, or gives it params, for that call only:
+
+```ts
+// Archived projects of the same tenant.
+const all = await db.projects.findMany({ filters: { live: false } });
+
+// An administration task that reads every tenant.
+const total = await context.database.projects.count({ filters: { tenant: false } });
+```
+
+`withFilters({ tenant: false })` does the same for every call of the returned database.
+
+## Know what filters do not cover
+
+- `insert`, `insertMany` and the insert of `upsert` write the row you pass; set the tenant column
+  yourself.
+- `upsert` matches its key without the filters.
+- `database.query` runs your SQL as it is.
+- On a `mongo()` entry the filters apply the same way, through MikroORM's MongoDB driver.
+
+<include>/_snippets/generated/related/docs-modules-database-filters.mdx</include>

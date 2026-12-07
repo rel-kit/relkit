@@ -20,7 +20,7 @@
   },
   "engines": {
     "bun": ">=1.3.10",
-    "node": ">=22.13.0"
+    "node": ">=22.17.0"
   },
   "type": "module",
   "exports": {
@@ -31,10 +31,6 @@
     "./react": {
       "types": "./dist/react.d.ts",
       "import": "./dist/react.js"
-    },
-    "./drizzle": {
-      "types": "./dist/drizzle.d.ts",
-      "import": "./dist/drizzle.js"
     }
   },
   "dependencies": {
@@ -44,15 +40,11 @@
   },
   "peerDependencies": {
     "@cloudflare/workers-types": "4.20250121.0",
-    "@relkit/drizzle": "workspace:*",
     "better-auth": "catalog:",
     "react": "catalog:peer"
   },
   "peerDependenciesMeta": {
     "@cloudflare/workers-types": {
-      "optional": true
-    },
-    "@relkit/drizzle": {
       "optional": true
     },
     "better-auth": {
@@ -65,10 +57,8 @@
   "devDependencies": {
     "@cloudflare/workers-types": "4.20250121.0",
     "@effect/vitest": "catalog:",
-    "@relkit/drizzle": "workspace:*",
     "@types/react": "catalog:",
     "better-auth": "catalog:",
-    "drizzle-orm": "catalog:",
     "react": "catalog:",
     "vitest": "catalog:"
   },
@@ -78,8 +68,7 @@
       "id": "better-auth",
       "exports": {
         "authoring": [
-          ".",
-          "./drizzle"
+          "."
         ]
       },
       "dependencies": [

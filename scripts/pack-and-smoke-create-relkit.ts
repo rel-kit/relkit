@@ -142,11 +142,11 @@ const main = Effect.fn("PackedScaffold.acceptance")(function* (run: PackedComman
 });
 
 /**
- * Verifies native terminal consent, build policy and uninterrupted development; local Docker reset is scope-owned.
+ * Verifies native terminal cancellation, the build and uninterrupted development.
  * @param run - Captured command operation.
  * @param candidate - Exact installed fixture authority.
  * @param root - Generated consumer root with grouped additions.
- * @returns Completion after native tests and local resource cleanup.
+ * @returns Completion after native tests.
  */
 const verifyConsumer = Effect.fn("PackedScaffold.consumer")(function* (
   run: PackedCommand,
@@ -156,12 +156,6 @@ const verifyConsumer = Effect.fn("PackedScaffold.consumer")(function* (
   yield* Effect.scoped(
     Effect.gen(function* () {
       if (process.env.RELKIT_TEST_DOCKER === "1") {
-        yield* Effect.addFinalizer(() =>
-          run({
-            args: [candidate.relkitBin, "local", "reset", "--yes", "--project-root", root],
-            cwd: root,
-          }).pipe(Effect.orDie),
-        );
         yield* scaffoldNative("terminal", () => verifyScaffoldTerminal(root, candidate.relkitBin));
       }
       yield* scaffoldNative("build", () => verifyScaffoldBuild(root));

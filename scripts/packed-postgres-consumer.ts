@@ -1,6 +1,5 @@
 /** Checks real packed PostgreSQL declarations and preserves failed external consumers. */
-import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BuildCatalog } from "./build-catalog.types.js";
@@ -9,7 +8,7 @@ import { runCommand, type Manifest } from "./pack-and-smoke-create-relkit-suppor
 
 /**
  * Verifies a standalone PostgreSQL consumer using only actual registry tarballs.
- * @param tarballs - Packed RelKit artifacts, including the generator and native integration.
+ * @param tarballs - Packed RelKit artifacts, including the generator.
  * @param manifests - Source identities used to validate registry artifact metadata.
  * @returns When installation and strict dependency declaration compilation pass.
  * @remarks Uses an isolated install cache and a patch extracted from the generator
@@ -19,32 +18,30 @@ export async function verifyPackedPostgresConsumer(
   tarballs: Map<string, string>,
   manifests: Map<string, { directory: string; manifest: Manifest }>,
 ): Promise<void> {
-  const generatorPath = requiredTarball(tarballs, "create-relkit");
-  const generator = await readPackedManifest(generatorPath);
-  const native = await readPackedManifest(requiredTarball(tarballs, "@relkit/effect-mq"));
+  const generator = await readPackedManifest(requiredTarball(tarballs, "create-relkit"));
   const catalog = (generator.relkit as { buildCatalog?: BuildCatalog } | undefined)?.buildCatalog;
-  const patch = catalog?.patches["drizzle-orm"];
-  if (catalog === undefined || patch === undefined || patch.asset !== "patches/drizzle-orm.patch")
-    throw new Error("Packed generator does not describe its portable Drizzle patch.");
-  const asset = await readPackedPatch(generatorPath, patch.asset);
-  if (createHash("sha256").update(asset).digest("hex") !== patch.hash)
-    throw new Error("Packed generator patch hash does not match its manifest.");
+  if (catalog === undefined) throw new Error("Packed generator has no build catalog.");
+  const versions = Object.fromEntries(
+    ["relkit", "@relkit/postgres"].map((name) => {
+      const entry = manifests.get(name);
+      if (entry === undefined) throw new Error(`Missing packed consumer dependency: ${name}`);
+      requiredTarball(tarballs, name);
+      return [name, entry.manifest.version];
+    }),
+  );
   const fixture = await mkdtemp(join(tmpdir(), "relkit-packed-postgres-"));
   let server: Awaited<ReturnType<typeof startRegistry>> | undefined;
   let successful = false;
   try {
-    const patchPath = `patches/${patch.key}.patch`;
-    await mkdir(join(fixture, "patches"));
-    await writeFile(join(fixture, patchPath), asset);
     await writeFile(
       join(fixture, "package.json"),
-      JSON.stringify(postgresManifest(native, catalog, patch, patchPath), null, 2) + "\n",
+      JSON.stringify(postgresManifest(catalog, versions), null, 2) + "\n",
     );
     await writeFile(
       join(fixture, "tsconfig.json"),
       JSON.stringify(postgresTypeScriptProject, null, 2) + "\n",
     );
-    await writeFile(join(fixture, "postgres.ts"), postgresProbe(catalog.effectVersion));
+    await writeFile(join(fixture, "postgres.ts"), postgresProbe);
     server = await startRegistry(fixture, tarballs, manifests);
     const registry = `http://127.0.0.1:${server.port}`;
     await runCommand(
@@ -68,28 +65,17 @@ export async function verifyPackedPostgresConsumer(
   }
 }
 
-/** Uses the exact selected SDK and portable repair identity from the packed catalog. */
-function postgresManifest(
-  native: Manifest,
-  catalog: BuildCatalog,
-  patch: BuildCatalog["patches"][string],
-  patchPath: string,
-) {
+/** The consumer's packages: the packed relkit and @relkit/postgres, and the catalog's tooling. */
+function postgresManifest(catalog: BuildCatalog, versions: Readonly<Record<string, string>>) {
   return {
     name: "relkit-packed-postgres-consumer",
     private: true,
     type: "module",
-    dependencies: {
-      "@relkit/effect-mq": native.version,
-      effect: native.dependencies?.effect,
-      "@effect/sql-pg": native.dependencies?.["@effect/sql-pg"],
-      "drizzle-orm": patch.version,
-    },
+    dependencies: { ...versions, effect: catalog.effectVersion },
     devDependencies: {
       typescript: catalog.dependencies.typescript,
       "@types/bun": catalog.dependencies["@types/bun"],
     },
-    patchedDependencies: { [patch.key]: patchPath },
   };
 }
 
@@ -121,60 +107,30 @@ function requiredTarball(tarballs: ReadonlyMap<string, string>, name: string): s
 }
 
 /**
- * Extracts the exact portable patch bytes from the generator archive.
- * @param path - Generator tarball path.
- * @param asset - Validated dist-relative patch path.
- * @returns The archived bytes.
+ * Positive and negative type probes of a `relkit/database` service on a `postgres()` entry and the
+ * outbox, compiled with strict dependency declarations: the packed declarations of `relkit` and
+ * `@relkit/postgres`, MikroORM's among them, must check with `skipLibCheck: false`.
  */
-async function readPackedPatch(path: string, asset: string): Promise<Uint8Array> {
-  const child = Bun.spawn(["tar", "-xOf", path, `package/dist/${asset}`], {
-    stdout: "pipe",
-    stderr: "pipe",
-  });
-  const [bytes, stderr, code] = await Promise.all([
-    new Response(child.stdout).arrayBuffer(),
-    new Response(child.stderr).text(),
-    child.exited,
-  ]);
-  if (code !== 0) throw new Error(`Cannot read portable packed patch: ${asset}\n${stderr}`);
-  return new Uint8Array(bytes);
-}
+const postgresProbe = `import { defineApp, defineEnv } from "relkit/config";
+import { defineDatabase, defineEntity, sql, type Database, type Row } from "relkit/database";
+import { outbox, postgres } from "@relkit/postgres";
 
-/**
- * Builds positive and negative SQL, scope, and native identity type probes.
- * @param effectVersion - Exact stable Effect pin read from the packed generator.
- * @returns Standalone consumer source for strict dependency compilation.
- */
-function postgresProbe(effectVersion: string): string {
-  return `import { PgClient } from "@effect/sql-pg";
-import { Effect } from "effect";
-import type { SqlError } from "effect/sql/SqlError";
-import * as PgDrizzle from "drizzle-orm/effect-postgres";
-import { sql } from "drizzle-orm";
-import type { EffectDrizzleQueryError } from "drizzle-orm/effect-core";
-import { deploymentProfile } from "@relkit/effect-mq/deployment";
+export const Order = defineEntity("Order", (t) => ({
+  id: t.id(),
+  number: t.string().unique(),
+  total: t.integer().default(0),
+}));
+export const database = defineDatabase({ entities: { orders: Order } });
+export default defineApp({ env: defineEnv({}), database: { default: postgres() } });
 
-declare const db: PgDrizzle.EffectPgDatabase;
-declare const client: PgClient.PgClient;
-const transaction = db.transaction(() => Effect.succeed(1));
-const query = db.execute(sql\`select 1\`);
-const listen = client.listen("effect_mq_packed_compile_probe");
-type IsAny<T> = 0 extends (1 & T) ? true : false;
-const transactionIsAny: IsAny<Effect.Error<typeof transaction>> = false;
-const transactionHasSqlError: [SqlError] extends [Effect.Error<typeof transaction>] ? true : false = true;
-const transactionErrors: Effect.Effect<number, SqlError> = transaction;
-const queryIsAny: IsAny<Effect.Error<typeof query>> = false;
-const queryHasDrizzleError: [EffectDrizzleQueryError] extends [Effect.Error<typeof query>] ? true : false = true;
-const listenIsAny: IsAny<Effect.Error<typeof listen>> = false;
-const listenHasSqlError: [SqlError] extends [Effect.Error<typeof listen>] ? true : false = true;
-const nativeEffect: typeof deploymentProfile.effect = ${JSON.stringify(effectVersion)};
-// @ts-expect-error The published native identity must retain its exact Effect literal.
-const wrongNativeEffect: typeof deploymentProfile.effect = "0.0.0";
-// @ts-expect-error Transactions retain their SQL error channel.
-const infallible: Effect.Effect<number> = transaction;
-// @ts-expect-error Database acquisition requires PgClient authority.
-Effect.runPromise(PgDrizzle.makeWithDefaults());
-// @ts-expect-error LISTEN requires a scope owner.
-Effect.runPromise(listen);
+declare const context: Database<typeof database>;
+const created: Promise<Row<typeof Order>> = context.orders.insert({ data: { number: "A-1" } });
+const page = context.orders.findMany({ where: { total: { $gt: 0 } }, page: 1, perPage: 20 });
+const rows: Promise<unknown[]> = context.query(sql\`select 1 as one\`);
+const events = outbox(context);
+// @ts-expect-error An insert needs every required field.
+context.orders.insert({ data: {} });
+// @ts-expect-error update takes a primary or unique key.
+context.orders.update({ where: { total: 1 }, data: { total: 2 } });
+void [created, page, rows, events];
 `;
-}

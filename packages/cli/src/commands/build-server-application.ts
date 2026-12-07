@@ -35,6 +35,16 @@ const application = runtimeManifest.application;
 if (application === undefined) throw new Error("Runtime application metadata is unavailable.");
 const environmentResolution = resolveRuntimeEnvironment(application.env, environment, sourceValues);
 const values = environmentResolution.values;
+// Development and production read the same store variables; an empty value counts as unset, and a
+// missing one stops the providers and database services before they open anything.
+const storeValues = Object.fromEntries(Object.entries(sourceValues).filter((entry) => typeof entry[1] === "string" && entry[1].trim() !== ""));
+const storeError = storeEnvironmentError({
+  graph,
+  application,
+  values: storeValues,
+  databaseServices: databaseNodes.filter((node) => node.capability.opensFrom === "database").map((node) => ({ id: node.id, ...(typeof node.capability.connection === "string" ? { connection: node.capability.connection } : {}) })),
+  development: process.env.RELKIT_GENERATION_TOKEN !== undefined,
+});
 const specializedInstrumentation = await Effect.runPromise(
   Effect.context().pipe(
     Effect.annotateLogs({ generationId, graphHash, source: "direct" }),
@@ -47,10 +57,14 @@ const specializedInstrumentation = await Effect.runPromise(
     })),
   ),
 );
-const databaseStartup = databaseNode === undefined ? undefined : runtimeOwner.resource("database", () => createDatabaseRegistration(databaseNode, runtimeManifest.services, values), (value) => value.close(), () => runtimeOwner.setReady("database", true));
+const databaseStartup = databaseNode === undefined ? undefined : runtimeOwner.resource("database", () => createDatabaseRegistration(databaseNode, runtimeManifest.services, values), (value) => value.close(), (value) => relkitMigrationsReady(value));
 const otherDatabaseStartups = databaseNodes.filter((node) => node !== databaseNode).map((node) => [node.id, runtimeOwner.resource("database:" + node.id, () => createDatabaseRegistration(node, runtimeManifest.services, values), (value) => value.close())]);
 const authStartup = authNode === undefined ? undefined : runtimeOwner.resource("auth", () => createBetterAuthRegistration(authNode, runtimeManifest.services, databaseStartup), () => {}, () => runtimeOwner.setReady("auth", true));
 const authRequestStorage = new AsyncLocalStorage();
+// The database sessions of the running invocation; nested calls in the same process join them.
+const databaseSessionStorage = new AsyncLocalStorage();
+// The causal token of the running HTTP request: replica positions in, new positions out (Labs).
+const causalStorage = new AsyncLocalStorage();
 const authRuntime = createAuthRegistration(authNode, authStartup);
 const contextResolver = createApplicationContextResolver({
   constants: runtimeManifest.constants,

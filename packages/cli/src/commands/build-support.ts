@@ -16,8 +16,6 @@ import { DependencySource, DependencySourceLive } from "relkit/provider/dependen
 import { linkRuntimeModules } from "../services/runtime-module-links.js";
 import type { RuntimeAdapterName } from "relkit/runtime";
 
-export { dockerfile, dockerignore } from "./build-container.js";
-
 /**
  * Bundles one staged server with a scoped process group and temporary module link.
  * @param serverDirectory - Owned staging directory containing the emitted entrypoint.
@@ -58,9 +56,7 @@ export const bundleServerEffect = Effect.fn("Project.bundleServer")(
         );
       }),
     );
-    // A Workers bundle includes its dependencies; nothing is linked beside it.
-    if (runtime !== "workers")
-      yield* linkRuntimeModules(files, source, serverDirectory, projectRoot, external);
+    yield* linkRuntimeModules(files, source, serverDirectory, projectRoot, external);
   },
   (
     effect,

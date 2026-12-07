@@ -1,0 +1,165 @@
+/** Codes reported by the database module of `relkit/database`: repository keys, filters and commits. */
+import type { DiagnosticCodeEntry } from "./codes.types.js";
+
+export const databaseCodes = [
+  {
+    code: "RELKIT_DB_UPSERT_KEY",
+    title: "Upsert needs a unique key",
+    happened:
+      "An `upsert` named fields in `where` that are not the entity's primary key or one of its unique keys, so the database cannot tell which row to update; on MySQL, its `create` also set a unique column outside that key.",
+    fix: "Put the primary key or one complete unique key in `where`, or declare the key in the entity's `uniques`; on MySQL, leave other unique columns out of `create`.",
+  },
+  {
+    code: "RELKIT_DB_VECTOR_VERSION",
+    title: "pgvector is too old for a filtered search",
+    happened:
+      "`findNearest` with `where` needs pgvector 0.8.0 or later for its iterative index scan, and the database has an older version. The message names both versions. Nothing was read.",
+    fix: "Upgrade the `vector` extension with `alter extension vector update`, or search without `where`.",
+  },
+  {
+    code: "RELKIT_DB_VECTOR_FIELD",
+    title: "findNearest needs a vector field",
+    happened:
+      "`findNearest` named a field that is not a `t.vector` field with a vector index, a vector of another length, or, on MongoDB, a `where` field the index's `filterBy` does not list; or the entity's database is SQLite or MySQL.",
+    fix: "Pass the name of an indexed `t.vector` field and a vector of its dimensions, filter only on `filterBy` fields on MongoDB, and use a `postgres()` or `mongo()` entry.",
+  },
+  {
+    code: "RELKIT_TEST_DATABASE_UNAVAILABLE",
+    title: "No test database server",
+    happened:
+      "A test opened a database service on a `mysql()` entry, and `@relkit/testing` could not create its test database: `MYSQL_URL` is not set, the server cannot be reached, or `@relkit/mysql` is not installed.",
+    fix: "Set `MYSQL_URL` to a MySQL server, or start the development one with `relkit docker` and `docker compose up -d --wait`.",
+  },
+  {
+    code: "RELKIT_DB_WRITE_KEY",
+    title: "Update and delete need a unique key",
+    happened:
+      "An `update` or `delete` named fields in `where` that are not one complete primary or unique key, or one of their values was `undefined`, so it could change a row other than the one meant. Nothing was written.",
+    fix: "Pass the primary key or one complete unique key with defined values, or use `updateMany` or `deleteMany` to change every row that matches.",
+  },
+  {
+    code: "RELKIT_DB_FILTER_UNDEFINED",
+    title: "A bulk write filter holds undefined",
+    happened:
+      "`updateMany` or `deleteMany` received a `where` with an `undefined` value. Dropping it would widen the write to more rows, so nothing was written.",
+    fix: "Pass a defined value, `null` to match a null column, or leave the key out of `where` on purpose.",
+  },
+  {
+    code: "RELKIT_DB_NOT_FOUND",
+    title: "No row matched",
+    happened: "`findOneOrFail` matched no row.",
+    fix: "Use `findOne` when the row may be absent, or check the filter.",
+  },
+  {
+    code: "RELKIT_DB_PAGE",
+    title: "Invalid page arguments",
+    happened:
+      "`findMany` received a `page` that is not a whole number of at least 1, a `perPage` outside 1 to 100, or a `limit` outside 1 to 1000. No statement ran.",
+    fix: "Pass a `page` of 1 or more and a `perPage` of at most 100, or a `limit` of at most 1000.",
+  },
+  {
+    code: "RELKIT_DB_FILTER_PARAMS",
+    title: "A filter is on without its params",
+    happened:
+      "A call reached an entity whose filter builds its `where` from params, such as a tenant filter, while the filter was on and no params were given. No statement ran, so no row outside the filter was read or written.",
+    fix: "Pass the params with `database.withFilters({ tenant: { organizationId } })` or the call's `filters`, or turn the filter off for that call with `filters: { tenant: false }`.",
+  },
+  {
+    code: "RELKIT_DB_READ_ONLY",
+    title: "A read function tried to write",
+    happened:
+      'A function with `database: "read"` called a write method, `transaction` or `database.query`. Its context has no write method in its type, so the call came through a cast or an `extend` method that writes. Nothing was written.',
+    fix: 'Move the write to a function without `database: "read"`, or remove `database: "read"` from this one.',
+  },
+  {
+    code: "RELKIT_DB_HOOK_FAILED",
+    title: "An entity hook failed",
+    happened:
+      "A `before` or `after` hook of an entity threw during `insert`, `update`, `upsert` or `delete`. The write and its audit record were undone, and the write's span names the entity and the hook.",
+    fix: "Read the cause on the error; fix the hook, or the data it rejected.",
+  },
+  {
+    code: "RELKIT_DB_COMMIT_FAILED",
+    title: "The invocation's transaction failed to commit",
+    happened:
+      "The handler returned, but its database transaction failed to commit, so none of its writes were kept and the caller received this error instead of the handler's value.",
+    fix: "Read the cause; retry the call when the failure is transient, such as a serialization failure or a lost connection.",
+  },
+  {
+    code: "RELKIT_DB_TRANSACTION_ABORTED",
+    title: "A failed write aborted the MongoDB transaction",
+    happened:
+      "On MongoDB a failed write, such as a duplicate key, aborts the invocation's transaction: MongoDB has no savepoints. The invocation failed with this code even if the handler caught the error, and none of its writes were kept. A nested call joins its caller's transaction, so its failed write fails the caller too.",
+    fix: 'Check before writing, such as reading the unique key first, or set `transaction: "per-call"` on a function that must go on after a failed write.',
+  },
+  {
+    code: "RELKIT_DB_TRANSACTIONS_REQUIRED",
+    title: "MongoDB needs a replica set",
+    happened:
+      "A `mongo()` entry points at a standalone MongoDB server, which cannot run transactions, so RelKit refused to open it and the application did not become ready. The message names the entry.",
+    fix: "Run MongoDB as a replica set; a single node is enough. The `compose.yaml` service that `relkit docker` writes is one, and so is every MongoDB Atlas cluster.",
+  },
+  {
+    code: "RELKIT_DB_QUERY_DIALECT",
+    title: "database.query runs SQL",
+    happened:
+      "`database.query` was called on a service of a `mongo()` entry. It runs a SQL statement, which MongoDB has none of. Nothing ran.",
+    fix: "Use the repository methods, or MikroORM's MongoDB entity manager through `relkit/database/advanced`.",
+  },
+  {
+    code: "RELKIT_DB_LONG_TRANSACTION",
+    title: "A transaction stayed open too long",
+    happened:
+      "An invocation held its database transaction past `telemetry.database.longTransactionMs` (5000 ms by default), which keeps row locks on Postgres and MySQL and the only write lock on SQLite. The transaction was not cut.",
+    fix: 'Set `transaction: "per-call"` on a function that waits on a model, an HTTP call or a stream, so each write commits on its own.',
+  },
+  {
+    code: "RELKIT_DB_MIGRATION_PENDING",
+    title: "A migration is pending",
+    happened:
+      "The database has not applied a migration that the build lists, or `relkit db migrate status --check` found one. A server stays not ready until it is applied, and applies nothing itself.",
+    fix: "Run `relkit db migrate up`, or `node server/migrate.js` from the image before the new server takes traffic, then start or check again.",
+  },
+  {
+    code: "RELKIT_DB_MIGRATION_UNKNOWN",
+    title: "The database has a migration this build does not know",
+    happened:
+      "The database has applied a migration that this build does not list, usually after a deploy was rolled back. The server is ready; RelKit never runs `down` on its own.",
+    fix: "Deploy the build that has the migration again, or roll the schema back yourself with `relkit db migrate down` from that build.",
+  },
+  {
+    code: "RELKIT_DB_SCHEMA_DRIFT",
+    title: "The entities differ from the recorded schema",
+    happened:
+      "`relkit db migrate status --check` found entity changes that no migration records yet.",
+    fix: "Run `relkit db migrate create` to write the migration, review it, and commit it with the entity change.",
+  },
+  {
+    code: "RELKIT_DB_SLOW_QUERY",
+    title: "A statement was slow",
+    happened:
+      "A SQL statement took at least `telemetry.database.slowQueryMs` (200 ms by default). The warning carries the statement text, never its parameters, and links to the trace that ran it.",
+    fix: "Open the trace to see which call ran it, then add an index for its `where` and `orderBy`, read fewer rows, or raise `slowQueryMs` if the time is expected.",
+  },
+  {
+    code: "RELKIT_DB_REPEATED_STATEMENT",
+    title: "One invocation repeated a statement",
+    happened:
+      "One invocation ran the same statement shape more than 10 times, as a loop that reads one row per item does (an N+1 query).",
+    fix: "Load the rows in one query: `findMany` with `where: { id: { $in: ids } }`, or `populate` the relation on the read that lists the items.",
+  },
+  {
+    code: "RELKIT_DB_HELD_SEND_FAILED",
+    title: "A publish or trigger failed after the commit",
+    happened:
+      "A publish or job trigger made in a handler was held until the handler's writes committed, and sending it then failed. Held sends are at most once: it was not retried, and the writes stay.",
+    fix: "Look up the event or run by the id in the message; publish or trigger it again if it is safe, or keep events and runs on the invocation's Postgres entry so they commit with the writes.",
+  },
+  {
+    code: "RELKIT_DB_CROSS_DATABASE",
+    title: "One invocation wrote to two databases",
+    happened:
+      "A handler wrote to two database services. Each commits on its own, so if the second commit fails the first database keeps its writes.",
+    fix: "Write to one database per invocation, or make the second write safe to repeat and retry it, such as through a job.",
+  },
+] as const satisfies readonly DiagnosticCodeEntry[];

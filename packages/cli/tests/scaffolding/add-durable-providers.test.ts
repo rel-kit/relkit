@@ -35,11 +35,8 @@ async function project(run: (root: string) => Promise<void>, config = CONFIG): P
 
 const succeed = async () => ({ exitCode: 0, stdout: "", stderr: "" });
 
-for (const [kind, constructor, key] of [
-  ["jobs", "postgresJob", "jobs"],
-  ["events", "postgresEvent", "event"],
-] as const) {
-  test(`relkit add ${kind} --provider postgres writes a default Postgres profile`, async () => {
+for (const kind of ["jobs", "events"] as const) {
+  test(`relkit add ${kind} writes a default Postgres database entry`, async () => {
     await project(async (root) => {
       const plan = await planAdd(
         normalizeAddRequest([kind, "--provider", "postgres", "--project-root", root]),
@@ -47,18 +44,36 @@ for (const [kind, constructor, key] of [
       expect(plan.warnings.map((warning) => warning.code)).toContain("database-url-required");
       await applyScaffoldPlan(plan, { commandRunner: succeed });
       const config = await readFile(join(root, "relkit.config.ts"), "utf8");
-      expect(config).toContain(`import { ${constructor} } from "@relkit/postgres";`);
-      expect(config).toContain(
-        `${key}: { "postgres": ${constructor}({ url: binding.secret("DATABASE_URL") }) }`,
-      );
-      expect(config).toContain(`${key}: "postgres"`);
+      expect(config).toContain(`import { postgres } from "@relkit/postgres";`);
+      expect(config).toContain(`database: { "default": postgres() }`);
+      expect(config).not.toContain("defaults");
+      // The entry reads DATABASE_URL; it is listed blank, not added as a required env field.
       const environment = await readFile(join(root, "src/platform/env.ts"), "utf8");
-      expect(environment).toContain(`DATABASE_URL: env.secret()`);
+      expect(environment).not.toContain("DATABASE_URL");
+      expect(await readFile(join(root, ".env.example"), "utf8")).toContain("DATABASE_URL=");
       const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
       expect(manifest.dependencies["@relkit/postgres"]).toMatch(/^\d+\.\d+\.\d+/u);
     });
   });
 }
+
+test("relkit add jobs reuses an existing Postgres entry", async () => {
+  const config = `import { defineApp } from "@relkit/app/config";\nimport { postgres } from "@relkit/postgres";\nimport env from "./src/platform/env.js";\n\nexport default defineApp({ env, database: { default: postgres() } });\n`;
+  await project(async (root) => {
+    const plan = await planAdd(normalizeAddRequest(["jobs", "--project-root", root]));
+    await applyScaffoldPlan(plan, { commandRunner: succeed });
+    expect(await readFile(join(root, "relkit.config.ts"), "utf8")).toBe(config);
+  }, config);
+});
+
+test("a local jobs provider is a usage error that names Postgres", async () => {
+  await project(async (root) => {
+    await expect(
+      (async () =>
+        planAdd(normalizeAddRequest(["jobs", "--provider", "local", "--project-root", root])))(),
+    ).rejects.toMatchObject({ code: ADD_FAILURE_CODES.usage });
+  });
+});
 
 test("a failed installation rolls back every edit of relkit add jobs", async () => {
   await project(async (root) => {
@@ -85,8 +100,8 @@ test("a failed installation rolls back every edit of relkit add jobs", async () 
   });
 });
 
-test("an existing profile of the same name with another adapter is refused", async () => {
-  const config = `import { defineApp } from "@relkit/app/config";\nimport { localJob } from "@relkit/local";\nimport env from "./src/platform/env.js";\n\nexport default defineApp({ env, jobs: { postgres: localJob() } });\n`;
+test("an existing entry of the same name that cannot run jobs is refused", async () => {
+  const config = `import { defineApp } from "@relkit/app/config";\nimport { sqlite } from "relkit/database";\nimport env from "./src/platform/env.js";\n\nexport default defineApp({ env, database: { default: sqlite() } });\n`;
   await project(async (root) => {
     await expect(
       planAdd(normalizeAddRequest(["jobs", "--provider", "postgres", "--project-root", root])),

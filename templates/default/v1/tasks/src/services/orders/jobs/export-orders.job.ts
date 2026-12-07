@@ -1,4 +1,4 @@
-/** Registers the export task as a public job exposing trigger, lookup, list and watch with progress/output fields. */
+/** Registers the export task as a public job that clients may trigger; the Postgres backend keeps its runs. */
 import { defineJob } from "relkit/jobs";
 import exportOrders from "@app/services/orders/tasks/export-orders.task.js";
 
@@ -8,8 +8,8 @@ const exportOrdersJob = defineJob({
   task: exportOrders,
   client: {
     public: true,
-    operations: ["trigger", "get", "list", "watch"],
-    fields: ["status", "progress", "output"],
+    operations: ["trigger"],
+    fields: ["status", "output"],
   },
 });
 

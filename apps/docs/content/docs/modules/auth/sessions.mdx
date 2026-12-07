@@ -20,11 +20,11 @@ the user; the verified user ID is `session.user.id`, not a user-supplied request
 The example's account operation supports anonymous and authenticated requests:
 
 <include
-  source="examples/auth-drizzle/src/services/account/functions/session.function.ts"
+  source="examples/auth/src/services/account/functions/session.function.ts"
   lang="ts"
   meta='title="src/services/account/functions/session.function.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/account/functions/session.function.ts
+  /_snippets/source/examples/auth/src/services/account/functions/session.function.ts
 </include>
 
 Its output deliberately returns only an authentication flag and user ID. Do not return the complete
@@ -41,21 +41,21 @@ Inspect `.relkit/generated/context-registry.d.ts` if the expected auth type is m
 The operation is registered by an ordinary domain service:
 
 <include
-  source="examples/auth-drizzle/src/services/account/service.ts"
+  source="examples/auth/src/services/account/service.ts"
   lang="ts"
   meta='title="src/services/account/service.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/account/service.ts
+  /_snippets/source/examples/auth/src/services/account/service.ts
 </include>
 
 Its public route is:
 
 <include
-  source="examples/auth-drizzle/src/routes/session/route.ts"
+  source="examples/auth/src/routes/session/route.ts"
   lang="ts"
   meta='title="src/routes/session/route.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/routes/session/route.ts
+  /_snippets/source/examples/auth/src/routes/session/route.ts
 </include>
 
 `GET /session` returns HTTP `200` with `{ "authenticated": false }` when signed out. The same function

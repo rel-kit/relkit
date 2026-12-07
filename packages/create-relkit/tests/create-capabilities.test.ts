@@ -15,8 +15,6 @@ import {
 const identity = CREATE_CAPABILITY_TABLE.entries[0]!.identity;
 const supported = {
   template: "minimal",
-  cloud: "none",
-  deploy: "none",
   examples: true,
 } as const;
 
@@ -24,9 +22,7 @@ describe("creation capability evidence", () => {
   it("reports the default combination as tested for the packaged release identity", () => {
     expect(() => assertCreateCapability(supported)).not.toThrow();
     expect(identity).toEqual(currentCreateCapabilityIdentity());
-    expect(supportedCreateTemplates({ cloud: "none", deploy: "none", examples: true })).toEqual([
-      "minimal",
-    ]);
+    expect(supportedCreateTemplates({ examples: true })).toEqual(["minimal"]);
   });
 
   it("matches evidence by release, template and runtime major.minor", () => {
@@ -73,7 +69,7 @@ describe("creation capability evidence", () => {
     ).toThrow(CreateUntestedError);
     expect(() =>
       checkCreateCapability({ ...supported, template: "agent" }, { strict: true, identity }),
-    ).toThrow("Tested: template=minimal/jobs=none/cloud=none/deploy=none/examples=on");
+    ).toThrow("Tested: template=minimal/examples=on");
     expect(() => assertCreateCapability(supported, { ...identity, bun: "1.4.4" })).toThrow(
       "none for this RelKit and Bun version",
     );
@@ -81,12 +77,9 @@ describe("creation capability evidence", () => {
   });
 
   it("filters partial interactive choices with the same table", () => {
-    expect(
-      supportedCreateTemplates({ cloud: "none", deploy: "none", examples: true }, identity),
-    ).toEqual(["minimal"]);
-    expect(
-      supportedCreateTemplates({ cloud: "aws", deploy: "none", examples: true }, identity),
-    ).toEqual([]);
+    expect(supportedCreateTemplates({ examples: true }, identity)).toEqual(["minimal"]);
+    expect(supportedCreateTemplates({ template: "agent", examples: true }, identity)).toEqual([]);
+    expect(supportedCreateTemplates({ examples: false }, identity)).toEqual([]);
   });
 
   it("pins the measured source template bytes", () => {

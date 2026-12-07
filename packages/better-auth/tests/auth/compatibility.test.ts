@@ -1,138 +1,58 @@
-/** Checks native Promise cancellation settlement and configured database instrumentation.
- * Actual compatibility adapters retain Request identity, database ownership and per-operation logging/metrics.
+/** Checks native Promise cancellation settlement.
+ * Actual compatibility adapters retain Request identity and database ownership.
  */
 import { expect, it } from "@effect/vitest";
-import { activateDrizzleService, defineDrizzleService } from "@relkit/drizzle";
-import { Context, Deferred, Effect, Logger, Metric, References } from "effect";
+import { Deferred, Effect } from "effect";
 import { authNativeAdapter } from "../../src/activation.js";
-import { activateBetterAuthService, defineBetterAuthService } from "../../src/drizzle.js";
 import { AuthService, authNativeOf } from "../../src/auth.service.js";
 import { authTestDatabase, managedTestAuth, nativeAuthStub } from "./auth-test-layer.js";
-import * as authSchema from "./full-schema.ts";
 
-/** Captures actual configured logging and metrics without changing service instrumentation. */
-function instrumentationFixture() {
-  const entries: {
-    readonly level: string;
-    readonly annotations: Readonly<Record<string, unknown>>;
-  }[] = [];
-  const registry: Metric.MetricRegistry = new Map();
-  const logger = Logger.make((options) => {
-    entries.push({
-      level: options.logLevel,
-      annotations: options.fiber.getRef(References.CurrentLogAnnotations),
+it.effect("Request abort reaches the SDK but Promise completion waits for native settlement", () =>
+  Effect.gen(function* () {
+    const started = yield* Deferred.make<void>();
+    const finish = yield* Deferred.make<void>();
+    const events: string[] = [];
+    const database = yield* authTestDatabase();
+    let received: Request | undefined;
+    const native = nativeAuthStub({
+      handler: (request) => {
+        received = request;
+        Effect.runSync(Deferred.succeed(started, undefined));
+        return Effect.runPromise(Deferred.await(finish)).then(() => {
+          events.push("native settled");
+          return new Response("ok");
+        });
+      },
     });
-  });
-  const instrumentation = Context.make(Logger.CurrentLoggers, new Set([logger])).pipe(
-    Context.add(References.MinimumLogLevel, "Info"),
-    Context.add(Metric.MetricRegistry, registry),
-  );
-  return { entries, registry, logger, instrumentation };
-}
-
-it.effect(
-  "Request abort reaches the SDK but Promise completion and DB close wait for native settlement",
-  () =>
-    Effect.gen(function* () {
-      const started = yield* Deferred.make<void>();
-      const finish = yield* Deferred.make<void>();
-      const events: string[] = [];
-      const database = yield* authTestDatabase(() => events.push("disposed"));
-      let received: Request | undefined;
-      const native = nativeAuthStub({
-        handler: (request) => {
-          received = request;
-          Effect.runSync(Deferred.succeed(started, undefined));
-          return Effect.runPromise(Deferred.await(finish)).then(() => {
-            events.push("native settled");
-            return new Response("ok");
-          });
-        },
-      });
-      const owner = yield* managedTestAuth(
-        { database, options: {}, basePath: "/api/auth" },
-        Effect.succeed(native),
-      );
-      const service = yield* Effect.promise(() => owner.runPromise(AuthService));
-      const auth = authNativeAdapter(owner, authNativeOf(service));
-      const caller = new AbortController();
-      const request = new Request("http://localhost/api/auth/get-session", {
-        signal: caller.signal,
-      });
-      let completed = false;
-      const result = auth.handler(request).then(
-        () => {
-          completed = true;
-          return "success";
-        },
-        () => {
-          completed = true;
-          return "interrupted";
-        },
-      );
-      yield* Deferred.await(started);
-      caller.abort();
-      expect(received).toBe(request);
-      expect(received?.signal.aborted).toBe(true);
-      const closing = database.close();
-      expect(completed).toBe(false);
-      expect(events).toEqual([]);
-      yield* Deferred.succeed(finish, undefined);
-      expect(yield* Effect.promise(() => result)).toBe("interrupted");
-      yield* Effect.promise(() => closing);
-      expect(events).toEqual(["native settled", "disposed"]);
-    }).pipe(Effect.scoped),
-);
-
-it.effect(
-  "native compatibility entrypoints inherit configured DB sinks during acquisition and calls",
-  () =>
-    Effect.gen(function* () {
-      const { entries, registry, logger, instrumentation } = instrumentationFixture();
-      const declaration = defineDrizzleService({ schema: authSchema, client: () => ({}) });
-      const database = yield* Effect.acquireRelease(
-        Effect.promise(() =>
-          activateDrizzleService(declaration, {}, { isolated: true, instrumentation }),
-        ),
-        (active) => Effect.promise(() => active.close()),
-      );
-      const descriptor = defineBetterAuthService({ baseURL: "http://localhost" });
-      const auth = yield* Effect.promise(() =>
-        activateBetterAuthService(descriptor, database, "/api/auth", { isolated: true }),
-      );
-      expect(yield* Effect.promise(() => auth.api.getSession({ headers: new Headers() }))).toBe(
-        null,
-      );
-      yield* Effect.promise(() =>
-        auth.handler(new Request("http://localhost/api/auth/get-session")),
-      );
-      const operations = entries.map((entry) => entry.annotations.operation);
-      expect(operations.filter((operation) => operation === "auth.factory")).toHaveLength(1);
-      expect(operations.filter((operation) => operation === "auth.acquire")).toHaveLength(1);
-      expect(operations.filter((operation) => operation === "auth.session")).toHaveLength(1);
-      expect(operations.filter((operation) => operation === "auth.handler")).toHaveLength(1);
-      expect(entries.every((entry) => entry.level === "Info")).toBe(true);
-      expect(
-        [...registry.values()].some(
-          (entry) =>
-            entry.id === "relkit_execution_duration_ms" &&
-            entry.attributes?.operation === "auth.session",
-        ),
-      ).toBe(true);
-      const quiet = Context.make(Logger.CurrentLoggers, new Set([logger])).pipe(
-        Context.add(References.MinimumLogLevel, "Error"),
-      );
-      const silentDb = yield* Effect.acquireRelease(
-        Effect.promise(() =>
-          activateDrizzleService(declaration, {}, { isolated: true, instrumentation: quiet }),
-        ),
-        (active) => Effect.promise(() => active.close()),
-      );
-      const count = entries.length;
-      const silentAuth = yield* Effect.promise(() =>
-        activateBetterAuthService(descriptor, silentDb, "/api/auth", { isolated: true }),
-      );
-      yield* Effect.promise(() => silentAuth.api.getSession({ headers: new Headers() }));
-      expect(entries).toHaveLength(count);
-    }).pipe(Effect.scoped),
+    const owner = yield* managedTestAuth(
+      { database, options: {}, basePath: "/api/auth" },
+      Effect.succeed(native),
+    );
+    const service = yield* Effect.promise(() => owner.runPromise(AuthService));
+    const auth = authNativeAdapter(owner, authNativeOf(service));
+    const caller = new AbortController();
+    const request = new Request("http://localhost/api/auth/get-session", {
+      signal: caller.signal,
+    });
+    let completed = false;
+    const result = auth.handler(request).then(
+      () => {
+        completed = true;
+        return "success";
+      },
+      () => {
+        completed = true;
+        return "interrupted";
+      },
+    );
+    yield* Deferred.await(started);
+    caller.abort();
+    expect(received).toBe(request);
+    expect(received?.signal.aborted).toBe(true);
+    expect(completed).toBe(false);
+    expect(events).toEqual([]);
+    yield* Deferred.succeed(finish, undefined);
+    expect(yield* Effect.promise(() => result)).toBe("interrupted");
+    expect(events).toEqual(["native settled"]);
+  }).pipe(Effect.scoped),
 );

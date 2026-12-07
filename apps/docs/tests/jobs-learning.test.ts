@@ -74,7 +74,7 @@ test("states current retry, overlap, and provider limits without exactly-once pr
   expect(read("providers")).toContain("Managed cloud evidence");
 });
 test("provider guides show configuration, real input, registration, and native run evidence", async () => {
-  for (const provider of ["inngest", "effect-mq", "trigger"]) {
+  for (const provider of ["inngest", "trigger"]) {
     const page = read(`providers/${provider}`);
     expect(page).toContain(`providers/${provider}-config.ts`);
     expect(page).toContain(`providers/${provider}-task.ts`);
@@ -83,17 +83,10 @@ test("provider guides show configuration, real input, registration, and native r
     expect(page).toContain("jobs runs get --run-id");
   }
   expect(read("providers/inngest")).toContain("run.status");
-  expect(read("providers/effect-mq")).toContain("from effect_mq");
   expect(read("providers/trigger")).toContain("no proof");
-  for (const screenshot of [
-    "jobs-inngest-registered.png",
-    "jobs-inngest-completed.png",
-    "jobs-effect-mq-completed.png",
-  ]) {
+  for (const screenshot of ["jobs-inngest-registered.png", "jobs-inngest-completed.png"]) {
     expect(existsSync(resolve(import.meta.dir, `../public/${screenshot}`))).toBe(true);
-    expect(read(`providers/${screenshot.includes("effect") ? "effect-mq" : "inngest"}`)).toContain(
-      `/${screenshot}`,
-    );
+    expect(read("providers/inngest")).toContain(`/${screenshot}`);
   }
   expect(read("providers/trigger")).toContain("No screenshot of a completed native run");
 });

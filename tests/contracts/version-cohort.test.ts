@@ -12,12 +12,6 @@ import {
   type RuntimeIntegrationPlan,
   type RuntimeIntegrationPlanReference,
 } from "relkit/contracts";
-import { DEPLOYMENT_PLAN_VERSION } from "relkit/deploy";
-import {
-  LOCAL_SERVICE_PLAN_VERSION,
-  PROVIDER_OVERRIDE_STATE_VERSION,
-  type ProviderOverrideState,
-} from "relkit/local-service";
 import { PROVIDER_PROTOCOL_VERSION } from "relkit/provider";
 
 test("exposes the provider-architecture contract cohort", () => {
@@ -26,21 +20,15 @@ test("exposes the provider-architecture contract cohort", () => {
     generator: GENERATOR_VERSION,
     graph: GRAPH_VERSION,
     manifest: MANIFEST_VERSION,
-    deployment: DEPLOYMENT_PLAN_VERSION,
     provider: PROVIDER_PROTOCOL_VERSION,
     runtimeIntegration: RUNTIME_INTEGRATION_PLAN_VERSION,
-    localService: LOCAL_SERVICE_PLAN_VERSION,
-    providerOverride: PROVIDER_OVERRIDE_STATE_VERSION,
   }).toEqual({
     public: 7,
     generator: 7,
     graph: 10,
-    manifest: 10,
-    deployment: 3,
+    manifest: 11,
     provider: 1,
     runtimeIntegration: 1,
-    localService: 1,
-    providerOverride: 1,
   });
 });
 
@@ -59,7 +47,7 @@ test("publishes the native agent stream capability cohort", () => {
   expect(AGENT_STATE_SCHEMA_VERSION).toBe(2);
 });
 
-test("keeps runtime integration and provider override contracts JSON-safe", () => {
+test("keeps runtime integration contracts JSON-safe", () => {
   const runtime = {
     version: RUNTIME_INTEGRATION_PLAN_VERSION,
     graphHash: "sha256:graph",
@@ -80,18 +68,9 @@ test("keeps runtime integration and provider override contracts JSON-safe", () =
     fileName: RUNTIME_INTEGRATION_PLAN_FILE,
     graphHash: runtime.graphHash,
   } satisfies RuntimeIntegrationPlanReference;
-  const overrides = {
-    version: PROVIDER_OVERRIDE_STATE_VERSION,
-    applicationId: "commerce",
-    localProjectId: "sha256:project",
-    planHash: "sha256:local-plan",
-    generationId: "generation.local-1",
-    bindings: [{ bindingId: "cache.requests", values: { url: "redis://127.0.0.1:6379" } }],
-  } satisfies ProviderOverrideState;
 
   expect(JSON.parse(JSON.stringify(runtime))).toEqual(runtime);
   expect(JSON.parse(JSON.stringify(reference))).toEqual(reference);
-  expect(JSON.parse(JSON.stringify(overrides))).toEqual(overrides);
 });
 
 test("rejects a previous runtime-integration plan without a compatibility reader", () => {

@@ -16,14 +16,12 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
   let projectRoot: string | undefined;
   let port: number | undefined;
   let inspectorPort: number | undefined;
-  let local: "on" | "off" | undefined;
   let logLevel: MinimumLogLevel | undefined;
   let verbose = false;
   let noColor = false;
   let prepare = false;
   let includeOutputs = false;
-  let runtime: "bun" | "node" | "workers" | undefined;
-  let target: "vercel" | undefined;
+  let runtime: "bun" | "node" | undefined;
   for (let index = 0; index < args.length; index += 1) {
     const argument = args[index]!;
     if (argument === "--project-root") projectRoot = value(args, ++index, argument, command);
@@ -31,24 +29,15 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
       port = portValue(value(args, ++index, argument, command), command);
     else if (argument === "--inspector-port")
       inspectorPort = portValue(value(args, ++index, argument, command), command);
-    else if (argument === "--local" && command === "dev") {
-      const selected = value(args, ++index, argument, command);
-      if (selected !== "on" && selected !== "off")
-        throw fail("RELKIT_DEV_USAGE", "--local must be on or off.", 2);
-      local = selected;
-    } else if (argument === "--verbose" && command === "dev") verbose = true;
+    else if (argument === "--verbose" && command === "dev") verbose = true;
     else if (argument === "--no-color" && command === "dev") noColor = true;
     else if (argument === "--prepare" && command === "dev") prepare = true;
     else if (argument === "--include-outputs" && command === "check") includeOutputs = true;
     else if (argument === "--runtime" && command === "build") {
       const selected = value(args, ++index, argument, command);
-      if (selected !== "bun" && selected !== "node" && selected !== "workers")
-        throw fail("RELKIT_BUILD_USAGE", "--runtime must be bun, node or workers.", 2);
+      if (selected !== "bun" && selected !== "node")
+        throw fail("RELKIT_BUILD_USAGE", "--runtime must be bun or node.", 2);
       runtime = selected;
-    } else if (argument === "--target" && command === "build") {
-      if (value(args, ++index, argument, command) !== "vercel")
-        throw fail("RELKIT_BUILD_USAGE", "--target must be vercel.", 2);
-      target = "vercel";
     } else if (argument === "--log-level" && command === "dev") {
       const selected = value(args, ++index, argument, command);
       if (!Schema.is(minimumLogLevelSchema)(selected))
@@ -61,25 +50,16 @@ export function parseProjectArgs(args: readonly string[], command: string): Proj
         2,
       );
   }
-  if (target === "vercel" && (runtime === "bun" || runtime === "workers"))
-    throw fail(
-      "RELKIT_BUILD_USAGE",
-      "--target vercel builds the Node server; use --runtime node.",
-      2,
-    );
-  if (target === "vercel") runtime = "node";
   return {
     ...(projectRoot === undefined ? {} : { projectRoot }),
     ...(port === undefined ? {} : { port }),
     ...(inspectorPort === undefined ? {} : { inspectorPort }),
-    ...(local === undefined ? {} : { local }),
     ...(logLevel === undefined ? {} : { logLevel }),
     verbose,
     noColor,
     ...(prepare ? { prepare } : {}),
     ...(includeOutputs ? { includeOutputs } : {}),
     ...(runtime === undefined ? {} : { runtime }),
-    ...(target === undefined ? {} : { target }),
   };
 }
 

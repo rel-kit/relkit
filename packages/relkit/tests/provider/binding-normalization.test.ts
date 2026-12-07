@@ -2,10 +2,7 @@ import { expect, test } from "vitest";
 import {
   ProviderFeatureMismatchError,
   defineConnectionContract,
-  defineInfrastructureProviderSource,
   defineIntegrationReference,
-  defineLocalRecipeReference,
-  defineProviderAccess,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -18,24 +15,17 @@ import {
 const cache = defineProviderCapability("cache");
 const redis = defineIntegrationReference("redis");
 
-test("validates features and keeps access separate from adapter behavior", () => {
+test("validates features and projects the adapter's behavior", () => {
   const adapter = defineProviderAdapter({
     integration: redis,
     capability: cache,
     adapterId: "redis",
     connectionContract: defineConnectionContract({ url: {} }),
-    connection: {},
-    behavior: defineProviderBehavior({ access: { accidental: true }, keyPrefix: "commerce" }),
+    connection: { url: "redis://cache" },
+    behavior: defineProviderBehavior({ keyPrefix: "commerce" }),
     features: [defineProviderFeature(cache, "atomicIncrement")],
-    localRecipe: defineLocalRecipeReference(redis, "redis-docker", 1),
   });
-  const source = defineInfrastructureProviderSource(
-    adapter,
-    defineIntegrationReference("aws"),
-    {},
-    defineProviderAccess({ actions: ["elasticache:Connect"] }),
-  );
-  const profiles = normalizeProviderProfiles(cache, { requests: source });
+  const profiles = normalizeProviderProfiles(cache, { requests: adapter });
   const selection = selectProviderProfile(profiles, { descriptorId: "cart" });
   const binding = normalizeProviderBinding(selection, {
     descriptorId: "cart",
@@ -48,12 +38,11 @@ test("validates features and keeps access separate from adapter behavior", () =>
     adapter: {
       integrationId: "redis",
       adapterId: "redis",
-      behavior: { access: { accidental: true }, keyPrefix: "commerce" },
+      behavior: { keyPrefix: "commerce" },
       features: ["atomicIncrement"],
     },
-    access: { actions: ["elasticache:Connect"] },
+    source: { kind: "connected" },
   });
-  expect(binding.access).not.toEqual(binding.adapter.behavior);
   expect(Object.isFrozen(binding)).toBe(true);
 });
 

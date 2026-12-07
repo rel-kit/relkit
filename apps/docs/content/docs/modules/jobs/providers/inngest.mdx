@@ -17,15 +17,15 @@ does not already exist. The task returns CSV text; it does not write a file or q
 
 ## Configure an existing app
 
-The `--jobs inngest-docker` creation combination is currently rejected before staging because its native
-and timing evidence is incomplete. Begin with an existing project and install the selected adapter,
-native SDK and local Docker tooling before applying the configuration below:
+Begin with an existing project and install the adapter and its native SDK before applying the
+configuration below:
 
 <include>/_snippets/generated/installations/inngest.mdx</include>
 
-The `jobs` entry connects the default job service to the Docker-backed Inngest adapter.
-`defaults.jobs` selects that service for the Orders job. Extend the existing config with the two
-jobs entries; keep its current app ID and server settings.
+The `providers` entry names one Inngest job service, which runs every job that names no
+`connection`. It reads `INNGEST_BASE_URL` (required), `INNGEST_EVENT_KEY`, `INNGEST_SIGNING_KEY` and
+`INNGEST_SERVE_ORIGIN`. Extend the existing config with the entry; keep its current app ID and server
+settings.
 
 <include
   source="apps/docs/examples/jobs/providers/inngest-config.ts"
@@ -40,20 +40,21 @@ jobs entries; keep its current app ID and server settings.
 
 ## Set up Inngest locally
 
-`inngest-docker` runs Inngest's local server, PostgreSQL, Redis, and a RelKit worker. You do
-not need an Inngest Cloud account, an API key, or a separate `inngest dev` process for this
-profile. `bun run relkit local up --detach` creates provider credentials and connects the
-worker to the Inngest server. The generated config above is the connection point; do not
-paste the generated signing or event keys into source files. Start the RelKit backend with
-`bun run dev` after the local services are healthy.
+Run Inngest's self-hosted server, which calls the app back at `<serve origin>/api/inngest`, so it
+must reach the app. Add it to your `compose.yaml` as the commerce example does:
 
-To find Inngest's dashboard address, inspect the mapped port and open the `127.0.0.1` URL
-for the container ending in `service-inngest`. The host port is allocated dynamically, so
-`8288` is the **container** port, not necessarily the port to enter in your browser.
+<include
+  source="examples/commerce/compose.yaml"
+  lang="yaml"
+  meta='title="examples/commerce/compose.yaml"'
+>
+  /_snippets/source/examples/commerce/compose.yaml
+</include>
 
-```sh title="Terminal — relkit-inngest"
-docker ps --filter name=service-inngest --format '{{.Names}} {{.Ports}}'
-```
+Set `INNGEST_BASE_URL=http://127.0.0.1:8288`, the same event and signing keys, and
+`INNGEST_SERVE_ORIGIN` to the app's address in `.env.local`. Do not paste the keys into source files.
+Start the RelKit backend with `bun run dev` after the service is healthy, and open the dashboard at
+`http://127.0.0.1:8288`.
 
 In the dashboard, **Functions** must list the Orders export function after the backend
 starts. This historical screenshot records a fresh flat-layout local-source fixture; its
@@ -142,14 +143,13 @@ acceptance checks and the client-facing operations.
 
 ## Start and submit a run
 
-Check the app, start Inngest and its local dependencies, then leave the development server
-running. Start the provider **before** the backend so the worker can connect.
+Check the app, start Inngest, then leave the development server running. Start Inngest **before**
+the backend so the worker can connect.
 
 ```sh title="Terminal — relkit-inngest"
 bun run check
 bun run typecheck
-bun run relkit local up --detach
-bun run relkit local status
+docker compose up -d --wait
 bun run dev
 ```
 
@@ -169,7 +169,7 @@ to an Inngest-native run ID. In a local-source check, the worker logged `Orders 
 with `orderCount: 2` and `totalCents: 2100`, and the native run completed. The current
 Inngest run lookup may report `resultAvailability: "void"` even when the task returns CSV;
 use the worker log to verify totals and do not rely on this lookup to download the CSV.
-If the run remains pending, inspect `bun run relkit local status` and the backend terminal.
+If the run remains pending, inspect `docker compose ps`, Inngest's log and the backend terminal.
 
 Open **Runs** in the same Inngest dashboard. The completed row below is the native run of
 the registered Orders export function from that fresh app, not merely a RelKit acceptance

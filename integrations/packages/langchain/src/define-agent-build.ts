@@ -58,11 +58,11 @@ export function prepareAgentDescriptor<
   const controls = copyAgentControls(options.controls);
   const chat = copyAgentChat(options.chat);
   const deep = copyDeepAgentCapabilities(options);
-  if (client !== undefined && options.stateProfile === undefined) {
-    throw new TypeError("Client-exposed agents require stateProfile");
-  }
-  const stateProfile =
-    options.stateProfile === undefined ? undefined : normalizeId(options.stateProfile);
+  if (Object.hasOwn(options, "stateProfile"))
+    throw new TypeError('"stateProfile" is not a defineAgent option. Use state.');
+  // A client-exposed agent without `state` keeps threads in the `cache` entry the compiler
+  // selects: the entry `default`, or the only one.
+  const stateProfile = options.state === undefined ? undefined : normalizeId(options.state);
   return (id: Id) => {
     const base = createDescriptorBase("agent", id, options);
     const clientContract = agentClientContractMetadata({

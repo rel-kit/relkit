@@ -63,7 +63,7 @@ test("source-area boundaries reject cross-area imports in both checks", async ()
     );
     const report = boundaries.stderr.toString();
     expect(boundaries.exitCode).not.toBe(0);
-    expect(report).toContain("[graph-hono-pulumi-import]");
+    expect(report).toContain("[graph-hono-import]");
     expect(report).toContain("[engine-local-provider-import]");
     expect(report).toContain(
       '[integration-non-protocol-import] @relkit/sample imports non-protocol area "relkit/runtime-hono"',

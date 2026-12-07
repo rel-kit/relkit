@@ -56,11 +56,23 @@ test("a path selects its own jobs", () => {
   expect(groups(scope(".changeset/auto-pr-1.md"))).toEqual(["packaging"]);
   // The generated API pages link to tests.
   expect(groups(scope("tests/unit/ci-scope.test.ts"))).toEqual(["docs"]);
+  // A template depends on the Postgres package, so a change to it runs everything.
   const postgres = scope("integrations/packages/postgres/src/index.ts");
-  expect(groups(postgres)).toEqual(["docs", "packaging", "postgres"]);
+  expect(groups(postgres)).toEqual([...CI_GROUPS]);
   expect(postgres.suites).toContain("postgres-conformance");
   expect(postgres.core).toBe(true);
-  expect(groups(scope("integrations/packages/docker/src/index.ts"))).toContain("container");
+  // The MySQL package runs its own job and its Core suite, and the docs and packaging jobs.
+  const mysql = scope("integrations/packages/mysql/src/providers.ts");
+  expect(mysql.full).toBe(false);
+  expect(groups(mysql)).toEqual(["docs", "packaging", "mysql"]);
+  expect(mysql.suites).toEqual(["mysql-conformance"]);
+  expect(mysql.core).toBe(true);
+  // So does the MongoDB package.
+  const mongodb = scope("integrations/packages/mongodb/src/providers.ts");
+  expect(mongodb.full).toBe(false);
+  expect(groups(mongodb)).toEqual(["docs", "packaging", "mongodb"]);
+  expect(mongodb.suites).toEqual(["mongodb-conformance"]);
+  expect(mongodb.core).toBe(true);
   expect(scope("CONTRIBUTING.md").quickstart).toBe(true);
   expect(groups(scope("AGENTS.md", "apps/docs/a.ts"))).toEqual(["docs", "packaging"]);
 });
@@ -97,7 +109,7 @@ test("a change that cannot affect the development loop leaves out only its bench
   for (const path of [
     "scripts/release-source.ts",
     "scripts/ci-scope-table.ts",
-    "tests/container/production-image.test.ts",
+    "tests/container/image.test.ts",
     ".github/workflows/ci.yml",
   ])
     expect(scope(path)).toMatchObject({ full: true, benchmark: false, complete: false });
@@ -187,7 +199,7 @@ test("the version-only release pull request can verify a release and leaves out 
   ];
   const selection = ciScope(root, { ...release, paths });
   expect(selection).toMatchObject({ full: true, versionOnly: true, quickstart: false, core: true });
-  expect(groups(selection)).toEqual(["packaging", "postgres", "container"]);
+  expect(groups(selection)).toEqual(["packaging", "postgres", "mysql", "mongodb", "container"]);
   expect(ciScope(root, { ...release, paths: [...paths, "scripts/a.ts"] })).toMatchObject({
     full: true,
     versionOnly: false,
@@ -209,6 +221,13 @@ test("the listed integrations are no dependency of a template, RelKit or another
     ],
     { cwd: root },
   );
+  // @relkit/testing opens MySQL and MongoDB test databases through optional peers; the mysql and
+  // mongodb jobs that a change to either package selects run those tests (`bun run test:mysql`,
+  // `bun run test:mongodb`).
+  const ownJob: Readonly<Record<string, string>> = {
+    "@relkit/mysql": "packages/testing/package.json",
+    "@relkit/mongodb": "packages/testing/package.json",
+  };
   const names = new Set(
     files.stdout
       .toString()
@@ -216,12 +235,9 @@ test("the listed integrations are no dependency of a template, RelKit or another
       .filter((path) => path !== "")
       .flatMap((path) => {
         const manifest = JSON.parse(read(path)) as Record<string, Record<string, string>>;
-        return [
-          "dependencies",
-          "devDependencies",
-          "peerDependencies",
-          "optionalDependencies",
-        ].flatMap((section) => Object.keys(manifest[section] ?? {}));
+        return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]
+          .flatMap((section) => Object.keys(manifest[section] ?? {}))
+          .filter((name) => ownJob[name] !== path);
       }),
   );
   const listed = Bun.spawnSync(["git", "ls-files", "integrations/packages/*/package.json"], {
@@ -230,7 +246,7 @@ test("the listed integrations are no dependency of a template, RelKit or another
     .stdout.toString()
     .split("\n")
     .filter((path) => path !== "" && CI_GROUPS_BY_PATH.some(([pattern]) => pattern.test(path)));
-  expect(listed.length).toBe(12);
+  expect(listed.length).toBe(8);
   expect(
     listed.filter((path) => names.has((JSON.parse(read(path)) as { name: string }).name)),
   ).toEqual([]);

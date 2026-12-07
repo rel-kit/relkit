@@ -1,7 +1,12 @@
 /** Exposes typed LangGraph authoring and delegates descriptor validation and construction before any graph execution can begin. This companion preserves the native input and output types without starting runtime work. */
 
 import type { AnyStateSchema, BaseCheckpointSaver, BaseStore } from "@langchain/langgraph";
-import type { DescriptorBase, DescriptorMetadata } from "relkit/contracts";
+import type {
+  ConnectionName,
+  DescriptorBase,
+  DescriptorMetadata,
+  RemovedOption,
+} from "relkit/contracts";
 import type { AgentRef, FunctionGraphNodeDescriptor } from "relkit/functions";
 import type { InferInput, InferOutput, StandardSchemaV1 } from "relkit/schema";
 import type { AgentClientPolicy, AgentControl } from "relkit/agents/agent-client";
@@ -92,7 +97,12 @@ export interface DefineGraphOptions<
     graph: GraphEdgeBuilder<NoInfer<Extract<GraphNodeId<Nodes>, string>>, GraphState<State>>,
   ) => unknown;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the graph's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed graph always keeps them. `state` is the graph's
+   * state schema, so the store is named with `connection`. */
+  readonly connection?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `connection`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "connection">;
   readonly client?: AgentClientPolicy<(...args: any[]) => unknown, GraphStateKey<State>>;
   readonly controls?: readonly AgentControl[];
   readonly checkpointer?: BaseCheckpointSaver | CheckpointerResource;

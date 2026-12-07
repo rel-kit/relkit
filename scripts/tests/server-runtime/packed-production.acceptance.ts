@@ -46,7 +46,7 @@ async function verifyPackedProduction(): Promise<void> {
       candidates,
     );
     console.log(JSON.stringify(await exercisePackedProduction({ ...variants, auth }), null, 2));
-    await verifyDockerProduction(auth.root, registry.port ?? 0);
+    await verifyDockerProduction(auth.root, auth.source, registry.port ?? 0);
     passed = true;
   } finally {
     await registry?.stop(true);

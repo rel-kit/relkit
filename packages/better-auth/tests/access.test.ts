@@ -7,7 +7,7 @@ import { admin, organization } from "better-auth/plugins";
 import { defineFunction } from "relkit";
 import { z } from "relkit/schema";
 import { invokeFunction, sessionPrincipalSource, type InvocationTarget } from "relkit/engine";
-import { resolveBetterAuthAccess } from "../src/drizzle.ts";
+import { resolveBetterAuthAccess } from "../src/index.ts";
 
 const settings = {
   secret: "access-test-secret-access-test-secret",

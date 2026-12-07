@@ -54,7 +54,6 @@ export async function nativeStartFixture(root: string): Promise<string> {
     graphHash,
     activationFingerprint: activation,
     entrypoint: "server/index.js",
-    containerEntrypoint: "server/index.js",
     runtimeManifestFile: "server/runtime.manifest.ts",
     runtimeActivationFile: `server/${RUNTIME_ACTIVATION_FILE}`,
     runtimeIntegrationsPlanFile: `server/${RUNTIME_INTEGRATION_PLAN_FILE}`,

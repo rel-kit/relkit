@@ -14,7 +14,7 @@ describe("bucket descriptors", () => {
   test("creates and freezes a normalized descriptor through both APIs", () => {
     const input = {
       id: "assets",
-      profile: "images",
+      connection: "images",
       visibility: "public" as const,
       maxObjectBytes: 1024,
       allowedContentTypes: [" image/png ", "image/jpeg"],
@@ -83,11 +83,11 @@ describe("bucket descriptors", () => {
   });
 
   test("preserves unexpected getter failures as defects and original adapter errors", () => {
-    const unexpected = new Error("profile getter failed");
+    const unexpected = new Error("connection getter failed");
     const input = {
       id: "a",
       visibility: "private" as const,
-      get profile(): string {
+      get connection(): string {
         throw unexpected;
       },
     };

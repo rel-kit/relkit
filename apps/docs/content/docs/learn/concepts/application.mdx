@@ -25,29 +25,27 @@ The environment declaration comes from
 
 The tested minimal app starts local-only: one environment contract, bounded telemetry capture and
 an application listener. Inspection is disabled; the [standalone tool](/docs/modules/operations/inspector) has
-its own install/enable/run procedure. Cloud and deployment remain unselected, and the AWS/Pulumi
-creation combination is currently unavailable. Add only explicitly [selected integration packages](/docs/modules/integrations)
+its own install/enable/run procedure. `relkit docker` writes the image files when you deploy. Add only explicitly [selected integration packages](/docs/modules/integrations)
 and their native SDKs before importing their constructors into this config.
 
-## Name default profiles
+## Name your stores
 
-A capability such as `bucket` or `cache` takes one adapter, or a map of named profiles. `defaults`
-names the profile a descriptor uses when it sets no `profile` of its own:
+`database`, `cache`, `storage` and `providers` each take named entries. The key is the store's name,
+and the variables an entry reads come from it: `default` reads the plain names, such as `REDIS_URL`,
+and another key reads its own prefix first, such as `ARCHIVE_S3_BUCKET`:
 
 ```ts title="relkit.config.ts"
 defineApp({
   env,
-  bucket: { uploads: docker(s3()), archive: docker(s3()) },
-  cache: docker(redis()),
-  defaults: { bucket: "uploads", cache: "default" },
+  storage: { uploads: s3(), archive: s3() },
+  cache: { default: redis() },
 });
 ```
 
-In your editor, ask for suggestions at the value of a default. It lists the profile names of that
-capability, and `"default"` when the capability has a single adapter. A name that is not a profile
-is a type error on that entry, and the error lists the valid names. A default for a capability
-without a provider is a type error that names the capability, such as
-`NoProviderConfigured<"model">`.
+A feature picks its entry with `connection`, such as `defineBucket({ connection: "archive", … })`.
+With one entry of a kind it needs none. In your editor, ask for suggestions at the value of
+`connection`: it lists the entry names, and a name that is not an entry is a type error that lists the
+valid names. `relkit docker` writes a `compose.yaml` with a local service for each kind of store.
 
 ## Import Platform fragments explicitly
 
@@ -125,8 +123,8 @@ Expect one application graph with the configured bindings and no external provis
 Development can activate descriptor changes without dropping the last valid generation. Port and listener
 changes may require stopping and restarting `bun run dev`.
 
-If a release check rejects a `docker(adapter)` binding, add a connected or supported infrastructure source.
-Docker recipes are local development services and never become deployment resources.
+A missing store variable stops the start with `RELKIT_PROVIDER_ENV_MISSING` and names it. The
+`compose.yaml` services are for development; in production, your host supplies the stores.
 
 </Step>
 </Steps>

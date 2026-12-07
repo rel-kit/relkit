@@ -22,7 +22,7 @@ async function invokeHttp(request) {
     ? undefined
     : sessionPrincipalSource(() => callerAuth.getSession(), authRuntime?.resolveAccess));
   const execute = () => {
-    const run = () => invoke({
+    const run = () => withDatabaseSessions(request, () => invoke({
       input: request.input,
       source: request.source ?? "http",
       registry,
@@ -52,8 +52,9 @@ async function invokeHttp(request) {
         onSpanStart: (span) => { invocationSpanId = span.spanId; },
         onObservedEdge: recordObservedEdge,
         context: (context) => invocationContext(context, invocationSpanId),
+        onCompletion: (event) => settleNestedDatabaseCall(event),
       },
-    });
+    }));
     return inJobsRuntime(run);
   };
   const task = request.auth === undefined
@@ -101,10 +102,13 @@ async function invocationContext({ invocation, signal, env, time }, spanId) {
   const auth = Object.freeze({ getSession: () => activeAuth?.getSession() ?? Promise.resolve(null) });
   const log = Object.freeze({ trace: logger("trace"), debug: logger("debug"), info: logger("info"), warn: logger("warn"), error: logger("error") });
   const resolved = await contextResolver.resolve({ signal, log });
+  const sessions = invocationDatabaseSessions(invocation.id, invocation.parentId);
   const database = databaseStartup === undefined
     ? Object.freeze({})
-    : (await databaseStartup).context;
-  const databases = await activeDatabases();
+    : sessions !== undefined && databaseNode.capability.entities !== undefined
+      ? sessions.database(databaseNode.id)
+      : (await databaseStartup).context;
+  const databases = await activeDatabases(sessions);
   return { invocation, signal, env, time, auth, log, trace: publicTrace, database, databases, ...resolved };
 }
 
@@ -128,11 +132,13 @@ function relkitHandle() {
   return relkitHandle.promise;
 }
 
-/** Every Drizzle service's context keyed by service ID, for ctx.databases and the handle. */
-async function activeDatabases() {
+/** Every database service's context keyed by service ID, for ctx.databases and the handle; a
+ * service of relkit/database is bound to the invocation's session when there is one. */
+async function activeDatabases(sessions) {
+  const bound = (id, active) => [id, sessions !== undefined && active.bind !== undefined ? sessions.database(id) : active.context];
   const entries = await Promise.all([
-    ...(databaseNode === undefined ? [] : [databaseStartup.then((active) => [databaseNode.id, active.context])]),
-    ...otherDatabaseStartups.map(([id, startup]) => startup.then((active) => [id, active.context])),
+    ...(databaseNode === undefined ? [] : [databaseStartup.then((active) => bound(databaseNode.id, active))]),
+    ...otherDatabaseStartups.map(([id, startup]) => startup.then((active) => bound(id, active))),
   ]);
   return Object.freeze(Object.fromEntries(entries));
 }
@@ -140,18 +146,20 @@ async function activeDatabases() {
 function createDatabaseRegistration(node, services, env) {
   if (node === undefined) return undefined;
   const service = services?.[node.id];
-  if (service === undefined) return Promise.reject(new Error("Drizzle service is unavailable."));
-  return activateDrizzleService(service, env, { instrumentation: specializedInstrumentation });
+  if (service === undefined) return Promise.reject(new Error("Database service is unavailable."));
+  return openRelkitDatabase(node, service);
 }
 
 function createBetterAuthRegistration(node, services, database) {
   if (node === undefined) return undefined;
   const service = services?.[node.id];
   if (service === undefined) return Promise.reject(new Error("Better Auth service is unavailable."));
-  // An instance that brings its own database needs no Drizzle service.
+  // An instance that brings its own database needs no database service.
   if (node.capability.database === "custom") return activateBetterAuthService(service, undefined, node.capability.basePath);
-  if (database === undefined) return Promise.reject(new Error("Better Auth requires Drizzle."));
-  return database.then((active) => activateBetterAuthService(service, active, node.capability.basePath));
+  if (database === undefined) return Promise.reject(new Error("Better Auth requires a database service."));
+  // On relkit/database, each auth call runs on the running invocation's session (joining its
+  // transaction), and a request to the auth mount on a session of its own.
+  return database.then((active) => activateBetterAuthService(service, relkitAuthDatabase(() => heldSendsInvocation()?.database(databaseNode.id) ?? active.context), node.capability.basePath));
 }
 
 function createAuthRegistration(node, authStartup) {

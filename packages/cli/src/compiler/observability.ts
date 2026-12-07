@@ -149,7 +149,6 @@ function resultWorkload(value: unknown, operation: CompilerOperation): MutableCo
       "runtimeActivation",
       "runtimeIntegrations",
       "runtimeIntegrationImports",
-      "localServices",
       "diagnostics",
       "openapi",
       "client",

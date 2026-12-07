@@ -215,12 +215,12 @@ The compiler SHALL emit each service as a graph node with ordered member and mid
 
 ### Requirement: Domain ownership and exposure are canonical graph data
 
-Every domain-owned graph node SHALL carry its domain ID, functions/events/errors SHALL declare public or internal exposure, and service nodes SHALL contain serializable public membership and optional Drizzle or Better Auth capability metadata.
+Every domain-owned graph node SHALL carry its domain ID, functions/events/errors SHALL declare public or internal exposure, and service nodes SHALL contain serializable public membership and optional database or Better Auth capability metadata.
 
 #### Scenario: Graph is serialized
 
 - **WHEN** a compiled application graph is encoded as JSON
-- **THEN** it contains no live clients, handlers, callbacks, credentials, raw Drizzle objects, or filesystem-root-dependent identities
+- **THEN** it contains no live clients, handlers, callbacks, credentials, ORM sessions or entity instances, or filesystem-root-dependent identities
 
 ### Requirement: Domain relationships use explicit graph edges
 
@@ -260,7 +260,7 @@ Compilation SHALL diagnose unknown consumer events, unknown or duplicate publica
 
 ### Requirement: Generated activation cohort is complete and deterministic
 
-Compilation SHALL emit graph v8, manifest v8, runtime-integration plan v1, local-service plan v1 when declared, deployment plan v3 when requested, and non-secret activation metadata whose individual hashes form one composite activation fingerprint.
+Compilation SHALL emit graph v8, manifest v8, runtime-integration plan v1, and non-secret activation metadata whose individual hashes form one composite activation fingerprint. It SHALL NOT emit a local-service plan or a deployment plan.
 
 #### Scenario: Equivalent projects compile in different roots
 
@@ -269,8 +269,13 @@ Compilation SHALL emit graph v8, manifest v8, runtime-integration plan v1, local
 
 #### Scenario: Previous artifact is activated
 
-- **WHEN** runtime receives graph v7, manifest v7, deployment plan v2, or a missing required v1 plan
+- **WHEN** runtime receives graph v7, manifest v7, or a missing required v1 plan
 - **THEN** activation fails with a precise rebuild or regeneration diagnostic
+
+#### Scenario: A build with a removed plan is activated
+
+- **WHEN** runtime receives a build that carries a local-service plan or a deployment plan
+- **THEN** activation fails with a precise rebuild diagnostic
 
 ### Requirement: Runtime integrations are statically planned
 
@@ -557,3 +562,20 @@ build fingerprint.
 
 - **WHEN** the same schemas are compiled twice with the same library versions
 - **THEN** the projected JSON and the graph hash are identical
+
+### Requirement: Entities, views and databases are graph nodes
+
+The graph SHALL contain a node for each database service, entity and view, with edges from a function to each
+database it declares, from an entity to its database, and from a view to the entities it reads. A database
+node SHALL carry the driver and the name of its `database` entry, and no connection value.
+
+#### Scenario: A function declares a database
+
+- **WHEN** a function declares `dependencies: { databases: { main } }`
+- **THEN** the graph has an edge from the function to the `main` database node
+
+#### Scenario: An entity is registered
+
+- **WHEN** a database service registers `users: User`
+- **THEN** the graph has a `User` entity node with its field names, relations and extension method names, and
+  an edge to that database

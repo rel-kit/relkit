@@ -71,8 +71,7 @@ test("teaches a migrated existing-app flow without hard-coded server secrets", a
   expect(tutorial).toContain("existing RelKit app");
   for (const path of [
     "relkit.config.ts",
-    "drizzle.config.ts",
-    "src/services/database/schema/index.ts",
+    "src/services/database/entities/auth.entities.ts",
     "src/services/database/service.ts",
     "src/services/auth/service.ts",
     "src/services/account/service.ts",
@@ -81,13 +80,13 @@ test("teaches a migrated existing-app flow without hard-coded server secrets", a
     "src/routes/account/profile/route.ts",
     "src/services/auth/better-auth.ts",
   ])
-    expect(tutorial).toContain(`examples/auth-drizzle/${path}`);
+    expect(tutorial).toContain(`examples/auth/${path}`);
   for (const operation of ["sign-up/email", "sign-in/email", "sign-out", "account/profile"]) {
     expect(tutorial).toContain(operation);
   }
-  expect(tutorial).toContain("drizzle-kit generate");
-  expect(tutorial).toContain("relkit db migrate");
-  const example = resolve(import.meta.dir, "../../../examples/auth-drizzle");
+  expect(tutorial).toContain("relkit auth generate");
+  expect(tutorial).toContain("relkit db migrate up");
+  const example = resolve(import.meta.dir, "../../../examples/auth");
   expect(readFileSync(resolve(example, "src/services/database/service.ts"), "utf8")).not.toMatch(
     /\.exec\(|create table/i,
   );

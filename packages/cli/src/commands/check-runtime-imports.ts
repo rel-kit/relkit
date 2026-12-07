@@ -11,15 +11,10 @@ export const BUN_RUNTIME_REQUIRED = "RELKIT_EVALUATOR_BUN_RUNTIME_REQUIRED";
 
 /**
  * Modules that exist only on Bun. An entry ending in `:` matches by prefix (`bun:sqlite`); any
- * other entry matches itself and its subpaths (`drizzle-orm/bun-sql/mysql`). Extend the list when
- * another Bun-only driver entry is found.
+ * other entry matches itself and its subpaths (`bun/sqlite`). Extend the list when another Bun-only
+ * driver entry is found.
  */
-export const BUN_ONLY_MODULES: readonly string[] = Object.freeze([
-  "bun",
-  "bun:",
-  "drizzle-orm/bun-sql",
-  "drizzle-orm/bun-sqlite",
-]);
+export const BUN_ONLY_MODULES: readonly string[] = Object.freeze(["bun", "bun:"]);
 
 /** One import of a Bun-only module, located in the importing file. */
 export interface RuntimeImportFinding {

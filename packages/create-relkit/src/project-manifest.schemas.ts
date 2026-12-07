@@ -23,12 +23,3 @@ export const ProjectManifest = Schema.StructWithRest(
   }),
   [JsonObject],
 );
-
-/** Required starter fields used by deployment customization. */
-export const TemplateManifest = Schema.StructWithRest(
-  Schema.Struct({
-    dependencies: Schema.Record(Schema.String, Schema.String),
-    scripts: Schema.Record(Schema.String, Schema.String),
-  }),
-  [JsonObject],
-);

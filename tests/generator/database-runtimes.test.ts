@@ -1,9 +1,9 @@
 /**
- * A database added with `relkit add database` runs on every Tier 1 runtime: for each dialect the
+ * A database added with `relkit add database` runs on every Tier 1 runtime: for each driver the
  * generated project passes `relkit check` on Node (built CLI, Bun hand-off disabled) and on Bun,
- * and the generated PostgreSQL service answers a query on both runtimes against a throwaway local
- * database (skipped when `createdb` cannot reach a server). MySQL is checked, never connected.
- * Node runs need `turbo run build --filter=@relkit/cli --filter=@relkit/drizzle`.
+ * the SQLite migration scripts run on Node with no variable set, and the generated Postgres
+ * service migrates on both runtimes against a throwaway local database (skipped when `psql` cannot
+ * reach a server). Node runs need `turbo run build --filter=@relkit/cli`.
  */
 import { expect, test as nativeTest } from "bun:test";
 import { readFile } from "node:fs/promises";
@@ -15,7 +15,7 @@ import {
   project,
   registerAddCleanup,
 } from "./add-acceptance-fixture.js";
-import { linkDriver, linkDrizzleKit, runOn } from "./database-runtimes.fixture.js";
+import { runOn } from "./database-runtimes.fixture.js";
 
 registerAddCleanup();
 const repository = resolve(import.meta.dir, "../..");
@@ -26,21 +26,20 @@ const postgres =
   }).exitCode === 0;
 
 /**
- * Generates a minimal project with a database of one dialect and its installed packages linked.
- * @param dialect - Database dialect.
+ * Generates a minimal project with a database of one driver and its packages linked.
+ * @param driver - Database driver.
  * @returns Project root.
  */
-async function databaseProject(dialect: "sqlite" | "postgresql" | "mysql") {
+async function databaseProject(driver: "sqlite" | "postgres") {
   const root = await project("minimal");
-  await add(root, ["database", "--dialect", dialect, "--no-install"]);
+  await add(root, ["database", "--driver", driver, "--no-install"]);
   await linkDependencies(root);
-  await linkDriver(root, dialect);
   return root;
 }
 
-for (const dialect of ["sqlite", "postgresql", "mysql"] as const) {
-  test(`a generated ${dialect} service imports nothing runtime-specific and checks on Node and Bun`, async () => {
-    const root = await databaseProject(dialect);
+for (const driver of ["sqlite", "postgres"] as const) {
+  test(`a generated ${driver} service imports nothing runtime-specific and checks on Node and Bun`, async () => {
+    const root = await databaseProject(driver);
     const env = { DATABASE_URL: "postgres://relkit@127.0.0.1:1/unused" };
     for (const runtime of ["node", "bun"] as const) {
       const result = await runOn(runtime, root, ["check", "--project-root", root, "--json"], env);
@@ -48,59 +47,52 @@ for (const dialect of ["sqlite", "postgresql", "mysql"] as const) {
       expect(JSON.parse(result.stdout).diagnostics).toEqual([]);
     }
     const service = await readFile(join(root, "src/services/database/service.ts"), "utf8");
-    expect(service).not.toMatch(/["'](?:bun|bun:[^"']+|drizzle-orm\/bun-[^"']+|node:[^"']+)["']/u);
+    expect(service).not.toMatch(/["'](?:bun|bun:[^"']+|node:[^"']+)["']/u);
     const manifest = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-    expect(manifest.scripts["db:generate"]).toBe("drizzle-kit generate");
-    expect(manifest.dependencies).toMatchObject(
-      { sqlite: {}, postgresql: { pg: expect.any(String) }, mysql: { mysql2: expect.any(String) } }[
-        dialect
-      ],
-    );
+    expect(manifest.scripts["db:generate"]).toBe("relkit db migrate create");
+    const names = Object.keys({ ...manifest.dependencies, ...manifest.devDependencies });
+    expect(names.filter((name) => /^pg$|mysql2/u.test(name))).toEqual([]);
+    expect(names.includes("@relkit/postgres")).toBe(driver === "postgres");
   }, 90_000);
 }
 
-test("the generated SQLite scripts generate and migrate on Node with the path only in .env", async () => {
+test("the generated SQLite scripts generate and migrate on Node into the entry's path", async () => {
   const root = await databaseProject("sqlite");
-  await linkDrizzleKit(root);
-  await Bun.write(join(root, ".env"), "DATABASE_PATH=./.relkit/state/node.sqlite\n");
-  const kit = join(root, "node_modules/drizzle-kit/bin.cjs");
-  const generate = Bun.spawnSync(["node", kit, "generate"], {
-    cwd: root,
-    env: { ...process.env, DATABASE_PATH: undefined, npm_config_user_agent: undefined },
-  });
-  expect(generate.exitCode, `${generate.stdout}${generate.stderr}`).toBe(0);
-  const migrate = await runOn("node", root, ["--json", "db", "migrate"], {});
-  expect(migrate.code, migrate.stdout + migrate.stderr).toBe(0);
-  expect(JSON.parse(migrate.stdout)).toMatchObject({ history: 1, applied: 1 });
-  expect(await Bun.file(join(root, ".relkit/state/node.sqlite")).exists()).toBe(true);
+  const env = { DATABASE_PATH: undefined } as unknown as Record<string, string>;
+  const create = await runOn("node", root, ["--json", "db", "migrate", "create"], env);
+  expect(create.code, create.stdout + create.stderr).toBe(0);
+  const up = await runOn("node", root, ["--json", "db", "migrate", "up"], env);
+  expect(up.code, up.stdout + up.stderr).toBe(0);
+  expect(JSON.parse(up.stdout).applied).toHaveLength(1);
+  expect(await Bun.file(join(root, ".relkit/state/app.sqlite")).exists()).toBe(true);
 }, 90_000);
 
 (postgres ? test : nativeTest.skip)(
-  "the generated PostgreSQL service answers a query on Node and on Bun",
+  "the generated Postgres service migrates on Node and on Bun",
   async () => {
     const database = `relkit_g09_${process.pid}_${Date.now()}`;
     expect(Bun.spawnSync(["createdb", "-h", "localhost", database]).exitCode).toBe(0);
     try {
-      const root = await databaseProject("postgresql");
-      await Bun.write(
-        join(root, "probe.ts"),
-        [
-          'import { activateDrizzleService } from "@relkit/drizzle";',
-          'import { sql } from "drizzle-orm";',
-          'import service from "./src/services/database/service.ts";',
-          "const active = await activateDrizzleService(service, process.env);",
-          "const rows = await active.client.execute(sql`select 40 + 2 as answer`);",
-          'console.log("ANSWER", JSON.stringify([...(rows.rows ?? rows)]));',
-          "await active.close();",
-          "",
-        ].join("\n"),
-      );
+      const root = await databaseProject("postgres");
       const env = { DATABASE_URL: `postgres://localhost:5432/${database}` };
+      const create = await runOn("bun", root, ["--json", "db", "migrate", "create"], env);
+      expect(create.code, create.stdout + create.stderr).toBe(0);
+      const applied = { node: 1, bun: 0 };
       for (const runtime of ["node", "bun"] as const) {
-        const result = await runOn(runtime, root, [join(root, "probe.ts")], env, "script");
-        expect(result.code, `${runtime}: ${result.stdout}${result.stderr}`).toBe(0);
-        expect(result.stdout, runtime).toContain('ANSWER [{"answer":42}]');
+        const up = await runOn(runtime, root, ["--json", "db", "migrate", "up"], env);
+        expect(up.code, `${runtime}: ${up.stdout}${up.stderr}`).toBe(0);
+        expect(JSON.parse(up.stdout).applied, runtime).toHaveLength(applied[runtime]);
       }
+      const count = Bun.spawnSync([
+        "psql",
+        "-h",
+        "localhost",
+        "-d",
+        database,
+        "-Atc",
+        "select count(*) from items",
+      ]);
+      expect(count.stdout.toString().trim()).toBe("0");
     } finally {
       Bun.spawnSync(["dropdb", "-h", "localhost", "--if-exists", database]);
     }

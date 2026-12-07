@@ -2,7 +2,7 @@
 import { posix } from "node:path";
 import type { LayoutShellState, LayoutShellToken } from "./layout-shell.types.js";
 
-const executables = new Set(["bun", "node", "tsx", "ts-node", "vitest", "tsc", "drizzle-kit"]);
+const executables = new Set(["bun", "node", "tsx", "ts-node", "vitest", "tsc"]);
 const pathFlags = new Set([
   "--schema",
   "--config",

@@ -1,9 +1,10 @@
 /**
- * Authoring entry for the Postgres backend. `postgresJob()` and `postgresEvent()`
- * build the provider adapters an application selects in `defineApp({ jobs, events })`.
- * They validate options and serialize connection and behavior data only; the
- * runtime entry opens connections when the application starts.
+ * Authoring entry for the Postgres backend. `postgres()` is a `database` entry of `defineApp`; the
+ * same entry runs jobs, schedules and durable events under its key. It validates options and
+ * serializes connection and behavior data only; the runtime entry opens connections when the
+ * application starts.
  */
+import { replicaOptions } from "./replicas.js";
 import {
   defineConnectionContract,
   defineIntegrationReference,
@@ -13,6 +14,8 @@ import {
   defineProviderFeature,
   isBindingValueRef,
   type ProviderAdapter,
+  type ProviderBehavior,
+  type ProviderConnectionValues,
 } from "relkit/provider";
 import { serializeJobsServiceOptions, validateJobsServiceOptions } from "relkit/jobs";
 import { postgresTables } from "./schema.js";
@@ -20,10 +23,12 @@ import type {
   PostgresConnectionOptions,
   PostgresEventOptions,
   PostgresJobOptions,
+  PostgresOptions,
   PostgresUrlInput,
 } from "./providers.types.js";
 export type * from "./providers.types.js";
 
+const database = defineProviderCapability("database");
 const job = defineProviderCapability("job");
 const event = defineProviderCapability("event");
 const durable = defineProviderFeature(job, "durable");
@@ -31,65 +36,114 @@ const retryable = defineProviderFeature(job, "retryable");
 const scheduling = defineProviderFeature(job, "native-scheduling");
 const integration = defineIntegrationReference("postgres");
 const connectionContract = defineConnectionContract({
-  url: { required: false, sensitive: true, authoredValue: "fallback" },
+  url: { required: true, sensitive: true, authoredValue: "fallback" },
   schema: { required: false, authoredValue: "fallback", default: "public" },
   tablePrefix: { required: false, authoredValue: "fallback", default: "relkit" },
 });
+const KEYS = new Set([
+  "url",
+  "schema",
+  "tablePrefix",
+  "pool",
+  "replicas",
+  "replicaWaitMs",
+  "jobs",
+  "events",
+]);
 const JOB_KEYS = new Set([
-  ...["url", "schema", "tablePrefix", "leaseMs", "pollIntervalMs", "limits", "workers"],
+  ...["leaseMs", "pollIntervalMs", "limits", "workers"],
   ...["observation", "maxElapsed", "hookTimeout", "shutdownGrace"],
 ]);
-const EVENT_KEYS = new Set(["url", "schema", "tablePrefix", "leaseMs", "pollIntervalMs"]);
+const EVENT_KEYS = new Set(["leaseMs", "pollIntervalMs"]);
 
-/** Jobs provider adapter selected with `postgresJob()`. */
-export type PostgresJobAdapter = ProviderAdapter<typeof job, "postgres-job">;
-/** Events provider adapter selected with `postgresEvent()`. */
-export type PostgresEventAdapter = ProviderAdapter<typeof event, "postgres-event">;
-/** Integration reference shared by both adapters. */
+/** The Postgres entry of `defineApp`: a database that also runs jobs and durable events. */
+export type PostgresAdapter = ProviderAdapter<
+  typeof database,
+  "postgres",
+  ProviderConnectionValues,
+  ProviderBehavior,
+  "job" | "event"
+>;
+/** Integration reference of the Postgres entry. */
 export const postgresIntegration = integration;
-/** Connection fields both adapters accept. */
+/** Connection fields of the Postgres entry and its job and event roles. */
 export const postgresConnectionContract = connectionContract;
 
 /**
- * Selects durable Postgres jobs and schedules for a jobs profile.
- * @param options - Connection, lease and polling settings plus common jobs service options.
- * @returns The jobs provider adapter.
+ * Declares a Postgres `database` entry. RelKit's jobs, schedules and durable events run on it under
+ * the entry's key. Without `url`, the entry `default` reads `DATABASE_URL`, and another key reads
+ * `<KEY>_DATABASE_URL`, then `DATABASE_URL`.
+ * @param options - Connection and table settings, and the timing of jobs and events.
+ * @returns The `database` entry.
  * @throws TypeError for unknown options or an invalid URL, identifier or duration.
- * @example const jobs = postgresJob({ url: env.secret("DATABASE_URL") });
+ * @example
+ * ```ts
+ * import { defineApp, defineEnv } from "relkit/config";
+ * import { postgres } from "@relkit/postgres";
+ * export default defineApp({ env: defineEnv({}), database: { default: postgres() } });
+ * ```
  */
-export function postgresJob(options: PostgresJobOptions = {}): PostgresJobAdapter {
-  assertOptions(options, JOB_KEYS, "postgresJob");
-  validateJobsServiceOptions(options);
-  const { url: _url, schema: _schema, tablePrefix: _prefix, ...service } = options;
-  const { leaseMs: _lease, pollIntervalMs: _poll, ...common } = service;
+export function postgres(options: PostgresOptions = {}): PostgresAdapter {
+  assertRecord(options, "postgres");
+  for (const key of Object.keys(options))
+    if (!KEYS.has(key)) throw new TypeError(`Unknown postgres option ${key}`);
+  const jobs: PostgresJobOptions = options.jobs ?? {};
+  const events: PostgresEventOptions = options.events ?? {};
+  assertOptions(jobs, JOB_KEYS, "postgres jobs");
+  assertOptions(events, EVENT_KEYS, "postgres events");
+  postgresTables(options);
+  const pool = poolOptions(options.pool);
+  validateJobsServiceOptions(jobs);
+  const { leaseMs: _lease, pollIntervalMs: _poll, ...common } = jobs;
+  const values = connection(options);
   return defineProviderAdapter({
     integration,
-    capability: job,
-    adapterId: "postgres-job",
+    capability: database,
+    adapterId: "postgres",
     connectionContract,
-    connection: connection(options),
-    behavior: defineProviderBehavior(serializeJobsServiceOptions(common, native(options))),
-    features: [durable, retryable, scheduling],
-  }) as PostgresJobAdapter;
+    connection: values,
+    // The database service's pool; jobs and events keep their own pool and options.
+    behavior: defineProviderBehavior({
+      ...(pool === undefined ? {} : { pool }),
+      ...replicaOptions(options.replicas, url, options.replicaWaitMs),
+    }),
+    roles: [
+      {
+        capability: job,
+        adapterId: "postgres-job",
+        behavior: defineProviderBehavior(serializeJobsServiceOptions(common, native(jobs))),
+        features: [durable, retryable, scheduling],
+      },
+      {
+        capability: event,
+        adapterId: "postgres-event",
+        behavior: defineProviderBehavior({ native: native(events) }),
+        features: [],
+      },
+    ],
+    variables: { url: { name: "DATABASE_URL", type: "secret-string" } },
+  }) as unknown as PostgresAdapter;
 }
 
 /**
- * Selects durable Postgres events with per-consumer delivery for an events profile.
- * @param options - Connection, lease and polling settings.
- * @returns The events provider adapter.
- * @throws TypeError for unknown options or an invalid URL, identifier or duration.
- * @example const events = postgresEvent({ url: env.secret("DATABASE_URL") });
+ * Validates the database service's pool size.
+ * @param pool - Authored pool options.
+ * @returns The pool record, or undefined when it is not set.
  */
-export function postgresEvent(options: PostgresEventOptions = {}): PostgresEventAdapter {
-  assertOptions(options, EVENT_KEYS, "postgresEvent");
-  return defineProviderAdapter({
-    integration,
-    capability: event,
-    adapterId: "postgres-event",
-    connectionContract,
-    connection: connection(options),
-    behavior: defineProviderBehavior({ native: native(options) }),
-  }) as PostgresEventAdapter;
+function poolOptions(pool: PostgresOptions["pool"]): { readonly max: number } | undefined {
+  if (pool === undefined) return undefined;
+  assertRecord(pool, "postgres pool");
+  for (const key of Object.keys(pool))
+    if (key !== "max") throw new TypeError(`Unknown postgres pool option ${key}`);
+  if (pool.max === undefined) return undefined;
+  if (!Number.isSafeInteger(pool.max) || pool.max < 1)
+    throw new TypeError("postgres pool max must be a positive integer");
+  return { max: pool.max };
+}
+
+function assertRecord(value: unknown, name: string): void {
+  if (value === null || typeof value !== "object" || Array.isArray(value))
+    throw new TypeError(`${name} options must be an object`);
 }
 
 /**
@@ -99,16 +153,13 @@ export function postgresEvent(options: PostgresEventOptions = {}): PostgresEvent
  * @param name - Constructor name used in messages.
  */
 function assertOptions(
-  options: PostgresConnectionOptions,
+  options: PostgresJobOptions | PostgresEventOptions,
   keys: ReadonlySet<string>,
   name: string,
 ): void {
-  if (options === null || typeof options !== "object" || Array.isArray(options))
-    throw new TypeError(`${name} options must be an object`);
+  assertRecord(options, name);
   for (const key of Object.keys(options))
     if (!keys.has(key)) throw new TypeError(`Unknown ${name} option ${key}`);
-  postgresTables(options);
-  if (options.url !== undefined) url(options.url);
   for (const [key, value] of [
     ["leaseMs", options.leaseMs],
     ["pollIntervalMs", options.pollIntervalMs],
@@ -122,7 +173,7 @@ function assertOptions(
  * @param options - Validated options.
  * @returns Connection values for the provider adapter.
  */
-function connection(options: PostgresConnectionOptions) {
+function connection(options: PostgresConnectionOptions): ProviderConnectionValues {
   return {
     ...(options.url === undefined ? {} : { url: url(options.url) }),
     ...(options.schema === undefined ? {} : { schema: options.schema }),
@@ -135,7 +186,7 @@ function connection(options: PostgresConnectionOptions) {
  * @param options - Validated options.
  * @returns The lease and polling settings that were authored.
  */
-function native(options: PostgresConnectionOptions) {
+function native(options: PostgresEventOptions) {
   return {
     ...(options.leaseMs === undefined ? {} : { leaseMs: options.leaseMs }),
     ...(options.pollIntervalMs === undefined ? {} : { pollIntervalMs: options.pollIntervalMs }),

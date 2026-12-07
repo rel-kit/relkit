@@ -1,0 +1,74 @@
+---
+title: Use MySQL
+description: Open a database service on MySQL with @relkit/mysql, run it from the generated compose.yaml, and know where MySQL differs from Postgres and SQLite.
+pagination: false
+sidebar:
+  icon: database
+---
+
+`@relkit/mysql` adds the `mysql()` entry of `defineApp`. A database service of `relkit/database` opens it
+with MikroORM's MySQL driver, which the package carries. Entities, repositories, transactions and
+`relkit db migrate` work as on Postgres; the differences are listed below. RelKit is tested against
+MySQL 8.4 on Bun, Node 22 and Node 24. Read [Define the database service](/docs/modules/database/define)
+first; this page covers only what changes on MySQL.
+
+<Steps>
+<Step>
+
+## Add the entry
+
+```sh
+relkit add database --driver mysql
+```
+
+This writes `database: { default: mysql() }` in `relkit.config.ts`, an example entity, the database
+service and the `db:generate` and `db:migrate` scripts, and installs `@relkit/mysql` only. To add MySQL
+beside an existing entry, write the entry yourself and name it in the service:
+
+```ts
+// relkit.config.ts
+database: { default: postgres(), analytics: mysql({ pool: { max: 5 } }) },
+
+// src/services/analytics/service.ts
+export default defineDatabase({ entities: { visits: Visit }, connection: "analytics" });
+```
+
+`relkit check` fails with `RELKIT_DB_DEPENDENCY` when the configuration uses `mysql()` and
+`@relkit/mysql` is not installed.
+
+</Step>
+<Step>
+
+## Set the URL
+
+The entry `default` reads `MYSQL_URL`; any other key reads `<KEY>_MYSQL_URL`, then `MYSQL_URL`. It never
+reads `DATABASE_URL`, which belongs to a Postgres entry. Pass `url` to set it in code:
+`mysql({ url: env.secret("REPORTING_URL") })`. The URL uses the `mysql:` protocol.
+
+`relkit docker` writes a `mysql` service in `compose.yaml` (MySQL 8.4, pinned by digest) and its
+`MYSQL_URL` in `.env.local`:
+
+```sh
+relkit docker
+docker compose up -d --wait
+relkit db migrate create --name initial
+relkit db migrate up
+```
+
+</Step>
+<Step>
+
+## Know where MySQL differs
+
+| Topic                 | On MySQL                                                                                                                                                                                                                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jobs and events       | Not on a MySQL entry. Add a `postgres()` entry for them                                                                                                                                                                                                                                                   |
+| A failed migration    | MySQL commits each schema statement at once. The statements of a failed migration that ran before the failing one stay applied, and the migration is not recorded. Fix the database by hand, or write the rest as a new migration                                                                         |
+| Two `up` runs at once | They wait on one named lock (`get_lock('relkit.migrations')`); each migration is applied once                                                                                                                                                                                                             |
+| `upsert`              | `where` must be one complete primary or unique key, as everywhere. On MySQL, `create` must also set no other primary or unique column: `on duplicate key update` acts on whichever unique key conflicts, so such an upsert fails with `RELKIT_DB_UPSERT_KEY` before any statement runs and changes no row |
+| `update`              | Runs an `update`, then reads the row back by its key, because MySQL has no `returning`                                                                                                                                                                                                                    |
+
+</Step>
+</Steps>
+
+<include>/_snippets/generated/related/docs-modules-database-mysql.mdx</include>

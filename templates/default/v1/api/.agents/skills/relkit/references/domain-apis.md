@@ -51,9 +51,9 @@ For an asynchronous reaction, orders owns and exposes `orders.created`; a consum
 
 ### Invariants and transactions
 
-Name one owner for a command's consistency rules. For example, accepting an order and reserving stock may require one atomic decision. A service call followed by a second write is not proof of an atomic transaction, and a call through `ctx.functions` must not be assumed to inherit the caller's transaction or resources.
+Name one owner for a command's consistency rules. For example, accepting an order and reserving stock may require one atomic decision. A function called by another function in the same process joins the caller's database transaction in a savepoint: its failure undoes only its own writes, and a later failure of the caller undoes all of them. Two databases never share a transaction, and events, jobs and remote calls run outside it.
 
-Inspect installed transaction/invocation behavior before composing provider-backed commands. Choose a supported transaction coordinator or keep tightly coupled invariants within one cohesive owner. Define narrow public operations for other domains; do not duplicate another domain's rules or silently write its owned state from arbitrary helpers. Use events for reactions that can occur after commit, with an outbox when publication must survive a crash. Events alone do not preserve synchronous atomicity.
+Inspect installed transaction/invocation behavior before composing provider-backed commands. Choose a supported transaction coordinator or keep tightly coupled invariants within one cohesive owner. Define narrow public operations for other domains; do not duplicate another domain's rules or silently write its owned state from arbitrary helpers. Use events for reactions that can occur after commit: they leave after the commit and are dropped on rollback, and only a publish stored on the invocation's own Postgres entry commits with the rows. Events alone do not preserve synchronous atomicity.
 
 Keep one shared database service and its ordered migration history when the app uses one database. Do not create a database, auth service, or migration history per business domain.
 

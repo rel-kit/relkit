@@ -160,7 +160,6 @@ function artifactSnapshot(run: FixtureCompilation | ReturnType<typeof compileWat
     runtimeActivation: outputs.runtimeActivation,
     runtimeIntegrations: outputs.runtimeIntegrations,
     runtimeIntegrationImports: outputs.runtimeIntegrationImports,
-    localServices: outputs.localServices,
     hash: run.graphHash ?? "",
     openapi: outputs.openapi,
     client: outputs.client,

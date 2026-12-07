@@ -2193,13 +2193,14 @@ const run = async (_input: unknown, context: FunctionContext) => context.time.no
 type FunctionContext<
   D extends FunctionDependencies = {},
   Progress = never,
-> = FunctionContextBase<D> &
+  Access extends "read" | "write" = "write",
+> = (Access extends "read" ? ReadOnlyContext<FunctionContextBase<D>> : FunctionContextBase<D>) &
   ([Progress] extends [never]
     ? {}
     : { readonly progress: import("../invocation/index.js").ProgressEmitter<Progress> });
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L149)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L175)
 
 ### FunctionDependencies
 
@@ -2573,20 +2574,36 @@ export interface DefineFunction {
     const OutputSchema extends StandardSchemaV1,
     const Dependencies extends FunctionDependencies = {},
     const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
+    const Access extends "read" | "write" = "write",
     const Options extends FunctionCallOptions<
       Id,
       InputSchema,
       OutputSchema,
       Dependencies,
-      ProgressSchema
-    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>,
+      ProgressSchema,
+      Access
+    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema, Access>,
   >(
-    options: FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema> &
+    options: FunctionCallOptions<
+      Id,
+      InputSchema,
+      OutputSchema,
+      Dependencies,
+      ProgressSchema,
+      Access
+    > &
       Options &
       FunctionCallValidation<NoInfer<Options>, InferOutput<OutputSchema>> &
       FunctionUnknownOptions<
         NoInfer<Options>,
-        keyof FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>
+        keyof FunctionCallOptions<
+          Id,
+          InputSchema,
+          OutputSchema,
+          Dependencies,
+          ProgressSchema,
+          Access
+        >
       >,
   ): FunctionDescriptor<
     Id,
@@ -2618,20 +2635,36 @@ export interface DefineFunctionEffect {
     const OutputSchema extends StandardSchemaV1,
     const Dependencies extends FunctionDependencies = {},
     const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
+    const Access extends "read" | "write" = "write",
     const Options extends FunctionCallOptions<
       Id,
       InputSchema,
       OutputSchema,
       Dependencies,
-      ProgressSchema
-    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>,
+      ProgressSchema,
+      Access
+    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema, Access>,
   >(
-    options: FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema> &
+    options: FunctionCallOptions<
+      Id,
+      InputSchema,
+      OutputSchema,
+      Dependencies,
+      ProgressSchema,
+      Access
+    > &
       Options &
       FunctionCallValidation<NoInfer<Options>, InferOutput<OutputSchema>> &
       FunctionUnknownOptions<
         NoInfer<Options>,
-        keyof FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>
+        keyof FunctionCallOptions<
+          Id,
+          InputSchema,
+          OutputSchema,
+          Dependencies,
+          ProgressSchema,
+          Access
+        >
       >,
   ): Effect.Effect<
     FunctionDescriptor<
@@ -2650,7 +2683,7 @@ export interface DefineFunctionEffect {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/define-function.types.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/define-function.types.ts#L86)
 
 ### FunctionImplementationOptions (type alias)
 
@@ -2912,13 +2945,14 @@ const run = async (_input: unknown, context: FunctionContext) => context.time.no
 type FunctionContext<
   D extends FunctionDependencies = {},
   Progress = never,
-> = FunctionContextBase<D> &
+  Access extends "read" | "write" = "write",
+> = (Access extends "read" ? ReadOnlyContext<FunctionContextBase<D>> : FunctionContextBase<D>) &
   ([Progress] extends [never]
     ? {}
     : { readonly progress: import("../invocation/index.js").ProgressEmitter<Progress> });
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L149)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L175)
 
 ### FunctionContextBase (interface)
 
@@ -3103,6 +3137,25 @@ type PublicTrace = SharedPublicTrace;
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L81)
 
+### ReadOnlyDatabase (type alias)
+
+A database context without its write methods, `transaction` and `query`: the context of a
+function with `database: "read"`.
+
+**Signature**
+
+```ts
+type ReadOnlyDatabase<T> = {
+  readonly [K in Exclude<keyof T, "transaction" | "query" | "withFilters">]: T[K] extends object
+    ? Omit<T[K], DatabaseWriteMethod>
+    : T[K];
+} & ("withFilters" extends keyof T
+  ? { withFilters(params: Readonly<Record<string, boolean | object>>): ReadOnlyDatabase<T> }
+  : {});
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L155)
+
 ### ResolvedApplicationEnv (type alias)
 
 Application environment supplied to handlers.
@@ -3218,6 +3271,12 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly access?: AccessRule<never, unknown>;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How the database writes of one call commit: together, or each on its own. */
+  readonly transaction?: "per-call" | "invocation";
+  /** Whether the function only reads its databases, on a replica when it can (Labs). */
+  readonly database?: "read" | "write";
+  /** `"eventual"` lets a read function use a replica that has not caught up (Labs). */
+  readonly consistency?: "causal" | "eventual";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;
   readonly onAfter?: (...args: any[]) => unknown;
@@ -3247,7 +3306,7 @@ createFunctionDescriptor(options);
 declare const createFunctionDescriptor: (options: FunctionDescriptorFactoryOptions) => unknown;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor-factory.ts#L80)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor-factory.ts#L123)
 
 ### createFunctionDescriptorEffect
 
@@ -3296,6 +3355,12 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly access?: AccessRule<never, unknown>;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How the database writes of one call commit: together, or each on its own. */
+  readonly transaction?: "per-call" | "invocation";
+  /** Whether the function only reads its databases, on a replica when it can (Labs). */
+  readonly database?: "read" | "write";
+  /** `"eventual"` lets a read function use a replica that has not caught up (Labs). */
+  readonly consistency?: "causal" | "eventual";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;
   readonly onAfter?: (...args: any[]) => unknown;
@@ -3431,6 +3496,24 @@ export interface DefineFunctionOptions<
   readonly timeoutMs?: number;
   /** Most invocations that run at once in one process; further ones wait in order. */
   readonly concurrency?: number;
+  /**
+   * How the handler's database writes commit. `"invocation"`, the default, commits them together
+   * when the handler returns and rolls them back when it fails; `"per-call"` commits each write on
+   * its own, the default for a streaming output and an agent function.
+   */
+  readonly transaction?: "per-call" | "invocation";
+  /**
+   * `"read"` for a function that only reads: it reads from a replica of its database entry when one
+   * has caught up with the caller's last write, and its context has no write method.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly database?: "read" | "write";
+  /**
+   * `"eventual"` lets a read function use a replica that has not caught up with the caller's last
+   * write; `"causal"`, the default, reads from the primary then.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly consistency?: "causal" | "eventual";
   /** Tool description and policy that `.asTool()` uses when called without options. */
   readonly tool?: FunctionToolMetadata;
   /** Runs before the handler and may replace the validated input. */
@@ -3448,7 +3531,7 @@ export interface DefineFunctionOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L73)
 
 ### FunctionDescriptor (interface)
 
@@ -3483,6 +3566,8 @@ export interface FunctionDescriptor<
   readonly progress?: ProgressSchema;
   readonly timeoutMs?: number;
   readonly concurrency?: number;
+  /** How its database writes commit: `"per-call"` commits each on its own. */
+  readonly transaction?: "per-call" | "invocation";
   readonly tool?: ToolMetadata;
   readonly onBefore?: FunctionLifecycleHook<Input, Dependencies, ProgressSchema>;
   readonly onAfter?: FunctionLifecycleHook<Output, Dependencies, ProgressSchema>;
@@ -3533,7 +3618,7 @@ type FunctionHandler<
 ) => MaybePromise<FunctionHandlerResult<Output, Errors>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L119)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L139)
 
 ### FunctionLifecycleHook
 
@@ -5549,7 +5634,7 @@ Effect.runSync(validateSideEffectEffect("read"));
 ```ts
 declare const validateSideEffectEffect: (
   value: unknown,
-) => Effect.Effect<"none" | "read" | "write" | "external", FunctionOperationError, never>;
+) => Effect.Effect<"read" | "write" | "none" | "external", FunctionOperationError, never>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-tool-validation.ts#L17)

@@ -205,14 +205,14 @@ state SHALL NOT fail because another thread's state changed.
 - **THEN** every state update succeeds, and the measured time of an update is the one the guide
   states
 
-### Requirement: The limits of where agents run are reported and documented
+### Requirement: What agents need is reported and documented
 
-`relkit check` SHALL report `RELKIT_WORKERS_PROVIDER_UNSUPPORTED` for an application with agents that
-targets Cloudflare Workers, and the adapters page SHALL state that limit, the supported upstream
-ranges and that adapter packages are loaded from the `@relkit` scope.
+`relkit check` SHALL report `RELKIT_APP_STORE_REQUIRED` for an application with agents and no `cache` entry
+for their state, and the adapters page SHALL state that need, the supported upstream ranges and that adapter
+packages are loaded from the `@relkit` scope.
 
-#### Scenario: Agents on Workers
+#### Scenario: Agents without a cache
 
-- **WHEN** an application with an agent has a Wrangler configuration
-- **THEN** `relkit check` fails with `RELKIT_WORKERS_PROVIDER_UNSUPPORTED` and names the
-  `agent-state` profile
+- **WHEN** an application with an agent has no `cache` entry
+- **THEN** `relkit check` fails with `RELKIT_APP_STORE_REQUIRED`, names the agent and says to add
+  `cache: { default: redis() }`

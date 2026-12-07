@@ -1,5 +1,6 @@
 /** Renders native task and job source from declaration-only scaffold facts. */
 
+import { connectionLine } from "./render-resource-sources.js";
 import { sourceImport, type DomainArtifact } from "./domain-planning.js";
 /** Binding and export form of a source artifact referenced by a renderer. */
 type ArtifactReference = {
@@ -60,7 +61,7 @@ ${sourceImport(target.binding, targetModule, target.exportKind)}
 const ${artifact.binding} = defineJob({
   id: "${artifact.id}",
   name: "${name}",
-  task: ${target.binding},${profile ? `\n  service: "${profile}",` : ""}
+  task: ${target.binding},${connectionLine(profile)}
 });
 export default ${artifact.binding};
 `;

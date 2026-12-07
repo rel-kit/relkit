@@ -11,19 +11,14 @@ export type ReleasePlan = {
 
 /** Optional packages embedded in the generator, outside its runtime dependency graph. */
 export const generatorProviders = [
-  "@relkit/aws",
-  "@relkit/pulumi",
-  "@relkit/docker",
-  "@relkit/local",
   "@relkit/langchain",
   "@relkit/ai-sdk",
   "@relkit/inngest",
   "@relkit/trigger",
-  "@relkit/effect-mq",
   "@relkit/postgres",
+  "@relkit/mysql",
+  "@relkit/mongodb",
   "@relkit/better-auth",
-  "@relkit/cloudflare",
-  "@relkit/drizzle",
   "@relkit/redis",
   "@relkit/s3",
   "@relkit/inspector",

@@ -16,7 +16,6 @@ import {
   type PackageManagerName,
 } from "./package-manager.js";
 import { resolveTemplateRootEffect } from "./template-root.js";
-import { prepareProjectDependencyPatchEffect } from "./dependency-patches.js";
 import { domainTry } from "./generator-errors.js";
 import {
   copyTemplateEffect,
@@ -34,13 +33,12 @@ import {
  * @param stage - Scope-owned sibling directory.
  * @param options - Normalized creation selection.
  * @param context - Template and deterministic failure authority.
- * @returns Lazy materialization yielding the notice for a skipped dependency repair, if any;
- * failures abort before publication.
+ * @returns Lazy materialization; failures abort before publication.
  */
 export const materializeGenerationStage = Effect.fn("ProjectGeneration.materializeStage")(
   function* (stage: string, options: CreateOptions, context: GenerateProjectContext) {
     const templateRoot = yield* resolveTemplateRootEffect(context);
-    const template = join(templateRoot, options.jobs === undefined ? options.template : "tasks");
+    const template = join(templateRoot, options.template);
     yield* requireTemplateEffect(template);
     yield* domainTry(() => injectGenerateFailure(context, "copy"));
     yield* copyTemplateEffect(template, stage);
@@ -53,12 +51,6 @@ export const materializeGenerationStage = Effect.fn("ProjectGeneration.materiali
       ".env.example",
       ".gitignore",
     ]);
-    const notice = yield* prepareProjectDependencyPatchEffect(
-      stage,
-      creationPackageManager(options.packageManager),
-    );
-    if (notice !== undefined) context.onProgress?.(notice);
-    return notice;
   },
   (effect) => observeExecution("generator", "generation.materializeStage", effect),
 );
@@ -97,7 +89,7 @@ export const installGenerationStage = Effect.fn("ProjectGeneration.installStage"
 
 /** Checks prerequisites and the project's source.
  * @param stage - Installed private project root.
- * @param options - Cloud/deployment options controlling existing doctor checks.
+ * @param options - Creation options; nothing is checked when installation is skipped.
  * @param context - Native executable, progress and cancellation authority.
  * @returns Finite preparation completion; failure leaves the destination unpublished.
  */
@@ -108,14 +100,7 @@ export const verifyGenerationStage = Effect.fn("ProjectGeneration.prepareStage")
     context.onProgress?.("Checking prerequisites...");
     yield* runProjectStepEffect(
       context,
-      [
-        relkit,
-        "doctor",
-        "--project-root",
-        stage,
-        "--no-ports",
-        ...(options.cloud === "none" || options.deploy === "none" ? ["--no-pulumi"] : []),
-      ],
+      [relkit, "doctor", "--project-root", stage, "--no-ports"],
       stage,
       "doctor",
       "doctor",

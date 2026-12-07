@@ -40,11 +40,11 @@ export const makeClient = () => createClient({ baseUrl: "http://127.0.0.1:3000" 
 
 ```ts
 declare const createClient: <Contract extends AnyContractRouter = AnyContractRouter>(
-  options: CreateClientOptions,
+  authored: CreateClientOptions,
 ) => ContractRouterClient<Contract>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/transport.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/transport.ts#L28)
 
 Since v0.1.0
 
@@ -404,6 +404,24 @@ export interface RelkitVitePlugin {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/build/vite.types.ts#L2)
+
+## `causal-fetch.ts`
+
+The request and response header of the token.
+
+### withCausalFetch
+
+Wraps a client's fetch so it keeps and sends the causal token.
+
+**Signature**
+
+```ts
+declare const withCausalFetch: <Options extends { readonly fetch?: typeof globalThis.fetch }>(
+  options: Options,
+) => Options;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/causal-fetch.ts#L19)
 
 ## `client-errors.ts`
 
@@ -982,7 +1000,7 @@ declare const createApi: (options: CreateClientOptions) => ApiClient<ClientApi>;
 
 ```ts
 declare const createAutoClient: <Contract extends AnyContractRouter = AnyContractRouter>(
-  options: CreateAutoClientOptions,
+  authored: CreateAutoClientOptions,
 ) => ContractRouterClient<Contract>;
 ```
 
@@ -994,7 +1012,7 @@ declare const createAutoClient: <Contract extends AnyContractRouter = AnyContrac
 
 ```ts
 declare const createClient: <Contract extends AnyContractRouter = AnyContractRouter>(
-  options: CreateClientOptions,
+  authored: CreateClientOptions,
 ) => ContractRouterClient<Contract>;
 ```
 
@@ -10372,11 +10390,11 @@ Creates a lazy proxy whose first transport choice is shared by concurrent calls.
 
 ```ts
 declare const createAutoClient: <Contract extends AnyContractRouter = AnyContractRouter>(
-  options: CreateAutoClientOptions,
+  authored: CreateAutoClientOptions,
 ) => ContractRouterClient<Contract>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/transport.ts#L55)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/transport.ts#L58)
 
 ### createWebSocketClient
 
@@ -10390,7 +10408,7 @@ declare const createWebSocketClient: <Contract extends AnyContractRouter = AnyCo
 ) => ContractRouterClient<Contract>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/transport.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/transport.ts#L42)
 
 ## `transport.types.ts`
 

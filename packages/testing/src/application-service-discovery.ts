@@ -76,7 +76,7 @@ function isService<Value>(value: Value): value is Value & DescriptorAny {
  * @returns The native SDK declaration, or undefined; native activation validates its metadata.
  * @throws Error When more than one declaration owns the capability.
  */
-export function soleNativeService<Kind extends "drizzle" | "better-auth">(
+export function soleNativeService<Kind extends "better-auth">(
   services: readonly DescriptorAny[],
   kind: Kind,
 ): DescriptorAny | undefined {

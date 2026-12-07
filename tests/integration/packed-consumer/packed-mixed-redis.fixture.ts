@@ -8,20 +8,27 @@ import {
 } from "@relkit/cli/compiler";
 import { assertRuntimeIntegrationModules } from "relkit/engine";
 import { createOperationId } from "relkit/realtime";
-import { redis, redisRealtime } from "@relkit/redis";
+import { redis } from "@relkit/redis";
 import { createRedisCacheProvider, createRedisRealtimeProvider } from "@relkit/redis/runtime";
 import * as module from "@relkit/redis/runtime";
 
 /** Uses real authoring metadata and compiler selection before the native provider calls. */
 function verifySelectedModule(): void {
-  const nodes = [redis(), redisRealtime()].map((adapter) => ({
+  // One Redis entry serves caches and, through its role, realtime channels.
+  const entry = redis();
+  const realtime = entry.roles?.find((role) => role.capability.id === "realtime");
+  assert.ok(realtime);
+  const nodes = [
+    { capability: entry.capability.id, adapterId: entry.adapterId },
+    { capability: realtime.capability.id, adapterId: realtime.adapterId },
+  ].map(({ capability, adapterId }) => ({
     kind: "provider",
-    id: `provider.${adapter.capability.id}.mixed`,
-    capability: adapter.capability.id,
+    id: `provider.${capability}.mixed`,
+    capability,
     adapter: {
-      integrationId: adapter.integration.integrationId,
-      adapterId: adapter.adapterId,
-      protocolVersion: adapter.protocolVersion,
+      integrationId: entry.integration.integrationId,
+      adapterId,
+      protocolVersion: entry.protocolVersion,
     },
   }));
   const graph = {

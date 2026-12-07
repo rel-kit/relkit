@@ -24,7 +24,7 @@ test("a complete set of CI outputs meets every plan target", () => {
   expect(report.metrics.map((metric) => metric.id)).toEqual([
     "creation-success",
     "time-to-first-route",
-    "time-to-railway",
+    "image-test",
     "runtimes-http",
     "creation-node",
     "core-nightly",
@@ -36,7 +36,7 @@ test("a complete set of CI outputs meets every plan target", () => {
   ]);
   expect(byId.get("creation-success")).toMatchObject({ value: "5 of 5 templates", numeric: 100 });
   expect(byId.get("time-to-first-route")).toMatchObject({ value: "3 min 32 s", numeric: 212 });
-  expect(byId.get("time-to-railway")).toMatchObject({ value: "10 min 40 s", status: "met" });
+  expect(byId.get("image-test")).toMatchObject({ value: "passed", status: "met" });
   expect(byId.get("runtimes-http")?.value).toBe("Bun 1.3.10, Node 22, Node 24");
   expect(byId.get("reload-p95")).toMatchObject({ value: "610 ms", status: "met" });
   expect(byId.get("check-memory")).toMatchObject({ value: "210.0 MiB", status: "met" });
@@ -70,8 +70,8 @@ test("failures, stubbed walkthroughs and unreadable files are reported, not thro
   });
   expect(byId.get("creation-success")?.detail).toContain("failing: api");
   expect(byId.get("runtimes-http")).toMatchObject({ status: "not-met", value: "Bun 1.3.10" });
-  expect(byId.get("time-to-railway")).toMatchObject({ status: "no-data", value: "no data" });
-  expect(byId.get("time-to-railway")?.detail).toContain("not signed in");
+  expect(byId.get("image-test")).toMatchObject({ status: "no-data", value: "no data" });
+  expect(byId.get("image-test")?.detail).toContain("release-readiness.yml");
   expect(byId.get("reload-p95")?.status).toBe("no-data");
 });
 
@@ -97,7 +97,7 @@ test("the metrics table lists current value, target and status for each metric",
   const markdown = metricsMarkdown(report);
   expect(markdown).toContain("| Metric | Current | Target | Status | Source |");
   expect(markdown).toContain(
-    "| Time from `create` to an app deployed on Railway | no data | Under 15 min | No data |",
+    "| Image of a generated app on Postgres, on Bun and Node | no data | Jobs, events and schedules run | No data |",
   );
   expect(markdown).toContain("at commit `abc123def456`");
   expect(markdown).toContain('metrics show "no data"');
@@ -134,7 +134,7 @@ test("CI result files carry the protocol the report reads", () => {
       at,
     ),
   ).toMatchObject({ protocol: "relkit.runtime-http-result", runtime: "node", outcome: "success" });
-  expect(() => resultFor(["other"], at)).toThrow("creation-canary or runtime-http");
+  expect(() => resultFor(["other"], at)).toThrow("creation-canary, runtime-http or image-test");
 });
 
 test("outside contributions exclude members, bots and older records", () => {

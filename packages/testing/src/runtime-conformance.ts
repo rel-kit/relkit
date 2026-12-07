@@ -1,5 +1,5 @@
 /**
- * Shared runtime adapter conformance suite. The Bun, Node and Workers adapters run these cases
+ * Shared runtime adapter conformance suite. The Bun and Node adapters run these cases
  * inside the runtime they adapt, and a new adapter runs the same ones. The full HTTP behavior of a
  * built application (static files, WebSocket echo, streaming) stays in the runtime HTTP suite.
  */
@@ -54,7 +54,7 @@ export function createRuntimeConformanceHarness(
   const isolate = options.kind === "isolate";
   return conformanceHarness("runtime", RUNTIME_CONFORMANCE_CASES, {
     naming: async () => {
-      check(["bun", "node", "workers"].includes(adapter.name), "a known runtime", adapter.name);
+      check(["bun", "node"].includes(adapter.name), "a known runtime", adapter.name);
       check(adapter.version.length > 0, "a version", adapter.version);
     },
     crypto: async () => {

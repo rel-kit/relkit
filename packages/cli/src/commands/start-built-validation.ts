@@ -1,5 +1,3 @@
-import { LOCAL_SERVICE_PLAN_VERSION } from "relkit/local-service";
-
 /** Retains version mismatch diagnostics before production startup.
  * @param actual - Authored contract value.
  * @param expected - Installed contract version.
@@ -46,18 +44,6 @@ export function versionOf(value: unknown): unknown {
 export function expectGraphHash(value: unknown, graphHash: string, label: string): void {
   if (!isRecord(value) || value.graphHash !== graphHash)
     throw new Error(`${label} does not match the built graph; rebuild with \`relkit build\`.`);
-}
-
-/** Validates the optional local-service artifact's version and graph identity.
- * @param source - JSON source.
- * @param graphHash - Current graph identity.
- * @returns Void for the current matching cohort.
- * @throws Error for malformed, stale or foreign cohort data.
- */
-export function validateLocalServices(source: string, graphHash: string): void {
-  const value = parseArtifact(source, "local-service plan");
-  expectVersion(versionOf(value), LOCAL_SERVICE_PLAN_VERSION, "Built local-service plan");
-  expectGraphHash(value, graphHash, "Built local-service plan");
 }
 
 /** Narrows artifact object boundaries before reading identity fields.

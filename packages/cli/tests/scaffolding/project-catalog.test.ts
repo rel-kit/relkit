@@ -7,39 +7,38 @@ import { ADD_FAILURE_CODES } from "create-relkit/add-types";
 import { mergeScaffoldManifest } from "../../src/scaffolding/plan-manifest.js";
 import { resolveProjectDependencies } from "../../src/scaffolding/project-catalog.js";
 import { SCAFFOLD_DEPENDENCIES } from "create-relkit/scaffold-catalog";
-import { patchBuilder, withProject } from "./dependency-patches.fixture.js";
+import { catalogBuilder, withProject } from "./project-catalog.fixture.js";
 
 test("resolves default and named workspace catalogs while retaining authored aliases", async () => {
   await withProject(async (root) => {
-    const version = SCAFFOLD_DEPENDENCIES["drizzle-orm"].version;
+    const version = SCAFFOLD_DEPENDENCIES["better-auth"].version;
     const project = join(root, "packages/example");
     await mkdir(project, { recursive: true });
     await writeFile(
       join(root, "package.json"),
       JSON.stringify({
         workspaces: ["packages/*"],
-        catalog: { "drizzle-orm": version },
-        catalogs: { sql: { "drizzle-orm": version } },
+        catalog: { "better-auth": version },
+        catalogs: { sql: { "better-auth": version } },
       }),
     );
     for (const specification of ["catalog:", "catalog:sql"]) {
-      const source = JSON.stringify({ dependencies: { "drizzle-orm": specification } });
+      const source = JSON.stringify({ dependencies: { "better-auth": specification } });
       await writeFile(join(project, "package.json"), source);
       const resolved = await resolveProjectDependencies(project, {
-        "drizzle-orm": specification,
+        "better-auth": specification,
       });
-      expect(resolved).toEqual({ "drizzle-orm": version });
-      const merged = mergeScaffoldManifest(source, new Set(["drizzle-orm"]), new Map(), resolved);
-      expect(JSON.parse(merged.content).dependencies["drizzle-orm"]).toBe(specification);
+      expect(resolved).toEqual({ "better-auth": version });
+      const merged = mergeScaffoldManifest(source, new Set(["better-auth"]), new Map(), resolved);
+      expect(JSON.parse(merged.content).dependencies["better-auth"]).toBe(specification);
       expect(merged.added).toEqual({});
-      const plan = await patchBuilder(project).finish();
+      const plan = await catalogBuilder(project).finish();
       expect(plan.dependencies).toEqual({});
       const manifestOperation = plan.operations.find(
         (operation) => operation.path === "package.json",
       );
-      if (manifestOperation === undefined)
-        throw new Error("Patch registration must update the manifest.");
-      expect(JSON.parse(manifestOperation.content).dependencies["drizzle-orm"]).toBe(specification);
+      if (manifestOperation === undefined) throw new Error("Planning must update the manifest.");
+      expect(JSON.parse(manifestOperation.content).dependencies["better-auth"]).toBe(specification);
     }
   });
 });
@@ -59,18 +58,18 @@ test("supports Bun's nested catalog layout without changing concrete specificati
   });
 });
 
-test("missing catalog owners, groups and entries fail explicitly before patch planning", async () => {
+test("missing catalog owners, groups and entries fail explicitly before planning", async () => {
   for (const catalog of [undefined, {}, { different: "1.0.0" }]) {
     await withProject(async (root) => {
       await writeFile(
         join(root, "package.json"),
         JSON.stringify({
-          dependencies: { "drizzle-orm": "catalog:" },
+          dependencies: { "better-auth": "catalog:" },
           ...(catalog ? { catalog } : {}),
         }),
       );
       const before = await readFile(join(root, "package.json"));
-      await expect(patchBuilder(root).finish()).rejects.toMatchObject({
+      await expect(catalogBuilder(root).finish()).rejects.toMatchObject({
         code: ADD_FAILURE_CODES.invalidProject,
       });
       expect(await readFile(join(root, "package.json"))).toEqual(before);
@@ -89,11 +88,11 @@ test("missing catalog owners, groups and entries fail explicitly before patch pl
 test("a catalog value conflicting with the supported version is rejected without replacing its alias", async () => {
   await withProject(async (root) => {
     const source = JSON.stringify({
-      catalog: { "drizzle-orm": "0.0.0" },
-      dependencies: { "drizzle-orm": "catalog:" },
+      catalog: { "better-auth": "0.0.0" },
+      dependencies: { "better-auth": "catalog:" },
     });
     await writeFile(join(root, "package.json"), source);
-    await expect(patchBuilder(root).finish()).rejects.toMatchObject({
+    await expect(catalogBuilder(root).finish()).rejects.toMatchObject({
       code: ADD_FAILURE_CODES.collision,
     });
     expect(await readFile(join(root, "package.json"), "utf8")).toBe(source);

@@ -6,6 +6,7 @@ import { normalizeSourcePath } from "relkit/contracts";
 import type { ExtractedDescriptor } from "./discovery/extract.js";
 import type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 import { identityKey } from "./context-registry-identities.js";
+import { hasCapability, isDatabaseService } from "./context-registry-capabilities.js";
 export type { ContextRegistryGenerationOptions } from "./context-registry.types.js";
 export { identityKey, resolvedIdentities } from "./context-registry-identities.js";
 
@@ -26,9 +27,8 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const root = resolve(options.projectRoot);
     const output = resolve(root, options.generatedDirectory ?? ".relkit/generated");
     const application = descriptors.find((entry) => entry.descriptor.kind === "app");
-    const databases = descriptors.filter((entry) => hasCapability(entry, "drizzle"));
-    const database =
-      databases.find((entry) => hasCapability(entry, "drizzle", true)) ?? databases[0];
+    const databases = descriptors.filter((entry) => isDatabaseService(entry));
+    const database = databases.find((entry) => isDatabaseService(entry, true)) ?? databases[0];
     const auth = descriptors.find((entry) => hasCapability(entry, "better-auth"));
     const constants = descriptors.filter((entry) => entry.descriptor.kind === "constants");
     const prompts = descriptors.filter((entry) => entry.descriptor.kind === "prompt");
@@ -38,7 +38,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
     const fields = [
       database === undefined
         ? undefined
-        : `    readonly database: import("@relkit/drizzle").DatabaseContext<${importType(database, output, root)}>;`,
+        : `    readonly database: import("relkit/database").Database<${importType(database, output, root)}>;`,
       auth === undefined
         ? undefined
         : `    readonly auth: import("relkit/functions").AuthContext<import("@relkit/better-auth").InferBetterAuthSession<${importType(auth, output, root)}["handler"]>>;`,
@@ -54,8 +54,8 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         ? []
         : [
             `type RelkitApplicationEnv = import("relkit/config").ResolvedEnv<${importType(application, output, root)}["env"]["shape"]>;`,
-            // The profile names of each capability, so a descriptor's `profile` accepts only those.
-            `type RelkitApplicationProfiles = import("relkit/config").ApplicationProfilesOf<${importType(application, output, root)}>;`,
+            // The entry names per kind of feature, so `connection` accepts only those.
+            `type RelkitApplicationConnections = import("relkit/config").ApplicationConnectionsOf<${importType(application, output, root)}>;`,
           ]),
       // The names of the access control, so function access rules accept only names it declares.
       ...(auth === undefined
@@ -70,7 +70,7 @@ export const generateContextRegistryEffect = Effect.fn("Compiler.generateContext
         ? ["    interface ApplicationEnv {}"]
         : [
             "    interface ApplicationEnv extends RelkitApplicationEnv {}",
-            "    interface ApplicationProfiles extends RelkitApplicationProfiles {}",
+            "    interface ApplicationConnections extends RelkitApplicationConnections {}",
           ]),
       "    interface ApplicationContextRegistry {",
       ...fields,
@@ -165,7 +165,7 @@ function handleRegistries(
   const sections: readonly (readonly [string, string, (entry: ExtractedDescriptor) => boolean])[] =
     [
       ["HandleServices", "service", () => true],
-      ["HandleDatabases", "service", (entry) => hasCapability(entry, "drizzle")],
+      ["HandleDatabases", "service", (entry) => isDatabaseService(entry)],
       ["HandleCaches", "cache", () => true],
       ["HandleBuckets", "bucket", () => true],
       ["HandleChannels", "channel", () => true],
@@ -203,26 +203,4 @@ function importPath(output: string, root: string, module: string): string {
     .replaceAll("\\", "/")
     .replace(/\.(?:[cm]?ts|tsx)$/, ".js");
   return path.startsWith(".") ? path : `./${path}`;
-}
-
-/**
- * Checks a specialized service capability marker.
- * @param entry - Validated entry to project.
- * @param kind - Descriptor or syntax category.
- * @returns True when the descriptor requires the selected context capability.
- */
-function hasCapability(entry: ExtractedDescriptor, kind: string, isDefault = false): boolean {
-  const metadata = entry.descriptor.kind === "service" ? entry.descriptor.metadata : undefined;
-  const capability = isRecord(metadata) ? metadata.capability : undefined;
-  if (!isRecord(capability) || capability.kind !== kind) return false;
-  return !isDefault || capability.default === true;
-}
-
-/**
- * Recognizes nonnull nonarray objects for metadata inspection.
- * @param value - Declared metadata inspected without coercion.
- * @returns True for a nonnull, nonarray metadata object.
- */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 }

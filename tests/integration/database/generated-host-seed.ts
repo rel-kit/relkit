@@ -11,7 +11,7 @@ const seedSource = `import { createRelkit } from "relkit";
 import config from "./relkit.config.ts";
 
 const relkit = await createRelkit(config);
-await relkit.database.records.insert({ data: { id: 7, value: "seeded" } });
+await relkit.database.records.insert({ data: { value: "seeded" } });
 const { count } = await relkit.functions.records.probe({ mode: "read" });
 await relkit.close();
 console.log(JSON.stringify({ count }));

@@ -17,7 +17,12 @@ import type { SubmissionAdmission } from "./submission.types.js";
  * @example Effect.runPromise(submitPreparedSubmissionEffect(runtime, admission));
  */
 export const submitPreparedSubmissionEffect = Effect.fn("Jobs.submitPreparedSubmission")(
-  (runtime: JobsRuntime, admission: SubmissionAdmission, signal = new AbortController().signal) =>
+  (
+    runtime: JobsRuntime,
+    admission: SubmissionAdmission,
+    signal = new AbortController().signal,
+    runId?: string,
+  ) =>
     observeJobs(
       "submission.submitPrepared",
       Effect.gen(function* () {
@@ -31,7 +36,7 @@ export const submitPreparedSubmissionEffect = Effect.fn("Jobs.submitPreparedSubm
           failure(error.cause),
         );
         const { context, request } = yield* Effect.try({
-          try: () => preparedRequest(runtime, admission, signal, envelope),
+          try: () => preparedRequest(runtime, admission, signal, envelope, runId),
           catch: failure,
         });
         const receipt = yield* Effect.mapError(
@@ -69,6 +74,7 @@ function preparedRequest(
   admission: SubmissionAdmission,
   signal: AbortSignal,
   envelope: JobWireEnvelope,
+  runId: string | undefined,
 ) {
   const context = runtime.operationContext({
     signal,
@@ -106,6 +112,7 @@ function preparedRequest(
     canonicalInput: envelope,
     inputHash: admission.inputHash,
     operationId: admission.metadata.operationId,
+    ...(runId === undefined ? {} : { runId }),
     ...(admission.metadata.idempotencyKey === undefined
       ? {}
       : { idempotencyKey: admission.metadata.idempotencyKey }),

@@ -4,7 +4,7 @@ import { z } from "zod";
 
 const prices = defineCache({
   id: "orders.prices",
-  profile: "requests",
+  connection: "requests",
   key: z.object({ sku: z.string() }),
   value: z.number().int().nonnegative(),
 

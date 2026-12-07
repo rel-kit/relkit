@@ -3,7 +3,7 @@ import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
 import { defineEnv } from "relkit/config";
 import { defineEvent, defineEventFunction } from "relkit/events";
-import { localEvent } from "../../integrations/packages/local/src/index.ts";
+import { postgres } from "../../integrations/packages/postgres/src/index.ts";
 import { defineFunction } from "relkit/functions";
 import { z } from "relkit/schema";
 
@@ -119,75 +119,106 @@ test("rejects executable fields on forged event contracts", () => {
   ).toHaveLength(2);
 });
 
-/** Compiles with the local integration's package metadata, as an installed application has it. */
-function compileWithLocalEvents(descriptors: readonly unknown[]) {
+/** Compiles with the Postgres integration's package metadata, as an installed application has it. */
+function compileWithPostgres(descriptors: readonly unknown[]) {
   return normalizeCompilation({
     descriptors: [...descriptors],
     runtimeIntegrationPackages: [
       {
-        integrationId: "local",
-        packageName: "@relkit/local",
+        integrationId: "postgres",
+        packageName: "@relkit/postgres",
         packageVersion: "0.1.0",
         exportName: "./runtime",
-        registrations: [{ capability: "event", adapterId: "local-event", protocolVersion: 1 }],
+        registrations: [
+          { capability: "job", adapterId: "postgres-job", protocolVersion: 1 },
+          { capability: "event", adapterId: "postgres-event", protocolVersion: 1 },
+        ],
       },
     ],
   });
 }
 
-test("an event function without a profile takes the application's default event profile", () => {
+test("an event function without a connection takes the database entry default", () => {
   const application = defineApp({
-    id: "named-event-profiles",
+    id: "named-event-entries",
     env: defineEnv({}),
-    event: { local: localEvent(), audit: localEvent() },
-    defaults: { event: "local" },
+    database: { default: postgres(), audit: postgres() },
   });
-  const result = compileWithLocalEvents([application, event, consumer]);
+  const result = compileWithPostgres([application, event, consumer]);
+  expect(result.diagnostics).toEqual([]);
+  expect(result.graph?.nodes.find((node) => node.kind === "trigger")?.config).toMatchObject({
+    profile: "default",
+  });
+});
+
+test("an event function without a connection takes the only database entry", () => {
+  const application = defineApp({
+    id: "one-named-event-entry",
+    env: defineEnv({}),
+    database: { local: postgres() },
+  });
+  const result = compileWithPostgres([application, event, consumer]);
   expect(result.diagnostics).toEqual([]);
   expect(result.graph?.nodes.find((node) => node.kind === "trigger")?.config).toMatchObject({
     profile: "local",
   });
 });
 
-test("an event function without a profile takes the application's only event profile", () => {
+test("a connection named on the event function is kept and checked", () => {
   const application = defineApp({
-    id: "one-named-event-profile",
+    id: "explicit-event-entry",
     env: defineEnv({}),
-    event: { local: localEvent() },
-  });
-  const result = compileWithLocalEvents([application, event, consumer]);
-  expect(result.diagnostics).toEqual([]);
-  expect(result.graph?.nodes.find((node) => node.kind === "trigger")?.config).toMatchObject({
-    profile: "local",
-  });
-});
-
-test("a profile named on the event function is kept and checked", () => {
-  const application = defineApp({
-    id: "explicit-event-profile",
-    env: defineEnv({}),
-    event: { local: localEvent(), audit: localEvent() },
-    defaults: { event: "local" },
+    database: { default: postgres(), audit: postgres() },
   });
   const audited = defineEventFunction({
     id: "audit_receipt",
     event: "order_created" as never,
-    profile: "audit",
+    connection: "audit",
     handler: async () => {},
   });
   const missing = defineEventFunction({
     id: "missing_receipt",
     event: "order_created" as never,
-    profile: "default",
+    connection: "missing",
     handler: async () => {},
   });
-  const kept = compileWithLocalEvents([application, event, audited]);
+  const kept = compileWithPostgres([application, event, audited]);
   expect(kept.diagnostics).toEqual([]);
   expect(kept.graph?.nodes.find((node) => node.kind === "trigger")?.config).toMatchObject({
     profile: "audit",
   });
-  const rejected = compileWithLocalEvents([application, event, missing]);
+  const rejected = compileWithPostgres([application, event, missing]);
   expect(rejected.diagnostics.map((diagnostic) => diagnostic.message)).toEqual([
-    expect.stringContaining('"default" does not provide event'),
+    expect.stringContaining('No entry "missing" serves event'),
   ]);
+});
+
+test("an event function that cannot choose among entries lists their names", () => {
+  const application = defineApp({
+    id: "ambiguous-event-entries",
+    env: defineEnv({}),
+    database: { audit: postgres(), work: postgres() },
+  });
+  const result = compileWithPostgres([application, event, consumer]);
+  expect(result.diagnostics.map((diagnostic) => diagnostic.message)).toContainEqual(
+    expect.stringContaining('needs a connection: "audit", "work" can serve it'),
+  );
+});
+
+test("an app without a database checks an event and its ephemeral function, not a durable one", () => {
+  const application = defineApp({ id: "no-store-events", env: defineEnv({}) });
+  const ephemeral = defineEventFunction({
+    id: "send_receipt",
+    event: "order_created" as never,
+    delivery: "ephemeral",
+    handler: async () => {},
+  });
+  expect(normalizeCompilation({ descriptors: [application, event] }).diagnostics).toEqual([]);
+  expect(
+    normalizeCompilation({ descriptors: [application, event, ephemeral] }).diagnostics,
+  ).toEqual([]);
+  const durable = normalizeCompilation({ descriptors: [application, event, consumer] });
+  expect(durable.diagnostics.map((diagnostic) => diagnostic.message).join("\n")).toContain(
+    "send_receipt",
+  );
 });

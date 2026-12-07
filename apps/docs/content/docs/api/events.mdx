@@ -2367,7 +2367,7 @@ isEventFunctionDescriptor(candidate);
 declare const isEventFunctionDescriptor: (value: unknown) => value is EventFunctionDescriptorAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event-function.ts#L153)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event-function.ts#L155)
 
 ### isEventFunctionDescriptorEffect
 
@@ -2387,7 +2387,7 @@ declare const isEventFunctionDescriptorEffect: (
 ) => Effect.Effect<boolean, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event-function.ts#L162)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event-function.ts#L164)
 
 ## `define-event-function.types.ts`
 
@@ -2481,6 +2481,7 @@ export interface EventFunctionDescriptor<
   readonly retry: EventRetryPolicy;
   readonly concurrency?: number;
   readonly timeoutMs?: number;
+  readonly transaction?: "per-call" | "invocation";
   readonly dependencies?: Dependencies;
   readonly errors?: Errors;
   readonly handler: EventFunctionHandler<Event, Dependencies, Errors>;
@@ -2490,7 +2491,7 @@ export interface EventFunctionDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L128)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L137)
 
 ### EventFunctionDescriptorAny
 
@@ -2518,7 +2519,7 @@ export interface EventFunctionDescriptorAny extends DescriptorBase<"function"> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L153)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L163)
 
 ### EventFunctionValidation (type alias)
 
@@ -2588,8 +2589,11 @@ export interface DefineEventOptions<
   readonly version?: Version;
   /** Schema of the data sent with the event. */
   readonly input: InputSchema;
-  /** The event provider profile that delivers the event; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"event">;
+  /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"event">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Payload fields recorded as `[REDACTED]` in traces and the Inspector; handlers get the values.
    * A name matches a key anywhere in the payload, a dotted path such as `customer.email` from its
    * root. */
@@ -2601,7 +2605,7 @@ export interface DefineEventOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L60)
 
 ### EventDescriptor
 
@@ -2633,7 +2637,7 @@ export interface EventDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L36)
 
 ### EventDescriptorAny
 
@@ -2651,7 +2655,7 @@ const registry: EventDescriptorAny[] = [created];
 type EventDescriptorAny = EventDescriptor<string, number, unknown, StandardSchemaV1>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L55)
 
 ### EventEnvelope
 
@@ -2673,7 +2677,7 @@ type EventEnvelope<
 > = Omit<EventPublishResult<Id, Version, Payload>, "accepted">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L14)
 
 ### EventEnvelopeFor
 
@@ -2694,7 +2698,7 @@ type EventEnvelopeFor<E> =
     : UnknownEventEnvelope;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L28)
 
 ### UnknownEventEnvelope
 
@@ -2712,7 +2716,7 @@ const envelope: UnknownEventEnvelope = received;
 type UnknownEventEnvelope = EventEnvelope<string, number, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L23)
 
 ### assertEventDescriptor
 
@@ -2734,7 +2738,7 @@ assertEventDescriptor(value);
 declare const assertEventDescriptor: (value: unknown) => asserts value is EventDescriptorAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L164)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L166)
 
 ### assertEventDescriptorEffect
 
@@ -2754,7 +2758,7 @@ declare const assertEventDescriptorEffect: (
 ) => Effect.Effect<EventDescriptorAny, EventDefinitionError, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L178)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L180)
 
 ### defineEventEffect
 
@@ -2799,7 +2803,7 @@ isEventDescriptor(value);
 declare const isEventDescriptor: (value: unknown) => value is EventDescriptorAny;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L122)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L124)
 
 ### isEventDescriptorEffect
 
@@ -2817,7 +2821,7 @@ Effect.runSync(isEventDescriptorEffect(candidate));
 declare const isEventDescriptorEffect: (value: unknown) => Effect.Effect<boolean, never, never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L131)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.ts#L133)
 
 ## `define-event.types.ts`
 
@@ -2848,8 +2852,11 @@ export interface DefineEventOptions<
   readonly version?: Version;
   /** Schema of the data sent with the event. */
   readonly input: InputSchema;
-  /** The event provider profile that delivers the event; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"event">;
+  /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"event">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Payload fields recorded as `[REDACTED]` in traces and the Inspector; handlers get the values.
    * A name matches a key anywhere in the payload, a dotted path such as `customer.email` from its
    * root. */
@@ -2861,7 +2868,7 @@ export interface DefineEventOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L60)
 
 ### EventDescriptor (interface)
 
@@ -2893,7 +2900,7 @@ export interface EventDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L36)
 
 ### EventDescriptorAny (type alias)
 
@@ -2911,7 +2918,7 @@ const registry: EventDescriptorAny[] = [created];
 type EventDescriptorAny = EventDescriptor<string, number, unknown, StandardSchemaV1>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L55)
 
 ### EventEnvelope (type alias)
 
@@ -2933,7 +2940,7 @@ type EventEnvelope<
 > = Omit<EventPublishResult<Id, Version, Payload>, "accepted">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L14)
 
 ### EventEnvelopeFor (type alias)
 
@@ -2954,7 +2961,7 @@ type EventEnvelopeFor<E> =
     : UnknownEventEnvelope;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L28)
 
 ### InferOutput
 
@@ -2964,7 +2971,7 @@ type EventEnvelopeFor<E> =
 declare const InferOutput: InferOutput<S>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L8)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L9)
 
 ### StandardSchemaV1
 
@@ -2974,7 +2981,7 @@ declare const InferOutput: InferOutput<S>;
 declare const StandardSchemaV1: StandardSchemaV1<TInput, TOutput>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L8)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L9)
 
 ### UnknownEventEnvelope (type alias)
 
@@ -2992,7 +2999,7 @@ const envelope: UnknownEventEnvelope = received;
 type UnknownEventEnvelope = EventEnvelope<string, number, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L23)
 
 ## `effect.ts`
 
@@ -3917,7 +3924,7 @@ const registry: EventDescriptorAny[] = [created];
 type EventDescriptorAny = EventDescriptor<string, number, unknown, StandardSchemaV1>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L55)
 
 ### FunctionWithEvents (interface)
 
@@ -4139,14 +4146,22 @@ export interface DefineEventFunctionOptions<
   readonly event: Event;
   /** `"durable"` (default) stores and retries each delivery; `"ephemeral"` keeps nothing. */
   readonly delivery?: EventDelivery;
-  /** The event provider profile whose deliveries the function handles. */
-  readonly profile?: ProviderProfileName<"event">;
+  /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"event">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Retry policy for failed durable deliveries. Defaults to one attempt, so no retry. */
   readonly retry?: Partial<EventRetryPolicy>;
   /** Most deliveries of the event that this function handles at once. */
   readonly concurrency?: number;
   /** Time limit in milliseconds for handling one delivery. */
   readonly timeoutMs?: number;
+  /**
+   * How the handler's database writes commit: together when it returns (the default), or each on
+   * its own with `"per-call"`, so a row written before a declared error stays.
+   */
+  readonly transaction?: "per-call" | "invocation";
   /** Everything the handler calls, by kind; each entry becomes a client on `context`. */
   readonly dependencies?: Dependencies;
   /** Declared errors the handler may return. */
@@ -4174,7 +4189,7 @@ export interface DefineEventFunctionOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L79)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L80)
 
 ### EventDelivery (type alias)
 
@@ -4192,7 +4207,7 @@ const delivery: EventDelivery = "durable";
 type EventDelivery = "ephemeral" | "durable";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L26)
 
 ### EventFunctionContext (interface)
 
@@ -4215,7 +4230,7 @@ export interface EventFunctionContext<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L58)
 
 ### EventFunctionDescriptor (interface)
 
@@ -4244,6 +4259,7 @@ export interface EventFunctionDescriptor<
   readonly retry: EventRetryPolicy;
   readonly concurrency?: number;
   readonly timeoutMs?: number;
+  readonly transaction?: "per-call" | "invocation";
   readonly dependencies?: Dependencies;
   readonly errors?: Errors;
   readonly handler: EventFunctionHandler<Event, Dependencies, Errors>;
@@ -4253,7 +4269,7 @@ export interface EventFunctionDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L128)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L137)
 
 ### EventFunctionDescriptorAny (interface)
 
@@ -4281,7 +4297,7 @@ export interface EventFunctionDescriptorAny extends DescriptorBase<"function"> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L153)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L163)
 
 ### EventFunctionHandler (type alias)
 
@@ -4306,7 +4322,7 @@ type EventFunctionHandler<
 ) => MaybePromise<FunctionHandlerResult<void, Errors>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L67)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L68)
 
 ### EventFunctionTrigger (interface)
 
@@ -4341,7 +4357,7 @@ export interface EventFunctionTrigger<Event extends EventName = EventName> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L36)
 
 ### EventRetryPolicy (type alias)
 
@@ -4365,7 +4381,7 @@ const retry: EventRetryPolicy = {
 type EventRetryPolicy = RetryPolicy;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/event-function.types.ts#L31)
 
 ## `event-observability.ts`
 
@@ -4667,8 +4683,11 @@ export interface DefineEventOptions<
   readonly version?: Version;
   /** Schema of the data sent with the event. */
   readonly input: InputSchema;
-  /** The event provider profile that delivers the event; the application's default when omitted. */
-  readonly profile?: ProviderProfileName<"event">;
+  /** The \`database\` entry that serves this feature: the entry \`default\`, or the only one, when
+   * omitted. */
+  readonly connection?: ConnectionName<"event">;
+  /** Removed: name the entry with \`connection\`. */
+  readonly profile?: RemovedOption<"profile", "connection">;
   /** Payload fields recorded as `[REDACTED]` in traces and the Inspector; handlers get the values.
    * A name matches a key anywhere in the payload, a dotted path such as `customer.email` from its
    * root. */
@@ -4680,7 +4699,7 @@ export interface DefineEventOptions<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L60)
 
 ### EventAttributeValue
 
@@ -4839,7 +4858,7 @@ export interface EventDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L36)
 
 ### EventDescriptorAny
 
@@ -4857,7 +4876,7 @@ const registry: EventDescriptorAny[] = [created];
 type EventDescriptorAny = EventDescriptor<string, number, unknown, StandardSchemaV1>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L55)
 
 ### EventEnvelope
 
@@ -4879,7 +4898,7 @@ type EventEnvelope<
 > = Omit<EventPublishResult<Id, Version, Payload>, "accepted">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L13)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L14)
 
 ### EventEnvelopeFor
 
@@ -4900,7 +4919,7 @@ type EventEnvelopeFor<E> =
     : UnknownEventEnvelope;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L28)
 
 ### EventInvocationBridge
 
@@ -5150,7 +5169,7 @@ const envelope: UnknownEventEnvelope = received;
 type UnknownEventEnvelope = EventEnvelope<string, number, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/events/define-event.types.ts#L23)
 
 ### assertEventDescriptor
 

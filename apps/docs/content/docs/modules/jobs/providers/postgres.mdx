@@ -38,9 +38,8 @@ default yet; otherwise the command warns and leaves the existing default in plac
   /_snippets/source/apps/docs/examples/postgres/config.ts
 </include>
 
-`RELKIT_POSTGRES_URL` overrides the authored URL at runtime. A production `relkit build` warns
-with `RELKIT_BUILD_LOCAL_DURABLE_PROVIDER` while jobs, schedules or events still use the local
-filesystem provider.
+The entry `default` reads `DATABASE_URL`, and another key reads `<KEY>_DATABASE_URL`, then
+`DATABASE_URL`; no other variable stands in for it.
 
 ## Delivery is at least once
 
@@ -65,8 +64,8 @@ The run carries `<schedule>@<occurrence time>` as its occurrence identity.
 
 Publishing stores the event and one delivery per consumer. Each consumer's delivery is retried
 and dead-lettered on its own, so a failing consumer never re-runs the others. To publish an event
-together with your own writes, use the outbox on the Drizzle transaction: consumers see the event
-only if the transaction commits.
+together with your own writes, use `outbox(context.database)` from `@relkit/postgres`: it writes the
+event in the invocation's transaction, so consumers see it only if the transaction commits.
 
 <include
   source="apps/docs/examples/postgres/place-order.ts"

@@ -20,9 +20,20 @@ interface KeyLocation {
   readonly node: ts.PropertyAssignment;
 }
 
+/** The `defineApp` keys whose entries a capability's binding comes from. */
+const ENTRY_STORES: Readonly<Record<string, readonly string[]>> = {
+  bucket: ["storage"],
+  cache: ["cache"],
+  realtime: ["cache"],
+  "agent-state": ["cache"],
+  event: ["database"],
+  job: ["providers", "database"],
+  model: ["providers"],
+};
+
 /**
- * Locates a provider binding entry: the profile key inside the capability's object literal, such
- * as `local` in `bucket: { local: docker(s3()) }`.
+ * Locates a provider binding entry: the entry key inside the store's object literal, such as
+ * `files` in `storage: { files: s3() }`.
  * @param sources - Application files.
  * @param preferredFile - File of the application descriptor, searched first.
  * @param capability - Provider capability key.
@@ -36,15 +47,17 @@ export function providerEntryLocation(
   capability: string,
   profile: string,
 ): SourceLocation | undefined {
+  const stores = ENTRY_STORES[capability] ?? [capability];
+  const storeKeys = (source: SourceText) => stores.flatMap((store) => objectKeys(source, store));
   const entries = (source: SourceText) =>
-    objectKeys(source, capability).flatMap((key) =>
+    storeKeys(source).flatMap((key) =>
       ts.isObjectLiteralExpression(key.node.initializer)
         ? childKeys(source, key.node.initializer).filter((entry) => entry.name === profile)
         : [],
     );
   const preferred = sources.find((source) => source.fileName === preferredFile);
   if (preferred !== undefined) {
-    const found = entries(preferred)[0] ?? objectKeys(preferred, capability)[0];
+    const found = entries(preferred)[0] ?? storeKeys(preferred)[0];
     if (found !== undefined) return found.location;
   }
   const others = sources

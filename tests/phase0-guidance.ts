@@ -16,7 +16,6 @@ export const currentTopology = [
   "apps/docs",
   "apps/inspector",
   "examples/commerce",
-  "integrations/catalog",
   "integrations/packages",
   "templates/default",
   "bun run typecheck",
@@ -26,15 +25,9 @@ export const currentTopology = [
   "port `3210`",
 ];
 
-export const readmeTopology = [
-  "apps/docs",
-  "apps/inspector",
-  "integrations/catalog",
-  "integrations/packages",
-];
+export const readmeTopology = ["apps/docs", "apps/inspector", "integrations/packages"];
 
 export const inspectorGuidance = [
-  "Pulumi",
   "inspector: { enabled: true }",
   "127.0.0.1",
   "packages/inspector/README.md",

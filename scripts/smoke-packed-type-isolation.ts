@@ -33,10 +33,7 @@ export const smokePackedTypeIsolation = Effect.fn("PackedTypes.smoke")(function*
   output: string,
   manager: "bun" | "bun-isolated",
 ) {
-  const { candidate, registry, creatorArchive, catalog } = yield* packedTypeContext(
-    artifacts,
-    output,
-  );
+  const { candidate, registry, catalog } = yield* packedTypeContext(artifacts, output);
   const runner = yield* ScaffoldProcess;
   const results: PackedTypeResult[] = [];
   yield* inspectionNative("layout.create", () => mkdir(join(output, manager), { recursive: true }));
@@ -46,7 +43,7 @@ export const smokePackedTypeIsolation = Effect.fn("PackedTypes.smoke")(function*
       Effect.gen(function* () {
         const root = join(output, manager, fixture.name);
         yield* inspectionNative("fixture.create", () => mkdir(root));
-        yield* writePackedTypeFixture(root, fixture, catalog.buildCatalog, creatorArchive);
+        yield* writePackedTypeFixture(root, fixture, catalog.buildCatalog);
         const command = yield* consumerInstallCommand(
           manager,
           fixture,
@@ -97,14 +94,13 @@ const packedTypeContext = Effect.fn("PackedTypes.context")(function* (
   const candidate = yield* consumerArtifacts(repository, output, artifacts);
   const registry = yield* consumerRegistry(output, candidate.tarballs, candidate.manifests);
   const creator = candidate.manifests.get("create-relkit")?.manifest;
-  const creatorArchive = candidate.tarballs.get("create-relkit");
-  if (creator === undefined || creatorArchive === undefined)
+  if (creator === undefined)
     return yield* consumerInputFailure(
       "packed-types.creator",
-      "Candidate creator archive is required for native pins and exact patch bytes",
+      "Candidate creator archive is required for native pins",
     );
   const catalog = yield* Schema.decodeUnknownEffect(PackedTypeCatalog)(creator.relkit);
-  return { candidate, registry, creatorArchive, catalog };
+  return { candidate, registry, catalog };
 });
 
 if (import.meta.main) {

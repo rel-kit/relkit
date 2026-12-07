@@ -19,7 +19,7 @@ const common = [
 const profile = option(
   "profile",
   "string",
-  "Compatible profile name; otherwise reuse a default/unique profile or scaffold a local profile",
+  "Compatible profile name; otherwise reuse a default/unique profile or add a default entry",
 );
 const internal = option("internal", "boolean", "Keep the artifact out of the public service API");
 /** Builds a named artifact's static help with the common add flags.
@@ -49,7 +49,7 @@ const durableProvider = (name: "jobs" | "events", description: string) =>
     options: [
       projectRoot,
       option("no-install", "boolean", "Do not install newly required packages"),
-      option("provider", "choice", "Provider (default: local)", [], ["postgres", "local"]),
+      option("provider", "choice", "Provider (default: postgres)", [], ["postgres"]),
       option("profile", "string", "Profile name (default: the provider name)"),
     ],
   });
@@ -116,13 +116,11 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
     ]),
     named("cache", "Create a cache descriptor and compatible profile", [
       profile,
-      option("provider", "choice", "Cache provider", [], ["redis", "cloudflare-kv"]),
-      option("source", "choice", "Provider source", [], ["docker", "connected", "aws"]),
+      option("provider", "choice", "Cache provider", [], ["redis"]),
     ]),
     named("bucket", "Create a bucket descriptor and compatible profile", [
       profile,
-      option("provider", "choice", "Bucket provider", [], ["s3", "cloudflare-r2"]),
-      option("source", "choice", "Provider source", [], ["docker", "connected", "aws"]),
+      option("provider", "choice", "Bucket provider", [], ["s3"]),
     ]),
     named("tool", "Expose a callable function as an agent tool", [
       option("target", "string", "Existing callable function; exclusive with --create-function"),
@@ -178,33 +176,49 @@ export const addHelp = command("add", "Add a compile-ready artifact", "relkit ad
       option("path", "string", "Validated middleware route scope"),
     ]),
     named("transform", "Create a string request transform"),
-    command("database", "Create the singleton Drizzle database service", "relkit add database", {
-      options: [
-        ...common,
-        option("orm", "choice", "Database ORM", [], ["drizzle"]),
-        option(
-          "dialect",
-          "choice",
-          "Database dialect (default: sqlite)",
-          [],
-          ["sqlite", "postgresql", "mysql"],
-        ),
-      ],
-    }),
-    command("auth", "Create Better Auth and its catch-all route", "relkit add auth", {
-      options: [
-        ...common,
-        option("adapter", "choice", "Authentication adapter", [], ["better-auth"]),
-        option(
-          "database-dialect",
-          "choice",
-          "Database dialect when one must be created (default: sqlite)",
-          [],
-          ["sqlite", "postgresql", "mysql"],
-        ),
-        option("base-path", "string", "Auth base path (default: /api/auth)"),
-      ],
-    }),
+    command(
+      "database",
+      "Create the database service: its database entry, an entity, the service and the migration scripts",
+      "relkit add database [--driver <sqlite | postgres | mysql | mongo>]",
+      {
+        options: [
+          ...common,
+          option(
+            "driver",
+            "choice",
+            "The database entry's driver (default: sqlite); postgres installs @relkit/postgres, mysql installs @relkit/mysql, mongo installs @relkit/mongodb",
+            [],
+            ["sqlite", "postgres"],
+          ),
+        ],
+      },
+    ),
+    command(
+      "auth",
+      "Create Better Auth and its catch-all route, or enable a Better Auth plugin",
+      "relkit add auth [name]",
+      {
+        arguments: [
+          argument(
+            "name",
+            false,
+            "A Better Auth plugin to enable, such as organization: adds it to the config, regenerates the auth entities and creates the migration",
+          ),
+        ],
+        options: [
+          ...common,
+          option("adapter", "choice", "Authentication adapter", [], ["better-auth"]),
+          option(
+            "database-dialect",
+            "choice",
+            "Database dialect when one must be created (default: sqlite)",
+            [],
+            ["sqlite", "postgresql", "mysql"],
+          ),
+          option("base-path", "string", "Auth base path (default: /api/auth)"),
+        ],
+      },
+    ),
     durableProvider("jobs", "Add a jobs provider profile"),
     durableProvider("events", "Add an events provider profile"),
     command("inspector", "Enable the inspector bridge and its local UI", "relkit add inspector", {

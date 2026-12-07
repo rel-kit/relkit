@@ -3,59 +3,22 @@ import { expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  buildCatalog,
-  nativeBuildCatalogSource,
-  patchRegistrations,
-} from "../../scripts/build-catalog.ts";
+import { buildCatalog, patchRegistrations } from "../../scripts/build-catalog.ts";
 import { stageReleaseRoot } from "../../scripts/release-stage.ts";
 
-test("catalog metadata derives exact patch identity, bytes, and native literal types", async () => {
-  const root = await mkdtemp(join(tmpdir(), "relkit-build-catalog-"));
+test("catalog metadata pins dependencies and keeps the root patch registrations", () => {
   const manifest = {
-    catalog: {
-      effect: "4.0.1",
-      "@effect/sql-pg": "4.0.1",
-      "effect-mq": "0.7.0",
-      "drizzle-orm": "1.0.0-rc.5-169397b",
-    },
-    patchedDependencies: {
-      "drizzle-orm@previous": "old.patch",
-      "other@1.0.0": "other.patch",
-    },
+    catalog: { effect: "4.0.1", "@effect/sql-pg": "4.0.1" },
+    patchedDependencies: { "other@1.0.0": "other.patch" },
   };
-  try {
-    await mkdir(join(root, "patches"));
-    await writeFile(join(root, "patches/drizzle-orm.patch"), "declarations only\n");
-    const catalog = await buildCatalog(root, manifest);
-    expect(catalog.patches["drizzle-orm"]).toEqual({
-      version: "1.0.0-rc.5-169397b",
-      key: "drizzle-orm@1.0.0-rc.5-169397b",
-      asset: "patches/drizzle-orm.patch",
-      hash: new Bun.CryptoHasher("sha256").update("declarations only\n").digest("hex"),
-    });
-    expect(patchRegistrations(manifest)).toEqual({
-      "other@1.0.0": "other.patch",
-      "drizzle-orm@1.0.0-rc.5-169397b": "patches/drizzle-orm.patch",
-    });
-    expect(nativeBuildCatalogSource(catalog)).toContain(
-      'export const effectVersion = "4.0.1" as const;',
-    );
-    expect(nativeBuildCatalogSource(catalog)).toContain(
-      'export const effectMqSdk = "effect-mq@0.7.0" as const;',
-    );
-    await writeFile(join(root, "patches/drizzle-orm.patch"), "updated declarations\n");
-    expect((await buildCatalog(root, manifest)).patches["drizzle-orm"]?.hash).not.toBe(
-      catalog.patches["drizzle-orm"]?.hash,
-    );
-    await expect(
-      buildCatalog(root, {
-        catalog: { ...manifest.catalog, "@effect/sql-pg": "4.0.0" },
-      }),
-    ).rejects.toThrow("companion version differs");
-  } finally {
-    await rm(root, { recursive: true, force: true });
-  }
+  expect(buildCatalog(manifest)).toEqual({
+    dependencies: manifest.catalog,
+    effectVersion: "4.0.1",
+  });
+  expect(patchRegistrations(manifest)).toEqual({ "other@1.0.0": "other.patch" });
+  expect(() =>
+    buildCatalog({ catalog: { ...manifest.catalog, "@effect/sql-pg": "4.0.0" } }),
+  ).toThrow("companion version differs");
 });
 
 test("release staging provides catalogs, overrides, and patch bytes before installation", async () => {

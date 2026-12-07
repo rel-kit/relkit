@@ -93,7 +93,7 @@ function capability(
     ? undefined
     : work.descriptors.find(
         (descriptor) =>
-          isRecord(descriptor.value) && descriptor.value.capability?.kind === "drizzle",
+          isRecord(descriptor.value) && descriptor.value.capability?.kind === "database",
       );
   // A route that mounts the handler decides the path; otherwise the instance's basePath does.
   const basePath =

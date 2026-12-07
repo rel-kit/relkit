@@ -1,7 +1,6 @@
 import {
   defineConnectionContract,
   defineIntegrationReference,
-  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -23,11 +22,10 @@ const job = defineProviderCapability("job");
 const durable = defineProviderFeature(job, "durable");
 const retryable = defineProviderFeature(job, "retryable");
 const integration = defineIntegrationReference("trigger");
-const localRecipe = defineLocalRecipeReference(integration, "trigger-docker", 2);
 const connectionContract = defineConnectionContract({
   projectRef: { required: false, authoredValue: "fallback" },
   secretKey: { required: false, sensitive: true, authoredValue: "fallback" },
-  baseUrl: { required: false, authoredValue: "fallback", default: "http://127.0.0.1:8030" },
+  baseUrl: { required: true, authoredValue: "fallback" },
 });
 
 type SecretReference = BindingValueRef<string, string, "secret-string">;
@@ -56,9 +54,17 @@ export const triggerIntegration = integration;
 /** @experimental */
 export const triggerConnectionContract = connectionContract;
 /** @experimental */
-export const triggerLocalRecipe = localRecipe;
 
-/** @experimental */
+/** The variables an entry of `providers` reads for the fields no option gives, with no key
+ * prefix. `TRIGGER_API_URL` is required. @experimental */
+export const triggerVariables = {
+  baseUrl: { name: "TRIGGER_API_URL", type: "string" },
+  projectRef: { name: "TRIGGER_PROJECT_REF", type: "string" },
+  secretKey: { name: "TRIGGER_SECRET_KEY", type: "secret-string" },
+} as const;
+
+/** Defines a Trigger.dev job service for `providers`. Without options it reads `TRIGGER_API_URL`,
+ * `TRIGGER_PROJECT_REF` and `TRIGGER_SECRET_KEY`; the address has no default. @experimental */
 export function trigger<const Options extends TriggerOptions = TriggerOptions>(
   options: Options = {} as Options,
 ): TriggerAdapter<Options> {
@@ -75,7 +81,7 @@ export function trigger<const Options extends TriggerOptions = TriggerOptions>(
     },
     behavior: defineProviderBehavior(serializeJobsServiceOptions(options, options.native)),
     features: [durable, retryable],
-    localRecipe,
+    variables: triggerVariables,
   }) as TriggerAdapter<Options>;
 }
 

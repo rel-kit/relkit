@@ -38,13 +38,6 @@ export const compilerCodes = [
     fix: "Use a string literal path in the `import()` call, or import through the other domain's public service.",
   },
   {
-    code: "RELKIT_BUCKET_PROFILE_DUPLICATE",
-    title: "Bucket profile is used twice",
-    happened:
-      "Two buckets claim the same bucket profile. Each profile can belong to only one bucket.",
-    fix: "Give one of the buckets a different profile, then run `relkit check`.",
-  },
-  {
     code: "RELKIT_CONFIG_APPLICATION_BEHAVIOR",
     title: "Tooling config has an invalid value",
     happened:
@@ -69,7 +62,7 @@ export const compilerCodes = [
     code: "RELKIT_CONFIG_KEY_NOT_ALLOWED",
     title: "Unknown tooling config setting",
     happened:
-      "`relkit.config.ts` has a setting RelKit does not recognize, at the top level or inside `server`, `inspector` or `deployment`.",
+      "`relkit.config.ts` has a setting RelKit does not recognize, at the top level or inside `server` or `inspector`.",
     fix: "Remove or rename the setting named in the error, checking for typos.",
   },
   {
@@ -164,7 +157,7 @@ export const compilerCodes = [
     title: "Domain is set up incorrectly",
     happened:
       "A domain has more than one service, no definitions, members from another domain, or an unsupported database or Better Auth setup.",
-    fix: "Follow the message to fix the domain: one service per domain, members from that domain only, a Drizzle service when you use Better Auth, and default: true on one Drizzle service when there are several.",
+    fix: "Follow the message to fix the domain: one service per domain, members from that domain only, a database service when you use Better Auth, and default: true on one database service when there are several.",
   },
   {
     code: "RELKIT_DUPLICATE_ID",
@@ -176,8 +169,8 @@ export const compilerCodes = [
     code: "RELKIT_EVALUATOR_BUN_RUNTIME_REQUIRED",
     title: "A source file imports a module that needs Bun",
     happened:
-      "RelKit loads your source files on the runtime the command runs on. The command runs on Node, and a file imports a module that exists only on Bun, such as `bun:sqlite` or `drizzle-orm/bun-sql`.",
-    fix: "Run the command with Bun, for example `bun --bun run check`, or open the database with a client that selects the driver for the runtime: `openSqliteDatabase` from `@relkit/drizzle/sqlite`, `openPostgresDatabase` from `@relkit/drizzle/pg` or `openMysqlDatabase` from `@relkit/drizzle/mysql`.",
+      "RelKit loads your source files on the runtime the command runs on. The command runs on Node, and a file imports a module that exists only on Bun, such as `bun:sqlite` or `bun:sql`.",
+    fix: "Run the command with Bun, for example `bun --bun run check`, or open the database through a `database` entry of `defineApp` and `defineDatabase`, which use the runtime's own driver.",
   },
   {
     code: "RELKIT_EVALUATOR_IMPORT_FAILED",
@@ -345,7 +338,7 @@ export const compilerCodes = [
     title: "Jobs backend does not enforce a task limit",
     happened:
       "A task declares `maxDuration` or `maxElapsed`, and the jobs backend of the profile that runs it does not enforce that limit. The message names the task, the limit, the backend and the profile. `relkit check` reports it as a warning, and the server logs the same warning when it starts; the check still passes and the task still runs, without the limit.",
-    fix: "Enforce the limit in the task's handler, for example with the `signal` and a timer, or remove the option. The local backend from `@relkit/local` enforces both limits.",
+    fix: "Enforce the limit in the task's handler, for example with the `signal` and a timer, or remove the option.",
   },
   {
     code: "RELKIT_JOB_NAME_INVALID",
@@ -629,13 +622,6 @@ export const compilerCodes = [
     title: "Provider failed to shut down",
     happened: "One or more providers threw an error while the app was shutting down.",
     fix: "Check the logs for the provider that failed. Open connections may need to be closed by the service itself.",
-  },
-  {
-    code: "RELKIT_PROVIDER_RELEASE_SOURCE_REQUIRED",
-    title: "Provider works only locally",
-    happened:
-      "A provider binding is set up for local use only, but this build targets a real deployment.",
-    fix: 'At the binding the error points at, give the adapter inside `docker(…)` its binding values, for example `docker(s3({ endpoint: env.url("S3_ENDPOINT"), … }))`, so release builds resolve them, or select an infrastructure source such as `aws(s3())` from `@relkit/aws`.',
   },
   {
     code: "RELKIT_PROVIDER_RUNTIME_INVALID",

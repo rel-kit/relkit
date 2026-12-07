@@ -43,9 +43,9 @@ test("canonical Inspector setup installs the tool before configuring and launchi
   expect(source).toContain("--connection-file");
 });
 
-test("event walkthrough installs an explicit local runtime before using optional Inspector views", async () => {
+test("event walkthrough installs Postgres before using optional Inspector views", async () => {
   expect(guide("guides/events/react-to-order-events")).toContain(
-    "/_snippets/generated/installations/local.mdx",
+    "/_snippets/generated/installations/postgres.mdx",
   );
   expect(guide("guides/events/react-to-order-events")).toContain(
     "apps/docs/examples/events/profile.ts",

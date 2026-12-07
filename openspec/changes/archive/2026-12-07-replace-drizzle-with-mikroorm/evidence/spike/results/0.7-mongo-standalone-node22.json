@@ -1,0 +1,14 @@
+{
+ "kind": "mongo-standalone",
+ "runtime": "node v22.23.2",
+ "plainWrite": "ok",
+ "commit": "DriverException: This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string.\nQuery: ",
+ "rollback": "DriverException: This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string.\nQuery: ",
+ "afterCommitAndRollback": [],
+ "nestedFailureCaught": "DriverException: This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string.\nQuery: ",
+ "afterNested": [],
+ "callerFailsAfterNested": "DriverException: This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string.\nQuery: ",
+ "afterCallerFails": [],
+ "caughtDuplicateThenWrite": "DriverException: This MongoDB deployment does not support retryable writes. Please add retryWrites=false to your connection string.\nQuery: ",
+ "afterDuplicate": []
+}

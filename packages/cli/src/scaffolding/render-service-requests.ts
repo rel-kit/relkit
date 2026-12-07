@@ -64,13 +64,3 @@ export function serviceRequest<Kind extends AddRequest["kind"]>(
     ...options,
   } as Extract<AddRequest, { kind: Kind }>;
 }
-
-/**
- * Preserves the task execution model selected by the existing default job adapter.
- * @param builder - Planning owner with discovered provider defaults.
- * @returns Retryable for effect-mq, otherwise the existing durable model.
- */
-export function serviceTaskExecution(builder: PlanBuilder): "durable" | "retryable" {
-  const profile = builder.profiles.find((item) => item.capability === "job" && item.isDefault);
-  return profile?.adapter?.includes("effectMq") ? "retryable" : "durable";
-}

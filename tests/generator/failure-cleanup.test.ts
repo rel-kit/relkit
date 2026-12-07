@@ -87,8 +87,6 @@ function createOptions(
   return {
     name: "generated-app",
     template: "minimal" as const,
-    cloud: "none" as const,
-    deploy: "none" as const,
     install: false,
     git: true,
     examples: true,

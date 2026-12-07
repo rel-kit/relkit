@@ -1,0 +1,56 @@
+/**
+ * `relkit/database`: the `database` entries the core package provides, entities, and the types of
+ * their rows and repositories. Nothing here loads MikroORM; the database service loads it when it
+ * opens.
+ */
+export { sqlite } from "./sqlite.js";
+export type { SqliteAdapter, SqliteOptions } from "./sqlite.js";
+export { defineEntity } from "./define-entity.js";
+export { defineDatabase } from "./define-database.js";
+export { defineView } from "./define-view.js";
+export type { View, ViewOptions, ViewRepository } from "./define-view.types.js";
+export { DatabaseError } from "./database-errors.js";
+export { raw, sql } from "./sql.js";
+export type { SqlParameter, SqlStatement } from "./sql.types.js";
+export type { DatabaseErrorCode } from "./database-errors.js";
+export type {
+  Database,
+  DatabaseCapability,
+  DatabaseService,
+  DefineDatabaseOptions,
+} from "./define-database.types.js";
+export type { EntityFilter, EntityOptions, FilterParams } from "./define-entity.types.js";
+export type { NearestRow } from "./nearest.types.js";
+export type {
+  Entity,
+  FieldBuilder,
+  Insert,
+  KeyWhere,
+  PrimaryKeyOf,
+  Row,
+  TimestampFields,
+  Update,
+} from "./entity.types.js";
+export type {
+  BelongsTo,
+  Field,
+  FieldFlags,
+  FieldKind,
+  HasMany,
+  JsonValue,
+  RelationOnDelete,
+} from "./fields.types.js";
+export type {
+  EntityRepository,
+  FieldOperators,
+  FindManyArgs,
+  FindManyResult,
+  FindPageArgs,
+  Page,
+  Pagination,
+  FindOneArgs,
+  OrderBy,
+  Repository,
+  Where,
+  WithRelations,
+} from "./repository.types.js";

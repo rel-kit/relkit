@@ -81,24 +81,6 @@ Documentation and generated API references SHALL describe `defineEvent`, `define
 - **WHEN** documentation generation completes
 - **THEN** the event and listener guides use executable repository examples of publishers and event functions and preserve asynchronous receipt/fan-out semantics
 
-### Requirement: Documentation teaches the complete integration workflow
-
-Task-oriented guides SHALL use executable canonical sources to explain `defineApp`, handler-visible environment values, binding-local named values, direct/profile bindings, connected adapters, `docker(adapter)`, infrastructure wrappers, explicit test replacements, local commands, mixed-provider deployment, and release-source diagnostics.
-
-#### Scenario: Developer learns docker Redis
-
-- **WHEN** a reader follows the local integration guide
-- **THEN** it demonstrates `docker(redis())`, `docker(redis({ url }))`, `dev --local=off`, health behavior, persistence, and the fact that Docker never participates in deployment
-
-#### Scenario: Developer configures two cache servers
-
-- **WHEN** a reader needs separate request and timeline caches
-- **THEN** the guide uses two physical profiles and explains logical cache profile selection separately from request-derived rate-limit keys
-
-#### Scenario: Reader selects an integration
-- **WHEN** a guide introduces a capability
-- **THEN** it starts with actual packages, tested ranges and install sections from shared metadata, then executable standalone imports/configuration and missing/incompatible dependency guidance
-
 ### Requirement: Documentation teaches telemetry and Inspector together
 
 Observability and Inspector guides SHALL explain redaction, bounded capture, independent history ownership, enable/install/run separation, external sampling, concurrent Sentry/OTLP exporters and CloudWatch host routing. They SHALL disclose loss before connection, gaps and incomplete history without promising persistence when no tool runs.
@@ -112,12 +94,12 @@ Observability and Inspector guides SHALL explain redaction, bounded capture, ind
 
 The landing page SHALL reuse its component and visual system while leading with the agreed
 positioning sentence, an executable example, the Inspector and `relkit mcp`, and the path from local
-development to a Railway deploy, with links to the Why RelKit page and the guides.
+development to a Docker image, with links to the Why RelKit page and the guides.
 
 #### Scenario: New developer evaluates RelKit
 
 - **WHEN** the landing page is rendered on desktop or narrow viewport
-- **THEN** the developer sees the positioning sentence, the local-to-Railway path and links to Why
+- **THEN** the developer sees the positioning sentence, the local-to-Docker path and links to Why
   RelKit and the guides, without encountering removed APIs
 
 ### Requirement: Generated reference inputs match the new APIs
@@ -391,7 +373,7 @@ Docker guides SHALL cover local image build and version contract, Desktop/Linux 
 - **THEN** guidance explains that a host alias alone is insufficient and supplies explicit binding, credential and network restrictions without broad mounts or command-line tokens
 
 ### Requirement: Distribution guidance follows authoritative producers
-Affected source documentation, command metadata, examples, canonical skills and template copies SHALL agree with shared requirement metadata and package versions. API/CLI references and copied output SHALL regenerate through existing producers. Existing data, Drizzle repair and selected frontend examples SHALL remain intact.
+Affected source documentation, command metadata, examples, canonical skills and template copies SHALL agree with shared requirement metadata and package versions. API/CLI references and copied output SHALL regenerate through existing producers. Existing data and selected frontend examples SHALL remain intact.
 
 #### Scenario: Regeneration runs after package ownership changes
 - **WHEN** documentation, scaffold and release producers regenerate
@@ -432,16 +414,6 @@ a Core feature SHALL show none.
 - **WHEN** the realtime guide renders
 - **THEN** it shows no Labs badge on the page or in the sidebar
 
-### Requirement: Production and deployment guides
-
-The docs SHALL include a guide for each Core deploy target, a self-hosting guide that does not depend
-on AWS, and guides for jobs, realtime, deployment and testing.
-
-#### Scenario: Newcomer follows the Railway guide
-
-- **WHEN** a newcomer follows the Railway guide from a new project
-- **THEN** the app deploys without steps missing from the guide
-
 ### Requirement: Benchmarks and versioning pages
 
 The docs SHALL publish the development-loop benchmarks page and the versioning and upgrades page.
@@ -473,13 +445,12 @@ and which side effects the check blocks.
 
 ### Requirement: Template skill covers deployment
 
-The agent skill shipped with templates SHALL include a deployment reference for the Core deploy
-targets.
+The agent skill shipped with templates SHALL include the steps to build and run the Docker image.
 
 #### Scenario: Agent deploys an app
 
 - **WHEN** a coding agent reads the template skill
-- **THEN** it finds the steps to deploy to Railway
+- **THEN** it finds `relkit docker`, the needed variables and the host needs
 
 ### Requirement: Authoring options are described where they are read
 
@@ -504,3 +475,124 @@ area the tier the maturity table gives it.
 
 - **WHEN** a release ships an item the roadmap lists as planned
 - **THEN** the item leaves the planned list in the same release
+
+### Requirement: Documentation teaches one configuration for development and production
+
+Task-oriented guides SHALL use executable canonical sources to explain `defineApp`, handler-visible environment values, binding-local named values, named entries and the `connection` prop, connected adapters, the generated development services, explicit test replacements, and missing-variable errors.
+
+#### Scenario: Developer learns Redis
+
+- **WHEN** a reader follows the local integration guide
+- **THEN** it shows one config, `relkit docker`, `docker compose up -d`, and the same variable required in production
+
+#### Scenario: Developer configures two cache servers
+
+- **WHEN** a reader needs separate request and timeline caches
+- **THEN** the guide uses two named `cache` entries and explains the `connection` prop separately from request-derived rate-limit keys
+
+#### Scenario: Reader selects an integration
+- **WHEN** a guide introduces a capability
+- **THEN** it starts with actual packages, tested ranges and install sections from shared metadata, then executable standalone imports/configuration and missing/incompatible dependency guidance
+
+### Requirement: Deployment and production guides
+
+The docs SHALL include one deployment guide for the Docker image, and guides for jobs, realtime and testing.
+
+#### Scenario: Newcomer follows the deployment guide
+
+- **WHEN** a newcomer follows it from a new project
+- **THEN** the image builds and runs with Postgres without steps missing from the guide
+
+### Requirement: Agent skills teach the new configuration
+
+The agent skill shipped with templates, its references and the canonical application skill SHALL teach the
+`database`, `cache`, `storage` and `providers` entries, the `connection` prop, `relkit docker` and the
+development services. No skill file SHALL name a removed key, function, command, package or deployment target.
+The deployment skill SHALL teach the Docker image, and every skill SHALL apply to a path that exists.
+
+#### Scenario: Agent adds a cache
+
+- **WHEN** a coding agent reads the template skill to add a second cache
+- **THEN** it finds a named `cache` entry, its variable names and `connection`, and no `docker()` or `profile`
+
+#### Scenario: Agent reads the deployment skill
+
+- **WHEN** a coding agent reads the deployment skill
+- **THEN** it finds `relkit docker`, the image build and run steps and the host needs, and no AWS or Pulumi step
+
+#### Scenario: The skills check runs after the removal
+
+- **WHEN** the skills check runs after `integrations/packages/pulumi` is deleted
+- **THEN** it passes, and the five templates ship identical skill files
+
+### Requirement: Repository guides follow the removals
+
+`AGENTS.md`, `README.md` and `CONTRIBUTING.md` SHALL NOT name a removed package, command, flag or deployment
+target.
+
+#### Scenario: Contributor reads the working guide
+
+- **WHEN** a contributor reads `AGENTS.md` after the release
+- **THEN** its topology table and commands name only packages, scripts and flags that exist
+
+### Requirement: Database documentation teaches one module
+
+The docs SHALL teach entities, the database service, queries, transactions, migrations, auth entities,
+telemetry and testing from `relkit/database` only. The query page SHALL list RelKit's method names and SHALL
+say that the contents of `where`, `orderBy` and `populate` are MikroORM's formats. Each Labs capability SHALL
+have a guide before it moves to Core.
+
+#### Scenario: A reader deploys
+
+- **WHEN** a reader follows the deployment page
+- **THEN** it says that writes of one invocation commit together, and to run `relkit db migrate up` from the
+  image's build stage before the new image takes traffic
+
+#### Scenario: A reader looks up a filter
+
+- **WHEN** a reader opens the query page to find how to write `in` or `or`
+- **THEN** the page shows one example and links MikroORM's filter reference
+
+#### Scenario: A reader upgrades
+
+- **WHEN** a reader opens the changelog entry of the release
+- **THEN** it shows each removed Drizzle form beside its replacement, and the change in commit behaviour
+
+#### Scenario: Removed names
+
+- **WHEN** the docs are built after the removal
+- **THEN** no page outside the changelog mentions Drizzle or drizzle-kit
+
+### Requirement: Template skills teach the database module
+
+The agent skill references shipped with templates SHALL describe entities, `defineDatabase`, the repository
+methods, the migration commands and the test database, and SHALL NOT describe the Drizzle API.
+
+#### Scenario: Agent adds a table
+
+- **WHEN** a coding agent reads the template skill to add a table
+- **THEN** it finds `defineEntity`, how to register it, and `relkit db migrate create` followed by
+  `relkit db migrate up`
+
+### Requirement: Skills teach the module's behaviour
+
+The template skill, its references and the canonical application skill SHALL teach the single `extend`,
+`Entity.schema`, `database.query`, pagination with `page` and `perPage`, and vector search. They SHALL say that
+writes of one invocation commit together, that publishes follow the commit, and that a migration runs before
+the server is ready. No skill file SHALL mention Drizzle.
+
+#### Scenario: Agent adds a paged list
+
+- **WHEN** a coding agent reads the template skill to add a paged list endpoint
+- **THEN** it finds `page` and `perPage` on `findMany` and `Entity.schema.page`, and adds no client code for
+  paging
+
+#### Scenario: Agent publishes after a write
+
+- **WHEN** a coding agent reads the template skill to write a row and publish an event
+- **THEN** it learns that both follow one commit and that no `transaction` wrapper is needed
+
+#### Scenario: Skill files after the removal
+
+- **WHEN** the template and canonical skill files are searched after the removal
+- **THEN** none mentions Drizzle, and the five templates ship identical skill files

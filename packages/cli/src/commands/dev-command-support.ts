@@ -42,7 +42,6 @@ export const acquireDevCommandSupport = Effect.fn("Dev.commandSupport")(function
     projectRoot,
     initialCheck: initial.take,
     discardInitialCheck: initial.discard,
-    localEnabled: options.local !== "off",
     color: terminal.color,
     backendPort: ports.backend,
     configureTelemetry: (next) =>

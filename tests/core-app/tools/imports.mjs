@@ -14,7 +14,6 @@ for (const entry of [
   "@relkit/client/tanstack-query",
   "@relkit/client/server/tanstack-query",
   "@relkit/testing/fakes",
-  "@relkit/testing/drizzle",
   "@relkit/testing/better-auth",
 ])
   assert.ok(Object.keys(await import(entry)).length > 0, `${entry} has exports`);

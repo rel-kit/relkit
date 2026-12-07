@@ -64,13 +64,13 @@ export function defineJobValue<
   for (const field of forbiddenJobFields) {
     if (hasOwn(options, field)) throw new TypeError(`Jobs cannot own task field ${field}`);
   }
-  if (hasOwn(options, "profile")) {
-    throw new TypeError('Job option "profile" is not supported; use "service"');
-  }
+  for (const field of ["profile", "service"] as const)
+    if (hasOwn(options, field))
+      throw new TypeError(`"${field}" is not a defineJob option. Use connection.`);
   const name = validateJobName(options.name) as Name;
   assertTaskDescriptor(options.task);
   const id = normalizeId(options.id ?? name) as unknown as Id;
-  const service = options.service === undefined ? undefined : normalizeId(options.service);
+  const service = options.connection === undefined ? undefined : normalizeId(options.connection);
   const canonicalInput = options.task.inputWire ?? options.task.input;
   const schedules = copySchedules(options.schedules, {
     callerSchema: options.task.input,

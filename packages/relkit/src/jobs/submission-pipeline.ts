@@ -65,7 +65,7 @@ export function submitTask(
   options?: unknown,
   runtime = requireJobsRuntime(),
 ): Promise<RunHandle> {
-  return runSubmission(submitTaskEffect(task, input, options, runtime));
+  return holdOrSubmit(runtime, task, input, options);
 }
 /** Submits an authored job in Effect.
  * @param job - Job to submit.
@@ -97,10 +97,10 @@ export function submitJob(
   options?: unknown,
   runtime = requireJobsRuntime(),
 ): Promise<RunHandle> {
-  return runSubmission(submitJobEffect(job, input, options, runtime));
+  return holdOrSubmit(runtime, job.task, input, options, job);
 }
-/** Performs capability check, validation, and native acceptance in order. */
-const admitAndSubmitEffect = Effect.fn("Jobs.admitAndSubmit")(function* (
+/** Checks the capability and validates the input and options. */
+const admitEffect = Effect.fn("Jobs.admit")(function* (
   runtime: JobsRuntime,
   task: TaskDescriptorAny,
   input: unknown,
@@ -119,13 +119,59 @@ const admitAndSubmitEffect = Effect.fn("Jobs.admitAndSubmit")(function* (
     copyTriggerOptionsEffect(options ?? {}),
     (error) => new JobSubmissionPipelineFailure({ cause: new TypeError(error.reason) }),
   );
-  const signal = copied.signal ?? new AbortController().signal;
+  return { admission, signal: copied.signal ?? new AbortController().signal };
+});
+/** Performs capability check, validation, and native acceptance in order. */
+const admitAndSubmitEffect = Effect.fn("Jobs.admitAndSubmit")(function* (
+  runtime: JobsRuntime,
+  task: TaskDescriptorAny,
+  input: unknown,
+  options: unknown,
+  job?: JobDescriptorAny,
+) {
+  const { admission, signal } = yield* admitEffect(runtime, task, input, options, job);
   return yield* submitPreparedSubmissionEffect(runtime, admission, signal);
 });
-/** Preserves original Promise failures for compatibility callers. */
-async function runSubmission(
-  effect: Effect.Effect<RunHandle, JobSubmissionPipelineFailure>,
+/**
+ * Submits at once, or, inside a database invocation, validates now and holds the native submission
+ * until the commit: the caller gets the run id at once, sent as the run id and idempotency key.
+ */
+async function holdOrSubmit(
+  runtime: JobsRuntime,
+  task: TaskDescriptorAny,
+  input: unknown,
+  options: unknown,
+  job?: JobDescriptorAny,
 ): Promise<RunHandle> {
+  const given = isRecord(options) ? options : options === undefined ? {} : undefined;
+  const key = typeof given?.idempotencyKey === "string" ? given.idempotencyKey : undefined;
+  const holder =
+    given === undefined
+      ? undefined
+      : runtime.holdSubmission?.(key === undefined ? {} : { idempotencyKey: key });
+  if (holder === undefined)
+    return runSubmission(admitAndSubmitEffect(runtime, task, input, options, job));
+  const keyed = { ...given, idempotencyKey: holder.id };
+  const { admission, signal } = await runSubmission(admitEffect(runtime, task, input, keyed, job));
+  const handle: RunHandle = Object.freeze({
+    accepted: true,
+    runId: holder.id,
+    jobId: admission.binding.jobId,
+    taskId: admission.binding.taskId,
+    taskVersion: admission.binding.taskVersion,
+    acceptedAt: new Date().toISOString(),
+  });
+  return holder.hold(handle, () =>
+    runSubmission(submitPreparedSubmissionEffect(runtime, admission, signal, holder.id)),
+  );
+}
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+/** Preserves original Promise failures for compatibility callers. */
+async function runSubmission<A>(
+  effect: Effect.Effect<A, JobSubmissionPipelineFailure>,
+): Promise<A> {
   const result = await Effect.runPromise(Effect.result(effect));
   if (Result.isFailure(result)) throw result.failure.cause;
   return result.success;

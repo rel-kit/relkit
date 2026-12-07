@@ -5,7 +5,6 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { Context, Effect, Layer, ManagedRuntime, References, Scope } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
-import { prepareProjectDependencyPatch } from "../../packages/create-relkit/src/dependency-patches.ts";
 import {
   applyScaffoldPlan,
   normalizeAddRequest,
@@ -16,7 +15,7 @@ import { AddFixtureFailure } from "./add-acceptance-fixture.errors.js";
 
 const repository = resolve(import.meta.dir, "../..");
 const templateRoot = join(repository, "templates/default/v1");
-export const releaseVersion = SCAFFOLD_DEPENDENCIES["@relkit/local"].version;
+export const releaseVersion = SCAFFOLD_DEPENDENCIES["@relkit/postgres"].version;
 
 /** The test-runner owner captures one scope; every requested app root registers its finalizer there. */
 class AddFixture extends Context.Service<AddFixture>()("relkit.tests.AddFixture", {
@@ -88,7 +87,6 @@ const createProject = Effect.fn("AddFixture.project")(function* (template: strin
   );
   const root = join(parent, "app");
   yield* native("copy", () => cp(join(templateRoot, template), root, { recursive: true }));
-  yield* native("dependencyPatch", () => prepareProjectDependencyPatch(root));
   return root;
 });
 
@@ -137,9 +135,9 @@ export function linkDependencies(root: string): Promise<void> {
  */
 const linkInstalledDependencies = Effect.fn("AddFixture.dependencies")(function* (root: string) {
   const relkit = join(root, "node_modules/@relkit");
-  for (const name of ["app", "testing", "drizzle", "better-auth"])
+  for (const name of ["app", "testing", "better-auth"])
     yield* link(join(repository, "packages", name), join(relkit, name));
-  for (const name of ["docker", "local", "redis", "s3", "langchain"])
+  for (const name of ["docker", "local", "postgres", "redis", "s3", "langchain"])
     yield* link(join(repository, "integrations/packages", name), join(relkit, name));
   const aliases = [
     ["packages/relkit", "relkit"],
@@ -151,7 +149,6 @@ const linkInstalledDependencies = Effect.fn("AddFixture.dependencies")(function*
     ["packages/relkit/node_modules/@ag-ui/core", "@ag-ui/core"],
     ["packages/relkit/node_modules/@scalar/hono-api-reference", "@scalar/hono-api-reference"],
     ["integrations/packages/langchain/node_modules/@langchain/langgraph", "@langchain/langgraph"],
-    ["packages/drizzle/node_modules/drizzle-orm", "drizzle-orm"],
     ["packages/better-auth/node_modules/better-auth", "better-auth"],
     ["node_modules/.bun/@types+bun@1.3.10/node_modules/@types/bun", "@types/bun"],
   ] as const;

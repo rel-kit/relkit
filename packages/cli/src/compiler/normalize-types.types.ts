@@ -86,7 +86,6 @@ export interface GeneratedOutputs {
   readonly runtimeActivation: string;
   readonly runtimeIntegrations: string;
   readonly runtimeIntegrationImports: string;
-  readonly localServices: string;
   readonly diagnostics: string;
   readonly jobsManifest?: string;
   readonly openapi: string;

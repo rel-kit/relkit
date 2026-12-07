@@ -126,11 +126,11 @@ A tool descriptor SHALL expose typed `invoke(input, options?)` that applies inhe
 
 ### Requirement: Model integrations use provider profiles
 
-The singular model capability SHALL accept compatible native model instances or lazy factories in a named profile map; agent model selectors SHALL choose a profile while credentials, runtime instances, and provider internals remain outside descriptors and browser artifacts.
+Models SHALL be named entries of `providers`; agent model selectors SHALL choose an entry while credentials, runtime instances, and provider internals remain outside descriptors and browser artifacts.
 
 #### Scenario: Agent omits a model profile
 
-- **WHEN** exactly one model profile exists or `defaults.model` names one
+- **WHEN** exactly one model profile exists or one is keyed `default`
 - **THEN** runtime resolves and lazily activates that native model profile
 
 #### Scenario: Multiple model profiles are ambiguous

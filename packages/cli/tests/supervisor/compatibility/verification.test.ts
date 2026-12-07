@@ -193,29 +193,6 @@ test("rejects generation, API, readiness, and health-timeout failures", async ()
   ).rejects.toMatchObject({ code: "RELKIT_CANDIDATE_ACTIVATION_MISMATCH" });
 });
 
-test("rejects a stale provider override generation before activation", async () => {
-  const expected = {
-    ...activationFingerprint,
-    localServicesPlanHash: "sha256:local-services",
-    providerOverridesGeneration: "generation-2",
-  };
-
-  await expect(
-    verifyCandidate({
-      candidate: candidateFor(token),
-      activationFingerprint: expected,
-      fetch: responseFor({
-        graphHash,
-        manifestGraphHash: graphHash,
-        activationFingerprint: {
-          ...expected,
-          providerOverridesGeneration: "generation-1",
-        },
-      }),
-    }),
-  ).rejects.toMatchObject({ code: "RELKIT_CANDIDATE_ACTIVATION_MISMATCH" });
-});
-
 /** Creates the native candidate seam. @param currentToken - Expected generation. @param dispose - Optional cleanup counter.
  * @returns The original candidate verification shape. */
 function candidateFor(

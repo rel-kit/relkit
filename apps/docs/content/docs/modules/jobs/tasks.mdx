@@ -10,8 +10,8 @@ A task defines the input, result, and behavior of work that a job can run durabl
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Install and bind a [compatible job provider](/docs/modules/jobs/quickstart) before scaffolding the
-  task. `relkit add task` checks the application, so it needs a configured `jobs` profile and
-  `defaults.jobs`. The task command does not configure the provider or install its native SDK.
+  task. `relkit add task` checks the application, so it needs a Postgres `database` entry or a job
+  service under `providers`. The task command does not configure either or install a native SDK.
 </Callout>
 
 ## Scaffold a task

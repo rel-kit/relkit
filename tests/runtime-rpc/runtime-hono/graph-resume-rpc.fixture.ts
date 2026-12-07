@@ -109,7 +109,7 @@ function singleReviewGraph() {
     edges: (edge) => edge.addEdge(START, "review").addEdge("review", END),
     checkpointer: new MemorySaver(),
     limits: { maxSteps: 5, maxToolCalls: 1, timeoutMs: 2_000 },
-    stateProfile: "default",
+    connection: "default",
     client: { authorize: () => true },
   });
   return { graph, readEntries: () => entries };

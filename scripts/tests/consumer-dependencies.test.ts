@@ -90,7 +90,6 @@ it.each([
   "@opentelemetry/sdk-trace-base",
   "@opentelemetry/exporter-trace-otlp-http",
   "inngest",
-  "effect-mq",
   "@trigger.dev/sdk",
   "postgres",
   "@libsql/client",

@@ -106,7 +106,7 @@ export const renderAgentEffect = Effect.fn("Scaffold.renderAgent")(
       ) {
         throw new AddScaffoldError(
           ADD_FAILURE_CODES.usage,
-          `Model profile ${profile} does not exist; configure a native model profile first.`,
+          `Model ${profile} is not an entry of providers; add a model to providers first.`,
         );
       }
     }

@@ -1,5 +1,5 @@
 /** Composes auth over a borrowed database without taking a second disposal authority. */
-import { generateBetterAuthOpenApi, resolveBetterAuthAccess } from "@relkit/better-auth/drizzle";
+import { generateBetterAuthOpenApi, resolveBetterAuthAccess } from "@relkit/better-auth";
 import { createHttpAuthRuntime } from "relkit/runtime-hono";
 import { Effect } from "effect";
 import type { TestRawRoute, TestRoute } from "./application-routes.js";
@@ -38,7 +38,7 @@ export const acquireApplicationAuth = Effect.fn("Testing.services.auth")(functio
   if (mountedPath === undefined || (database === undefined && !customDatabase)) {
     return yield* Effect.fail(
       new Error(
-        "Better Auth tests require a Drizzle service, unless the instance sets its own database, and one mount: the service's or one auth ALL route",
+        "Better Auth tests require a database service, unless the instance sets its own database, and one mount: the service's or one auth ALL route",
       ),
     );
   }

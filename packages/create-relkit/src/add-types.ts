@@ -30,11 +30,13 @@ export type ServiceInclude = Exclude<
   "service" | "database" | "auth" | "inspector" | "jobs" | "events" | "middleware" | "transform"
 >;
 /** Provider a `relkit add jobs` or `relkit add events` request selects. */
-export type DurableProvider = "postgres" | "local";
+export type DurableProvider = "postgres";
 /** Supported HTTP method used by generated route mappings. */
 export type RouteMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
-/** Supported database dialect for Drizzle and authentication scaffolds. */
+/** Supported SQL dialect of authentication scaffolds. */
 export type DatabaseDialect = "sqlite" | "postgresql" | "mysql";
+/** The driver of a `relkit add database` service: the `database` entry it opens from. */
+export type DatabaseDriver = "sqlite" | "postgres" | "mysql" | "mongo";
 /** Project, installation and optional service selection shared by all add requests. */
 export interface AddRequestBase {
   readonly projectRoot: string;
@@ -66,16 +68,14 @@ export type AddRequest =
       "cache",
       {
         profile?: string;
-        provider?: "redis" | "cloudflare-kv";
-        source?: "docker" | "connected" | "aws";
+        provider?: "redis";
       }
     >
   | NamedRequest<
       "bucket",
       {
         profile?: string;
-        provider?: "s3" | "cloudflare-r2";
-        source?: "docker" | "connected" | "aws";
+        provider?: "s3";
       }
     >
   | NamedRequest<
@@ -108,9 +108,8 @@ export type AddRequest =
   | NamedRequest<"transform">
   | (AddRequestBase & {
       readonly kind: "database";
-      readonly orm: "drizzle";
-      readonly dialect: DatabaseDialect;
-      readonly authSchema?: boolean;
+      /** The entry function: `sqlite()` of `relkit/database` or `postgres()` of `@relkit/postgres`. */
+      readonly driver: DatabaseDriver;
     })
   | (AddRequestBase & {
       readonly kind: "auth";

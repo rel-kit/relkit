@@ -19,6 +19,7 @@ export type FunctionCallOptions<
   OutputSchema extends StandardSchemaV1,
   Dependencies extends FunctionDependencies,
   ProgressSchema extends StandardSchemaV1 | undefined,
+  Access extends "read" | "write" = "write",
 > = Omit<
   DefineFunctionOptions<
     Id,
@@ -28,8 +29,14 @@ export type FunctionCallOptions<
     readonly ErrorDescriptorAny[],
     ProgressSchema
   >,
-  "handler" | "onBefore" | "onAfter"
+  "handler" | "onBefore" | "onAfter" | "database"
 > & {
+  /**
+   * `"read"` for a function that only reads, on a replica when one has caught up; its context has
+   * no write method.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly database?: Access;
   // Repeats the constraint so an editor lists the dependency kinds while the object is being
   // typed: inference from the object is blocked then, and `Dependencies` alone has no members.
   readonly dependencies?: FunctionDependencies;
@@ -40,7 +47,7 @@ export type FunctionCallOptions<
   /** The function's logic: receives the validated input and `context`, returns the output. */
   readonly handler: (
     input: InferOutput<InputSchema>,
-    context: FunctionContext<Dependencies, ProgressValue<ProgressSchema>>,
+    context: FunctionContext<Dependencies, ProgressValue<ProgressSchema>, Access>,
   ) => unknown;
 };
 

@@ -1,6 +1,6 @@
 /**
  * Shared cache provider conformance suite. Every first-party cache provider (local, Redis, Redis
- * over HTTP, Cloudflare KV) runs these cases, and provider authors run the same ones.
+ * over HTTP) runs these cases, and provider authors run the same ones.
  */
 import type { CacheOperation, CacheOperationContext } from "relkit/cache";
 import type {

@@ -51,7 +51,7 @@ describe("cache descriptors", () => {
     const error = await Effect.runPromise(Effect.flip(defineCacheEffect(invalid)));
     expect(error).toBeInstanceOf(CacheDescriptorError);
     expect(error.message).toContain("Invalid stable ID");
-    const badProfile = { ...options, profile: "bad id" };
+    const badProfile = { ...options, connection: "bad id" };
     expect(() => defineCache(badProfile)).toThrow("Invalid stable ID");
     expect(await Effect.runPromise(Effect.flip(defineCacheEffect(badProfile)))).toBeInstanceOf(
       CacheDescriptorError,
@@ -68,7 +68,7 @@ describe("cache descriptors", () => {
     expect(caught).toBe(defect);
   });
   test("checks profile and TTL invariants in both guards", async () => {
-    const valid = defineCache({ ...options, profile: "shared" });
+    const valid = defineCache({ ...options, connection: "shared" });
     expect(isCacheDescriptor(valid)).toBe(true);
     for (const invalid of [
       null,

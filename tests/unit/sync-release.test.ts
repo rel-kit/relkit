@@ -56,11 +56,6 @@ async function prepareProducers(fixture: string) {
 
 /** Produces independent package versions and every supported template manifest. */
 async function prepareManifests(fixture: string) {
-  await mkdir(join(fixture, "patches"));
-  await copyFile(
-    join(root, "patches/drizzle-orm.patch"),
-    join(fixture, "patches/drizzle-orm.patch"),
-  );
   for (const name of ["cli", "app"]) {
     const directory = join(fixture, "packages", name);
     await mkdir(directory, { recursive: true });
@@ -84,7 +79,7 @@ async function prepareManifests(fixture: string) {
   await writeFile(join(fixture, "templates/default/README.md"), "# Templates\n");
 }
 
-/** Checks package assets, wrapper ownership, catalog pins and the unchanged Drizzle repair registration. */
+/** Checks package assets, wrapper ownership and catalog pins. */
 async function assertReleaseMetadata(fixture: string) {
   const cli = JSON.parse(await readFile(join(fixture, "packages/cli/package.json"), "utf8"));
   const app = JSON.parse(await readFile(join(fixture, "packages/app/package.json"), "utf8"));
@@ -106,7 +101,7 @@ async function assertReleaseMetadata(fixture: string) {
     false,
   );
   expect(cli.relkit.buildCatalog.dependencies.typescript).toBe("5.9.3");
-  expect(cli.relkit.buildCatalog.patches["drizzle-orm"].key).toBe("drizzle-orm@1.0.0-rc.5-169397b");
+  expect(cli.relkit.buildCatalog.patches).toBeUndefined();
   const template = JSON.parse(
     await readFile(join(fixture, "templates/default/v1/minimal/package.json"), "utf8"),
   );

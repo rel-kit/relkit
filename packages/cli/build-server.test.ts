@@ -29,11 +29,8 @@ test("generated runtime carries and verifies its activation fingerprint", () => 
   expect(source).toContain("Runtime integration plan version");
   expect(source).toContain("Runtime integration plan does not match the application graph");
   expect(source).toContain('from "./runtime-integrations.ts"');
-  expect(source).not.toContain("@relkit/aws/cloud-aws");
   expect(source).not.toContain("awsProviderFactories");
-  expect(source).toContain(
-    "runtimeIntegrationModules, bindingValues: sourceValues, localBindingValues",
-  );
+  expect(source).toContain("runtimeIntegrationModules, bindingValues: storeValues, signal");
   expect(source).not.toContain("environmentMetadata:");
   expect(source).not.toContain("providers: { buckets:");
   expect(source).toContain(
@@ -62,8 +59,9 @@ test("generated runtime carries and verifies its activation fingerprint", () => 
   expect(source.indexOf("assertAgentRuntimeDependencies(")).toBeLessThan(
     source.indexOf("createFunctionRegistry("),
   );
-  expect(source).not.toContain("Runtime local-service plan fingerprint verification failed.");
+  expect(source).not.toContain("local-services.plan.json");
   expect(source).not.toContain("RELKIT_PROVIDER_OVERRIDES_FILE");
+  expect(source).not.toContain("RELKIT_INFRASTRUCTURE_BINDINGS");
   expect(source.match(/activationFingerprint/g)?.length).toBeGreaterThanOrEqual(4);
 });
 
@@ -77,33 +75,3 @@ function assertRuntimeOwnership(source: string): void {
   expect(source).not.toContain("while (!stopping)");
   expect(source).not.toContain("setInterval(");
 }
-
-test("generated runtime validates activation-bound provider overrides", () => {
-  const source = serverSource(
-    { contractVersion: GRAPH_VERSION, appId: "test", nodes: [], edges: [] },
-    graphHash,
-    {
-      ...activationFingerprint,
-      localServicesPlanHash: "sha256:local-services",
-      providerOverridesGeneration: "generation-1",
-    },
-  );
-  expect(source).toContain("providerOverrideBindingValues");
-  expect(source).toContain("RELKIT_PROVIDER_OVERRIDES_FILE");
-  expect(source).toContain("RELKIT_LOCAL_SERVICE_INSPECTOR_STATE");
-  expect(source).toContain("providerOverridesInfo.isSymbolicLink()");
-  expect(source).toContain("planHash: activationFingerprint.localServicesPlanHash");
-  expect(source).toContain("generationId: activationFingerprint.providerOverridesGeneration");
-});
-
-test("generated runtime verifies an optional local-service plan", () => {
-  const source = serverSource(
-    { contractVersion: GRAPH_VERSION, appId: "test", nodes: [], edges: [] },
-    graphHash,
-    { ...activationFingerprint, localServicesPlanHash: "sha256:local-services" },
-  );
-  expect(source).toContain('import localServicesPlan from "./local-services.plan.json"');
-  expect(source).toContain("Runtime local-service plan fingerprint verification failed.");
-  expect(source).toContain("Runtime local-service plan version");
-  expect(source).toContain("Runtime local-service plan does not match the application graph");
-});

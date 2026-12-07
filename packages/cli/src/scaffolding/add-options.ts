@@ -21,7 +21,7 @@ const APPROVALS = ["never", "on-write", "always"] as const;
 /** Supported database dialects. */
 const DIALECTS = ["sqlite", "postgresql", "mysql"] as const;
 /** Providers `relkit add jobs` and `relkit add events` can select. */
-const PROVIDERS = ["postgres", "local"] as const;
+const PROVIDERS = ["postgres"] as const;
 /** Supported route methods. */
 const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] as const;
 /**
@@ -109,8 +109,12 @@ function platformRequest(
       return {
         ...common,
         kind: "database",
-        orm: choice(one(values, "orm"), "orm", ["drizzle"], "drizzle")!,
-        dialect: choice(one(values, "dialect"), "dialect", DIALECTS, "sqlite")!,
+        driver: choice(
+          one(values, "driver"),
+          "driver",
+          ["sqlite", "postgres", "mysql", "mongo"],
+          "sqlite",
+        )!,
       };
     case "auth":
       return {
@@ -134,7 +138,7 @@ function platformRequest(
       return {
         ...common,
         kind: parsed.kind,
-        provider: choice(one(values, "provider"), "provider", PROVIDERS, "local")!,
+        provider: choice(one(values, "provider"), "provider", PROVIDERS, "postgres")!,
         ...optional("profile", one(values, "profile")),
       };
   }

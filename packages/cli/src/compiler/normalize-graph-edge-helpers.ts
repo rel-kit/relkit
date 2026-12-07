@@ -195,18 +195,20 @@ export function isTargetingDescriptor(kind: string): boolean {
  * @param value - Declared metadata inspected without coercion.
  * @returns Required capabilities paired with their selected profile names.
  */
-function providerCapabilities(
+export function providerCapabilities(
   kind: string,
   value: Record<string, unknown>,
 ): readonly (readonly [string, string | undefined])[] {
   if (kind === "agent") {
     const stateProfile = typeof value.stateProfile === "string" ? value.stateProfile : undefined;
     const nativeModel = value.model !== undefined && typeof value.model !== "string";
+    // A client-exposed agent keeps state even without `state`: the selection rule picks it.
+    const keepsState = stateProfile !== undefined || value.client !== undefined;
     return [
       ...(value.execution === "graph" || nativeModel
         ? []
         : [["model", requestedProviderProfile(kind, value)] as const]),
-      ...(stateProfile === undefined ? [] : [["agent-state", stateProfile] as const]),
+      ...(keepsState ? [["agent-state", stateProfile] as const] : []),
     ];
   }
   if (kind === "channel") {

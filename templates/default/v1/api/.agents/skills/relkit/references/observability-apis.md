@@ -57,6 +57,8 @@ shutdown expiry are reported as incomplete history. Add named Sentry or OTLP
 exporters only when selected integrations and secret bindings are configured.
 Redact before storage or export. No `relkit add observability` kind exists.
 
+Database calls are traced as `relkit.database.*` spans with their statements, never their parameter values. Tune them with `telemetry.database`: `statements` (`"text"` or `"off"`), `slowQueryMs` (a `warn` record past it), `maxStatementsPerSpan`, and `longTransactionMs` (default 5000; `RELKIT_DB_LONG_TRANSACTION` names a transaction held longer, without cutting it). A read takes `label` to find its statements in the trace.
+
 Run `bun run relkit add inspector` once to enable the bridge and install
 `@relkit/inspector` as a project devDependency. Run `bun run dev`, then
 `bun run inspector` (which runs `relkit inspector`) in another terminal, and make an

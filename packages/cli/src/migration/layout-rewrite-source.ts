@@ -74,7 +74,7 @@ function knownToolingLiteral(literal: ts.StringLiteralLike): boolean {
   if (ts.isPropertyAssignment(parent)) {
     const name = parent.name.getText().replace(/^["']|["']$/g, "");
     if (name === "schema") return true;
-    if (/(?:codegen|drizzle)[^/]*\.[cm]?[jt]s$/.test(literal.getSourceFile().fileName))
+    if (/codegen[^/]*\.[cm]?[jt]s$/.test(literal.getSourceFile().fileName))
       return ["input", "entry", "source", "schemaPath"].includes(name);
   }
   if (!ts.isCallExpression(parent)) return false;

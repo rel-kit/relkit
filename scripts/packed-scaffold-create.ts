@@ -35,10 +35,6 @@ const create = Effect.fn("PackedScaffold.create")(function* (
       directory,
       "--template",
       "minimal",
-      "--cloud",
-      "none",
-      "--deploy",
-      "none",
       install ? "--install" : "--no-install",
       "--no-git",
       "--examples",
@@ -62,7 +58,7 @@ const create = Effect.fn("PackedScaffold.create")(function* (
  * Requires strict creation of untested combinations to fail before creating a destination.
  * @param run - Captured finite command authority.
  * @param fixture - Exact packed public CLI.
- * @returns Completion after native strict refusals of untested templates, jobs and cloud.
+ * @returns Completion after native strict refusals of untested templates and of minimal without examples.
  */
 const strictRefusals = Effect.fn("PackedScaffold.strictRefusals")(function* (
   run: PackedCommand,
@@ -73,8 +69,7 @@ const strictRefusals = Effect.fn("PackedScaffold.strictRefusals")(function* (
     ["--template", "agent"],
     ["--template", "fullstack"],
     ["--template", "tasks"],
-    ["--template", "minimal", "--jobs", "effect-mq-docker"],
-    ["--template", "minimal", "--cloud", "aws", "--deploy", "pulumi"],
+    ["--template", "minimal", "--no-examples"],
   ];
   for (const [index, tuple] of tuples.entries()) {
     const exit = yield* Effect.exit(

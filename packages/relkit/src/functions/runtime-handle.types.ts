@@ -21,7 +21,7 @@ declare global {
   namespace Relkit {
     /** Generated: the application's services keyed by service ID. */
     interface HandleServices {}
-    /** Generated: Drizzle services keyed by service ID. */
+    /** Generated: database services keyed by service ID. */
     interface HandleDatabases {}
     /** Generated: caches keyed by cache ID. */
     interface HandleCaches {}

@@ -75,7 +75,15 @@ export function projectNamedValues(
     .sort(([left], [right]) => left.localeCompare(right))
     .flatMap(([field, value]) => {
       if (!isBindingValueRef(value) || contract[field] === undefined) return [];
-      return [{ field, name: value.name, type: value.type, sensitive: value.sensitive === true }];
+      return [
+        {
+          field,
+          name: value.name,
+          type: value.type,
+          sensitive: value.sensitive === true,
+          ...(typeof value.fallback === "string" ? { fallback: value.fallback } : {}),
+        },
+      ];
     });
 }
 
@@ -88,6 +96,7 @@ function isBindingValueRef(value: unknown): value is {
   readonly name: string;
   readonly type: string;
   readonly sensitive: boolean;
+  readonly fallback?: unknown;
 } {
   return (
     isRecord(value) &&

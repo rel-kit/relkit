@@ -1,15 +1,16 @@
 ---
 title: Local runtime providers
-description: Choose local profiles for an application or own a local provider directly in tooling and tests.
+description: Own a local provider directly in tooling and tests.
 pagination: false
 sidebar:
   icon: hard-drive
 ---
 
-Use `@relkit/local` to select local event, job, realtime, and agent-state profiles in
-application configuration. `relkit/providers-local` contains lower-level implementations
-for runtime authors and tests. Creating one directly makes you responsible for its state
-directory and lifetime.
+`relkit/providers-local` contains filesystem implementations for runtime authors and tests;
+the `@relkit/testing` fakes use them. An application does not select them: its jobs, events
+and schedules run on a Postgres `database` entry, and realtime and agent state on a Redis
+`cache` entry. Creating one directly makes you responsible for its state directory and
+lifetime.
 
 ## Read and write a local object
 

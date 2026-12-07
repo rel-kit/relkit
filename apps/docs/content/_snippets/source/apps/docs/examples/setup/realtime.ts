@@ -1,10 +1,8 @@
-/** Channels use Docker Redis by default during local development. */
+/** Channels use the Redis cache entry, which reads REDIS_URL. */
 import { defineApp, defineEnv } from "relkit/config";
-import { docker } from "@relkit/docker";
-import { redisRealtime } from "@relkit/redis";
+import { redis } from "@relkit/redis";
 
 export default defineApp({
   env: defineEnv({}),
-  realtime: docker(redisRealtime()),
-  defaults: { realtime: "default" },
+  cache: { default: redis() },
 });

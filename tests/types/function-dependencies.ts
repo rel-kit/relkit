@@ -1,17 +1,12 @@
 /** Checks that `dependencies` declares functions, events, channels and databases once and that
  * handlers reach each through the matching typed `ctx` client.
  */
-import { defineDrizzleService } from "@relkit/drizzle/sqlite";
 import { defineCache } from "relkit/cache";
 import { defineEvent } from "relkit/events";
 import { defineFunction } from "relkit/functions";
 import { defineChannel } from "relkit/realtime";
 import { z } from "relkit/schema";
-import {
-  integer,
-  sqliteTable,
-  text,
-} from "../../packages/drizzle/node_modules/drizzle-orm/sqlite-core/index.js";
+import { defineDatabase, defineEntity } from "relkit/database";
 
 const priceOrder = defineFunction({
   id: "types.deps.price-order",
@@ -36,15 +31,8 @@ const prices = defineCache({
   key: z.string(),
   value: z.number(),
 });
-const orders = sqliteTable("orders", {
-  id: text().primaryKey(),
-  totalCents: integer().notNull(),
-});
-const analytics = defineDrizzleService({
-  id: "types.deps.analytics",
-  schema: { orders },
-  client: () => ({}) as never,
-});
+const Order = defineEntity("Order", (t) => ({ id: t.string().primary(), totalCents: t.integer() }));
+const analytics = defineDatabase({ id: "types.deps.analytics", entities: { orders: Order } });
 
 defineFunction({
   id: "types.deps.create-order",
@@ -74,7 +62,7 @@ defineFunction({
     void presence.connections;
 
     await ctx.databases.analytics.orders.insert({ data: { id: orderId, totalCents } });
-    // @ts-expect-error database models come from the declared service schema
+    // @ts-expect-error repositories come from the declared service's entities
     await ctx.databases.analytics.customers.findMany();
 
     // @ts-expect-error a cache that is not declared is not available

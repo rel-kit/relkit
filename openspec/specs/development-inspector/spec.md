@@ -218,12 +218,12 @@ Event views SHALL join generated trigger-to-event and trigger-to-function edges 
 
 ### Requirement: Inspector presents integration topology safely
 
-Inspector SHALL show each logical resource, capability, physical profile, adapter, connected/local/infrastructure source, declared features, required binding value names, selected integration package/version, and deployment role without displaying resolved values, credentials, implementation objects, or arbitrary module paths.
+Inspector SHALL show each logical resource, capability, entry, adapter, declared features, required binding value names, and selected integration package/version without displaying resolved values, credentials, implementation objects, or arbitrary module paths.
 
 #### Scenario: Mixed cache topology is inspected
 
-- **WHEN** an application has local/connected Redis and connected Cloudflare profiles
-- **THEN** their logical relationships and source behavior are distinct and no view implies that the host owns connected services
+- **WHEN** an application has two `cache` entries, one serving a cache and the other a channel and agent state
+- **THEN** each feature shows the entry it uses, and no view shows a resolved URL or credential
 
 ### Requirement: Inspector presents local service lifecycle
 
@@ -250,11 +250,11 @@ Request, log, trace, diagnostic, and generation views SHALL use redacted local r
 
 ### Requirement: Inspector verifies activation cohorts
 
-Generation state and readiness APIs SHALL report the composite activation fingerprint, and the supervisor SHALL refuse a candidate whose graph, manifest, runtime-integration, local-service, or override identity differs from the expected cohort.
+Generation state and readiness APIs SHALL report the composite activation fingerprint, and the supervisor SHALL refuse a candidate whose graph, manifest, runtime-integration, or override identity differs from the expected cohort.
 
 #### Scenario: Candidate has stale local overrides
 
-- **WHEN** readiness reports an override generation from another local plan
+- **WHEN** readiness reports an override generation from another graph
 - **THEN** activation fails safely and Inspector identifies the mismatched cohort member
 
 ### Requirement: Live request execution inspection
@@ -678,3 +678,25 @@ A page with nothing to show SHALL say whether the application declares none, no 
 
 - **WHEN** the application declares no jobs
 - **THEN** the jobs pages say that no jobs are declared and do not report an unavailable service
+
+### Requirement: Inspector shows entities, statements and migrations
+
+The Inspector map SHALL show database, entity and view nodes with their edges. A request's trace SHALL have a
+Database tab that lists its statements in order. A Database page SHALL rank slow statements and show the
+pending migrations of each database service. None of them SHALL show a client, a credential, a connection
+value or a parameter value outside `development-redacted` mode.
+
+#### Scenario: A trace with database calls
+
+- **WHEN** a developer opens the trace of a request that ran three statements
+- **THEN** the Database tab lists the three statements in order, with duration and target
+
+#### Scenario: A pending migration
+
+- **WHEN** a database service has a pending migration
+- **THEN** the Database page shows the service, the migration name and the command to apply it
+
+#### Scenario: Data ownership
+
+- **WHEN** a developer opens the map of an application with two database services
+- **THEN** each entity is shown under its database, and each function is linked to the databases it declares

@@ -19,12 +19,6 @@ export function ActivationCohort({
           ["Graph", fingerprint.graphHash],
           ["Manifest", fingerprint.manifestHash],
           ["Runtime integrations", fingerprint.runtimeIntegrationsPlanHash],
-          ...(fingerprint.localServicesPlanHash
-            ? [["Local services", fingerprint.localServicesPlanHash] as const]
-            : []),
-          ...(fingerprint.providerOverridesGeneration
-            ? [["Provider overrides", fingerprint.providerOverridesGeneration] as const]
-            : []),
         ];
   return (
     <HeadedSection

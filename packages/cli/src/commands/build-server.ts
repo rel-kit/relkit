@@ -13,9 +13,11 @@ import { serverIdentitySource } from "./build-server-identity.js";
 import { SERVER_TELEMETRY_SOURCE } from "./build-server-telemetry.js";
 import { serverApplicationSource } from "./build-server-application.js";
 import { serverProviderSource } from "./build-server-provider.js";
-import { localDurableProfiles } from "./build-durable-warnings.js";
 import { unsupportedTaskOptions } from "./task-option-warnings.js";
+import { jobRoutingNote } from "./job-routing-note.js";
+import { entryVariables } from "./entry-variables.js";
 import { serverTailSource } from "./build-server-tail.js";
+import { serverMigrateSource } from "./build-server-migrate.js";
 
 /** Opens the activation function; `createRelkit` calls it with `{ embedded: true }`. */
 const EMBEDDED_ACTIVATION_START = `/**
@@ -30,13 +32,6 @@ const EMBEDDED_ACTIVATION_END = `}
 if (relkitEntryPoint) await activateRelkitApplication();
 `;
 
-/**
- * Closes the activation function of a Workers server. The Workers entry imports the module lazily
- * from its first handler, because a Worker's global scope may not generate random values or set
- * timers, and a lazily evaluated bundle module may not use top-level await.
- */
-const WORKERS_ACTIVATION_END = `}
-`;
 /**
  * Emits the server entrypoint shared by dev, start, and the production container.
  * @param graph - Validated application graph.
@@ -79,10 +74,19 @@ export function serverSource(
     SERVER_TELEMETRY_SOURCE,
     serverApplicationSource(input),
     serverProviderSource(
-      localDurableProfiles(JSON.stringify(graph)),
       unsupportedTaskOptions(JSON.stringify(graph)),
+      jobRoutingNote(JSON.stringify(graph)),
+      entryVariables(JSON.stringify(graph)),
     ),
     serverTailSource(input),
-    configuration.runtime === "workers" ? WORKERS_ACTIVATION_END : EMBEDDED_ACTIVATION_END,
+    EMBEDDED_ACTIVATION_END,
+    serverMigrateSource(
+      graph.nodes.some(
+        (node) =>
+          node.kind === "service" &&
+          node.capability?.kind === "database" &&
+          "entities" in node.capability,
+      ),
+    ),
   ].join("");
 }

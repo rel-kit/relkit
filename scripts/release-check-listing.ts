@@ -48,12 +48,7 @@ export function assertListing(item: PackageInfo, listing: string[], packed: Reco
       throw new Error("Packed inspector static assets are missing");
   }
   if (item.name === "@relkit/cli")
-    for (const file of [
-      "migration-worker",
-      "migration-config",
-      "migration-execute",
-      "migration.schemas",
-    ])
+    for (const file of ["migrate-worker", "migrate.schemas"])
       if (!listing.includes(`package/dist/database/${file}.js`))
         throw new Error(`Packed CLI migration asset is missing: ${file}.js`);
   const forbidden = listing.filter(
@@ -71,9 +66,6 @@ export function assertListing(item: PackageInfo, listing: string[], packed: Reco
     for (const asset of portableCatalogAssets)
       if (!listing.includes(asset))
         throw new Error(`Packed create-relkit catalog asset is missing: ${asset}`);
-    for (const patch of Object.values(packed.relkit?.buildCatalog?.patches ?? {}) as RecordValue[])
-      if (!listing.includes(`package/dist/${patch.asset}`))
-        throw new Error(`Packed create-relkit patch is missing: ${patch.asset}`);
     for (const template of packedTemplates)
       for (const file of [
         "package.json",

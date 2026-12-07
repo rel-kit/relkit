@@ -2,10 +2,10 @@
  * Better Auth only logs a mismatch at startup and then rejects every authentication request; RelKit
  * stops activation instead, naming each table and column and the change that resolves it.
  */
-import { nativeCall } from "@relkit/drizzle/server";
 import { diagnosticDocsUrl } from "relkit/diagnostics/codes";
 import { Data, Effect } from "effect";
 import { AuthFailure } from "./auth.errors.js";
+import { nativeCall } from "./native-call.js";
 
 /** Code RelKit reports when the project's schema cannot hold what Better Auth writes. */
 export const AUTH_SCHEMA_MISMATCH = "RELKIT_AUTH_SCHEMA_MISMATCH" as const;
@@ -14,7 +14,7 @@ export const AUTH_SCHEMA_MISMATCH = "RELKIT_AUTH_SCHEMA_MISMATCH" as const;
 export interface AuthSchemaFinding {
   /** `missing-table`, `missing-column` or `unexpected-required-column`. */
   readonly kind: string;
-  /** Table name as the adapter addresses it (the Drizzle export name). */
+  /** Table name as the adapter addresses it (the entity name). */
   readonly table: string;
   /** Column name for column findings; absent for a missing table. */
   readonly column?: string;
@@ -63,12 +63,8 @@ function mismatchFindings(cause: unknown): readonly AuthSchemaFinding[] | undefi
 /** Builds the coded failure, one line per finding. */
 function schemaMismatch(findings: readonly AuthSchemaFinding[]): AuthSchemaMismatchError {
   const lines = findings.map(describe);
-  const issuer = findings.some(
-    (finding) => finding.table === "account" && finding.column === "issuer",
-  );
-  const next = issuer
-    ? "Run `relkit migrate --write` (or remove `issuer` and the index on it from the account table by hand), then `db:generate` and `db:migrate`."
-    : "Change the Drizzle schema as listed, then run `db:generate` and `db:migrate`.";
+  const next =
+    "Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up`.";
   const message = [
     `${AUTH_SCHEMA_MISMATCH}: The database schema does not match the installed Better Auth release, so every sign-up and sign-in would fail.`,
     ...lines.map((line) => `  ${line}`),
@@ -81,10 +77,9 @@ function schemaMismatch(findings: readonly AuthSchemaFinding[]): AuthSchemaMisma
 /** States one finding and its resolution. */
 function describe(finding: AuthSchemaFinding): string {
   const column = `${finding.table}.${finding.column ?? ""}`;
-  if (finding.kind === "missing-table")
-    return `Table "${finding.table}" is missing: declare it in the Drizzle schema.`;
-  if (finding.kind === "missing-column")
-    return `Column ${column} is missing: add it to the Drizzle schema.`;
+  const where = "the database (a migration is pending)";
+  if (finding.kind === "missing-table") return `Table "${finding.table}" is missing from ${where}.`;
+  if (finding.kind === "missing-column") return `Column ${column} is missing from ${where}.`;
   if (finding.table === "account" && finding.column === "issuer")
     return "Column account.issuer is required, but Better Auth 1.7.3 and later never write it: remove it and the index on issuer and accountId.";
   return `Column ${column} is required, but Better Auth never writes it: make it nullable, give it a default, or remove it.`;

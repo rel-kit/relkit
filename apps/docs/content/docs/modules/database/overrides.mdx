@@ -1,18 +1,18 @@
 ---
-title: Override operations
-description: Wrap or replace portable CRUD methods with service-level overrides, while keeping security policy and custom queries explicit.
+title: Replace built-in methods
+description: Replace a built-in repository method under its own name in extend, while keeping security policy and custom queries explicit.
 pagination: false
 sidebar:
   icon: replace
 ---
 
-Use an override when an existing CRUD operation needs different behavior. Use [models](/docs/modules/database/models) when adding a new named operation instead. Overrides are registered
-by schema table key, then by one of the six reserved CRUD names.
+Replace a built-in method when an existing operation needs different behavior. Use
+[added methods](/docs/modules/database/models) for a new named operation instead. A replacement is a
+key of `extend` with the built-in method's name, such as `findOne` or `insert`.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the selected adapter, native ORM, tooling
-  and application-owned patch.
+  configuration](/docs/modules/database/define), including the `database` entry.
 </Callout>
 
 ## Wrap the base behavior
@@ -20,47 +20,48 @@ by schema table key, then by one of the six reserved CRUD names.
 The data-model example hides inactive users from `findOne`:
 
 <include
-  source="examples/data-model/src/services/database/service.ts#user-overrides"
+  source="examples/data-model/src/services/database/entities/user.entity.ts#user-overrides"
   lang="ts"
-  meta='title="src/services/database/service.ts — overrides"'
+  meta='title="src/services/database/entities/user.entity.ts — replaced findOne"'
 >
-  /_snippets/source/examples/data-model/src/services/database/service--user-overrides.ts
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--user-overrides.ts
 </include>
 
-The callback receives `{ args, base }`. `args` has that operation's argument shape. `base(args)` runs
-the original implementation directly, without calling the same override again. You may transform the
-arguments, inspect the result, or return a replacement result that respects the operation's contract.
+The replacement receives the same arguments as the built-in method. `repo.findOne(args)` runs the
+built-in, so a replacement cannot call itself. You may transform the arguments, inspect the result,
+or return a replacement result. It must keep the built-in's arguments and result type: a replacement
+with another signature is a type error.
 
 For example, `findOne` returns a row or `null`, while `findMany` returns an array. Do not change the
 return shape to an HTTP response or an unrelated DTO. Put that mapping in a public business function.
 
-## Know the scope of an override
+## Know the scope of a replacement
 
-This override affects calls to `users.findOne`. It does not automatically filter `findMany`, mutations,
-custom model methods, or the internal helper reads used by other base operations such as `upsert`.
-An inactive user is hidden by `findOne` but is still returned by an explicit `findMany` query. This is a
-read-convenience example, not a complete soft-delete or access-control policy.
+This replacement affects calls to `users.findOne`. It does not filter `findMany`, `count`, the bulk
+methods, relation loading with `populate`, or added methods that call `repo.findOne`, which get the
+built-in. An inactive user is hidden by `findOne` but is still returned by an explicit `findMany`
+query. This is a read-convenience example, not a complete soft-delete or access-control policy.
 
 If you need soft deletion, decide how every read, write, custom query, unique constraint, and restoration
 path behaves. If you need tenant isolation, enforce it at the business boundary and/or database layer;
-do not assume one filter override secures the whole table client.
+do not assume one replaced method secures the whole repository.
 
 ## Work within the callback contract
 
-Overrides receive neither request context nor the injected native client that model extensions receive.
-Do not store a current user or request-specific state in a module-level variable used by a shared service.
-Pass validated business facts through a suitable function or named operation instead.
+Replacements receive no request context. Do not store a current user or request-specific state in a
+module-level variable used by a shared service. Pass validated business facts through a suitable
+function or added method instead.
 
-For advanced Drizzle queries, prefer a custom method using its injected client. Capturing an unrelated global
-client inside an override can escape the active transaction. Calling `base` uses the current binding.
-Keyless tables require replacements for `findOne`, `update`, `upsert`, and `delete`; delegating unchanged
-arguments to `base` does not remove its unique-selector requirement.
+The `repo` a replacement calls is bound to the invocation's session, so it runs in the invocation's
+transaction. A replacement for the generated auth entities goes in the service-level `extend` of
+`defineDatabase`, because their file is regenerated. Replacements of single-row methods do not apply
+to `insertMany`, `updateMany` and `deleteMany`.
 
 ## Verify the changed contract
 
-Test both the overridden operation and the paths it does not cover. Include missing rows, invalid input,
-and transaction behavior. Overrides bypass base checks when they do not call `base`, so replacement
-implementations own the equivalent validation and safety checks.
+Test both the replaced method and the paths it does not cover. Include missing rows, invalid input,
+and transaction behavior. A replacement that does not call the built-in owns the equivalent
+validation and safety checks.
 
 From the data-model example root, run:
 

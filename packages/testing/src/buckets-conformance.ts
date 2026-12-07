@@ -1,6 +1,6 @@
 /**
- * Shared bucket provider conformance suite. Every first-party bucket provider (local, S3,
- * Cloudflare R2) runs these cases, and provider authors run the same ones.
+ * Shared bucket provider conformance suite. Every first-party bucket provider (local, S3) runs
+ * these cases, and provider authors run the same ones.
  */
 import type { BucketOperation, BucketOperationContext } from "relkit/buckets";
 import type {

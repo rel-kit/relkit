@@ -14,8 +14,9 @@ import { PgClient } from "@effect/sql-pg";
 import { Effect, ManagedRuntime, Redacted } from "effect";
 import * as SqlClient from "effect/sql/SqlClient";
 
+/** Postgres 16 with pgvector, as in the generated compose.yaml, so the vector suites run too. */
 const IMAGE =
-  "postgres:16-alpine@sha256:cf78e76683b9ca8c5733cbbdce6c9262b45b6767934dd0a95e671f9a0fc20685";
+  "pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f";
 
 /** One acquired test database. */
 export interface TestPostgres {

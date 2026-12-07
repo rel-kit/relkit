@@ -1,0 +1,105 @@
+---
+title: Read replicas
+description: Add read replicas to a Postgres, MySQL or MongoDB entry, mark functions that only read, and keep read-your-writes with a causal token.
+pagination: false
+sidebar:
+  icon: copy
+labs: true
+---
+
+<Badge variant="warning">Labs</Badge> Read replicas can change in any release.
+
+A read replica takes read traffic off the primary. A function marked `database: "read"` reads from a
+replica, never writes, and still sees every write its caller has made: RelKit routes it by
+causal consistency, not by a time window.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Before using these examples, complete [database installation and
+  configuration](/docs/modules/database/define), including the `database` entry.
+</Callout>
+
+## Add a replica to the entry
+
+`replicas` takes connection strings or environment bindings. They are resolved when the
+application starts, like the entry's own URL:
+
+```ts title="relkit.config.ts"
+import { defineApp, defineEnv, env as binding } from "relkit/config";
+import { postgres } from "@relkit/postgres";
+
+export default defineApp({
+  env: defineEnv({}),
+  database: {
+    default: postgres({
+      replicas: [binding.secret("MAIN_REPLICA_URL")],
+      replicaWaitMs: 50,
+    }),
+  },
+});
+```
+
+`mysql()` and `mongo()` take the same options. A MySQL source and its replicas need
+`gtid_mode=ON`. A MongoDB replica URL names one secondary of the replica set, with
+`directConnection=true&readPreference=secondary`. `sqlite()` has no replicas, so `replicas` on it
+fails to type-check.
+
+## Mark a function that only reads
+
+```ts title="src/orders/functions/list-orders.function.ts"
+import { defineFunction } from "relkit/functions";
+import { z } from "relkit/schema";
+
+export default defineFunction({
+  database: "read",
+  input: z.object({}),
+  output: z.array(z.object({ id: z.number(), number: z.string() })),
+  handler: async (_input, context) => context.database.orders.findMany(),
+});
+```
+
+The context of a read function has no `insert`, `update`, `upsert`, `delete`, bulk write,
+`transaction` or `query`. A write that reaches it anyway, through a cast or an `extend` method,
+fails with `RELKIT_DB_READ_ONLY` before any statement runs.
+
+## Know how a read finds its replica
+
+1. Within one invocation, a function that writes reads and writes on the primary, so every read
+   after its first write sees it.
+2. When a request's write commits, RelKit records the primary's position: the WAL LSN on Postgres,
+   the executed GTID set on MySQL, the operation time on MongoDB. The response carries it as a
+   causal token, in the `relkit-causal-token` header and the HTTP-only `relkit_causal` cookie.
+3. The generated client keeps the latest token and sends it on its next requests; a browser also
+   sends the cookie.
+4. A read function reads from a replica only when that replica has replayed past the token's
+   position, checked with `pg_last_wal_replay_lsn()`, `WAIT_FOR_EXECUTED_GTID_SET` or the
+   secondary's applied optime. Otherwise it reads from the primary. `replicaWaitMs`, 0 by default
+   and at most 5000, is how long it waits for a replica to catch up first.
+5. A caller without a token, such as a job or an event function, reads from a replica.
+
+The choice is made once per invocation. Every read records it on its span as
+`relkit.database.target` (`primary` or `replica`) with `relkit.database.target.reason`:
+`write-function`, `no-replica`, `eventual`, `no-token`, `caught-up` or `replica-behind`.
+
+## Read without waiting for your own writes
+
+A read that can show slightly old rows, such as a dashboard count, sets `consistency: "eventual"`
+and always reads from a replica:
+
+```ts
+export default defineFunction({
+  database: "read",
+  consistency: "eventual",
+  input: z.object({}),
+  output: z.number(),
+  handler: async (_input, context) => context.database.orders.count(),
+});
+```
+
+## Know the limits
+
+- A function called by a read function joins its session, so it cannot write either.
+- A read function with a streaming output, or `transaction: "per-call"`, reads from the primary.
+- A cross-origin browser client gets the token from the cookie only when the cookie is sent with
+  the request; expose the `relkit-causal-token` header in your CORS settings to use the header.
+
+<include>/_snippets/generated/related/docs-modules-database-read-replicas.mdx</include>

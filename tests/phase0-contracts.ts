@@ -20,3 +20,19 @@ export function packageFiles(packages: readonly PackageInput[]): Files {
     ]),
   );
 }
+
+/** Maps one `relkit` source area, which the scanner owns as `relkit/<area>`.
+ * @param area - Directory below `packages/relkit/src`.
+ * @param source - Source of the area's index.
+ * @param dependencies - Explicit declarations of the `relkit` manifest.
+ * @returns The `relkit` manifest and the area source. */
+export function areaFiles(
+  area: string,
+  source: string,
+  dependencies: Record<string, string> = {},
+): Files {
+  return {
+    "packages/relkit/package.json": manifest("relkit", dependencies),
+    [`packages/relkit/src/${area}/index.ts`]: `${source}\nexport {};\n`,
+  };
+}

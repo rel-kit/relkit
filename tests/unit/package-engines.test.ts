@@ -55,7 +55,7 @@ function unexplainedBunSites(entries: Record<string, BaselineEntry>): string[] {
 }
 
 test("each published manifest declares the engines its package supports", () => {
-  expect(published.length).toBeGreaterThan(20);
+  expect(published.length).toBeGreaterThan(15);
   for (const { manifest } of published)
     expect({ [manifest.name]: manifest.engines }).toEqual({
       [manifest.name]: packageEngines(manifest.name),
@@ -65,7 +65,7 @@ test("each published manifest declares the engines its package supports", () => 
 test("framework packages list Bun and Node LTS", () => {
   const both = published.filter(({ manifest }) => !(manifest.name in BUN_ONLY_PACKAGES));
   expect(both.map(({ manifest }) => manifest.name)).toEqual(
-    expect.arrayContaining(["relkit", "@relkit/client", "@relkit/redis", "@relkit/drizzle"]),
+    expect.arrayContaining(["relkit", "@relkit/client", "@relkit/redis", "@relkit/better-auth"]),
   );
   for (const { manifest } of both) {
     expect(manifest.engines?.bun).toBe(BUN_ENGINE);

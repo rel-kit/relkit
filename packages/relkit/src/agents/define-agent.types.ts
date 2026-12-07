@@ -2,7 +2,12 @@
  * Defines the portable agent contract. The `runtime` adapter executes the agent; adapter-specific
  * options such as LangChain middleware live in that adapter's options.
  */
-import type { DescriptorBase, DescriptorMetadata } from "../contracts/index.js";
+import type {
+  ConnectionName,
+  DescriptorBase,
+  DescriptorMetadata,
+  RemovedOption,
+} from "../contracts/index.js";
 import type { AgentRef } from "../functions/index.js";
 import type { StandardSchemaV1 } from "../schema/index.js";
 import type { ToolRefAny } from "../tools/index.js";
@@ -80,12 +85,17 @@ export interface DefineAgentOptions<
   readonly output: OutputSchema;
   /** Adapter that executes the agent, such as `langchain()` from `@relkit/langchain`. */
   readonly runtime: Runtime;
-  /** Model profile bound in `relkit.config.ts`; omitted uses the `default` profile. */
-  readonly model?: string;
+  /** The model entry of `providers` that runs the agent, optionally with a model override
+   * (`gpt:gpt-5`): the entry `default`, or the only model, when omitted. */
+  readonly model?: ConnectionName<"model"> | `${ConnectionName<"model">}:${string}`;
   readonly instructions: AgentInstructions;
   readonly tools: Tools;
   readonly limits: AgentLimits;
-  readonly stateProfile?: string;
+  /** The `cache` entry that keeps the agent's threads and runs: the entry `default`, or the
+   * only one, when omitted. A client-exposed agent always keeps them. */
+  readonly state?: ConnectionName<"agent-state">;
+  /** Removed: name the entry with `state`. */
+  readonly stateProfile?: RemovedOption<"stateProfile", "state">;
   readonly client?: AgentClientPolicy<
     NonNullable<AgentClientPolicy["authorize"]>,
     AgentRuntimeStateKey<Runtime>

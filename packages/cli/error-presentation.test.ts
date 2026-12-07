@@ -31,10 +31,8 @@ test("creation errors", () => {
       "app",
       "--directory",
       destination,
-      "--cloud",
-      "aws",
-      "--deploy",
-      "pulumi",
+      "--template",
+      "agent",
       "--no-install",
       "--no-git",
       "--strict",
@@ -69,8 +67,21 @@ test("dev errors", async () => {
   expect(await failure(["dev", "--port", "70000"])).toMatchSnapshot();
 });
 
-test("deploy errors", async () => {
-  expect(await failure(["deploy", "preview", "--project-root", empty])).toMatchSnapshot();
+test("a removed command names the step that replaces it", async () => {
+  for (const argv of [["deploy"], ["deploy", "up", "--stack", "development"]]) {
+    const result = await failure(argv);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain(
+      'RELKIT_UNKNOWN_COMMAND: Unknown command "deploy". Run `relkit docker`.',
+    );
+  }
+  for (const argv of [["local"], ["local", "up", "--detach"]]) {
+    const result = await failure(argv);
+    expect(result.code).toBe(2);
+    expect(result.stderr).toContain(
+      'RELKIT_UNKNOWN_COMMAND: Unknown command "local". Run `relkit docker`, then `docker compose up -d`.',
+    );
+  }
 });
 
 test("every RelKit code gets a docs link, known codes also get the next step", () => {

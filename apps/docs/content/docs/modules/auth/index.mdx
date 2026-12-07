@@ -27,7 +27,7 @@ clients connect those responsibilities without becoming a second authentication 
 | What you need to add                          | Where it belongs                                                      | Continue with                                                                                 |
 | --------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | Sign-in methods, session policy, auth plugins | `src/services/auth/service.ts`, using the chosen integration          | [Better Auth service](/docs/modules/auth/better-auth)                                         |
-| Auth tables, connection, schema changes       | The existing database domain and migration tooling                    | [Database integration](/docs/modules/database/better-auth)                                    |
+| Auth tables, connection, schema changes       | Generated entities in the database service, and its migrations        | [Database integration](/docs/modules/database/better-auth)                                    |
 | Public authentication endpoints               | A filesystem route under `src/routes/`                                | [Protect routes](/docs/modules/auth/protect-routes)                                           |
 | The current caller in a business operation    | The owning domain's function                                          | [Read sessions](/docs/modules/auth/sessions)                                                  |
 | Ownership, roles, organization access         | The business operation that reads or changes the resource             | [Authorization boundaries](/docs/modules/auth/protect-routes#check-ownership-in-the-function) |
@@ -55,8 +55,9 @@ and explicitly define which trusted non-HTTP callers may invoke it.
 
 ## Choose the current integration
 
-[Better Auth](/docs/modules/auth/better-auth) is the supported auth service integration today. It uses the
-application's [Drizzle service](/docs/modules/database/drizzle), mounts a native HTTP handler, and supplies
+[Better Auth](/docs/modules/auth/better-auth) is the supported auth service integration today. It stores its
+tables as generated entities in the application's [database service](/docs/modules/database/better-auth),
+mounts a native HTTP handler, and supplies
 `context.auth.getSession()` to application functions. Other auth libraries do not gain this wiring just
 because their file is named `service.ts`; these guides do not promise a universal provider API.
 

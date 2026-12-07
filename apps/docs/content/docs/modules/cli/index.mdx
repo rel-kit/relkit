@@ -98,9 +98,9 @@ appear from `tsc`, `bun run typecheck` and `relkit check`.
   <Card title="Add services, functions, or resources:" icon="boxes">
     use [application scaffolding](/docs/modules/cli/add-artifacts).
   </Card>
-  <Card title="Start Redis or MinIO:" icon="hard-drive">
-    follow [Local Docker](/docs/modules/integrations/local-docker); these commands manage declared
-    local resources separately from the backend.
+  <Card title="Start Postgres, Redis or MinIO:" icon="hard-drive">
+    follow [Development services](/docs/modules/integrations/local-docker): `relkit docker` writes
+    `compose.yaml`, and `docker compose` runs it; RelKit starts no containers.
   </Card>
   <Card title="Apply database migrations:" icon="database">
     follow [Migrations](/docs/modules/database/migrations).

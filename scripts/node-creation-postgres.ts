@@ -1,6 +1,6 @@
 /**
  * Optional PostgreSQL leg of the Node creation smoke (`--postgres <admin-url>`): a second project
- * with `relkit add database --dialect postgresql`, `DATABASE_URL` only in `.env`, pointing at a
+ * with `relkit add database --driver postgres`, `DATABASE_URL` only in `.env`, pointing at a
  * throwaway database the leg creates and drops, then generate, migrate, `check` and one query
  * through `dev`. It is off by default and not run in CI.
  */
@@ -60,7 +60,7 @@ export async function postgresLeg(
   const name = `relkit_g19_${process.pid}_${Date.now()}`;
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
-  const setup: DatabaseSetup = { dialect: "postgresql", dotenv: `DATABASE_URL=${url.href}\n` };
+  const setup: DatabaseSetup = { driver: "postgres", dotenv: `DATABASE_URL=${url.href}\n` };
   const own: StepResult[] = [];
   let created = false;
   let failed = false;

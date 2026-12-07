@@ -17,10 +17,10 @@ import nativeManifest from "../../../integrations/packages/langchain/package.jso
 export const prepareGeneratedProtection = Effect.fn("GeneratedProtection.stage")(
   (root: string, repository: string) =>
     scaffoldNative("protection.fixture.stage", async () => {
-      if (!existsSync(join(root, "node_modules/@relkit/local")))
+      if (!existsSync(join(root, "node_modules/@relkit/redis")))
         await symlink(
-          join(repository, "integrations/packages/local"),
-          join(root, "node_modules/@relkit/local"),
+          join(repository, "integrations/packages/redis"),
+          join(root, "node_modules/@relkit/redis"),
         );
       await linkNativeAgentPackages(root, repository);
       const configPath = join(root, "relkit.config.ts");
@@ -29,10 +29,10 @@ export const prepareGeneratedProtection = Effect.fn("GeneratedProtection.stage")
         throw new Error("Maintained native configuration changed");
       await writeFile(
         configPath,
-        'import { localRealtime, localAgentState } from "@relkit/local";\n' +
+        'import { redis } from "@relkit/redis";\n' +
           config.replace(
             "  server: { port: 3000 },",
-            '  realtime: localRealtime(), "agent-state": localAgentState(),\n  defaults: { realtime: "default", "agent-state": "default" },\n  server: { port: 3000 },',
+            "  cache: { default: redis() },\n  server: { port: 3000 },",
           ),
       );
       for (const [path, text] of Object.entries({

@@ -6,7 +6,6 @@
 
 import type { SourceFactoryKind } from "../compiler/index.js";
 import type { ApplicationLayout } from "relkit/contracts";
-import type { DatabaseDialect } from "create-relkit/add-types";
 
 /**
  * Statically discovered service member name and referenced binding.
@@ -17,15 +16,13 @@ export interface DiscoveredServiceMember {
 }
 
 /**
- * Source-declared service identity, capability, members and optional database facts.
+ * Source-declared service identity, capability and members.
  */
 export interface DiscoveredService {
   readonly domain: string;
   readonly path: string;
   readonly binding: string;
   readonly capability: "generic" | "database" | "auth";
-  readonly dialect?: DatabaseDialect;
-  readonly schemaPath?: string;
   readonly members: readonly DiscoveredServiceMember[];
 }
 
@@ -48,7 +45,7 @@ export interface DiscoveredArtifact {
  * Static provider capability, name, adapter/model identity and default selection.
  */
 export interface DiscoveredProfile {
-  readonly capability: "bucket" | "cache" | "job" | "event" | "model";
+  readonly capability: "bucket" | "cache" | "job" | "event" | "model" | "database";
   readonly name: string;
   readonly adapter?: string;
   readonly modelId?: string;
@@ -69,5 +66,4 @@ export interface ProjectDiscovery {
   readonly services: readonly DiscoveredService[];
   readonly artifacts: readonly DiscoveredArtifact[];
   readonly profiles: readonly DiscoveredProfile[];
-  readonly awsPulumiDeployment: boolean;
 }

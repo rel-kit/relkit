@@ -8,7 +8,9 @@ const Graph = Schema.Struct({ nodes: Schema.Array(Schema.Json) });
 const Service = Schema.Struct({
   kind: Schema.Literal("service"),
   source: Schema.optional(Schema.Struct({ file: Schema.String })),
-  capability: Schema.Struct({ kind: Schema.String, dialect: Schema.optional(Schema.String) }),
+  capability: Schema.Struct({
+    kind: Schema.String,
+  }),
 });
 
 /**
@@ -26,15 +28,8 @@ export const checkSourceServiceRequirements = Effect.fn("Project.sourceServiceDe
         const factories = candidate.facts.factoryBindings.map((binding) => binding.factory);
         const selected: string[] = [];
         if (
-          factories.includes("defineDrizzleService") ||
-          candidate.imports.includes("@relkit/drizzle") ||
-          candidate.imports.some((name) => /^@relkit\/drizzle\/(?:sqlite|pg|mysql)$/.test(name))
-        )
-          selected.push("drizzle");
-        if (
           factories.includes("defineBetterAuthService") ||
-          candidate.imports.includes("@relkit/better-auth") ||
-          candidate.imports.includes("@relkit/better-auth/drizzle")
+          candidate.imports.includes("@relkit/better-auth")
         )
           selected.push("better-auth");
         return Effect.forEach(
@@ -66,18 +61,16 @@ export const checkSelectedServiceRequirements = Effect.fn("Project.serviceDepend
   );
   const services = graph.nodes
     .filter(Schema.is(Service))
-    .filter((node) => node.capability.kind === "better-auth" || node.capability.kind === "drizzle");
+    // A database service of relkit/database needs no package of its own.
+    .filter((node) => node.capability.kind === "better-auth");
   const checker = yield* SelectedDependencies;
   yield* Effect.forEach(
     services,
     (node) =>
       checker.check({
         projectRoot,
-        adapter: `@relkit/${node.capability.kind}`,
-        capabilities:
-          node.capability.kind === "drizzle" && node.capability.dialect === "mysql"
-            ? ["drizzle", "mysql"]
-            : [node.capability.kind],
+        adapter: "@relkit/better-auth",
+        capabilities: ["better-auth"],
         phase: "check",
         ...(node.source === undefined ? {} : { source: node.source.file }),
       }),

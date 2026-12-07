@@ -1,12 +1,12 @@
-/** Exercises real grouped Drizzle table operations and custom model overrides through public clients. */
-import { expect } from "bun:test";
+/** Exercises the repositories of the example: extend methods, the replaced findOne, keys, upsert, update and delete. */
+import { expect } from "vitest";
 import { Effect } from "effect";
 import type { DataModelContext, DataModelUser } from "./data-model.types.js";
 
 /**
- * Checks table selectors, custom methods and upsert/update/delete behavior.
- * @param context - Caller-owned native database context.
- * @returns First user retained for composite selector assertions.
+ * Checks extend methods, the replaced findOne and the key rules.
+ * @param context - Caller-owned database context.
+ * @returns First user retained for composite key assertions.
  */
 export const verifyDataModelCrud = Effect.fn("test.dataModel.crud")(function* (
   context: DataModelContext,
@@ -14,7 +14,7 @@ export const verifyDataModelCrud = Effect.fn("test.dataModel.crud")(function* (
   const user = yield* Effect.tryPromise(() =>
     context.users.insert({ data: { email: "one@example.com" } }),
   );
-  expect(context.zodSchemas.users.select.parse(user)).toEqual(user);
+  expect(user).toEqual({ id: user.id, email: "one@example.com", active: true });
   expect(yield* Effect.tryPromise(() => context.users.byEmailDomain("example.com"))).toEqual([
     user,
   ]);
@@ -34,29 +34,24 @@ export const verifyDataModelCrud = Effect.fn("test.dataModel.crud")(function* (
 });
 
 /**
- * Verifies native upsert identity, portable query ordering and deletion.
- * @param context - Caller-owned native database context.
+ * Verifies atomic upsert, ordering and deletion.
+ * @param context - Caller-owned database context.
  * @returns Completion after the second user's lifecycle has been checked.
  */
 const verifyUserMutation = Effect.fn("test.dataModel.mutation")(function* (
   context: DataModelContext,
 ) {
-  const second = yield* Effect.tryPromise(() =>
+  const upsert = (active: boolean) =>
     context.users.upsert({
       where: { email: "two@example.com" },
       create: { email: "two@example.com" },
-      update: { active: true },
-    }),
-  );
-  expect(
-    yield* Effect.tryPromise(() =>
-      context.users.upsert({
-        where: { email: second.email },
-        create: { email: second.email },
-        update: { active: false },
-      }),
-    ),
-  ).toMatchObject({ id: second.id, active: false });
+      update: { active },
+    });
+  const second = yield* Effect.tryPromise(() => upsert(true));
+  expect(yield* Effect.tryPromise(() => upsert(false))).toMatchObject({
+    id: second.id,
+    active: false,
+  });
   expect(
     yield* Effect.tryPromise(() =>
       context.users.update({ where: { id: second.id }, data: { active: true } }),
@@ -66,7 +61,7 @@ const verifyUserMutation = Effect.fn("test.dataModel.mutation")(function* (
     yield* Effect.tryPromise(() =>
       context.users.findMany({
         where: { active: true },
-        orderBy: { field: "id", direction: "asc" },
+        orderBy: { id: "asc" },
         limit: 10,
         offset: 0,
       }),
@@ -81,10 +76,10 @@ const verifyUserMutation = Effect.fn("test.dataModel.mutation")(function* (
 });
 
 /**
- * Checks complete composite selectors and invalid portable-query arguments.
+ * Checks composite keys, the write-key rule and invalid read arguments.
  * @param context - Caller-owned database context.
- * @param user - Native row whose membership is created by this assertion.
- * @returns Completion after valid and rejected selector assertions.
+ * @param user - Row whose membership is created by this assertion.
+ * @returns Completion after valid and rejected key assertions.
  */
 export const verifyCompositeSelectors = Effect.fn("test.dataModel.selectors")(function* (
   context: DataModelContext,
@@ -95,16 +90,22 @@ export const verifyCompositeSelectors = Effect.fn("test.dataModel.selectors")(fu
   );
   expect(
     yield* Effect.tryPromise(() =>
-      context.memberships.findOne({ where: { organizationId: "org", userId: user.id } }),
+      context.memberships.update({
+        where: { organizationId: "org", userId: user.id },
+        data: { role: "admin" },
+      }),
     ),
-  ).toMatchObject({ role: "owner" });
+  ).toMatchObject({ role: "admin" });
   yield* Effect.tryPromise(async () =>
-    expect(context.memberships.findOne({ where: { organizationId: "org" } })).rejects.toThrow(
-      "complete primary or unique constraint",
-    ),
+    expect(
+      // @ts-expect-error -- organizationId alone is not a unique key.
+      context.memberships.update({ where: { organizationId: "org" }, data: { role: "x" } }),
+    ).rejects.toThrow("RELKIT_DB_WRITE_KEY"),
   );
-  expect(() => context.zodSchemas.users.insert.parse({ email: 123 })).toThrow();
+  expect(
+    yield* Effect.tryPromise(() => context.memberships.findMany({ where: { role: "x" } })),
+  ).toEqual([]);
   yield* Effect.tryPromise(async () =>
-    expect(context.users.findMany({ limit: 1_001 })).rejects.toThrow("limit is invalid"),
+    expect(context.users.findMany({ limit: 1_001 })).rejects.toThrow("RELKIT_DB_PAGE"),
   );
 });

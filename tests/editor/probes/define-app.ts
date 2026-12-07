@@ -1,10 +1,8 @@
-/** Editor positions: `defineApp`: options, defaults, telemetry and adapters. */
+/** Editor positions: `defineApp`: options, entries, telemetry and adapters. */
 import { type Probe, suggest, wrong } from "./probe.js";
 
 export const defineAppProbes: readonly Probe[] = [
   suggest("defineApp", "option name", "relkit.config.ts", "  env,\n", "  env,\n  |\n", [
-    "model",
-    "agent-state",
     "deployment",
     "check",
     "title",
@@ -45,69 +43,21 @@ export const defineAppProbes: readonly Probe[] = [
     "  inspector: { enabled: true },\n  check: { | },",
     ["unusedErrors"],
   ),
-  suggest(
+  wrong(
     "defineApp",
-    "defaults key",
+    "one connection in place of named entries",
     "relkit.config.ts",
-    'defaults: { bucket: "uploads",',
-    'defaults: { |bucket: "uploads",',
-    ["realtime", "model", "agent-state"],
-  ),
-  suggest(
-    "defineApp",
-    "defaults.bucket value, empty",
-    "relkit.config.ts",
-    'bucket: "uploads", cache',
-    "bucket: |, cache",
-    ["uploads", "archive"],
-  ),
-  suggest(
-    "defineApp",
-    "defaults.bucket value, in quotes",
-    "relkit.config.ts",
-    'bucket: "uploads", cache',
-    'bucket: "|", cache',
-    ["uploads", "archive"],
-  ),
-  suggest(
-    "defineApp",
-    "defaults.cache value (one adapter), in quotes",
-    "relkit.config.ts",
-    'cache: "default", event',
-    'cache: "|", event',
-    ["default"],
-  ),
-  suggest(
-    "defineApp",
-    "defaults.jobs value, in quotes",
-    "relkit.config.ts",
-    'jobs: "background" }',
-    'jobs: "|" }',
-    ["background"],
+    'cache: { default: redis({ url: binding.secret("CACHE_URL") }) },',
+    'cache: redis({ url: binding.secret("CACHE_URL") }),',
+    ["cache takes named entries: cache: { default: redis() }"],
   ),
   wrong(
     "defineApp",
-    "defaults.bucket wrong name",
+    "a removed key names its replacement",
     "relkit.config.ts",
-    'bucket: "uploads", cache',
-    'bucket: "wrong", cache',
-    ["uploads", "archive"],
-  ),
-  wrong(
-    "defineApp",
-    "defaults.cache wrong name (one adapter)",
-    "relkit.config.ts",
-    'cache: "default", event',
-    'cache: "wrong", event',
-    ["default"],
-  ),
-  wrong(
-    "defineApp",
-    "defaults for a capability without a provider",
-    "relkit.config.ts",
-    'jobs: "background" }',
-    'jobs: "background", model: "fast" }',
-    ['NoProviderConfigured<"model">'],
+    "  inspector: { enabled: true },",
+    "  inspector: { enabled: true },\n  realtime: {},",
+    ["realtime", "cache: { default: redis() }"],
   ),
   wrong(
     "defineApp",
@@ -145,8 +95,8 @@ export const defineAppProbes: readonly Probe[] = [
     "defineApp",
     "bucket adapter option name (s3)",
     "relkit.config.ts",
-    "uploads: docker(s3())",
-    "uploads: docker(s3({ | }))",
+    "uploads: s3()",
+    "uploads: s3({ | })",
     ["endpoint", "bucketName", "region", "credentials"],
   ),
   suggest(
@@ -159,10 +109,10 @@ export const defineAppProbes: readonly Probe[] = [
   ),
   suggest(
     "defineApp",
-    "jobs adapter option name (inngest)",
+    "job service option name (inngest)",
     "relkit.config.ts",
-    "docker(inngest())",
-    "docker(inngest({ | }))",
+    "background: inngest()",
+    "background: inngest({ | })",
     ["eventKey", "signingKey"],
   ),
 ];

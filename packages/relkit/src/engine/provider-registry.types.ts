@@ -6,9 +6,6 @@ import type { LoadedRuntimeIntegrationModule } from "./runtime-integrations.js";
 /** Runtime capability families supported by graph provider bindings. */
 export type ProviderCapability = ProviderBindingNode["capability"];
 
-/** Connection values keyed by exact provider binding identity. */
-export type ProviderScopedValues = Readonly<Record<string, Readonly<Record<string, JsonValue>>>>;
-
 /** Explicit provider test/replacement generations keyed by capability and profile. */
 export type ProviderReplacements = Readonly<
   Partial<Record<ProviderCapability, Readonly<Record<string, RuntimeProviderGeneration>>>>
@@ -38,8 +35,6 @@ export interface ProviderRegistryOptions {
   readonly graph: ApplicationGraph;
   readonly runtimeIntegrationModules: readonly LoadedRuntimeIntegrationModule[];
   readonly bindingValues?: Readonly<Record<string, JsonValue>>;
-  readonly localBindingValues?: ProviderScopedValues;
-  readonly infrastructureBindingValues?: ProviderScopedValues;
   readonly replacements?: ProviderReplacements;
   readonly signal?: AbortSignal;
 }

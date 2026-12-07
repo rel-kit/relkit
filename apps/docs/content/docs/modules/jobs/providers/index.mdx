@@ -1,14 +1,13 @@
 ---
 title: Provider comparison
-description: Compare the three job adapters without hiding provider-specific limits.
+description: Compare the job service adapters without hiding provider-specific limits.
 pagination: false
 sidebar:
   icon: plug
 ---
 
 Choose a job provider according to the execution and recovery behavior your application needs. The selected binding and deployment environment are authoritative.
-In the current fresh-app Orders CSV check, Inngest and Effect MQ both registered and
-completed a run. Trigger.dev's local service did not become healthy. The provider guides
+In the current fresh-app Orders CSV check, Inngest registered and completed a run. Trigger.dev's local service did not become healthy. The provider guides
 show the exact setup and proof checks, including that unresolved outcome. An adapter
 capability is not a successful application run.
 
@@ -28,17 +27,18 @@ capability is not a successful application run.
   /_snippets/source/tests/jobs/compatibility/evidence/capability-matrix.json
 </include>
 
-| Capability             | Inngest            | Trigger.dev        | Effect MQ                               |
-| ---------------------- | ------------------ | ------------------ | --------------------------------------- |
-| Durable task execution | Native Docker path | Provider-dependent | Not advertised by the retryable profile |
-| Retryable execution    | Native Docker path | Provider-dependent | Native PostgreSQL path                  |
-| Run reads and controls | Native subset      | Provider-dependent | Native adapter subset                   |
-| Durable sleep          | Supported path     | Not claimed        | Unsupported                             |
-| UTC cron               | Supported path     | Provider-dependent | Configured path                         |
-| Managed cloud evidence | Not tested         | Not tested         | Unsupported                             |
+| Capability             | Inngest            | Trigger.dev        |
+| ---------------------- | ------------------ | ------------------ |
+| Durable task execution | Native Docker path | Provider-dependent |
+| Retryable execution    | Native Docker path | Provider-dependent |
+| Run reads and controls | Native subset      | Provider-dependent |
+| Durable sleep          | Supported path     | Not claimed        |
+| UTC cron               | Supported path     | Provider-dependent |
+| Managed cloud evidence | Not tested         | Not tested         |
 
-Read the [Inngest](/docs/modules/jobs/providers/inngest), [Trigger.dev](/docs/modules/jobs/providers/trigger), and
-[Effect MQ](/docs/modules/jobs/providers/effect-mq) guides before selecting a capability. `relkit jobs capabilities`
+Read the [Inngest](/docs/modules/jobs/providers/inngest) and [Trigger.dev](/docs/modules/jobs/providers/trigger)
+guides before selecting a capability. Without a job service, jobs run on the app's
+[Postgres database](/docs/modules/jobs/providers/postgres). `relkit jobs capabilities`
 reports the binding's actual limits; the compiler rejects a task that requires an unproven capability.
 
 The [evidence matrix](https://github.com/rel-kit/relkit/blob/main/tests/jobs/compatibility/evidence/capability-matrix.json)

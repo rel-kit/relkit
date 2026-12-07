@@ -1,11 +1,9 @@
 /** Preserves creator transactions while checking the isolated launcher and catalog boundaries. */
 import { describe, expect, it } from "vitest";
-import { access, readFile, rm, writeFile } from "node:fs/promises";
+import { access, readFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { generateProject, planCreate } from "create-relkit";
-import { prepareProjectDependencyPatch } from "create-relkit/dependency-patches";
 import {
   root,
   withFixture,
@@ -30,8 +28,6 @@ describe("creator isolation", () => {
   it("missing_bun_diagnostic", caseMissingBunDiagnostic);
 
   it("catalog_no_executable_exports", caseCatalogNoExecutableExports);
-
-  it("drizzle_patch_only_selected", caseDrizzlePatchOnlySelected);
 });
 
 /** Verifies that no_install_no_fetch_or_eval.
@@ -43,8 +39,6 @@ async function caseNoInstallNoFetchOrEval() {
     const options = {
       name: "isolated-app",
       template: "minimal",
-      cloud: "none",
-      deploy: "none",
       install: false,
       git: false,
       examples: true,
@@ -167,28 +161,5 @@ async function caseCatalogNoExecutableExports() {
     id: "langchain",
     package: "@relkit/langchain",
     maturity: "labs",
-  });
-}
-
-/** Verifies that drizzle_patch_only_selected.
- * @returns Completion after fixture assertions and owned cleanup settle.
- */
-async function caseDrizzlePatchOnlySelected() {
-  return withFixture(async (directory) => {
-    await writeFile(join(directory, "package.json"), JSON.stringify({ dependencies: {} }));
-    await prepareProjectDependencyPatch(directory);
-    await expect(access(join(directory, "patches"))).rejects.toThrow();
-    const creator = JSON.parse(
-      await readFile(join(root, "packages/create-relkit/package.json"), "utf8"),
-    );
-    const patch = creator.relkit.buildCatalog.patches["drizzle-orm"];
-    await writeFile(
-      join(directory, "package.json"),
-      JSON.stringify({ dependencies: { "drizzle-orm": patch.version } }),
-    );
-    await prepareProjectDependencyPatch(directory);
-    const bytes = await readFile(join(directory, "patches", patch.key + ".patch"));
-    expect(createHash("sha256").update(bytes).digest("hex")).toBe(patch.hash);
-    expect(bytes.equals(await readFile(join(root, "patches/drizzle-orm.patch")))).toBe(true);
   });
 }

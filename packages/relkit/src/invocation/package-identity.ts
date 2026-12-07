@@ -1,6 +1,6 @@
 /**
  * Keeps public failure identity stable across package copies. A bundled server and
- * an external integration (runtime-hono transports, drizzle, better-auth) may each
+ * an external integration (runtime-hono transports, better-auth) may each
  * load their own copy of this package; plain `instanceof` would then classify a
  * declared failure from one copy as a defect in the other.
  */

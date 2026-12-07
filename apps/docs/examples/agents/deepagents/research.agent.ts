@@ -39,7 +39,7 @@ export default defineAgent({
   instructions: "Delegate stock checks to the inventory agent. Keep what you learn in /AGENTS.md.",
   tools: [],
 
-  stateProfile: "default",
+  state: "default",
   client: { public: true },
   chat: { input: "message", output: "answer" },
   controls: ["stop"],

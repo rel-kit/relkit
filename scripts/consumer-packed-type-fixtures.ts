@@ -20,10 +20,10 @@ import {
 
 const frontend = /^(?:react(?:-dom)?|@types\/react(?:-dom)?|@tanstack\/.*|@orpc\/tanstack-query)$/;
 const drivers = new RegExp(
-  `^(?:pg|mysql2|postgres|better-sqlite3|sqlite3|@libsql/client|@neondatabase/${["server", "less"].join("")})$`,
+  `^(?:pg|mysql2|mongodb|postgres|better-sqlite3|sqlite3|@libsql/client|@neondatabase/${["server", "less"].join("")})$`,
 );
 const native =
-  /^(?:@relkit\/(?:better-auth|drizzle|langchain)|better-auth|drizzle-orm|@better-auth\/.*|@better-fetch\/.*|@cloudflare\/workers-types|@langchain\/.*|deepagents|langsmith|@aws-sdk\/.*|@pulumi\/.*|@duckdb\/.*|duckdb|ioredis|@sentry\/.*|@opentelemetry\/(?:sdk|exporter).*|@modelcontextprotocol\/.*|@ag-ui\/.*|@scalar\/.*)$/;
+  /^(?:@relkit\/(?:better-auth|langchain)|better-auth|@better-auth\/.*|@better-fetch\/.*|@cloudflare\/workers-types|@langchain\/.*|deepagents|langsmith|@aws-sdk\/.*|@pulumi\/.*|@duckdb\/.*|duckdb|ioredis|@sentry\/.*|@opentelemetry\/(?:sdk|exporter).*|@modelcontextprotocol\/.*|@ag-ui\/.*|@scalar\/.*)$/;
 
 const cases: readonly Omit<PackedTypeFixture, "dependencies" | "devDependencies" | "production">[] =
   [
@@ -31,24 +31,21 @@ const cases: readonly Omit<PackedTypeFixture, "dependencies" | "devDependencies"
       name: "backend-auth",
       source: authSource,
       negativeSource: `${authSource}\nconst invalid: number = session.user.email;`,
-      forbidden: new RegExp(`${frontend.source}|^@relkit/drizzle$`),
-      drizzle: false,
+      forbidden: frontend,
       auth: true,
     },
     {
       name: "selected-auth-bridge",
-      source: `${authSource}\nimport { activateBetterAuthService, type AuthConfiguration } from "@relkit/better-auth/drizzle";
+      source: `${authSource}\nimport { activateBetterAuthService, type AuthConfiguration } from "@relkit/better-auth";
 declare const database: AuthConfiguration["database"];
 const active = activateBetterAuthService(auth, database, "/api/auth");`,
       forbidden: frontend,
-      drizzle: true,
       auth: true,
     },
     {
       name: "general-testing",
       source: harnessSource,
       forbidden: new RegExp(`${native.source}|${frontend.source}`),
-      drizzle: false,
       auth: false,
     },
     {
@@ -58,7 +55,6 @@ const active = activateBetterAuthService(auth, database, "/api/auth");`,
       forbidden: new RegExp(
         `${frontend.source}|${drivers.source}|^(?:better-auth|@relkit/better-auth)$`,
       ),
-      drizzle: true,
       auth: false,
     },
     {
@@ -67,7 +63,6 @@ const active = activateBetterAuthService(auth, database, "/api/auth");`,
       negativeSource: clientMisuseSource,
       negativeDiagnosticCodes: [2322, 2339, 2322],
       forbidden: new RegExp(`${native.source}|${frontend.source}`),
-      drizzle: false,
       auth: false,
     },
     {
@@ -78,7 +73,6 @@ const active = activateBetterAuthService(auth, database, "/api/auth");`,
       forbidden: new RegExp(
         `${native.source}|^(?:react(?:-dom)?|@types/react(?:-dom)?|@tanstack/react-query)$`,
       ),
-      drizzle: false,
       auth: false,
     },
     {
@@ -87,7 +81,6 @@ const active = activateBetterAuthService(auth, database, "/api/auth");`,
       negativeSource: clientQueryMisuse(clientReactSource),
       runtimeSource: clientReactRuntime,
       forbidden: native,
-      drizzle: false,
       auth: false,
     },
   ];
@@ -117,15 +110,11 @@ export function packedTypeFixtures(
     "@relkit/better-auth": version("@relkit/better-auth"),
     "better-auth": version("better-auth"),
   };
-  const databaseDependencies = {
-    "@relkit/drizzle": version("@relkit/drizzle"),
-    "drizzle-orm": version("drizzle-orm"),
-  };
   const dependencies: readonly Readonly<Record<string, string>>[] = [
     authDependencies,
-    { ...authDependencies, ...databaseDependencies },
+    authDependencies,
     { "@relkit/testing": version("@relkit/testing") },
-    { ...databaseDependencies, "@relkit/testing": version("@relkit/testing") },
+    { relkit: version("relkit"), "@relkit/testing": version("@relkit/testing") },
     clientDependencies(version, false, false),
     clientDependencies(version, true, false),
     clientDependencies(version, true, true),

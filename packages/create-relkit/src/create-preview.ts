@@ -1,14 +1,12 @@
 /** Builds a no-install creation preview from maintained template bytes and metadata without importing or evaluating authored template configuration. */
 
 import { join } from "node:path";
-import ownManifest from "../package.json" with { type: "json" };
 import { Effect, Schema } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
 import { EXAMPLE_PATH_PREFIXES, listProjectFilesEffect } from "./generate-files.js";
 import { GeneratorFileSystem } from "./generator-filesystem.js";
 import { domainError, domainTry } from "./generator-errors.js";
 import { runGeneratorPromise } from "./generator-runtime.js";
-import { jobsNativeDependencies } from "./jobs-dependencies.js";
 import type { GenerateProjectContext } from "./generate-types.js";
 import type { CreateOptions } from "./options.js";
 import type { CreateScaffoldPlan } from "./create-preview.types.js";
@@ -16,6 +14,12 @@ export type { CreateScaffoldPlan } from "./create-preview.types.js";
 import { ProjectManifest } from "./project-manifest.schemas.js";
 import { validateCreateOptionsEffect } from "./validate.js";
 import { resolveTemplateRootEffect } from "./template-root.js";
+
+/** Template entries the generator copies under a dotfile name. */
+const TEMPLATE_DOTFILES: Readonly<Record<string, string>> = {
+  gitignore: ".gitignore",
+  "env.local": ".env.local",
+};
 
 /**
  * Previews explicit creation flags without mutating project or staging paths.
@@ -32,10 +36,7 @@ export const planCreateEffect = Effect.fn("CreatePreview.plan")(
       options,
       context.cwd === undefined ? {} : { cwd: context.cwd },
     );
-    const root = join(
-      yield* resolveTemplateRootEffect(context),
-      options.jobs === undefined ? options.template : "tasks",
-    );
+    const root = join(yield* resolveTemplateRootEffect(context), options.template);
     const fs = yield* GeneratorFileSystem;
     const source = yield* fs.readText(join(root, "package.json"));
     const parsed = yield* domainTry(() => JSON.parse(source) as unknown);
@@ -43,16 +44,8 @@ export const planCreateEffect = Effect.fn("CreatePreview.plan")(
       Effect.mapError(domainError),
     );
     const dependencies = { ...manifest.dependencies, ...manifest.devDependencies };
-    const version = dependencies.relkit ?? ownManifest.version;
-    if (options.cloud === "aws") dependencies["@relkit/aws"] = version;
-    if (options.deploy === "pulumi") dependencies["@relkit/pulumi"] = version;
-    if (options.jobs !== undefined) {
-      dependencies["@relkit/docker"] = version;
-      dependencies[`@relkit/${options.jobs.replace(/-docker$/u, "")}`] = version;
-      Object.assign(dependencies, jobsNativeDependencies(options.jobs));
-    }
     const files = (yield* listProjectFilesEffect(root))
-      .map((path) => (path === "gitignore" ? ".gitignore" : path))
+      .map((path) => TEMPLATE_DOTFILES[path] ?? path)
       .filter(
         (path) =>
           options.examples ||

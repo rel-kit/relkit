@@ -98,7 +98,7 @@ default does not match the real lifecycle.
 
 Prefer a dedicated AI database. Sharing a physical database requires a compatible underlying client,
 isolated tables or schemas, a restricted role, and migration filters that keep checkpoint/store objects out
-of the application Drizzle lifecycle. A RelKit Redis cache provider is not a Redis saver or store.
+of the application database service's migrations. A RelKit Redis cache provider is not a Redis saver or store.
 
 ## Resume the same business thread
 

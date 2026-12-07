@@ -17,7 +17,6 @@ import {
   parseArtifact,
   versionOf,
   expectGraphHash,
-  validateLocalServices,
 } from "./start-built-validation.js";
 import type { BuiltManifest } from "./start-built.types.js";
 
@@ -54,27 +53,19 @@ export const validateBuiltArtifactsEffect = Effect.fn("BuiltProject.artifacts")(
         new Error("Built manifest activation fingerprint is invalid."),
       ),
     );
-  const { runtimeIntegrations, localServices } = yield* readBuiltPlansEffect(
-    buildDirectory,
-    manifest,
-    graphHash,
-  );
+  const runtimeIntegrations = yield* readBuiltPlansEffect(buildDirectory, manifest, graphHash);
   yield* validateBuiltFingerprintsEffect(manifest, activation, {
     graphHash,
     manifestSource: runtimeManifest,
     ...(jobsManifestSource === undefined ? {} : { jobsManifestSource }),
     runtimeIntegrationsPlanSource: runtimeIntegrations,
-    ...(localServices === undefined ? {} : { localServicesPlanSource: localServices }),
-    ...(activation.providerOverridesGeneration === undefined
-      ? {}
-      : { providerOverridesGeneration: activation.providerOverridesGeneration }),
     ...(activation.schemaLibrariesHash === undefined
       ? {}
       : { schemaLibrariesHash: activation.schemaLibrariesHash }),
   });
 });
 
-/** Checks auxiliary plan versions and graph identities in their established read order. */
+/** Checks the runtime-integration plan's version and graph identity. */
 const readBuiltPlansEffect = Effect.fn("BuiltProject.plans")(function* (
   buildDirectory: string,
   manifest: BuiltManifest,
@@ -98,17 +89,7 @@ const readBuiltPlansEffect = Effect.fn("BuiltProject.plans")(function* (
   yield* cliTry("start.integration.hash", () =>
     expectGraphHash(runtimeIntegrationPlan, graphHash, "Built runtime-integration plan"),
   );
-  const localServices =
-    manifest.localServicesPlanFile === undefined
-      ? undefined
-      : yield* readArtifactEffect(
-          buildDirectory,
-          manifest.localServicesPlanFile,
-          "local-service plan",
-        );
-  if (localServices !== undefined)
-    yield* cliTry("start.local", () => validateLocalServices(localServices, graphHash));
-  return { runtimeIntegrations, localServices };
+  return runtimeIntegrations;
 });
 
 /** Compares both persisted fingerprints before trusting the runtime manifest's graph seal. */

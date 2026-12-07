@@ -112,10 +112,12 @@ export function defineEventFunctionEffect<
           }),
       });
       const delivery = yield* eventDeliveryEffect(options.delivery);
-      // An omitted profile stays omitted: the compiler then selects the application's default
-      // event profile, or its only one, as it does for an event without a profile.
+      // An omitted connection stays omitted: the compiler then selects the entry `default`, or
+      // the only one, as it does for an event without a connection.
       const profile =
-        options.profile === undefined ? undefined : yield* eventProfileEffect(options.profile);
+        options.connection === undefined
+          ? undefined
+          : yield* eventProfileEffect(options.connection);
       const retry = yield* eventRetryEffect(options.retry);
       return yield* Effect.try({
         try: () =>

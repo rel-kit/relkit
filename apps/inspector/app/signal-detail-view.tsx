@@ -18,6 +18,7 @@ import { RequestExchangePanel } from "./signal-detail-exchange";
 import { FailurePanel } from "./signal-detail-failure";
 import { IdentityPanel } from "./signal-detail-identity";
 import { RuntimeStatus } from "./runtime-status";
+import { DatabasePanel } from "./signal-detail-database";
 
 interface SignalDetailViewProps {
   readonly kind: SignalKind;
@@ -125,8 +126,9 @@ export function SignalDetailView(props: SignalDetailViewProps) {
         <ContinuationsPanel items={props.continuations ?? []} incomplete={props.incomplete ?? []} />
       )}
       {!isRequest && props.requests.length > 0 && <RequestsPanel items={props.requests} />}
+      <DatabasePanel spans={props.spans} />
       <LogsPanel items={props.logs} />
-      <RuntimeStatus telemetryOnly />
+      <RuntimeStatus />
     </DetailLayout>
   );
 }

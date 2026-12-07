@@ -61,7 +61,7 @@ it.effect("ordinary and prepared builds resolve modules from the consuming proje
         "/stage/server/node_modules/relkit",
       ]);
       expect(links.every(([target]) => target?.startsWith("/consumer/node_modules/"))).toBe(true);
-      expect(links.some(([target]) => /langchain|pulumi|drizzle/.test(target ?? ""))).toBe(false);
+      expect(links.some(([target]) => /langchain/.test(target ?? ""))).toBe(false);
     }
   }),
 );

@@ -1,28 +1,31 @@
 import type { EnvDefinition, EnvShape } from "../config/index.js";
-import type { DescriptorBase, DescriptorMetadata, JsonValue } from "../contracts/index.js";
+import type { DescriptorBase, DescriptorMetadata } from "../contracts/index.js";
 import type { TelemetryConfiguration, TelemetryExporterMap } from "../observability/telemetry.js";
 import type { InspectorConfig, ServerConfig } from "./app-config.types.js";
 import type {
-  AppProviderBinding,
-  AppProviderBindings,
-  AppProviderDefaults,
+  AppEntries,
+  AppEntryCheck,
+  ConnectionNamesOf,
   NormalizedAppProviderDefaults,
   NormalizedProviders,
 } from "./app-provider.types.js";
+import type { RemovedOption } from "../contracts/index.js";
 
 export type { ApiDocsConfig, ServerConfig, InspectorConfig } from "./app-config.types.js";
 export type {
-  ApplicationProfilesOf,
-  AppProviderBinding,
-  AppProviderBindings,
+  AppEntries,
+  AppEntry,
+  AppEntryCheck,
+  AppEntryInput,
+  AppEntryMap,
   AppProviderCapability,
-  AppProviderInputs,
-  AppProviderDefaults,
-  AppProviderOptions,
-  NoProviderConfigured,
+  ApplicationConnectionsOf,
+  ConnectionNamesOf,
+  EntryRoles,
+  NamedEntriesRequired,
   NormalizedAppProviderDefaults,
+  NormalizedProviders,
 } from "./app-provider.types.js";
-
 /** Application telemetry settings parameterized by exporters.
  * @example const telemetry: AppTelemetryConfig = { redaction: { mode: "off" } };
  */
@@ -39,12 +42,13 @@ export interface AppTelemetryConfig<
   readonly exportSampling?: NonNullable<TelemetryConfiguration<Exporters>["exportSampling"]>;
   /** Exporters by name, such as `otlp()` or `sentry()`. */
   readonly exporters?: Exporters;
+  /**
+   * Statements, slow queries and long transactions of `relkit/database` services:
+   * `{ statements: "text", slowQueryMs: 200, maxStatementsPerSpan: 50, longTransactionMs: 5000 }`
+   * when left out.
+   */
+  readonly database?: NonNullable<TelemetryConfiguration<Exporters>["database"]>;
 }
-
-/** JSON deployment metadata attached to the application descriptor.
- * @example const deployment: AppDeploymentConfig = { engine: "pulumi" };
- */
-export type AppDeploymentConfig = Readonly<Record<string, JsonValue>>;
 
 /** Opt-in `relkit check` rules.
  * @example const check: AppCheckConfig = { unusedErrors: true };
@@ -55,80 +59,81 @@ export interface AppCheckConfig {
 }
 
 /** Authored application topology and runtime settings.
- * @example const options: DefineAppOptions<{}, {}> = { env: defineEnv({}) };
+ * @example const options: DefineAppOptions<{}, AppEntries> = { env: defineEnv({}) };
  */
 export type DefineAppOptions<
   Shape extends EnvShape,
-  Providers extends AppProviderBindings,
+  Entries extends AppEntries,
   Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 > = DescriptorMetadata & {
-  /** Stable name of the application in graphs, telemetry and deployment. */
+  /** Stable name of the application in graphs and telemetry. */
   readonly id?: string;
   /** The environment contract from `defineEnv`; handlers read it as `context.env`. */
   readonly env: EnvDefinition<Shape>;
-  /** Object storage for buckets: one adapter, or a map of named profiles. */
-  readonly bucket?: AppProviderBinding<Providers, "bucket">;
-  /** Key-value storage for caches: one adapter, or a map of named profiles. */
-  readonly cache?: AppProviderBinding<Providers, "cache">;
-  /** The backend that runs jobs and tasks: one adapter, or a map of named profiles. */
-  readonly jobs?: AppProviderBinding<Providers, "jobs">;
-  /** The transport that delivers events: one adapter, or a map of named profiles. */
-  readonly event?: AppProviderBinding<Providers, "event">;
-  /** Language models for agents: one adapter, or a map of named profiles. */
-  readonly model?: AppProviderBinding<Providers, "model">;
-  /** The transport of realtime channels: one adapter, or a map of named profiles. */
-  readonly realtime?: AppProviderBinding<Providers, "realtime">;
-  /** Storage for agent threads and runs: one adapter, or a map of named profiles. */
-  readonly "agent-state"?: AppProviderBinding<Providers, "agent-state">;
-  /** The profile a descriptor uses when it names none, per capability. */
-  readonly defaults?: AppProviderDefaults<Providers>;
+  /** Databases by name: `postgres()` also runs jobs, schedules and durable events. The entry
+   * `default` reads `DATABASE_URL`; another key reads `<KEY>_DATABASE_URL`, then `DATABASE_URL`.
+   * The key is the name RelKit stores jobs and events under. */
+  readonly database?: Entries["database"] &
+    AppEntryCheck<Entries["database"], "database", "postgres()">;
+  /** `redis()` entries by name: caches, realtime channels and agent state. The entry `default` reads
+   * `REDIS_URL`; another key reads `<KEY>_REDIS_URL`, then `REDIS_URL`. */
+  readonly cache?: Entries["cache"] & AppEntryCheck<Entries["cache"], "cache", "redis()">;
+  /** Object storage by name, for buckets. The entry `default` reads `S3_*`; another key reads
+   * `<KEY>_S3_*`, then `S3_*`. */
+  readonly storage?: Entries["storage"] & AppEntryCheck<Entries["storage"], "storage", "s3()">;
+  /** Job services, such as `inngest()`, and models, such as `langchainModel()`, by name. They read
+   * their own variable names, with no key prefix. */
+  readonly providers?: Entries["providers"] &
+    AppEntryCheck<Entries["providers"], "providers", "inngest()">;
+  /** Removed: buckets use `storage`. */
+  readonly bucket?: RemovedOption<"bucket", "storage: { default: s3() }">;
+  /** Removed: jobs use a Postgres `database` entry or a job service in `providers`. */
+  readonly jobs?: RemovedOption<
+    "jobs",
+    "database: { default: postgres() }, or a job service in providers"
+  >;
+  /** Removed: events use a Postgres `database` entry. */
+  readonly event?: RemovedOption<"event", "database: { default: postgres() }">;
+  /** Removed: channels use `cache`. */
+  readonly realtime?: RemovedOption<"realtime", "cache: { default: redis() }">;
+  /** Removed: agent state uses `cache`. */
+  readonly "agent-state"?: RemovedOption<"agent-state", "cache: { default: redis() }">;
+  /** Removed: models are entries of `providers`. */
+  readonly model?: RemovedOption<"model", "providers: { default: langchainModel({ … }) }">;
+  /** Removed: a feature uses the entry `default`, or the only one; name another with `connection`. */
+  readonly defaults?: RemovedOption<"defaults", "the entry default, or connection on the feature">;
   /** Redaction, local retention, sampling and exporters of telemetry. */
   readonly telemetry?: AppTelemetryConfig<Exporters>;
   /** The HTTP server: port, body limit, API reference, MCP and startup hook. */
   readonly server?: ServerConfig;
-  /** The development Inspector's bridge; off unless `enabled` is `true`. */
-  readonly inspector?: InspectorConfig;
-  /** JSON metadata for the deployment engine, such as `{ engine: "pulumi" }`. */
-  readonly deployment?: AppDeploymentConfig;
+  /** The development Inspector's bridge; off unless `enabled` is `true`. `true` equals
+   * `{ enabled: true }`. */
+  readonly inspector?: InspectorConfig | true;
+  /** Removed: no deploy targets are left; `relkit docker` writes the image files. */
+  readonly deployment?: RemovedOption<"deployment", "relkit docker">;
   /** Opt-in rules of `relkit check`. */
   readonly check?: AppCheckConfig;
 };
 
-/** The bindings of one `defineApp` call, from its one type parameter per capability.
- * @example type Bindings = DefineAppBindings<typeof s3Adapter>;
- */
-export interface DefineAppBindings<
-  Bucket = undefined,
-  Cache = undefined,
-  Jobs = undefined,
-  Event = undefined,
-  Model = undefined,
-  Realtime = undefined,
-  AgentState = undefined,
-> {
-  readonly bucket: Bucket;
-  readonly cache: Cache;
-  readonly jobs: Jobs;
-  readonly event: Event;
-  readonly model: Model;
-  readonly realtime: Realtime;
-  readonly "agent-state": AgentState;
-}
-
-/** Immutable normalized application descriptor returned by `defineApp`.
+/** Immutable normalized application descriptor returned by `defineApp`. The entries are
+ * normalized into capability profiles named by their keys.
  * @example const descriptor: ApplicationDescriptor = defineApp({ env: defineEnv({}) });
  */
 export type ApplicationDescriptor<
   Shape extends EnvShape = EnvShape,
-  Providers extends AppProviderBindings = AppProviderBindings,
+  Entries extends AppEntries = AppEntries,
   Exporters extends TelemetryExporterMap = TelemetryExporterMap,
 > = DescriptorBase<"app", string> &
-  NormalizedProviders<Providers> & {
+  NormalizedProviders & {
     readonly env: EnvDefinition<Shape>;
-    readonly defaults: NormalizedAppProviderDefaults<Providers>;
+    /** The profile a feature that names none uses, per capability. */
+    readonly defaults: NormalizedAppProviderDefaults;
+    /** The capabilities each entry serves, by `defineApp` key and entry key. */
+    readonly entries: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
     readonly telemetry?: AppTelemetryConfig<Exporters>;
     readonly server?: ServerConfig;
     readonly inspector?: InspectorConfig;
-    readonly deployment?: AppDeploymentConfig;
     readonly check?: AppCheckConfig;
+    /** Type only: the entry names per kind of feature, for the generated registry. */
+    readonly "~connections"?: ConnectionNamesOf<Entries>;
   };

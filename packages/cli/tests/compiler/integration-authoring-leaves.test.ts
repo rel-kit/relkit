@@ -5,31 +5,25 @@ import { expect, test } from "vitest";
 import { assertAuthoringImportEffect } from "../../src/compiler/integration-package-metadata.js";
 
 /** Reads the actual maintained package manifest without evaluating its optional SDK. */
-function manifest(name: "drizzle" | "better-auth") {
+function manifest(name: "better-auth") {
   return Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Json)))(
     readFileSync(new URL(`../../../${name}/package.json`, import.meta.url), "utf8"),
   );
 }
 
-test.each([
-  ["drizzle", ""],
-  ["drizzle", "/sqlite"],
-  ["drizzle", "/pg"],
-  ["drizzle", "/mysql"],
-  ["better-auth", ""],
-  ["better-auth", "/drizzle"],
-] as const)("%s%s is an exact owning authoring selection", async (name, leaf) => {
-  await expect(
-    Effect.runPromise(assertAuthoringImportEffect(manifest(name), `@relkit/${name}${leaf}`)),
-  ).resolves.toBeUndefined();
-});
+test.each([["better-auth", ""]] as const)(
+  "%s%s is an exact owning authoring selection",
+  async (name, leaf) => {
+    await expect(
+      Effect.runPromise(assertAuthoringImportEffect(manifest(name), `@relkit/${name}${leaf}`)),
+    ).resolves.toBeUndefined();
+  },
+);
 
 test.each([
-  ["drizzle", "/internal"],
-  ["drizzle", "/sqlite/private"],
-  ["drizzle", "/runtime"],
+  ["better-auth", "/internal"],
   ["better-auth", "/react"],
-  ["better-auth", "/drizzle/private"],
+  ["better-auth", "/react/private"],
 ] as const)("%s%s remains outside authoring authority", async (name, leaf) => {
   const failure = await Effect.runPromise(
     Effect.flip(assertAuthoringImportEffect(manifest(name), `@relkit/${name}${leaf}`)),

@@ -52,6 +52,20 @@
           "../../../providers-local/*"
         ]
       }
+    },
+    {
+      "name": "database-entity-file",
+      "description": "An entity file directly under a service root's entities folder defines its entity with defineEntity from relkit/database and exports it under the file's name in PascalCase.",
+      "paths": "**/src/services/*/entities/{entity}.entity.ts",
+      "must": {
+        "import": [
+          {
+            "name": "defineEntity",
+            "from": "relkit/database"
+          }
+        ],
+        "export": ["${entity.toPascalCase()}"]
+      }
     }
   ]
 }

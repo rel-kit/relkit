@@ -3,10 +3,7 @@ import { Effect } from "effect";
 import {
   createBindingValueRef,
   defineConnectionContract,
-  defineInfrastructureProviderSource,
   defineIntegrationReference,
-  defineLocalProviderSource,
-  defineLocalRecipeReference,
   defineProviderAdapter,
   defineProviderBehavior,
   defineProviderCapability,
@@ -22,11 +19,9 @@ import {
 const cache = defineProviderCapability("cache");
 const redis = defineIntegrationReference("redis");
 const behavior = defineProviderBehavior({});
-const recipe = defineLocalRecipeReference(redis, "redis-docker", 1);
 function adapter(
   fields: Readonly<Record<string, Parameters<typeof defineConnectionContract>[0][string]>>,
   connection: Readonly<Record<string, string | ReturnType<typeof createBindingValueRef>>> = {},
-  withRecipe = true,
 ) {
   return defineProviderAdapter({
     integration: redis,
@@ -35,18 +30,11 @@ function adapter(
     connectionContract: defineConnectionContract(fields),
     connection,
     behavior,
-    ...(withRecipe ? { localRecipe: recipe } : {}),
   });
 }
-test("rejects duplicate normalized fields and invalid recipe versions", () => {
+test("rejects duplicate normalized fields", () => {
   expect(() => defineConnectionContract({ " url ": {}, url: {} })).toThrow(
     'Duplicate connection field "url"',
-  );
-  expect(() => defineLocalRecipeReference(redis, "docker", 0)).toThrow(
-    "Local recipe version must be a positive integer",
-  );
-  expect(() => defineLocalRecipeReference(redis, "docker", 1.5)).toThrow(
-    "Local recipe version must be a positive integer",
   );
 });
 
@@ -54,7 +42,7 @@ test("binding reference predicate works through its synchronous adapter", () => 
   expect(isBindingValueRef(createBindingValueRef("URL", "string"))).toBe(true);
   expect(isBindingValueRef({ kind: "binding-value-ref", name: "URL" })).toBe(false);
 });
-test("rejects mismatched feature capability and missing source recipes", () => {
+test("rejects mismatched feature capability", () => {
   const bucket = defineProviderCapability("bucket");
   const feature = defineProviderFeature(bucket, "versioned");
   expect(() =>
@@ -68,11 +56,6 @@ test("rejects mismatched feature capability and missing source recipes", () => {
       features: [feature as never],
     }),
   ).toThrow('Provider feature capability must be "cache"');
-  const bare = adapter({}, {}, false);
-  expect(() => defineLocalProviderSource(bare)).toThrow("does not declare a local recipe");
-  expect(() => defineInfrastructureProviderSource(bare, redis, {})).toThrow(
-    "does not declare a default local recipe",
-  );
 });
 test("rejects empty and duplicate normalized profile maps", () => {
   expect(() => normalizeProviderProfiles(cache, {})).toThrow(
@@ -118,42 +101,21 @@ test("resolves optional, defaulted, and missing connection fields", () => {
     resolveProviderConnection(adapter({ required: {} }), { profile: "default" }),
   ).toThrow('connection field "required" is required');
 });
-test("keeps output order and checks both output sources", () => {
-  const target = adapter({ b: {}, a: {} });
-  expect(
-    Object.keys(
-      resolveProviderConnection(target, {
-        profile: "default",
-        local: { b: 2 },
-        infrastructure: { a: 1 },
-      }),
-    ),
-  ).toEqual(["a", "b"]);
-  expect(() =>
-    resolveProviderConnection(target, {
-      profile: "default",
-      infrastructure: { unknown: "secret" },
-    }),
-  ).toThrow("is not declared for infrastructure output");
-  const fixed = adapter({ url: {} }, { url: "redis://authored" });
-  expect(() =>
-    resolveProviderConnection(fixed, {
-      profile: "default",
-      local: { url: "redis://local" },
-    }),
-  ).toThrow("conflicts with local output");
+test("keeps output order", () => {
+  const target = adapter({ b: {}, a: {} }, { b: "2", a: "1" });
+  expect(Object.keys(resolveProviderConnection(target, { profile: "default" }))).toEqual([
+    "a",
+    "b",
+  ]);
 });
-test("retains optional binding metadata and de-duplicates required features", () => {
-  const source = defineInfrastructureProviderSource(adapter({}, {}, true), redis, {});
-  const profiles = normalizeProviderProfiles(cache, source);
+test("de-duplicates required features", () => {
+  const profiles = normalizeProviderProfiles(cache, adapter({}));
   const selection = selectProviderProfile(profiles, { descriptorId: "cart" });
   const binding = normalizeProviderBinding(selection, {
     descriptorId: "cart",
     requiredFeatures: [],
   });
-  expect(binding.local).toEqual(recipe);
-  expect(binding.access).toBeUndefined();
-  expect(binding.source.kind).toBe("infrastructure");
+  expect(binding.source.kind).toBe("connected");
   expect(() =>
     normalizeProviderBinding(selection, {
       descriptorId: "cart",

@@ -53,7 +53,7 @@ it.effect("projects actual native admission identities through get and watch val
       id: "acceptance.held-job",
       name: "heldJob",
       task,
-      service: "local",
+      connection: "local",
     });
     const runtime = createJobsRuntime({
       adapter,

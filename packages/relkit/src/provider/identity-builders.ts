@@ -11,7 +11,6 @@ import type {
   IntegrationReference,
   ProviderCapability,
   ProviderFeature,
-  ProviderLocalRecipeReference,
 } from "./protocol.types.js";
 /** Define a stable provider capability in an Effect.
  * @param id - Capability identifier.
@@ -103,44 +102,4 @@ export function defineIntegrationReference<const Id extends string>(
   integrationId: Id,
 ): IntegrationReference<Id> {
   return runProvider(defineIntegrationReferenceEffect(integrationId));
-}
-/** Define versioned local-recipe provenance in an Effect.
- * @param integration - Owning integration reference.
- * @param recipeId - Local recipe identifier.
- * @param recipeVersion - Positive integer version.
- * @returns An Effect with a frozen recipe reference or tagged validation error.
- * @example Effect.runSync(defineLocalRecipeReferenceEffect(redis, "redis-docker", 1));
- */
-export function defineLocalRecipeReferenceEffect(
-  integration: IntegrationReference,
-  recipeId: string,
-  recipeVersion: number,
-): Effect.Effect<ProviderLocalRecipeReference, ProviderError> {
-  return observeProvider(
-    "recipe.define",
-    providerCalculation("INVALID_DESCRIPTOR", () => {
-      if (!Number.isSafeInteger(recipeVersion) || recipeVersion < 1)
-        throw new ProviderInputError("Local recipe version must be a positive integer");
-      return frozen({
-        integrationId: integration.integrationId,
-        recipeId: stable(recipeId),
-        recipeVersion,
-      });
-    }),
-  );
-}
-/** Define versioned local-recipe provenance synchronously.
- * @param integration - Owning integration reference.
- * @param recipeId - Local recipe identifier.
- * @param recipeVersion - Positive integer version.
- * @returns A frozen recipe reference.
- * @throws TypeError for invalid versions or identifiers.
- * @example defineLocalRecipeReference(redis, "redis-docker", 1);
- */
-export function defineLocalRecipeReference(
-  integration: IntegrationReference,
-  recipeId: string,
-  recipeVersion: number,
-): ProviderLocalRecipeReference {
-  return runProvider(defineLocalRecipeReferenceEffect(integration, recipeId, recipeVersion));
 }

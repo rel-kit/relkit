@@ -9,7 +9,6 @@ import {
 import { Effect } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
 
-import { dependencyPatchNeedsInstallEffect } from "create-relkit/dependency-patch-installation";
 import { type ScaffoldPlan } from "create-relkit/add-types";
 import {
   applyFileOperationsEffect,
@@ -30,8 +29,7 @@ export const transactionEffect = Effect.fn("ScaffoldTransaction.execute")(
       Effect.gen(function* () {
         yield* validateOperationActionsEffect(plan.projectRoot, plan.operations);
         const packages = Object.keys(plan.dependencies).sort();
-        const patchChanged = yield* dependencyPatchNeedsInstallEffect(plan);
-        const installRequired = packages.length > 0 || patchChanged;
+        const installRequired = packages.length > 0;
         const owned = yield* acquireScaffoldTransaction(plan, context, installRequired);
         yield* applyFileOperationsEffect(
           plan.projectRoot,
@@ -42,7 +40,6 @@ export const transactionEffect = Effect.fn("ScaffoldTransaction.execute")(
           plan,
           context,
           packages,
-          patchChanged,
           installRequired,
         );
         return scaffoldTransactionResult(plan, context, packages, verification);

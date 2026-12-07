@@ -1,0 +1,95 @@
+{
+ "none": {
+  "statements": 17,
+  "touchesRelkit": [
+   "alter table \"relkit_event_deliveries\" drop constraint \"relkit_event_deliveries_i",
+   "drop table if exists \"relkit_event_consumers\" cascade;",
+   "drop table if exists \"relkit_event_deliveries\" cascade;",
+   "drop table if exists \"relkit_event_outbox\" cascade;",
+   "drop table if exists \"relkit_job_runs\" cascade;",
+   "drop table if exists \"relkit_schedule_occurrences\" cascade;",
+   "drop table if exists \"relkit_schedules\" cascade;"
+  ],
+  "touchesDrizzle": [
+   "drop table if exists \"drizzle\".\"__drizzle_migrations\" cascade;",
+   "drop schema if exists \"drizzle\";"
+  ],
+  "appStatements": [
+   "",
+   "create table \"memberships\" (\"id\" serial primary key, \"organization_id\" varchar(255) not null, \"user_",
+   "alter table \"memberships\" add constraint \"membership_identity\" unique (\"organization_id\", \"user_id\")",
+   "",
+   "",
+   "alter table \"users\" drop constraint \"users_email_key\";",
+   "alter table \"users\" add constraint \"users_email_unique\" unique (\"email\");",
+   ""
+  ],
+  "files": [
+   ".snapshot-spike.json",
+   "Migration20261205052018.js"
+  ]
+ },
+ "skipTables": {
+  "statements": 9,
+  "touchesRelkit": [],
+  "touchesDrizzle": [
+   "drop table if exists \"drizzle\".\"__drizzle_migrations\" cascade;",
+   "drop schema if exists \"drizzle\";"
+  ],
+  "appStatements": [
+   "create table \"memberships\" (\"id\" serial primary key, \"organization_id\" varchar(255) not null, \"user_",
+   "alter table \"memberships\" add constraint \"membership_identity\" unique (\"organization_id\", \"user_id\")",
+   "",
+   "",
+   "alter table \"users\" drop constraint \"users_email_key\";",
+   "alter table \"users\" add constraint \"users_email_unique\" unique (\"email\");",
+   ""
+  ],
+  "files": [
+   ".snapshot-spike.json",
+   "Migration20261205052018.js"
+  ]
+ },
+ "ignoreSchema": {
+  "statements": 14,
+  "touchesRelkit": [
+   "alter table \"relkit_event_deliveries\" drop constraint \"relkit_event_deliveries_i",
+   "drop table if exists \"relkit_event_consumers\" cascade;",
+   "drop table if exists \"relkit_event_deliveries\" cascade;",
+   "drop table if exists \"relkit_event_outbox\" cascade;",
+   "drop table if exists \"relkit_job_runs\" cascade;",
+   "drop table if exists \"relkit_schedule_occurrences\" cascade;",
+   "drop table if exists \"relkit_schedules\" cascade;"
+  ],
+  "touchesDrizzle": [],
+  "appStatements": [
+   "",
+   "create table \"memberships\" (\"id\" serial primary key, \"organization_id\" varchar(255) not null, \"user_",
+   "alter table \"memberships\" add constraint \"membership_identity\" unique (\"organization_id\", \"user_id\")",
+   "",
+   "",
+   "alter table \"users\" drop constraint \"users_email_key\";",
+   "alter table \"users\" add constraint \"users_email_unique\" unique (\"email\");"
+  ],
+  "files": [
+   ".snapshot-spike.json",
+   "Migration20261205052018.js"
+  ]
+ },
+ "both": {
+  "statements": 5,
+  "touchesRelkit": [],
+  "touchesDrizzle": [],
+  "appStatements": [
+   "create table \"memberships\" (\"id\" serial primary key, \"organization_id\" varchar(255) not null, \"user_",
+   "alter table \"memberships\" add constraint \"membership_identity\" unique (\"organization_id\", \"user_id\")",
+   "",
+   "alter table \"users\" drop constraint \"users_email_key\";",
+   "alter table \"users\" add constraint \"users_email_unique\" unique (\"email\");"
+  ],
+  "files": [
+   ".snapshot-spike.json",
+   "Migration20261205052018.js"
+  ]
+ }
+}

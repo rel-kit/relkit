@@ -1,4 +1,4 @@
-/** Exercises published setup descriptors, local profile selection, and required secret validation. */
+/** Exercises published setup descriptors, entry selection, and required secret validation. */
 import { expect, test } from "bun:test";
 import { resolveEnv } from "relkit/config";
 import storage from "../examples/setup/storage.js";
@@ -11,10 +11,8 @@ import auth from "../examples/setup/auth.js";
 import http from "../examples/setup/http.js";
 import telemetry from "../examples/setup/telemetry.js";
 import connected from "../examples/setup/connected.js";
-import cloudflare from "../examples/setup/cloudflare.js";
-import deployment from "../examples/setup/deployment.js";
 
-test("local setup descriptors select the profiles used by their module examples", () => {
+test("setup descriptors select the entries used by their module examples", () => {
   for (const [app, capability, profile, adapter] of [
     [storage, "bucket", "assets", "s3"],
     [caching, "cache", "requests", "redis"],
@@ -24,7 +22,7 @@ test("local setup descriptors select the profiles used by their module examples"
     expect(app).toMatchObject({
       [capability]: {
         profiles: {
-          [profile]: { source: { kind: "local-only" }, adapter: { adapterId: adapter } },
+          [profile]: { source: { kind: "connected" }, adapter: { adapterId: adapter } },
         },
       },
       defaults: { [capability]: profile },
@@ -32,7 +30,7 @@ test("local setup descriptors select the profiles used by their module examples"
     expect(resolveEnv(app.env, { environment: "development", source: {} })).toEqual({});
     expect(Object.isFrozen(app)).toBe(true);
   }
-  for (const app of [events, http, telemetry, connected, cloudflare, deployment]) {
+  for (const app of [events, http, telemetry, connected]) {
     expect(app.kind).toBe("app");
     expect(Object.isFrozen(app)).toBe(true);
   }

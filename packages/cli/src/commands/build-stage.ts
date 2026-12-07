@@ -29,9 +29,8 @@ export const stageBuildEffect = Effect.fn("Project.stageBuild")(
     yield* writeBuildServer(input, cohort);
     // Development runs server/index.ts directly, so a save never runs the production bundler;
     // the generation keeps the framework links the bundler would otherwise have resolved.
-    // Only a generation with local Docker job workers is bundled, because they run index.js.
     const development = input.options.mode === "development";
-    if (development && input.options.developmentBundle !== true)
+    if (development)
       yield* linkFrameworkModules(
         yield* CliFileSystem,
         join(cohort.serverDirectory, "node_modules"),
@@ -57,11 +56,7 @@ export const stageBuildEffect = Effect.fn("Project.stageBuild")(
       graphHash: cohort.graphHash,
       activationFingerprint: cohort.activationFingerprint,
       diagnostics: input.checked.diagnostics,
-      artifacts: buildArtifacts(
-        cohort.jobsManifest !== undefined,
-        cohort.localServicesPlanSource !== undefined,
-        cohort.productionRepairs.assets.length > 0,
-      ),
+      artifacts: buildArtifacts(cohort.jobsManifest !== undefined),
     }) satisfies BuildResult;
   },
   (effect, _input: BuildStageInputs) => observeCli("build.stage", effect),

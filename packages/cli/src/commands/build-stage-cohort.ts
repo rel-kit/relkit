@@ -9,14 +9,13 @@ import { createRuntimeActivationFingerprint, DEFAULT_TOOLING_CONFIG } from "../c
 import { hashGraph, validateGraphShapeEffect, type ApplicationGraph } from "relkit/graph";
 import { cliAdapterError, cliTry } from "../cli-errors.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
-import { selectedLocalServicePlan } from "./build-cohort.js";
+import { assertRuntimeIntegrationPlan } from "./build-cohort.js";
 import { parseJobsManifest } from "./build-jobs.js";
 import { rebaseManifest } from "./build-support.js";
 import { preparedRuntimeManifest } from "./build-prepared-manifest.js";
 import { captureProductionDependencies } from "./build-production-dependencies.js";
 import { selectedHttpCapabilities } from "relkit/runtime-hono/prepared";
 import type { BuildStageCohort, BuildStageInputs } from "./build.types.js";
-import { captureProductionRepairs } from "./build-production-repairs.js";
 
 /**
  * Captures validated graph, manifest and plans without publishing executable data.
@@ -36,19 +35,10 @@ export const loadBuildStageCohort = Effect.fn("Project.buildCohort")(function* (
     parseJobsManifest(checked.outputs.jobsManifest),
   );
   const manifestSource = yield* loadManifestSource(input, graph);
-  const localServicesPlanSource = yield* cliTry("build.localPlan", () =>
-    selectedLocalServicePlan(
-      graphHash,
-      checked.outputs.runtimeIntegrations,
-      checked.outputs.localServices,
-    ),
+  yield* cliTry("build.integrationPlan", () =>
+    assertRuntimeIntegrationPlan(graphHash, checked.outputs.runtimeIntegrations),
   );
-  const activationFingerprint = yield* stageActivation(
-    input,
-    graphHash,
-    manifestSource,
-    localServicesPlanSource,
-  );
+  const activationFingerprint = yield* stageActivation(input, graphHash, manifestSource);
   const tooling = checked.config ?? DEFAULT_TOOLING_CONFIG;
   const httpCapabilities = selectedHttpCapabilities({
     apiDocs: { ...tooling.server.apiDocs, mode: input.options.mode ?? "production" },
@@ -68,12 +58,10 @@ export const loadBuildStageCohort = Effect.fn("Project.buildCohort")(function* (
   );
   return {
     productionDependencies,
-    productionRepairs: yield* captureProductionRepairs(productionDependencies),
     graph,
     graphHash,
     jobsManifest,
     manifestSource,
-    localServicesPlanSource,
     activationFingerprint,
     tooling,
     serverDirectory: join(stage, "server"),
@@ -102,18 +90,12 @@ const loadManifestSource = Effect.fn("Project.buildManifestSource")(function* (
 
 /**
  * Hashes the exact accepted executable manifest and runtime plans together.
- * @param input - Accepted compiler outputs and provider generation override.
+ * @param input - Accepted compiler outputs.
  * @param graphHash - Already validated semantic graph identity.
  * @param manifestSource - Manifest rebased for the publication directory.
- * @param localServicesPlanSource - Optional selected local-service plan bytes.
  * @returns Lazy activation identity or typed pure-library rejection.
  */
-function stageActivation(
-  input: BuildStageInputs,
-  graphHash: string,
-  manifestSource: string,
-  localServicesPlanSource: string | undefined,
-) {
+function stageActivation(input: BuildStageInputs, graphHash: string, manifestSource: string) {
   const outputs = input.checked.outputs;
   return cliTry("build.fingerprint", () =>
     createRuntimeActivationFingerprint({
@@ -121,10 +103,6 @@ function stageActivation(
       manifestSource,
       ...(outputs.jobsManifest === undefined ? {} : { jobsManifestSource: outputs.jobsManifest }),
       runtimeIntegrationsPlanSource: outputs.runtimeIntegrations,
-      ...(localServicesPlanSource === undefined ? {} : { localServicesPlanSource }),
-      ...(input.options.providerOverridesGeneration === undefined
-        ? {}
-        : { providerOverridesGeneration: input.options.providerOverridesGeneration }),
       ...schemaLibrariesHash(outputs.runtimeActivation),
     }),
   );

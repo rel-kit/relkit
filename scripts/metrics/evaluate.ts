@@ -8,7 +8,7 @@ import type { ContainerReport } from "../dev-loop-benchmark/container.types.js";
 import type { MetricInputs, MetricResult, WalkthroughResult } from "./types.js";
 import { agentEvalMetric, contributionsMetric } from "./measured-metrics.js";
 import { devLoopMetrics } from "./dev-loop-metrics.js";
-import { coreNightly, creationNode } from "./nightly-metrics.js";
+import { coreNightly, creationNode, imageTest } from "./nightly-metrics.js";
 import { CI_HOST, duration, latestTime, missing, TARGETS } from "./metric-support.js";
 import { packagesMetric, type PackageCounts } from "./packages.js";
 
@@ -43,7 +43,7 @@ function creationSuccess(inputs: MetricInputs): MetricResult {
 function walkthroughMetric(
   inputs: MetricInputs,
   kind: WalkthroughResult["kind"],
-  spec: { id: "time-to-first-route" | "time-to-railway"; name: string; limit: number },
+  spec: { id: "time-to-first-route"; name: string; limit: number },
 ): MetricResult {
   const target = `Under ${duration(spec.limit)}`;
   const live = inputs.walkthroughs.find((item) => item.kind === kind && item.outcome !== "stubbed");
@@ -84,7 +84,7 @@ function walkthroughMetric(
 
 function runtimesHttp(inputs: MetricInputs): MetricResult {
   const name = "Runtimes passing the HTTP suite";
-  const target = "Bun and Node, then Workers";
+  const target = "Bun and Node";
   if (inputs.runtimes.length === 0)
     return missing("runtimes-http", name, target, "No runtime matrix result was found.");
   const label = (item: MetricInputs["runtimes"][number]) =>
@@ -106,7 +106,7 @@ function runtimesHttp(inputs: MetricInputs): MetricResult {
     detail:
       failing.length > 0
         ? `Failing: ${failing.map(label).join(", ")}.`
-        : "Workers joins the matrix with its Tier 2 target.",
+        : "Both Tier 1 runtimes pass.",
     host: CI_HOST,
     measuredAt: latestTime(inputs.runtimes),
   };
@@ -131,11 +131,7 @@ export function evaluateMetrics(
       name: "Time from `create` to a first route",
       limit: TARGETS.firstRouteSeconds,
     }),
-    walkthroughMetric(inputs, "create-to-railway", {
-      id: "time-to-railway",
-      name: "Time from `create` to an app deployed on Railway",
-      limit: TARGETS.railwaySeconds,
-    }),
+    imageTest(inputs),
     runtimesHttp(inputs),
     creationNode(inputs),
     coreNightly(inputs),

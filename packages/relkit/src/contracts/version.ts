@@ -8,7 +8,7 @@ export const GENERATOR_VERSION = 7 as const;
 export const GRAPH_VERSION = 10 as const;
 
 /** Current version of the executable runtime manifest. */
-export const MANIFEST_VERSION = 10 as const;
+export const MANIFEST_VERSION = 11 as const;
 
 /** Current version of the internal inspector/API protocol. */
 export const API_VERSION = 1 as const;

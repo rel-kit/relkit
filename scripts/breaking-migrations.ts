@@ -1,16 +1,18 @@
 /**
- * Release check: every breaking changeset must ship with an automated migration and a
- * migration note. A changeset is breaking when versioning would group it under Breaking
- * (`classifyChange`). Its summary must link a section of a migration guide under
- * `/guides/migrate/`, that section must exist in the guide page, and its anchor must be the
- * `guide` anchor of a `relkit migrate` rule, which is how a breaking change names the rule that
- * migrates it. `bun run check` runs it on `.changeset`.
+ * Release check for breaking changesets. A changeset is breaking when versioning would group it
+ * under Breaking (`classifyChange`). From 1.0, its summary must link a section of a migration
+ * guide under `/guides/migrate/`, that section must exist in the guide page, and its anchor must
+ * be the `guide` anchor of a `relkit migrate` rule, which is how a breaking change names the rule
+ * that migrates it. Before 1.0, it needs no rule or guide: its summary must show the old and the
+ * new form, as `Before:` and `After:` each followed by a code span. `bun run check` runs it on
+ * `.changeset` with the version of the `relkit` package.
  */
 import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { classifyChange } from "./version-packages.ts";
 
 const root = resolve(import.meta.dirname, "..");
+const beforeAfter = /\bBefore:\s*`[^`]+`[\s\S]*?\bAfter:\s*`[^`]+`/;
 const link = /\]\((?:https:\/\/relkit\.dev)?(\/guides\/migrate\/[a-z0-9-]+)#([a-z0-9-]+)\)/g;
 
 /** Where the check reads changesets, guide pages and rule anchors. */
@@ -18,15 +20,19 @@ export interface BreakingMigrationSources {
   readonly changesets: string;
   readonly guides: string;
   readonly ruleAnchors: ReadonlySet<string>;
+  /** The current version of the release group; below 1.0 the changelog rule applies. */
+  readonly version: string;
 }
 
 /**
- * Lists every breaking changeset that lacks a migration rule or a migration guide section.
- * @param sources - Changeset folder, docs content folder and the rules' guide anchors.
+ * Lists every breaking changeset that lacks what its release needs: before 1.0 a changelog entry
+ * that shows the old and the new form, from 1.0 a migration rule and a migration guide section.
+ * @param sources - Changeset folder, docs content folder, the rules' guide anchors and the version.
  * @returns One problem line per failing changeset; empty when the release can version.
  */
 export async function breakingMigrationProblems(sources: BreakingMigrationSources) {
   const problems: string[] = [];
+  const beforeOneZero = Number(sources.version.split(".")[0]) < 1;
   const names = (await readdir(sources.changesets)).filter(
     (name) => name.endsWith(".md") && name !== "README.md",
   );
@@ -41,10 +47,21 @@ export async function breakingMigrationProblems(sources: BreakingMigrationSource
     try {
       kind = classifyChange({ summary: parts[2]!, releases }).kind;
     } catch {
-      problems.push(`${name}: breaking change has no migration guide link.`);
+      problems.push(
+        beforeOneZero
+          ? `${name}: breaking change does not show the new form (Before: \`old\` After: \`new\`).`
+          : `${name}: breaking change has no migration guide link.`,
+      );
       continue;
     }
     if (kind !== "Breaking") continue;
+    if (beforeOneZero) {
+      if (!beforeAfter.test(parts[2]!))
+        problems.push(
+          `${name}: breaking change does not show the new form (Before: \`old\` After: \`new\`).`,
+        );
+      continue;
+    }
     const sections = [...parts[2]!.matchAll(link)];
     if (sections.length === 0) {
       problems.push(
@@ -76,6 +93,17 @@ export async function ruleAnchors(): Promise<Set<string>> {
 }
 
 /**
+ * Reads the version of the fixed release group from the `relkit` package.
+ * @returns The current version, such as `0.12.2`.
+ */
+export async function releaseVersion(): Promise<string> {
+  const manifest = JSON.parse(
+    await readFile(join(root, "packages/relkit/package.json"), "utf8"),
+  ) as { readonly version: string };
+  return manifest.version;
+}
+
+/**
  * Checks the repository's pending changesets against the real rules and guide.
  * @returns Nothing; sets a failing exit code and prints each problem.
  */
@@ -84,6 +112,7 @@ async function main(): Promise<void> {
     changesets: join(root, ".changeset"),
     guides: join(root, "apps/docs/content"),
     ruleAnchors: await ruleAnchors(),
+    version: await releaseVersion(),
   });
   for (const problem of problems) console.error(problem);
   if (problems.length > 0) {
@@ -91,7 +120,7 @@ async function main(): Promise<void> {
     process.exitCode = 1;
   } else
     console.log(
-      "Breaking migration check passed: every breaking change has a relkit migrate rule.",
+      "Breaking migration check passed: every breaking change shows what its release needs.",
     );
 }
 

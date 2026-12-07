@@ -69,7 +69,7 @@ export function catalogReferences(
 }
 
 /**
- * Limits automatic corrections to known dependency data and one generated literal module.
+ * Limits automatic corrections to known dependency data.
  * @param path - Repository-relative Git path, never a filesystem path supplied to extraction.
  * @returns Whether this is an admitted normalization target; existence is checked separately.
  */
@@ -79,7 +79,6 @@ export function dependencyUpdatePath(path: string): boolean {
     path === "bun.lock" ||
     /^(?:packages\/[a-z0-9-]+|integrations\/catalog|integrations\/packages\/[a-z0-9-]+|apps\/[a-z0-9-]+|examples\/[a-z0-9-]+|templates\/default\/v1\/[a-z0-9-]+)\/package\.json$/.test(
       path,
-    ) ||
-    path === "integrations/packages/effect-mq/src/build-catalog.ts"
+    )
   );
 }

@@ -5,12 +5,11 @@ import { defineEnv, env } from "relkit/config";
 import { defineFunction } from "relkit/functions";
 import { defineAgent } from "relkit/agents";
 import { defineBucket } from "relkit/buckets";
+import { defineCache } from "relkit/cache";
 import {
-  defineInfrastructureProviderSource,
   defineConnectionContract,
   defineIntegrationReference,
   defineProviderAdapter,
-  defineProviderAccess,
   defineProviderBehavior,
   defineProviderCapability,
 } from "relkit/provider";
@@ -20,7 +19,6 @@ import {
   NORMALIZE_CODES,
   normalizeCompilation as normalize,
 } from "../../packages/cli/src/compiler/index.ts";
-import { docker } from "../../integrations/packages/docker/src/index.ts";
 import { redis } from "../../integrations/packages/redis/src/index.ts";
 import { s3 } from "../../integrations/packages/s3/src/index.ts";
 
@@ -47,11 +45,10 @@ describe("compiler semantic validation", () => {
     const app = defineApp({
       id: "app",
       env: defineEnv({}),
-      model: {
-        openai: nativeModel("openai", "gpt-5-mini"),
+      providers: {
+        default: nativeModel("openai", "gpt-5-mini"),
         anthropic: nativeModel("anthropic", "claude-sonnet-4-5"),
       },
-      defaults: { model: "openai" },
     });
     const agent = (model?: string) =>
       defineAgent({
@@ -74,7 +71,7 @@ describe("compiler semantic validation", () => {
       NORMALIZE_CODES.providerProfile,
     );
     expect(
-      codes(normalizeCompilation({ descriptors: [app, agent("openai:gpt-4.1")] })),
+      codes(normalizeCompilation({ descriptors: [app, agent("default:gpt-4.1")] })),
     ).not.toContain(NORMALIZE_CODES.providerProfile);
   });
 
@@ -161,7 +158,7 @@ describe("compiler semantic validation", () => {
     const app = defineApp({
       id: "app",
       env: defineEnv({}),
-      bucket: { archive: connectedS3() },
+      storage: { archive: connectedS3() },
     });
     const cache = {
       kind: "cache",
@@ -177,47 +174,28 @@ describe("compiler semantic validation", () => {
     expect(codes(result)).toEqual(expect.arrayContaining([NORMALIZE_CODES.providerProfile]));
   });
 
-  test("rejects multiple bucket descriptors owning one profile", () => {
-    const app = defineApp({ id: "app", env: defineEnv({}), bucket: connectedS3() });
-    const first = defineBucket({ id: "assets.primary", profile: "default", visibility: "private" });
-    const second = defineBucket({
-      id: "assets.secondary",
-      profile: "default",
-      visibility: "private",
-    });
+  test("lets several buckets share one storage entry", () => {
+    const app = defineApp({ id: "app", env: defineEnv({}), storage: { default: connectedS3() } });
+    const first = defineBucket({ id: "assets.primary", visibility: "private" });
+    const second = defineBucket({ id: "assets.secondary", visibility: "private" });
     const result = normalizeCompilation({ descriptors: [app, first, second] });
-
-    expect(codes(result)).toContain(NORMALIZE_CODES.bucketProfileDuplicate);
-    expect(
-      result.diagnostics.find(
-        (diagnostic) => diagnostic.code === NORMALIZE_CODES.bucketProfileDuplicate,
-      ),
-    ).toMatchObject({ descriptorId: "assets.secondary" });
+    expect(result.diagnostics).toEqual([]);
   });
 
-  test("projects provider sources, integrations, named values, recipes, and deployment roles", () => {
-    const infrastructure = defineInfrastructureProviderSource(
-      s3(),
-      defineIntegrationReference("aws"),
-      { versioning: true },
-      defineProviderAccess({ actions: ["s3:GetObject"] }),
-    );
+  test("projects provider sources, integrations and named values", () => {
     const app = defineApp({
       id: "app",
       env: defineEnv({}),
-      bucket: { assets: infrastructure },
-      cache: { requests: docker(redis({ url: env.secret("CACHE_URL") })) },
-      deployment: { engine: "pulumi", host: "aws" },
+      storage: { assets: connectedS3() },
+      cache: { requests: redis({ url: env.secret("CACHE_URL") }) },
     });
-    const bucket = defineBucket({ id: "assets", profile: "assets", visibility: "private" });
-    const result = normalizeCompilation({ descriptors: [app, bucket] });
+    const bucket = defineBucket({ id: "assets", connection: "assets", visibility: "private" });
+    const requests = defineCache({ id: "requests", key: z.string(), value: z.string() });
+    const result = normalizeCompilation({ descriptors: [app, bucket, requests] });
 
     expect(result.diagnostics).toEqual([]);
     expect(result.graph?.nodes.find((node) => node.id === "app")).toMatchObject({
-      deploymentRoles: [
-        { role: "engine", integrationId: "pulumi", protocolVersion: 1, configuration: {} },
-        { role: "host", integrationId: "aws", protocolVersion: 1, configuration: {} },
-      ],
+      deploymentRoles: [],
     });
     expect(result.graph?.nodes.find((node) => node.id === "provider.bucket.assets")).toMatchObject({
       kind: "provider",
@@ -229,34 +207,17 @@ describe("compiler semantic validation", () => {
         protocolVersion: 1,
         features: ["signedReadUrl", "signedWriteUrl"],
       },
-      providerSource: {
-        kind: "infrastructure",
-        integrationId: "aws",
-        options: { versioning: true },
-      },
-      local: { integrationId: "s3", recipeId: "minio-docker", recipeVersion: 1 },
-      access: { actions: ["s3:GetObject"] },
-      deploymentRoles: [
-        {
-          role: "infrastructure",
-          integrationId: "aws",
-          protocolVersion: 1,
-          configuration: { versioning: true },
-        },
-        {
-          role: "access",
-          integrationId: "aws",
-          protocolVersion: 1,
-          configuration: { actions: ["s3:GetObject"] },
-        },
-      ],
+      providerSource: { kind: "connected" },
+      deploymentRoles: [],
     });
+    expect(
+      result.graph?.nodes.find((node) => node.id === "provider.bucket.assets"),
+    ).not.toHaveProperty("local");
     expect(result.graph?.nodes.find((node) => node.id === "provider.cache.requests")).toMatchObject(
       {
         providerSource: { kind: "connected" },
         adapter: { integrationId: "redis", adapterId: "redis", connection: {} },
         namedValues: [{ field: "url", name: "CACHE_URL", type: "secret-string", sensitive: true }],
-        local: { integrationId: "redis", recipeId: "redis-docker", recipeVersion: 1 },
       },
     );
     expect(result.graph?.edges).toContainEqual({
@@ -267,24 +228,11 @@ describe("compiler semantic validation", () => {
     expect(JSON.stringify(result.graph)).not.toContain("ownership");
   });
 
-  test("rejects local-only provider bindings in production", () => {
-    const app = defineApp({
-      id: "app",
-      env: defineEnv({}),
-      cache: docker(redis()),
-    });
-
-    const development = normalizeCompilation({ descriptors: [app], mode: "development" });
-    const production = normalizeCompilation({ descriptors: [app], mode: "production" });
-
-    expect(codes(development)).not.toContain(NORMALIZE_CODES.providerReleaseSource);
-    expect(production.diagnostics).toContainEqual(
-      expect.objectContaining({
-        code: NORMALIZE_CODES.providerReleaseSource,
-        descriptorId: "app",
-        message: expect.stringContaining("provider.cache.default"),
-      }),
-    );
+  test("does not accept a docker() source from an older release as an entry", () => {
+    const source = { kind: "provider-local-source", adapter: redis() };
+    expect(() =>
+      defineApp({ id: "app", env: defineEnv({}), cache: { default: source } as never }),
+    ).toThrow("cache.default: docker() is removed.");
   });
 });
 

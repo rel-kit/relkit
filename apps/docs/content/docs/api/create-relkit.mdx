@@ -184,7 +184,7 @@ declare const ADD_FAILURE_CODES: Readonly<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L175)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L174)
 
 ### ADD_KINDS
 
@@ -230,7 +230,7 @@ Stable public diagnostic category of AddScaffoldError.
 type AddFailureCode = (typeof ADD_FAILURE_CODES)[keyof typeof ADD_FAILURE_CODES];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L185)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L184)
 
 ### AddKind (type alias)
 
@@ -266,16 +266,14 @@ type AddRequest =
       "cache",
       {
         profile?: string;
-        provider?: "redis" | "cloudflare-kv";
-        source?: "docker" | "connected" | "aws";
+        provider?: "redis";
       }
     >
   | NamedRequest<
       "bucket",
       {
         profile?: string;
-        provider?: "s3" | "cloudflare-r2";
-        source?: "docker" | "connected" | "aws";
+        provider?: "s3";
       }
     >
   | NamedRequest<
@@ -308,9 +306,8 @@ type AddRequest =
   | NamedRequest<"transform">
   | (AddRequestBase & {
       readonly kind: "database";
-      readonly orm: "drizzle";
-      readonly dialect: DatabaseDialect;
-      readonly authSchema?: boolean;
+      /** The entry function: `sqlite()` of `relkit/database` or `postgres()` of `@relkit/postgres`. */
+      readonly driver: DatabaseDriver;
     })
   | (AddRequestBase & {
       readonly kind: "auth";
@@ -328,7 +325,7 @@ type AddRequest =
     });
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L56)
 
 ### AddRequestBase (interface)
 
@@ -345,7 +342,7 @@ export interface AddRequestBase {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L39)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L41)
 
 ### AddResult (interface)
 
@@ -368,7 +365,7 @@ export interface AddResult {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L162)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L161)
 
 ### AddScaffoldError (class)
 
@@ -383,7 +380,7 @@ declare class AddScaffoldError { constructor(
   ) }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L187)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L186)
 
 ### exitCode (property)
 
@@ -393,11 +390,11 @@ declare class AddScaffoldError { constructor(
 readonly exitCode: 1 | 2 | 130
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L188)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L187)
 
 ### DatabaseDialect (type alias)
 
-Supported database dialect for Drizzle and authentication scaffolds.
+Supported SQL dialect of authentication scaffolds.
 
 **Signature**
 
@@ -407,6 +404,18 @@ type DatabaseDialect = "sqlite" | "postgresql" | "mysql";
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L37)
 
+### DatabaseDriver (type alias)
+
+The driver of a `relkit add database` service: the `database` entry it opens from.
+
+**Signature**
+
+```ts
+type DatabaseDriver = "sqlite" | "postgres" | "mysql" | "mongo";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L39)
+
 ### DurableProvider (type alias)
 
 Provider a `relkit add jobs` or `relkit add events` request selects.
@@ -414,7 +423,7 @@ Provider a `relkit add jobs` or `relkit add events` request selects.
 **Signature**
 
 ```ts
-type DurableProvider = "postgres" | "local";
+type DurableProvider = "postgres";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L33)
@@ -446,7 +455,7 @@ export interface ScaffoldFileOperation {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L135)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L134)
 
 ### ScaffoldPlan (interface)
 
@@ -472,7 +481,7 @@ export interface ScaffoldPlan {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L142)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L141)
 
 ### ScaffoldVerification (type alias)
 
@@ -486,7 +495,7 @@ type ScaffoldVerification =
   | { readonly status: "skipped"; readonly reason: string; readonly command: string };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L158)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L157)
 
 ### ScaffoldWarning (interface)
 
@@ -501,7 +510,7 @@ export interface ScaffoldWarning {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L130)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L129)
 
 ### ServiceInclude (type alias)
 
@@ -530,19 +539,7 @@ Reads a concrete dependency version materialized into this package at build time
 declare const buildCatalogDependency: (name: string) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L10)
-
-### buildCatalogPatch
-
-Validates the patch descriptor against its centrally materialized dependency version.
-
-**Signature**
-
-```ts
-declare const buildCatalogPatch: (name: string) => DependencyPatchDescriptor;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L9)
 
 ### buildCatalogProvider
 
@@ -554,7 +551,7 @@ Reads a selected provider's own version independently of the application API ver
 declare const buildCatalogProvider: (name: string) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/build-catalog.ts#L14)
 
 ## `catalog-resolution.ts`
 
@@ -639,7 +636,7 @@ declare const CREATE_CAPABILITY_TABLE: Readonly<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L49)
 
 ### CREATE_UNTESTED_CODE
 
@@ -684,7 +681,7 @@ export interface CreateCapabilityEvidence extends CreateCapabilityTuple {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L30)
 
 ### CreateCapabilityIdentity
 
@@ -709,11 +706,11 @@ export interface CreateCapabilityIdentity {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L14)
 
 ### CreateCapabilityTuple
 
-Complete public creation combination; absence of jobs preserves the native no-jobs option.
+Complete public creation combination.
 
 **Signature**
 
@@ -721,12 +718,6 @@ Complete public creation combination; absence of jobs preserves the native no-jo
 export interface CreateCapabilityTuple {
   /** Authored starter selected by the public CLI. */
   readonly template: CreateOptions["template"];
-  /** Explicit cloud ownership selection. */
-  readonly cloud: CreateOptions["cloud"];
-  /** Explicit deployment engine selection. */
-  readonly deploy: CreateOptions["deploy"];
-  /** Optional durable-job integration selection. */
-  readonly jobs?: CreateOptions["jobs"];
   /** Whether the starter's example sources are retained. */
   readonly examples: boolean;
 }
@@ -751,7 +742,7 @@ export interface CreateCapabilityWarning {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L50)
 
 ### CreateUntestedError (class)
 
@@ -765,7 +756,7 @@ declare class CreateUntestedError {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L55)
 
 ### code (property)
 
@@ -777,7 +768,7 @@ Stable code shared with the untested warning.
 readonly code: "RELKIT_CREATE_UNTESTED"
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L57)
 
 ### exitCode (property)
 
@@ -789,7 +780,7 @@ Usage exit status.
 readonly exitCode: 2
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L59)
 
 ### assertCreateCapability
 
@@ -799,12 +790,12 @@ Refuses a combination without current evidence, as strict creation does.
 
 ```ts
 declare const assertCreateCapability: (
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples">,
   identity?: CreateCapabilityIdentity,
 ) => void;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L125)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L123)
 
 ### checkCreateCapability
 
@@ -818,12 +809,12 @@ CreateUntestedError when strict mode is set and the combination is untested.
 
 ```ts
 declare const checkCreateCapability: (
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples">,
   settings?: { readonly strict?: boolean; readonly identity?: CreateCapabilityIdentity },
 ) => CreateCapabilityWarning | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L99)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L97)
 
 ### currentCreateCapabilityIdentity
 
@@ -837,7 +828,7 @@ declare const currentCreateCapabilityIdentity: (
 ) => CreateCapabilityIdentity;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L77)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L75)
 
 ### supported
 
@@ -847,12 +838,12 @@ Checks every field of a complete tuple against evidence for the running tool.
 
 ```ts
 declare const supported: (
-  options: Pick<CreateOptions, "template" | "cloud" | "deploy" | "jobs" | "examples">,
+  options: Pick<CreateOptions, "template" | "examples">,
   identity?: CreateCapabilityIdentity,
 ) => boolean;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L157)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L155)
 
 ### supportedCreateTemplates
 
@@ -867,7 +858,7 @@ declare const supportedCreateTemplates: (
 ) => readonly CreateTemplate[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L138)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.ts#L136)
 
 ## `create-capabilities.types.ts`
 
@@ -892,7 +883,7 @@ export interface CreateCapabilityEvidence extends CreateCapabilityTuple {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L30)
 
 ### CreateCapabilityIdentity (interface)
 
@@ -917,11 +908,11 @@ export interface CreateCapabilityIdentity {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L14)
 
 ### CreateCapabilityTuple (interface)
 
-Complete public creation combination; absence of jobs preserves the native no-jobs option.
+Complete public creation combination.
 
 **Signature**
 
@@ -929,12 +920,6 @@ Complete public creation combination; absence of jobs preserves the native no-jo
 export interface CreateCapabilityTuple {
   /** Authored starter selected by the public CLI. */
   readonly template: CreateOptions["template"];
-  /** Explicit cloud ownership selection. */
-  readonly cloud: CreateOptions["cloud"];
-  /** Explicit deployment engine selection. */
-  readonly deploy: CreateOptions["deploy"];
-  /** Optional durable-job integration selection. */
-  readonly jobs?: CreateOptions["jobs"];
   /** Whether the starter's example sources are retained. */
   readonly examples: boolean;
 }
@@ -959,7 +944,7 @@ export interface CreateCapabilityWarning {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L50)
 
 ### PartialCreateCapability (type alias)
 
@@ -971,18 +956,12 @@ Unresolved interactive choices used only to filter certified complete tuples.
 type PartialCreateCapability = Readonly<{
   /** Optional starter choice. */
   template?: string;
-  /** Optional cloud choice. */
-  cloud?: string;
-  /** Optional deployment choice. */
-  deploy?: string;
-  /** Optional job choice; undefined retains the native prompt semantics. */
-  jobs?: string | undefined;
   /** Optional example choice. */
   examples?: boolean;
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-capabilities.types.ts#L42)
 
 ## `create-help.ts`
 
@@ -1010,7 +989,7 @@ Formats one coded creation warning for standard error.
 declare const formatCreateWarning: (warning: CreateCapabilityWarning) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-help.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-help.ts#L35)
 
 ## `create-preview.ts`
 
@@ -1044,7 +1023,7 @@ Formats an immutable preview as the existing human-readable terminal output.
 declare const formatCreatePlan: (plan: CreateScaffoldPlan) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L90)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L83)
 
 ### planCreate
 
@@ -1059,7 +1038,7 @@ declare const planCreate: (
 ) => Promise<CreateScaffoldPlan>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L71)
 
 ### planCreateEffect
 
@@ -1084,7 +1063,7 @@ declare const planCreateEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L26)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-preview.ts#L30)
 
 ## `create-preview.types.ts`
 
@@ -1159,7 +1138,7 @@ declare const resolveCreateOptions: (
 ) => Promise<CreateOptions>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L122)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L97)
 
 ### resolveCreateOptionsDetails
 
@@ -1174,11 +1153,11 @@ declare const resolveCreateOptionsDetails: (
 ) => Promise<ResolvedCreateOptions>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L135)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L110)
 
 ### resolveCreateOptionsDetailsEffect
 
-Resolves explicit flags and prompts for missing name, template, jobs and destination choices.
+Resolves explicit flags and prompts for missing name, template and destination choices.
 
 **Signature**
 
@@ -1193,7 +1172,7 @@ declare const resolveCreateOptionsDetailsEffect: (
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.ts#L32)
 
 ## `create-resolver.types.ts`
 
@@ -1230,175 +1209,6 @@ export interface ResolvedCreateOptions {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/create-resolver.types.ts#L14)
-
-## `dependency-patch-installation.ts`
-
-### dependencyPatchNeedsInstall
-
-Preserves the patch-installation Promise compatibility API.
-
-**Signature**
-
-```ts
-declare const dependencyPatchNeedsInstall: (plan: ScaffoldPlan) => Promise<boolean>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patch-installation.ts#L52)
-
-### dependencyPatchNeedsInstallEffect
-
-Detects patch-only installation requirements before a transaction mutates the project.
-
-**Signature**
-
-```ts
-declare const dependencyPatchNeedsInstallEffect: (
-  plan: ScaffoldPlan,
-) => Effect.Effect<boolean, GeneratorDomainError | GeneratorIoError, GeneratorFileSystem>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patch-installation.ts#L15)
-
-## `dependency-patches.ts`
-
-Loads and plans the canonical selected Drizzle repair, validating conflicts before delivery and preserving its release pin and exact patch bytes.
-
-### SKIPPED_PATCH
-
-Says why skipping the repair for npm is safe.
-
-**Signature**
-
-```ts
-declare const SKIPPED_PATCH: "Skipped the Drizzle declaration repair: npm does not apply patchedDependencies. This is safe; the repair changes only Drizzle's type declarations, never code that runs.";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L118)
-
-### patchManager
-
-Reads the manager an existing project names in `packageManager` or by its lockfile. A project
-that names none keeps the repair, which Bun, the templates' manager, applies.
-
-**Signature**
-
-```ts
-declare const patchManager: (projectRoot: string) => PackageManagerName;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L201)
-
-### planDependencyPatch
-
-Preserves patch planning's Promise API and collision constructors.
-
-**Signature**
-
-```ts
-declare const planDependencyPatch: (
-  projectRoot: string,
-  source: string,
-  patch: DependencyPatch,
-  manager?: PackageManagerName,
-) => Promise<DependencyPatchPlan>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L173)
-
-### planDependencyPatchEffect
-
-Plans byte-identical repair ownership without mutating project assets: the `package.json` entry
-for Bun, the `pnpm-workspace.yaml` entry for pnpm (which ignores the manifest field), and nothing
-for npm, which applies no patches.
-
-**Signature**
-
-```ts
-declare const planDependencyPatchEffect: (
-  projectRoot: string,
-  source: string,
-  patch: DependencyPatch,
-  manager?: PackageManagerName | undefined,
-) => Effect.Effect<
-  DependencyPatchPlan,
-  GeneratorDomainError | GeneratorIoError,
-  GeneratorFileSystem
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L55)
-
-### prepareProjectDependencyPatch
-
-Preserves staging repair delivery's Promise API.
-
-**Signature**
-
-```ts
-declare const prepareProjectDependencyPatch: (
-  projectRoot: string,
-  manager?: PackageManagerName,
-) => Promise<string | undefined>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L188)
-
-### prepareProjectDependencyPatchEffect
-
-Delivers repair assets before the first installation inside a generation-owned stage, where the
-selected manager reads them: `package.json` for Bun, `pnpm-workspace.yaml` for pnpm (pnpm 10 and
-11 ignore the `package.json` field). npm applies no patches, so nothing is written for it.
-
-**Signature**
-
-```ts
-declare const prepareProjectDependencyPatchEffect: (
-  projectRoot: string,
-  manager?: PackageManagerName | undefined,
-) => Effect.Effect<
-  | "Skipped the Drizzle declaration repair: npm does not apply patchedDependencies. This is safe; the repair changes only Drizzle's type declarations, never code that runs."
-  | undefined,
-  GeneratorDomainError | GeneratorIoError,
-  GeneratorFileSystem
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L129)
-
-### readDrizzlePatch
-
-Preserves the verified repair Promise API.
-
-**Signature**
-
-```ts
-declare const readDrizzlePatch: () => Promise<DependencyPatch>;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L161)
-
-### readDrizzlePatchEffect
-
-Loads verified Drizzle declaration repairs from source or the owning packed release.
-
-**Signature**
-
-```ts
-declare const readDrizzlePatchEffect: () => Effect.Effect<
-  Readonly<{
-    path: `patches/${string}.patch`;
-    content: string;
-    version: string;
-    key: string;
-    asset: string;
-    hash: string;
-  }>,
-  GeneratorDomainError | GeneratorIoError,
-  GeneratorFileSystem
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/dependency-patches.ts#L27)
 
 ## `generate-output.ts`
 
@@ -1730,7 +1540,7 @@ declare class GenerateProjectError { constructor(
   ) }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L79)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L77)
 
 ### exitCode (property)
 
@@ -1740,7 +1550,7 @@ declare class GenerateProjectError { constructor(
 readonly exitCode: 1 | 2 | 130 | 143
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L80)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L78)
 
 ### temporaryPath (property)
 
@@ -1750,7 +1560,7 @@ readonly exitCode: 1 | 2 | 130 | 143
 readonly temporaryPath: string | undefined
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L81)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-types.ts#L79)
 
 ### GenerateProjectResult (interface)
 
@@ -1764,8 +1574,6 @@ export interface GenerateProjectResult {
   readonly command: "create";
   readonly name: string;
   readonly template: CreateOptions["template"];
-  readonly cloud: CreateOptions["cloud"];
-  readonly deploy: CreateOptions["deploy"];
   readonly destination: string;
   readonly files: readonly string[];
   readonly installed: boolean;
@@ -2919,42 +2727,6 @@ declare const launchBun: (entry: string, args: readonly string[], cwd?: string) 
 
 Validates and normalizes pure creation options before selecting templates, destinations and optional installation or Git initialization.
 
-### CREATE_CLOUDS
-
-Supported cloud selections; none is the default.
-
-**Signature**
-
-```ts
-declare const CREATE_CLOUDS: readonly ["aws", "none"];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L10)
-
-### CREATE_DEPLOYMENTS
-
-Supported deployment selections; none is the default.
-
-**Signature**
-
-```ts
-declare const CREATE_DEPLOYMENTS: readonly ["pulumi", "none"];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L14)
-
-### CREATE_JOBS
-
-Supported explicit local job-provider selections.
-
-**Signature**
-
-```ts
-declare const CREATE_JOBS: readonly ["inngest-docker", "effect-mq-docker", "trigger-docker"];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L18)
-
 ### CREATE_OPTION_DEFAULTS
 
 Minimal local defaults applied before explicit create flags are parsed.
@@ -2964,9 +2736,6 @@ Minimal local defaults applied before explicit create flags are parsed.
 ```ts
 declare const CREATE_OPTION_DEFAULTS: Readonly<{
   template: CreateTemplate;
-  cloud: CreateCloud;
-  deploy: CreateDeployment;
-  jobs: CreateJobs | undefined;
   install: boolean;
   git: boolean;
   examples: boolean;
@@ -2976,19 +2745,7 @@ declare const CREATE_OPTION_DEFAULTS: Readonly<{
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L24)
-
-### CREATE_TASKS_DEFAULT_JOBS
-
-Job provider used by the tasks template when --jobs is omitted.
-
-**Signature**
-
-```ts
-declare const CREATE_TASKS_DEFAULT_JOBS: "inngest-docker" | "effect-mq-docker" | "trigger-docker";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L10)
 
 ### CREATE_TEMPLATES
 
@@ -3002,45 +2759,9 @@ declare const CREATE_TEMPLATES: readonly ["minimal", "api", "agent", "fullstack"
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L6)
 
-### CreateCloud (type alias)
-
-Supported cloud choice for project generation.
-
-**Signature**
-
-```ts
-type CreateCloud = (typeof CREATE_CLOUDS)[number];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L12)
-
-### CreateDeployment (type alias)
-
-Supported deployment choice for project generation.
-
-**Signature**
-
-```ts
-type CreateDeployment = (typeof CREATE_DEPLOYMENTS)[number];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L16)
-
-### CreateJobs (type alias)
-
-Supported local job provider selected by an explicit creation flag.
-
-**Signature**
-
-```ts
-type CreateJobs = (typeof CREATE_JOBS)[number];
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L20)
-
 ### CreateOptions (interface)
 
-Normalized creation flags preserving omitted directory and job-provider fields.
+Normalized creation flags preserving an omitted directory field.
 
 **Signature**
 
@@ -3048,9 +2769,6 @@ Normalized creation flags preserving omitted directory and job-provider fields.
 export interface CreateOptions {
   readonly name: string;
   readonly template: CreateTemplate;
-  readonly cloud: CreateCloud;
-  readonly deploy: CreateDeployment;
-  readonly jobs?: CreateJobs;
   readonly install: boolean;
   readonly git: boolean;
   readonly examples: boolean;
@@ -3067,7 +2785,7 @@ export interface CreateOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L20)
 
 ### CreateOptionsContext (interface)
 
@@ -3081,7 +2799,7 @@ export interface CreateOptionsContext {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L38)
 
 ### CreateOptionsError (class)
 
@@ -3095,7 +2813,7 @@ declare class CreateOptionsError {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L42)
 
 ### code (property)
 
@@ -3107,7 +2825,7 @@ Stable usage code reported by CreateOptionsError.
 readonly code: "RELKIT_CREATE_USAGE"
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L66)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L46)
 
 ### CreateTemplate (type alias)
 
@@ -3123,7 +2841,7 @@ type CreateTemplate = (typeof CREATE_TEMPLATES)[number];
 
 ### normalizeCreateOptions
 
-Parses non-interactive create flags and applies the cloud-free defaults.
+Parses non-interactive create flags and applies the defaults.
 
 **Signature**
 
@@ -3134,7 +2852,7 @@ declare const normalizeCreateOptions: (
 ) => CreateOptions;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L83)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L63)
 
 ## `package-manager.ts`
 
@@ -3354,24 +3072,6 @@ declare const ScaffoldManifestSchema: Schema.StructWithRest<
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/project-manifest.schemas.ts#L7)
-
-### TemplateManifest
-
-Required starter fields used by deployment customization.
-
-**Signature**
-
-```ts
-declare const TemplateManifest: Schema.StructWithRest<
-  Schema.Struct<{
-    readonly dependencies: Schema.$Record<Schema.String, Schema.String>;
-    readonly scripts: Schema.$Record<Schema.String, Schema.String>;
-  }>,
-  readonly [Schema.$Record<Schema.String, Schema.Unknown>]
->;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/project-manifest.schemas.ts#L28)
 
 ## `prompt-driver.ts`
 
@@ -3674,31 +3374,22 @@ Versions copied into generated projects from each package's own release metadata
 ```ts
 declare const SCAFFOLD_DEPENDENCIES: Readonly<{
   "@cloudflare/workers-types": { version: string; section: "devDependencies" };
-  "@relkit/aws": { version: string; section: "dependencies" };
   "@relkit/better-auth": { version: string; section: "dependencies" };
-  "@relkit/cloudflare": { version: string; section: "dependencies" };
-  "@relkit/docker": { version: string; section: "dependencies" };
-  "@relkit/effect-mq": { version: string; section: "dependencies" };
   "@relkit/inspector": { version: string; section: "devDependencies" };
   "@relkit/inngest": { version: string; section: "dependencies" };
-  "@relkit/drizzle": { version: string; section: "dependencies" };
-  "@relkit/local": { version: string; section: "dependencies" };
   "@relkit/langchain": { version: string; section: "dependencies" };
   "@relkit/postgres": { version: string; section: "dependencies" };
+  "@relkit/mysql": { version: string; section: "dependencies" };
+  "@relkit/mongodb": { version: string; section: "dependencies" };
   "@relkit/ai-sdk": { version: string; section: "dependencies" };
-  "@relkit/pulumi": { version: string; section: "dependencies" };
   "@relkit/redis": { version: string; section: "dependencies" };
   "@relkit/s3": { version: string; section: "dependencies" };
   "@relkit/trigger": { version: string; section: "dependencies" };
   "better-auth": { version: string; section: "dependencies" };
-  "drizzle-kit": { version: string; section: "devDependencies" };
-  "drizzle-orm": { version: string; section: "dependencies" };
   langchain: { version: string; section: "dependencies" };
   "@langchain/core": { version: string; section: "dependencies" };
   "@langchain/langgraph": { version: string; section: "dependencies" };
   langsmith: { version: string; section: "dependencies" };
-  mysql2: { version: string; section: "dependencies" };
-  pg: { version: string; section: "dependencies" };
 }>;
 ```
 
@@ -3726,31 +3417,22 @@ export interface ScaffoldDependency {
 ```ts
 declare const ScaffoldDependencyName:
   | "@relkit/ai-sdk"
-  | "@relkit/aws"
   | "better-auth"
   | "@relkit/better-auth"
-  | "@relkit/cloudflare"
-  | "@relkit/docker"
-  | "@relkit/drizzle"
-  | "@relkit/effect-mq"
   | "@relkit/inngest"
   | "langchain"
   | "@relkit/langchain"
-  | "@relkit/local"
+  | "@relkit/mongodb"
+  | "@relkit/mysql"
   | "@relkit/postgres"
-  | "@relkit/pulumi"
   | "@relkit/redis"
   | "@relkit/s3"
   | "@relkit/trigger"
-  | "drizzle-orm"
   | "@cloudflare/workers-types"
   | "@relkit/inspector"
-  | "drizzle-kit"
   | "@langchain/core"
   | "@langchain/langgraph"
-  | "langsmith"
-  | "mysql2"
-  | "pg";
+  | "langsmith";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L8)
@@ -3785,7 +3467,7 @@ Selects one supported dependency from the release's portable scaffold catalog.
 declare const scaffoldDependency: (name: ScaffoldDependencyName) => ScaffoldDependency;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L74)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/scaffold-catalog.ts#L62)
 
 ## `scaffold-catalog.types.ts`
 
@@ -4079,9 +3761,6 @@ declare const validateCreateOptionsEffect: (
     destinationEmpty: boolean;
     name: string;
     template: CreateTemplate;
-    cloud: CreateCloud;
-    deploy: CreateDeployment;
-    jobs?: CreateJobs;
     install: boolean;
     git: boolean;
     examples: boolean;

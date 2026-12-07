@@ -120,9 +120,6 @@ const STATIC_FILES_FROM_DISK = `  staticFiles: {
   },
 `;
 
-/** A Worker has no filesystem: Workers static assets serve `public/` before the Worker runs. */
-const STATIC_FILES_FROM_PLATFORM = "";
-
 /** Emits native route policy and the protected active cohort witness.
  * @param configuration - Checked MCP exposure and versioned server settings.
  * @returns Closing application options source, retaining live readiness checks.
@@ -130,7 +127,7 @@ const STATIC_FILES_FROM_PLATFORM = "";
 function internalHttpOptionsSource(configuration: ServerSourceConfiguration): string {
   return `  mcp: { enabled: ${String(configuration.mcp)}${configuration.mcpAuth === undefined ? "" : `, auth: "${configuration.mcpAuth}"`} },
   agUi: ${String(configuration.agUi ?? false)},
-${configuration.runtime === "workers" ? STATIC_FILES_FROM_PLATFORM : STATIC_FILES_FROM_DISK}  rateLimitRuntime: { resolveStore: resolveRateLimitStore },
+${STATIC_FILES_FROM_DISK}  rateLimitRuntime: { resolveStore: resolveRateLimitStore },
   ...(authRuntime === undefined ? {} : { auth: authRuntime }),
   internalEndpoints: {
     mode: environment,

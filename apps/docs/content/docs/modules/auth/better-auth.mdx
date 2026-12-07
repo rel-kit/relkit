@@ -1,17 +1,17 @@
 ---
 title: Better Auth service
-description: Configure the current Better Auth integration, share the Drizzle database, supply server secrets, and mount its authentication API.
+description: Configure the current Better Auth integration, keep its tables as generated entities in the database service, supply server secrets, and mount its authentication API.
 pagination: false
 sidebar:
   icon: settings
 ---
 
-Use `defineBetterAuthService` to add Better Auth credentials, accounts, and sessions to your application. RelKit discovers it, activates
-the application's Drizzle connection first, and passes that native client to Better Auth's Drizzle
-adapter. Better Auth handles credentials, accounts, sessions, and its HTTP protocol.
+Use `defineBetterAuthService` to add Better Auth credentials, accounts, and sessions to your application. RelKit discovers it, opens
+the application's default database service first, and gives Better Auth RelKit's own adapter on that
+service. Better Auth handles credentials, accounts, sessions, and its HTTP protocol.
 
-The current integration uses the default Drizzle service, one Better Auth service, and one
-filesystem `ALL` catch-all mount for that auth handler. Do not construct a second connection for auth
+The current integration uses the default database service, one Better Auth service, and one
+mount for that auth handler, `/api/auth` by default. Do not construct a second connection for auth
 or register the descriptor as a member of an ordinary `defineService`.
 
 ## Pre-setup
@@ -19,7 +19,7 @@ or register the descriptor as a member of an ordinary `defineService`.
 Use [authentication setup](/docs/modules/auth#pre-setup) to start local Docker PostgreSQL,
 declare the database/auth fields with `defineEnv`, and supply a stable secret before startup.
 If you completed that scaffold, skip installation below and customize the existing files.
-Existing SQLite/MySQL applications keep their dialect and applied migration history.
+Existing SQLite applications keep their `sqlite()` entry and applied migration history.
 
 <Steps>
 <Step>
@@ -27,7 +27,8 @@ Existing SQLite/MySQL applications keep their dialect and applied migration hist
 ## Install compatible packages
 
 Authentication is optional in a minimal app. Choose one setup path from the backend root.
-Keep existing database tables, patches and overrides when merging these fields.
+Add the [database service](/docs/modules/database/define) first. Keep its entities and applied
+migrations when merging these fields.
 
 <Tabs sync={false} hash={false}>
 <Tab title="CLI" icon="terminal">
@@ -35,22 +36,21 @@ Keep existing database tables, patches and overrides when merging these fields.
 ### Scaffold the auth baseline
 
 ```sh title="Terminal — application root"
-bun run relkit add auth --adapter better-auth --database-dialect postgresql
+bun run relkit add auth --adapter better-auth
+bun run relkit auth generate
 ```
 
-This creates the Better Auth file `src/services/auth/better-auth.ts` and its service
-`src/services/auth/service.ts`, merges auth environment declarations, and installs the selected adapter, native SDKs,
-declaration peers and repairs. It reuses the existing Drizzle service or creates one when absent.
-`--database-dialect` must match an existing database; when none exists, it chooses the new dialect.
-
-For an existing database, the scaffold adds `schema/auth.ts` and exports its tables from the
-schema index. Review those additions, preserving business tables and applied migrations.
-Existing auth table names cause a collision instead of being overwritten. The scaffold does not run migrations,
-generate a secret, or protect business routes. Configure those before accepting sign-ins.
+The first command creates the Better Auth file `src/services/auth/better-auth.ts` and its service
+`src/services/auth/service.ts`, merges auth environment declarations, and installs the adapter,
+native SDKs and declaration peers. `--base-path` changes the default `/api/auth` mount.
+The second command writes the auth tables as entities to
+`src/services/database/entities/auth.entities.ts` and creates their migration; see
+[Integrate Better Auth](/docs/modules/database/better-auth). Neither command applies migrations,
+generates a secret, or protects business routes. Configure those before accepting sign-ins.
 
 Run this once when the app has no auth service. If it already exists, edit its Better Auth file.
 With `--no-install`, run `bun install` and `bun run check` before continuing. See the
-[auth command reference](/docs/api/cli#relkit-add-auth) and
+[auth command reference](/docs/api/cli#relkit-add-auth-name) and
 [complete sign-in guide](/guides/auth/email-password-sign-in).
 
 </Tab>
@@ -64,26 +64,22 @@ Install the following packages before creating the Better Auth file and service 
 </Tabs>
 
 These are owner-specific compatible versions, not a claim about the latest upstream release.
-The default setup uses Docker PostgreSQL. The service API also supports the existing SQLite
-example; its database dialect, schema, and migrations must stay consistent. See
+The default setup uses Docker PostgreSQL. The service API also supports the SQLite example; see
 [Database setup](/docs/modules/database/define).
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before enabling authentication, follow [Integrate Better Auth](/docs/modules/database/better-auth)
-  to add its tables to the existing schema and generate/apply their migrations. Registering a
+  to generate the auth entities, register them, and create and apply their migration. Registering a
   service does not create tables or migrate an existing database.
 </Callout>
 
 The backend requires no React package. `@relkit/better-auth` contains lazy declarations and session
-types; generated servers select `@relkit/better-auth/drizzle` for native activation. Applications
-using the native Effect layers or `activateBetterAuthService` directly import them from that same
-`/drizzle` entrypoint. React belongs to `@relkit/better-auth/react` and is installed only for a
-selected React client. Better Auth and Drizzle remain application-owned SDK dependencies; their
-actual upstream dependencies are retained.
+types. React belongs to `@relkit/better-auth/react` and is installed only for a selected React
+client. Better Auth remains an application-owned SDK dependency; its upstream dependencies are
+retained. RelKit carries the database layer, so the app installs no ORM for auth.
 
-The generated setup includes the Better Fetch declaration override and application-owned Drizzle
-patch. `relkit add auth` plans those selected fields automatically; manual consumers must merge them
-and reinstall. The Cloudflare package above supplies the
+The generated setup includes the Better Fetch declaration override. `relkit add auth` plans it
+automatically; manual consumers must merge it and reinstall. The Cloudflare package above supplies the
 real `D1Database` type imported by this SDK's declarations; it is a development requirement, not a
 Cloudflare runtime selection. These additions belong only to projects selecting authentication.
 
@@ -95,11 +91,11 @@ Cloudflare runtime selection. These additions belong only to projects selecting 
 Configure Better Auth with its own API in `src/services/auth/better-auth.ts`:
 
 <include
-  source="examples/auth-drizzle/src/services/auth/better-auth.ts"
+  source="examples/auth/src/services/auth/better-auth.ts"
   lang="ts"
   meta='title="src/services/auth/better-auth.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/better-auth.ts
+  /_snippets/source/examples/auth/src/services/auth/better-auth.ts
 </include>
 
 This enables email/password sign-in. Everything Better Auth's documentation shows, such as plugins,
@@ -107,16 +103,17 @@ social providers and additional user fields, goes in this file. Then serve the i
 `src/services/auth/service.ts`:
 
 <include
-  source="examples/auth-drizzle/src/services/auth/service.ts"
+  source="examples/auth/src/services/auth/service.ts"
   lang="ts"
   meta='title="src/services/auth/service.ts"'
 >
-  /_snippets/source/examples/auth-drizzle/src/services/auth/service.ts
+  /_snippets/source/examples/auth/src/services/auth/service.ts
 </include>
 
-When the server starts, RelKit rebuilds the instance from its options. It adds your Drizzle database
-when the options set no `database`, and mounts the handler at `basePath`, `/api/auth` by default. Set
-your own `database` in the Better Auth file to use another adapter; RelKit then needs no Drizzle service.
+When the server starts, RelKit rebuilds the instance from its options. It adds the default database
+service when the options set no `database`, and mounts the handler at `basePath`, `/api/auth` by
+default. Set your own `database` in the Better Auth file to use another adapter: RelKit then uses
+the instance unchanged and generates no entities for it.
 The session type that handlers read comes from this instance. The service exposes a stable `handler`;
 it does not expose `auth.api` or a login function to call through `context.services`.
 
@@ -181,14 +178,15 @@ auth server.
 
 | Setting                       | Owner and behavior                                                            |
 | ----------------------------- | ----------------------------------------------------------------------------- |
-| `database`                    | Yours to set; when unset, RelKit adds the Drizzle service's adapter           |
+| `database`                    | Yours to set; when unset, RelKit adds the default database service            |
 | `basePath`                    | Yours to set; RelKit mounts the handler there, `/api/auth` by default         |
 | `baseURL`                     | Your public backend origin; configure it for each environment                 |
 | `secret`, native auth options | Better Auth settings; this example uses its environment lookup for the secret |
-| Connection disposal           | The Drizzle service's `dispose` callback, when RelKit adds the adapter        |
+| Connection disposal           | RelKit closes the database service at shutdown, when it adds the adapter      |
 
-Better Auth writes through the native adapter, bypassing RelKit portable CRUD, generated Zod parsers,
-and operation overrides. Do not use a table override as an auth policy or expose credential/session
+Better Auth writes through RelKit's adapter on the database service, not through the repositories
+of `context.database`, so an `extend` method on an auth entity does not change what Better Auth
+writes. Do not use a replaced repository method as an auth policy or expose credential/session
 tables through generic CRUD routes. See [Database integration](/docs/modules/database/better-auth).
 
 ## Remove the account issuer column
@@ -197,60 +195,39 @@ RelKit installs Better Auth 1.7.7, the first release without the advisories `npm
 1.7.1. Better Auth 1.7.0 to 1.7.2 required an `issuer` column on the `account` table and a unique
 index on `issuer` and `accountId`, and projects created with Better Auth 1.7.1 declare both. From
 1.7.3, Better Auth identifies an account by `providerId` and `accountId` again, never writes
-`issuer`, and checks the Drizzle schema when it starts. With the old column, authentication does
+`issuer`, and checks the database schema when it starts. With the old column, authentication does
 not start and the server prints:
 
 ```txt title="Terminal"
 RELKIT_AUTH_SCHEMA_MISMATCH: The database schema does not match the installed Better Auth release, so every sign-up and sign-in would fail.
   Column account.issuer is required, but Better Auth 1.7.3 and later never write it: remove it and the index on issuer and accountId.
-  next: Run `relkit migrate --write` (or remove `issuer` and the index on it from the account table by hand), then `db:generate` and `db:migrate`.
+  next: Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up`.
   docs: https://relkit.dev/docs/errors/relkit-auth-schema-mismatch
 ```
 
 No account, user or session is lost: Better Auth 1.7.3 and later never read `issuer`, and the other
-columns stay as they are. To upgrade a project:
+columns stay as they are. The entities that `relkit auth generate` writes have no `issuer` field.
+To upgrade a project whose database still has the column:
 
 1. Install `better-auth@1.7.7` together with the RelKit packages that require it. RelKit checks the
    installed version and names it when it differs.
 2. Check that no two accounts share a provider and account ID, which Better Auth 1.7.3 and later
    reject. The [migration guide](/guides/migrate/relkit-0-9#better-auth-account-issuer) has the
    query.
-
-3. Change the schema file. `relkit migrate` previews the change and `relkit migrate --write` applies
-   it; to edit by hand, remove the column, the index and the imports only the index used. In
-   `src/services/database/schema/auth.ts` of a PostgreSQL project:
-
-   ```diff title="src/services/database/schema/auth.ts"
-   -import { boolean, pgTable, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
-   +import { boolean, pgTable, text, timestamp } from "drizzle-orm/pg-core";
-   @@
-    export const account = pgTable(
-      "account",
-      {
-        id: text().primaryKey(),
-        accountId: text().notNull(),
-   -    issuer: text().notNull(),
-        providerId: text().notNull(),
-   @@
-        ...timestamps,
-      },
-   -  (table) => [uniqueIndex("account_issuer_account_id").on(table.issuer, table.accountId)],
-    );
-   ```
-
-   Keep `uniqueIndex` imported when other tables, such as the organization plugin's `member`, still
-   use it. SQLite and MySQL schemas change the same way.
-
-4. Generate the migration with `bun run db:generate` (`npm run db:generate` on npm) and review it.
-   Drizzle drops the `account_issuer_account_id` index first and the `issuer` column second.
-
-5. Apply it with `bun run db:migrate` (`relkit db migrate`) in every environment before the new
+3. Run `bun run relkit auth generate`. It writes the auth entities from the Better Auth file, without
+   `issuer`, and creates a migration for any other change.
+4. The entities never held `issuer`, so no generated migration drops it. Add a migration file to
+   `src/services/database/migrations` that drops the `account_issuer_account_id` index first and the
+   `issuer` column second. Copy the shape of a generated file: a class that extends `Migration`
+   from `relkit/database/migrations`, with one `this.addSql(...)` call per statement in `up`.
+   Review it, then confirm `bun run relkit db migrate status` lists it as pending.
+5. Apply it with `bun run db:migrate` (`relkit db migrate up`) in every environment before the new
    release serves requests, then sign up a new user and sign in with an existing one.
 
-To keep the column's values, make it nullable instead (`issuer: text()`) and keep the index:
-Better Auth accepts a nullable column it does not write, and the generated migration only drops
-`NOT NULL`. Setting `advanced.database.validateSchema: false` in the Better Auth file turns the
-startup check off; inserts into a table with a required `issuer` column still fail.
+To keep the column's values, make it nullable in that migration instead and keep the index:
+Better Auth accepts a nullable column it does not write. Setting
+`advanced.database.validateSchema: false` in the Better Auth file turns the startup check off;
+inserts into a table with a required `issuer` column still fail.
 
 ## Read the authentication operations in the API reference
 

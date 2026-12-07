@@ -147,9 +147,7 @@ function selectProviderProfileCore<Adapter extends ProviderAdapter>(
 }
 function isDirectInput(value: unknown): value is ProviderSourceInput {
   if (!isRecord(value) || typeof value.kind !== "string") return false;
-  return ["provider-adapter", "provider-local-source", "provider-infrastructure-source"].includes(
-    value.kind,
-  );
+  return value.kind === "provider-adapter";
 }
 function frozen<Value>(value: Value): Value {
   return deepFreeze(JSON.parse(providerSerializeJson(value)) as Value);

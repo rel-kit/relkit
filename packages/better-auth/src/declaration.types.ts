@@ -65,8 +65,8 @@ export interface BetterAuthServiceDescriptor<
     readonly basePath?: string;
     /** `false` when the application mounts the handler itself, or not at all. */
     readonly mount?: boolean;
-    /** `custom` when the instance brings its own database instead of the Drizzle service. */
-    readonly database?: "drizzle" | "custom";
+    /** `custom` when the instance brings its own database instead of the `relkit/database` service. */
+    readonly database?: "relkit" | "custom";
   };
   readonly handler: BetterAuthHandler<Session, Access>;
 }

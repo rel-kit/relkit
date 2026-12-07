@@ -2,6 +2,137 @@
 
 ## Unreleased
 
+### Breaking changes at a glance
+
+`defineApp` has four keys of named entries, RelKit runs no development services, and `relkit docker`
+replaces every deploy target. Rewrite by hand; there is no `relkit migrate` rule before 1.0. Files
+that belong to you (`railway.json`, `vercel.json`, `wrangler.jsonc`, workflows, Pulumi stacks) and
+data in `.relkit/state` are never touched. An entry key is the name its data is stored under: keep
+your old profile name as the key, and old jobs, event deliveries and agent threads stay visible. Run
+`relkit build` again before `relkit start`.
+
+| Before                                                                                                                                                              | After                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `cache: docker(redis())`, `cache: redis({ url })`                                                                                                                   | `cache: { default: redis() }`                                               |
+| `realtime: redisRealtime()`, `"agent-state": redisAgentState()`                                                                                                     | nothing: they use `cache`                                                   |
+| `jobs: postgresJob()`, `event: postgresEvent()`                                                                                                                     | `database: { default: postgres() }`                                         |
+| `jobs: docker(inngest())`                                                                                                                                           | `providers: { inngest: inngest() }`, with `INNGEST_BASE_URL`                |
+| `bucket: { assets: s3({ … }) }`                                                                                                                                     | `storage: { assets: s3() }`                                                 |
+| `model: { default: langchainModel({ … }) }`                                                                                                                         | `providers: { default: langchainModel({ … }) }`                             |
+| `aws(s3(), { … })`, `r2()`, `kv()`                                                                                                                                  | `s3()` with your endpoint; `redis()`                                        |
+| `localJob()`, `localEvent()`, `localRealtime()`, `localAgentState()`                                                                                                | a Postgres `database` or a `cache` entry                                    |
+| `defaults: { … }`, `deployment: { … }`                                                                                                                              | removed                                                                     |
+| `profile`, `service` on a feature                                                                                                                                   | `connection`                                                                |
+| `stateProfile` on an agent                                                                                                                                          | `state`                                                                     |
+| `defineDrizzleService({ schema, client, dispose })`                                                                                                                 | `defineDatabase({ entities })`, see below                                   |
+| `docker()`, `@relkit/docker`                                                                                                                                        | an entry of `defineApp` and `relkit docker`                                 |
+| `relkit local` (`up`, `status`, `stop`, `reset`), `relkit dev --local`                                                                                              | `relkit docker`, then `docker compose up -d`                                |
+| `@relkit/local`, `relkit/local-service`, `defineLocalProviderSource`, `defineLocalRecipeReference`, `defineInfrastructureProviderSource`, `defineProviderAccess`    | removed; use `relkit docker`                                                |
+| `@relkit/redis/local-recipe`, `@relkit/s3/local-recipe`, `@relkit/inngest/local-recipe`, `@relkit/trigger/local-recipe`                                             | removed; use `relkit docker` or the service's own development server        |
+| `RELKIT_INNGEST_BASE_URL`, `RELKIT_INNGEST_SERVE_ORIGIN`                                                                                                            | `INNGEST_BASE_URL`, `INNGEST_SERVE_ORIGIN`                                  |
+| `RELKIT_POSTGRES_URL`                                                                                                                                               | `DATABASE_URL`, or the `url` option of the entry                            |
+| `effectMq()`, `@relkit/effect-mq`                                                                                                                                   | `database: { default: postgres() }`: jobs run on Postgres                   |
+| `create --jobs inngest-docker` and the other Docker choices                                                                                                         | the `tasks` template runs jobs on Postgres; `relkit add` adds a job service |
+| `create --cloud`, `create --deploy`                                                                                                                                 | `create`, then `relkit docker`                                              |
+| `relkit add cache` or `add bucket` with `--source`                                                                                                                  | `relkit add`, then `relkit docker`                                          |
+| `relkit deploy` (`init`, `preview`, `up`, `refresh`, `outputs`, `destroy`), `relkit deploy init railway`                                                            | `relkit docker`                                                             |
+| `relkit/deploy`, `@relkit/aws`, `@relkit/pulumi`, `@relkit/cli/deploy-targets`, `@relkit/testing/deploy-target-conformance`                                         | removed; run `relkit docker`                                                |
+| `relkit build --target vercel`, the Vercel target                                                                                                                   | `relkit docker` on a container host                                         |
+| `relkit build --runtime workers`, the Cloudflare target, `@relkit/cloudflare`, `relkit/runtime/workers`                                                             | `relkit docker` on a container host                                         |
+| `.relkit/build/Dockerfile`, `docker build .relkit/build`                                                                                                            | `relkit docker`, then `docker build .`                                      |
+| `relkit doctor --pulumi`, `--no-pulumi`                                                                                                                             | removed                                                                     |
+| `RELKIT_DURABLE_STATE`, `RELKIT_INFRASTRUCTURE_BINDINGS`, `RELKIT_PROVIDER_OVERRIDES_FILE`, `RELKIT_LOCAL_SERVICE_INSPECTOR_STATE`, `RELKIT_EFFECT_MQ_DATABASE_URL` | removed                                                                     |
+
+### Drizzle is replaced by `relkit/database`
+
+`@relkit/drizzle` is removed in the release that adds `relkit/database`, a database module on MikroORM 7
+that is part of `relkit`. Nothing warns first and there is no `relkit migrate` rule or migration guide:
+rewrite by hand with the tables below. A removed spelling is a type error, and `relkit check` names the
+replacement. Query call sites keep their method names and arguments; what changes is how tables,
+extensions, schemas and the service are declared. `database` below is `context.database`.
+
+**Authoring**
+
+| Before                                                                                                                                                                                                                                                                                                                                                                                                                                                           | After                                                                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sqliteTable`, `pgTable`, `mysqlTable` from `drizzle-orm`                                                                                                                                                                                                                                                                                                                                                                                                        | `defineEntity(name, (t) => ({ … }))` from `relkit/database`, one syntax for every driver                                                   |
+| `defineDrizzleService({ schema, client, dispose })`                                                                                                                                                                                                                                                                                                                                                                                                              | `defineDatabase({ entities })`: the `schema` map becomes the `entities` map with the same keys; `client` and `dispose` go away             |
+| `@relkit/drizzle/sqlite`, `@relkit/drizzle/pg`, `@relkit/drizzle/mysql`, `openSqliteDatabase`, `openPostgresDatabase`, `openMysqlDatabase`                                                                                                                                                                                                                                                                                                                       | the entry `sqlite()`, `postgres()` or `mysql()` in `defineApp({ database })`                                                               |
+| `default: true`, `id`, `connection: "analytics"`, `dependencies: { databases: { main, analytics } }`                                                                                                                                                                                                                                                                                                                                                             | unchanged                                                                                                                                  |
+| `defineModel({ table, extend })` and `models: { users }` on the service                                                                                                                                                                                                                                                                                                                                                                                          | `extend: (repo) => ({ … })` in the third argument of `defineEntity`                                                                        |
+| `overrides: { users: { findOne: ({ args, base }) => base(args) } }` on the service                                                                                                                                                                                                                                                                                                                                                                               | the same `extend`, under the method's own name: `findOne: (args) => repo.findOne(args)`                                                    |
+| `context.database.zodSchemas.users.insert`                                                                                                                                                                                                                                                                                                                                                                                                                       | `User.schema.insert`, and `.update`, `.row`, `.id`, `.page`, with `pick`, `omit`, `partial`, `extend`, `with`                              |
+| a foreign-key column such as `userId` that became a relation                                                                                                                                                                                                                                                                                                                                                                                                     | the relation name as the key: `data: { user: user.id }`                                                                                    |
+| `sql` from `drizzle-orm` in application code                                                                                                                                                                                                                                                                                                                                                                                                                     | ``database.query(sql`…`)``, with `sql` and `raw` from `relkit/database`                                                                    |
+| the types `DrizzleServiceDescriptor`, `DrizzleCapability`, `DatabaseContext`, `BaseOperations`, `ModelDescriptor`, `ModelExtensionContext`, `DrizzleOverrides`, `TableOverrides`, `TableZodSchemas`, `ApplicationEnv`                                                                                                                                                                                                                                            | `DatabaseService`, `DatabaseCapability`, `Database`, `Repository`, `Entity`, `EntityRepository` and `EntityOptions` from `relkit/database` |
+| the types `Row`, `Where`, `Update`, `FindOneArgs`, `FindManyArgs`, `InsertArgs`, `UpdateArgs`, `UpsertArgs`, `DeleteArgs` of `@relkit/drizzle`                                                                                                                                                                                                                                                                                                                   | `Row`, `Where`, `Update`, `Insert`, `KeyWhere`, `FindOneArgs`, `FindManyArgs` from `relkit/database`                                       |
+| `activateDrizzleService`, `DrizzleActivationOptions`, `DatabaseConnection`, `SqliteDatabase`, `SqliteDatabaseConfig`, `PostgresDatabase`, `PostgresDatabaseConfig`, `MysqlDatabase`, `MysqlDatabaseConfig`, `DialectDatabase`                                                                                                                                                                                                                                    | removed: RelKit opens the service from its entry                                                                                           |
+| `@relkit/drizzle/server`: `DrizzleOwner`, `drizzleOwnerLayer`, `withDrizzleWork`, `runDrizzleWorkPromise`, `drizzleInstrumentationOf`, `drizzleRuntimeOf`, `withDrizzleSqliteWork`, `inheritNativeLeases`, `databaseEntryConnection`, `DrizzleFailure`, `nativeCall`, `runDrizzlePromise`, `squashDrizzleCause`, `operationEffect`, `observeSpecializedOperation`, `runSpecializedTrace`, `redactSpecializedTrace`, `DrizzleActivation`, `DrizzleOwnerInterface` | internal to `relkit`; not exported                                                                                                         |
+
+**Queries**
+
+| Method                                         | Call site                                                              | What changes                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `findOne({ where })`                           | unchanged                                                              | `where` takes MikroORM's operators and related fields; `populate` loads relations   |
+| `findMany({ where, orderBy, limit, offset })`  | unchanged; the default limit stays 100                                 | ordering by several fields, and pages with `page` and `perPage`                     |
+| `insert({ data })`                             | unchanged                                                              | can insert related rows in one call                                                 |
+| `update({ where, data })`, `delete({ where })` | unchanged                                                              | `where` must still be one complete primary or unique key, see below                 |
+| `upsert({ where, create, update })`            | unchanged                                                              | atomic, one `insert … on conflict` on the `where` key, instead of select-then-write |
+| `transaction(async (tx) => …)`                 | unchanged                                                              | optional in most functions: the invocation is already one transaction               |
+| a loop of single writes                        | `insertMany`, `updateMany`, `deleteMany`, and `count`, `findOneOrFail` | new on every repository                                                             |
+
+**Tooling and dependent packages**
+
+| Before                                                                                        | After                                                                                                                   |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `relkit db migrate [--config drizzle.config.ts]`, which ran drizzle-kit                       | `relkit db migrate create`, `up`, `down`, `status` with `--database <name>`; `drizzle.config.ts` is deleted             |
+| `relkit add database --orm drizzle --dialect postgresql`                                      | `relkit add database --driver postgres`                                                                                 |
+| `RELKIT_DB_CONFIG`, `RELKIT_DB_DEPENDENCY`, `RELKIT_DB_HISTORY`, `RELKIT_DB_MIGRATE_FAILED`   | the same codes, with messages that name the new commands                                                                |
+| `@relkit/better-auth` on the Drizzle runtime, Better Auth's tables written by hand            | RelKit's Better Auth adapter on `relkit/database`, with the auth entities generated by `relkit auth generate`           |
+| `@relkit/better-auth/drizzle`                                                                 | `@relkit/better-auth`                                                                                                   |
+| `outbox(tx).publish(event, payload)` from `@relkit/postgres/drizzle` on a Drizzle transaction | `outbox(database)` from `@relkit/postgres`                                                                              |
+| `createTestApplication` from `@relkit/testing/drizzle`, the Drizzle test services             | `createTestApplication` from `@relkit/testing`: tables created from the entities in a test database of the entry's kind |
+| the graph capability `drizzle`, with a dialect                                                | the capability `database`, with a driver                                                                                |
+
+**Writes of one invocation now commit together.** Before, each call outside an explicit `transaction`
+committed on its own. Now the first write of an invocation opens a transaction on that database, each
+write runs in a savepoint of its own (so a caught error undoes only that call), and the transaction
+commits when the handler returns, before the response is sent. A commit that fails fails the invocation
+with `RELKIT_DB_COMMIT_FAILED`. Events published and jobs triggered in the handler leave after the commit
+and are dropped on rollback. Before: `await database.users.insert({ data }) // committed at once` After:
+`await database.users.insert({ data }) // committed when the handler returns`
+
+**A declared error now rolls the writes back.** A handler that writes a row, such as a failed sign-in or
+a declined payment, and then returns a declared error kept that row; it is now rolled back, as on a throw,
+a timeout, a client that aborts or a shutdown. A nested call that fails undoes only its own writes.
+
+**`transaction: "per-call"`** keeps the old behaviour: each write commits on its own, with no invocation
+transaction. Set it on a function or an event function that must keep its writes when it fails, or that
+waits a long time between writes. Agent functions use it by default. Before: `defineFunction({ handler })` After:
+`defineFunction({ transaction: "per-call", handler })`
+
+**`update` and `delete` keep the key rule.** Their `where` must be one complete primary key or unique key
+of the entity, so each changes one known row; any other `where` is a type error and fails at run time with
+`RELKIT_DB_WRITE_KEY`, and an `undefined` value in it fails before any statement runs. Change many rows
+with `updateMany` and `deleteMany`, where an `undefined` value fails with `RELKIT_DB_FILTER_UNDEFINED`.
+`upsert` needs the same kind of key (`RELKIT_DB_UPSERT_KEY`). Before: `update({ where: { status: "open" }, data })`
+After: `updateMany({ where: { status: "open" }, data })`
+
+**Keep an existing database and its history.** Do not run the new first migration on tables that exist:
+run `relkit db migrate create --initial` once. It records the folder's first migration as applied when
+every table of the entities exists, and refuses, naming the tables, when only some do. `relkit db migrate
+status --check` then fails with `RELKIT_DB_SCHEMA_DRIFT` if the entities and that migration differ. The old
+`__drizzle_migrations` log and the Drizzle migration folders stay as history and are no longer run. Use
+`columns: "preserve"` on an entity whose Drizzle columns were named after the fields. Two differences
+need a migration of your own:
+
+- Drizzle's `integer({ mode: "timestamp" })` stored seconds on SQLite; `relkit/database` reads and writes
+  SQLite dates in milliseconds. Multiply those columns by 1000 in a migration, or old dates read as 1970
+  and Better Auth removes every old session as expired. `examples/auth` has one:
+  `Migration20261206120000_drizzle_timestamps.ts`.
+- An adopted database keeps the index and constraint names Drizzle gave it; the migration snapshot names
+  them by MikroORM's rule. A later migration that drops one by name must use the adopted name.
+
 ## 0.12.2
 
 ### Fixed

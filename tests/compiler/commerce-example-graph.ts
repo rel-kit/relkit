@@ -7,7 +7,7 @@ import { expect } from "bun:test";
 import type { ApplicationGraph } from "relkit/graph";
 
 /**
- * Verifies application deployment and telemetry metadata.
+ * Verifies application selection defaults and telemetry metadata.
  * @param graph - Complete accepted commerce graph.
  * @returns Completion when the declared app metadata is preserved.
  */
@@ -15,11 +15,9 @@ export function assertCommerceApplication(graph: ApplicationGraph): void {
   const application = graph.nodes.find((node) => node.kind === "app");
   expect(application).toMatchObject({
     id: "commerce-api",
-    defaults: { bucket: "assets", cache: "requests" },
-    deploymentRoles: [
-      { role: "engine", integrationId: "pulumi" },
-      { role: "host", integrationId: "aws" },
-    ],
+    // `cache.default` serves channels; caches and buckets name their entry with `connection`.
+    defaults: { cache: "default", job: "default", "agent-state": "default", realtime: "default" },
+    deploymentRoles: [],
     telemetry: {
       exportSampling: { traceRate: 0.25, minimumLogLevel: "info" },
       exporters: {
@@ -31,9 +29,11 @@ export function assertCommerceApplication(graph: ApplicationGraph): void {
 }
 
 /**
- * Verifies provider provenance and named secret contracts remain data only.
+ * Verifies the bindings and named secret contracts remain data only. The cache, realtime,
+ * agent-state and job profile names are the ones commerce had before its entries replaced
+ * profiles; both bucket files now share the entry `assets`, which was one bucket already.
  * @param graph - Complete accepted commerce graph.
- * @returns Completion when connected/infrastructure/local mappings agree.
+ * @returns Completion when the binding names and variables agree.
  */
 export function assertCommerceProviders(graph: ApplicationGraph): void {
   const providers = graph.nodes.filter((node) => node.kind === "provider");
@@ -41,26 +41,33 @@ export function assertCommerceProviders(graph: ApplicationGraph): void {
     Object.fromEntries(providers.map(({ id, providerSource }) => [id, providerSource.kind])),
   ).toEqual({
     "provider.agent-state.agents": "connected",
-    "provider.bucket.agent-workspace": "connected",
     "provider.bucket.assets": "connected",
-    "provider.bucket.receipts": "infrastructure",
+    "provider.bucket.receipts": "connected",
     "provider.cache.requests": "connected",
-    "provider.cache.timeline": "infrastructure",
+    "provider.cache.timeline": "connected",
     "provider.job.default": "connected",
     "provider.realtime.default": "connected",
   });
   expect(providers.find(({ id }) => id === "provider.bucket.receipts")).toMatchObject({
-    providerSource: { kind: "infrastructure", integrationId: "aws" },
-    local: { integrationId: "s3", recipeId: "minio-docker" },
-    deploymentRoles: [
-      { role: "infrastructure", integrationId: "aws" },
-      { role: "access", integrationId: "aws" },
-    ],
+    namedValues: expect.arrayContaining([
+      expect.objectContaining({
+        field: "bucketName",
+        name: "RECEIPTS_S3_BUCKET",
+        fallback: "S3_BUCKET",
+      }),
+    ]),
   });
   expect(providers.find(({ id }) => id === "provider.cache.requests")).toMatchObject({
     providerSource: { kind: "connected" },
-    local: { integrationId: "redis", recipeId: "redis-docker" },
-    namedValues: [{ field: "url", name: "REQUESTS_REDIS_URL", sensitive: true }],
+    namedValues: [
+      { field: "url", name: "REQUESTS_REDIS_URL", fallback: "REDIS_URL", sensitive: true },
+    ],
+  });
+  expect(providers.find(({ id }) => id === "provider.job.default")).toMatchObject({
+    adapter: { integrationId: "inngest", adapterId: "inngest" },
+    namedValues: expect.arrayContaining([
+      expect.objectContaining({ field: "baseUrl", name: "INNGEST_BASE_URL" }),
+    ]),
   });
 }
 
@@ -79,7 +86,7 @@ export function assertCommerceEdges(graph: ApplicationGraph): void {
     ["assets.objects", "provider.bucket.assets"],
     ["job.orders.cleanup", "provider.job.default"],
     ["job.orders.export-orders", "provider.job.default"],
-    ["orders.agent-workspace", "provider.bucket.agent-workspace"],
+    ["orders.agent-workspace", "provider.bucket.assets"],
     ["orders.order-deep", "provider.agent-state.agents"],
     ["orders.order-review", "provider.agent-state.agents"],
     ["orders.order-support", "provider.agent-state.agents"],

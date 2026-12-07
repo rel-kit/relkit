@@ -50,12 +50,7 @@ test("every published package declares a tier", () => {
 
 test("the initial assignment puts the plan's Labs features in Labs", () => {
   const tierOf = new Map(MATURITY_FEATURES.map(({ name, tier }) => [name, tier]));
-  for (const name of [
-    "AWS hosting",
-    "Inngest job adapter",
-    "Trigger.dev job adapter",
-    "Effect MQ job adapter",
-  ])
+  for (const name of ["Inngest job adapter", "Trigger.dev job adapter"])
     expect(tierOf.get(name)).toBe("labs");
   expect(tierOf.get("Built-in telemetry")).toBe("core");
 });

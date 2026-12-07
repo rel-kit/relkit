@@ -1,0 +1,5 @@
+---
+"relkit": minor
+---
+
+New: MongoDB in `relkit/database`. A service on a `mongo()` entry has the same entities and repository methods; its entities take the key `t.id("objectId")`, stored as `_id` and returned as the ObjectId's hex string, and `t.id("objectId")` on a SQL entry fails when the service opens. MongoDB has no savepoints: a failed write aborts the invocation's transaction, so the invocation fails with `RELKIT_DB_TRANSACTION_ABORTED` even when the handler caught the error, and a nested call that fails after a write fails its caller; `transaction: "per-call"` lets a function go on. A standalone MongoDB server is refused with `RELKIT_DB_TRANSACTIONS_REQUIRED`. `findNearest` on MongoDB runs `$vectorSearch` and returns rows with `score` (higher is closer), typed `NearestRow`; a `where` field outside the index's `filterBy` fails with `RELKIT_DB_VECTOR_FIELD`. `database.query` on MongoDB fails with `RELKIT_DB_QUERY_DIALECT`, and Better Auth's table access says it needs a SQL database.

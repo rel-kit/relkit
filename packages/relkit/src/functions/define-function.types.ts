@@ -38,20 +38,36 @@ export interface DefineFunction {
     const OutputSchema extends StandardSchemaV1,
     const Dependencies extends FunctionDependencies = {},
     const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
+    const Access extends "read" | "write" = "write",
     const Options extends FunctionCallOptions<
       Id,
       InputSchema,
       OutputSchema,
       Dependencies,
-      ProgressSchema
-    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>,
+      ProgressSchema,
+      Access
+    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema, Access>,
   >(
-    options: FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema> &
+    options: FunctionCallOptions<
+      Id,
+      InputSchema,
+      OutputSchema,
+      Dependencies,
+      ProgressSchema,
+      Access
+    > &
       Options &
       FunctionCallValidation<NoInfer<Options>, InferOutput<OutputSchema>> &
       FunctionUnknownOptions<
         NoInfer<Options>,
-        keyof FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>
+        keyof FunctionCallOptions<
+          Id,
+          InputSchema,
+          OutputSchema,
+          Dependencies,
+          ProgressSchema,
+          Access
+        >
       >,
   ): FunctionDescriptor<
     Id,
@@ -74,20 +90,36 @@ export interface DefineFunctionEffect {
     const OutputSchema extends StandardSchemaV1,
     const Dependencies extends FunctionDependencies = {},
     const ProgressSchema extends StandardSchemaV1 | undefined = undefined,
+    const Access extends "read" | "write" = "write",
     const Options extends FunctionCallOptions<
       Id,
       InputSchema,
       OutputSchema,
       Dependencies,
-      ProgressSchema
-    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>,
+      ProgressSchema,
+      Access
+    > = FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema, Access>,
   >(
-    options: FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema> &
+    options: FunctionCallOptions<
+      Id,
+      InputSchema,
+      OutputSchema,
+      Dependencies,
+      ProgressSchema,
+      Access
+    > &
       Options &
       FunctionCallValidation<NoInfer<Options>, InferOutput<OutputSchema>> &
       FunctionUnknownOptions<
         NoInfer<Options>,
-        keyof FunctionCallOptions<Id, InputSchema, OutputSchema, Dependencies, ProgressSchema>
+        keyof FunctionCallOptions<
+          Id,
+          InputSchema,
+          OutputSchema,
+          Dependencies,
+          ProgressSchema,
+          Access
+        >
       >,
   ): Effect.Effect<
     FunctionDescriptor<

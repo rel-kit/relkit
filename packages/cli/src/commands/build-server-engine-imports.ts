@@ -27,9 +27,9 @@ export function serverEngineImports(graph: ApplicationGraph) {
     ...(hasJobs ? ["createTaskExecutor"] : []),
     "invoke",
     ...(hasEvents ? ["materializeEvents"] : []),
-    "parseInfrastructureBindingValues",
     "runWithRelkit",
     "sessionPrincipalSource",
+    "storeEnvironmentError",
   ].join(", ");
   const stubs = `${hasJobs ? "" : "const createTaskExecutor = () => undefined;"}
 ${hasEvents ? "" : "const materializeEvents = async () => undefined;"}`;

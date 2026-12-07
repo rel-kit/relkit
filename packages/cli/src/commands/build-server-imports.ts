@@ -16,8 +16,7 @@ import type { RuntimeAdapterName } from "relkit/runtime";
  */
 export function serverImportsSource(input: ServerSourceEmission): string {
   const { agentSource, options } = input;
-  const { providerOverridesImport, specializedImports, localServicesImport, jobsManifestImport } =
-    options;
+  const { specializedImports, jobsManifestImport } = options;
   const httpImport = `import { createPreparedApp, createHttpAuthRuntime, createHttpSpanRuntime, instrumentHttpRequest } from "relkit/runtime-hono/prepared";`;
   let planImport = `import { createRegistrationPlan } from "relkit/graph";`;
   if (input.configuration.httpApplication === "prepared") {
@@ -29,7 +28,6 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { Effect } from "effect";
 import { createServerRuntimeHost } from "relkit/engine/server-runtime";
-${providerOverridesImport}
 ${agentSource.imports}
 import { createApplicationContextResolver, createHandlerTable, installDevelopmentReload } from "relkit/host";
 import { resolveEnv } from "relkit/config";
@@ -44,7 +42,6 @@ ${httpImport}
 ${runtimeImport(input.configuration.runtime ?? "bun")}
 import runtimeIntegrationsPlan from "./${RUNTIME_INTEGRATION_PLAN_FILE}" with { type: "json" };
 import { runtimeIntegrationModules } from "./runtime-integrations.ts";
-${localServicesImport}
 ${jobsManifestImport}
 import { runtimeManifest } from "./runtime.manifest.ts";
 ${SERVER_BOOTSTRAP_SOURCE}
@@ -59,11 +56,6 @@ ${engine.stubs}
  * @returns Import and binding source for `relkitRuntime` and `upgradeWebSocket`.
  */
 function runtimeImport(runtime: RuntimeAdapterName): string {
-  if (runtime === "workers")
-    return `import { workersRuntime as relkitRuntime } from "relkit/runtime/workers";
-const { upgradeWebSocket } = relkitRuntime;
-// A Worker never runs this module as a process entry point; worker.ts activates it per isolate.
-const relkitEntryPoint = false;`;
   const entryPoint =
     runtime === "node"
       ? `
@@ -73,5 +65,7 @@ import { pathToFileURL } from "node:url";
 const relkitEntryPoint = process.argv[1] !== undefined && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;`
       : "\nconst relkitEntryPoint = import.meta.main;";
   return `import { ${runtime}Runtime as relkitRuntime } from "relkit/runtime/${runtime}";
-const { upgradeWebSocket } = relkitRuntime;${entryPoint}`;
+const { upgradeWebSocket } = relkitRuntime;
+// The SQLite dialect of this runtime loads only when a database service opens a sqlite() entry.
+const loadSqliteDialect = () => import("relkit/runtime/${runtime}/sqlite");${entryPoint}`;
 }

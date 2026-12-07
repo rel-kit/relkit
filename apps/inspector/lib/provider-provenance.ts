@@ -4,47 +4,27 @@ export interface Provenance {
   readonly label: string;
   /** One sentence for a tooltip or a detail page. */
   readonly text: string;
-  /** Whether a release build has a source for this binding. */
-  readonly hasReleaseSource: boolean;
 }
 
 /**
- * Where a provider binding comes from. This is provenance, not health: a local-only binding works
- * in development and simply has no release source.
+ * Where a provider binding comes from. This is provenance, not health.
  * @param kind - The binding's `providerSource.kind`.
  */
 export function provenance(kind: string | undefined): Provenance {
   switch (kind) {
-    case "local-only":
-      return {
-        label: "local only",
-        text: "Local only: no release source.",
-        hasReleaseSource: false,
-      };
     case "connected":
-      return {
-        label: "connected",
-        text: "Connected: it has a release source.",
-        hasReleaseSource: true,
-      };
-    case "infrastructure":
-      return {
-        label: "infrastructure",
-        text: "Infrastructure: a release build provisions it.",
-        hasReleaseSource: true,
-      };
+      return { label: "connected", text: "Connected: its values come from the environment." };
     case undefined:
     case "":
-      return { label: "not reported", text: "No source is reported.", hasReleaseSource: true };
+      return { label: "not reported", text: "No source is reported." };
     default:
-      return { label: kind, text: `Source: ${kind}.`, hasReleaseSource: true };
+      return { label: kind, text: `Source: ${kind}.` };
   }
 }
 
-/** The header count of the Providers page, worded as provenance. */
-export function releaseSourceSummary(kinds: readonly (string | undefined)[]): string {
-  const withSource = kinds.filter((kind) => provenance(kind).hasReleaseSource).length;
-  return `${withSource} of ${kinds.length} have a release source`;
+/** The header count of the Providers page. */
+export function bindingCount(count: number): string {
+  return `${count} binding${count === 1 ? "" : "s"}`;
 }
 
 const SEVERITY: readonly string[] = ["ready", "degraded", "unavailable"];

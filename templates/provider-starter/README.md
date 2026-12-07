@@ -26,12 +26,12 @@ bun pm pack
 Install the packed file into an app (`bun add ./relkit-provider-starter-0.1.0.tgz`) and select it:
 
 ```ts title="relkit.config.ts"
-import { defineApp } from "relkit/config";
+import { defineApp, defineEnv } from "relkit/config";
 import { starterCache } from "relkit-provider-starter";
 
 export default defineApp({
+  env: defineEnv({}),
   cache: { memory: starterCache() },
-  defaults: { cache: "memory" },
 });
 ```
 
