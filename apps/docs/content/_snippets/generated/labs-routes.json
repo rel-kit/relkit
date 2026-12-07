@@ -5,6 +5,7 @@
   "/docs/api/integrations/trigger",
   "/docs/modules/database/filters",
   "/docs/modules/database/read-replicas",
+  "/docs/modules/database/views",
   "/docs/modules/jobs/providers/inngest",
   "/docs/modules/jobs/providers/trigger"
 ]

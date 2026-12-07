@@ -151,6 +151,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_IN_CORE.
   labs("Database filters", [], ["/docs/modules/database/filters"]),
   labs("Read replicas", [], ["/docs/modules/database/read-replicas"]),
+  labs("Database views", [], ["/docs/modules/database/views"]),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];
@@ -169,6 +170,8 @@ export const LABS_SOURCES_IN_CORE: ReadonlySet<string> = new Set([
   "packages/relkit/src/database/replica-positions.ts",
   "packages/relkit/src/database/replica-activation.ts",
   "packages/relkit/src/database/causal-token.ts",
+  "packages/relkit/src/database/define-view.ts",
+  "packages/relkit/src/database/define-view.types.ts",
   "packages/client/src/causal-fetch.ts",
   "packages/relkit/src/database/define-entity.types.ts",
   "packages/relkit/src/database/define-database.types.ts",

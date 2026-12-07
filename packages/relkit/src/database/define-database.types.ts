@@ -9,7 +9,8 @@ import type { ConnectionName } from "../contracts/profile.types.js";
 import type { AnyEntity, Simplify } from "./entity.types.js";
 import type { EntityRepository, ExtendCheck, Repository } from "./repository.types.js";
 import type { SqlStatement } from "./sql.types.js";
-import type { FilterParams } from "./define-entity.types.js";
+import type { FilterParams, ViewKind } from "./define-entity.types.js";
+import type { ViewRepository } from "./define-view.types.js";
 
 /** The entities a service registers, by repository name. */
 export type EntityMap = Readonly<Record<string, AnyEntity>>;
@@ -88,6 +89,8 @@ export interface DatabaseEntityNode {
   }[];
   /** The names of its `extend` methods. */
   readonly methods: readonly string[];
+  /** For a view (Labs): how it is stored and the entities its query reads, the view's edges. */
+  readonly view?: { readonly kind: ViewKind; readonly reads: readonly string[] };
 }
 
 /**
@@ -104,10 +107,12 @@ export interface DatabaseService<
   readonly "~database"?: { readonly entities: Entities; readonly extend: Extend };
 }
 
-/** The repository of one registered entity with the service's `extend` on top. */
-type ServiceRepository<E, M> = [M] extends [never]
-  ? EntityRepository<E>
-  : Simplify<Omit<EntityRepository<E>, keyof M> & M>;
+/** The repository of one registered entity with the service's `extend` on top; a view's reads only. */
+type ServiceRepository<E, M> = E extends { readonly view: ViewKind }
+  ? ViewRepository<E>
+  : [M] extends [never]
+    ? EntityRepository<E>
+    : Simplify<Omit<EntityRepository<E>, keyof M> & M>;
 
 /**
  * The database context of a service: one repository per entity and `transaction`.

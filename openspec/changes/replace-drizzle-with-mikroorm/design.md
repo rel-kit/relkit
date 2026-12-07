@@ -2279,6 +2279,23 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, read repl
   Bun 1.3.10, Node 22 and Node 24, and `tests/integration/database-replicas.test.ts` through a built
   server over HTTP. CI does not run them yet: no job starts a replica pair.
 
+Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, views):
+
+- `defineView(name, fields, { query, view, reads })` maps to MikroORM's own kinds: no `view` is a
+  virtual entity (`virtual: true` with the query as its `expression`), `view: true` a database view and
+  `view: { materialized: true }` a Postgres materialized view, which MikroORM's schema generator and
+  migrations create from the query. A virtual entity needs no primary key; a database view does,
+  because MikroORM identifies its rows by one.
+- The query is a `sql` statement without bound values, or SQL text: a stored view cannot hold
+  parameters.
+- A view's repository has `findOne`, `findOneOrFail`, `findMany` and `count`, and a materialized view
+  `refresh`, which runs `refresh materialized view` through the session's write path.
+- The graph's view-to-entity edges are the `view.reads` of the view's node in the service's
+  `entities` capability, the entity names of its `reads`; `defineDatabase` fails when a view reads an
+  entity the same service does not register.
+- The Tier 1 proof is `integrations/packages/postgres/tests/conformance/labs-conformance.ts` (all three
+  kinds through a generated migration) on Bun, Node 22 and Node 24, and the SQLite tests.
+
 ## Edits made to the Docker change
 
 So that `docker-only-deploy-and-local-defaults` and this change agree:

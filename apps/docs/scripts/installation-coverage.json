@@ -160,6 +160,7 @@
   "docs/modules/database/testing": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/transactions": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/filters": ["update", "continuation", "/docs/modules/database/define"],
+  "docs/modules/database/views": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/read-replicas": [
     "update",
     "continuation",

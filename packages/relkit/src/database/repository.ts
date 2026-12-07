@@ -177,7 +177,24 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
  * @returns The frozen built-in repository.
  */
 export function builtInRepository(binding: RepositoryBinding): RuntimeRepository {
-  return Object.freeze({ ...readMethods(binding), ...writeMethods(binding) });
+  const view = binding.record.view;
+  if (view === undefined)
+    return Object.freeze({ ...readMethods(binding), ...writeMethods(binding) });
+  // A view (Labs) is read-only; a materialized view also recomputes its rows.
+  const { findOne, findOneOrFail, findMany, count } = readMethods(binding);
+  const refresh = () =>
+    binding.session.write(async (em) => {
+      await (
+        em as unknown as { refreshMaterializedView(entity: object): Promise<void> }
+      ).refreshMaterializedView(binding.schema);
+    });
+  return Object.freeze({
+    findOne: findOne!,
+    findOneOrFail: findOneOrFail!,
+    findMany: findMany!,
+    count: count!,
+    ...(view.kind === "materialized" ? { refresh } : {}),
+  });
 }
 
 /**

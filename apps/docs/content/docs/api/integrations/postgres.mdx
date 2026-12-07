@@ -121,7 +121,7 @@ type PostgresAdapter = ProviderAdapter<
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L60)
 
 ### PostgresOutbox
 
@@ -351,7 +351,7 @@ type PostgresAdapter = ProviderAdapter<
 >;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L60)
 
 ### postgres
 
@@ -377,7 +377,7 @@ export default defineApp({ env: defineEnv({}), database: { default: postgres() }
 declare const postgres: (options?: PostgresOptions) => PostgresAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L77)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L86)
 
 ### postgresConnectionContract
 
@@ -389,7 +389,7 @@ Connection fields of the Postgres entry and its job and event roles.
 declare const postgresConnectionContract: ProviderConnectionContract;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L70)
 
 ### postgresIntegration
 
@@ -401,7 +401,7 @@ Integration reference of the Postgres entry.
 declare const postgresIntegration: IntegrationReference<"postgres">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L59)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/postgres/src/providers.ts#L68)
 
 ## `providers.types.ts`
 

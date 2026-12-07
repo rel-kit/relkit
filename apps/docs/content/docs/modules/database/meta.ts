@@ -19,6 +19,7 @@ export default defineMeta({
     "vector-search",
     "filters",
     "read-replicas",
+    "views",
     "better-auth",
     "testing",
   ],

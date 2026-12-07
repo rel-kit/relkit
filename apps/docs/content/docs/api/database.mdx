@@ -248,7 +248,7 @@ MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit'
 declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L197)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L199)
 
 ## `activate-database.types.ts`
 
@@ -1371,7 +1371,7 @@ type Database<S> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L116)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L121)
 
 ### DatabaseCapability (interface)
 
@@ -1393,7 +1393,7 @@ export interface DatabaseCapability {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L63)
 
 ### DatabaseEntityNode (interface)
 
@@ -1418,10 +1418,12 @@ export interface DatabaseEntityNode {
   }[];
   /** The names of its `extend` methods. */
   readonly methods: readonly string[];
+  /** For a view (Labs): how it is stored and the entities its query reads, the view's edges. */
+  readonly view?: { readonly kind: ViewKind; readonly reads: readonly string[] };
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L75)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L76)
 
 ### DatabaseService (interface)
 
@@ -1440,7 +1442,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L98)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L101)
 
 ### DefineDatabaseOptions (interface)
 
@@ -1475,7 +1477,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L37)
 
 ### EntityMap (type alias)
 
@@ -1487,7 +1489,7 @@ The entities a service registers, by repository name.
 type EntityMap = Readonly<Record<string, AnyEntity>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L16)
 
 ### ServiceExtend (type alias)
 
@@ -1503,7 +1505,7 @@ type ServiceExtend<Entities extends EntityMap, Extend> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L23)
 
 ## `define-entity.ts`
 
@@ -1583,6 +1585,8 @@ export interface EntityRuntime {
   readonly indexes: readonly (readonly string[])[];
   /** Vector indexes. */
   readonly vectorIndexes: readonly VectorIndex[];
+  /** The view behind a `defineView` entity (Labs). */
+  readonly view?: ViewRuntime;
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
   /** The `extend` callback. */
@@ -1590,7 +1594,7 @@ export interface EntityRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L99)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L115)
 
 ### entityRuntimeOf
 
@@ -1606,7 +1610,19 @@ TypeError when the value is not an entity.
 declare const entityRuntimeOf: (value: object) => EntityRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L86)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L99)
+
+### entityValue
+
+Builds the frozen value of an entity or a view from its run-time record.
+
+**Signature**
+
+```ts
+declare const entityValue: (runtime: EntityRuntime) => object;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L77)
 
 ### isEntity
 
@@ -1618,7 +1634,19 @@ Whether a value is an entity.
 declare const isEntity: (value: object | null | undefined) => boolean;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L97)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L110)
+
+### tableName
+
+The default table name: the snake-case plural of the entity name.
+
+**Signature**
+
+```ts
+declare const tableName: (name: string) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L119)
 
 ## `define-entity.types.ts`
 
@@ -1729,6 +1757,8 @@ export interface EntityRuntime {
   readonly indexes: readonly (readonly string[])[];
   /** Vector indexes. */
   readonly vectorIndexes: readonly VectorIndex[];
+  /** The view behind a `defineView` entity (Labs). */
+  readonly view?: ViewRuntime;
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
   /** The `extend` callback. */
@@ -1736,7 +1766,7 @@ export interface EntityRuntime {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L99)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L115)
 
 ### ExtendCallback (type alias)
 
@@ -1748,7 +1778,7 @@ An `extend` callback as the run time calls it.
 type ExtendCallback = (repo: object) => ExtendMethods<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L96)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L112)
 
 ### FilterParams (type alias)
 
@@ -1782,6 +1812,240 @@ export interface VectorIndex<Field extends string = string> {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L59)
+
+### ViewKind (type alias)
+
+How a view is stored: `"virtual"` runs its query as a subquery on each read, `"view"` is a database
+view and `"materialized"` a Postgres materialized view.
+
+**Signature**
+
+```ts
+type ViewKind = "virtual" | "view" | "materialized";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L100)
+
+### ViewRuntime (interface)
+
+A view as the run time reads it.
+
+**Signature**
+
+```ts
+export interface ViewRuntime {
+  readonly kind: ViewKind;
+  /** The query's SQL text. */
+  readonly expression: string;
+  /** The names of the entities its query reads, for the graph. */
+  readonly reads: readonly string[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L103)
+
+## `define-view.ts`
+
+`defineView` (Labs): a read-only entity backed by a query. Without `view` it is a virtual entity,
+whose query runs as a subquery on each read; `view: true` makes it a database view and
+`view: { materialized: true }` a Postgres materialized view, which migrations create from the query.
+A view is registered in `entities` like an entity, its repository has only `findOne`,
+`findOneOrFail`, `findMany` and `count` (and `refresh` for a materialized view), and the graph
+records the entities its query reads.
+
+### defineView
+
+Declares a view.
+
+**Throws**
+
+TypeError for an empty name, a relation field, a query with parameters, an unknown
+option or a `reads` entry that is not an entity.
+
+**Example**
+
+```ts
+import { defineView, sql } from "relkit/database";
+
+export const CustomerTotal = defineView(
+  "CustomerTotal",
+  (t) => ({ customerId: t.string(), total: t.float() }),
+  {
+    query: sql`select customer_id, sum(amount) as total from orders group by customer_id`,
+  },
+);
+```
+
+**Signature**
+
+```ts
+declare const defineView: <
+  const Name extends string,
+  Fields extends FieldMap,
+  const Options extends ViewOptions,
+>(
+  name: Name,
+  fields: (t: FieldBuilder) => Fields,
+  options: Options,
+) => View<Name, Fields, ViewKindOf<Options>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.ts#L46)
+
+Since v0.14.0
+
+### View
+
+A view: a read-only entity backed by a query.
+
+**Signature**
+
+```ts
+type View<
+  Name extends string = string,
+  Fields extends FieldMap = FieldMap,
+  Kind extends ViewKind = ViewKind,
+> = Entity<Name, Fields, readonly [], {}> & { readonly view: Kind };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L19)
+
+### ViewOptions
+
+The options of `defineView`.
+
+**Signature**
+
+```ts
+export interface ViewOptions {
+  /** The query whose rows the view holds: `sql\`select …\``, without bound values. */
+  readonly query: SqlStatement | string;
+  /**
+   * Omitted, a virtual entity whose query runs on each read; `true`, a database view;
+   * `{ materialized: true }`, a Postgres materialized view that `refresh` recomputes.
+   */
+  readonly view?: boolean | { readonly materialized: true };
+  /** The entities the query reads; the graph records an edge from the view to each. */
+  readonly reads?: readonly object[];
+  /** The view's name in the database; defaults to the snake-case plural of the view name. */
+  readonly table?: string;
+  /** How field names become column names, as on an entity. */
+  readonly columns?: "preserve" | "snake_case";
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L29)
+
+### ViewRepository
+
+The repository of a view: reads only, and `refresh` on a materialized view.
+
+**Signature**
+
+```ts
+type ViewRepository<E> = Pick<Repository<E>, "findOne" | "findOneOrFail" | "findMany" | "count"> &
+  (E extends { readonly view: "materialized" }
+    ? {
+        /** Recomputes the materialized view's rows. */
+        refresh(): Promise<void>;
+      }
+    : {});
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L57)
+
+### viewSchemaOptions
+
+The MikroORM options of a view (Labs): a virtual entity, a view or a materialized view.
+
+**Signature**
+
+```ts
+declare const viewSchemaOptions: (record: EntityRuntime) => Readonly<Record<string, unknown>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.ts#L136)
+
+## `define-view.types.ts`
+
+The types of `defineView` (Labs): a view is an entity with a `view` kind, and its repository has
+the read methods only, with `refresh` for a materialized view.
+
+### View (type alias)
+
+A view: a read-only entity backed by a query.
+
+**Signature**
+
+```ts
+type View<
+  Name extends string = string,
+  Fields extends FieldMap = FieldMap,
+  Kind extends ViewKind = ViewKind,
+> = Entity<Name, Fields, readonly [], {}> & { readonly view: Kind };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L19)
+
+### ViewKindOf (type alias)
+
+The storage kind the `view` option selects.
+
+**Signature**
+
+```ts
+type ViewKindOf<O> = O extends { readonly view: { readonly materialized: true } }
+  ? "materialized"
+  : O extends { readonly view: true }
+    ? "view"
+    : "virtual";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L46)
+
+### ViewOptions (interface)
+
+The options of `defineView`.
+
+**Signature**
+
+```ts
+export interface ViewOptions {
+  /** The query whose rows the view holds: `sql\`select …\``, without bound values. */
+  readonly query: SqlStatement | string;
+  /**
+   * Omitted, a virtual entity whose query runs on each read; `true`, a database view;
+   * `{ materialized: true }`, a Postgres materialized view that `refresh` recomputes.
+   */
+  readonly view?: boolean | { readonly materialized: true };
+  /** The entities the query reads; the graph records an edge from the view to each. */
+  readonly reads?: readonly object[];
+  /** The view's name in the database; defaults to the snake-case plural of the view name. */
+  readonly table?: string;
+  /** How field names become column names, as on an entity. */
+  readonly columns?: "preserve" | "snake_case";
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L29)
+
+### ViewRepository (type alias)
+
+The repository of a view: reads only, and `refresh` on a materialized view.
+
+**Signature**
+
+```ts
+type ViewRepository<E> = Pick<Repository<E>, "findOne" | "findOneOrFail" | "findMany" | "count"> &
+  (E extends { readonly view: "materialized" }
+    ? {
+        /** Recomputes the materialized view's rows. */
+        refresh(): Promise<void>;
+      }
+    : {});
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L57)
 
 ## `entity-filters.ts`
 
@@ -1922,7 +2186,7 @@ MikroORM's `EntitySchema` class, as the opener passes it.
 type EntitySchemaClass = typeof EntitySchema;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L15)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L16)
 
 ### buildEntitySchemas
 
@@ -1943,7 +2207,7 @@ declare const buildEntitySchemas: (
 ) => ReadonlyMap<EntityRuntime, EntitySchema>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L48)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L49)
 
 ## `entity-schema-fields.ts`
 
@@ -2995,7 +3259,7 @@ type Database<S> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L116)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L121)
 
 ### DatabaseCapability
 
@@ -3017,7 +3281,7 @@ export interface DatabaseCapability {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L63)
 
 ### DatabaseError
 
@@ -3027,7 +3291,7 @@ export interface DatabaseCapability {
 declare const DatabaseError: typeof DatabaseError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L10)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L12)
 
 ### DatabaseErrorCode
 
@@ -3071,7 +3335,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L98)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L101)
 
 ### DefineDatabaseOptions
 
@@ -3106,7 +3370,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L37)
 
 ### Entity
 
@@ -3214,7 +3478,7 @@ declare const EntityRepository: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L44)
 
 ### Field
 
@@ -3377,7 +3641,7 @@ export interface FieldOperators<Value> {
 declare const FilterParams: Readonly<Record<string, boolean | object>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L22)
 
 ### FindManyArgs
 
@@ -3506,7 +3770,7 @@ declare const Insert: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L27)
 
 ### JsonValue
 
@@ -3719,7 +3983,7 @@ declare const Row: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L30)
 
 ### SqlParameter
 
@@ -3819,7 +4083,67 @@ declare const Update: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L32)
+
+### View
+
+A view: a read-only entity backed by a query.
+
+**Signature**
+
+```ts
+type View<
+  Name extends string = string,
+  Fields extends FieldMap = FieldMap,
+  Kind extends ViewKind = ViewKind,
+> = Entity<Name, Fields, readonly [], {}> & { readonly view: Kind };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L19)
+
+### ViewOptions
+
+The options of `defineView`.
+
+**Signature**
+
+```ts
+export interface ViewOptions {
+  /** The query whose rows the view holds: `sql\`select …\``, without bound values. */
+  readonly query: SqlStatement | string;
+  /**
+   * Omitted, a virtual entity whose query runs on each read; `true`, a database view;
+   * `{ materialized: true }`, a Postgres materialized view that `refresh` recomputes.
+   */
+  readonly view?: boolean | { readonly materialized: true };
+  /** The entities the query reads; the graph records an edge from the view to each. */
+  readonly reads?: readonly object[];
+  /** The view's name in the database; defaults to the snake-case plural of the view name. */
+  readonly table?: string;
+  /** How field names become column names, as on an entity. */
+  readonly columns?: "preserve" | "snake_case";
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L29)
+
+### ViewRepository
+
+The repository of a view: reads only, and `refresh` on a materialized view.
+
+**Signature**
+
+```ts
+type ViewRepository<E> = Pick<Repository<E>, "findOne" | "findOneOrFail" | "findMany" | "count"> &
+  (E extends { readonly view: "materialized" }
+    ? {
+        /** Recomputes the materialized view's rows. */
+        refresh(): Promise<void>;
+      }
+    : {});
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L57)
 
 ### Where
 
@@ -3886,6 +4210,24 @@ declare const defineEntity: <
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L8)
 
+### defineView
+
+**Signature**
+
+```ts
+declare const defineView: <
+  const Name extends string,
+  Fields extends FieldMap,
+  const Options extends ViewOptions,
+>(
+  name: Name,
+  fields: (t: FieldBuilder) => Fields,
+  options: Options,
+) => View<Name, Fields, ViewKindOf<Options>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L10)
+
 ### raw
 
 **Signature**
@@ -3894,7 +4236,7 @@ declare const defineEntity: <
 declare const raw: (text: string) => RawText;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L13)
 
 ### sql
 
@@ -3907,7 +4249,7 @@ declare const sql: <Row = Record<string, SqlParameter>>(
 ) => SqlStatement<Row>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L11)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L13)
 
 ### sqlite
 
@@ -4724,7 +5066,7 @@ declare const routedSession: (
 ) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L102)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L100)
 
 ## `repository-keys.ts`
 
@@ -4972,7 +5314,7 @@ declare const bindRepository: (
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L192)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L207)
 
 ### builtInRepository
 

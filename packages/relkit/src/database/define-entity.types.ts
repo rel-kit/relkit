@@ -92,6 +92,22 @@ export interface EntityFilterRuntime {
  */
 export type FilterParams = Readonly<Record<string, boolean | object>>;
 
+/**
+ * How a view is stored: `"virtual"` runs its query as a subquery on each read, `"view"` is a database
+ * view and `"materialized"` a Postgres materialized view.
+ * @experimental Labs: views can change in any release.
+ */
+export type ViewKind = "virtual" | "view" | "materialized";
+
+/** A view as the run time reads it. */
+export interface ViewRuntime {
+  readonly kind: ViewKind;
+  /** The query's SQL text. */
+  readonly expression: string;
+  /** The names of the entities its query reads, for the graph. */
+  readonly reads: readonly string[];
+}
+
 /** An `extend` callback as the run time calls it. */
 export type ExtendCallback = (repo: object) => ExtendMethods<never>;
 
@@ -111,6 +127,8 @@ export interface EntityRuntime {
   readonly indexes: readonly (readonly string[])[];
   /** Vector indexes. */
   readonly vectorIndexes: readonly VectorIndex[];
+  /** The view behind a `defineView` entity (Labs). */
+  readonly view?: ViewRuntime;
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
   /** The `extend` callback. */

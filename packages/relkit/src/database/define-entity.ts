@@ -66,7 +66,20 @@ export function defineEntity<
     filters: entityFilters(name, (settings as { filters?: unknown }).filters),
     ...(settings.extend === undefined ? {} : { extend: settings.extend }),
   });
-  const entity = { kind: "entity" as const, name };
+  return entityValue(runtime) as Entity<Name, Fields, Keys, Methods>;
+}
+
+/**
+ * Builds the frozen value of an entity or a view from its run-time record.
+ * @param runtime - The record.
+ * @returns The value, with `schema` built on first read.
+ */
+export function entityValue(runtime: EntityRuntime): object {
+  const entity = {
+    kind: "entity" as const,
+    name: runtime.name,
+    ...(runtime.view === undefined ? {} : { view: runtime.view.kind }),
+  };
   Object.defineProperty(entity, ENTITY_RUNTIME, { value: runtime });
   // Built on first read, when every entity its relations name exists.
   let schemas: object | undefined;
@@ -74,7 +87,7 @@ export function defineEntity<
     enumerable: true,
     get: () => (schemas ??= buildEntitySchemas(entity)),
   });
-  return Object.freeze(entity) as Entity<Name, Fields, Keys, Methods>;
+  return Object.freeze(entity);
 }
 
 /**
@@ -103,7 +116,7 @@ export function isEntity(value: object | null | undefined): boolean {
  * @param name - The entity name.
  * @returns `User` → `users`, `OrderItem` → `order_items`.
  */
-function tableName(name: string): string {
+export function tableName(name: string): string {
   const snake = name.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
   if (/(s|x|z|ch|sh)$/.test(snake)) return `${snake}es`;
   if (/[^aeiou]y$/.test(snake)) return `${snake.slice(0, -1)}ies`;

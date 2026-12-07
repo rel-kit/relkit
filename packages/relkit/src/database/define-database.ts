@@ -112,6 +112,13 @@ function validate(options: object): void {
   for (const [name, entity] of entries)
     if (!isEntity(entity))
       throw new TypeError(`defineDatabase entity "${name}" is not from defineEntity`);
+  const registered = new Set(entries.map(([, entity]) => entityRuntimeOf(entity).name));
+  for (const [name, entity] of entries)
+    for (const read of entityRuntimeOf(entity).view?.reads ?? [])
+      if (!registered.has(read))
+        throw new TypeError(
+          `defineDatabase view "${name}" reads ${read}, which this service does not register`,
+        );
   if (
     record.connection !== undefined &&
     (typeof record.connection !== "string" || record.connection === "")
@@ -161,6 +168,9 @@ function entityNode(
     table: record.table,
     fields: Object.freeze(fields),
     methods: Object.freeze(methods),
+    ...(record.view === undefined
+      ? {}
+      : { view: Object.freeze({ kind: record.view.kind, reads: record.view.reads }) }),
   });
 }
 
