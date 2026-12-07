@@ -1,6 +1,6 @@
 {
   "name": "@relkit/app",
-  "version": "0.12.2",
+  "version": "0.13.0",
   "description": "Deprecated: RelKit is now the relkit package. This release re-exports relkit.",
   "license": "MIT",
   "repository": {

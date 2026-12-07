@@ -1,6 +1,6 @@
 {
   "name": "@relkit/sentry",
-  "version": "0.12.2",
+  "version": "0.13.0",
   "description": "Sentry telemetry integration for RelKit.",
   "license": "MIT",
   "repository": {
