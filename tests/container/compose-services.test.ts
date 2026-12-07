@@ -18,9 +18,10 @@ import {
 import { startCompose } from "../../scripts/dev-readiness/compose-services.ts";
 
 const cleanups: (() => Promise<void>)[] = [];
+// Stopping a service, MongoDB Atlas Local above all, can take longer than the default hook limit of 5 s.
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
-});
+}, 120_000);
 
 /**
  * Reads the values of `.env.local`.
