@@ -1,5 +1,5 @@
 # @relkit/s3
 
-## 0.12.2
+## 0.13.0
 
 See the root CHANGELOG.md for this release batch.
