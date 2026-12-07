@@ -3,7 +3,7 @@
 - Status: Accepted for implementation
 - Date: 2026-12-05
 - Owner: RelKit maintainers
-- Specification: `openspec/changes/replace-drizzle-with-mikroorm`
+- Specification: `openspec/changes/archive/2026-12-07-replace-drizzle-with-mikroorm`
 - Supersedes: `@relkit/drizzle`, `defineDrizzleService` and `defineModel`
 
 ## Context
@@ -81,9 +81,9 @@ pgvector Postgres, MySQL 8.4 and MongoDB jobs on every Tier 1 runtime.
 
 ## References
 
-- `openspec/changes/replace-drizzle-with-mikroorm/proposal.md` and `design.md`
+- `openspec/changes/archive/2026-12-07-replace-drizzle-with-mikroorm/proposal.md` and `design.md`
   (decision 19, Core and Labs; decision 20, "Spike result").
-- `openspec/changes/replace-drizzle-with-mikroorm/evidence/spike/README.md` —
+- `openspec/changes/archive/2026-12-07-replace-drizzle-with-mikroorm/evidence/spike/README.md` —
   each spike run and its output.
 - `openspec/changes/archive/2026-12-05-docker-only-deploy-and-local-defaults/` —
   the change that adds the `database` entry this module opens from.

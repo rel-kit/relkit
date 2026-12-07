@@ -17,8 +17,8 @@ Each graph-visible application service domain SHALL contain exactly one service 
 
 #### Scenario: Helpers and specialized services are discovered
 
-- **WHEN** a grouped application contains ordinary helper folders and valid Drizzle and Better Auth service boundaries
-- **THEN** helper folders do not become independent domains and the specialized services remain database/auth services without generic wrappers or new dependency fields
+- **WHEN** a grouped application contains ordinary helper folders, entity files, and valid database and Better Auth service boundaries
+- **THEN** helper and entity folders do not become independent domains and the specialized services remain database/auth services without generic wrappers or new dependency fields
 
 #### Scenario: Grouping or nested boundary is authored
 
@@ -74,29 +74,20 @@ directly without destructuring. `ALL` SHALL remain exclusive to raw handlers.
 - **THEN** both compile to the same route contracts as individual `defineRoute` declarations and
   retain their selected public member types
 
-### Requirement: Drizzle service owns lazy persistence
-
-`defineDrizzleService` SHALL own one lazy sync-or-async client factory, one non-empty single-dialect schema, optional base-operation overrides and custom models, and optional idempotent runtime disposal without opening a connection during compilation.
-
-#### Scenario: Custom model executes in a transaction
-
-- **WHEN** a `defineModel` extension is called inside the portable database transaction API
-- **THEN** its injected dialect-typed database is the transaction-bound client and the caller supplies only the extension's public arguments
-
 ### Requirement: Better Auth service uses the application database and route mount
 
 `defineBetterAuthService({ auth })` SHALL accept a Better Auth instance that the application creates
-with `betterAuth()`. When the instance sets no database, RelKit SHALL supply the default Drizzle
-service at activation; when it sets one, RelKit SHALL use it unchanged. RelKit SHALL serve the handler
-at the instance's base path unless `mount: false` is set, and SHALL type the session from the
+with `betterAuth()`. When the instance sets no database, RelKit SHALL supply its own adapter, bound to the
+default database service, at activation; when it sets one, RelKit SHALL use it unchanged. RelKit SHALL serve
+the handler at the instance's base path unless `mount: false` is set, and SHALL type the session from the
 instance.
 
 #### Scenario: Auth is mounted once
 
 - **WHEN** `auth.ts` exports `betterAuth({ emailAndPassword: { enabled: true } })`, the auth service
   passes it, and `mount: false` is not set
-- **THEN** RelKit serves the handler once at `/api/auth`, supplying the application's Drizzle client,
-  provider and schema, without serializing options or callbacks
+- **THEN** RelKit serves the handler once at `/api/auth`, supplying its adapter on the application's default
+  database service and the generated auth entities, without serializing options or callbacks
 
 #### Scenario: Instance brings its own database
 
@@ -242,3 +233,20 @@ Previously valid flat applications SHALL remain supported without automatic move
 
 - **WHEN** tooling examines an application with no service evidence or an application containing descriptors in a previously forbidden layer-first root
 - **THEN** the empty application selects grouped scaffolding and the forbidden form receives its structural error rather than being treated as supported flat layout
+
+### Requirement: Database service owns lazy persistence
+
+`defineDatabase` SHALL own one non-empty map of entities and views, optional extensions for entities the
+application does not own, and one connection that it opens lazily from the application's `database` entry and
+closes once, after admitted work drains. It SHALL NOT open a connection during compilation.
+
+#### Scenario: An extension executes in a transaction
+
+- **WHEN** an entity's extension is called inside the database transaction API
+- **THEN** its repository is bound to that transaction and the caller supplies only the extension's public
+  arguments
+
+#### Scenario: Compilation evaluates the service
+
+- **WHEN** `relkit check` imports the service file
+- **THEN** no connection is opened

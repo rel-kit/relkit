@@ -371,12 +371,12 @@ Application descriptors SHALL be recursively discovered beneath `src/<domain>`, 
 
 ### Requirement: Service and integration factories are immutable public descriptors
 
-The public API SHALL provide `defineService`, `defineServiceRoutes`, `defineDrizzleService`, `defineModel`, and `defineBetterAuthService` with inferred immutable types and SHALL reject removed service middleware, eager data-model, and Better Auth adapter forms.
+The public API SHALL provide `defineService`, `defineServiceRoutes`, `defineDatabase`, `defineEntity`, `defineView`, and `defineBetterAuthService` with inferred immutable types and SHALL reject removed service middleware, eager data-model, Drizzle service and model, and Better Auth adapter forms.
 
 #### Scenario: Removed authoring API is used
 
-- **WHEN** application source uses `defineServiceMiddleware`, `defineDataModel`, or `betterAuthAdapter`
-- **THEN** type checking or compilation fails and migration documentation identifies the replacement
+- **WHEN** application source uses `defineServiceMiddleware`, `defineDataModel`, `defineDrizzleService`, `defineModel`, or `betterAuthAdapter`
+- **THEN** type checking or compilation fails and the diagnostic or the changelog identifies the replacement
 
 ### Requirement: Event contracts, publishers, and event functions are distinct
 
@@ -558,9 +558,9 @@ An option that `defineApp` does not accept SHALL be a type error, whether or not
 ### Requirement: Feature connections are typed by the application's entries
 
 The generated context registry SHALL carry the entry names of the application per kind. `connection` in
-`defineCache`, `defineBucket`, `defineChannel`, `defineEvent`, `defineEventFunction`, `defineJob` and the Drizzle
-service, and `model` and `state` in `defineAgent`, SHALL accept only the names that can serve that feature.
-Where the registry carries no names, any string SHALL be accepted.
+`defineCache`, `defineBucket`, `defineChannel`, `defineEvent`, `defineEventFunction`, `defineJob` and
+`defineDatabase`, and `model` and `state` in `defineAgent`, SHALL accept only the names that can serve that
+feature. Where the registry carries no names, any string SHALL be accepted.
 
 #### Scenario: Names are suggested
 
@@ -576,6 +576,12 @@ Where the registry carries no names, any string SHALL be accepted.
 
 - **WHEN** a descriptor is defined where no generated registry declares names
 - **THEN** any string is accepted as `connection`
+
+#### Scenario: The database service takes a database entry
+
+- **WHEN** an application declares `database: { default: postgres(), documents: mongo() }` and a
+  `defineDatabase` sets `connection`
+- **THEN** the editor offers `default` and `documents`, and a `cache` or `storage` key is a type error
 
 ### Requirement: One picker prop and unchanged signatures
 

@@ -369,17 +369,27 @@ An add operation SHALL return created files, updated files, installed packages, 
 
 ### Requirement: Database and authentication scaffolds are complete
 
-Database scaffolding SHALL generate one singleton Drizzle service for SQLite, PostgreSQL, or MySQL, a non-empty dialect-specific schema, configuration, environment references, ignore rules, dependencies, and generate/migrate scripts without running migrations. Authentication scaffolding SHALL use Better Auth, reuse or chain database creation, generate its required schema instead of the generic schema when chained, enable email/password authentication, declare blank secret examples, and mount the default `/api/auth` catch-all route without generating secrets.
+Database scaffolding SHALL generate one database service with `defineDatabase`, a non-empty entity, the `database` entry of the application for the driver chosen with `--driver`, blank environment examples, ignore rules, the RelKit package of that driver, and generate/migrate scripts without running migrations. It SHALL reuse a `database` entry that exists, and SHALL NOT accept an `orm` option. Authentication scaffolding SHALL use Better Auth, reuse or chain database creation, generate the auth entities from the Better Auth config instead of the generic entity when chained, enable email/password authentication, declare blank secret examples, and mount the default `/api/auth` catch-all route without generating secrets.
 
 #### Scenario: SQLite database is added with defaults
 
-- **WHEN** `add database` is resolved headlessly without a dialect
-- **THEN** it uses Drizzle with SQLite through `openSqliteDatabase` from `@relkit/drizzle/sqlite`, which selects `bun:sqlite` on Bun and `node:sqlite` on Node, creates an `items` schema, and reports migration commands as next steps
+- **WHEN** `add database` is resolved headlessly without a driver
+- **THEN** it adds `database: { default: sqlite() }`, a database service with an `items` entity, and reports the migration commands as next steps
 
 #### Scenario: Auth is added without a database
 
 - **WHEN** Better Auth is added to a project without a database service
-- **THEN** the same transaction creates the selected Drizzle database with Better Auth tables and omits the generic `items` table
+- **THEN** the same transaction creates the selected database with the generated auth entities and omits the generic `items` entity
+
+#### Scenario: The entry exists
+
+- **WHEN** `add database` runs in an application that already declares a `database` entry
+- **THEN** the entry is reused and the configuration is not edited
+
+#### Scenario: A removed option
+
+- **WHEN** `relkit add database --orm drizzle` is run
+- **THEN** it fails with a usage error before any write and names `--driver`
 
 ### Requirement: Packed task projects work without repository source
 
@@ -562,37 +572,6 @@ Every applicable template SHALL ignore the complete .relkit directory within its
 - **WHEN** the generated database command produces SQL and required metadata under the database service
 - **THEN** Git can track those files while framework output, local database files, and secrets remain ignored
 
-### Requirement: Current Drizzle compatibility repair remains unchanged
-
-This change SHALL retain the existing Drizzle patch bytes, dependency pins, catalog registrations and portable transactional distribution. Standalone acceptance SHALL obtain the explicit repair only from candidate package assets, without inherited workspace dependencies, additional hidden repairs, weakened strict typechecking or new suppressions. The main spec's portable transactional repair requirement remains applicable.
-
-#### Scenario: Standalone packed consumer is installed
-
-- **WHEN** a fresh project outside the monorepo installs packed candidate packages with independent dependencies
-- **THEN** installation, frozen reinstall, check, typecheck, tests, build and database/auth flows succeed using the explicit candidate-packaged repair without access to repository patches or prepatched workspace dependencies
-
-#### Scenario: Earlier unpatched candidates fail
-
-- **WHEN** historical unpatched-version probes fail declaration or history checks
-- **THEN** their failures remain recorded and the current required repair is preserved
-- **AND** this change does not claim upstream compatibility or require removal of that repair
-
-#### Scenario: Dependency installation fails during add
-
-- **WHEN** a database/auth addition changes dependencies and installation or validation fails
-- **THEN** existing transactional scaffold behavior restores touched files and lockfile bytes while preserving unrelated changes
-
-#### Scenario: Release metadata is regenerated
-
-- **WHEN** release synchronization and packaging tools run
-- **THEN** they preserve the exact required repair, registration and metadata, repeated synchronization is idempotent, and unrelated dependency/patch metadata remains intact
-
-#### Scenario: Candidate dependencies read current migration history
-
-- **WHEN** a database and migration history created by the current ORM/Kit versions are exercised with the candidate CLI and the retained repaired dependency combination
-- **THEN** the unchanged history and applied log remain usable, rerunning applies nothing twice, and a subsequent generated migration works on both that database and a fresh database
-- **AND** success does not depend on rewriting existing metadata, upgrading its format, rebaselining identifiers, resetting data, or suppressing strict declaration errors
-
 ### Requirement: Database migration history belongs to the database service
 
 New grouped database scaffolds SHALL configure migration output beneath src/services/database/migrations, alongside the owning service and schema. SQL and required metadata SHALL form one ordered, Git-trackable history for the shared database; business services SHALL NOT receive independent histories as part of this change.
@@ -612,46 +591,6 @@ New grouped database scaffolds SHALL configure migration output beneath src/serv
 
 - **WHEN** auth is added after a database-only scaffold has an existing schema and applied migration
 - **THEN** existing schema exports and migration history remain intact, auth tables are added through a subsequent migration in the same history, and unrelated existing data remains accessible
-
-### Requirement: Migration execution is owned by RELKIT tooling
-
-Generated applications SHALL expose db:generate and db:migrate commands with explicit application configuration. The installed relkit db migrate command SHALL accept --config, defaulting to drizzle.config.ts at the application root. Reusable runner implementation SHALL reside in RELKIT tooling rather than copied application scripts. SQLite SHALL use the native driver of the runtime the tooling runs on, `bun:sqlite` on Bun and `node:sqlite` on Node; PostgreSQL and MySQL SHALL remain supported.
-
-#### Scenario: Explicit migration configuration is selected
-
-- **WHEN** a developer invokes relkit db migrate with --config or requests its help
-- **THEN** execution honors the selected application configuration and help documents the option, default, and existing CLI output/exit conventions
-- **AND** the command does not start the application or inspector or change the separate layout-migration command
-
-#### Scenario: Config and environment suggest different targets
-
-- **WHEN** the selected configuration resolves a database target or history directory different from a raw environment value or the former ./drizzle default
-- **THEN** execution uses the configuration's dialect, connection, output directory and supported migration-log settings without a second environment-based target or fallback history
-
-#### Scenario: Configuration is in a nested directory
-
-- **WHEN** --config selects a relative nested path or an absolute configuration path
-- **THEN** relative output and database paths remain based on the application-root working directory, and generate/migrate retain the same effective environment without loading .env.example
-
-#### Scenario: SQLite migration is run from a generated project
-
-- **WHEN** a developer runs db:migrate with valid persistent SQLite configuration
-- **THEN** the installed tooling applies pending migrations using the SQLite driver built into the runtime it runs on, closes its connection, and exits without requiring a copied runner or an installed SQLite driver package
-
-#### Scenario: Configuration cannot identify a persistent target
-
-- **WHEN** required connection configuration is missing or SQLite is configured with an empty or in-memory target
-- **THEN** migration exits nonzero with an actionable diagnostic without silently selecting another database or exposing secrets
-
-#### Scenario: Migration history is missing or incompatible
-
-- **WHEN** the configured history cannot be read by the selected migrator
-- **THEN** execution fails before opening the target database, reports the appropriate generation or compatibility action, and does not initialize an empty history, reset the log, or silently select another directory
-
-#### Scenario: PostgreSQL or MySQL migration is run
-
-- **WHEN** a developer runs the generated migration commands against a supported PostgreSQL or MySQL database
-- **THEN** the installed tooling uses the configured target and service-owned history and reports errors with a nonzero exit status
 
 ### Requirement: Migration dependencies are loaded only for migration execution
 
@@ -673,8 +612,8 @@ Migration execution SHALL emit one secret-safe result in JSON mode and join owne
 
 #### Scenario: Tooling writes diagnostic output during a JSON invocation
 
-- **WHEN** config evaluation or delegated tooling writes output while db migrate --json runs
-- **THEN** stdout contains exactly one structured success/failure object, diagnostics do not expose connection values, and success identifies command, dialect, config path and migration path without invented applied-migration counts
+- **WHEN** entity evaluation or the migrator writes output while `relkit db migrate up --json` runs
+- **THEN** stdout contains exactly one structured success/failure object, diagnostics do not expose connection values, and success identifies command, driver, database service and migration folder without invented applied-migration counts
 
 #### Scenario: Execution fails or is interrupted
 
@@ -683,8 +622,8 @@ Migration execution SHALL emit one secret-safe result in JSON mode and join owne
 
 #### Scenario: Help is requested
 
-- **WHEN** migration help is requested without valid database configuration
-- **THEN** help renders without loading the config, opening a connection, or launching a migration worker
+- **WHEN** migration help is requested without a valid database entry
+- **THEN** help renders without evaluating entities, opening a connection, or launching a migration worker
 
 ### Requirement: Migration history remains stable across sample layout changes
 
@@ -732,13 +671,6 @@ Add/discovery/edit tooling SHALL remain CLI-owned and use existing AST analysis,
 #### Scenario: A selected capability is added
 - **WHEN** add plans an existing-project edit
 - **THEN** the preview identifies selected package requirements and AST edits; unsupported source shapes and collisions fail before mutation, and existing rollback/lockfile protections remain effective
-
-### Requirement: Starters install only selected requirements
-Minimal/API starters SHALL include only actual core, development compiler/CLI, general testing and typechecking requirements. Agent and optional database/auth/cloud/jobs selections SHALL add their actual requirements. Inspector dependency/configuration SHALL be omitted unless selected; explicitly chosen frontend functionality SHALL be preserved.
-
-#### Scenario: Database repair is relevant
-- **WHEN** a scaffold selects the SDK requiring the current Drizzle patch
-- **THEN** existing patch bytes, pins and portable transactional registration are preserved; an unselected SDK does not add that repair or its stack
 
 ### Requirement: Production start is independent of development CLI
 Generated production scripts SHALL run NODE_ENV=production bun run --no-env-file .relkit/build/server/index.js using the emitted JavaScript entrypoint. The complete selected runtime artifact SHALL run after production-only installation and relocation without CLI/compiler/inspector or deployment-only packages; relkit start SHALL remain only convenience delegation.
@@ -827,12 +759,12 @@ A command whose prerequisite is missing SHALL fail with a `RELKIT_*` code and th
 
 #### Scenario: Migration configuration throws
 
-- **WHEN** the Drizzle configuration throws because a variable is unset
+- **WHEN** `relkit db migrate up` runs and loading the application's configuration throws because a variable is unset
 - **THEN** the diagnostic includes that message
 
 #### Scenario: Nothing to migrate
 
-- **WHEN** `relkit db migrate` runs with no pending migration
+- **WHEN** `relkit db migrate up` runs with no pending migration
 - **THEN** the output says the database is up to date
 
 ### Requirement: Check reports the root cause alone
@@ -884,3 +816,52 @@ The CLI SHALL provide jobs list, runs list/get/watch, trigger, cancel, retry, ca
 
 - **WHEN** `relkit add` is asked for a Docker jobs provider
 - **THEN** the command fails with a usage error before any write
+
+### Requirement: Migration execution reads the database services
+
+Generated applications SHALL expose db:generate and db:migrate commands that run `relkit db migrate create` and `relkit db migrate up`. The installed `relkit db migrate` commands SHALL read the application's database services, their entities and their `database` entries, and SHALL NOT accept `--config` or read a `drizzle.config.ts`. Reusable runner implementation SHALL reside in RELKIT tooling rather than copied application scripts. SQLite, PostgreSQL and MySQL SHALL work on Bun and on Node.
+
+#### Scenario: A database service is selected
+
+- **WHEN** a developer invokes `relkit db migrate status --database billing` or requests its help
+- **THEN** execution uses that service's entry and history, and help documents the option, its default, and existing CLI output/exit conventions
+- **AND** the command does not start the application or inspector or change the separate layout-migration command
+
+#### Scenario: The removed option is given
+
+- **WHEN** a developer runs `relkit db migrate --config drizzle.config.ts`
+- **THEN** it fails with a usage error that names `relkit db migrate up`
+
+#### Scenario: SQLite migration is run from a generated project
+
+- **WHEN** a developer runs db:migrate with valid persistent SQLite configuration
+- **THEN** the installed tooling applies pending migrations, closes its connection, and exits without requiring a copied runner
+
+#### Scenario: Configuration cannot identify a persistent target
+
+- **WHEN** the entry's connection variable is missing or SQLite is configured with an empty or in-memory target
+- **THEN** migration exits nonzero with an actionable diagnostic without silently selecting another database or exposing secrets
+
+#### Scenario: Migration history is missing or incompatible
+
+- **WHEN** the service's history cannot be read by the migrator
+- **THEN** execution fails before opening the target database, reports the appropriate generation or compatibility action, and does not initialize an empty history, reset the log, or silently select another directory
+
+#### Scenario: PostgreSQL or MySQL migration is run
+
+- **WHEN** a developer runs the generated migration commands against a PostgreSQL or MySQL database
+- **THEN** the installed tooling uses the entry's target and service-owned history and reports errors with a nonzero exit status
+
+### Requirement: Starters install only what was selected
+
+Minimal/API starters SHALL include only actual core, development compiler/CLI, general testing and typechecking requirements. Agent and optional database/auth/jobs selections SHALL add their actual requirements. Inspector dependency/configuration SHALL be omitted unless selected; explicitly chosen frontend functionality SHALL be preserved. No dependency patch SHALL be registered for a database.
+
+#### Scenario: A database is selected
+
+- **WHEN** a scaffold selects a database
+- **THEN** the RelKit package of its entry is added, the manifest names no `@mikro-orm/*` package or database client, and no dependency patch is registered
+
+#### Scenario: No database is selected
+
+- **WHEN** a scaffold selects no database
+- **THEN** the project's manifest names no database package

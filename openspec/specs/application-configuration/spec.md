@@ -113,11 +113,13 @@ and its state store with `state`, by the same rule.
 
 ### Requirement: Variable names come from the entry key
 
-`postgres()`, `redis()`, `s3()` and `sqlite()` SHALL work with no options. The entry `default`
-SHALL read the plain names: `DATABASE_URL`, `DATABASE_PATH` for `sqlite()`, `REDIS_URL` and `S3_*`. Any other
-key of `database`, `cache` or `storage` SHALL read `<KEY>_<NAME>`, `<KEY>` being the key in upper snake case,
-and then the plain name. Keys that give one `<KEY>` SHALL fail with `RELKIT_APP_ENTRY_NAME_CONFLICT`. An
-option SHALL replace a name.
+`postgres()`, `redis()`, `s3()`, `sqlite()`, `mysql()` and `mongo()` SHALL work with no options. The entry
+`default` SHALL read the plain names: `DATABASE_URL`, `DATABASE_PATH` for `sqlite()`, `MYSQL_URL` for
+`mysql()`, `MONGO_URL` for `mongo()`, `REDIS_URL` and `S3_*`. Any other key of `database`, `cache` or
+`storage` SHALL read `<KEY>_<NAME>`, `<KEY>` being the key in upper snake case, and then the plain name: a
+named `mysql()` entry reads `<KEY>_MYSQL_URL` then `MYSQL_URL`, and a named `mongo()` entry `<KEY>_MONGO_URL`
+then `MONGO_URL`; neither falls back to `DATABASE_URL`. Keys that give one `<KEY>` SHALL fail with
+`RELKIT_APP_ENTRY_NAME_CONFLICT`. An option SHALL replace a name.
 
 #### Scenario: The default entry
 
@@ -143,6 +145,16 @@ option SHALL replace a name.
 
 - **WHEN** `database` is `{ default: sqlite(), work: postgres() }`
 - **THEN** `default` reads `DATABASE_PATH`, and `work` reads `WORK_DATABASE_URL`, else `DATABASE_URL`
+
+#### Scenario: A MySQL entry
+
+- **WHEN** `database` is `{ default: mysql(), reports: mysql() }`
+- **THEN** `default` reads `MYSQL_URL`, and `reports` reads `REPORTS_MYSQL_URL`, else `MYSQL_URL`
+
+#### Scenario: A MongoDB entry beside Postgres
+
+- **WHEN** `database` is `{ default: postgres(), documents: mongo() }` and `DOCUMENTS_MONGO_URL` is unset
+- **THEN** `documents` reads `MONGO_URL` and never `DATABASE_URL`
 
 ### Requirement: Startup names the variable of each entry
 
@@ -190,18 +202,26 @@ they would read the same names.
 
 ### Requirement: The database service opens from the application
 
-A Drizzle service without `client` SHALL open its client from the `database` entry it selects, by dialect,
-and RelKit SHALL close it at shutdown. A given `client` SHALL be used instead.
+A database service declared with `defineDatabase({ entities })` SHALL open its connection from the `database`
+entry it selects, through `connection` or the selection rule, and the entry's function (`postgres()`,
+`sqlite()`, `mysql()`, `mongo()`) SHALL decide the driver. It SHALL open lazily, never during `relkit check`,
+and RelKit SHALL close it once, after admitted work drains at shutdown. `defineDatabase` SHALL have no `client`
+option: a `client` SHALL be a type error that names the `database` entry.
 
 #### Scenario: Service without a client
 
-- **WHEN** an application has a Postgres `database` entry and `defineDrizzleService({ schema })`
-- **THEN** `ctx.database` works and the service file holds no connection code
+- **WHEN** an application has a Postgres `database` entry and `defineDatabase({ entities: { users: User } })`
+- **THEN** `context.database` works and the service file holds no connection code
 
 #### Scenario: No database is declared
 
-- **WHEN** a service has no `client` and the application has no `database`
-- **THEN** `relkit check` fails and names the key
+- **WHEN** a database service is declared and the application has no `database`
+- **THEN** `relkit check` fails with `RELKIT_APP_STORE_REQUIRED` and names the key
+
+#### Scenario: A client is passed
+
+- **WHEN** a service passes `client` to `defineDatabase`
+- **THEN** type-checking reports one error on that key and names the `database` entry
 
 ### Requirement: A feature without its store fails the check
 
