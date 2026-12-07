@@ -159,6 +159,7 @@
   "docs/modules/database/schema": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/testing": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/database/transactions": ["update", "continuation", "/docs/modules/database/define"],
+  "docs/modules/database/filters": ["update", "continuation", "/docs/modules/database/define"],
   "docs/modules/events/consume": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/events/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/events/index": ["update", "continuation", "/guides/events/react-to-order-events"],

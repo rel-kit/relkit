@@ -17,6 +17,7 @@ export default defineMeta({
     "overrides",
     "transactions",
     "vector-search",
+    "filters",
     "better-auth",
     "testing",
   ],

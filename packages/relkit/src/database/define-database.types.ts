@@ -9,6 +9,7 @@ import type { ConnectionName } from "../contracts/profile.types.js";
 import type { AnyEntity, Simplify } from "./entity.types.js";
 import type { EntityRepository, ExtendCheck, Repository } from "./repository.types.js";
 import type { SqlStatement } from "./sql.types.js";
+import type { FilterParams } from "./define-entity.types.js";
 
 /** The entities a service registers, by repository name. */
 export type EntityMap = Readonly<Record<string, AnyEntity>>;
@@ -131,6 +132,12 @@ export type Database<S> =
          * tracking, and later reads return current values.
          */
         query<Row>(statement: SqlStatement<Row>): Promise<Row[]>;
+        /**
+         * The same database, on the same session and transaction, with filter params on every
+         * repository call: `false` turns a filter off, `true` on, an object on with its params.
+         * @experimental Labs: filters can change in any release.
+         */
+        withFilters(params: FilterParams): Database<S>;
         /** Removed: an entity's payload schemas are on the entity. */
         readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
       }

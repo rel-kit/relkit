@@ -148,6 +148,8 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["@relkit/trigger"],
     ["/docs/modules/jobs/providers/trigger", "/docs/api/integrations/trigger"],
   ),
+  // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_IN_CORE.
+  labs("Database filters", [], ["/docs/modules/database/filters"]),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];
@@ -159,4 +161,9 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
 export const LABS_SOURCES_IN_CORE: ReadonlySet<string> = new Set([
   "packages/relkit/src/database/advanced.ts",
   "packages/relkit/src/database/advanced-orm.ts",
+  // Labs capabilities of relkit/database (filters, replicas, views, hooks and audit). The option
+  // and context types are shared with Core, and only the Labs members carry the tag.
+  "packages/relkit/src/database/entity-filters.ts",
+  "packages/relkit/src/database/define-entity.types.ts",
+  "packages/relkit/src/database/define-database.types.ts",
 ]);

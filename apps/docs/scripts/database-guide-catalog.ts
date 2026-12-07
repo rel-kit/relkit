@@ -33,6 +33,7 @@ export const databaseGuideGroup = {
     "overrides",
     "transactions",
     "vector-search",
+    "filters",
     "better-auth",
     "testing",
   ],
@@ -48,6 +49,11 @@ export const databaseGuideRelations = [
     path: "docs/modules/database/vector-search",
     api: ["database", "functions"],
     examples: ["apps/docs/examples/setup/vector-search.ts"],
+  },
+  {
+    path: "docs/modules/database/filters",
+    api: ["database"],
+    examples: [],
   },
   {
     path: "docs/modules/database/mysql",

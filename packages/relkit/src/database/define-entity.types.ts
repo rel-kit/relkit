@@ -4,7 +4,7 @@
  */
 import type { Entity } from "./entity.types.js";
 import type { FieldMap } from "./fields.types.js";
-import type { ExtendCheck, ExtendMethods, Repository } from "./repository.types.js";
+import type { ExtendCheck, ExtendMethods, Repository, Where } from "./repository.types.js";
 
 /**
  * The third argument of `defineEntity`.
@@ -36,6 +36,14 @@ export interface EntityOptions<
     readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
   )[];
   /**
+   * Named filters that decide which rows every query of this entity, and every relation load of it,
+   * can see. A filter on by `default` applies until a call turns it off; a `where` callback takes
+   * the params that `database.withFilters` or a read's `filters` supplies, and a call without them
+   * fails with `RELKIT_DB_FILTER_PARAMS` instead of reading every row.
+   * @experimental Labs: filters can change in any release.
+   */
+  readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
+  /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
    */
@@ -58,6 +66,32 @@ export interface VectorIndex<Field extends string = string> {
   readonly filterBy?: readonly Field[];
 }
 
+/**
+ * One named filter of an entity: a fixed `where`, or a callback that builds it from params, such as
+ * the organization of a tenant filter.
+ * @typeParam E - The entity.
+ * @experimental Labs: filters can change in any release.
+ */
+export interface EntityFilter<E> {
+  /** The rows the filter keeps. */
+  readonly where: Where<E> | ((params: never) => Where<E>);
+  /** Whether the filter is on until a call turns it off; false by default. */
+  readonly default?: boolean;
+}
+
+/** A filter as the run time reads it. */
+export interface EntityFilterRuntime {
+  readonly where: object | ((params: object) => object);
+  readonly default: boolean;
+}
+
+/**
+ * The filters one call turns on, off, or gives params: `false` turns a filter off, `true` turns it
+ * on, and an object turns it on with those params.
+ * @experimental Labs: filters can change in any release.
+ */
+export type FilterParams = Readonly<Record<string, boolean | object>>;
+
 /** An `extend` callback as the run time calls it. */
 export type ExtendCallback = (repo: object) => ExtendMethods<never>;
 
@@ -77,6 +111,8 @@ export interface EntityRuntime {
   readonly indexes: readonly (readonly string[])[];
   /** Vector indexes. */
   readonly vectorIndexes: readonly VectorIndex[];
+  /** The named filters. */
+  readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }

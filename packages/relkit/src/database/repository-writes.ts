@@ -18,6 +18,16 @@ import {
 import { toRow, type PlainRow, type RuntimeRepository } from "./repository.js";
 import type { RepositoryBinding } from "./session.types.js";
 import { mongoUpsert } from "./repository-mongo.js";
+import { withActiveFilters } from "./entity-filters.js";
+
+/**
+ * The `filters` option of a write's statements: the params of `database.withFilters` (Labs).
+ * @param binding - The entity and its session.
+ * @returns The option, empty when the context sets none.
+ */
+function filtered(binding: RepositoryBinding): { readonly filters?: never } {
+  return binding.filters === undefined ? {} : { filters: binding.filters as never };
+}
 
 /** The data of an insert or update as the run time sees it. */
 type DataRecord = Record<string, FilterRecord[string]>;
@@ -107,9 +117,11 @@ async function updateOne(
   const { record, schema, session } = binding;
   const values = withUpdatedAt(record, data);
   if (Object.keys(values).length === 0)
-    return toRow(await em.findOne(schema, where, { disableIdentityMap: true }));
+    return toRow(
+      await em.findOne(schema, where, { disableIdentityMap: true, ...filtered(binding) }),
+    );
   if (session.dialect === "mysql" || session.dialect === "mongo") {
-    if ((await em.nativeUpdate(schema, where, values)) === 0) return null;
+    if ((await em.nativeUpdate(schema, where, values, filtered(binding))) === 0) return null;
     const key = Object.fromEntries(
       Object.keys(where).map((name) => [name, values[name] ?? where[name]]),
     );
@@ -118,7 +130,8 @@ async function updateOne(
   const query = em
     .createQueryBuilder(schema)
     .update(values)
-    .where(where)
+    // A query builder statement skips MikroORM's filters, so the active ones join its where.
+    .where(withActiveFilters(record, where, binding.filters) as never)
     .returning(rowFields(record) as never);
   return firstReturned(query as never);
 }
@@ -196,7 +209,9 @@ export function writeMethods(binding: RepositoryBinding): RuntimeRepository {
     },
     updateMany: async ({ where, data }: { where: FilterRecord; data: DataRecord }) => {
       const filter = readFilter(bulkFilter(record, where));
-      return bulk((em) => em.nativeUpdate(schema, filter, withUpdatedAt(record, data)));
+      return bulk((em) =>
+        em.nativeUpdate(schema, filter, withUpdatedAt(record, data), filtered(binding)),
+      );
     },
     upsert: async (args: { where: FilterRecord; create: DataRecord; update: DataRecord }) => {
       // The key is checked before the write opens anything.
@@ -206,14 +221,17 @@ export function writeMethods(binding: RepositoryBinding): RuntimeRepository {
     delete: async ({ where }: { where: FilterRecord }) => {
       keyFilter(record, where, "RELKIT_DB_WRITE_KEY");
       return session.write(async (em) => {
-        const row = toRow(await em.findOne(schema, where, { disableIdentityMap: true }));
-        if (row !== null) await em.nativeDelete(schema, where);
+        const options = filtered(binding);
+        const row = toRow(
+          await em.findOne(schema, where, { disableIdentityMap: true, ...options }),
+        );
+        if (row !== null) await em.nativeDelete(schema, where, options);
         return row;
       });
     },
     deleteMany: async ({ where }: { where: FilterRecord }) => {
       const filter = readFilter(bulkFilter(record, where));
-      return bulk((em) => em.nativeDelete(schema, filter));
+      return bulk((em) => em.nativeDelete(schema, filter, filtered(binding)));
     },
   } as RuntimeRepository;
 }

@@ -47,4 +47,6 @@ export interface RepositoryBinding {
   readonly schema: import("@mikro-orm/core").EntitySchema;
   /** The session the repository runs on. */
   readonly session: SessionPort;
+  /** The filter params of `database.withFilters`, for every call of the repository (Labs). */
+  readonly filters?: import("./define-entity.types.js").FilterParams;
 }

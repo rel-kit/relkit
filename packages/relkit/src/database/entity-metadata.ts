@@ -8,6 +8,7 @@ import type { EntitySchema } from "@mikro-orm/core";
 import type { EntityRuntime } from "./define-entity.types.js";
 import { entityRuntimeOf } from "./define-entity.js";
 import type { AnyField, BelongsTo, FieldKind, FieldSpec, HasMany } from "./fields.types.js";
+import { ormFilters } from "./entity-filters.js";
 import { vectorIndexSql, vectorType, type TypeBase } from "./vector-schema.js";
 
 /** MikroORM's `EntitySchema` class, as the opener passes it. */
@@ -97,6 +98,7 @@ export function buildEntitySchemas(
         name: record.name,
         tableName: record.table,
         properties: properties as never,
+        filters: ormFilters(record) as never,
         uniques: record.uniques.map((names) => ({ properties: [...names] as never })),
         indexes: [
           ...record.indexes.map((names) => ({ properties: [...names] as never })),

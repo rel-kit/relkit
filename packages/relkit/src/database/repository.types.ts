@@ -17,6 +17,7 @@ import type {
 } from "./entity.types.js";
 import type { BelongsTo, Field, HasMany } from "./fields.types.js";
 import type { NearestRow } from "./nearest.types.js";
+import type { FilterParams } from "./define-entity.types.js";
 
 /** Comparison operators on one field, in MikroORM's format. */
 export interface FieldOperators<Value> {
@@ -72,6 +73,8 @@ export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly populate?: readonly P[];
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 
 /** The arguments of `findMany` that return rows. */
@@ -86,6 +89,8 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly perPage?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 
 /** The page props of `findMany`: `page` from 1, `perPage` up to 100 and 20 by default. */
@@ -107,6 +112,8 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly offset?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 
 /**
@@ -174,7 +181,11 @@ export interface Repository<E> {
     args?: A,
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
-  count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
+  count(args?: {
+    readonly where?: Where<E>;
+    readonly label?: string;
+    readonly filters?: FilterParams;
+  }): Promise<number>;
   /**
    * The rows nearest to a vector, nearest first, by the field's vector index. On Postgres
    * (pgvector) rows without a vector are left out and each row carries `distance`, lower is closer;
@@ -187,6 +198,7 @@ export interface Repository<E> {
     /** At most this many rows; 10 by default, up to 1000. */
     readonly limit?: number;
     readonly label?: string;
+    readonly filters?: FilterParams;
   }): Promise<NearestRow<E>[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;

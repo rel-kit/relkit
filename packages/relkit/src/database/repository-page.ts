@@ -59,7 +59,7 @@ export async function findPage(binding: RepositoryBinding, args: ReadArgs): Prom
   const where = readFilter(args.where);
   const [entities, total] = await binding.session.read((em) =>
     em.findAndCount(binding.schema, where, {
-      ...findOptions(args),
+      ...findOptions(args, binding.filters),
       limit: perPage,
       offset: (page - 1) * perPage,
     }),

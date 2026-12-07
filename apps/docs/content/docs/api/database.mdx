@@ -87,7 +87,7 @@ declare const defineEntity: <
 ) => Entity<Name, Fields, Keys, Methods>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L41)
 
 Since v0.13.0
 
@@ -513,7 +513,7 @@ export interface DatabaseState {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L38)
 
 ### autoSession
 
@@ -526,7 +526,7 @@ on its own and no loaded row is shared.
 declare const autoSession: (orm: MikroORM, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L115)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L127)
 
 ### bindDatabase
 
@@ -535,10 +535,14 @@ The database context on a session: one repository per entity and `transaction`.
 **Signature**
 
 ```ts
-declare const bindDatabase: (state: DatabaseState, session: SessionPort) => object;
+declare const bindDatabase: (
+  state: DatabaseState,
+  session: SessionPort,
+  filters?: FilterParams,
+) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L54)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L56)
 
 ### sessionOf
 
@@ -554,7 +558,7 @@ TypeError for a value that is not a database context.
 declare const sessionOf: (database: object) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L31)
 
 ### transactionSession
 
@@ -567,7 +571,7 @@ The session of an open transaction: reads and writes share its entity manager, a
 declare const transactionSession: (em: SqlEntityManager, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L137)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L149)
 
 ## `database-errors.ts`
 
@@ -585,7 +589,7 @@ A database rule was broken, or a commit failed.
 declare class DatabaseError
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L24)
 
 ### DatabaseErrorCode (type alias)
 
@@ -605,7 +609,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_COMMIT_FAILED"
   | "RELKIT_DB_TRANSACTION_ABORTED"
   | "RELKIT_DB_TRANSACTIONS_REQUIRED"
-  | "RELKIT_DB_QUERY_DIALECT";
+  | "RELKIT_DB_QUERY_DIALECT"
+  | "RELKIT_DB_FILTER_PARAMS";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
@@ -624,7 +629,7 @@ declare const databaseError: (
 ) => DatabaseError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L42)
 
 ## `database-invocation.ts`
 
@@ -1248,13 +1253,19 @@ type Database<S> =
          * tracking, and later reads return current values.
          */
         query<Row>(statement: SqlStatement<Row>): Promise<Row[]>;
+        /**
+         * The same database, on the same session and transaction, with filter params on every
+         * repository call: `false` turns a filter off, `true` on, an object on with its params.
+         * @experimental Labs: filters can change in any release.
+         */
+        withFilters(params: FilterParams): Database<S>;
         /** Removed: an entity's payload schemas are on the entity. */
         readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
       }
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L115)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L116)
 
 ### DatabaseCapability (interface)
 
@@ -1276,7 +1287,7 @@ export interface DatabaseCapability {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L62)
 
 ### DatabaseEntityNode (interface)
 
@@ -1304,7 +1315,7 @@ export interface DatabaseEntityNode {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L74)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L75)
 
 ### DatabaseService (interface)
 
@@ -1323,7 +1334,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L97)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L98)
 
 ### DefineDatabaseOptions (interface)
 
@@ -1358,7 +1369,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L36)
 
 ### EntityMap (type alias)
 
@@ -1370,7 +1381,7 @@ The entities a service registers, by repository name.
 type EntityMap = Readonly<Record<string, AnyEntity>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L15)
 
 ### ServiceExtend (type alias)
 
@@ -1386,7 +1397,7 @@ type ServiceExtend<Entities extends EntityMap, Extend> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L21)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L22)
 
 ## `define-entity.ts`
 
@@ -1425,6 +1436,14 @@ export interface EntityOptions<
     readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
   )[];
   /**
+   * Named filters that decide which rows every query of this entity, and every relation load of it,
+   * can see. A filter on by `default` applies until a call turns it off; a `where` callback takes
+   * the params that `database.withFilters` or a read's `filters` supplies, and a call without them
+   * fails with `RELKIT_DB_FILTER_PARAMS` instead of reading every row.
+   * @experimental Labs: filters can change in any release.
+   */
+  readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
+  /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
    */
@@ -1458,12 +1477,14 @@ export interface EntityRuntime {
   readonly indexes: readonly (readonly string[])[];
   /** Vector indexes. */
   readonly vectorIndexes: readonly VectorIndex[];
+  /** The named filters. */
+  readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L99)
 
 ### entityRuntimeOf
 
@@ -1479,7 +1500,7 @@ TypeError when the value is not an entity.
 declare const entityRuntimeOf: (value: object) => EntityRuntime;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L84)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L86)
 
 ### isEntity
 
@@ -1491,12 +1512,45 @@ Whether a value is an entity.
 declare const isEntity: (value: object | null | undefined) => boolean;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L95)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L97)
 
 ## `define-entity.types.ts`
 
 The options of `defineEntity` and the run-time record it stores on each entity. The record is
 what the database service reads when it builds MikroORM metadata and binds repositories.
+
+### EntityFilter (interface)
+
+One named filter of an entity: a fixed `where`, or a callback that builds it from params, such as
+the organization of a tenant filter.
+
+**Signature**
+
+```ts
+export interface EntityFilter<E> {
+  /** The rows the filter keeps. */
+  readonly where: Where<E> | ((params: never) => Where<E>);
+  /** Whether the filter is on until a call turns it off; false by default. */
+  readonly default?: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L75)
+
+### EntityFilterRuntime (interface)
+
+A filter as the run time reads it.
+
+**Signature**
+
+```ts
+export interface EntityFilterRuntime {
+  readonly where: object | ((params: object) => object);
+  readonly default: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L83)
 
 ### EntityOptions (interface)
 
@@ -1527,6 +1581,14 @@ export interface EntityOptions<
   readonly indexes?: readonly (
     readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
   )[];
+  /**
+   * Named filters that decide which rows every query of this entity, and every relation load of it,
+   * can see. A filter on by `default` applies until a call turns it off; a `where` callback takes
+   * the params that `database.withFilters` or a read's `filters` supplies, and a call without them
+   * fails with `RELKIT_DB_FILTER_PARAMS` instead of reading every row.
+   * @experimental Labs: filters can change in any release.
+   */
+  readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
   /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
@@ -1561,12 +1623,14 @@ export interface EntityRuntime {
   readonly indexes: readonly (readonly string[])[];
   /** Vector indexes. */
   readonly vectorIndexes: readonly VectorIndex[];
+  /** The named filters. */
+  readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L99)
 
 ### ExtendCallback (type alias)
 
@@ -1578,7 +1642,20 @@ An `extend` callback as the run time calls it.
 type ExtendCallback = (repo: object) => ExtendMethods<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L62)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L96)
+
+### FilterParams (type alias)
+
+The filters one call turns on, off, or gives params: `false` turns a filter off, `true` turns it
+on, and an object turns it on with those params.
+
+**Signature**
+
+```ts
+type FilterParams = Readonly<Record<string, boolean | object>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L93)
 
 ### VectorIndex (interface)
 
@@ -1598,7 +1675,99 @@ export interface VectorIndex<Field extends string = string> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L51)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L59)
+
+## `entity-filters.ts`
+
+Entity filters (Labs): the named `where` clauses an entity declares, checked when the entity is
+defined and handed to MikroORM as its filters, which apply them to every read, count and relation
+load of the entity. A filter whose `where` is a callback needs params; a call that turns it on
+without them fails with `RELKIT_DB_FILTER_PARAMS` rather than reading every row. The writes that
+MikroORM's filters do not reach, an `update … returning` statement and `findNearest`, get the
+same conditions from `activeFilterWhere`.
+
+### activeFilterWhere
+
+The conditions of the entity's filters that a call turns on, for a statement MikroORM's filters
+do not reach.
+
+**Throws**
+
+DatabaseError `RELKIT_DB_FILTER_PARAMS` for an active callback filter without params.
+
+**Signature**
+
+```ts
+declare const activeFilterWhere: (
+  record: EntityRuntime,
+  params: FilterParams | undefined,
+) => readonly object[];
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L101)
+
+### entityFilters
+
+Checks the `filters` option of an entity.
+
+**Throws**
+
+TypeError for a filter without a `where` object or callback, or a `default` that is not
+a boolean.
+
+**Signature**
+
+```ts
+declare const entityFilters: (
+  name: string,
+  value: unknown,
+) => Readonly<Record<string, EntityFilterRuntime>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L34)
+
+### filterOption
+
+The `filters` option of one MikroORM call: the context's params, then the call's own.
+
+**Signature**
+
+```ts
+declare const filterOption: (
+  context: FilterParams | undefined,
+  call: FilterParams | undefined,
+) => FilterParams | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L85)
+
+### ormFilters
+
+The MikroORM filters of an entity.
+
+**Signature**
+
+```ts
+declare const ormFilters: (record: EntityRuntime) => Record<string, OrmFilter>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L64)
+
+### withActiveFilters
+
+Adds the active filters' conditions to a `where`.
+
+**Signature**
+
+```ts
+declare const withActiveFilters: (
+  record: EntityRuntime,
+  where: object,
+  params: FilterParams | undefined,
+) => object;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L127)
 
 ## `entity-indexes.ts`
 
@@ -1647,7 +1816,7 @@ MikroORM's `EntitySchema` class, as the opener passes it.
 type EntitySchemaClass = typeof EntitySchema;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L14)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L15)
 
 ### buildEntitySchemas
 
@@ -1668,7 +1837,7 @@ declare const buildEntitySchemas: (
 ) => ReadonlyMap<EntityRuntime, EntitySchema>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L47)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-metadata.ts#L48)
 
 ## `entity-schema-fields.ts`
 
@@ -2708,13 +2877,19 @@ type Database<S> =
          * tracking, and later reads return current values.
          */
         query<Row>(statement: SqlStatement<Row>): Promise<Row[]>;
+        /**
+         * The same database, on the same session and transaction, with filter params on every
+         * repository call: `false` turns a filter off, `true` on, an object on with its params.
+         * @experimental Labs: filters can change in any release.
+         */
+        withFilters(params: FilterParams): Database<S>;
         /** Removed: an entity's payload schemas are on the entity. */
         readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
       }
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L115)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L116)
 
 ### DatabaseCapability
 
@@ -2736,7 +2911,7 @@ export interface DatabaseCapability {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L61)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L62)
 
 ### DatabaseError
 
@@ -2766,7 +2941,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_COMMIT_FAILED"
   | "RELKIT_DB_TRANSACTION_ABORTED"
   | "RELKIT_DB_TRANSACTIONS_REQUIRED"
-  | "RELKIT_DB_QUERY_DIALECT";
+  | "RELKIT_DB_QUERY_DIALECT"
+  | "RELKIT_DB_FILTER_PARAMS";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
@@ -2788,7 +2964,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L97)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L98)
 
 ### DefineDatabaseOptions
 
@@ -2823,7 +2999,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L36)
 
 ### Entity
 
@@ -2849,6 +3025,24 @@ export interface Entity<
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L31)
+
+### EntityFilter
+
+One named filter of an entity: a fixed `where`, or a callback that builds it from params, such as
+the organization of a tenant filter.
+
+**Signature**
+
+```ts
+export interface EntityFilter<E> {
+  /** The rows the filter keeps. */
+  readonly where: Where<E> | ((params: never) => Where<E>);
+  /** Whether the filter is on until a call turns it off; false by default. */
+  readonly default?: boolean;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L75)
 
 ### EntityOptions
 
@@ -2879,6 +3073,14 @@ export interface EntityOptions<
   readonly indexes?: readonly (
     readonly (keyof Fields & string)[] | VectorIndex<keyof Fields & string>
   )[];
+  /**
+   * Named filters that decide which rows every query of this entity, and every relation load of it,
+   * can see. A filter on by `default` applies until a call turns it off; a `where` callback takes
+   * the params that `database.withFilters` or a read's `filters` supplies, and a call without them
+   * fails with `RELKIT_DB_FILTER_PARAMS` instead of reading every row.
+   * @experimental Labs: filters can change in any release.
+   */
+  readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
   /**
    * Receives the built-in repository and returns methods: a built-in name replaces that method
    * with the same signature, and any other name adds one.
@@ -3058,7 +3260,17 @@ export interface FieldOperators<Value> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L23)
+
+### FilterParams
+
+**Signature**
+
+```ts
+declare const FilterParams: Readonly<Record<string, boolean | object>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L20)
 
 ### FindManyArgs
 
@@ -3078,10 +3290,12 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly perPage?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L81)
 
 ### FindManyResult
 
@@ -3104,7 +3318,7 @@ type FindManyResult<E, A> = "page" extends keyof A
   : WithRelations<E, PopulateOf<A>>[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L142)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L149)
 
 ### FindOneArgs
 
@@ -3118,10 +3332,12 @@ export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly populate?: readonly P[];
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L71)
 
 ### FindPageArgs
 
@@ -3142,10 +3358,12 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly offset?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L98)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L103)
 
 ### HasMany
 
@@ -3241,7 +3459,7 @@ Ordering by one or more fields, in MikroORM's format.
 type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L50)
 
 ### Page
 
@@ -3263,7 +3481,7 @@ export interface Page<E, R = Row<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L119)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L126)
 
 ### Pagination
 
@@ -3278,7 +3496,7 @@ export interface Pagination {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L92)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L97)
 
 ### PrimaryKeyOf
 
@@ -3336,7 +3554,11 @@ export interface Repository<E> {
     args?: A,
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
-  count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
+  count(args?: {
+    readonly where?: Where<E>;
+    readonly label?: string;
+    readonly filters?: FilterParams;
+  }): Promise<number>;
   /**
    * The rows nearest to a vector, nearest first, by the field's vector index. On Postgres
    * (pgvector) rows without a vector are left out and each row carries `distance`, lower is closer;
@@ -3349,6 +3571,7 @@ export interface Repository<E> {
     /** At most this many rows; 10 by default, up to 1000. */
     readonly limit?: number;
     readonly label?: string;
+    readonly filters?: FilterParams;
   }): Promise<NearestRow<E>[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
@@ -3371,7 +3594,7 @@ export interface Repository<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L158)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L165)
 
 ### Row
 
@@ -3508,7 +3731,7 @@ type Where<E> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L41)
 
 ### WithRelations
 
@@ -3523,7 +3746,7 @@ type WithRelations<E, P extends PropertyKey> = {
 } & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L66)
 
 ### defineDatabase
 
@@ -4420,7 +4643,7 @@ Builds the write methods.
 declare const writeMethods: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-writes.ts#L169)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository-writes.ts#L182)
 
 ## `repository.ts`
 
@@ -4439,7 +4662,7 @@ A plain row as the run time returns it.
 type PlainRow = Record<string, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L19)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L21)
 
 ### ReadArgs (interface)
 
@@ -4456,10 +4679,12 @@ export interface ReadArgs {
   readonly offset?: number;
   readonly page?: number;
   readonly perPage?: number;
+  /** Filters this call turns on, off or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L27)
 
 ### RuntimeRepository (type alias)
 
@@ -4471,7 +4696,7 @@ The run-time shape of a repository.
 type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L24)
 
 ### bindRepository
 
@@ -4489,7 +4714,7 @@ declare const bindRepository: (
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L172)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L192)
 
 ### builtInRepository
 
@@ -4501,7 +4726,7 @@ Builds the built-in repository of one entity.
 declare const builtInRepository: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L159)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L179)
 
 ### findOptions
 
@@ -4510,10 +4735,10 @@ The MikroORM find options of a read.
 **Signature**
 
 ```ts
-declare const findOptions: (args: ReadArgs) => FindOptions<object>;
+declare const findOptions: (args: ReadArgs, context?: FilterParams) => FindOptions<object>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L70)
 
 ### toRow
 
@@ -4525,7 +4750,7 @@ Turns a loaded entity into a plain row: relations become keys unless populated.
 declare const toRow: (entity: object | null) => PlainRow | null;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L44)
 
 ## `repository.types.ts`
 
@@ -4544,7 +4769,7 @@ The names of the built-in methods.
 type BuiltInMethod = keyof Repository<never>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L212)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L224)
 
 ### EntityRepository (type alias)
 
@@ -4554,7 +4779,7 @@ type BuiltInMethod = keyof Repository<never>;
 type EntityRepository<E> = Simplify<Omit<Repository<E>, keyof MethodsOf<E>> & MethodsOf<E>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L238)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L250)
 
 ### ExtendCheck (type alias)
 
@@ -4566,7 +4791,7 @@ The signatures a replacement in `extend` must keep.
 type ExtendCheck<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L226)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L238)
 
 ### ExtendMethods (type alias)
 
@@ -4584,7 +4809,7 @@ type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L219)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L231)
 
 ### FieldOperators (interface)
 
@@ -4608,7 +4833,7 @@ export interface FieldOperators<Value> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L23)
 
 ### FindManyArgs (interface)
 
@@ -4628,10 +4853,12 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly perPage?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L81)
 
 ### FindManyResult (type alias)
 
@@ -4654,7 +4881,7 @@ type FindManyResult<E, A> = "page" extends keyof A
   : WithRelations<E, PopulateOf<A>>[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L142)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L149)
 
 ### FindOneArgs (interface)
 
@@ -4668,10 +4895,12 @@ export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly populate?: readonly P[];
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L70)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L71)
 
 ### FindPageArgs (interface)
 
@@ -4692,10 +4921,12 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly offset?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
+  /** Filters this call turns on or off, or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L98)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L103)
 
 ### OrderBy (type alias)
 
@@ -4707,7 +4938,7 @@ Ordering by one or more fields, in MikroORM's format.
 type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L49)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L50)
 
 ### Page (interface)
 
@@ -4729,7 +4960,7 @@ export interface Page<E, R = Row<E>> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L119)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L126)
 
 ### Pagination (interface)
 
@@ -4744,7 +4975,7 @@ export interface Pagination {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L92)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L97)
 
 ### RelationNames (type alias)
 
@@ -4756,7 +4987,7 @@ The names of an entity's relations.
 type RelationNames<E> = (BelongsToKeys<FieldsOf<E>> | HasManyKeys<FieldsOf<E>>) & string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L52)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L53)
 
 ### Repository (interface)
 
@@ -4784,7 +5015,11 @@ export interface Repository<E> {
     args?: A,
   ): Promise<FindManyResult<E, A>>;
   /** The number of rows that match. */
-  count(args?: { readonly where?: Where<E>; readonly label?: string }): Promise<number>;
+  count(args?: {
+    readonly where?: Where<E>;
+    readonly label?: string;
+    readonly filters?: FilterParams;
+  }): Promise<number>;
   /**
    * The rows nearest to a vector, nearest first, by the field's vector index. On Postgres
    * (pgvector) rows without a vector are left out and each row carries `distance`, lower is closer;
@@ -4797,6 +5032,7 @@ export interface Repository<E> {
     /** At most this many rows; 10 by default, up to 1000. */
     readonly limit?: number;
     readonly label?: string;
+    readonly filters?: FilterParams;
   }): Promise<NearestRow<E>[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;
@@ -4819,7 +5055,7 @@ export interface Repository<E> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L158)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L165)
 
 ### VectorFieldNames (type alias)
 
@@ -4837,7 +5073,7 @@ type VectorFieldNames<E> = {
 }[keyof FieldsOf<E>];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L230)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L242)
 
 ### Where (type alias)
 
@@ -4856,7 +5092,7 @@ type Where<E> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L40)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L41)
 
 ### WithRelations (type alias)
 
@@ -4871,7 +5107,7 @@ type WithRelations<E, P extends PropertyKey> = {
 } & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L65)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L66)
 
 ## `server.ts`
 
@@ -5544,6 +5780,8 @@ export interface RepositoryBinding {
   readonly schema: import("@mikro-orm/core").EntitySchema;
   /** The session the repository runs on. */
   readonly session: SessionPort;
+  /** The filter params of `database.withFilters`, for every call of the repository (Labs). */
+  readonly filters?: import("./define-entity.types.js").FilterParams;
 }
 ```
 

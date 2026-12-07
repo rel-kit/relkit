@@ -58,6 +58,13 @@ export const databaseCodes = [
     fix: "Pass a `page` of 1 or more and a `perPage` of at most 100, or a `limit` of at most 1000.",
   },
   {
+    code: "RELKIT_DB_FILTER_PARAMS",
+    title: "A filter is on without its params",
+    happened:
+      "A call reached an entity whose filter builds its `where` from params, such as a tenant filter, while the filter was on and no params were given. No statement ran, so no row outside the filter was read or written.",
+    fix: "Pass the params with `database.withFilters({ tenant: { organizationId } })` or the call's `filters`, or turn the filter off for that call with `filters: { tenant: false }`.",
+  },
+  {
     code: "RELKIT_DB_COMMIT_FAILED",
     title: "The invocation's transaction failed to commit",
     happened:

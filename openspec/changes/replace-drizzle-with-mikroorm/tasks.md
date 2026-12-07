@@ -106,7 +106,7 @@
 
 ## 9. New capabilities
 
-- [ ] 9.1 Filters on an entity, tenant filters first; verify they apply to every query and relation load, on every Tier 1 runtime, and write the guide.
+- [x] 9.1 Filters on an entity, tenant filters first; verify they apply to every query and relation load, on every Tier 1 runtime, and write the guide.
 - [ ] 9.2 Read replicas: `replicas` on an entry and `database: "read"` on a function; verify a read function uses a replica and rejects write methods in types and at run time, the `target` attribute, and the answer to open question 2.
 - [ ] 9.3 Views with `defineView`; verify a virtual entity, a database view and a materialized view on Postgres, read-only repositories, and view-to-entity edges in the graph.
 - [ ] 9.4 Entity hooks and the audit trail; verify hook counts per entity and hook name, a throwing hook on the flush span, audit records with field names and no values, and that the docs say bulk methods and `database.query` write no audit record.

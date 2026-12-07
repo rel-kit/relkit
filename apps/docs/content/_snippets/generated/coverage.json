@@ -696,6 +696,7 @@
       "api": ["database", "functions"],
       "examples": ["apps/docs/examples/setup/vector-search.ts"]
     },
+    { "path": "docs/modules/database/filters", "api": ["database"], "examples": [] },
     {
       "path": "docs/modules/database/mysql",
       "api": ["database", "config", "integrations/mysql"],

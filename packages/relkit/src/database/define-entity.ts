@@ -5,6 +5,7 @@
  * run-time record under a symbol that `entityRuntimeOf` reads; it loads no ORM code.
  */
 import { entityIndexes } from "./entity-indexes.js";
+import { entityFilters } from "./entity-filters.js";
 import { fieldBuilder } from "./fields.js";
 import { buildEntitySchemas } from "./entity-schema.js";
 import type { Entity, FieldBuilder } from "./entity.types.js";
@@ -13,7 +14,7 @@ import type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
 export type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
 
 const ENTITY_RUNTIME = Symbol.for("relkit.database.entity");
-const OPTION_NAMES = new Set(["table", "columns", "uniques", "indexes", "extend"]);
+const OPTION_NAMES = new Set(["table", "columns", "uniques", "indexes", "filters", "extend"]);
 
 /**
  * Declares an entity.
@@ -62,6 +63,7 @@ export function defineEntity<
     columns: settings.columns ?? "snake_case",
     uniques: Object.freeze((settings.uniques ?? []).map((key) => Object.freeze([...key]))),
     ...entityIndexes(name, map, (settings as { indexes?: readonly unknown[] }).indexes ?? []),
+    filters: entityFilters(name, (settings as { filters?: unknown }).filters),
     ...(settings.extend === undefined ? {} : { extend: settings.extend }),
   });
   const entity = { kind: "entity" as const, name };
@@ -138,7 +140,7 @@ function validateOptions<O extends object>(name: string, options: O): EntityOpti
 
 /** The options as the run time reads them. */
 type EntityOptionsRecord = Partial<
-  Omit<EntityRuntime, "name" | "fields" | "indexes" | "vectorIndexes">
+  Omit<EntityRuntime, "name" | "fields" | "indexes" | "vectorIndexes" | "filters">
 >;
 
 /**

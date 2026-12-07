@@ -8,6 +8,8 @@ import { wrap } from "@mikro-orm/core";
 import type { FindOptions } from "@mikro-orm/core";
 import { databaseError } from "./database-errors.js";
 import { readFilter, type FilterRecord } from "./repository-keys.js";
+import { filterOption, withActiveFilters } from "./entity-filters.js";
+import type { FilterParams } from "./define-entity.types.js";
 import { writeMethods } from "./repository-writes.js";
 import { findPage } from "./repository-page.js";
 import type { RepositoryBinding } from "./session.types.js";
@@ -30,6 +32,8 @@ export interface ReadArgs {
   readonly offset?: number;
   readonly page?: number;
   readonly perPage?: number;
+  /** Filters this call turns on, off or gives params (Labs). */
+  readonly filters?: FilterParams;
 }
 
 /**
@@ -60,11 +64,14 @@ function hexIds(value: unknown): unknown {
 /**
  * The MikroORM find options of a read.
  * @param args - The read arguments.
+ * @param context - The filter params of `database.withFilters`.
  * @returns Options that bypass the identity map, so each read returns current values.
  */
-export function findOptions(args: ReadArgs): FindOptions<object> {
+export function findOptions(args: ReadArgs, context?: FilterParams): FindOptions<object> {
+  const filters = filterOption(context, args.filters);
   return {
     disableIdentityMap: true,
+    ...(filters === undefined ? {} : { filters: filters as never }),
     ...(args.populate === undefined ? {} : { populate: args.populate as never }),
     ...(args.orderBy === undefined ? {} : { orderBy: args.orderBy as never }),
   };
@@ -94,9 +101,17 @@ function rowLimit(binding: RepositoryBinding, limit: number | undefined): number
  */
 function readMethods(binding: RepositoryBinding): RuntimeRepository {
   const { schema, session, record } = binding;
+  const readOptions = (args: ReadArgs) => findOptions(args, binding.filters);
+  // findNearest builds its own statement, so the active filters join its where.
+  const nearestWhere = (args: NearestArgs) =>
+    withActiveFilters(
+      record,
+      readFilter(args.where as FilterRecord | undefined),
+      filterOption(binding.filters, (args as { filters?: FilterParams }).filters),
+    ) as FilterRecord;
   const findOne = (args: ReadArgs) =>
     session.read(async (em) =>
-      toRow(await em.findOne(schema, readFilter(args.where), findOptions(args))),
+      toRow(await em.findOne(schema, readFilter(args.where), readOptions(args))),
     );
   return {
     findOne,
@@ -115,7 +130,7 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
         ? findPage(binding, args)
         : session.read(async (em) => {
             const options = {
-              ...findOptions(args),
+              ...readOptions(args),
               limit: rowLimit(binding, args.limit),
               ...(args.offset === undefined ? {} : { offset: args.offset }),
             };
@@ -123,14 +138,19 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
               toRow(row),
             );
           }),
-    count: (args: ReadArgs = {}) => session.read((em) => em.count(schema, readFilter(args.where))),
+    count: (args: ReadArgs = {}) =>
+      session.read((em) =>
+        em.count(schema, readFilter(args.where), {
+          filters: (filterOption(binding.filters, args.filters) ?? {}) as never,
+        }),
+      ),
     findNearest: async (args: NearestArgs) => {
       if (session.dialect === "mongo") {
         const { findNearestMongo } = await import("./vector-mongo.js");
         return session.read((em) =>
           findNearestMongo(em, record, schema, {
             ...args,
-            where: readFilter(args.where as FilterRecord | undefined),
+            where: nearestWhere(args),
           }),
         );
       }
@@ -144,7 +164,7 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
       return session.read((em) =>
         findNearest(em, record, schema, {
           ...args,
-          where: readFilter(args.where as FilterRecord | undefined),
+          where: nearestWhere(args),
         }),
       );
     },

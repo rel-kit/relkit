@@ -18,6 +18,7 @@ import { observeDatabaseCall } from "./database-telemetry.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
 import { databaseError } from "./database-errors.js";
 import { autoMongoSession } from "./mongo-session.js";
+import type { FilterParams } from "./define-entity.types.js";
 
 const SESSION = Symbol.for("relkit.database.session");
 
@@ -49,15 +50,20 @@ export interface DatabaseState {
  * The database context on a session: one repository per entity and `transaction`.
  * @param state - The activation's record and schemas.
  * @param session - The session the repositories run on.
+ * @param filters - The filter params of `database.withFilters` (Labs).
  * @returns The frozen context.
  */
-export function bindDatabase(state: DatabaseState, session: SessionPort): object {
+export function bindDatabase(
+  state: DatabaseState,
+  session: SessionPort,
+  filters?: FilterParams,
+): object {
   const repositories: Record<string, object> = {};
   for (const [name, entity] of Object.entries(state.declaration.entities)) {
     const record = entityRuntimeOf(entity);
     const schema = state.schemas.get(record)!;
     repositories[name] = bindRepository(
-      { record, schema, session },
+      { record, schema, session, ...(filters === undefined ? {} : { filters }) },
       state.declaration.extend[name],
       state.telemetry,
     );
@@ -72,8 +78,14 @@ export function bindDatabase(state: DatabaseState, session: SessionPort): object
     ...repositories,
     transaction: <Value>(run: (tx: object) => Promise<Value> | Value) =>
       observe("transaction", () =>
-        session.transaction(async (inner) => run(bindDatabase(state, inner))),
+        session.transaction(async (inner) => run(bindDatabase(state, inner, filters))),
       ),
+    // The same session with filter params on every repository call (Labs).
+    withFilters: (params: FilterParams) => {
+      if (typeof params !== "object" || params === null)
+        throw new TypeError("database.withFilters takes filter params by name");
+      return bindDatabase(state, session, { ...filters, ...params });
+    },
     query: async (statement: SqlStatement) => {
       if (!isStatement(statement))
         throw new TypeError("database.query takes a statement built with sql`…`");

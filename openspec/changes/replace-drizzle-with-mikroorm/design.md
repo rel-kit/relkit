@@ -1730,8 +1730,7 @@ are under "Decided". Two earlier questions of the plan were closed by evidence: 
 
 1. **Statements in the waterfall.** The public trace API has no manual start and end, so statements are events
    on a span. Add an internal way to record a finished span so each statement gets its own bar?
-2. **Read-your-own-writes.** After a write, should that user's reads stay on the primary for a few seconds, or
-   is this documented as a limit in the first version?
+2. **Read-your-own-writes.** Answered by the user on 2026-12-07; see "Decided" (phase 9).
 The plan's question on MongoDB vector search timing is closed under "Decided".
 
 ## Decided
@@ -2203,6 +2202,47 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 7, MongoDB a
   the driver with its own copy. The bundled core then missed the driver's ObjectId (a required `_id` on
   insert, ObjectId objects in rows): `_id` is marked generated, and rows turn ObjectIds into hex strings.
   Proven through `relkit build`, `server/migrate.js` and `server/index.js` on the three runtimes.
+
+By the user on 2026-12-07 (open question 2), in their words: "apply best practices not just small fix or
+temp fix. a production fix that developers can rely on". Read-your-writes is causal consistency, not a
+fixed time window:
+
+- Within one invocation, every read after the invocation's first write goes to the primary.
+- Across requests, on commit RelKit records the write's position: Postgres the WAL LSN
+  (`pg_current_wal_lsn()`), MySQL the GTID set, MongoDB the session's `operationTime` / cluster time. It
+  returns it to the caller as a causal token: a response header and a cookie that the generated client
+  sends back automatically.
+- A read function routes to a replica only when that replica has replayed past the token (Postgres
+  `pg_last_wal_replay_lsn()`, MySQL `WAIT_FOR_EXECUTED_GTID_SET` with a short timeout, MongoDB a causally
+  consistent session with `afterClusterTime`). Otherwise it reads from the primary.
+- A function can opt out with `consistency: "eventual"`, and a bounded wait setting says how long a read
+  waits for a replica to catch up before it reads from the primary.
+- The `target` span attribute records which entry served each read, with the decision reason.
+- It is tested with a real primary and replica pair in Docker (Postgres streaming replication, a MySQL
+  replica, a MongoDB replica set): a write followed by a read in the next request returns the written row
+  while the replica lags (replay paused), and the read goes to the replica once it has caught up.
+- SQLite has no replicas, so `replicas` on a `sqlite()` entry is a type error.
+
+Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, filters):
+
+- Filters are MikroORM filters on the entity's schema, so MikroORM applies them to `find`, `count`, the
+  pages and every relation load (`populate`), and to `nativeUpdate` and `nativeDelete`. The two statements
+  RelKit builds itself, `update … returning` and `findNearest`, add the active filters' conditions to
+  their `where`.
+- A filter's `where` is an object or a callback of its params. Params come from
+  `database.withFilters({ tenant: { … } })`, which returns the same database on the same session and
+  transaction, or from a read's `filters`. `false` turns a filter off and `true` on, for that call.
+- A callback filter that is on without params fails closed with `RELKIT_DB_FILTER_PARAMS` before any
+  statement runs, including through a relation load, rather than reading every tenant's rows.
+- Inserts, the insert and the key match of `upsert`, and `database.query` are not filtered; the guide
+  says so.
+- The Labs members carry `@experimental` in files the Core package shares with them
+  (`define-entity.types.ts`, `define-database.types.ts`); those files and the Labs-only sources are
+  listed in `LABS_SOURCES_IN_CORE`, and the maturity table gets a Labs row with no package of its own
+  ("Database filters"), since `relkit/database` stays Core.
+- The Tier 1 proof of the Labs capabilities is `packages/relkit/tests/database/conformance/labs-conformance.ts`,
+  run on the built package with `bun` and `node --experimental-strip-types` (Node 22 and Node 24), each on
+  the runtime's own SQLite driver.
 
 ## Edits made to the Docker change
 
