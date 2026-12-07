@@ -5,6 +5,7 @@
  * that needs them adds a `postgres()` entry beside it. It validates options and serializes
  * connection and behavior data only; the generated server opens the pool when a service needs it.
  */
+import { replicaOptions } from "./replicas.js";
 import {
   defineConnectionContract,
   defineIntegrationReference,
@@ -22,7 +23,7 @@ const integration = defineIntegrationReference("mongodb");
 const connectionContract = defineConnectionContract({
   url: { required: true, sensitive: true, authoredValue: "fallback" },
 });
-const KEYS = new Set(["url", "pool"]);
+const KEYS = new Set(["url", "pool", "replicas", "replicaWaitMs"]);
 
 /** The MongoDB entry of `defineApp`. */
 export type MongoAdapter = ProviderAdapter<typeof database, "mongo">;
@@ -52,7 +53,10 @@ export function mongo(options: MongoOptions = {}): MongoAdapter {
     adapterId: "mongo",
     connectionContract,
     connection: options.url === undefined ? {} : { url: url(options.url) },
-    behavior: defineProviderBehavior(pool === undefined ? {} : { pool }),
+    behavior: defineProviderBehavior({
+      ...(pool === undefined ? {} : { pool }),
+      ...replicaOptions(options.replicas, url, options.replicaWaitMs),
+    }),
     variables: { url: { name: "MONGO_URL", type: "secret-string" } },
   }) as unknown as MongoAdapter;
 }

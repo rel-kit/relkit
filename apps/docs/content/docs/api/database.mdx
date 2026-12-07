@@ -155,6 +155,8 @@ export interface DatabaseActivation<S> {
   readonly createSchema: () => Promise<void>;
   /** The run-time records of the service's entities. */
   readonly entities: readonly import("./define-entity.types.js").EntityRuntime[];
+  /** The entry's read replicas, each opened as its own MikroORM instance (Labs). */
+  readonly replicaSet?: import("./replica-session.js").ReplicaSet;
   /** The driver module the service opened with, for its own migrations. */
   readonly driverModule?: DriverModule;
   /** Closes the connection once; later calls share the first. */
@@ -234,7 +236,7 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L43)
 
 ### ormOf
 
@@ -246,7 +248,7 @@ MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit'
 declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L186)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L197)
 
 ## `activate-database.types.ts`
 
@@ -278,6 +280,8 @@ export interface DatabaseActivation<S> {
   readonly createSchema: () => Promise<void>;
   /** The run-time records of the service's entities. */
   readonly entities: readonly import("./define-entity.types.js").EntityRuntime[];
+  /** The entry's read replicas, each opened as its own MikroORM instance (Labs). */
+  readonly replicaSet?: import("./replica-session.js").ReplicaSet;
   /** The driver module the service opened with, for its own migrations. */
   readonly driverModule?: DriverModule;
   /** Closes the connection once; later calls share the first. */
@@ -434,6 +438,98 @@ export * as orm from "./advanced-orm.js";
 
 Since v0.13.0
 
+## `causal-token.ts`
+
+The request and response header of the token.
+
+### CAUSAL_COOKIE
+
+The cookie of the token.
+
+**Signature**
+
+```ts
+declare const CAUSAL_COOKIE: "relkit_causal";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L15)
+
+### CAUSAL_HEADER
+
+The request and response header of the token.
+
+**Signature**
+
+```ts
+declare const CAUSAL_HEADER: "relkit-causal-token";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L13)
+
+### CausalPositions (type alias)
+
+The positions a token carries, by entry.
+
+**Signature**
+
+```ts
+type CausalPositions = Readonly<Record<string, string>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L18)
+
+### formatCausalToken
+
+Writes a token.
+
+**Signature**
+
+```ts
+declare const formatCausalToken: (positions: CausalPositions) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L50)
+
+### parseCausalToken
+
+Reads a token.
+
+**Signature**
+
+```ts
+declare const parseCausalToken: (value: string | null | undefined) => CausalPositions;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L29)
+
+### requestCausalPositions
+
+The positions a request carries: its header, else its cookie.
+
+**Signature**
+
+```ts
+declare const requestCausalPositions: (request: Request) => CausalPositions;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L60)
+
+### withCausalToken
+
+Adds a token to a response: the header and an HTTP-only cookie for the browser.
+
+**Signature**
+
+```ts
+declare const withCausalToken: (
+  response: Response,
+  positions: CausalPositions,
+  request: Request,
+) => Response;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L78)
+
 ## `database-connection.ts`
 
 Resolves the `database` entry of `defineApp` that a database service opens from: the entry it
@@ -461,6 +557,10 @@ export interface DatabaseConnection {
   readonly poolMax?: number;
   /** The prefix of RelKit's own tables on a Postgres entry (`relkit` by default), kept out of migrations. */
   readonly tablePrefix?: string;
+  /** The URLs of the entry's read replicas (Labs). */
+  readonly replicas?: readonly string[];
+  /** How long a read waits for a replica to catch up, in milliseconds (Labs). */
+  readonly replicaWaitMs?: number;
 }
 ```
 
@@ -484,7 +584,7 @@ declare const databaseEntryConnection: (
 ) => DatabaseConnection | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-connection.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-connection.ts#L47)
 
 ## `database-context.ts`
 
@@ -589,7 +689,7 @@ A database rule was broken, or a commit failed.
 declare class DatabaseError
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L25)
 
 ### DatabaseErrorCode (type alias)
 
@@ -610,7 +710,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_TRANSACTION_ABORTED"
   | "RELKIT_DB_TRANSACTIONS_REQUIRED"
   | "RELKIT_DB_QUERY_DIALECT"
-  | "RELKIT_DB_FILTER_PARAMS";
+  | "RELKIT_DB_FILTER_PARAMS"
+  | "RELKIT_DB_READ_ONLY";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
@@ -629,7 +730,7 @@ declare const databaseError: (
 ) => DatabaseError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L42)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L43)
 
 ## `database-invocation.ts`
 
@@ -689,6 +790,8 @@ export interface DatabaseInvocationOptions {
   readonly functionId?: string;
   /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
   readonly settled?: (outcome: HeldSendOutcome) => void;
+  /** The function's database access and the caller's causal token (Labs). */
+  readonly routing?: import("./replica-session.js").InvocationRouting;
   /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
   readonly longTransactionMs?: number;
 }
@@ -708,10 +811,11 @@ declare const openDatabaseInvocation: (
   activations: ReadonlyMap<string, DatabaseActivation<object>>,
   parent?: DatabaseInvocation,
   settled?: (outcome: HeldSendOutcome) => void,
+  routing?: InvocationRouting,
 ) => DatabaseInvocation;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L26)
 
 ### runDatabaseInvocation
 
@@ -731,7 +835,7 @@ declare const runDatabaseInvocation: <Value>(
 ) => Promise<Value>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L124)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L132)
 
 ### transactionModeOf
 
@@ -746,7 +850,7 @@ declare const transactionModeOf: (
 ) => "per-call" | "invocation";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L108)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.ts#L116)
 
 ## `database-invocation.types.ts`
 
@@ -801,6 +905,8 @@ export interface DatabaseInvocationOptions {
   readonly functionId?: string;
   /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
   readonly settled?: (outcome: HeldSendOutcome) => void;
+  /** The function's database access and the caller's causal token (Labs). */
+  readonly routing?: import("./replica-session.js").InvocationRouting;
   /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
   readonly longTransactionMs?: number;
 }
@@ -839,7 +945,7 @@ export interface TransactionModeSource {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L55)
 
 ## `database-logger.ts`
 
@@ -1704,7 +1810,7 @@ declare const activeFilterWhere: (
 ) => readonly object[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L101)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L97)
 
 ### entityFilters
 
@@ -1724,7 +1830,7 @@ declare const entityFilters: (
 ) => Readonly<Record<string, EntityFilterRuntime>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L30)
 
 ### filterOption
 
@@ -1739,7 +1845,7 @@ declare const filterOption: (
 ) => FilterParams | undefined;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L85)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L81)
 
 ### ormFilters
 
@@ -1751,7 +1857,7 @@ The MikroORM filters of an entity.
 declare const ormFilters: (record: EntityRuntime) => Record<string, OrmFilter>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L64)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L60)
 
 ### withActiveFilters
 
@@ -1767,7 +1873,7 @@ declare const withActiveFilters: (
 ) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L127)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity-filters.ts#L123)
 
 ## `entity-indexes.ts`
 
@@ -2942,7 +3048,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_TRANSACTION_ABORTED"
   | "RELKIT_DB_TRANSACTIONS_REQUIRED"
   | "RELKIT_DB_QUERY_DIALECT"
-  | "RELKIT_DB_FILTER_PARAMS";
+  | "RELKIT_DB_FILTER_PARAMS"
+  | "RELKIT_DB_READ_ONLY";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
@@ -4468,6 +4575,157 @@ type NearestRow<E> =
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/nearest.types.ts#L23)
 
+## `replica-activation.ts`
+
+Opens the read replicas of an entry (Labs): one MikroORM instance per replica URL, with the
+primary's driver and pool settings and its own entity schemas, so a read function's entity
+manager runs on that replica's connection only. The replicas are opened with the primary, and a
+replica that cannot connect fails the activation.
+
+### openReplicas
+
+Opens an entry's replicas.
+
+**Throws**
+
+TypeError for replicas on a SQLite entry or an invalid wait.
+
+**Signature**
+
+```ts
+declare const openReplicas: (
+  primary: MikroORM,
+  dialect: DatabaseDialect,
+  connection: DatabaseConnection,
+  settings: Partial<Options>,
+  schemas: ReadonlyMap<EntityRuntime, EntitySchema>,
+) => Promise<ReplicaSet | undefined>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-activation.ts#L27)
+
+## `replica-positions.ts`
+
+Replication positions for read-your-writes across requests (Labs). After a write commits, the
+primary's position is read: Postgres the WAL LSN, MySQL the executed GTID set, MongoDB the
+cluster's operation time. A later read checks whether a replica has replayed past that position,
+waiting at most the entry's bounded wait: Postgres compares `pg_last_wal_replay_lsn()`, MySQL runs
+`WAIT_FOR_EXECUTED_GTID_SET`, and MongoDB compares the secondary's applied optime from `hello`. Every position is read from the server, never trusted from the token's text alone:
+a malformed token position is treated as "not caught up", so the read goes to the primary.
+
+### primaryPosition
+
+Reads the primary's position after a commit.
+
+**Signature**
+
+```ts
+declare const primaryPosition: (
+  orm: MikroORM,
+  dialect: DatabaseDialect,
+) => Promise<string | undefined>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-positions.ts#L53)
+
+### replicaHasPosition
+
+Whether a replica has replayed past a position, waiting at most `waitMs`.
+
+**Signature**
+
+```ts
+declare const replicaHasPosition: (
+  orm: MikroORM,
+  dialect: DatabaseDialect,
+  position: string,
+  waitMs: number,
+) => Promise<boolean>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-positions.ts#L80)
+
+## `replica-session.ts`
+
+Read replicas and read-your-writes for one invocation (Labs). A function with `database: "read"`
+cannot write: a write method, `transaction` or `query` fails with `RELKIT_DB_READ_ONLY` before
+any statement runs. Its reads go to a replica only when that replica has replayed the caller's
+last write, the position its causal token carries for the entry; otherwise they go to the
+primary. The choice is made once per invocation, at its first read, and every read records it on
+its span as `relkit.database.target` with `relkit.database.target.reason`. A write function reads
+and writes on the primary, so every read after its first write sees it; when it commits a write,
+the primary's position is recorded for the caller's next token.
+
+### InvocationRouting (interface)
+
+How one invocation reaches its databases.
+
+**Signature**
+
+```ts
+export interface InvocationRouting {
+  /** `"read"` for a function with `database: "read"`. */
+  readonly access: "read" | "write";
+  /** `"eventual"` reads from a replica without checking its position. */
+  readonly consistency?: "causal" | "eventual";
+  /** The positions of the caller's causal token, by entry. */
+  readonly positions?: Readonly<Record<string, string>>;
+  /** Receives the primary's position after a commit that wrote, for the caller's next token. */
+  readonly record?: (entry: string, position: string) => void;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L31)
+
+### ReplicaSet (interface)
+
+The replicas of one opened entry.
+
+**Signature**
+
+```ts
+export interface ReplicaSet {
+  readonly entry: string;
+  readonly dialect: DatabaseDialect;
+  readonly primary: MikroORM;
+  readonly replicas: readonly { readonly name: string; readonly orm: MikroORM }[];
+  /** How long a read waits for a replica to catch up before it reads from the primary. */
+  readonly waitMs: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L21)
+
+### RouteReason (type alias)
+
+Why a read went where it went.
+
+**Signature**
+
+```ts
+type RouteReason =
+  "write-function" | "no-replica" | "eventual" | "no-token" | "caught-up" | "replica-behind";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L43)
+
+### routedSession
+
+Wraps an invocation session with replica routing, read-only enforcement and the recording of
+the commit position.
+
+**Signature**
+
+```ts
+declare const routedSession: (
+  base: InvocationSession,
+  set: ReplicaSet | undefined,
+  routing: InvocationRouting,
+) => InvocationSession;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L102)
+
 ## `repository-keys.ts`
 
 The filter and key rules of the repository, applied by RelKit before any statement runs. A read
@@ -5131,6 +5389,36 @@ export interface BuiltMigration {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L13)
 
+### CAUSAL_COOKIE
+
+**Signature**
+
+```ts
+declare const CAUSAL_COOKIE: "relkit_causal";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L34)
+
+### CAUSAL_HEADER
+
+**Signature**
+
+```ts
+declare const CAUSAL_HEADER: "relkit-causal-token";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L35)
+
+### CausalPositions
+
+**Signature**
+
+```ts
+declare const CausalPositions: Readonly<Record<string, string>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L41)
+
 ### DatabaseActivation
 
 An open database service.
@@ -5155,6 +5443,8 @@ export interface DatabaseActivation<S> {
   readonly createSchema: () => Promise<void>;
   /** The run-time records of the service's entities. */
   readonly entities: readonly import("./define-entity.types.js").EntityRuntime[];
+  /** The entry's read replicas, each opened as its own MikroORM instance (Labs). */
+  readonly replicaSet?: import("./replica-session.js").ReplicaSet;
   /** The driver module the service opened with, for its own migrations. */
   readonly driverModule?: DriverModule;
   /** Closes the connection once; later calls share the first. */
@@ -5209,6 +5499,10 @@ export interface DatabaseConnection {
   readonly poolMax?: number;
   /** The prefix of RelKit's own tables on a Postgres entry (`relkit` by default), kept out of migrations. */
   readonly tablePrefix?: string;
+  /** The URLs of the entry's read replicas (Labs). */
+  readonly replicas?: readonly string[];
+  /** How long a read waits for a replica to catch up, in milliseconds (Labs). */
+  readonly replicaWaitMs?: number;
 }
 ```
 
@@ -5275,6 +5569,8 @@ export interface DatabaseInvocationOptions {
   readonly functionId?: string;
   /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
   readonly settled?: (outcome: HeldSendOutcome) => void;
+  /** The function's database access and the caller's causal token (Labs). */
+  readonly routing?: import("./replica-session.js").InvocationRouting;
   /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
   readonly longTransactionMs?: number;
 }
@@ -5426,6 +5722,27 @@ export interface HeldSendReport {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/held-sends.types.ts#L18)
 
+### InvocationRouting
+
+How one invocation reaches its databases.
+
+**Signature**
+
+```ts
+export interface InvocationRouting {
+  /** `"read"` for a function with `database: "read"`. */
+  readonly access: "read" | "write";
+  /** `"eventual"` reads from a replica without checking its position. */
+  readonly consistency?: "causal" | "eventual";
+  /** The positions of the caller's causal token, by entry. */
+  readonly positions?: Readonly<Record<string, string>>;
+  /** Receives the primary's position after a commit that wrote, for the caller's next token. */
+  readonly record?: (entry: string, position: string) => void;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L31)
+
 ### InvocationSession
 
 One invocation's session on one database service.
@@ -5486,6 +5803,38 @@ export interface MongoSearchIndex {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L23)
+
+### ReplicaSet
+
+The replicas of one opened entry.
+
+**Signature**
+
+```ts
+export interface ReplicaSet {
+  readonly entry: string;
+  readonly dialect: DatabaseDialect;
+  readonly primary: MikroORM;
+  readonly replicas: readonly { readonly name: string; readonly orm: MikroORM }[];
+  /** How long a read waits for a replica to catch up before it reads from the primary. */
+  readonly waitMs: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L21)
+
+### RouteReason
+
+Why a read went where it went.
+
+**Signature**
+
+```ts
+type RouteReason =
+  "write-function" | "no-replica" | "eventual" | "no-token" | "caught-up" | "replica-behind";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L43)
 
 ### SessionPort
 
@@ -5559,7 +5908,7 @@ export interface TransactionModeSource {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-invocation.types.ts#L55)
 
 ### activateDatabaseService
 
@@ -5586,7 +5935,7 @@ declare const applyMigrations: (
 ) => Promise<readonly string[]>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L46)
 
 ### checkMigrations
 
@@ -5599,7 +5948,7 @@ declare const checkMigrations: (
 ) => Promise<MigrationCheck>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L36)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L46)
 
 ### createHeldSends
 
@@ -5614,7 +5963,7 @@ declare const createHeldSends: (settled?: (outcome: HeldSendOutcome) => void) =>
 }>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L44)
 
 ### databaseEntryConnection
 
@@ -5660,6 +6009,16 @@ declare const entityRuntimeOf: (value: object) => EntityRuntime;
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L14)
 
+### formatCausalToken
+
+**Signature**
+
+```ts
+declare const formatCausalToken: (positions: CausalPositions) => string;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L36)
+
 ### mongoSearchIndexes
 
 **Signature**
@@ -5681,6 +6040,7 @@ declare const openDatabaseInvocation: (
   activations: ReadonlyMap<string, DatabaseActivation<object>>,
   parent?: DatabaseInvocation,
   settled?: (outcome: HeldSendOutcome) => void,
+  routing?: InvocationRouting,
 ) => DatabaseInvocation;
 ```
 
@@ -5699,6 +6059,26 @@ declare const openInvocationSession: (
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L32)
+
+### parseCausalToken
+
+**Signature**
+
+```ts
+declare const parseCausalToken: (value: string | null | undefined) => CausalPositions;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L37)
+
+### requestCausalPositions
+
+**Signature**
+
+```ts
+declare const requestCausalPositions: (request: Request) => CausalPositions;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L38)
 
 ### runDatabaseInvocation
 
@@ -5744,7 +6124,21 @@ declare const transactionModeOf: (
 declare const uuidv7: () => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L44)
+
+### withCausalToken
+
+**Signature**
+
+```ts
+declare const withCausalToken: (
+  response: Response,
+  positions: CausalPositions,
+  request: Request,
+) => Response;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L39)
 
 ## `session.types.ts`
 

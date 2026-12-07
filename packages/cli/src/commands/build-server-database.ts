@@ -26,6 +26,7 @@ async function withDatabaseSessions(request, run) {
   if (relkitDatabase.transactionModeOf(node) === "per-call") return run();
   return relkitDatabase.runDatabaseInvocation(activations, {
     functionId: request.functionId,
+    routing: databaseRouting(node),
     ...(typeof application?.telemetry?.database?.longTransactionMs === "number" ? { longTransactionMs: application.telemetry.database.longTransactionMs } : {}),
     // A client abort, a timeout or shutdown past its grace period rolls the writes back.
     signal: request.signal === undefined ? shutdownController.signal : AbortSignal.any([request.signal, shutdownController.signal]),
@@ -33,6 +34,37 @@ async function withDatabaseSessions(request, run) {
     settled: (outcome) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: outcome.outcome === "failed" ? "warn" : "info", component: "runtime.database", message: "The " + outcome.kind + " " + outcome.id + " to " + outcome.target + " was " + outcome.outcome + ".", fields: { kind: outcome.kind, id: outcome.id, target: outcome.target, outcome: outcome.outcome }, functionId: request.functionId }),
     report: (report) => writeRuntimeLog({ version: 2, signal: "log", timestamp: new Date().toISOString(), level: "warn", component: "runtime.database", message: report.message, fields: { code: report.code }, functionId: request.functionId }),
   }, (invocation) => databaseSessionStorage.run({ invocation, activations, children: new Map() }, run));
+}
+
+/**
+ * How an invocation reaches its databases (Labs): a function with database: "read" reads from a
+ * replica that has replayed the caller's causal token, and a write function's commit records the
+ * primary's position for the response's token.
+ */
+function databaseRouting(node) {
+  const causal = causalStorage.getStore();
+  return {
+    access: node?.database === "read" ? "read" : "write",
+    ...(node?.consistency === "eventual" ? { consistency: "eventual" } : {}),
+    ...(causal === undefined ? {} : { positions: causal.positions }),
+    record: (entry, position) => {
+      if (causal === undefined) return;
+      causal.positions = { ...causal.positions, [entry]: position };
+      causal.changed = true;
+    },
+  };
+}
+
+/**
+ * Runs one HTTP request with its causal token: the positions of the relkit-causal-token header or
+ * the relkit_causal cookie go to the request's read functions, and when a write commits, the
+ * response carries the new token in both.
+ */
+async function withCausalToken(request, run) {
+  if (databaseNodes.length === 0) return run();
+  const causal = { positions: relkitDatabase.requestCausalPositions(request), changed: false };
+  const response = await causalStorage.run(causal, run);
+  return causal.changed ? relkitDatabase.withCausalToken(response, causal.positions, request) : response;
 }
 
 /**

@@ -20,6 +20,10 @@ export interface DatabaseConnection {
   readonly poolMax?: number;
   /** The prefix of RelKit's own tables on a Postgres entry (`relkit` by default), kept out of migrations. */
   readonly tablePrefix?: string;
+  /** The URLs of the entry's read replicas (Labs). */
+  readonly replicas?: readonly string[];
+  /** How long a read waits for a replica to catch up, in milliseconds (Labs). */
+  readonly replicaWaitMs?: number;
 }
 
 /** The application fields the entry is read from. */
@@ -63,9 +67,18 @@ export function databaseEntryConnection(
   });
   const adapter = source.adapter as {
     readonly adapterId?: string;
-    readonly behavior?: { readonly value?: { readonly pool?: { readonly max?: number } } };
+    readonly behavior?: {
+      readonly value?: {
+        readonly pool?: { readonly max?: number };
+        readonly replicas?: readonly unknown[];
+        readonly replicaWaitMs?: number;
+      };
+    };
   };
   const poolMax = adapter.behavior?.value?.pool?.max;
+  const replicas = adapter.behavior?.value?.replicas?.map((replica, index) =>
+    replicaUrl(replica, `database.${entry}.replicas[${index}]`, values),
+  );
   return {
     entry,
     adapterId: adapter.adapterId ?? "unknown",
@@ -73,5 +86,31 @@ export function databaseEntryConnection(
     ...(typeof resolved.path === "string" ? { path: resolved.path } : {}),
     ...(typeof poolMax === "number" ? { poolMax } : {}),
     ...(typeof resolved.tablePrefix === "string" ? { tablePrefix: resolved.tablePrefix } : {}),
+    ...(replicas === undefined || replicas.length === 0 ? {} : { replicas }),
+    ...(typeof adapter.behavior?.value?.replicaWaitMs === "number"
+      ? { replicaWaitMs: adapter.behavior.value.replicaWaitMs }
+      : {}),
   };
+}
+
+/**
+ * Resolves one replica: a URL, or a binding reference read from the variables.
+ * @param value - The serialized replica.
+ * @param path - The replica's place, for messages.
+ * @param values - Variable values.
+ * @returns The URL.
+ * @throws TypeError naming the variable when it has no value.
+ */
+function replicaUrl(
+  value: unknown,
+  path: string,
+  values: Readonly<Record<string, string | undefined>>,
+): string {
+  if (typeof value === "string") return value;
+  const ref = value as { readonly name?: unknown; readonly fallback?: unknown } | null;
+  const name = typeof ref?.name === "string" ? ref.name : undefined;
+  const resolved = (name === undefined ? undefined : values[name]) ?? ref?.fallback;
+  if (typeof resolved !== "string" || resolved === "")
+    throw new TypeError(`${path} needs ${name ?? "a URL"}: set it in the environment`);
+  return resolved;
 }

@@ -22,6 +22,7 @@ import type {
 import { databaseTelemetry, observeDatabaseCall } from "./database-telemetry.js";
 import { databaseLogger } from "./database-logger.js";
 import { assertReplicaSet } from "./mongo-activation.js";
+import { openReplicas } from "./replica-activation.js";
 export type {
   DatabaseActivation,
   DatabaseActivationOptions,
@@ -77,6 +78,14 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     },
   );
   const state: DatabaseState = { declaration, schemas, dialect, telemetry };
+  // The replicas share the primary's schemas, so a repository's schema names the same entity there.
+  const replicaSet = await openReplicas(orm, dialect, options.connection, settings, schemas).catch(
+    async (error: unknown) => {
+      await orm.close(true);
+      throw error;
+    },
+  );
+
   let closing: Promise<void> | undefined;
   return Object.freeze({
     dialect,
@@ -88,10 +97,14 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
     createSchema: () => orm.schema.create(),
     entities: [...schemas.keys()],
     ...(module === undefined ? {} : { driverModule: module }),
+    ...(replicaSet === undefined ? {} : { replicaSet }),
     close: () =>
-      (closing ??= observeDatabaseCall(telemetry, { method: "close", builtIn: true }, () =>
-        orm.close(true),
-      )),
+      (closing ??= observeDatabaseCall(telemetry, { method: "close", builtIn: true }, async () => {
+        await Promise.all(
+          (replicaSet?.replicas ?? []).map(({ orm: replica }) => replica.close(true)),
+        );
+        await orm.close(true);
+      })),
   });
 }
 

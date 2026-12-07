@@ -10,6 +10,7 @@ import type { TransportSelection } from "./transport.types.js";
 import { createClientTransport, selectAutoTransport } from "./transport.service.js";
 import { httpLink, webSocketLink } from "./transport-native.js";
 import { createRestLink, type RestLink } from "./rest-link.js";
+import { withCausalFetch } from "./causal-fetch.js";
 
 /**
  * Creates the generated contract's synchronous HTTP proxy with a configured service owner.
@@ -25,8 +26,9 @@ import { createRestLink, type RestLink } from "./rest-link.js";
  * @since 0.1.0
  */
 export function createClient<Contract extends AnyContractRouter = DefaultContract>(
-  options: CreateClientOptions,
+  authored: CreateClientOptions,
 ): ContractRouterClient<Contract> {
+  const options = withCausalFetch(authored);
   const link = httpLink(options);
   return proxy<Contract>(async () => link, createRestLink(options));
 }
@@ -43,7 +45,8 @@ export function createWebSocketClient<Contract extends AnyContractRouter = Defau
   const Socket = options.websocket ?? globalThis.WebSocket;
   if (Socket === undefined) throw new Error("WebSocket is unavailable in this runtime.");
   const link = webSocketLink(options, Socket);
-  return proxy<Contract>(async () => link, createRestLink(options));
+  const rest: CreateClientOptions = options;
+  return proxy<Contract>(async () => link, createRestLink(withCausalFetch(rest)));
 }
 
 /**
@@ -53,8 +56,9 @@ export function createWebSocketClient<Contract extends AnyContractRouter = Defau
  * @returns The existing proxy with establishment-only HTTP fallback.
  */
 export function createAutoClient<Contract extends AnyContractRouter = DefaultContract>(
-  options: CreateAutoClientOptions,
+  authored: CreateAutoClientOptions,
 ): ContractRouterClient<Contract> {
+  const options = withCausalFetch(authored);
   return proxy<Contract>(selectAutoTransport(options), createRestLink(options));
 }
 

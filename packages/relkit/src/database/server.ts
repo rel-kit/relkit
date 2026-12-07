@@ -30,6 +30,16 @@ export type {
   TransactionModeSource,
 } from "./database-invocation.types.js";
 export { openInvocationSession } from "./invocation-session.js";
+export {
+  CAUSAL_COOKIE,
+  CAUSAL_HEADER,
+  formatCausalToken,
+  parseCausalToken,
+  requestCausalPositions,
+  withCausalToken,
+} from "./causal-token.js";
+export type { CausalPositions } from "./causal-token.js";
+export type { InvocationRouting, ReplicaSet, RouteReason } from "./replica-session.js";
 export type { InvocationSession } from "./invocation-session.types.js";
 export { createHeldSends, uuidv7 } from "./held-sends.js";
 export type { HeldSend, HeldSendOutcome, HeldSendReport } from "./held-sends.types.js";

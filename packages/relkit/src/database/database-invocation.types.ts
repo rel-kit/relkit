@@ -45,6 +45,8 @@ export interface DatabaseInvocationOptions {
   readonly functionId?: string;
   /** Receives the outcome of each held publish and trigger: sent, dropped or failed. */
   readonly settled?: (outcome: HeldSendOutcome) => void;
+  /** The function's database access and the caller's causal token (Labs). */
+  readonly routing?: import("./replica-session.js").InvocationRouting;
   /** Past this many milliseconds an open transaction is reported once; 5000 by default. */
   readonly longTransactionMs?: number;
 }

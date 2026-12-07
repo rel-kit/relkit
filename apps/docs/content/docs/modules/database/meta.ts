@@ -18,6 +18,7 @@ export default defineMeta({
     "transactions",
     "vector-search",
     "filters",
+    "read-replicas",
     "better-auth",
     "testing",
   ],

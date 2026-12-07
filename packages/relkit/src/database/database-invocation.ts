@@ -12,6 +12,7 @@ import { createHeldSends, type HeldSendOutcome } from "./held-sends.js";
 import type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
 export type { DatabaseInvocation, DatabaseInvocationOptions } from "./database-invocation.types.js";
 import type { TransactionModeSource } from "./database-invocation.types.js";
+import { routedSession, type InvocationRouting } from "./replica-session.js";
 
 /**
  * Opens the sessions of one invocation; each opens nothing until its first query. A nested call's
@@ -19,12 +20,14 @@ import type { TransactionModeSource } from "./database-invocation.types.js";
  * @param activations - The open database services, by service id.
  * @param parent - The caller's sessions, for a nested call.
  * @param settled - Receives the outcome of each held send.
+ * @param routing - The function's database access and the caller's causal token (Labs).
  * @returns The invocation's sessions.
  */
 export function openDatabaseInvocation(
   activations: ReadonlyMap<string, DatabaseActivation<object>>,
   parent?: DatabaseInvocation,
   settled?: (outcome: HeldSendOutcome) => void,
+  routing?: InvocationRouting,
 ): DatabaseInvocation {
   const sessions = new Map<string, InvocationSession>();
   const contexts = new Map<string, object>();
@@ -36,9 +39,14 @@ export function openDatabaseInvocation(
     if (existing !== undefined) return existing;
     const activation = activations.get(id);
     if (activation === undefined) throw new TypeError(`No database service "${id}" is open`);
-    const created =
+    const opened =
       parent?.session(id).child() ??
       openInvocationSession(activation.orm, activation.dialect, activation.telemetry);
+    // A nested call's session is already routed by its caller's.
+    const created =
+      routing === undefined || parent !== undefined
+        ? opened
+        : routedSession(opened, activation.replicaSet, routing);
     sessions.set(id, created);
     return created;
   };
@@ -126,7 +134,12 @@ export async function runDatabaseInvocation<Value>(
   options: DatabaseInvocationOptions,
   run: (invocation: DatabaseInvocation) => Promise<Value>,
 ): Promise<Value> {
-  const invocation = openDatabaseInvocation(activations, options.parent, options.settled);
+  const invocation = openDatabaseInvocation(
+    activations,
+    options.parent,
+    options.settled,
+    options.routing,
+  );
   const watch = watchLongTransaction(invocation, options);
   let value: Value;
   try {

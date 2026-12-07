@@ -57,7 +57,7 @@ The MySQL entry of `defineApp`.
 type MysqlAdapter = ProviderAdapter<typeof database, "mysql">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L28)
 
 ### mysql
 
@@ -98,7 +98,7 @@ const database = { default: mysql({ pool: { max: 5 } }) };
 declare const mysql: (options?: MysqlOptions) => MysqlAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L44)
 
 Since v0.13.0
 
@@ -112,7 +112,7 @@ Re-exports all named exports from the "./providers.types.js" module.
 export * from "./providers.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L18)
 
 ### MysqlAdapter (type alias)
 
@@ -124,7 +124,7 @@ The MySQL entry of `defineApp`.
 type MysqlAdapter = ProviderAdapter<typeof database, "mysql">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.ts#L28)
 
 ## `providers.types.ts`
 
@@ -141,6 +141,19 @@ export interface MysqlOptions {
   /** MySQL connection string. Without it, the entry `default` reads `MYSQL_URL`, and another key
    * reads `<KEY>_MYSQL_URL`, then `MYSQL_URL`. It never reads `DATABASE_URL`. */
   readonly url?: MysqlUrlInput;
+  /**
+   * Read replicas of this entry, each a connection string or an environment binding such as
+   * `binding.secret("MAIN_REPLICA_URL")`. A function with `database: "read"` reads from one
+   * when it has caught up with the caller's last write.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly replicas?: readonly MysqlUrlInput[];
+  /**
+   * How long a read function waits for a replica to replay the caller's last write before it reads
+   * from the primary, in milliseconds: 0, the default, checks once; at most 5000.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly replicaWaitMs?: number;
   /** The pool of the database service: at most `max` connections. */
   readonly pool?: { readonly max?: number };
 }
@@ -162,3 +175,28 @@ type MysqlUrlInput =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/providers.types.ts#L5)
+
+## `replicas.ts`
+
+The `replicas` option of the `mysql()` entry (Labs): each replica is checked like the entry's own
+URL and kept as a URL or a binding reference, resolved when the application starts.
+
+### replicaOptions
+
+Validates the replicas of the entry.
+
+**Throws**
+
+TypeError for a value that is not a list, an invalid URL or an invalid wait.
+
+**Signature**
+
+```ts
+declare const replicaOptions: (
+  replicas: readonly MysqlUrlInput[] | undefined,
+  url: (input: MysqlUrlInput) => MysqlUrlInput,
+  waitMs?: number,
+) => { readonly replicas?: readonly MysqlUrlInput[]; readonly replicaWaitMs?: number };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/replicas.ts#L16)

@@ -4,6 +4,7 @@
  * serializes connection and behavior data only; the runtime entry opens connections when the
  * application starts.
  */
+import { replicaOptions } from "./replicas.js";
 import {
   defineConnectionContract,
   defineIntegrationReference,
@@ -39,7 +40,16 @@ const connectionContract = defineConnectionContract({
   schema: { required: false, authoredValue: "fallback", default: "public" },
   tablePrefix: { required: false, authoredValue: "fallback", default: "relkit" },
 });
-const KEYS = new Set(["url", "schema", "tablePrefix", "pool", "jobs", "events"]);
+const KEYS = new Set([
+  "url",
+  "schema",
+  "tablePrefix",
+  "pool",
+  "replicas",
+  "replicaWaitMs",
+  "jobs",
+  "events",
+]);
 const JOB_KEYS = new Set([
   ...["leaseMs", "pollIntervalMs", "limits", "workers"],
   ...["observation", "maxElapsed", "hookTimeout", "shutdownGrace"],
@@ -93,7 +103,10 @@ export function postgres(options: PostgresOptions = {}): PostgresAdapter {
     connectionContract,
     connection: values,
     // The database service's pool; jobs and events keep their own pool and options.
-    behavior: defineProviderBehavior(pool === undefined ? {} : { pool }),
+    behavior: defineProviderBehavior({
+      ...(pool === undefined ? {} : { pool }),
+      ...replicaOptions(options.replicas, url, options.replicaWaitMs),
+    }),
     roles: [
       {
         capability: job,

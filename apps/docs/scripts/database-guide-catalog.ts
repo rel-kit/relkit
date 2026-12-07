@@ -34,6 +34,7 @@ export const databaseGuideGroup = {
     "transactions",
     "vector-search",
     "filters",
+    "read-replicas",
     "better-auth",
     "testing",
   ],
@@ -53,6 +54,11 @@ export const databaseGuideRelations = [
   {
     path: "docs/modules/database/filters",
     api: ["database"],
+    examples: [],
+  },
+  {
+    path: "docs/modules/database/read-replicas",
+    api: ["database", "functions", "integrations/postgres"],
     examples: [],
   },
   {

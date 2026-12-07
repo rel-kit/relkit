@@ -143,7 +143,7 @@ The MongoDB entry of `defineApp`.
 type MongoAdapter = ProviderAdapter<typeof database, "mongo">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L29)
 
 ### mongo
 
@@ -259,7 +259,7 @@ const database = { default: mongo({ pool: { max: 5 } }) };
 declare const mongo: (options?: MongoOptions) => MongoAdapter;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L44)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L45)
 
 Since v0.13.0
 
@@ -273,7 +273,7 @@ Re-exports all named exports from the "./providers.types.js" module.
 export * from "./providers.types.js";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L18)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L19)
 
 ### MongoAdapter (type alias)
 
@@ -285,7 +285,7 @@ The MongoDB entry of `defineApp`.
 type MongoAdapter = ProviderAdapter<typeof database, "mongo">;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.ts#L29)
 
 ## `providers.types.ts`
 
@@ -302,6 +302,19 @@ export interface MongoOptions {
   /** MongoDB connection string (`mongodb:` or `mongodb+srv:`, with the database name in its path). Without it, the entry `default` reads `MONGO_URL`, and another key
    * reads `<KEY>_MONGO_URL`, then `MONGO_URL`. It never reads `DATABASE_URL`. */
   readonly url?: MongoUrlInput;
+  /**
+   * Read replicas of this entry, each a connection string or an environment binding such as
+   * `binding.secret("MAIN_REPLICA_URL")`. A function with `database: "read"` reads from one
+   * when it has caught up with the caller's last write.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly replicas?: readonly MongoUrlInput[];
+  /**
+   * How long a read function waits for a replica to replay the caller's last write before it reads
+   * from the primary, in milliseconds: 0, the default, checks once; at most 5000.
+   * @experimental Labs: read replicas can change in any release.
+   */
+  readonly replicaWaitMs?: number;
   /** The pool of the database service: at most `max` connections. */
   readonly pool?: { readonly max?: number };
 }
@@ -323,3 +336,28 @@ type MongoUrlInput =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/providers.types.ts#L5)
+
+## `replicas.ts`
+
+The `replicas` option of the `mongo()` entry (Labs): each replica is checked like the entry's own
+URL and kept as a URL or a binding reference, resolved when the application starts.
+
+### replicaOptions
+
+Validates the replicas of the entry.
+
+**Throws**
+
+TypeError for a value that is not a list, an invalid URL or an invalid wait.
+
+**Signature**
+
+```ts
+declare const replicaOptions: (
+  replicas: readonly MongoUrlInput[] | undefined,
+  url: (input: MongoUrlInput) => MongoUrlInput,
+  waitMs?: number,
+) => { readonly replicas?: readonly MongoUrlInput[]; readonly replicaWaitMs?: number };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/replicas.ts#L16)

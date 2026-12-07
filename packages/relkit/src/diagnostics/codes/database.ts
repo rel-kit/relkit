@@ -65,6 +65,13 @@ export const databaseCodes = [
     fix: "Pass the params with `database.withFilters({ tenant: { organizationId } })` or the call's `filters`, or turn the filter off for that call with `filters: { tenant: false }`.",
   },
   {
+    code: "RELKIT_DB_READ_ONLY",
+    title: "A read function tried to write",
+    happened:
+      'A function with `database: "read"` called a write method, `transaction` or `database.query`. Its context has no write method in its type, so the call came through a cast or an `extend` method that writes. Nothing was written.',
+    fix: 'Move the write to a function without `database: "read"`, or remove `database: "read"` from this one.',
+  },
+  {
     code: "RELKIT_DB_COMMIT_FAILED",
     title: "The invocation's transaction failed to commit",
     happened:

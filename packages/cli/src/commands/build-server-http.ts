@@ -56,7 +56,7 @@ ${serverJobsAdministrationSource(configuration)}
 `;
   // Raw route handlers and middleware run here, outside an engine invocation.
   const dispatchSource =
-    "runWithRelkit(await relkitHandle(), () => inJobsRuntime(() => preparedApplication.fetch(request, bindings)))";
+    "withCausalToken(request, async () => runWithRelkit(await relkitHandle(), () => inJobsRuntime(() => preparedApplication.fetch(request, bindings))))";
   return `const internalEndpointsEnabled = environment !== "production";
 ${HTTP_LOG_LEVEL_SOURCE}
 const httpMiddlewareOptions = {

@@ -4,6 +4,7 @@
  * that needs them adds a `postgres()` entry beside it. It validates options and serializes
  * connection and behavior data only; the generated server opens the pool when a service needs it.
  */
+import { replicaOptions } from "./replicas.js";
 import {
   defineConnectionContract,
   defineIntegrationReference,
@@ -21,7 +22,7 @@ const integration = defineIntegrationReference("mysql");
 const connectionContract = defineConnectionContract({
   url: { required: true, sensitive: true, authoredValue: "fallback" },
 });
-const KEYS = new Set(["url", "pool"]);
+const KEYS = new Set(["url", "pool", "replicas", "replicaWaitMs"]);
 
 /** The MySQL entry of `defineApp`. */
 export type MysqlAdapter = ProviderAdapter<typeof database, "mysql">;
@@ -51,7 +52,10 @@ export function mysql(options: MysqlOptions = {}): MysqlAdapter {
     adapterId: "mysql",
     connectionContract,
     connection: options.url === undefined ? {} : { url: url(options.url) },
-    behavior: defineProviderBehavior(pool === undefined ? {} : { pool }),
+    behavior: defineProviderBehavior({
+      ...(pool === undefined ? {} : { pool }),
+      ...replicaOptions(options.replicas, url, options.replicaWaitMs),
+    }),
     variables: { url: { name: "MYSQL_URL", type: "secret-string" } },
   }) as unknown as MysqlAdapter;
 }

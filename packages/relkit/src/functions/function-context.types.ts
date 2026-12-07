@@ -143,13 +143,40 @@ export interface FunctionContextBase<D extends FunctionDependencies = {}> {
   readonly prompts: RegisteredContext<"prompts", Readonly<Record<string, never>>>;
 }
 
+/** The repository methods a read function's context leaves out. */
+type DatabaseWriteMethod =
+  "insert" | "insertMany" | "update" | "updateMany" | "upsert" | "delete" | "deleteMany";
+
+/**
+ * A database context without its write methods, `transaction` and `query`: the context of a
+ * function with `database: "read"`.
+ * @experimental Labs: read replicas can change in any release.
+ */
+export type ReadOnlyDatabase<T> = {
+  readonly [K in Exclude<keyof T, "transaction" | "query" | "withFilters">]: T[K] extends object
+    ? Omit<T[K], DatabaseWriteMethod>
+    : T[K];
+} & ("withFilters" extends keyof T
+  ? { withFilters(params: Readonly<Record<string, boolean | object>>): ReadOnlyDatabase<T> }
+  : {});
+
+/** The context of a read function: its databases are read-only. */
+type ReadOnlyContext<C extends { readonly database: unknown; readonly databases: unknown }> = Omit<
+  C,
+  "database" | "databases"
+> & {
+  readonly database: ReadOnlyDatabase<C["database"]>;
+  readonly databases: { readonly [K in keyof C["databases"]]: ReadOnlyDatabase<C["databases"][K]> };
+};
+
 /** Handler context with declared resources and optional progress.
  * @example const run = async (_input: unknown, context: FunctionContext) => context.time.now();
  */
 export type FunctionContext<
   D extends FunctionDependencies = {},
   Progress = never,
-> = FunctionContextBase<D> &
+  Access extends "read" | "write" = "write",
+> = (Access extends "read" ? ReadOnlyContext<FunctionContextBase<D>> : FunctionContextBase<D>) &
   ([Progress] extends [never]
     ? {}
     : { readonly progress: import("../invocation/index.js").ProgressEmitter<Progress> });

@@ -2244,6 +2244,41 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, filters):
   run on the built package with `bun` and `node --experimental-strip-types` (Node 22 and Node 24), each on
   the runtime's own SQLite driver.
 
+Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, read replicas):
+
+- Each replica is its own MikroORM instance, opened with the primary's driver and pool settings and
+  sharing the primary's entity schemas, so a read function's entity manager runs on exactly the
+  replica whose position was checked. MikroORM's own `replicas` option picks a random replica per
+  query, so it cannot honor a position check, and it is not used.
+- The route is chosen once per invocation, at its first read: `write-function`, `no-replica`,
+  `eventual`, `no-token`, `caught-up` or `replica-behind`. With several replicas, each is checked
+  at once and the first that has the position serves the reads.
+- A write function reads and writes on the primary for its whole invocation, which meets "every read
+  after the first write goes to the primary" and keeps its reads before the first write consistent
+  with what it then writes.
+- The position is read on the primary after the commit (`pg_current_wal_lsn()`,
+  `@@global.gtid_executed`, the `operationTime` of a `ping`), which is at or after the commit; a
+  position that cannot be read is recorded as `unknown`, which no replica matches, so the next read
+  goes to the primary.
+- MongoDB compares the secondary's applied optime, `lastWrite.opTime` of `hello`, with the token,
+  polled within the bounded wait like Postgres. A read with `afterClusterTime` under a small
+  `maxTimeMS` failed with `MaxTimeMSExpired` at 1–2 ms on a caught-up secondary (measured on
+  `mongo:8.0`), so it could not serve as the no-wait check; `hello` needs no role. A replica URL
+  names one secondary with `directConnection=true&readPreference=secondary`.
+- MySQL with an empty GTID set (GTIDs off) has no position, so reads after a write go to the primary.
+- The bounded wait is `replicaWaitMs` on the entry, 0 by default (one check) and at most 5000.
+- The token is `v1.` and the base64url JSON of positions by entry, in the `relkit-causal-token`
+  response header and an HTTP-only, `SameSite=Lax` cookie `relkit_causal` (`Secure` on HTTPS). A
+  request reads the header first, then the cookie. A malformed token is ignored. The generated
+  client (`@relkit/client`) keeps the latest header and sends it on its next requests.
+- A function called by a read function joins its read-only session. A read function with
+  `transaction: "per-call"` (a streaming output) has no invocation session and reads from the
+  primary.
+- The lag tests are the replica conformance scripts of `@relkit/postgres`, `@relkit/mysql` and
+  `@relkit/mongodb` (`tests/conformance/replica-conformance.ts`), run with `RELKIT_TEST_DOCKER=1` on
+  Bun 1.3.10, Node 22 and Node 24, and `tests/integration/database-replicas.test.ts` through a built
+  server over HTTP. CI does not run them yet: no job starts a replica pair.
+
 ## Edits made to the Docker change
 
 So that `docker-only-deploy-and-local-defaults` and this change agree:

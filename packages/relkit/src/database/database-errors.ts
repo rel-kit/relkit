@@ -18,7 +18,8 @@ export type DatabaseErrorCode =
   | "RELKIT_DB_TRANSACTION_ABORTED"
   | "RELKIT_DB_TRANSACTIONS_REQUIRED"
   | "RELKIT_DB_QUERY_DIALECT"
-  | "RELKIT_DB_FILTER_PARAMS";
+  | "RELKIT_DB_FILTER_PARAMS"
+  | "RELKIT_DB_READ_ONLY";
 
 /** A database rule was broken, or a commit failed. */
 export class DatabaseError extends Data.TaggedError("DatabaseError")<{

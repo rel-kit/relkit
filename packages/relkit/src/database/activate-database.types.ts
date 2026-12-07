@@ -65,6 +65,8 @@ export interface DatabaseActivation<S> {
   readonly createSchema: () => Promise<void>;
   /** The run-time records of the service's entities. */
   readonly entities: readonly import("./define-entity.types.js").EntityRuntime[];
+  /** The entry's read replicas, each opened as its own MikroORM instance (Labs). */
+  readonly replicaSet?: import("./replica-session.js").ReplicaSet;
   /** The driver module the service opened with, for its own migrations. */
   readonly driverModule?: DriverModule;
   /** Closes the connection once; later calls share the first. */

@@ -63,6 +63,8 @@ const authStartup = authNode === undefined ? undefined : runtimeOwner.resource("
 const authRequestStorage = new AsyncLocalStorage();
 // The database sessions of the running invocation; nested calls in the same process join them.
 const databaseSessionStorage = new AsyncLocalStorage();
+// The causal token of the running HTTP request: replica positions in, new positions out (Labs).
+const causalStorage = new AsyncLocalStorage();
 const authRuntime = createAuthRegistration(authNode, authStartup);
 const contextResolver = createApplicationContextResolver({
   constants: runtimeManifest.constants,

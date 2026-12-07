@@ -698,6 +698,11 @@
     },
     { "path": "docs/modules/database/filters", "api": ["database"], "examples": [] },
     {
+      "path": "docs/modules/database/read-replicas",
+      "api": ["database", "functions", "integrations/postgres"],
+      "examples": []
+    },
+    {
       "path": "docs/modules/database/mysql",
       "api": ["database", "config", "integrations/mysql"],
       "examples": ["apps/docs/examples/setup/mysql.ts"]

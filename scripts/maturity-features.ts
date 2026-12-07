@@ -150,6 +150,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   ),
   // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_IN_CORE.
   labs("Database filters", [], ["/docs/modules/database/filters"]),
+  labs("Read replicas", [], ["/docs/modules/database/read-replicas"]),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];
@@ -164,6 +165,20 @@ export const LABS_SOURCES_IN_CORE: ReadonlySet<string> = new Set([
   // Labs capabilities of relkit/database (filters, replicas, views, hooks and audit). The option
   // and context types are shared with Core, and only the Labs members carry the tag.
   "packages/relkit/src/database/entity-filters.ts",
+  "packages/relkit/src/database/replica-session.ts",
+  "packages/relkit/src/database/replica-positions.ts",
+  "packages/relkit/src/database/replica-activation.ts",
+  "packages/relkit/src/database/causal-token.ts",
+  "packages/client/src/causal-fetch.ts",
   "packages/relkit/src/database/define-entity.types.ts",
   "packages/relkit/src/database/define-database.types.ts",
+  "packages/relkit/src/functions/function-descriptor.types.ts",
+  "packages/relkit/src/functions/function-context.types.ts",
+  "packages/relkit/src/functions/define-function-inference.types.ts",
+  "integrations/packages/postgres/src/replicas.ts",
+  "integrations/packages/postgres/src/providers.types.ts",
+  "integrations/packages/mysql/src/replicas.ts",
+  "integrations/packages/mysql/src/providers.types.ts",
+  "integrations/packages/mongodb/src/replicas.ts",
+  "integrations/packages/mongodb/src/providers.types.ts",
 ]);
