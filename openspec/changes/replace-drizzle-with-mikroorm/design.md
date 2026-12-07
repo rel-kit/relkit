@@ -2238,7 +2238,7 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, filters):
   says so.
 - The Labs members carry `@experimental` in files the Core package shares with them
   (`define-entity.types.ts`, `define-database.types.ts`); those files and the Labs-only sources are
-  listed in `LABS_SOURCES_IN_CORE`, and the maturity table gets a Labs row with no package of its own
+  listed in `LABS_SOURCES_BY_FEATURE` (task 9.5), and the maturity table gets a Labs row with no package of its own
   ("Database filters"), since `relkit/database` stays Core.
 - The Tier 1 proof of the Labs capabilities is `packages/relkit/tests/database/conformance/labs-conformance.ts`,
   run on the built package with `bun` and `node --experimental-strip-types` (Node 22 and Node 24), each on
@@ -2316,6 +2316,22 @@ Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, hooks and
   server passes with the invocation's routing; outside a request it is null.
 - The Tier 1 proof is the Postgres `labs-conformance.ts` (migration, failing hook, audit records) on
   Bun, Node 22 and Node 24, and the SQLite tests with spans.
+
+Decided by the lead under the owner's delegation, 2026-12-07 (phase 9, the move to Core, task 9.5):
+
+- Nothing is promoted. Filters, read replicas, views, and hooks with the audit trail stay Labs rows of
+  the maturity table with no package of their own, off the Core coverage table and the Core 1.0 surface.
+- The Labs sources inside Core packages are listed per feature in `LABS_SOURCES_BY_FEATURE`
+  (`scripts/maturity-features.ts`), which replaces the flat `LABS_SOURCES_IN_CORE`: a file is exempt from
+  the Core `@experimental` check only while one of its features is Labs. Moving a row to Core therefore
+  fails `bun scripts/maturity.ts` until its tags and its docs badge go, and fails
+  `bun scripts/maturity-coverage.ts` until it has Tier 1 tests that a nightly workflow runs on Bun,
+  Node 22 and Node 24, so the move is one change. `tests/unit/maturity-database-labs.test.ts` proves both
+  for each of the four rows. A file shared by two Labs features (`define-entity.types.ts`) stays exempt
+  until both move.
+- Before a move, the Labs conformance scripts (`packages/relkit/tests/database/conformance/`, and
+  `labs-conformance.ts` and `replica-conformance.ts` of the Postgres, MySQL and MongoDB packages) need a
+  nightly job; today they run locally only.
 
 ## Edits made to the Docker change
 

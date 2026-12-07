@@ -26,7 +26,9 @@ no test for one of them, or when no nightly run executes a listed test.
 
 A Labs feature moves to Core when it meets the Core bar: tests on every supported runtime and a docs
 guide. The move is a change to this table, the package's `relkit.maturity` field, its tags and its docs badges, made in one pull
-request.
+request. A Labs feature inside a Core package, such as the Labs capabilities of `relkit/database`, lists
+its sources under its row in `scripts/maturity-features.ts`: once the row is Core, the checks fail until
+the feature's `@experimental` tags and Labs badges are gone and its tests run on every supported runtime.
 
 ## No new feature areas before 1.0
 

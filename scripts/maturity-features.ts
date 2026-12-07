@@ -148,7 +148,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["@relkit/trigger"],
     ["/docs/modules/jobs/providers/trigger", "/docs/api/integrations/trigger"],
   ),
-  // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_IN_CORE.
+  // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_BY_FEATURE.
   labs("Database filters", [], ["/docs/modules/database/filters"]),
   labs("Read replicas", [], ["/docs/modules/database/read-replicas"]),
   labs("Database views", [], ["/docs/modules/database/views"]),
@@ -157,35 +157,62 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];
 
+const DATABASE = "packages/relkit/src/database";
+const FUNCTIONS = "packages/relkit/src/functions";
+const replicaEntry = (name: string) => [
+  `integrations/packages/${name}/src/replicas.ts`,
+  `integrations/packages/${name}/src/providers.types.ts`,
+];
+
 /**
- * Labs subpaths of a Core package: their declarations carry `@experimental`. `relkit/database/advanced`
- * is Labs (docs/adr/0010-mikroorm-database-module.md), inside the Core `relkit` package.
+ * Labs sources inside Core packages, by the feature that owns them: their declarations carry
+ * `@experimental`. A file is exempt from the Core tag check only while one of its features is Labs,
+ * so moving a feature to Core fails the check until its tags go, in the same change. A key that is
+ * no row of the table, such as `relkit/database/advanced`
+ * (docs/adr/0010-mikroorm-database-module.md), stays Labs. Option and context types shared with
+ * Core carry the tag on their Labs members only.
  */
-export const LABS_SOURCES_IN_CORE: ReadonlySet<string> = new Set([
-  "packages/relkit/src/database/advanced.ts",
-  "packages/relkit/src/database/advanced-orm.ts",
-  // Labs capabilities of relkit/database (filters, replicas, views, hooks and audit). The option
-  // and context types are shared with Core, and only the Labs members carry the tag.
-  "packages/relkit/src/database/entity-filters.ts",
-  "packages/relkit/src/database/replica-session.ts",
-  "packages/relkit/src/database/replica-positions.ts",
-  "packages/relkit/src/database/replica-activation.ts",
-  "packages/relkit/src/database/causal-token.ts",
-  "packages/relkit/src/database/define-view.ts",
-  "packages/relkit/src/database/define-view.types.ts",
-  "packages/relkit/src/database/entity-lifecycle.ts",
-  "packages/relkit/src/database/entity-lifecycle-options.ts",
-  "packages/relkit/src/database/audit-entity.ts",
-  "packages/client/src/causal-fetch.ts",
-  "packages/relkit/src/database/define-entity.types.ts",
-  "packages/relkit/src/database/define-database.types.ts",
-  "packages/relkit/src/functions/function-descriptor.types.ts",
-  "packages/relkit/src/functions/function-context.types.ts",
-  "packages/relkit/src/functions/define-function-inference.types.ts",
-  "integrations/packages/postgres/src/replicas.ts",
-  "integrations/packages/postgres/src/providers.types.ts",
-  "integrations/packages/mysql/src/replicas.ts",
-  "integrations/packages/mysql/src/providers.types.ts",
-  "integrations/packages/mongodb/src/replicas.ts",
-  "integrations/packages/mongodb/src/providers.types.ts",
-]);
+export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
+  "relkit/database/advanced": [`${DATABASE}/advanced.ts`, `${DATABASE}/advanced-orm.ts`],
+  "Database filters": [
+    `${DATABASE}/entity-filters.ts`,
+    `${DATABASE}/define-entity.types.ts`,
+    `${DATABASE}/define-database.types.ts`,
+  ],
+  "Read replicas": [
+    `${DATABASE}/replica-session.ts`,
+    `${DATABASE}/replica-positions.ts`,
+    `${DATABASE}/replica-activation.ts`,
+    `${DATABASE}/causal-token.ts`,
+    "packages/client/src/causal-fetch.ts",
+    `${FUNCTIONS}/function-descriptor.types.ts`,
+    `${FUNCTIONS}/function-context.types.ts`,
+    `${FUNCTIONS}/define-function-inference.types.ts`,
+    ...replicaEntry("postgres"),
+    ...replicaEntry("mysql"),
+    ...replicaEntry("mongodb"),
+  ],
+  "Database views": [`${DATABASE}/define-view.ts`, `${DATABASE}/define-view.types.ts`],
+  "Entity hooks and audit trail": [
+    `${DATABASE}/entity-lifecycle.ts`,
+    `${DATABASE}/entity-lifecycle-options.ts`,
+    `${DATABASE}/audit-entity.ts`,
+    `${DATABASE}/define-entity.types.ts`,
+  ],
+};
+
+/**
+ * The Labs sources inside Core packages for a maturity table.
+ * @param features - The table.
+ * @returns The files whose `@experimental` tags the Core check allows.
+ */
+export function labsSourcesInCore(
+  features: readonly Pick<MaturityFeature, "name" | "tier">[] = MATURITY_FEATURES,
+): ReadonlySet<string> {
+  const core = new Set(features.filter(({ tier }) => tier === "core").map(({ name }) => name));
+  return new Set(
+    Object.entries(LABS_SOURCES_BY_FEATURE)
+      .filter(([feature]) => !core.has(feature))
+      .flatMap(([, files]) => files),
+  );
+}

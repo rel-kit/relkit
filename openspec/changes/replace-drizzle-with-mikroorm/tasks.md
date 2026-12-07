@@ -110,4 +110,4 @@
 - [x] 9.2 Read replicas: `replicas` on an entry and `database: "read"` on a function; verify a read function uses a replica and rejects write methods in types and at run time, the `target` attribute, and the answer to open question 2.
 - [x] 9.3 Views with `defineView`; verify a virtual entity, a database view and a materialized view on Postgres, read-only repositories, and view-to-entity edges in the graph.
 - [x] 9.4 Entity hooks and the audit trail; verify hook counts per entity and hook name, a throwing hook on the flush span, audit records with field names and no values, and that the docs say bulk methods and `database.query` write no audit record.
-- [ ] 9.5 Move a capability to Core only with tests on every Tier 1 runtime and a docs guide; verify the maturity table in the same pull request.
+- [x] 9.5 Move a capability to Core only with tests on every Tier 1 runtime and a docs guide; verify the maturity table in the same pull request.

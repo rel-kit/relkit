@@ -137,6 +137,7 @@ export function maturityProblems(
   for (const location of experimentalInCore(
     root,
     packages.filter(({ tier }) => tier === "core"),
+    features,
   ))
     problems.push(`${location}: Core packages must not tag declarations @experimental`);
 
