@@ -31,3 +31,6 @@ Verification that was skipped during the phases and runs once at the end (see th
 | 2.4 | The audit key on MySQL and MongoDB, the ObjectId as text included (SQLite and Postgres passed on Bun) | The MySQL and MongoDB `capabilities-conformance.ts`, with `RELKIT_TEST_MYSQL_URL` and `RELKIT_TEST_MONGO_URL` |
 | 2.4 | A `0.13.1` record read after the upgrade's migration on Postgres (it passed on SQLite) | Add the case of `packages/relkit/tests/database/audit-key.test.ts` to the Postgres capability script in phase 4.3, then run it with `RELKIT_TEST_DOCKER=1` |
 | 2.4 | The audit key tests on Node 22 and Node 24 | `bun x vitest run tests/database/audit-key.test.ts` in `packages/relkit` |
+| 3.3 | The migration contract test on Node 22 and Node 24 (it passed on Bun) | `node node_modules/vitest/vitest.mjs run tests/database/contract/migrations.test.ts` in `packages/relkit` |
+| 3.3 | The migration contract on Postgres and MySQL: the recorded folder of `packages/relkit/tests/database/contract/fixtures/migrations` is SQLite's | Record one folder per database with the driver's harness in phase 5.5, then run the same test |
+| 3.3 | The MikroORM declaration scan inside the whole check | `bun run check` (the scan alone: `bun run scripts/orm-declarations.ts`; its test: `bun test scripts/tests/orm-declarations.test.ts`) |
