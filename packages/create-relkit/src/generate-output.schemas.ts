@@ -26,6 +26,7 @@ const Commands = Schema.Struct({
       "pnpm exec relkit dev --prepare",
     ]),
   ),
+  services: Schema.optionalKey(Schema.Literal("docker compose up -d")),
   dev: runScript("dev"),
   test: runScript("test"),
   check: runScript("check"),

@@ -58,7 +58,9 @@ test("resumes a SQLite-checkpointed graph once across competing restart processe
     if (passed) await rm(root, { recursive: true, force: true });
     else console.error(`Failed restart fixture retained: ${root}`);
   }
-}, 20_000);
+  // Several worker processes start in turn; on a CI runner that also hosts the database
+  // containers this took 16 s, too close to a 20 s limit.
+}, 60_000);
 
 type Mode = "pause" | "inspect" | "resume";
 
