@@ -81,9 +81,19 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 
 ## Forced edits
 
-Edits this change made in `apps/docs` because a check failed without them. Empty until the work starts.
+Edits this change made in `apps/docs` because a check failed without them.
 
 | File | Edit | Check that forced it |
 | --- | --- | --- |
+| `apps/docs/content/docs/errors/relkit-db-causal-secret.mdx` | New generated error page of `RELKIT_DB_CAUSAL_SECRET` (task 2.3). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/_snippets/generated/exports/database.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/database.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/functions.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/integrations/mongodb.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/integrations/mysql.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/integrations/postgres.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/public.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/errors/index.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/errors/relkit-db-read-only.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
 
-None in phase 2. **One is owed:** `bun run generate:check` in `apps/docs` fails since task 2.3, first on the missing error page `apps/docs/content/docs/errors/relkit-db-causal-secret.mdx`; the generated API reference (`api/database.mdx`, the driver pages) is stale too, with the old TSDoc of the renamed options. The fix is `bun --cwd=apps/docs run generate`, which writes only generated files. The phase 2 session was not permitted to run it, because it writes in `apps/docs`; the lead runs it, or the final gate does, and lists the files it changes here.
+All ten are generated files, written by `bun --cwd=apps/docs run generate` in phase 2 (2026-12-08); no hand-written page was touched. The rewrite regenerates them with the same command.
