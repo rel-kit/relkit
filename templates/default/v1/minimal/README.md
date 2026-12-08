@@ -26,3 +26,8 @@ Creation with installation prepares development automatically. After
 `--no-install`, run `bun install` and `bunx --no-install relkit dev --prepare`
 before `bun run dev`. Existing flat applications remain supported; additions
 preserve their root, and `bun run relkit migrate layout` previews an optional move.
+
+## Next steps
+
+- [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
+- [Your first HTTP route](https://relkit.dev/docs/modules/http/first-route) covers this project's main capability.

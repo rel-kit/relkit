@@ -28,3 +28,8 @@ Keep public descriptors and async handlers in ordinary TypeScript. When installa
 is skipped, install dependencies and run `bunx --no-install relkit dev --prepare`
 before development. Use `relkit migrate layout` to preview a move of an existing
 flat application; additions otherwise preserve its detected root.
+
+## Next steps
+
+- [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
+- [File-system routes](https://relkit.dev/docs/modules/http/routes) covers this project's main capability.
