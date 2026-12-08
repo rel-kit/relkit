@@ -39,6 +39,8 @@ export {
   withCausalToken,
 } from "./causal-token.js";
 export type { CausalPositions } from "./causal-token.js";
+export { causalKeys } from "./causal-keys.js";
+export type { CausalKeys, CausalSecrets } from "./causal-keys.js";
 export type { InvocationRouting, ReplicaSet, RouteReason } from "./replica-session.js";
 export type { InvocationSession } from "./invocation-session.types.js";
 export { createHeldSends, uuidv7 } from "./held-sends.js";

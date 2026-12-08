@@ -24,6 +24,7 @@ import { databaseLogger } from "./database-logger.js";
 import { assertReplicaSet } from "./mongo-activation.js";
 import { openReplicas } from "./replica-activation.js";
 import { auditEntity } from "./audit-entity.js";
+import { assertCausalSecret } from "./causal-keys.js";
 export type {
   DatabaseActivation,
   DatabaseActivationOptions,
@@ -40,12 +41,20 @@ const SQLITE_BUSY_TIMEOUT_MS = 5_000;
  * @param options - The entry and the driver sources of the runtime.
  * @returns The database context, the session factory and `close`.
  * @throws TypeError for an entry function the module cannot open, or a missing driver source.
+ * @throws DatabaseError `RELKIT_DB_CAUSAL_SECRET` for replicas without a causal key in production.
  */
 export async function activateDatabaseService<S extends DatabaseService<any, any>>(
   service: S,
   options: DatabaseActivationOptions,
 ): Promise<DatabaseActivation<S>> {
   const declaration = databaseRuntimeOf(service);
+  const { connection } = options;
+  // Before any connection: servers without a shared key drop each other's causal tokens.
+  assertCausalSecret(
+    connection.entry,
+    connection.replicas?.length ?? 0,
+    options.requireCausalSecret,
+  );
   const core = await import("@mikro-orm/core");
   const { dialect, settings, module } = await driverSettings(options);
   assertVectorDialect(declaration.entities, dialect);

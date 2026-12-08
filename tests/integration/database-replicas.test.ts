@@ -37,6 +37,8 @@ test.skipIf(process.env.RELKIT_TEST_DOCKER !== "1")(
         NODE_ENV: "production",
         DATABASE_URL: pair.primary,
         MAIN_REPLICA_URL: pair.replica,
+        // Production refuses replicas without the key that signs the causal token.
+        RELKIT_CAUSAL_SECRET: "a-secret-shared-by-every-server-of-the-test",
         RELKIT_WORKER_ROLE: "api",
       },
     });

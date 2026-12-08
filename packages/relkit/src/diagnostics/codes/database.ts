@@ -72,6 +72,13 @@ export const databaseCodes = [
     fix: 'Move the write to a function without `database: "read"`, or remove `database: "read"` from this one.',
   },
   {
+    code: "RELKIT_DB_CAUSAL_SECRET",
+    title: "Read replicas need a causal secret",
+    happened:
+      "The server runs in production, a `database` entry declares `replicas`, and `RELKIT_CAUSAL_SECRET` is not set. RelKit signs the causal token with that key, and servers that do not share a key drop each other's tokens, so a read after a write could miss it. RelKit refused to open the entry and the application did not become ready. The message names the entry.",
+    fix: "Set `RELKIT_CAUSAL_SECRET` to the same random value on every server, such as the output of `openssl rand -base64 32`. To rotate it, move the old value to `RELKIT_CAUSAL_SECRET_PREVIOUS` and set the new one; remove the old value after a day.",
+  },
+  {
     code: "RELKIT_DB_HOOK_FAILED",
     title: "An entity hook failed",
     happened:

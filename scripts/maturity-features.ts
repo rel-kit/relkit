@@ -185,6 +185,7 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
     `${DATABASE}/replica-positions.ts`,
     `${DATABASE}/replica-activation.ts`,
     `${DATABASE}/causal-token.ts`,
+    `${DATABASE}/causal-keys.ts`,
     "packages/client/src/causal-fetch.ts",
     `${FUNCTIONS}/function-descriptor.types.ts`,
     `${FUNCTIONS}/function-context.types.ts`,

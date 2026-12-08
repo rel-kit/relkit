@@ -20,7 +20,8 @@ export type DatabaseErrorCode =
   | "RELKIT_DB_QUERY_DIALECT"
   | "RELKIT_DB_FILTER_PARAMS"
   | "RELKIT_DB_READ_ONLY"
-  | "RELKIT_DB_HOOK_FAILED";
+  | "RELKIT_DB_HOOK_FAILED"
+  | "RELKIT_DB_CAUSAL_SECRET";
 
 /** A database rule was broken, or a commit failed. */
 export class DatabaseError extends Data.TaggedError("DatabaseError")<{

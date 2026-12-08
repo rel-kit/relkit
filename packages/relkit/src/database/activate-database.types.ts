@@ -42,6 +42,11 @@ export interface DatabaseActivationOptions {
   readonly mongoDriver?: () => Promise<DriverModule>;
   /** `telemetry.database`, the Effect instrumentation and the record writer of the runtime. */
   readonly telemetry?: DatabaseTelemetryOptions;
+  /**
+   * True when the server runs in production without `RELKIT_CAUSAL_SECRET`: an entry with replicas
+   * then fails to open with `RELKIT_DB_CAUSAL_SECRET` (Labs).
+   */
+  readonly requireCausalSecret?: boolean;
 }
 
 /**

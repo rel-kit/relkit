@@ -2,19 +2,12 @@
  * Read replicas (Labs) without a replica server: a read function's writes, `transaction` and
  * `query` fail with `RELKIT_DB_READ_ONLY` before any statement, in types and at run time; its reads
  * record `relkit.database.target` and the reason; `replicas` on `sqlite()` fails to type-check and
- * to open; and the causal token round-trips through a response header and a cookie. The lag tests
- * against real replicas are in the Postgres, MySQL and MongoDB suites.
+ * to open. The causal token's own tests are in `causal-token.test.ts`, and the lag tests against
+ * real replicas are in the Postgres, MySQL and MongoDB suites.
  */
 import { expect, test } from "vitest";
 import { activateDatabaseService } from "../../src/database/activate-database.js";
 import { runDatabaseInvocation } from "../../src/database/database-invocation.js";
-import {
-  CAUSAL_HEADER,
-  formatCausalToken,
-  parseCausalToken,
-  requestCausalPositions,
-  withCausalToken,
-} from "../../src/database/causal-token.js";
 import { sql, sqlite } from "../../src/database/index.js";
 import type { Database } from "../../src/database/index.js";
 import type { ReadOnlyDatabase } from "../../src/functions/function-context.types.js";
@@ -92,25 +85,6 @@ test("replicas on a sqlite() entry fail to type-check and to open", async () => 
       sqliteDialect: async (path) => new (await import("@mikro-orm/sql")).NodeSqliteDialect(path),
     }),
   ).rejects.toThrow("sqlite(), which has no replicas");
-});
-
-test("the causal token round-trips through the header and the cookie", async () => {
-  const positions = { default: "0/16B6C50", reports: "3E11FA47-71CA-11E1-9E33-C80AA9429562:1-5" };
-  const token = formatCausalToken(positions);
-  expect(parseCausalToken(token)).toEqual(positions);
-  expect(parseCausalToken("v1.not-json")).toEqual({});
-  expect(parseCausalToken("v2.x")).toEqual({});
-  const request = new Request("https://app.test/orders");
-  const response = withCausalToken(new Response("ok"), positions, request);
-  expect(response.headers.get(CAUSAL_HEADER)).toBe(token);
-  const cookie = response.headers.get("set-cookie") ?? "";
-  expect(cookie).toContain("HttpOnly");
-  expect(cookie).toContain("Secure");
-  const next = new Request("https://app.test/orders", {
-    headers: { cookie: cookie.split(";")[0]! },
-  });
-  expect(requestCausalPositions(next)).toEqual(positions);
-  expect(await response.text()).toBe("ok");
 });
 
 test('defineFunction with database: "read" types a read-only context and marks the descriptor', async () => {
