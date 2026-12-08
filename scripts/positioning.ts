@@ -2,8 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export const POSITIONING =
-  "The TypeScript backend framework where you write the business logic. RelKit wires the APIs, jobs, events, agents and typed client, and gives you, and your coding agent, a live map of the app.";
+export const POSITIONING = "The TypeScript backend framework where you write the business logic.";
 
 /** Where a surface's text must match: the whole description, or a sentence inside a page region. */
 export interface PositioningSurface {

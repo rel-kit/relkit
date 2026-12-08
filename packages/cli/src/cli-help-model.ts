@@ -17,8 +17,10 @@ import { dockerHelp } from "./cli-help-docker.js";
 
 export type * from "./cli-help-model.types.js";
 
+const TAGLINE = "The TypeScript backend framework where you write the business logic.";
+
 const root = withExamples(
-  command("relkit", "Convention-first TypeScript application framework", "relkit <command>", {
+  command("relkit", TAGLINE, "relkit <command>", {
     options: [option("json", "boolean", "Emit machine-readable output")],
     commands: [
       command("create", "Create a new RelKit application", "relkit create [name]", {

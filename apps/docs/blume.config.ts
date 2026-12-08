@@ -16,8 +16,7 @@ export default defineConfig({
   agents: {
     llmsTxt: true,
   },
-  description:
-    "Build TypeScript backends with guided examples, module documentation, and API reference.",
+  description: "The TypeScript backend framework where you write the business logic.",
   // `labs: true` marks a Labs feature page: a badge above the article and beside its sidebar row.
   frontmatter: {
     extend: { labs: Schema.toStandardSchemaV1(Schema.UndefinedOr(Schema.Boolean)) },

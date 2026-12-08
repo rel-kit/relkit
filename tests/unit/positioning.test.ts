@@ -59,7 +59,7 @@ test("descriptions must equal the sentence while page regions may surround it", 
   const surfaces = [
     {
       name: "page",
-      text: `Intro.\n${POSITIONING.replace(" RelKit", "\nRelKit")}`,
+      text: `Intro.\n${POSITIONING.replace(" backend", "\nbackend")}`,
       match: "contains",
     },
     { name: "missing", text: undefined, match: "equals" },

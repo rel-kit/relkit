@@ -16,7 +16,7 @@ const guides = [
     description: "Create, change, verify, and run an application.",
     href: "/docs/learn/create-an-app",
     icon: Terminal,
-    visual: "$ bunx create-relkit@latest",
+    visual: "$ bun run dev",
   },
   {
     label: "02 / HTTP contracts",

@@ -4,7 +4,9 @@
 [![npm](https://img.shields.io/npm/v/relkit.svg)](https://www.npmjs.com/package/relkit)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-The TypeScript backend framework where you write the business logic. RelKit wires the APIs, jobs, events, agents and typed client, and gives you, and your coding agent, a live map of the app.
+The TypeScript backend framework where you write the business logic.
+
+RelKit wires the APIs, jobs, events, agents and typed client, and gives you, and your coding agent, a live map of the app.
 
 ## Install
 
@@ -96,7 +98,7 @@ provide. Both skills are also available directly in this repository under
 `.agents/skills/`.
 
 Coding agents can read the [documentation index](https://relkit.dev/llms.txt) or the
-[full documentation as one file](https://relkit.dev/llms-full.txt).
+[tutorial, concepts and guides as one file](https://relkit.dev/llms-full.txt).
 
 ## Stability and versions
 
