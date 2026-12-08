@@ -18,8 +18,17 @@ export default defineConfig({
   },
   description: "The TypeScript backend framework where you write the business logic.",
   // `labs: true` marks a Labs feature page: a badge above the article and beside its sidebar row.
+  // `prerequisites` lists what "Before you begin" needs; `since` is the first version with the feature.
+  // The page type (`type`) and `related` are Blume's own fields: `scripts/check-page-types.ts`
+  // restricts `type` to the values in `lib/page-types.ts`.
   frontmatter: {
-    extend: { labs: Schema.toStandardSchemaV1(Schema.UndefinedOr(Schema.Boolean)) },
+    extend: {
+      labs: Schema.toStandardSchemaV1(Schema.UndefinedOr(Schema.Boolean)),
+      prerequisites: Schema.toStandardSchemaV1(Schema.UndefinedOr(Schema.Array(Schema.String))),
+      since: Schema.toStandardSchemaV1(
+        Schema.UndefinedOr(Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/))),
+      ),
+    },
   },
   content: {
     root: "content",

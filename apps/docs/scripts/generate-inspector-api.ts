@@ -25,6 +25,7 @@ export async function renderInspectorApiReference(
   return `---
 title: Inspector API reference
 description: Generated list of every Inspector API endpoint, with its version and authentication.
+type: reference
 search:
   exclude: true
 sidebar:

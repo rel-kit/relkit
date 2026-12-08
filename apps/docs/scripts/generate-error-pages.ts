@@ -104,6 +104,7 @@ export function renderErrorPage(
   return `---
 title: ${entry.code}
 description: ${JSON.stringify(`${entry.title}.`)}
+type: reference
 pagination: false
 search:
   keywords: [${entry.code}]
@@ -142,6 +143,7 @@ export function renderErrorIndex(catalog: readonly DiagnosticCodeEntry[]): strin
   return `---
 title: Error codes
 description: Every RelKit error and warning code, what it means and what to do next.
+type: index
 sidebar:
   icon: triangle-alert
 ---
