@@ -1,5 +1,5 @@
 /**
- * Read replicas and read-your-writes for one invocation (Labs). A function with `database: "read"`
+ * Read replicas and read-your-writes for one invocation (Labs). A function with `databaseAccess: "read"`
  * cannot write: a write method, `transaction` or `query` fails with `RELKIT_DB_READ_ONLY` before
  * any statement runs. Its reads go to a replica only when that replica has replayed the caller's
  * last write, the position its causal token carries for the entry; otherwise they go to the
@@ -29,7 +29,7 @@ export interface ReplicaSet {
 
 /** How one invocation reaches its databases. */
 export interface InvocationRouting {
-  /** `"read"` for a function with `database: "read"`. */
+  /** `"read"` for a function with `databaseAccess: "read"`. */
   readonly access: "read" | "write";
   /** `"eventual"` reads from a replica without checking its position. */
   readonly consistency?: "causal" | "eventual";
@@ -120,7 +120,7 @@ export function routedSession(
   const readOnly = (): never => {
     throw databaseError(
       "RELKIT_DB_READ_ONLY",
-      'this function has database: "read", which cannot write; nothing was written',
+      'this function has databaseAccess: "read", which cannot write; nothing was written',
     );
   };
   const port: SessionPort = Object.freeze({

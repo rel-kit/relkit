@@ -30,7 +30,7 @@ export interface FunctionNode extends GraphNodeBase<"function"> {
   /** How its database writes commit; absent means together, per invocation. */
   readonly transaction?: "per-call" | "invocation";
   /** `"read"` for a function that only reads, on a replica when it can (Labs). */
-  readonly database?: "read";
+  readonly databaseAccess?: "read";
   /** `"eventual"` when a read function may use a replica that has not caught up (Labs). */
   readonly consistency?: "eventual";
   readonly generated?: GeneratedFunctionMarker;

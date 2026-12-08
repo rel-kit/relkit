@@ -107,7 +107,7 @@ export interface DefineFunctionOptions<
    * has caught up with the caller's last write, and its context has no write method.
    * @experimental Labs: read replicas can change in any release.
    */
-  readonly database?: "read" | "write";
+  readonly databaseAccess?: "read" | "write";
   /**
    * `"eventual"` lets a read function use a replica that has not caught up with the caller's last
    * write; `"causal"`, the default, reads from the primary then.

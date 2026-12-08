@@ -8,7 +8,7 @@ Seven rows change. The rest keep their name.
 
 | # | Today | Proposed | Why | Decision |
 | --- | --- | --- | --- | --- |
-| 1 | `database: "read"` on a function | `access: "read"` | Everywhere else `database` names a database: `context.database`, `context.databases.<name>`, the `database` entry. `database: "read"` reads as a database called "read". The type parameter in the source is already `Access`. | approved |
+| 1 | `database: "read"` on a function | `databaseAccess: "read"` | Everywhere else `database` names a database: `context.database`, `context.databases.<name>`, the `database` entry. `database: "read"` reads as a database called "read". The type parameter in the source is already `Access`. The first proposal, `access: "read"`, was dropped: `access` is already a function's authorization rule, so the lead chose `databaseAccess`. | approved |
 | 2 | `view: true` and `view: { materialized: true }` on `defineView`; no option means virtual | `kind: "virtual" \| "view" \| "materialized"` | `defineView(..., { view: true })` says nothing, and the three kinds are spelled three different ways. The guide and the type `ViewKind` already use these three words. One option leaves room for a fourth kind. | approved |
 | 3 | A filter's `where` callback takes `params: never`, and `withFilters` takes `Record<string, boolean \| object>` | Params typed from the callback; `withFilters` and a read's `filters` check filter names and param shapes | Today `withFilters({ tenant: { organisationId } })`, with a typo, type-checks and fails at run time. Making it strict after 1.0 breaks code that compiles today. | approved |
 | 4 | Hook arguments are `Record<string, unknown>` | `data` typed as the entity's insert or update, `row` as its row, `where` as its key | Same reason: a hook that reads `args.row.totl` compiles today. Tightening it after 1.0 is a breaking type change. | approved |
@@ -75,8 +75,8 @@ Read from the source on 2026-12-08 by the phase 2 session. Each verdict is recor
 
 | Name | Where an application meets it | Verdict |
 | --- | --- | --- |
-| `access` on a function | Already a Core option of `defineFunction`: the authorization rule, `access: { roles, permissions, allow }` | **Change 1 cannot be applied as approved.** `access: "read"` would give one option two meanings, and a function could not have both a rule and read access. `database: "read"` is kept until the lead chooses another name; `databaseAccess: "read" \| "write"` is recommended (decision 8). |
-| `database: "read"` and `consistency` on a function node of the generated graph | `.relkit/generated` and the Inspector | Follow the option's name, whatever change 1 becomes. |
+| `access` on a function | Already a Core option of `defineFunction`: the authorization rule, `access: { roles, permissions, allow }` | `access: "read"` would give one option two meanings, and a function could not have both a rule and read access. The lead chose `databaseAccess: "read" \| "write"` (decision 8); it is applied. |
+| `databaseAccess: "read"` and `consistency` on a function node of the generated graph | `.relkit/generated` and the Inspector | Renamed with the option: the node carries `databaseAccess: "read"`. |
 | `view` on a view value, `"virtual" \| "view" \| "materialized"` | `CustomerTotal.view`; it is what makes a repository a view's | Keep. `kind` is taken on the value: every entity has `kind: "entity"`. The option is `kind`, the property stays `view` (decision 9). |
 | `view: { kind, reads }` on an entity node of the generated graph | `.relkit/generated` and the Inspector | Keep; it already says `kind`. |
 | Types `View`, `ViewOptions`, `ViewRepository` | `relkit/database` | Keep. |

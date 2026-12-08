@@ -87,12 +87,12 @@ test("replicas on a sqlite() entry fail to type-check and to open", async () => 
   ).rejects.toThrow("sqlite(), which has no replicas");
 });
 
-test('defineFunction with database: "read" types a read-only context and marks the descriptor', async () => {
+test('defineFunction with databaseAccess: "read" types a read-only context and marks the descriptor', async () => {
   const { defineFunction } = await import("../../src/functions/index.js");
   const { z } = await import("../../src/schema/index.js");
   const reader = defineFunction({
     id: "users.count-read",
-    database: "read",
+    databaseAccess: "read",
     consistency: "eventual",
     input: z.object({}),
     output: z.number(),
@@ -103,7 +103,7 @@ test('defineFunction with database: "read" types a read-only context and marks t
       return context.databases.main.users.count();
     },
   });
-  expect(reader).toMatchObject({ database: "read", consistency: "eventual" });
+  expect(reader).toMatchObject({ databaseAccess: "read", consistency: "eventual" });
   expect(() =>
     defineFunction({
       id: "users.bad",
@@ -112,5 +112,5 @@ test('defineFunction with database: "read" types a read-only context and marks t
       output: z.number(),
       handler: async () => 1,
     }),
-  ).toThrow('consistency needs database: "read"');
+  ).toThrow('consistency needs databaseAccess: "read"');
 });

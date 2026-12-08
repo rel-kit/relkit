@@ -34,7 +34,7 @@ export interface PostgresEventOptions extends PostgresTimingOptions {}
 export interface PostgresOptions extends PostgresConnectionOptions {
   /**
    * Read replicas of this entry, each a connection string or an environment binding such as
-   * `binding.secret("MAIN_REPLICA_URL")`. A function with `database: "read"` reads from one
+   * `binding.secret("MAIN_REPLICA_URL")`. A function with `databaseAccess: "read"` reads from one
    * when it has caught up with the caller's last write.
    * @experimental Labs: read replicas can change in any release.
    */

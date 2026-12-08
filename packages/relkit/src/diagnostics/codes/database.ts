@@ -68,8 +68,8 @@ export const databaseCodes = [
     code: "RELKIT_DB_READ_ONLY",
     title: "A read function tried to write",
     happened:
-      'A function with `database: "read"` called a write method, `transaction` or `database.query`. Its context has no write method in its type, so the call came through a cast or an `extend` method that writes. Nothing was written.',
-    fix: 'Move the write to a function without `database: "read"`, or remove `database: "read"` from this one.',
+      'A function with `databaseAccess: "read"` called a write method, `transaction` or `database.query`. Its context has no write method in its type, so the call came through a cast or an `extend` method that writes. Nothing was written.',
+    fix: 'Move the write to a function without `databaseAccess: "read"`, or remove `databaseAccess: "read"` from this one.',
   },
   {
     code: "RELKIT_DB_CAUSAL_SECRET",

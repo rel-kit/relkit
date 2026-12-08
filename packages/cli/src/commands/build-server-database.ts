@@ -37,14 +37,14 @@ async function withDatabaseSessions(request, run) {
 }
 
 /**
- * How an invocation reaches its databases (Labs): a function with database: "read" reads from a
+ * How an invocation reaches its databases (Labs): a function with databaseAccess: "read" reads from a
  * replica that has replayed the caller's causal token, and a write function's commit records the
  * primary's position for the response's token.
  */
 function databaseRouting(node) {
   const causal = causalStorage.getStore();
   return {
-    access: node?.database === "read" ? "read" : "write",
+    access: node?.databaseAccess === "read" ? "read" : "write",
     ...(node?.consistency === "eventual" ? { consistency: "eventual" } : {}),
     ...(causal === undefined ? {} : { positions: causal.positions }),
     // The audit trail's actor: the signed-in user of the request, when there is one.

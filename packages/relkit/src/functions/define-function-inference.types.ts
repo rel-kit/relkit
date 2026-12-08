@@ -29,14 +29,14 @@ export type FunctionCallOptions<
     readonly ErrorDescriptorAny[],
     ProgressSchema
   >,
-  "handler" | "onBefore" | "onAfter" | "database"
+  "handler" | "onBefore" | "onAfter" | "databaseAccess"
 > & {
   /**
    * `"read"` for a function that only reads, on a replica when one has caught up; its context has
    * no write method.
    * @experimental Labs: read replicas can change in any release.
    */
-  readonly database?: Access;
+  readonly databaseAccess?: Access;
   // Repeats the constraint so an editor lists the dependency kinds while the object is being
   // typed: inference from the object is blocked then, and `Dependencies` alone has no members.
   readonly dependencies?: FunctionDependencies;
