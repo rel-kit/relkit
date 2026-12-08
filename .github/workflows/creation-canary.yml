@@ -44,6 +44,9 @@ jobs:
         working-directory: ${{ runner.temp }}/canary-app
         run: |
           cp .env.example .env
+          # A template with Redis or Postgres connects to them in development too, as the
+          # creator's next steps say: start the services of its compose.yaml first.
+          if test -f compose.yaml; then docker compose up -d --wait; fi
           bun run dev > "$RUNNER_TEMP/dev.log" 2>&1 &
           dev=$!
           for _ in $(seq 1 120); do
