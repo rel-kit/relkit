@@ -1,0 +1,20 @@
+# Final gate
+
+Verification that was skipped during the phases and runs once at the end (see the header of `tasks.md`). A phase session adds a line when it skips a check a task names. Phase 8 runs every line for the first pull request, phase 10 for the second.
+
+## Always
+
+| Check | Command |
+| --- | --- |
+| Repository gate | `bun run prepush` |
+| Types | `bun run test:types` |
+| Packages | `bun run test:packages` |
+| Integration | `bun run test:integration` |
+| Specifications | `openspec validate --specs` |
+| Pull request workflow, locally | `bun scripts/ci-local.ts` |
+| Core runtime workflow on GitHub, Bun, Node 22 and Node 24 | dispatched run of the branch, after the owner pushes |
+
+## Added by the phases
+
+| Task | Skipped check | Command |
+| --- | --- | --- |
