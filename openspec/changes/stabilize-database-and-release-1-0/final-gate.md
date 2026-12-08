@@ -18,3 +18,4 @@ Verification that was skipped during the phases and runs once at the end (see th
 
 | Task | Skipped check | Command |
 | --- | --- | --- |
+| 1.2, 1.3 | Today's proofs on Node 22 and Node 24 (durations and failures) | The capability and replica jobs of `core-runtimes.yml` on the dispatched run, or by hand: `RELKIT_TEST_DOCKER=1 node --import tsx <script>` for each script of the baseline in `evidence/report.md` |
