@@ -1,6 +1,6 @@
 {
   "name": "@relkit/mysql",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "The MySQL database entry of RelKit and MikroORM's MySQL driver for relkit/database.",
   "license": "MIT",
   "repository": {
