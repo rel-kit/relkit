@@ -67,3 +67,19 @@ it.effect("preserves an explicitly supplied reference endpoint in presentation m
     );
   }),
 );
+
+it.effect("starts the compose.yaml services before dev only when the project has them", () =>
+  Effect.sync(() => {
+    const withServices = createGenerateNextSteps(
+      { examples: true, install: true },
+      "/project",
+      "/",
+      true,
+    );
+    const output = formatGenerateResult({ nextSteps: withServices });
+    expect(output.indexOf("docker compose up -d")).toBeGreaterThan(-1);
+    expect(output.indexOf("docker compose up -d")).toBeLessThan(output.indexOf("bun run dev"));
+    const without = createGenerateNextSteps({ examples: true, install: true }, "/project", "/");
+    expect(formatGenerateResult({ nextSteps: without })).not.toContain("docker compose");
+  }),
+);

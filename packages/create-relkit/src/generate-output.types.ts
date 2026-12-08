@@ -16,6 +16,8 @@ export interface GenerateNextSteps {
       | "bunx --no-install relkit dev --prepare"
       | "npx --no-install relkit dev --prepare"
       | "pnpm exec relkit dev --prepare";
+    /** Starts the development services of the generated `compose.yaml`, before `dev`. */
+    readonly services?: "docker compose up -d";
     readonly dev: RunScript<"dev">;
     readonly test: RunScript<"test">;
     readonly check: RunScript<"check">;

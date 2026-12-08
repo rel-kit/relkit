@@ -25,14 +25,20 @@ export const generationResult = Effect.fn("ProjectGeneration.result")(
     gitInitialized: boolean,
     context: GenerateProjectContext,
   ) {
-    const nextSteps = createGenerateNextSteps(options, destination, context.cwd);
+    const files = Object.freeze(yield* listProjectFilesEffect(destination));
+    const nextSteps = createGenerateNextSteps(
+      options,
+      destination,
+      context.cwd,
+      files.includes("compose.yaml"),
+    );
     return Object.freeze({
       ok: true as const,
       command: "create" as const,
       name: options.name,
       template: options.template,
       destination,
-      files: Object.freeze(yield* listProjectFilesEffect(destination)),
+      files,
       installed: options.install,
       gitInitialized,
       additions: Object.freeze([]),

@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.13.1
+
+### Fixed
+
+- The creator's next steps include `docker compose up -d` before the dev command when the new project has a `compose.yaml`, since the fullstack, tasks and agent templates connect to Redis or Postgres in development too.
+
 ## 0.13.0
 
 ### Breaking changes at a glance

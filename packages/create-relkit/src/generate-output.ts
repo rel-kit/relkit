@@ -37,6 +37,7 @@ const API_REFERENCE_URL = "http://localhost:3000/_relkit/v1/api-reference" as co
  * @param options - Installation, examples and package-manager choices.
  * @param destination - Generated project's absolute destination path.
  * @param cwd - Working directory for the operation.
+ * @param services - Whether the project has a `compose.yaml` whose services `dev` connects to.
  * @returns Frozen commands and endpoints reflecting installation and example choices; the
  * backend URL always names a served endpoint rather than the unrouted root.
  */
@@ -44,6 +45,7 @@ export function createGenerateNextSteps(
   options: Pick<CreateOptions, "examples" | "install" | "packageManager">,
   destination: string,
   cwd = process.cwd(),
+  services = false,
 ): GenerateNextSteps {
   const directory = relative(resolve(cwd), resolve(destination)) || basename(destination);
   const manager = creationPackageManager(options.packageManager);
@@ -52,6 +54,8 @@ export function createGenerateNextSteps(
     ...(options.install
       ? {}
       : { install: `${manager} install` as const, prepare: PREPARE[manager] }),
+    // A template with Redis or Postgres connects to them in development too (`relkit docker`).
+    ...(services ? { services: "docker compose up -d" as const } : {}),
     dev: `${manager} run dev` as const,
     test: `${manager} run test` as const,
     check: `${manager} run check` as const,
@@ -88,6 +92,7 @@ export function formatGenerateResult<T>(value: T): string {
     commands.cd,
     ...(commands.install ? [commands.install] : []),
     ...(commands.prepare ? [commands.prepare] : []),
+    ...(commands.services ? [commands.services] : []),
     commands.dev,
     "",
     `backend:   ${endpoints.backend}`,
