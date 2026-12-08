@@ -81,3 +81,20 @@ What phase 4 must do:
 - Two cells have no script: filters on Postgres, and hooks with the audit trail on Bun's SQLite driver. 4.3 and 5.1 need them, because 7.1 requires every offered cell tested in CI on the three runtimes. The Postgres `labs-conformance.ts` and the SQLite `labs-conformance.ts` are the places.
 - MongoDB views: not offered, any kind (`lead-decisions.md`, decision 5).
 
+## 1.5 Deprecated APIs of the published packages
+
+Dates are the dates of the version commits. `CHANGELOG.md` carries no dates.
+
+| API | Package | Deprecated in | Date | Code | Still works today |
+| --- | --- | --- | --- | --- | --- |
+| The whole package `@relkit/app` (its root re-exports `relkit/app`) | `@relkit/app` | `0.9.0` | 2026-11-15 | `RELKIT_DEPRECATED_APP_PACKAGE` | Yes: `packages/app/src/index.ts` warns once and re-exports `relkit/app`; `relkit check` reports a warning and passes |
+| `defineBetterAuthService(options)` with Better Auth options in place of `{ auth }` | `@relkit/better-auth` | `0.9.0` | 2026-11-15 | `RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS` | Yes: the overload is kept in `packages/better-auth/src/index.ts`, warns and builds the service |
+| The `logging` option of `defineTask` | `relkit` | `0.9.2` | 2026-11-24 | `RELKIT_DEPRECATED_TASK_LOGGING` | Yes: accepted and shown in the graph, without effect; `relkit check` warns (`packages/cli/src/commands/task-option-warnings.ts`) |
+| `z` of `relkit/schema` | `relkit` | `0.9.0` | 2026-11-15 | none | Yes: `export const z = s` in `packages/relkit/src/schema/builder.ts` |
+| `dropped` in the answer of `/_relkit/v1/storage` | `@relkit/inspector` | `0.9.1` | 2026-11-19 | none | Yes: returned beside `recordsLostBeforeHistory.byInspectionBuffer` in `packages/inspector/src/tool-backend.ts` |
+| `producerDropped` in the same answer | `@relkit/inspector` | `0.9.1` | 2026-11-19 | none | Yes: returned beside `recordsLostBeforeHistory.byApplicationProducer` |
+
+These are the only `@deprecated` tags in the published packages' sources (five tags; `@relkit/app` is deprecated as a package and has no tag). Each has been deprecated for at least one minor release: `0.10.0` is of 2026-12-01.
+
+What phase 9 must know: removing `RELKIT_DEPRECATED_APP_PACKAGE` means removing the package `@relkit/app`, which is at `0.13.1` in the fixed group. Task 9.1 has to say what happens to it at `1.0.0`: not published at `1.0.0` and deprecated on npm (the owner's step), or published once more as an empty package that throws. The first is the recommendation (`lead-decisions.md`, decision 7).
+
