@@ -30,3 +30,18 @@ What the phases must know:
 - The conformance scripts import the built packages. A stale `dist` gives a stale result: build before running.
 - The header of `packages/relkit/tests/database/views.test.ts` says a materialized view is refused off Postgres. No test and no code does that (see 1.4).
 
+## 1.3 Baseline: today's proofs on Bun
+
+One run each, Bun `1.3.10`, `RELKIT_TEST_DOCKER=1`, Docker available.
+
+| Proof | Database | Result |
+| --- | --- | --- |
+| `packages/relkit/tests/database/conformance/labs-conformance.ts` | SQLite (Bun's driver) | pass |
+| `integrations/packages/postgres/tests/conformance/labs-conformance.ts` | Postgres, container | pass: views, hooks and audit |
+| `integrations/packages/postgres/tests/conformance/replica-conformance.ts` | Postgres primary and streaming replica | pass |
+| `integrations/packages/mysql/tests/conformance/replica-conformance.ts` | MySQL 8.4 source and replica | pass |
+| `integrations/packages/mongodb/tests/conformance/replica-conformance.ts` | MongoDB 8.0 replica set with a secondary | pass |
+| `tests/integration/database-replicas.test.ts` | Postgres pair | pass: 1 test, 8 assertions |
+
+No failure. Node 22 and Node 24 were not run in this phase.
+
