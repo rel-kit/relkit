@@ -159,6 +159,10 @@ marked **Advisory** have no check.
   is unavailable; ask before cloud spend, destructive actions, or Git operations.
 - **Advisory:** Inspect overlapping dirty changes before editing and report
   unavailable or intentionally skipped checks honestly.
+- **Advisory:** Before any change to user-facing text, load the
+  [relkit-docs skill](.agents/skills/relkit-docs/SKILL.md) or use the
+  `docs-writer` agent; it covers `apps/docs`, READMEs, `WRITING.md`,
+  `CONTRIBUTING.md`, `CHANGELOG.md`, skill text, CLI help and error messages.
 
 ## Effect work
 

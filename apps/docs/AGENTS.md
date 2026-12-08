@@ -1,6 +1,6 @@
 # Documentation workspace
 
-Read `CONTRIBUTING.md` before changing documentation. Blume 2.2.5 renders the
+Load the `relkit-docs` skill, then read `CONTRIBUTING.md`. Blume 2.2.5 renders the
 documentation; `pages/index.astro` hosts the existing React landing as one island.
 Keep landing styles and Motion context separate from documentation layouts.
 

@@ -121,7 +121,9 @@ export function checkRepository(
   const findings = layoutFindings(root, files);
   for (const file of files) {
     const path = join(root, file);
-    if (statSync(path).size > 32 * 1024 * 1024) continue;
+    // A symbolic link to a directory, such as a `.claude/skills` pointer, lists as one path.
+    const stats = statSync(path);
+    if (!stats.isFile() || stats.size > 32 * 1024 * 1024) continue;
     findings.push(...pathFindings(file, readFileSync(path, "latin1")));
   }
   return findings;
