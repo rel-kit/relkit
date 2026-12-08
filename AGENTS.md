@@ -46,7 +46,7 @@ The main product topology is:
 | `examples/commerce`     | Canonical executable example and cross-feature acceptance application.                                                          |
 | `integrations/packages` | Independently publishable Postgres, Redis, S3, job-service, AI and telemetry integrations.                                      |
 | `packages/`             | Authoring APIs, compiler/graph, engine, runtimes, providers, CLI, and generator.                                                |
-| `templates/default/v1`  | Generated `minimal`, `api`, and `agent` projects.                                                                               |
+| `templates/default/v1`  | Generated `minimal`, `api`, `agent`, `fullstack` and `tasks` projects.                                                          |
 | `tools/typescript-api`  | Private `relkit-typescript` package: the TypeScript 5.9 API for tooling while the workspace compiles with TypeScript 7.         |
 | `tests/`                | Type, unit, compiler, contract, integration, restart, inspector, generator, deployment, container, security, and browser tests. |
 | `scripts/`              | Boundary, build, release, smoke, performance, and verification tooling.                                                         |

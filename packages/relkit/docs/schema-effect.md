@@ -13,7 +13,7 @@ import {
   getJsonSchemaEffect,
   validateEffect,
   z,
-} from "@relkit/app/schema";
+} from "relkit/schema";
 
 const user = z.object({ name: z.string().min(1) });
 const value = await Effect.runPromise(
