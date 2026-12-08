@@ -1,7 +1,7 @@
 /**
- * Checks that every routed page's `type` frontmatter value is an allowed page type.
- * A page without `type` passes. Blume accepts any string for its built-in `type` field,
- * so this check is what rejects a misspelt or unknown page type.
+ * Checks that every routed page outside the blog declares `type`, and that the value is an
+ * allowed page type. Blume accepts any string for its built-in `type` field and does not
+ * require it, so this check is what rejects a missing, misspelt or unknown page type.
  */
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
@@ -9,9 +9,9 @@ import { pageTypeProblem } from "../lib/page-types.js";
 import { contentFiles } from "./generation-files.js";
 
 /**
- * Lists pages whose `type` is not allowed.
+ * Lists pages whose `type` is missing or not allowed.
  * @param content - Content root.
- * @returns One message per page with a bad type, in path order.
+ * @returns One message per page with a missing or bad type, in path order.
  */
 export async function pageTypeProblems(content: string): Promise<string[]> {
   const problems: string[] = [];
@@ -27,8 +27,8 @@ export async function pageTypeProblems(content: string): Promise<string[]> {
 if (import.meta.main) {
   const problems = await pageTypeProblems(resolve(import.meta.dir, "../content"));
   if (problems.length > 0) {
-    console.error(`Unknown page types:\n${problems.join("\n")}`);
+    console.error(`Page type problems:\n${problems.join("\n")}`);
     process.exit(1);
   }
-  console.log("Every page type is allowed.");
+  console.log("Every routed page outside the blog declares an allowed page type.");
 }

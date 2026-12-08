@@ -43,15 +43,20 @@ export function frontmatterValue(source: string, key: string): string | undefine
 }
 
 /**
- * Explains why a page's `type` is not allowed, if it is not.
+ * Explains why a page's `type` is missing or not allowed, if it is.
+ * Every routed page outside the blog declares a page type; a blog post may leave `type` out.
  * @param path - Page path relative to the content root, with forward slashes.
  * @param source - Page source.
- * @returns A message naming the page and the value, or `undefined` when the type is allowed or absent.
+ * @returns A message naming the page and the problem, or `undefined` when the type is allowed.
  */
 export function pageTypeProblem(path: string, source: string): string | undefined {
   const type = frontmatterValue(source, "type");
-  if (type === undefined) return undefined;
+  const folderType = contentTypesByFolder[path.split("/", 1)[0]!];
+  if (type === undefined)
+    return folderType === undefined
+      ? `${path}: type is missing. Add one of: ${pageTypes.join(", ")}.`
+      : undefined;
   if ((pageTypes as readonly string[]).includes(type)) return undefined;
-  if (contentTypesByFolder[path.split("/", 1)[0]!] === type) return undefined;
+  if (folderType === type) return undefined;
   return `${path}: type "${type}" is not a page type. Use one of: ${pageTypes.join(", ")}.`;
 }

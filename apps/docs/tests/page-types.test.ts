@@ -6,10 +6,17 @@ import { pageTypeProblems } from "../scripts/check-page-types.js";
 const page = (type?: string) =>
   `---\ntitle: Define a cache\n${type === undefined ? "" : `type: ${type}\n`}sidebar:\n  icon: database\n---\n\nBody.\n`;
 
-test("every allowed page type passes, and a page without a type passes", () => {
+test("every allowed page type passes", () => {
   for (const type of pageTypes)
     expect(pageTypeProblem("docs/build/cache.mdx", page(type))).toBeUndefined();
-  expect(pageTypeProblem("docs/build/cache.mdx", page())).toBeUndefined();
+});
+
+test("a page without a type is reported, except in the blog", () => {
+  expect(pageTypeProblem("docs/build/cache.mdx", page())).toContain(
+    "docs/build/cache.mdx: type is missing",
+  );
+  expect(pageTypeProblem("guides/cache.mdx", page())).toContain("type is missing");
+  expect(pageTypeProblem("blog/post.mdx", page())).toBeUndefined();
 });
 
 test("an unknown page type is reported with the page and the allowed values", () => {
@@ -30,7 +37,7 @@ test("frontmatter values are read from the top level only, without quotes or com
   expect(frontmatterValue("No frontmatter\ntype: tutorial\n", "type")).toBeUndefined();
 });
 
-test("generated reference and index pages carry a type, and every committed page type is allowed", async () => {
+test("every committed page outside the blog declares an allowed type", async () => {
   const content = resolve(import.meta.dir, "../content");
   expect(await pageTypeProblems(content)).toEqual([]);
   const read = async (path: string) =>
