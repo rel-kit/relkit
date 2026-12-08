@@ -28,7 +28,7 @@
 
 ## 3. MikroORM stays inside, and the query builder
 
-- [ ] 3.1 List each place where Core passes a value to or from MikroORM unchanged (D12): the operators of `where`, ordering and relation loading, `sql` and `raw`, error classes, returned rows. Give each a type RelKit declares and a contract test that names no MikroORM symbol; verify every database error that reaches a handler has a `RELKIT_DB_*` code.
+- [x] 3.1 List each place where Core passes a value to or from MikroORM unchanged (D12): the operators of `where`, ordering and relation loading, `sql` and `raw`, error classes, returned rows. Give each a type RelKit declares and a contract test that names no MikroORM symbol; verify every database error that reaches a handler has a `RELKIT_DB_*` code.
 - [x] 3.2 Give `relkit/database/migrations` a `Migration` class RelKit owns, with the members the generator writes and `docs-notes.md` lists; verify the migration files of the commerce example, the templates and the docs run unchanged, and list in the changeset any member of MikroORM's class that is no longer there.
 - [x] 3.3 Add a check to `bun run check` that reads the emitted declarations reachable from every Core entry point and fails, with the entry and the type, when one names a `@mikro-orm/*` type. Add a contract test that unchanged entities produce no new migration. See the check fail on today's `Migration` re-export before 3.2.
 - [ ] 3.4 List the queries the commerce example and the logistics application need that the repositories cannot write. From them, propose the method list of the query builder (D13) as a table: each method, its arguments, its result type and the query that needs it. Record the table in `lead-decisions.md` before building; the lead approves it in the owner's place.

@@ -17,6 +17,7 @@ import { isStatement, type SqlStatement } from "./sql.js";
 import { observeDatabaseCall } from "./database-telemetry.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
 import { databaseError } from "./database-errors.js";
+import { withCodedFailure } from "./database-failure.js";
 import { autoMongoSession } from "./mongo-session.js";
 import type { FilterSettings } from "./entity-filters.types.js";
 
@@ -88,7 +89,12 @@ export function bindDatabase(
     ...repositories,
     transaction: <Value>(run: (tx: object) => Promise<Value> | Value) =>
       observe("transaction", () =>
-        session.transaction(async (inner) => run(bindDatabase(state, inner, filters))),
+        // The callback is application code: only a driver failure, as at the commit, is recoded.
+        withCodedFailure(
+          "database.transaction",
+          () => session.transaction(async (inner) => run(bindDatabase(state, inner, filters))),
+          { driverOnly: true },
+        ),
       ),
     // The same session with filter params on every repository call (Labs).
     withFilters: (params: FilterSettings) => {
@@ -107,17 +113,24 @@ export function bindDatabase(
       return observe(
         "query",
         async () => {
-          const rows = await session.write((em) =>
-            em.execute(
-              statement.text,
-              [...statement.parameters],
-              "all",
-              em.getTransactionContext(),
+          const rows = await withCodedFailure("database.query", () =>
+            session.write((em) =>
+              em.execute(
+                statement.text,
+                [...statement.parameters],
+                "all",
+                em.getTransactionContext(),
+              ),
             ),
           );
           // The statement went around the session, so later reads must not see stale loaded rows.
           session.clear();
-          return rows;
+          // A driver may return rows without a prototype (`node:sqlite`): a row is a plain object.
+          return Array.isArray(rows)
+            ? rows.map((row: object) =>
+                Object.getPrototypeOf(row) === Object.prototype ? row : { ...row },
+              )
+            : rows;
         },
         true,
       );

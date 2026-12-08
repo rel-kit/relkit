@@ -8,6 +8,7 @@
  */
 import type { MikroORM } from "@mikro-orm/core";
 import type { SqlEntityManager } from "@mikro-orm/sql";
+import { driverCause } from "./database-failure.js";
 import { DatabaseError } from "./database-errors.js";
 import { transactionSession } from "./database-context.js";
 import type { DatabaseDialect, SessionPort } from "./session.types.js";
@@ -174,7 +175,7 @@ export function openInvocationSession(
         code: "RELKIT_DB_COMMIT_FAILED",
         message:
           "RELKIT_DB_COMMIT_FAILED: the invocation's transaction failed to commit; none of its writes were kept",
-        cause: cause instanceof Error ? cause : new Error(String(cause)),
+        cause: driverCause(cause),
       });
     }
   };

@@ -7,6 +7,7 @@
 import { wrap } from "@mikro-orm/core";
 import type { FindOptions } from "@mikro-orm/core";
 import { databaseError } from "./database-errors.js";
+import { withCodedFailure } from "./database-failure.js";
 import { readFilter, type FilterRecord } from "./repository-keys.js";
 import { filterOption, withActiveFilters } from "./entity-filters.js";
 import type { FilterSettings } from "./entity-filters.types.js";
@@ -199,6 +200,21 @@ export function builtInRepository(binding: RepositoryBinding): RuntimeRepository
 }
 
 /**
+ * Gives every built-in method RelKit's error for a failure of the ORM or the driver. The `extend`
+ * methods are application code and are left as they are; the built-ins they call are covered.
+ * @param repository - The built-in repository.
+ * @param entity - The entity's name.
+ * @returns The frozen repository with the same methods.
+ */
+function codedRepository(repository: RuntimeRepository, entity: string): RuntimeRepository {
+  const coded: RuntimeRepository = {};
+  for (const [method, run] of Object.entries(repository))
+    coded[method] = (...args: unknown[]) =>
+      withCodedFailure(`${entity} ${method}`, () => run(...args), { entity });
+  return Object.freeze(coded);
+}
+
+/**
  * Builds an entity's repository with its `extend` methods, and a service-level `extend` after it.
  * With telemetry, the built-ins the `extend` callbacks receive are already traced, so a custom
  * method's span holds the spans of the built-ins it calls.
@@ -212,7 +228,7 @@ export function bindRepository(
   serviceExtend?: (repo: object) => object,
   telemetry?: DatabaseTelemetry,
 ): RuntimeRepository {
-  const plain = builtInRepository(binding);
+  const plain = codedRepository(builtInRepository(binding), binding.record.name);
   const observe = (repository: RuntimeRepository) =>
     telemetry === undefined
       ? repository

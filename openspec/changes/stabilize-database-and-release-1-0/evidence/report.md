@@ -143,3 +143,22 @@ What this does not show:
 - This is not the budget measurement. The 260 MiB budget is about what `relkit check` adds to the project's own `tsc` at 100 functions, on the median of three container runs on the quiet reference machine. That run is in `final-gate.md`.
 
 How the types were kept small: a filter's params are read from its `where` callback with one conditional type per filter; a read's `filters` looks at its own entity only, not at its relations (`lead-decisions.md`, decision 12); the hook types reuse `Insert`, `Update`, `Row` and `KeyWhere`, and are resolved only for an entity that declares hooks.
+
+## 3.1 Where Core handed a value to or from MikroORM unchanged
+
+Read from the source of `packages/relkit/src/database` at commit `3903f44b3`. "Contract test" names the file under `packages/relkit/tests/database/contract`.
+
+| Place | What passed through | Type declared by | What task 3.1 did | Contract test |
+| --- | --- | --- | --- | --- |
+| `where` of every read and bulk write | The object goes to MikroORM's `find`, `count`, `nativeUpdate` and `nativeDelete` after RelKit drops `undefined` values | RelKit: `Where` and `FieldOperators` (`$eq`, `$ne`, `$in`, `$nin`, `$gt`, `$gte`, `$lt`, `$lte`, `$like`, `$ilike`, `$exists`, `$and`, `$or`, `$not`) | Nothing in the code; the TSDoc no longer calls the format MikroORM's | `where-order-rows.test.ts`: equality, `null`, `undefined`, each operator SQLite runs, `$and`, `$or`, `$not` |
+| `orderBy` | The object or list goes to MikroORM's `orderBy` | RelKit: `OrderBy` (`"asc"` or `"desc"` per field) | The same | `where-order-rows.test.ts`: one field, a list, with `limit` and `offset` |
+| `populate` | The list of relation names goes to MikroORM's `populate` | RelKit: `RelationNames` and `WithRelations` | Nothing | `where-order-rows.test.ts`: a `belongsTo` and a `hasMany` |
+| Returned rows | `toRow` already turns MikroORM's entity into a plain object. `database.query` returned the driver's rows as they were: `node:sqlite` gives objects without a prototype, `bun:sqlite` plain ones | RelKit: `Row`, `WithRelations` | `database.query` now returns plain objects on every driver | `where-order-rows.test.ts` and `sql-errors.test.ts`: the prototype is `Object.prototype`, a relation holds its key until populated, dates are `Date` |
+| `sql` and `raw` | RelKit compiles the statement itself; MikroORM's `execute` gets text and parameters | RelKit: `SqlStatement`, `SqlParameter` | Nothing | `sql-errors.test.ts`: bound values, `raw`, a nested statement, a write that rolls back with the invocation |
+| Errors | **Every failure of MikroORM or the driver reached the handler as MikroORM's class** (`UniqueConstraintViolationException`, `ValidationError` and the others), and `RELKIT_DB_COMMIT_FAILED` carried one as its `cause` | MikroORM | `database-failure.ts`: the built-in repository methods, `database.query` and `database.transaction` reject with `DatabaseError` and one of seven new codes; the cause is a plain `Error` named `DatabaseDriverError` | `sql-errors.test.ts`: one test per code that SQLite can raise, and that the callback's own error passes through `database.transaction` unchanged |
+| The `Migration` base class | MikroORM's class, re-exported | MikroORM | Task 3.2 | `migration-class.test.ts` |
+| `createTestDatabase` of `@relkit/testing` | The activation, with MikroORM's instance as `orm` | MikroORM | Task 3.2: `TestDatabase` | none of its own; the declaration check covers the type |
+
+Not covered by a SQLite test, because SQLite cannot raise them or run them: `RELKIT_DB_LOCK_CONFLICT`, `RELKIT_DB_CONNECTION_FAILED`, and the operators `$ilike` (Postgres) and `$exists` (MongoDB). They are in `final-gate.md` for phase 4.
+
+What stays outside the contract: an operator that `FieldOperators` does not declare. It does not type-check, and at run time it still reaches MikroORM, so a JavaScript caller or a cast can use one of MikroORM's other operators. RelKit promises only the declared list (`lead-decisions.md`, decision 24).

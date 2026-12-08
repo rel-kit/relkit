@@ -1,6 +1,6 @@
 /**
- * The repository of one entity: RelKit's method names and arguments, with
- * MikroORM's `where`, `orderBy` and `populate` formats. `update`, `delete` and `upsert` take a
+ * The repository of one entity: RelKit's method names and arguments, and the `where`, `orderBy`
+ * and `populate` shapes RelKit declares and tests. `update`, `delete` and `upsert` take a
  * complete unique key (`KeyWhere`); reads take any filter. `extend` methods are typed against this
  * interface, and a replacement must keep the built-in method's signature.
  */
@@ -19,7 +19,7 @@ import type { BelongsTo, Field, HasMany } from "./fields.types.js";
 import type { NearestRow } from "./nearest.types.js";
 import type { FilterParams } from "./entity-filters.types.js";
 
-/** Comparison operators on one field, in MikroORM's format. */
+/** Comparison operators on one field: the complete list a `where` takes. */
 export interface FieldOperators<Value> {
   readonly $eq?: Value;
   readonly $ne?: Value;
@@ -46,7 +46,7 @@ export type Where<E> = {
   readonly $not?: Where<E>;
 };
 
-/** Ordering by one or more fields, in MikroORM's format. */
+/** Ordering by one or more fields of the entity. */
 export type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
 
 /** The names of an entity's relations. */

@@ -169,4 +169,53 @@ export const databaseCodes = [
       "A handler wrote to two database services. Each commits on its own, so if the second commit fails the first database keeps its writes.",
     fix: "Write to one database per invocation, or make the second write safe to repeat and retry it, such as through a job.",
   },
+  {
+    code: "RELKIT_DB_UNIQUE_VIOLATION",
+    title: "A write breaks a unique key",
+    happened:
+      "An insert, update or upsert, or a statement of `database.query`, would give two rows the same value in a unique key, and the database refused it. The message names the entity and the method, and `cause` holds the driver's message. The write was not kept.",
+    fix: "Catch the error by its code where a duplicate is expected, such as an email that is already registered, or use `upsert` with the unique key in `where`.",
+  },
+  {
+    code: "RELKIT_DB_FOREIGN_KEY_VIOLATION",
+    title: "A write breaks a foreign key",
+    happened:
+      "A write refers to a row that does not exist, or deletes a row that another row still refers to, and the database refused it. The message names the entity and the method. The write was not kept.",
+    fix: "Insert the row it refers to first, or delete or update the rows that refer to it; set `onDelete` on the relation to let the database do so.",
+  },
+  {
+    code: "RELKIT_DB_NOT_NULL_VIOLATION",
+    title: "A required column has no value",
+    happened:
+      "A write left a column without a value that the table requires, and the database refused it. The entity's types catch this at compile time, so the table and the entity likely differ, or the statement came from `database.query`.",
+    fix: "Pass the value, or run `relkit db migrate status --check` and apply the pending migrations so the table matches the entity.",
+  },
+  {
+    code: "RELKIT_DB_CHECK_VIOLATION",
+    title: "A write breaks a check constraint",
+    happened:
+      "A write holds a value the table's check constraint refuses, such as a text outside the values of a `t.enum` field. The write was not kept.",
+    fix: "Pass a value the field allows, or apply the pending migrations when the entity's values changed.",
+  },
+  {
+    code: "RELKIT_DB_LOCK_CONFLICT",
+    title: "A deadlock or a lock wait timeout",
+    happened:
+      "The database ended the statement because two transactions waited for each other, or because it waited too long for a lock another transaction holds. The invocation's transaction was rolled back.",
+    fix: "Run the function again: the conflict is usually gone. If it repeats, write the rows in the same order in every function, and keep transactions short.",
+  },
+  {
+    code: "RELKIT_DB_CONNECTION_FAILED",
+    title: "The database could not be reached",
+    happened:
+      "A database call failed because the connection could not be opened or was lost: the server is down, the URL or the credentials are wrong, or the pool has no free connection in time. `cause` holds the driver's message.",
+    fix: "Check that the database runs and that the entry's URL is right, then run the call again.",
+  },
+  {
+    code: "RELKIT_DB_STATEMENT_FAILED",
+    title: "The database refused a statement",
+    happened:
+      "A database call failed for a reason with no code of its own, such as a table that does not exist yet, a syntax error in a `database.query` statement, or a value the column cannot hold. The message names what ran, and `cause` holds the driver's message.",
+    fix: "Read `cause.message`. For a missing table or column, apply the pending migrations; for a `database.query` statement, correct its SQL.",
+  },
 ] as const satisfies readonly DiagnosticCodeEntry[];
