@@ -1,20 +1,44 @@
 # RelKit
 
 [![CI](https://github.com/rel-kit/relkit/actions/workflows/checks.yml/badge.svg)](https://github.com/rel-kit/relkit/actions/workflows/checks.yml)
-[![npm](https://img.shields.io/npm/v/%40relkit%2Fapp.svg)](https://www.npmjs.com/package/@relkit/app)
+[![npm](https://img.shields.io/npm/v/relkit.svg)](https://www.npmjs.com/package/relkit)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 The TypeScript backend framework where you write the business logic. RelKit wires the APIs, jobs, events, agents and typed client, and gives you, and your coding agent, a live map of the app.
 
 ## Install
 
-Create a project with the supported bootstrap command:
+Create a project with the supported bootstrap command, then follow the
+[Orders tutorial](https://relkit.dev/docs/learn/create-an-app):
 
 ```sh
 bunx create-relkit@latest my-app
 cd my-app
 bun run dev
 ```
+
+`bun run dev` starts the generated backend on `http://localhost:3000`; source saves keep the
+last-known-good backend active. In a second terminal, call the example route:
+
+```sh
+curl http://localhost:3000/hello\?name=RelKit
+```
+
+CI has tested creation of the default `minimal` template only; another template prints a
+`RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to refuse untested combinations.
+Deployment is described on the [deployment page](https://relkit.dev/docs/modules/deployment):
+`relkit docker` writes the image files.
+
+Inspection is disabled unless the application selects `inspector: { enabled: true }`. That
+selection starts an authenticated development bridge on `127.0.0.1` with an automatically
+allocated port. Install and run `@relkit/inspector` separately for the UI and persistent local
+history. See [the standalone launch guide](packages/inspector/README.md) for runtime
+requirements, current candidate availability and separate process commands.
+
+Useful generated commands are `bun run test`, `bun run check`, `bun run
+typecheck`, `bun run build`, and `bun run start` after a build. Stop a dev or
+start process with `Ctrl-C`. Generated graph, manifest, build, state, and
+observability files live under `.relkit/` and should not be edited by hand.
 
 Run the CLI directly through its unscoped npm package:
 
@@ -29,7 +53,8 @@ dependency in generated applications.
 For an existing Bun project, install the primary authoring API:
 
 ```sh
-bun add @relkit/app
+bun add relkit
+bun add --dev @relkit/cli
 ```
 
 Application code can import the root API or focused typed paths:
@@ -140,38 +165,6 @@ bun run relkit:local -- create my-app
 
 Run `bunx turbo run dev --filter=@relkit/docs` for documentation development and
 `bun run test:docs` for generated-reference, doctest, link, and search checks.
-
-## Generate and run an application
-
-Create an application:
-
-```sh
-bunx create-relkit@latest my-app
-cd my-app
-bun run dev
-```
-
-`bun run dev` starts the generated
-backend on `http://localhost:3000`; source saves keep the last-known-good backend active.
-Inspection is disabled unless the application selects `inspector: { enabled: true }`.
-That selection starts an authenticated development bridge on `127.0.0.1` with an
-automatically allocated port. Install and run `@relkit/inspector` separately for
-the UI and persistent local history. See [the standalone launch guide](packages/inspector/README.md)
-for runtime requirements, current candidate availability and separate process commands.
-The example route is:
-
-```sh
-curl http://localhost:3000/hello\?name=RelKit
-```
-
-CI has tested creation of the default `minimal` template only; another template prints a
-`RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to refuse untested combinations.
-Deployment is described in `docs/deployment.md`: `relkit docker` writes the image files.
-
-Useful generated commands are `bun run test`, `bun run check`, `bun run
-typecheck`, `bun run build`, and `bun run start` after a build. Stop a dev or
-start process with `Ctrl-C`. Generated graph, manifest, build, state, and
-observability files live under `.relkit/` and should not be edited by hand.
 
 ## Current limitations
 
