@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun run generate && blume build --strict",
+    "build": "bun run generate && blume build --strict && bun run scripts/build-llms.ts",
     "check": "bun run generate:check && tsc --noEmit && bun run check:jsdoc && bun run check:links && bun run check:search",
     "check:jsdoc": "bun run scripts/check-jsdoc.ts",
     "check:links": "blume validate --strict && bun run scripts/check-repository-links.ts",

@@ -39,6 +39,11 @@ entry point is `apps/docs/scripts/generate.ts`.
 lives in `apps/docs/lib/start-journey.ts` and is checked at runtime by
 `apps/docs/scripts/check-orders-tutorial.ts`.
 
+`bun run build` ends with `apps/docs/scripts/build-llms.ts`, which replaces Blume's `llms.txt` and
+`llms-full.txt` in `dist`. `llms.txt` links Learn, Concepts, Modules, Guides and the API reference
+as `.md` pages, with one line for error codes and no blog; `llms-full.txt` holds Learn, Concepts and
+Guides in navigation order. `apps/docs/tests/llms.test.ts` checks both.
+
 ## Checks
 
 From `apps/docs`:

@@ -44,7 +44,9 @@ An identifier that contains one of these words, such as `AcceptRunReceipt`, is f
 Generated API reference pages describe identifiers and are not checked for banned terms.
 
 Instructions meant for coding agents belong in `AGENTS.md` and the skills under `.agents/skills`,
-not in the README or the docs.
+not in the README or the docs. Docs output that agents read, such as `llms.txt`, may carry two
+things and nothing more: directions to the right page, and facts about what is deprecated or
+removed and what replaces it.
 
 ## Messages
 

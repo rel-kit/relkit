@@ -38,7 +38,7 @@ Yes. A function is ordinary TypeScript, so it can call any library. For SQL data
 
 ## How does RelKit work with coding agents? [#coding-agents]
 
-New projects include an agent skill in `.agents/skills/relkit` that tells an agent where code goes, which APIs to use and how to check its work. The docs publish [`llms.txt`](https://relkit.dev/llms.txt) and [`llms-full.txt`](https://relkit.dev/llms-full.txt). Because `bun run check` validates the whole application graph, an agent gets coded errors with links instead of runtime surprises.
+New projects include an agent skill in `.agents/skills/relkit` that tells an agent where code goes, which APIs to use and how to check its work. The docs publish [`llms.txt`](https://relkit.dev/llms.txt), an index that links the tutorial, concepts, modules, guides and API reference as Markdown, and [`llms-full.txt`](https://relkit.dev/llms-full.txt), the tutorial, concepts and guides in one file. Because `bun run check` validates the whole application graph, an agent gets coded errors with links instead of runtime surprises.
 
 ## Can I move an existing Express or Hono app? [#migrate]
 
