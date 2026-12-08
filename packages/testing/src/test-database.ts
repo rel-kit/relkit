@@ -6,8 +6,8 @@
  * carries, so the application installs nothing and no service runs; a `mysql()` entry gets a fresh
  * database on the server of `MYSQL_URL`, and a `mongo()` entry one on the replica set of `MONGO_URL`. The caller closes it, which drops the database.
  */
-import type { DatabaseService } from "relkit/database";
-import { activateDatabaseService, type DatabaseActivation } from "relkit/database/server";
+import type { Database, DatabaseService } from "relkit/database";
+import { activateDatabaseService } from "relkit/database/server";
 import { openMysqlTestDatabase } from "./test-database-mysql.js";
 import { openMongoTestDatabase } from "./test-database-mongo.js";
 
@@ -22,6 +22,19 @@ export interface TestDatabaseOptions {
    * The server of a `mysql` or `mongo` test database; `MYSQL_URL` or `MONGO_URL` when left out.
    */
   readonly url?: string;
+}
+
+/**
+ * An open test database of one service.
+ * @typeParam S - The service.
+ */
+export interface TestDatabase<S> {
+  /** The kind of database it runs on. */
+  readonly dialect: TestDatabaseKind;
+  /** The service's database, outside an invocation: each write commits on its own. */
+  readonly context: Database<S>;
+  /** Closes the connection and drops the database; later calls share the first. */
+  readonly close: () => Promise<void>;
 }
 
 /**
@@ -60,7 +73,7 @@ async function embeddedPostgres() {
 export async function createTestDatabase<S extends DatabaseService<any, any>>(
   service: S,
   options: TestDatabaseOptions = {},
-): Promise<DatabaseActivation<S>> {
+): Promise<TestDatabase<S>> {
   const active =
     options.kind === "mysql"
       ? await openMysqlTestDatabase(service, options.url)
@@ -78,7 +91,8 @@ export async function createTestDatabase<S extends DatabaseService<any, any>>(
     await active.close();
     throw error;
   }
-  return active;
+  // Only what a test uses: the activation's ORM instance stays inside RelKit.
+  return Object.freeze({ dialect: active.dialect, context: active.context, close: active.close });
 }
 
 /** In-memory SQLite through the runtime's own driver. */

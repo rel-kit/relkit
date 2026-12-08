@@ -9,7 +9,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineDatabase, defineEntity, defineView, sql } from "relkit/database";
-import { openMigrations } from "relkit/database/migrations";
+import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService } from "relkit/database/server";
 
 const bun = typeof (process.versions as { bun?: string }).bun === "string";

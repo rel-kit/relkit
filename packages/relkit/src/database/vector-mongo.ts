@@ -14,22 +14,13 @@ import { databaseError } from "./database-errors.js";
 import type { EntityRuntime, VectorIndex } from "./define-entity.types.js";
 import type { FieldSpec } from "./fields.types.js";
 import type { NearestArgs } from "./vector.js";
+import type { MongoSearchIndex } from "./vector-mongo.types.js";
 import { toRow } from "./repository.js";
 
 /** MongoDB's similarity function of each distance metric. */
 const SIMILARITY = { cosine: "cosine", l2: "euclidean", inner: "dotProduct" } as const;
 
-/** The search index of one vector index, as `createSearchIndex` takes it. */
-export interface MongoSearchIndex {
-  /** The collection. */
-  readonly collection: string;
-  /** The index name: `<collection>_<field>_vector`. */
-  readonly name: string;
-  readonly type: "vectorSearch";
-  readonly definition: {
-    readonly fields: readonly Readonly<Record<string, string | number>>[];
-  };
-}
+export type { MongoSearchIndex } from "./vector-mongo.types.js";
 
 /** The part of MikroORM's MongoDB connection a search uses. */
 interface MongoConnectionPort {

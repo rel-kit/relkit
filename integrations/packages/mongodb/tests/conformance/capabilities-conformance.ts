@@ -7,7 +7,7 @@
  */
 import { strict as assert } from "node:assert";
 import { defineDatabase, defineView, sql } from "relkit/database";
-import { openMigrations } from "relkit/database/migrations";
+import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { acquireMongo, type TestMongo } from "../mongo-harness.ts";
 import { Account, Order, Organization, Project, Task, orderRows } from "./capabilities-entities.ts";
