@@ -5,7 +5,7 @@ test("section navigation and grouped capability cards render meaningful icons", 
   page,
 }) => {
   await page.goto("/docs/modules");
-  for (const name of ["Learn", "Modules", "Guides", "Reference"]) {
+  for (const name of ["Concepts", "Modules", "Guides", "Reference"]) {
     const link = page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
     await expect(link.locator("svg")).toBeVisible();
   }
@@ -58,7 +58,7 @@ test("tutorial navigation has one row with previous on the left and next on the 
       await page.goto("/docs/learn/first-route");
       const pagination = page.getByRole("navigation", { name: "Pagination", exact: true });
       const previous = pagination.getByRole("link", {
-        name: "Previous Create and run an API",
+        name: "Previous Build the Orders API",
         exact: true,
       });
       const next = pagination.getByRole("link", {

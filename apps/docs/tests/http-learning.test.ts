@@ -13,7 +13,7 @@ const content = resolve(import.meta.dir, "../content");
  */
 const read = (page: string) =>
   readFileSync(resolve(content, `docs/modules/http/${page}.mdx`), "utf8");
-test("connects Service to HTTP Routes without changing existing HTTP guide URLs", async () => {
+test("connects Services to Routes without changing existing HTTP guide URLs", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
@@ -22,7 +22,7 @@ test("connects Service to HTTP Routes without changing existing HTTP guide URLs"
     "docs/modules/events",
   ]);
   expect((await import("../content/docs/modules/http/meta.js")).default).toMatchObject({
-    title: "HTTP Routes",
+    title: "Routes",
     pages: httpGuideGroup.pages,
   });
   expect(

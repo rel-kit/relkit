@@ -35,7 +35,7 @@ export const overviewPages = [
   "guides/index",
 ] as const;
 export const guideGroups = [
-  group("docs/learn", "Learn", "Rocket", [
+  group("docs/learn", "Build the Orders API", "Rocket", [
     "index",
     "create-an-app",
     "first-route",
@@ -46,7 +46,7 @@ export const guideGroups = [
     "build-and-run",
     "concepts",
   ]),
-  group("docs/learn/concepts", "Core concepts", "Blocks", [
+  group("docs/learn/concepts", "Concepts", "Blocks", [
     "index",
     "application",
     "functions",
@@ -95,12 +95,12 @@ export const guideGroups = [
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
   group("guides/cli", "CLI", "Terminal", ["create-and-build-an-api"]),
   frontendGuideGroup,
-  group("guides/storage", "Storage", "HardDrive", ["upload-product-images"]),
-  group("guides/caching", "Caching", "Zap", ["cache-product-prices"]),
+  group("guides/storage", "Buckets", "HardDrive", ["upload-product-images"]),
+  group("guides/caching", "Cache", "Zap", ["cache-product-prices"]),
   group("guides/events", "Events", "Radio", ["react-to-order-events"]),
   group("guides/database", "Database", "Database", ["register-users-in-a-transaction"]),
-  group("guides/auth", "Authentication", "ShieldCheck", ["email-password-sign-in"]),
-  group("guides/ai", "AI", "Bot", ["build-an-offline-agent"]),
+  group("guides/auth", "Auth", "ShieldCheck", ["email-password-sign-in"]),
+  group("guides/ai", "Agents and tools", "Bot", ["build-an-offline-agent"]),
 ] as const;
 const relations = [
   relation("docs/index", ["app", "routes", "testing"], ["templates/default/v1/api/README.md"]),

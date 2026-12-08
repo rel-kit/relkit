@@ -7,10 +7,10 @@ import type { NavNode, PageRecord } from "blume/core/types.ts";
 
 const root = resolve(import.meta.dir, "..");
 
-/** Sections listed in `llms.txt`, by the route of their sidebar group, in navigation order. */
-const indexSections = ["/docs/learn", "/docs/learn/concepts", "/docs/modules", "/guides"];
+/** Sections listed in `llms.txt`, in navigation order: a sidebar group by the route of its overview, or by its label when it has none. */
+const indexSections = ["Get started", "/docs/learn/concepts", "/docs/modules", "/guides"];
 /** Sections whose full pages make up `llms-full.txt`. */
-const bundleSections = ["/docs/learn", "/docs/learn/concepts", "/guides"];
+const bundleSections = ["Get started", "/docs/learn/concepts", "/guides"];
 const referenceSection = "/docs/api";
 const errorsRoute = "/docs/errors";
 
@@ -50,10 +50,12 @@ export async function readLlmsSource(): Promise<LlmsSource> {
   };
 }
 
-/** Finds a top-level sidebar group by the route of its overview page.
- * @param source - Sidebar and pages. @param route - Overview route. @returns The group. */
+/** Finds a top-level sidebar group by the route of its overview page, or by its label.
+ * @param source - Sidebar and pages. @param route - Overview route or label. @returns The group. */
 function section(source: LlmsSource, route: string): Extract<NavNode, { kind: "group" }> {
-  const group = source.sidebar.find((node) => node.kind === "group" && node.route === route);
+  const group = source.sidebar.find(
+    (node) => node.kind === "group" && (node.route === route || node.label === route),
+  );
   if (!group || group.kind !== "group") throw new Error(`Sidebar has no section at ${route}`);
   return group;
 }

@@ -18,7 +18,7 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
   ];
   expect(guideGroups.find(({ directory }) => directory === "docs/learn")?.pages).toEqual(pages);
   expect((await import("../content/docs/learn/meta.js")).default).toMatchObject({
-    title: "Learn",
+    title: "Build the Orders API",
     pages,
   });
   for (const [index, path] of startJourney.entries()) {

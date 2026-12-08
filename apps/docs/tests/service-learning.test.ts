@@ -12,7 +12,7 @@ const content = resolve(import.meta.dir, "../content");
  */
 const read = (page: string) =>
   readFileSync(resolve(content, `docs/modules/service/${page}.mdx`), "utf8");
-test("introduces Service after Core concepts with source-backed, connected guides", async () => {
+test("introduces Services after Concepts with source-backed, connected guides", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
@@ -21,7 +21,7 @@ test("introduces Service after Core concepts with source-backed, connected guide
     "docs/modules/events",
   ]);
   expect((await import("../content/docs/modules/service/meta.js")).default).toMatchObject({
-    title: "Service",
+    title: "Services",
     pages: serviceGuideGroup.pages,
   });
   expect(

@@ -15,11 +15,11 @@ export default defineMeta({
     "jobs",
     "client",
     "realtime",
+    "ai",
     "integrations",
     "deployment",
     "operations",
     "cli",
-    "ai",
   ],
   display: "page",
 });

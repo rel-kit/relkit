@@ -3,7 +3,7 @@ import type { ApiPackage } from "./documentation-catalog.js";
 
 export const cachingGuideGroup = {
   directory: "docs/modules/caching",
-  title: "Caching",
+  title: "Cache",
   icon: "Zap",
   pages: ["index", "define", "read-write", "expiration"],
 } as const;

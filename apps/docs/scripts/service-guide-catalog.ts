@@ -3,7 +3,7 @@ import type { ApiPackage } from "./documentation-catalog.js";
 
 export const serviceGuideGroup = {
   directory: "docs/modules/service",
-  title: "Service",
+  title: "Services",
   icon: "Boxes",
   pages: [
     "index",

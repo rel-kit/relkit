@@ -2,7 +2,7 @@
 import type { ApiPackage } from "./documentation-catalog.js";
 export const clientGuideGroup = {
   directory: "docs/modules/client",
-  title: "Typed Client",
+  title: "Client",
   icon: "PanelsTopLeft",
   pages: [
     "index",

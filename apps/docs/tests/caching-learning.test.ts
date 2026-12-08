@@ -20,7 +20,7 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
     "docs/modules/caching",
   ]);
   expect((await import("../content/docs/modules/caching/meta.js")).default).toMatchObject({
-    title: "Caching",
+    title: "Cache",
     pages: cachingGuideGroup.pages,
   });
   expect(guideRelations.some(({ path }) => path === "resources-ai/cache")).toBe(false);

@@ -17,7 +17,7 @@ test("common links and section sublinks remain available without duplicate desti
       "Home",
       "Documentation",
       "GitHub",
-      "Learn",
+      "Concepts",
       "Modules",
       "Guides",
       "Reference",
@@ -47,7 +47,7 @@ test("mobile readers can expand a different section with the keyboard and follow
   const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
   const guides = sidebar.locator("summary").filter({ has: page.locator('a[href="/guides"]') });
   await guides.press("Enter");
-  const storage = sidebar.locator("summary").filter({ hasText: "Storage" });
+  const storage = sidebar.locator("summary").filter({ hasText: "Buckets" });
   await storage.press("Enter");
   await sidebar.getByRole("link", { name: "Upload product images", exact: true }).click();
   await expect(page).toHaveURL(/\/guides\/storage\/upload-product-images$/);

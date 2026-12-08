@@ -59,7 +59,7 @@ test("keeps section headings for the Events guides' right-side table of contents
 test("introduces the Events API and shows subscribers before the existing-app tutorial", async () => {
   const content = resolve(import.meta.dir, "../content/docs/modules/events");
   const overview = await Bun.file(resolve(content, "index.mdx")).text();
-  expect(overview).toContain("title: Events overview");
+  expect(overview).toContain("title: Events");
   for (const api of ["defineEvent", "defineFunction", "defineEventFunction"]) {
     expect(overview).toContain(`\`${api}\``);
   }

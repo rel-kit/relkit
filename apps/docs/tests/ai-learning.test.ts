@@ -21,7 +21,7 @@ test("places AI beside Caching and keeps practical table-of-contents headings", 
     "docs/modules/ai",
   ]);
   expect((await import("../content/docs/modules/ai/meta.js")).default).toMatchObject({
-    title: "AI",
+    title: "Agents and tools",
     pages: aiGuideGroup.pages,
   });
 

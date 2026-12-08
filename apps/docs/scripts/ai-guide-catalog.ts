@@ -3,7 +3,7 @@ import type { ApiPackage } from "./documentation-catalog.js";
 
 export const aiGuideGroup = {
   directory: "docs/modules/ai",
-  title: "AI",
+  title: "Agents and tools",
   icon: "Bot",
   pages: [
     "index",

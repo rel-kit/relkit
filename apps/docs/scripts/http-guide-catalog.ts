@@ -3,7 +3,7 @@ import type { ApiPackage } from "./documentation-catalog.js";
 
 export const httpGuideGroup = {
   directory: "docs/modules/http",
-  title: "HTTP Routes",
+  title: "Routes",
   icon: "Globe",
   pages: [
     "index",

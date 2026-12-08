@@ -4,7 +4,7 @@ import { relation } from "./guide-catalog-helpers.js";
 
 export const storageGuideGroup = {
   directory: "docs/modules/storage",
-  title: "Storage",
+  title: "Buckets",
   icon: "HardDrive",
   pages: ["index", "define", "local-storage", "upload", "read-delete"],
 } as const;

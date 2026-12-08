@@ -19,7 +19,7 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
     "docs/modules/storage",
   ]);
   expect((await import("../content/docs/modules/storage/meta.js")).default).toMatchObject({
-    title: "Storage",
+    title: "Buckets",
     pages: storageGuideGroup.pages,
   });
   expect(guideRelations.some(({ path }) => path === "resources-ai/buckets")).toBe(false);

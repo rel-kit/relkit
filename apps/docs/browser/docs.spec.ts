@@ -22,13 +22,13 @@ test("legacy URLs resolve directly, including their target anchors", async ({ re
 test("search exposes authored sections and supports keyboard selection", async ({ page }) => {
   await page.goto("/docs");
   for (const [query, path, section] of [
-    ["create app", "/docs/learn/create-an-app", "Learn"],
+    ["create app", "/docs/learn/create-an-app", "Get started"],
     ["bucket configuration", "/docs/modules/storage", "Modules"],
     ["upload file", "/guides/storage/upload-product-images", "Guides"],
     ["defineBucket", "/docs/modules/storage/define", "Modules"],
-    ["defineApp", "/docs/learn/concepts/application", "Learn"],
-    ["defineEnv", "/docs/learn/concepts/environment", "Learn"],
-    ["defineConfig", "/docs/learn/concepts/application", "Learn"],
+    ["defineApp", "/docs/learn/concepts/application", "Concepts"],
+    ["defineEnv", "/docs/learn/concepts/environment", "Concepts"],
+    ["defineConfig", "/docs/learn/concepts/application", "Concepts"],
   ]) {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByRole("combobox").fill(query!);

@@ -4,28 +4,28 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SidebarDisplay, SidebarItemConfig } from "blume/schema";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
-import { guideGroups } from "./guide-catalog.js";
+import { guideGroups, startJourney } from "./guide-catalog.js";
 import type { Emit } from "./generation.types.js";
+
+/** Pages of the Project group, in sidebar order, below the capability groups. */
+const projectPages = [
+  "why-relkit",
+  "faq",
+  "maturity",
+  "versioning",
+  "roadmap",
+  "benchmarks",
+  "metrics",
+];
+/** The Quickstart is chapter one of the journey; the tutorial's own chapters follow it. */
+const tutorialChapters = startJourney.slice(1);
 
 const groups = [
   {
     directory: "docs",
     title: "Documentation",
     icon: "book-open",
-    pages: [
-      "index",
-      "why-relkit",
-      "faq",
-      "maturity",
-      "versioning",
-      "benchmarks",
-      "metrics",
-      "roadmap",
-      "learn",
-      "modules",
-      "api",
-      "errors",
-    ],
+    pages: ["index", "learn", "modules", ...projectPages, "api", "errors"],
     display: "flat",
   },
   {
@@ -44,11 +44,11 @@ const groups = [
       "jobs",
       "client",
       "realtime",
+      "ai",
       "integrations",
       "deployment",
       "operations",
       "cli",
-      "ai",
     ],
     display: "page",
   },
@@ -187,17 +187,26 @@ const isCoreReference = (item: SidebarItemConfig) => coreReference.has(pageRoute
  * the Guides and Reference tabs match their section's `root` and show only its rows.
  */
 export const documentationSidebar: SidebarItemConfig[] = [
-  "/docs",
-  "/docs/why-relkit",
-  "/docs/faq",
-  "/docs/maturity",
-  "/docs/versioning",
-  "/docs/benchmarks",
-  "/docs/metrics",
-  "/docs/roadmap",
-  section("docs/learn", groupItems("docs/learn").filter(isPage)),
+  {
+    label: "Get started",
+    icon: "rocket",
+    display: "flat",
+    // Catalog order, with the tutorial's own page ahead of its first chapter.
+    items: [
+      "/docs",
+      ...groupItems("docs/learn")
+        .filter(isPage)
+        .flatMap((row) => (row === `/${tutorialChapters[0]}` ? ["/docs/learn", row] : [row])),
+    ],
+  },
   section("docs/learn/concepts"),
   section("docs/modules"),
+  {
+    label: "Project",
+    icon: "info",
+    display: "flat",
+    items: projectPages.map((page) => sidebarItem(`docs/${page}`)),
+  },
   section("guides"),
   section("docs/api", [
     ...referencePages.filter((page) => !isCoreReference(page)),
