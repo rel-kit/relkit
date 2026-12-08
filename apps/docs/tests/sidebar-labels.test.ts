@@ -59,7 +59,8 @@ test("the Docs tab runs Get started, Concepts, the capability groups, then Proje
   const started = group("Get started").items ?? [];
   expect(started[0]).toBe("/docs");
   expect(started[1]).toBe("/docs/learn/create-an-app");
-  expect(started.slice(-7)).toEqual([
+  expect(started.at(-1)).toBe("/docs/learn/next-steps");
+  expect(started.slice(-8, -1)).toEqual([
     "/docs/learn",
     "/docs/learn/first-route",
     "/docs/learn/save-orders",

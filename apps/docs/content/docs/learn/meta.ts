@@ -12,6 +12,7 @@ export default defineMeta({
     "test-orders",
     "local-development",
     "build-and-run",
+    "next-steps",
     "concepts",
   ],
   display: "flat",

@@ -27,24 +27,21 @@ test("walkthrough steps retain numbered headings and direct anchors", async ({ p
   await expect(page.getByText("Before you begin", { exact: true })).toBeVisible();
 });
 
-test("next actions stay visible while optional source links open with the keyboard", async ({
+test("the next link and the related links are visible without opening anything", async ({
   page,
   request,
 }) => {
   await page.goto("/docs/learn/create-an-app");
   const next = page
     .getByRole("navigation", { name: "Pagination", exact: true })
-    .getByRole("link", { name: "Next Add an Orders endpoint", exact: true });
-  await expect(next).toContainText("Add an Orders endpoint");
+    .getByRole("link", { name: "Next Build the Orders API", exact: true });
+  await expect(next).toContainText("Build the Orders API");
   await expect(next.locator("svg").first()).toBeVisible();
-  const sources = page.locator("details[data-blume-accordion]");
-  await expect(sources).not.toHaveAttribute("open");
-  await sources.locator("summary").press("Enter");
-  await expect(sources).toHaveAttribute("open");
-  await expect(sources.getByRole("link").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Related", exact: true })).toBeVisible();
+  await expect(page.locator('main a[href="/docs/api/app"]').first()).toBeVisible();
   const markdown = await (await request.get("/docs/learn/create-an-app.md")).text();
   expect(markdown).toContain("/docs/learn/first-route");
-  expect(markdown).toContain("Reference and source");
+  expect(markdown).toContain("## Related");
   expect(markdown).toContain("github.com/rel-kit/relkit");
 });
 

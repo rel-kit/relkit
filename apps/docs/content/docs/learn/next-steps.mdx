@@ -1,0 +1,39 @@
+---
+title: What to build next
+description: Choose your next goal for the Orders API and open the page that takes you there.
+type: index
+pagination: false
+sidebar:
+  icon: signpost
+---
+
+You have an Orders API that saves orders, checks who is signed in, has tests, and runs from a
+production build. Pick the goal that matches what your app needs next. Each page states what you
+need before you start.
+
+<CardGroup cols={2}>
+  <Card title="Add a database" href="/docs/modules/database" icon="database">
+    Define entities, query them from your functions, and create migrations.
+  </Card>
+  <Card title="Protect routes" href="/docs/modules/auth/protect-routes" icon="shield-check">
+    Require a signed-in user on a route and check who owns the data.
+  </Card>
+  <Card title="Run background work" href="/docs/modules/jobs" icon="list-todo">
+    Move slow work into jobs that retry, run on a schedule, and report progress.
+  </Card>
+  <Card title="Upload files" href="/guides/storage/upload-product-images" icon="hard-drive">
+    Accept a file in a route and store it in a bucket.
+  </Card>
+  <Card
+    title="Call the API from React"
+    href="/guides/frontend/connect-react"
+    icon="panels-top-left"
+  >
+    Generate a typed client and call your routes from React components.
+  </Card>
+  <Card title="Deploy" href="/docs/modules/deployment/docker" icon="cloud-upload">
+    Build a container image with `relkit docker` and run it on your host.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/docs-learn-next-steps.mdx</include>

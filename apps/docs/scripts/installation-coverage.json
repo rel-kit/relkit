@@ -28,6 +28,7 @@
   "docs/learn/first-route": ["retain", "continuation", "/docs/learn/create-an-app"],
   "docs/learn/index": ["update", "concept", ""],
   "docs/learn/local-development": ["update", "concept", ""],
+  "docs/learn/next-steps": ["retain", "concept", ""],
   "docs/learn/protect-orders": ["update", "continuation", "/docs/modules/auth/better-auth"],
   "docs/learn/save-orders": ["update", "continuation", "/docs/modules/database/define"],
   "docs/learn/test-orders": ["update", "continuation", "/docs/learn/protect-orders"],

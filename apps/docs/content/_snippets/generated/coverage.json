@@ -261,6 +261,7 @@
       "next": "docs/learn/create-an-app"
     },
     { "path": "docs/modules/index", "api": ["app"], "examples": [] },
+    { "path": "docs/learn/next-steps", "api": ["app"], "examples": [] },
     { "path": "docs/why-relkit", "api": ["app"], "examples": [] },
     { "path": "docs/maturity", "api": ["app"], "examples": [] },
     { "path": "docs/versioning", "api": ["app"], "examples": [] },
@@ -387,7 +388,7 @@
       "path": "docs/learn/build-and-run",
       "api": ["app", "routes"],
       "examples": ["templates/default/v1/api/package.json"],
-      "next": "docs/learn/concepts/index"
+      "next": "docs/learn/next-steps"
     },
     {
       "path": "docs/learn/concepts/index",

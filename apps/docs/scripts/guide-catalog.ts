@@ -44,6 +44,7 @@ export const guideGroups = [
     "test-orders",
     "local-development",
     "build-and-run",
+    "next-steps",
     "concepts",
   ]),
   group("docs/learn/concepts", "Concepts", "Blocks", [
@@ -106,6 +107,7 @@ const relations = [
   relation("docs/index", ["app", "routes", "testing"], ["templates/default/v1/api/README.md"]),
   relation("docs/learn/index", ["app"], ["templates/default/v1/minimal/README.md"]),
   relation("docs/modules/index", ["app"], []),
+  relation("docs/learn/next-steps", ["app"], []),
   relation("docs/why-relkit", ["app"], []),
   ...projectPageRelations,
   relation(

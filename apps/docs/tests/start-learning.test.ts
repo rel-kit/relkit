@@ -14,6 +14,7 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
   const pages = [
     "index",
     ...startJourney.map((path) => path.slice("docs/learn/".length)),
+    "next-steps",
     "concepts",
   ];
   expect(guideGroups.find(({ directory }) => directory === "docs/learn")?.pages).toEqual(pages);
@@ -25,9 +26,9 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
     expect(existsSync(resolve(content, `${path}.mdx`))).toBe(true);
     const relation = guideRelations.find((item) => item.path === path);
     if (!relation) throw new Error(`Missing tutorial relation: ${path}`);
-    expect(relation.next).toBe(startJourney[index + 1] ?? "docs/learn/concepts/index");
+    expect(relation.next).toBe(startJourney[index + 1] ?? "docs/learn/next-steps");
     expect(renderRelated(relation)).not.toContain("<Card");
-    expect(renderRelated(relation)).toContain("Reference and source");
+    expect(renderRelated(relation)).toContain("## Related");
   }
   for (const page of ["check", "build", "production"]) {
     expect(guideRelations.some(({ path }) => path === `docs/learn/${page}`)).toBe(false);
