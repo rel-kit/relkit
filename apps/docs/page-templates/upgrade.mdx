@@ -10,6 +10,7 @@ sidebar:
 {/* Upgrade guide: one page per release, built from that release's changelog entries. */}
 {/* Rules: every breaking change shows the old and the new form; say what is removed in plain */}
 {/* words, with its replacement. */}
+{/* Components: use the one `components.md` lists for each content shape, and no other. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
 ## Who must act [#who-must-act]
@@ -66,13 +67,13 @@ bunx relkit migrate --write
 
 `relkit/schema` exports its builder as `s`. `relkit migrate` rewrites the import.
 
-```ts title="Before"
-import { z } from "relkit/schema";
-```
+{/* Show each change as a `Diff` with both sides inline, so the Markdown output keeps the code. */}
 
-```ts title="After"
-import { s } from "relkit/schema";
-```
+<Diff
+  lang="ts"
+  old={`import { z } from "relkit/schema";`}
+  new={`import { s } from "relkit/schema";`}
+/>
 
 ## Verify [#verify]
 

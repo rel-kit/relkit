@@ -12,6 +12,7 @@ sidebar:
 {/* Rules: one per capability; the title is the package noun (Cache, Buckets, Routes); set */}
 {/* `labs: true` for a Labs feature, which shows the Labs badge. */}
 {/* The first working example and the exact reference are visible on this page. */}
+{/* Components: use the one `components.md` lists for each content shape, and no other. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
 {/* One-paragraph definition: what it is and when to use it. */}
@@ -30,6 +31,8 @@ A cache stores a value for a set time so later requests reuse it without repeati
   /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
 </include>
 
+{/* When the declaration generates a client API, put the backend include and its frontend */}
+{/* companion from `content/_frontend` in one `CodeGroup`, so the pair reads as one example. */}
 {/* When the declaration generates a client API, show the frontend usage beside the backend */}
 {/* example, with the same ID, input and output. State it when the capability has no browser API. */}
 
@@ -44,6 +47,8 @@ A cache stores a value for a set time so later requests reuse it without repeati
 {/* How-to pages link to this heading from "Before you begin". */}
 
 <include>/_setup/caching.mdx</include>
+
+{/* List configuration options in a `TypeTable`, not in a pipe table with type and default columns. */}
 
 ## What you can do [#what-you-can-do]
 

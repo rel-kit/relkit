@@ -19,7 +19,11 @@ export const inventoryColumns = [
   "merge_target",
   "phase2_task",
   "notes",
+  "components",
 ] as const;
+
+/** Values of the `components` column: content shapes `scripts/component-usage.ts` flags. */
+export const inventoryComponents = ["type-table", "code-group", "tree", "diff"] as const;
 
 /** What happens to a page. A changed URL is at least a `move`. */
 export const inventoryActions = [
@@ -162,6 +166,8 @@ export function inventoryProblems(
       if (row.merge_target === row.path) fail("a page cannot merge into itself.");
     } else if (row.merge_target !== "") fail("merge_target is only for merge-into.");
     if (row.action === "delete" && row.notes === "") fail("delete needs its redirect in notes.");
+    for (const flag of row.components.split(" ").filter(Boolean))
+      if (!includes(inventoryComponents, flag)) fail(`components "${flag}" is not a candidate.`);
   }
   return problems;
 }

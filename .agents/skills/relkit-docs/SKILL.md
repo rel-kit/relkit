@@ -57,6 +57,8 @@ win. Report the conflict instead of resolving it silently.
 ## References
 
 - [Page types](references/page-types.md): the page types, frontmatter and skeletons.
+- [Components](references/components.md): which component fits which content shape, and the rules
+  for collapsed and tabbed content.
 - [Pipeline](references/pipeline.md): what is generated and from where, the checks to run, and how
   each coding agent finds this skill.
 - [Review checklist](references/review-checklist.md): the definition of done to paste into a pull

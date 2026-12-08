@@ -10,6 +10,7 @@ sidebar:
 {/* Rules: no forward references; every step is covered by the tutorial runtime check */}
 {/* (`scripts/check-orders-tutorial.ts`); chapter order lives in `lib/start-journey.ts`. */}
 {/* Leave pagination on: the next link at the foot of the page is the way to the next chapter. */}
+{/* Components: use the one `components.md` lists for each content shape, and no other. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
 ## What you build [#what-you-build]
@@ -52,6 +53,9 @@ The command creates `src/services/orders/service.ts` and
 >
   /_snippets/source/templates/default/v1/api/src/services/orders/functions/create-order.function.ts
 </include>
+
+{/* When a step changes a file from an earlier step, show the change as a `Diff` with `old` */}
+{/* and `new`, then the whole file from its include. */}
 
 </Step>
 <Step icon="send">

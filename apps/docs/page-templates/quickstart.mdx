@@ -9,6 +9,7 @@ sidebar:
 {/* Quickstart: the shortest path from nothing to a running app. */}
 {/* Rules: one command form; the default template with no prompts; nothing optional on the page. */}
 {/* Start the app with `bun run dev`. Write `relkit dev` only where a flag is needed. */}
+{/* Components: use the one `components.md` lists for each content shape, and no other. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
 {/* Outcome sentence: what the reader has when they finish, in one sentence. */}
@@ -35,6 +36,18 @@ bunx create-relkit@latest relkit-orders --template minimal
 {/* Say what the reader sees after the command. */}
 
 The command creates `relkit-orders` and installs its dependencies.
+
+{/* Show the files the reader meets as a `FileTree`, not as a list of paths. */}
+
+<FileTree>
+
+- relkit-orders/
+  - src/
+    - routes/
+    - services/
+  - relkit.config.ts
+
+</FileTree>
 
 </Step>
 <Step icon="terminal">

@@ -142,22 +142,10 @@ Two decisions apply to every page and have no check yet; reviewers check them:
 
 ### Presentation
 
-Use native Blume components to make the existing content easier to follow:
-
-- Give navigation groups, overview cards, and every page sidebar entry meaningful
-  Lucide icons. Blume expects lowercase names such as `hard-drive` and `shield-check`;
-  the navigation generator converts the catalog's existing icon names.
-- Use `CardGroup` for choices and related destinations. Keep tables for comparisons.
-  Preserve inline links inside cards without `href`; avoid nesting links in a linked card.
-- Wrap sequential walkthroughs in `Steps` and `Step`. Keep their existing numbered
-  headings and anchors inside each step; use an icon marker to avoid duplicate numbers.
-  For unnumbered headings, let Blume supply the step numbers. Keep reference sections outside steps.
-- Keep prerequisites and starting links visible in `Callout`. Reserve `Accordion`
-  for optional reference and source links, never required steps or warnings.
-- Use `Tabs` only for alternatives, such as provider setups. Required steps stay
-  visible in order, and every alternative must remain available in Markdown output.
-
-Preserve prose, commands, examples, and link destinations when changing presentation.
+Pick each component from the shape of the content. The
+[component guide](page-templates/components.md) lists the component for each shape, what its
+Markdown output contains, one example each and the rules that keep required content visible.
+[`check:components`]
 
 ### Public API coverage
 

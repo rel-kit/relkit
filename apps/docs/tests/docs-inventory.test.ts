@@ -25,6 +25,7 @@ const row = (values: Partial<InventoryRow>): InventoryRow => ({
   merge_target: "",
   phase2_task: "P2-07",
   notes: "",
+  components: "",
   ...values,
 });
 const authored = new Map([["content/docs/modules/cache/define.mdx", 10]]);
@@ -57,6 +58,8 @@ test("column values are restricted", () => {
   expect(problems({ phase2_task: "" })).toContain("phase2_task");
   expect(problems({ target_section: "Modules" })).toContain("target_section");
   expect(problems({ lines: "11" })).toContain("the file has 10");
+  expect(problems({ components: "type-table diff" })).toBe("");
+  expect(problems({ components: "cards" })).toContain("components");
 });
 
 test("CSV fields keep commas, quotes and line breaks inside quotes", () => {

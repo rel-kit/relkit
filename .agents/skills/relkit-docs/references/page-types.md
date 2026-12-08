@@ -62,37 +62,10 @@ Allowed `type` values: `quickstart`, `tutorial`, `how-to`, `concept`, `overview`
 
 ## Components by content shape
 
-Task P1-13 checks each row against the installed Blume version before it becomes a rule. "In use"
-means authored pages use the component today. Before using a component marked "No", confirm it in
-`apps/docs/node_modules/blume/docs`.
-
-| Content shape                                                    | Component                                                          | In use | Notes                                                             |
-| ---------------------------------------------------------------- | ------------------------------------------------------------------ | ------ | ----------------------------------------------------------------- |
-| Ordered procedure                                                | `Steps`, `Step`                                                    | Yes    | Keep numbered headings and anchors inside each step               |
-| Prerequisite, note, warning                                      | `Callout`                                                          | Yes    | One "Before you begin" callout per page                           |
-| Choice of destinations                                           | `CardGroup`, `Card`                                                | Yes    | Index pages, Next and Related blocks                              |
-| Visual chooser, such as the five templates                       | `Tile` in `Columns`                                                | No     | One tile per option with what it contains                         |
-| Alternative setups with prose, such as providers                 | `Tabs`, `Tab`                                                      | Yes    | Alternatives only; every tab must appear in Markdown              |
-| One section that differs by audience or template                 | `View`                                                             | No     | The platform's Markdown output includes every view under its name |
-| The same code in variants: backend and frontend, package manager | `CodeGroup`                                                        | No     | Replaces stacked blocks; each block stays an include              |
-| File and folder layout                                           | `Tree`, or the list-based file tree                                | No     | App layout under `src/services`, `src/routes`, `.relkit`          |
-| Before and after code                                            | `Diff`                                                             | No     | Upgrade guides, tutorial steps that edit a file                   |
-| Options, props, config keys                                      | `TypeTable`                                                        | No     | Replaces option, type, default pipe tables                        |
-| The same, generated from a TypeScript type                       | `AutoTypeTable`                                                    | No     | Configuration reference and API option objects                    |
-| HTTP request and response fields                                 | `ParamField`, `ResponseField`, `RequestExample`, `ResponseExample` | No     | Route pages and guides that call an endpoint                      |
-| Status label: Labs, Since, Deprecated, Removed                   | `Badge`                                                            | Yes    | One meaning per colour variant                                    |
-| Glossary term on first use                                       | `Tooltip`                                                          | No     | Text comes from the glossary data                                 |
-| One optional detail                                              | `Expandable`                                                       | No     | Never required content                                            |
-| Several optional details                                         | `Accordion`, `AccordionItem`                                       | Yes    | Never steps, warnings or prerequisites                            |
-| Screenshot with a caption                                        | `Frame`                                                            | No     | Inspector and dashboard images, with alt text                     |
-| Set-aside supporting content                                     | `Panel`                                                            | No     | Use sparingly; not for warnings                                   |
-| Side-by-side blocks                                              | `Columns`, `Column`                                                | No     | Layout only                                                       |
-| Live preview of an example with its source                       | `Component`                                                        | No     | `blume.config.ts` already sets an examples glob                   |
-| A prompt to copy into a coding agent                             | `Prompt`                                                           | No     | Workflow pages only                                               |
-| Content for the web only or for agent Markdown only              | `Visibility`                                                       | No     | Navigation aids and decoration only                               |
-| Comparison across items                                          | Pipe table                                                         | Yes    | Stays a table                                                     |
-
-Not planned for use: `YouTube`, `Color`, and the GitHub info card; no content calls for them.
+Each content shape has one component. The catalog, with each component's status against the
+installed Blume version and one example each, is `apps/docs/page-templates/components.md`; see
+[components](components.md) for the short form. The page templates already use the components
+their type calls for.
 
 ## Rules for every page
 
