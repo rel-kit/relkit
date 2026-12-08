@@ -29,3 +29,38 @@ Decisions the lead session made in the owner's place while the change ran, so th
 | 23 | 2026-12-08 | 3.1 | Seven new codes for a failure of the database or the ORM: `RELKIT_DB_UNIQUE_VIOLATION`, `RELKIT_DB_FOREIGN_KEY_VIOLATION`, `RELKIT_DB_NOT_NULL_VIOLATION`, `RELKIT_DB_CHECK_VIOLATION`, `RELKIT_DB_LOCK_CONFLICT` (a deadlock or a lock wait timeout), `RELKIT_DB_CONNECTION_FAILED` and `RELKIT_DB_STATEMENT_FAILED` (everything else, a query the ORM refuses to build included). The message names the entity and the method and never the driver's text, which can hold a value of a row; that text is `cause.message`, on a plain `Error` named `DatabaseDriverError` with the driver's `code`. | The four constraint codes are what a handler branches on ("email already registered"); a lock conflict is the one failure worth a retry; the rest need a person to read the cause. A code can be split later out of `RELKIT_DB_STATEMENT_FAILED` only as a breaking change, so the owner should read this list before `0.14.0`. | |
 | 24 | 2026-12-08 | 3.1 | The `where` syntax is unchanged and RelKit rejects no operator at run time. The contract is the declared list of `FieldOperators`; an undeclared operator does not type-check and is not promised, though it still reaches MikroORM from untyped code. | The lead's direction: do not redesign `where`. A run-time refusal would change behaviour for filters, views and vector search in a phase that runs narrow checks only. Recommendation for phase 4: refuse an undeclared `$` operator with a coded error, after the full suites can run. | |
 | 25 | 2026-12-08 | 3.1 | Inside `database.transaction` only a driver failure is recoded, not the ORM's validation errors. | The callback is application code, and an application may throw its own error named `ValidationError`; the built-in methods it calls are recoded on their own. | |
+| 26 | 2026-12-08 | 3.4 | The query builder's method list is the table "Query builder: the method list" below: nine chain methods, three that run the query and five aggregate helpers. It has no write, no raw SQL fragment, no subquery, no `distinct`, no right or full join and no `orWhere` (a `where` already takes `$or`). `join` and `leftJoin` take an optional `where` of the joined entity, because the repositories' `where` shape holds only the entity's own fields. | Each method is one MikroORM's SQL query builder offers and one of the listed queries needs. Neither sample holds a report today, and no sample writes SQL for one, so the queries are the reports an order and customer model asks for; the logistics application is outside this repository (decision 2) and is checked in 8.5. | |
+
+## Query builder: the method list
+
+Decision 26, for the owner's review (decision 10 of the change). `queryBuilder(database, Entity)` is exported from `relkit/database`, takes `context.database`, a named database or the `tx` of a transaction, and is a type error for an entity of a `mongo()` entry.
+
+The queries, on an `Order` (status, total, `customer` belongsTo) and a `Customer` (tier, `orders` hasMany):
+
+- Q1: revenue and order count per status.
+- Q2: revenue per customer tier, which reads a field of a joined entity.
+- Q3: the customers who spent more than an amount, highest first, a page at a time, with the number of such customers.
+- Q4: every customer with the number of paid orders, zero included.
+- Q5: one row of totals for a dashboard: the count, the average, the smallest and the largest order.
+
+| Method | Arguments | Result type | Query |
+| --- | --- | --- | --- |
+| `select` | an object of output name to a field (`"status"`), a field of a joined relation (`"customer.tier"`) or an aggregate helper | the builder, whose rows have the object's names and the fields' types | Q1 to Q5 |
+| `where` | the repositories' `Where<E>`; a second call adds with `and` | the builder | Q1, Q4 |
+| `join` | a relation the entity declares, and optionally a `Where` of the related entity | the builder; the relation's fields can be named as `"relation.field"` | Q2, Q3 |
+| `leftJoin` | as `join`; a root row without a related row is kept, and the `where` decides which related rows join | the builder; the relation's fields are nullable | Q4 |
+| `groupBy` | one field or a list, of the entity or a joined relation | the builder | Q1 to Q4 |
+| `having` | conditions on the output names of `select`, with the repositories' comparison operators | the builder | Q3 |
+| `orderBy` | the repositories' `OrderBy<E>`, one or a list, which also takes the output names of `select` | the builder | Q1, Q3 |
+| `limit` | a positive integer | the builder | Q3 |
+| `offset` | a non-negative integer | the builder | Q3 |
+| `all` | none | `Promise<Result[]>`: `Row<E>` without `select`, the selected shape with it | Q1 to Q4 |
+| `one` | none | `Promise<Result \| null>`: the first row | Q5 |
+| `count` | none | `Promise<number>`: the rows `all` returns without `limit` and `offset` | Q3 |
+| `count()` helper | none, or a field | `number` | Q1, Q4, Q5 |
+| `sum(field)` | a numeric field | `number \| null` (null over no rows) | Q1, Q2, Q3 |
+| `avg(field)` | a numeric field | `number \| null` | Q5 |
+| `min(field)` | a field | the field's type or `null` | Q5 |
+| `max(field)` | a field | the field's type or `null` | Q5 |
+
+Without `select`, `all` and `one` return the entity's rows as a repository does, so a join there only filters.
