@@ -1234,6 +1234,8 @@ export interface GenerateNextSteps {
       | "bunx --no-install relkit dev --prepare"
       | "npx --no-install relkit dev --prepare"
       | "pnpm exec relkit dev --prepare";
+    /** Starts the development services of the generated `compose.yaml`, before `dev`. */
+    readonly services?: "docker compose up -d";
     readonly dev: RunScript<"dev">;
     readonly test: RunScript<"test">;
     readonly check: RunScript<"check">;
@@ -1265,10 +1267,11 @@ declare const createGenerateNextSteps: (
   options: Pick<CreateOptions, "examples" | "install" | "packageManager">,
   destination: string,
   cwd?: string,
+  services?: boolean,
 ) => GenerateNextSteps;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-output.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-output.ts#L44)
 
 ### formatGenerateResult
 
@@ -1280,7 +1283,7 @@ Formats a recognizable generation result for terminal display.
 declare const formatGenerateResult: <T>(value: T) => string;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-output.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/generate-output.ts#L82)
 
 ## `generate-output.types.ts`
 
@@ -1301,6 +1304,8 @@ export interface GenerateNextSteps {
       | "bunx --no-install relkit dev --prepare"
       | "npx --no-install relkit dev --prepare"
       | "pnpm exec relkit dev --prepare";
+    /** Starts the development services of the generated `compose.yaml`, before `dev`. */
+    readonly services?: "docker compose up -d";
     readonly dev: RunScript<"dev">;
     readonly test: RunScript<"test">;
     readonly check: RunScript<"check">;
