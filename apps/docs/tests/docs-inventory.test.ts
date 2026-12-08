@@ -1,0 +1,67 @@
+import { expect, test } from "bun:test";
+import { resolve } from "node:path";
+import {
+  inventoryColumns,
+  inventoryProblems,
+  pageUrl,
+  parseCsv,
+  parseInventory,
+  type InventoryRow,
+} from "../lib/docs-inventory.js";
+import { authoredPages } from "../scripts/check-inventory.js";
+
+const app = resolve(import.meta.dir, "..");
+const row = (values: Partial<InventoryRow>): InventoryRow => ({
+  path: "content/docs/modules/cache/define.mdx",
+  url: "/docs/modules/cache/define",
+  title: "Define a cache",
+  section: "Modules: cache",
+  lines: "10",
+  actual_type: "how-to",
+  target_type: "how-to",
+  action: "move",
+  target_section: "Build",
+  target_url: "/docs/build/cache/define",
+  merge_target: "",
+  phase2_task: "P2-07",
+  notes: "",
+  ...values,
+});
+const authored = new Map([["content/docs/modules/cache/define.mdx", 10]]);
+
+test("the committed inventory has one sound row for each of the authored pages", async () => {
+  const rows = parseInventory(await Bun.file(resolve(app, "data/docs-inventory.csv")).text());
+  const pages = await authoredPages(app);
+  expect(inventoryProblems(rows, pages)).toEqual([]);
+  expect(rows).toHaveLength(pages.size);
+});
+
+test("an authored page without a row and a row without a file are both reported", () => {
+  expect(inventoryProblems([], authored)).toEqual([
+    "content/docs/modules/cache/define.mdx: authored page has no inventory row.",
+  ]);
+  expect(inventoryProblems([row({})], new Map())).toEqual([
+    "content/docs/modules/cache/define.mdx: inventory row points at a missing file.",
+  ]);
+  expect(inventoryProblems([row({})], authored)).toEqual([]);
+});
+
+test("column values are restricted", () => {
+  const problems = (values: Partial<InventoryRow>) =>
+    inventoryProblems([row(values)], authored).join("\n");
+  expect(problems({ actual_type: "banana" })).toContain("actual_type");
+  expect(problems({ target_type: "mixed" })).toContain("target_type");
+  expect(problems({ actual_type: "mixed" })).toContain("lists the types found");
+  expect(problems({ action: "keep" })).toContain("cannot change the URL");
+  expect(problems({ action: "merge-into" })).toContain("merge_target");
+  expect(problems({ phase2_task: "" })).toContain("phase2_task");
+  expect(problems({ target_section: "Modules" })).toContain("target_section");
+  expect(problems({ lines: "11" })).toContain("the file has 10");
+});
+
+test("CSV fields keep commas, quotes and line breaks inside quotes", () => {
+  expect(parseCsv('a,"b, ""c""\nd",e\n\n')).toEqual([["a", 'b, "c"\nd', "e"]]);
+  expect(() => parseInventory("path,url\n")).toThrow("Inventory header");
+  expect(parseInventory(`${inventoryColumns.join(",")}\n`)).toEqual([]);
+  expect(pageUrl("content/docs/modules/jobs/index.mdx")).toBe("/docs/modules/jobs");
+});
