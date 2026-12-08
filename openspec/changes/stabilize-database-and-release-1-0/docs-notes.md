@@ -24,8 +24,8 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | What it must say | From | Status |
 | --- | --- | --- |
 | The feature is Core, without a Labs badge. | D8 | pending |
-| `enabled: true` replaces `default: true` on a filter. | surface review 7 | pending |
-| Filter params are typed: a wrong filter name or param does not compile in `withFilters` or a read's `filters`. | surface review 3 | pending |
+| `enabled: true` replaces `default: true` on a filter. A filter takes `where` and `enabled` only: any other option, the old `default` included, is a `TypeError` when the entity is defined, so a misspelled option cannot leave a filter off. | surface review 7 | ready |
+| Filter params are typed: a wrong filter name or param does not compile in `withFilters` or a read's `filters`. The params are the parameter of the filter's `where` callback, so the guide's examples annotate it: `where: (params: { organizationId: string }) => ({ … })`. A filter with a fixed `where` takes `true` or `false` only. `database.withFilters` takes the filters of every entity of the service; a name two entities share takes params that fit both. A read's `filters` (`findOne`, `findOneOrFail`, `findMany`, `count`, `findNearest`) takes the filters of its own entity only: to set a filter of an entity loaded through `populate`, use `database.withFilters`. An entity or a service without filters refuses every name. The exported types are `EntityFilter<Entity>` and `FilterParams<Entity>`. | surface review 3 | ready |
 | What a filter does not reach: inserts, the insert and key match of `upsert`, `database.query` and the bulk methods. The query builder is filtered. | D1 | pending |
 | Which databases offer it. | D4 | pending |
 
@@ -34,10 +34,10 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | What it must say | From | Status |
 | --- | --- | --- |
 | The feature is Core, without a Labs badge. | D8 | pending |
-| `access: "read"` replaces `database: "read"` on a function. | surface review 1 | pending |
+| **Not built: `database: "read"` is unchanged.** `access` is already the authorization rule of a function, so the approved name cannot be used. The lead chooses another name (`lead-decisions.md`, decision 8); until then the guide keeps `database: "read"`. | surface review 1 | blocked |
 | The causal token is signed. `RELKIT_CAUSAL_SECRET` is required in production when replicas are declared, and the server refuses to start without it; development needs none. How to rotate the key: the previous key is still accepted. | D3 | pending |
 | A token the server did not sign, or of an unknown version, counts as no token. Tokens issued by `0.13` are ignored after the upgrade. | D3 | pending |
-| The span attribute is `relkit.database.target_reason`, with its six values. | surface review 6 | pending |
+| The span attribute is `relkit.database.target_reason`, with its six values: `write-function`, `no-replica`, `eventual`, `no-token`, `caught-up`, `replica-behind`. | surface review 6 | ready |
 | MySQL needs `gtid_mode=ON`; MongoDB takes one secondary per URL; SQLite has no replicas. | D4 | pending |
 
 ### Views guide
@@ -45,7 +45,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | What it must say | From | Status |
 | --- | --- | --- |
 | The feature is Core, without a Labs badge. | D8 | pending |
-| `kind: "virtual" \| "view" \| "materialized"` replaces `view: true` and `view: { materialized: true }`. | surface review 2 | pending |
+| `kind: "virtual" \| "view" \| "materialized"` replaces `view: true` and `view: { materialized: true }`. Without `kind` a view is `"virtual"`. The view value still tells its kind as `CustomerTotal.view`, because `kind` on every entity value is `"entity"`. `ViewKind` is exported from `relkit/database`, and `ViewOptions` takes the kind as a type parameter. An unknown option of `defineView`, the old `view` included, is a type error and a `TypeError`. | surface review 2 | ready |
 | Which kinds each database offers: SQLite and MySQL `virtual` and `view`, Postgres all three, MongoDB none. A kind a database does not offer is an error before the server serves a request. | D4, task 1.4 | pending |
 
 ### Hooks and audit guide
@@ -53,8 +53,8 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | What it must say | From | Status |
 | --- | --- | --- |
 | The feature is Core, without a Labs badge. | D8 | pending |
-| Hook arguments are typed from the entity. | surface review 4 | pending |
-| The table is `relkit_audit_records`. | surface review 5 | pending |
+| Hook arguments are typed from the entity: `data`, `create` and `update` are its `Insert` or `Update`, `row` its `Row` (or `null` after an update or delete that matched nothing), `where` its `KeyWhere`. All are read-only. The type `EntityHooks<Entity>` is exported from `relkit/database`. | surface review 4 | ready |
+| The table is `relkit_audit_records` (a collection of that name on MongoDB). An application that ran `0.13.1` gets the new table from its next generated migration; the rows of `audit_records` are not moved. | surface review 5 | ready |
 | An audit record holds `key`, the primary key of the row, also when the write selects the row by another unique field. It holds no other value. Records of `0.13.1` have an empty key. | D3 | pending |
 | A release that changes the audit columns says so in its changelog, and the application's next generated migration carries it. | D3 | pending |
 | What runs no hook and writes no audit record: `database.query` and the bulk methods. | D1 | pending |
@@ -85,3 +85,5 @@ Edits this change made in `apps/docs` because a check failed without them. Empty
 
 | File | Edit | Check that forced it |
 | --- | --- | --- |
+
+None in task 2.2. The generated API reference (`apps/docs/content/docs/api/database.mdx` and the three driver pages) still shows the old TSDoc of the renamed options; `bun run generate:check` will ask for it to be regenerated at the final gate, and that regeneration is then a forced edit.

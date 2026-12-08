@@ -9,7 +9,8 @@ import type { ConnectionName } from "../contracts/profile.types.js";
 import type { AnyEntity, Simplify } from "./entity.types.js";
 import type { EntityRepository, ExtendCheck, Repository } from "./repository.types.js";
 import type { SqlStatement } from "./sql.types.js";
-import type { FilterParams, ViewKind } from "./define-entity.types.js";
+import type { ViewKind } from "./define-entity.types.js";
+import type { ServiceFilterParams } from "./entity-filters.types.js";
 import type { ViewRepository } from "./define-view.types.js";
 
 /** The entities a service registers, by repository name. */
@@ -140,9 +141,10 @@ export type Database<S> =
         /**
          * The same database, on the same session and transaction, with filter params on every
          * repository call: `false` turns a filter off, `true` on, an object on with its params.
+         * The names and params are those the service's entities declare.
          * @experimental Labs: filters can change in any release.
          */
-        withFilters(params: FilterParams): Database<S>;
+        withFilters(params: ServiceFilterParams<Entities>): Database<S>;
         /** Removed: an entity's payload schemas are on the entity. */
         readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
       }

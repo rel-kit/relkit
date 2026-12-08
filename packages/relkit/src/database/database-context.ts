@@ -18,7 +18,7 @@ import { observeDatabaseCall } from "./database-telemetry.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
 import { databaseError } from "./database-errors.js";
 import { autoMongoSession } from "./mongo-session.js";
-import type { FilterParams } from "./define-entity.types.js";
+import type { FilterSettings } from "./entity-filters.types.js";
 
 const SESSION = Symbol.for("relkit.database.session");
 
@@ -58,7 +58,7 @@ export interface DatabaseState {
 export function bindDatabase(
   state: DatabaseState,
   session: SessionPort,
-  filters?: FilterParams,
+  filters?: FilterSettings,
 ): object {
   const repositories: Record<string, object> = {};
   for (const [name, entity] of Object.entries(state.declaration.entities)) {
@@ -91,7 +91,7 @@ export function bindDatabase(
         session.transaction(async (inner) => run(bindDatabase(state, inner, filters))),
       ),
     // The same session with filter params on every repository call (Labs).
-    withFilters: (params: FilterParams) => {
+    withFilters: (params: FilterSettings) => {
       if (typeof params !== "object" || params === null)
         throw new TypeError("database.withFilters takes filter params by name");
       return bindDatabase(state, session, { ...filters, ...params });

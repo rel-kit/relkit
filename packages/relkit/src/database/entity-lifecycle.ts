@@ -13,7 +13,6 @@ import type { EntitySchema } from "@mikro-orm/core";
 import { currentExecutionContext } from "../invocation/dispatcher-scope.js";
 import { frameworkTrace } from "../invocation/public-trace.js";
 import { DatabaseError } from "./database-errors.js";
-import type { EntityHooks } from "./define-entity.types.js";
 import type { RuntimeRepository } from "./repository.js";
 import type { RepositoryBinding, SessionPort } from "./session.types.js";
 
@@ -72,8 +71,7 @@ export function lifecycleWrites(
  * @param args - What the hook receives.
  */
 async function runHook(binding: RepositoryBinding, name: string, args: object): Promise<void> {
-  const hook = binding.record.hooks?.[name as keyof EntityHooks] as
-    ((args: object) => void | Promise<void>) | undefined;
+  const hook = binding.record.hooks?.[name];
   if (hook === undefined) return;
   const entity = binding.record.name;
   try {

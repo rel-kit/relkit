@@ -9,7 +9,7 @@ import type { FindOptions } from "@mikro-orm/core";
 import { databaseError } from "./database-errors.js";
 import { readFilter, type FilterRecord } from "./repository-keys.js";
 import { filterOption, withActiveFilters } from "./entity-filters.js";
-import type { FilterParams } from "./define-entity.types.js";
+import type { FilterSettings } from "./entity-filters.types.js";
 import { writeMethods } from "./repository-writes.js";
 import { lifecycleWrites } from "./entity-lifecycle.js";
 import { findPage } from "./repository-page.js";
@@ -34,7 +34,7 @@ export interface ReadArgs {
   readonly page?: number;
   readonly perPage?: number;
   /** Filters this call turns on, off or gives params (Labs). */
-  readonly filters?: FilterParams;
+  readonly filters?: FilterSettings;
 }
 
 /**
@@ -68,7 +68,7 @@ function hexIds(value: unknown): unknown {
  * @param context - The filter params of `database.withFilters`.
  * @returns Options that bypass the identity map, so each read returns current values.
  */
-export function findOptions(args: ReadArgs, context?: FilterParams): FindOptions<object> {
+export function findOptions(args: ReadArgs, context?: FilterSettings): FindOptions<object> {
   const filters = filterOption(context, args.filters);
   return {
     disableIdentityMap: true,
@@ -108,7 +108,7 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
     withActiveFilters(
       record,
       readFilter(args.where as FilterRecord | undefined),
-      filterOption(binding.filters, (args as { filters?: FilterParams }).filters),
+      filterOption(binding.filters, (args as { filters?: FilterSettings }).filters),
     ) as FilterRecord;
   const findOne = (args: ReadArgs) =>
     session.read(async (em) =>

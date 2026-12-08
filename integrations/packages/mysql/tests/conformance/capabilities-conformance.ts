@@ -141,7 +141,7 @@ async function databaseView(database: TestMysql): Promise<void> {
     (t) => ({ id: t.integer().primary(), customerId: t.string(), amount: t.float() }),
     {
       query: sql`select id, customer_id, amount from orders where amount >= 100`,
-      view: true,
+      kind: "view",
       reads: [Order],
     },
   );
@@ -170,7 +170,7 @@ async function materializedView(database: TestMysql): Promise<void> {
     (t) => ({ customerId: t.string().primary(), orders: t.integer() }),
     {
       query: sql`select customer_id, count(*) as orders from orders group by customer_id`,
-      view: { materialized: true },
+      kind: "materialized",
       reads: [Order],
     },
   );
@@ -207,7 +207,7 @@ async function hooksAndAudit(database: TestMysql): Promise<void> {
       },
     );
     const records = await database.query(
-      "select actor, entity, action, fields from audit_records order by at, action",
+      "select actor, entity, action, fields from relkit_audit_records order by at, action",
     );
     assert.deepEqual(
       records.map((record) => [record.actor, record.entity, record.action]),

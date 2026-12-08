@@ -5,7 +5,7 @@
  * Views: a generated migration creates a database view and a materialized view from their queries;
  * a virtual entity, the view and the materialized view return their rows, the materialized view
  * changes only after `refresh`, and no view has a write method. Hooks and audit: the migration
- * creates `audit_records`; a throwing hook fails the write with `RELKIT_DB_HOOK_FAILED` and keeps no
+ * creates `relkit_audit_records`; a throwing hook fails the write with `RELKIT_DB_HOOK_FAILED` and keeps no
  * row or record; an audited update records the actor and the field names, never a value.
  */
 import { strict as assert } from "node:assert";
@@ -38,7 +38,7 @@ const BigOrder = defineView(
   (t) => ({ id: t.integer().primary(), customerId: t.string(), amount: t.float() }),
   {
     query: sql`select id, customer_id, amount from orders where amount >= 100`,
-    view: true,
+    kind: "view",
     reads: [Order],
   },
 );
@@ -47,7 +47,7 @@ const DailyCount = defineView(
   (t) => ({ customerId: t.string().primary(), orders: t.integer() }),
   {
     query: sql`select customer_id, count(*)::int as orders from orders group by customer_id`,
-    view: { materialized: true },
+    kind: "materialized",
     reads: [Order],
   },
 );
@@ -121,7 +121,7 @@ try {
     const auditMigration = await auditMigrations.create({ name: "audit" });
     assert.match(
       await readFile(join(auditFolder, auditMigration.file!), "utf8"),
-      /create table "audit_records"/u,
+      /create table "relkit_audit_records"/u,
     );
     await auditMigrations.up();
     await auditMigrations.close();
@@ -145,7 +145,7 @@ try {
       },
     );
     const records = await database.query(
-      "select actor, entity, action, fields::text as fields from audit_records order by at",
+      "select actor, entity, action, fields::text as fields from relkit_audit_records order by at",
     );
     assert.deepEqual(
       records.map((record) => [record.actor, record.entity, record.action]),

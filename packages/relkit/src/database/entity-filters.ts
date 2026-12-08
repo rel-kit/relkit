@@ -8,7 +8,8 @@
  * @experimental Labs: filters can change in any release.
  */
 import { databaseError } from "./database-errors.js";
-import type { EntityFilterRuntime, EntityRuntime, FilterParams } from "./define-entity.types.js";
+import type { EntityRuntime } from "./define-entity.types.js";
+import type { EntityFilterRuntime, FilterSettings } from "./entity-filters.types.js";
 
 /** A filter definition as MikroORM's `EntitySchema` reads it. */
 interface OrmFilter {
@@ -24,8 +25,8 @@ interface OrmFilter {
  * @param name - The entity name, for messages.
  * @param value - The authored option.
  * @returns The frozen filters.
- * @throws TypeError for a filter without a `where` object or callback, or a `default` that is not
- * a boolean.
+ * @throws TypeError for a filter without a `where` object or callback, an `enabled` that is not a
+ * boolean, or an unknown option: a misspelled `enabled` would leave the filter off.
  */
 export function entityFilters(
   name: string,
@@ -37,16 +38,21 @@ export function entityFilters(
   const result: Record<string, EntityFilterRuntime> = {};
   for (const [key, filter] of Object.entries(value)) {
     const where = (filter as { where?: unknown } | null)?.where;
-    const enabled = (filter as { default?: unknown } | null)?.default ?? false;
+    const enabled = (filter as { enabled?: unknown } | null)?.enabled ?? false;
+    for (const option of Object.keys((filter as object | null) ?? {}))
+      if (option !== "where" && option !== "enabled")
+        throw new TypeError(
+          `Entity ${name} filter "${key}" has an unknown option "${option}"; use where and enabled`,
+        );
     if ((typeof where !== "object" || where === null) && typeof where !== "function")
       throw new TypeError(
         `Entity ${name} filter "${key}" needs a where: an object or a callback of its params`,
       );
     if (typeof enabled !== "boolean")
-      throw new TypeError(`Entity ${name} filter "${key}" default must be true or false`);
+      throw new TypeError(`Entity ${name} filter "${key}" enabled must be true or false`);
     result[key] = Object.freeze({
       where: where as EntityFilterRuntime["where"],
-      default: enabled,
+      enabled,
     });
   }
   return Object.freeze(result);
@@ -62,7 +68,7 @@ export function ormFilters(record: EntityRuntime): Record<string, OrmFilter> {
   for (const [name, filter] of Object.entries(record.filters))
     result[name] = {
       name,
-      default: filter.default,
+      default: filter.enabled,
       args: false,
       cond:
         typeof filter.where === "function"
@@ -79,9 +85,9 @@ export function ormFilters(record: EntityRuntime): Record<string, OrmFilter> {
  * @returns The option, or undefined when neither sets one.
  */
 export function filterOption(
-  context: FilterParams | undefined,
-  call: FilterParams | undefined,
-): FilterParams | undefined {
+  context: FilterSettings | undefined,
+  call: FilterSettings | undefined,
+): FilterSettings | undefined {
   if (context === undefined && call === undefined) return undefined;
   return { ...context, ...call };
 }
@@ -96,12 +102,12 @@ export function filterOption(
  */
 export function activeFilterWhere(
   record: EntityRuntime,
-  params: FilterParams | undefined,
+  params: FilterSettings | undefined,
 ): readonly object[] {
   const result: object[] = [];
   for (const [name, filter] of Object.entries(record.filters)) {
     const setting = params?.[name];
-    const active = setting === undefined ? filter.default : setting !== false;
+    const active = setting === undefined ? filter.enabled : setting !== false;
     if (!active) continue;
     const values = typeof setting === "object" ? setting : undefined;
     result.push(
@@ -123,7 +129,7 @@ export function activeFilterWhere(
 export function withActiveFilters(
   record: EntityRuntime,
   where: object,
-  params: FilterParams | undefined,
+  params: FilterSettings | undefined,
 ): object {
   const conditions = activeFilterWhere(record, params);
   return conditions.length === 0 ? where : { $and: [...conditions, where] };

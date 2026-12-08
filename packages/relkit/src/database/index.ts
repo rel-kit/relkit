@@ -19,7 +19,9 @@ export type {
   DatabaseService,
   DefineDatabaseOptions,
 } from "./define-database.types.js";
-export type { EntityFilter, EntityOptions, FilterParams } from "./define-entity.types.js";
+export type { EntityOptions, ViewKind } from "./define-entity.types.js";
+export type { EntityFilter, FilterParams } from "./entity-filters.types.js";
+export type { EntityHooks } from "./entity-hooks.types.js";
 export type { NearestRow } from "./nearest.types.js";
 export type {
   Entity,

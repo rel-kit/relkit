@@ -147,7 +147,7 @@ async function databaseView(database: TestMongo): Promise<void> {
     (t) => ({ id: t.id("objectId"), customerId: t.string(), amount: t.float() }),
     {
       query: sql`select id, customer_id, amount from orders where amount >= 100`,
-      view: true,
+      kind: "view",
       reads: [Order],
     },
   );
@@ -175,7 +175,7 @@ async function materializedView(database: TestMongo): Promise<void> {
     (t) => ({ id: t.id("objectId"), customerId: t.string(), orders: t.integer() }),
     {
       query: sql`select customer_id, count(*) as orders from orders group by customer_id`,
-      view: { materialized: true },
+      kind: "materialized",
       reads: [Order],
     },
   );
@@ -211,7 +211,7 @@ async function hooksAndAudit(database: TestMongo): Promise<void> {
       },
     );
     const records = await database.db
-      .collection("audit_records")
+      .collection("relkit_audit_records")
       .find({}, { projection: { _id: 0 } })
       .sort({ at: 1, action: 1 })
       .toArray();

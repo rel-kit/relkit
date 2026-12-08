@@ -176,6 +176,7 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
   "relkit/database/advanced": [`${DATABASE}/advanced.ts`, `${DATABASE}/advanced-orm.ts`],
   "Database filters": [
     `${DATABASE}/entity-filters.ts`,
+    `${DATABASE}/entity-filters.types.ts`,
     `${DATABASE}/define-entity.types.ts`,
     `${DATABASE}/define-database.types.ts`,
   ],
@@ -196,6 +197,7 @@ export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>
   "Entity hooks and audit trail": [
     `${DATABASE}/entity-lifecycle.ts`,
     `${DATABASE}/entity-lifecycle-options.ts`,
+    `${DATABASE}/entity-hooks.types.ts`,
     `${DATABASE}/audit-entity.ts`,
     `${DATABASE}/define-entity.types.ts`,
   ],

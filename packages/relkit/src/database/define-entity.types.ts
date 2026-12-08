@@ -4,7 +4,9 @@
  */
 import type { Entity } from "./entity.types.js";
 import type { FieldMap } from "./fields.types.js";
-import type { ExtendCheck, ExtendMethods, Repository, Where } from "./repository.types.js";
+import type { EntityFilterRuntime, EntityFilters } from "./entity-filters.types.js";
+import type { EntityHooks, EntityHooksRuntime } from "./entity-hooks.types.js";
+import type { ExtendCheck, ExtendMethods, Repository } from "./repository.types.js";
 
 /**
  * The third argument of `defineEntity`.
@@ -12,12 +14,14 @@ import type { ExtendCheck, ExtendMethods, Repository, Where } from "./repository
  * @typeParam Fields - The field map.
  * @typeParam Keys - The composite unique keys.
  * @typeParam Methods - The methods `extend` returns.
+ * @typeParam Filters - The named filters.
  */
 export interface EntityOptions<
   Name extends string,
   Fields extends FieldMap,
   Keys extends readonly (readonly (keyof Fields & string)[])[],
   Methods,
+  Filters extends EntityFilters<Entity<Name, Fields, Keys>> = {},
 > {
   /** The table name; defaults to the snake-case plural of the entity name. */
   readonly table?: string;
@@ -37,19 +41,21 @@ export interface EntityOptions<
   )[];
   /**
    * Named filters that decide which rows every query of this entity, and every relation load of it,
-   * can see. A filter on by `default` applies until a call turns it off; a `where` callback takes
-   * the params that `database.withFilters` or a read's `filters` supplies, and a call without them
-   * fails with `RELKIT_DB_FILTER_PARAMS` instead of reading every row.
+   * can see. A filter with `enabled: true` applies until a call turns it off; a `where` callback
+   * takes the params that `database.withFilters` or a read's `filters` supplies, typed by the
+   * callback's parameter, and a call without them fails with `RELKIT_DB_FILTER_PARAMS` instead of
+   * reading every row.
    * @experimental Labs: filters can change in any release.
    */
-  readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
+  readonly filters?: Filters;
   /**
    * Lifecycle hooks of the key writes `insert`, `update`, `upsert` and `delete`. Each runs in the
    * write's savepoint: a hook that throws fails the write, which then writes nothing. Bulk methods
-   * and `database.query` run no hook. Each run is counted per entity and hook name.
+   * and `database.query` run no hook. Each run is counted per entity and hook name. The arguments
+   * are typed from the entity.
    * @experimental Labs: entity hooks can change in any release.
    */
-  readonly hooks?: EntityHooks;
+  readonly hooks?: EntityHooks<Entity<Name, Fields, Keys>>;
   /**
    * Records each key write in the service's audit trail: who made it, from `context.auth`, the
    * entity, the action and the names of the fields it set, never their values. Bulk methods and
@@ -62,8 +68,8 @@ export interface EntityOptions<
    * with the same signature, and any other name adds one.
    */
   readonly extend?: (
-    repo: Repository<Entity<Name, Fields, Keys>>,
-  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
+    repo: Repository<Entity<Name, Fields, Keys, {}, Filters>>,
+  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys, {}, Filters>>;
 }
 
 /**
@@ -81,32 +87,6 @@ export interface VectorIndex<Field extends string = string> {
 }
 
 /**
- * One named filter of an entity: a fixed `where`, or a callback that builds it from params, such as
- * the organization of a tenant filter.
- * @typeParam E - The entity.
- * @experimental Labs: filters can change in any release.
- */
-export interface EntityFilter<E> {
-  /** The rows the filter keeps. */
-  readonly where: Where<E> | ((params: never) => Where<E>);
-  /** Whether the filter is on until a call turns it off; false by default. */
-  readonly default?: boolean;
-}
-
-/** A filter as the run time reads it. */
-export interface EntityFilterRuntime {
-  readonly where: object | ((params: object) => object);
-  readonly default: boolean;
-}
-
-/**
- * The filters one call turns on, off, or gives params: `false` turns a filter off, `true` turns it
- * on, and an object turns it on with those params.
- * @experimental Labs: filters can change in any release.
- */
-export type FilterParams = Readonly<Record<string, boolean | object>>;
-
-/**
  * How a view is stored: `"virtual"` runs its query as a subquery on each read, `"view"` is a database
  * view and `"materialized"` a Postgres materialized view.
  * @experimental Labs: views can change in any release.
@@ -120,32 +100,6 @@ export interface ViewRuntime {
   readonly expression: string;
   /** The names of the entities its query reads, for the graph. */
   readonly reads: readonly string[];
-}
-
-/** A row or the data of a write, as a hook receives it. */
-type HookRecord = Readonly<Record<string, unknown>>;
-
-/**
- * The lifecycle hooks of an entity's key writes. A `before` hook receives what the call passed and an
- * `after` hook the row it wrote, or `null` when no row matched.
- * @experimental Labs: entity hooks can change in any release.
- */
-export interface EntityHooks {
-  readonly beforeInsert?: (args: { readonly data: HookRecord }) => void | Promise<void>;
-  readonly afterInsert?: (args: { readonly row: HookRecord }) => void | Promise<void>;
-  readonly beforeUpdate?: (args: {
-    readonly where: HookRecord;
-    readonly data: HookRecord;
-  }) => void | Promise<void>;
-  readonly afterUpdate?: (args: { readonly row: HookRecord | null }) => void | Promise<void>;
-  readonly beforeUpsert?: (args: {
-    readonly where: HookRecord;
-    readonly create: HookRecord;
-    readonly update: HookRecord;
-  }) => void | Promise<void>;
-  readonly afterUpsert?: (args: { readonly row: HookRecord }) => void | Promise<void>;
-  readonly beforeDelete?: (args: { readonly where: HookRecord }) => void | Promise<void>;
-  readonly afterDelete?: (args: { readonly row: HookRecord | null }) => void | Promise<void>;
 }
 
 /** An `extend` callback as the run time calls it. */
@@ -172,7 +126,7 @@ export interface EntityRuntime {
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
   /** The lifecycle hooks (Labs). */
-  readonly hooks?: EntityHooks;
+  readonly hooks?: EntityHooksRuntime;
   /** Whether key writes are recorded in the audit trail (Labs). */
   readonly audit?: boolean;
   /** The `extend` callback. */

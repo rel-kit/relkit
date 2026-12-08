@@ -1,7 +1,7 @@
 /**
- * `defineView` (Labs): a read-only entity backed by a query. Without `view` it is a virtual entity,
- * whose query runs as a subquery on each read; `view: true` makes it a database view and
- * `view: { materialized: true }` a Postgres materialized view, which migrations create from the query.
+ * `defineView` (Labs): a read-only entity backed by a query. Its `kind` says how it is stored:
+ * `"virtual"`, the default, runs the query as a subquery on each read; `"view"` is a database view
+ * and `"materialized"` a Postgres materialized view, which migrations create from the query.
  * A view is registered in `entities` like an entity, its repository has only `findOne`,
  * `findOneOrFail`, `findMany` and `count` (and `refresh` for a materialized view), and the graph
  * records the entities its query reads.
@@ -14,15 +14,16 @@ import type { FieldBuilder } from "./entity.types.js";
 import type { FieldMap } from "./fields.types.js";
 import { isStatement } from "./sql.js";
 import type { SqlStatement } from "./sql.types.js";
-import type { View, ViewKindOf, ViewOptions } from "./define-view.types.js";
+import type { View, ViewOptions } from "./define-view.types.js";
 export type { View, ViewOptions, ViewRepository } from "./define-view.types.js";
 
-const OPTION_NAMES = new Set(["query", "view", "reads", "table", "columns"]);
+const OPTION_NAMES = new Set(["query", "kind", "reads", "table", "columns"]);
 
 /**
  * Declares a view.
  * @typeParam Name - The view name.
  * @typeParam Fields - The field map of its rows.
+ * @typeParam Kind - How the view is stored; `"virtual"` when `kind` is left out.
  * @param name - The view name, such as `CustomerTotal`; its table defaults to the snake-case plural.
  * @param fields - Receives `t` and returns the fields of a row; a view needs no primary key.
  * @param options - The query, how it is stored and the entities it reads.
@@ -46,12 +47,12 @@ const OPTION_NAMES = new Set(["query", "view", "reads", "table", "columns"]);
 export function defineView<
   const Name extends string,
   Fields extends FieldMap,
-  const Options extends ViewOptions,
+  const Kind extends ViewKind = "virtual",
 >(
   name: Name,
   fields: (t: FieldBuilder) => Fields,
-  options: Options,
-): View<Name, Fields, ViewKindOf<Options>> {
+  options: ViewOptions<Kind>,
+): View<Name, Fields, Kind> {
   if (typeof name !== "string" || name === "") throw new TypeError("A view needs a name");
   if (typeof fields !== "function")
     throw new TypeError(
@@ -65,7 +66,7 @@ export function defineView<
   for (const [key, entry] of Object.entries(map))
     if (typeof entry === "function" || typeof entry !== "object" || !("spec" in entry))
       throw new TypeError(`View ${name} field "${key}" must be a plain field built with t`);
-  const kind = viewKind(name, options.view);
+  const kind = viewKind(name, options.kind);
   // MikroORM identifies the rows of a database view by a key; a virtual entity needs none.
   if (
     kind !== "virtual" &&
@@ -95,21 +96,19 @@ export function defineView<
       ),
     }),
   });
-  return entityValue(runtime) as View<Name, Fields, ViewKindOf<Options>>;
+  return entityValue(runtime) as View<Name, Fields, Kind>;
 }
 
 /**
  * The storage of a view.
  * @param name - The view name, for messages.
- * @param value - The `view` option.
- * @returns The kind.
+ * @param value - The `kind` option.
+ * @returns The kind; `"virtual"` when it is left out.
  */
-function viewKind(name: string, value: ViewOptions["view"]): ViewKind {
-  if (value === undefined || value === false) return "virtual";
-  if (value === true) return "view";
-  if (typeof value === "object" && value !== null && value.materialized === true)
-    return "materialized";
-  throw new TypeError(`View ${name} view must be true or { materialized: true }`);
+function viewKind(name: string, value: ViewOptions["kind"]): ViewKind {
+  if (value === undefined) return "virtual";
+  if (value === "virtual" || value === "view" || value === "materialized") return value;
+  throw new TypeError(`View ${name} kind must be "virtual", "view" or "materialized"`);
 }
 
 /**

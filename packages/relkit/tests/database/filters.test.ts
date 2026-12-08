@@ -1,5 +1,5 @@
 /**
- * Entity filters (Labs) on in-memory SQLite: a default filter and a tenant filter with params apply
+ * Entity filters (Labs) on in-memory SQLite: an enabled filter and a tenant filter with params apply
  * to `findOne`, `findMany`, pages, `count`, relation loads and the key and bulk writes; a tenant
  * filter without params fails closed with `RELKIT_DB_FILTER_PARAMS`; a call can turn a filter off;
  * and a replaced `findOne` is not a filter.
@@ -29,9 +29,9 @@ const Project = defineEntity(
     filters: {
       tenant: {
         where: (params: { tenantId: string }) => ({ tenantId: params.tenantId }),
-        default: true,
+        enabled: true,
       },
-      live: { where: { archived: false }, default: true },
+      live: { where: { archived: false }, enabled: true },
     },
   },
 );
@@ -67,7 +67,7 @@ test("a tenant filter with params applies to every read and relation load", asyn
     populate: ["projects"],
   });
   expect(org.projects.map((row) => row.name)).toEqual(["a-live"]);
-  // A call can turn the default filter off and keep the tenant.
+  // A call can turn the enabled filter off and keep the tenant.
   expect(await db.projects.count({ filters: { live: false } })).toBe(2);
   // A transaction keeps the context's params.
   expect(await db.transaction((tx) => tx.projects.count())).toBe(1);
@@ -101,8 +101,17 @@ test("filters limit key and bulk writes to the rows they keep", async () => {
 test("defineEntity rejects a filter without a where", () => {
   expect(() =>
     // @ts-expect-error -- a filter needs a where.
-    defineEntity("Bad", (t) => ({ id: t.id() }), { filters: { broken: { default: true } } }),
+    defineEntity("Bad", (t) => ({ id: t.id() }), { filters: { broken: { enabled: true } } }),
   ).toThrow('Entity Bad filter "broken" needs a where');
+});
+
+test("defineEntity rejects an unknown option of a filter, such as the removed default", () => {
+  expect(() =>
+    defineEntity("Bad", (t) => ({ id: t.id(), archived: t.boolean() }), {
+      // The old spelling: ignoring it would leave the filter off.
+      filters: { live: { where: { archived: false }, default: true } as never },
+    }),
+  ).toThrow('Entity Bad filter "live" has an unknown option "default"; use where and enabled');
 });
 
 test("a replaced findOne is not a filter: findMany still returns the hidden rows", async () => {

@@ -88,6 +88,6 @@ Read from the source on 2026-12-08 by the phase 2 session. Each verdict is recor
 | Value of `relkit.database.replica`: `<entry>.replicas[<index>]` | Telemetry | Keep; part of the promise once documented. |
 | Value of `relkit.database.hook` on a failed write's span: `<Entity>.<hook>` | Telemetry | Keep. |
 | Cookie attributes `Path=/; HttpOnly; SameSite=Lax`, and `Secure` on https | Response | Keep. |
-| Entity name `AuditRecord` | Not reachable as a repository: an application reads the table with `database.query` | Keep, as approved in row 5. An application's own entity named `AuditRecord` in the same service is refused today by the duplicate-name check of MikroORM, not by RelKit; phase 4 can give it a coded error. |
+| Entity name `AuditRecord` | Not reachable as a repository: an application reads the table with `database.query` | Keep, as approved in row 5. An application's own entity named `AuditRecord` in the same service is not checked by RelKit today; phase 4 can give it a coded error. |
 | `RELKIT_CAUSAL_SECRET_PREVIOUS` | Environment variable, new with the signed token (task 2.3) | New. The previous key, accepted while a key is rotated (decision 11). |
 | `RELKIT_DB_CAUSAL_SECRET` | Error code, new with the signed token (task 2.3) | New. A production start with replicas and no key. |

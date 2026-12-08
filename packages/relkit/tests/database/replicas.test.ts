@@ -76,7 +76,7 @@ test("each read records its target and the reason", async () => {
     const count = spans.find((span) => span.name === "relkit.database.count");
     expect(count?.attributes).toMatchObject({
       "relkit.database.target": "primary",
-      "relkit.database.target.reason": "no-replica",
+      "relkit.database.target_reason": "no-replica",
     });
   } finally {
     await active.close();

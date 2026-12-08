@@ -12,6 +12,7 @@ import { buildEntitySchemas } from "./entity-schema.js";
 import type { Entity, FieldBuilder } from "./entity.types.js";
 import type { AnyField, FieldMap } from "./fields.types.js";
 import type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
+import type { EntityFilters } from "./entity-filters.types.js";
 export type { EntityOptions, EntityRuntime } from "./define-entity.types.js";
 
 const ENTITY_RUNTIME = Symbol.for("relkit.database.entity");
@@ -25,6 +26,7 @@ const OPTION_NAMES = new Set([
  * @typeParam Fields - The field map the callback returns.
  * @typeParam Keys - The composite unique keys.
  * @typeParam Methods - The methods `extend` returns.
+ * @typeParam Filters - The named filters.
  * @param name - The entity name, such as `User`; the table defaults to its snake-case plural.
  * @param fields - Receives the field builder `t` and returns the field map; relations go behind `() =>`.
  * @param options - Table name, column naming, unique keys, indexes and `extend`.
@@ -46,11 +48,12 @@ export function defineEntity<
   Fields extends FieldMap,
   const Keys extends readonly (readonly (keyof Fields & string)[])[] = readonly [],
   Methods = {},
+  Filters extends EntityFilters<Entity<Name, Fields, Keys>> = {},
 >(
   name: Name,
   fields: (t: FieldBuilder) => Fields,
-  options?: EntityOptions<Name, Fields, Keys, Methods>,
-): Entity<Name, Fields, Keys, Methods> {
+  options?: EntityOptions<Name, Fields, Keys, Methods, Filters>,
+): Entity<Name, Fields, Keys, Methods, Filters> {
   if (typeof name !== "string" || name === "") throw new TypeError("An entity needs a name");
   if (typeof fields !== "function")
     throw new TypeError(
@@ -70,7 +73,7 @@ export function defineEntity<
     ...entityLifecycleOptions(name, settings as { hooks?: unknown; audit?: unknown }),
     ...(settings.extend === undefined ? {} : { extend: settings.extend }),
   });
-  return entityValue(runtime) as Entity<Name, Fields, Keys, Methods>;
+  return entityValue(runtime) as Entity<Name, Fields, Keys, Methods, Filters>;
 }
 
 /**

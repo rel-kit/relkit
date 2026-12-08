@@ -104,7 +104,7 @@ async function databaseView(folder: string): Promise<void> {
     (t) => ({ id: t.integer().primary(), customerId: t.string(), amount: t.float() }),
     {
       query: sql`select id, customer_id, amount from orders where amount >= 100`,
-      view: true,
+      kind: "view",
       reads: [Order],
     },
   );
@@ -129,7 +129,7 @@ async function materializedView(folder: string): Promise<void> {
     (t) => ({ customerId: t.string().primary(), orders: t.integer() }),
     {
       query: sql`select customer_id, count(*) as orders from orders group by customer_id`,
-      view: { materialized: true },
+      kind: "materialized",
       reads: [Order],
     },
   );

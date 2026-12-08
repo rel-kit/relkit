@@ -24,16 +24,17 @@ export type View<
 
 /**
  * The options of `defineView`.
+ * @typeParam Kind - How the view is stored.
  * @experimental Labs: views can change in any release.
  */
-export interface ViewOptions {
+export interface ViewOptions<Kind extends ViewKind = ViewKind> {
   /** The query whose rows the view holds: `sql\`select …\``, without bound values. */
   readonly query: SqlStatement | string;
   /**
-   * Omitted, a virtual entity whose query runs on each read; `true`, a database view;
-   * `{ materialized: true }`, a Postgres materialized view that `refresh` recomputes.
+   * How the view is stored: `"virtual"`, the default, runs the query on each read; `"view"` is a
+   * database view; `"materialized"` is a Postgres materialized view that `refresh` recomputes.
    */
-  readonly view?: boolean | { readonly materialized: true };
+  readonly kind?: Kind;
   /** The entities the query reads; the graph records an edge from the view to each. */
   readonly reads?: readonly object[];
   /** The view's name in the database; defaults to the snake-case plural of the view name. */
@@ -41,13 +42,6 @@ export interface ViewOptions {
   /** How field names become column names, as on an entity. */
   readonly columns?: "preserve" | "snake_case";
 }
-
-/** The storage kind the `view` option selects. */
-export type ViewKindOf<O> = O extends { readonly view: { readonly materialized: true } }
-  ? "materialized"
-  : O extends { readonly view: true }
-    ? "view"
-    : "virtual";
 
 /**
  * The repository of a view: reads only, and `refresh` on a materialized view.

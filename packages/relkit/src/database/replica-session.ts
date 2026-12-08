@@ -4,7 +4,7 @@
  * any statement runs. Its reads go to a replica only when that replica has replayed the caller's
  * last write, the position its causal token carries for the entry; otherwise they go to the
  * primary. The choice is made once per invocation, at its first read, and every read records it on
- * its span as `relkit.database.target` with `relkit.database.target.reason`. A write function reads
+ * its span as `relkit.database.target` with `relkit.database.target_reason`. A write function reads
  * and writes on the primary, so every read after its first write sees it; when it commits a write,
  * the primary's position is recorded for the caller's next token.
  * @experimental Labs: read replicas can change in any release.
@@ -111,7 +111,7 @@ export function routedSession(
     if (observed)
       frameworkTrace.setAttributes({
         "relkit.database.target": chosen.target,
-        "relkit.database.target.reason": chosen.reason,
+        "relkit.database.target_reason": chosen.reason,
         ...(chosen.replica === undefined ? {} : { "relkit.database.replica": chosen.replica }),
       });
     if (chosen.orm === undefined) return base.port.read(run);

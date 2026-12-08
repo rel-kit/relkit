@@ -22,9 +22,9 @@ export const Project = defineEntity(
     filters: {
       tenant: {
         where: (params: { tenantId: string }) => ({ tenantId: params.tenantId }),
-        default: true,
+        enabled: true,
       },
-      live: { where: { archived: false }, default: true },
+      live: { where: { archived: false }, enabled: true },
     },
   },
 );

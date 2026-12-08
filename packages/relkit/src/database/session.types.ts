@@ -52,5 +52,5 @@ export interface RepositoryBinding {
   /** The audit trail's schema, for an entity with `audit: true` (Labs). */
   readonly audit?: import("@mikro-orm/core").EntitySchema;
   /** The filter params of `database.withFilters`, for every call of the repository (Labs). */
-  readonly filters?: import("./define-entity.types.js").FilterParams;
+  readonly filters?: import("./entity-filters.types.js").FilterSettings;
 }

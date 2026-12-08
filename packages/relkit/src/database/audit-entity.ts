@@ -1,5 +1,5 @@
 /**
- * The audit trail's own entity (Labs): one `audit_records` row per audited key write, opened with a
+ * The audit trail's own entity (Labs): one `relkit_audit_records` row per audited key write, opened with a
  * service that registers an entity with `audit: true` and created by its migrations. It holds the
  * actor, the entity name, the action, the field names, the function and invocation, and the time;
  * never a field value. A `mongo()` entry gets an ObjectId key.
@@ -27,8 +27,8 @@ const fields = (t: Parameters<Parameters<typeof defineEntity>[1]>[0]) => ({
 });
 
 const SQL_AUDIT = defineEntity("AuditRecord", (t) => ({ id: t.id("uuid"), ...fields(t) }), {
-  table: "audit_records",
+  table: "relkit_audit_records",
 });
 const MONGO_AUDIT = defineEntity("AuditRecord", (t) => ({ id: t.id("objectId"), ...fields(t) }), {
-  table: "audit_records",
+  table: "relkit_audit_records",
 });
