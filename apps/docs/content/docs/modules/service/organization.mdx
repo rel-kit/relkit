@@ -97,7 +97,7 @@ Use [functions](/docs/learn/concepts/functions) for the handler and validation m
 
 ## Tools and agents stay with their business domain
 
-Put an order lookup tool in Orders, not in a separate application-wide AI domain just because a model
+Put an order lookup tool in Orders, not in a separate application-wide AI domain only because a model
 calls it. A tool points at a function with `defineTool({ target: ... })` or adapts that function with
 `.asTool()`. The schemas and business behavior stay with the function. Start with
 [defining a tool](/docs/modules/ai/tools) or [turning a function into a tool](/docs/modules/ai/function-tools).
@@ -164,7 +164,7 @@ Orders calculates a total, it belongs to Orders.
 
 Tests live outside `src/` in the generated layout. Unit tests can import the specific function they
 exercise; integration tests verify the application's routes and runtime behavior. Do not add a domain
-service just to hold tests.
+service only to hold tests.
 
 ## Let the compiler check the organization
 

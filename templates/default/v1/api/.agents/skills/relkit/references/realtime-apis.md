@@ -47,7 +47,7 @@ export default defineFunction({
 });
 ```
 
-The `trigger()` receipt confirms the provider accepted the append; it does not prove delivery to every browser. If a database write and publication must be atomic, use an outbox in the database transaction. A retryable publish can pass a RelKit-issued `idempotencyKey` as the fourth argument.
+The `trigger()` result confirms the provider accepted the append; it does not prove delivery to every browser. If a database write and publication must be atomic, use an outbox in the database transaction. A retryable publish can pass a RelKit-issued `idempotencyKey` as the fourth argument.
 
 In a React client with `@relkit/client`, subscribe using the generated channel registry. Channels keep their declared ID; routes come from the generated `api` object, named after their target function ID in camelCase. This example assumes a `GET /announcements` route that targets `announcements.get-announcements`:
 

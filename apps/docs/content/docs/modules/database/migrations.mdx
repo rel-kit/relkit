@@ -141,7 +141,7 @@ The [migration test](https://github.com/rel-kit/relkit/blob/main/examples/data-m
 runs `relkit db migrate` against a temporary file, writes rows, and runs it again to verify that the
 data survives. In CI, `relkit db migrate status --check` fails with `RELKIT_DB_MIGRATION_PENDING` or
 `RELKIT_DB_SCHEMA_DRIFT` when the migrations and the entities differ. As history grows, add upgrade
-tests from deployed versions, not just tests of an empty database.
+tests from deployed versions, not only tests of an empty database.
 
 Each command emits one secret-safe JSON result with `--json`. Usage and configuration errors exit 2,
 operational failures 1, interruption 130, and success 0. Failed SQL is not retried automatically;

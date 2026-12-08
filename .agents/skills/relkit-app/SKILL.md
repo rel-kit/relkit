@@ -91,7 +91,7 @@ Application descriptors remain plain TypeScript; Effect imports are not required
 For an optional move, preview `bun run relkit migrate layout`, review conflicts, then use
 `--write`. Guarded restoration uses `--rollback <receipt>`. Keep IDs, exposure, durable
 versions, and `connection` names stable. After either operation, run check, typecheck, and
-`bun run relkit dev --prepare` before `bun run dev`. Retain the private recovery receipt.
+`bun run relkit dev --prepare` before `bun run dev`. Keep the private migration record that `--rollback` reads.
 
 Use the public `@relkit/app/*` authoring paths and documented optional integrations.
 Native model/graph execution uses `@relkit/langchain` and its selected SDK peers; generic

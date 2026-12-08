@@ -110,7 +110,7 @@ Before exposing the backend outside your machine, authenticate requests to `/mcp
   MCP currently rejects tools with `approval: "always"`, and tools with `approval: "on-write"` when
   their side effect is `write` or `external`. It returns an approval-required error without running
   the function. A client's confirmation dialog does not satisfy this policy. Do not remove a
-  required approval just to make a call succeed.
+  required approval only to make a call succeed.
 </Callout>
 
 If no tools appear, check that the files are exported under your domain's `tools` directory, `mcp` is not disabled on the tool or server, and the app has reloaded.

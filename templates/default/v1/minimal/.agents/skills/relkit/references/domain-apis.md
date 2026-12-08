@@ -57,7 +57,7 @@ Inspect installed transaction/invocation behavior before composing provider-back
 
 Keep one shared database service and its ordered migration history when the app uses one database. Do not create a database, auth service, or migration history per business domain.
 
-Changing an existing operation's domain ownership is a redesign, not just a grouped/flat layout move. Review IDs, durable versions, policies, callers, and stored history explicitly; do not promise that a folder move between domains preserves identity.
+Changing an existing operation's domain ownership is a redesign, not only a grouped/flat layout move. Review IDs, durable versions, policies, callers, and stored history explicitly; do not promise that a folder move between domains preserves identity.
 
 ### Review the resulting boundaries
 

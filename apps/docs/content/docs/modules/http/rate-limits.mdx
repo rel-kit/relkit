@@ -62,7 +62,7 @@ The compiler's production test checks the store reference and inferred `429` con
 This is compiler-level setup, not a complete domain layout or provider deployment recipe. It shows
 the `store` contract; do not copy its `x-api-key` choice as advice to store secrets. Follow
 [Caching](/docs/modules/caching) for cache ownership and provider configuration. Do not reach into another
-domain's private cache from a route just to satisfy the reference.
+domain's private cache from a route only to satisfy the reference.
 
 An explicit store is a prerequisite, not proof of a deployment-wide quota. Verify the provider's
 counter behavior under concurrency, process restarts, and multiple replicas before relying on the limit.

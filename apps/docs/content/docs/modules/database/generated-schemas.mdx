@@ -85,7 +85,7 @@ Import the entity file from routes and other services: it is public beside the s
 </include>
 
 The key stays in `where`, and the operation returns `null` for a missing user. Its public output
-deliberately returns just the identifier and email.
+deliberately returns only the identifier and email.
 
 An update schema is not an allowlist for editable fields and does not enforce a nonempty patch.
 Build data from approved fields, require the desired fields in the public input, and check

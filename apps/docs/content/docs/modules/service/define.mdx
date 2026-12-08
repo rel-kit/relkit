@@ -126,7 +126,7 @@ before calling them from the browser. These are the same Orders members declared
 
 Leave a function out of the service if only its own domain uses it. It is still discovered, and other
 functions in that domain can call it after declaring it under `dependencies.functions`. A helper does
-not become public just because its module
+not become public only because its module
 exports it in TypeScript.
 
 Do not put caches, buckets, tools, agents, or plain helper values into the member maps. A task/job member

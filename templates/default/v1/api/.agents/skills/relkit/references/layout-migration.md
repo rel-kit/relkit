@@ -15,7 +15,7 @@ Stop the app's active development session and resolve touched tracked changes, o
 bun run relkit migrate layout --write
 ```
 
-Write stages the candidate with installed dependencies and requires baseline/candidate check, typecheck, logical graph, and offline deployment compatibility before publication. It does not install packages, run database migrations or seeds, provision providers, or edit global skills. Publication is coordinated across files; the restricted local receipt retains exact before/after bytes and permissions for failure or crash recovery. Keep that receipt private.
+Write stages the candidate with installed dependencies and requires baseline/candidate check, typecheck, logical graph, and offline deployment compatibility before publication. It does not install packages, run database migrations or seeds, provision providers, or edit global skills. Publication is coordinated across files; the restricted local migration record retains exact before/after bytes and permissions for failure or crash recovery. Keep that record private.
 
 Rollback with the exact path returned by the write result:
 
@@ -23,7 +23,7 @@ Rollback with the exact path returned by the write result:
 bun run relkit migrate layout --rollback .relkit/migrations/RECEIPT_ID/receipt.json
 ```
 
-Rollback refuses later edits or occupied original locations instead of overwriting them. Recovery conflicts preserve user bytes and require inspection of the retained receipt. Successful migration or restoration needs fresh preparation:
+Rollback refuses later edits or occupied original locations instead of overwriting them. Recovery conflicts preserve user bytes and require inspection of the retained migration record. Successful migration or restoration needs fresh preparation:
 
 ```sh
 bun run check

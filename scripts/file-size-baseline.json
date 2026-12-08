@@ -13,6 +13,5 @@
   "packages/relkit/src/diagnostics/codes/compiler.ts": 842,
   "packages/relkit/src/diagnostics/codes/inspector.ts": 471,
   "packages/relkit/src/diagnostics/codes/jobs.ts": 593,
-  "packages/relkit/src/diagnostics/codes/runtime.ts": 323,
-  "scripts/user-text.ts": 270
+  "packages/relkit/src/diagnostics/codes/runtime.ts": 323
 }

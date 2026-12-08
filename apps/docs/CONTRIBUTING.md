@@ -23,7 +23,7 @@ examples use plain TypeScript and public RelKit APIs. AI is an optional later pa
 
 Keep configuration in Modules and complete workflows in Guides. A guide may link
 to deeper explanations, but it must include the installation, files, configuration,
-and commands needed to finish its task. Preserve dependency cohorts and migration
+and commands needed to finish its task. Preserve tested package versions and migration
 history. Do not imply that scaffolding, installing Inspector, or starting the app
 automatically enables a separate tool or applies database migrations.
 

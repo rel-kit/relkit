@@ -58,7 +58,7 @@ and explicitly define which trusted non-HTTP callers may invoke it.
 [Better Auth](/docs/modules/auth/better-auth) is the supported auth service integration today. It stores its
 tables as generated entities in the application's [database service](/docs/modules/database/better-auth),
 mounts a native HTTP handler, and supplies
-`context.auth.getSession()` to application functions. Other auth libraries do not gain this wiring just
+`context.auth.getSession()` to application functions. Other auth libraries do not gain this wiring only
 because their file is named `service.ts`; these guides do not promise a universal provider API.
 
 The getting-started concepts apply generally. Better Auth options, cookie behavior, plugins, and table

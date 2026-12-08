@@ -28,7 +28,7 @@ The example's account operation supports anonymous and authenticated requests:
 </include>
 
 Its output deliberately returns only an authentication flag and user ID. Do not return the complete
-session object simply because it is available: auth records can contain tokens, IP addresses, and
+session object only because it is available: auth records can contain tokens, IP addresses, and
 other private data. Define the response your caller needs.
 
 The compiler generates auth context types from the registered service's handler. Functions do not add
