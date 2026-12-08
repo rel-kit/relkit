@@ -98,3 +98,25 @@ These are the only `@deprecated` tags in the published packages' sources (five t
 
 What phase 9 must know: removing `RELKIT_DEPRECATED_APP_PACKAGE` means removing the package `@relkit/app`, which is at `0.13.1` in the fixed group. Task 9.1 has to say what happens to it at `1.0.0`: not published at `1.0.0` and deprecated on npm (the owner's step), or published once more as an empty package that throws. The first is the recommendation (`lead-decisions.md`, decision 7).
 
+## 1.6 Uses of `relkit/database/advanced`
+
+Searched: `packages/`, `integrations/`, `examples/`, `templates/`, `tests/`, `scripts/`, `docs/`, `openspec/specs/` and `apps/docs` (read only). The owner's logistics application is outside this repository and is not covered; task 8.5 finds its uses.
+
+**No application code uses it.** No example, template, integration or package source imports `relkit/database/advanced`, `entityManager` or `orm`. What names it:
+
+| Where | What | Replacement or action in 3.7 |
+| --- | --- | --- |
+| `packages/relkit/src/database/advanced.ts`, `advanced-orm.ts` | The module | Removed |
+| `packages/relkit/package.json`, export `./database/advanced` | The entry point | Removed |
+| `tests/types/tsconfig.json`, path `relkit/database/advanced` | A path mapping | Removed |
+| `scripts/maturity-features.ts`, `LABS_SOURCES_BY_FEATURE` | The Labs sources entry and its comment | Removed |
+| `packages/relkit/tests/database/query.test.ts`, "entityManager returns the session's entity manager" | The module's one test: it counts rows inside a transaction | Removed; the query builder's contract test "rolls back with the invocation" (3.6) covers the session |
+| `packages/relkit/src/database/session.types.ts`, `activate-database.types.ts`, `activate-database.ts` | Comments that say the internal entity manager is "for `relkit/database/advanced`" | Reword: internal to RelKit |
+| `packages/relkit/src/diagnostics/codes/database.ts`, the fix of `RELKIT_DB_QUERY_DIALECT` | "or MikroORM's MongoDB entity manager through `relkit/database/advanced`" | **No replacement** on MongoDB: see below |
+| `docs/adr/0010-mikroorm-database-module.md` | The decision that it is Labs | The note of 3.7 |
+| `openspec/specs/database-module/spec.md`, `release-stability/spec.md` | Requirements that name it | The delta specifications of this change |
+| `apps/docs/content/docs/modules/database/models.mdx` (lines 100 to 101) | Prose that points at `entityManager(database)` for MikroORM's query builder | The query builder of D13; a line for `docs-notes.md` |
+| `apps/docs/content/docs/errors/relkit-db-query-dialect.mdx` | Generated from the diagnostic above | Regenerated when the diagnostic changes: a forced edit |
+| `apps/docs/content/docs/api/database.mdx`, `api/public.mdx`, `_snippets/generated/exports/database.mdx` | Generated reference | Regenerated: a forced edit, if `generate:check` requires it |
+
+The one use without a replacement: on a `mongo()` entry `database.query` is refused (`RELKIT_DB_QUERY_DIALECT`) and the query builder is a type error (decision 12), so after the removal a MongoDB application has the repositories and nothing else. Today the diagnostic sends it to `relkit/database/advanced`. Recommendation, recorded as decision 6 of `lead-decisions.md`: accept it, as decision 12 already does for grouping, aggregates and joins, and change the fix text to "Use the repository methods."

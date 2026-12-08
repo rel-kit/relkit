@@ -64,6 +64,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | What it must say | From | Status |
 | --- | --- | --- |
 | `relkit/database/advanced`, `entityManager` and `orm` are removed. Use the query builder for joins, grouping and aggregates, and `database.query` with `sql` for anything else. Remove every mention and example. | D12, decision 13 | pending |
+| The error page of `RELKIT_DB_QUERY_DIALECT` no longer points at `relkit/database/advanced`: on MongoDB the repositories are the only way. `models.mdx` lines 100 to 101 point at `entityManager(database)` today. | task 1.6 | pending |
 | Migration files extend the `Migration` of `relkit/database/migrations`, a class RelKit declares; list its members. | D12 | pending |
 | A database error reaches a handler as a RelKit error with a `RELKIT_DB_*` code. | D12 | pending |
 | An application never installs, imports or upgrades MikroORM; a new MikroORM version arrives in an ordinary RelKit release. | D12 | pending |
