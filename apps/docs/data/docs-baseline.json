@@ -1,0 +1,132 @@
+{
+  "protocol": "relkit.docs-baseline",
+  "version": 1,
+  "measuredAt": "2026-12-08",
+  "commit": "85ada5fc8",
+  "relkitVersion": "0.13.1",
+  "note": "Baseline for the docs revamp. Commands run from the repository root unless they name a URL. Live-site values describe https://relkit.dev before the curated llms.txt is deployed.",
+  "measures": [
+    {
+      "id": "authored-pages",
+      "name": "Authored pages",
+      "value": 168,
+      "parts": { "modules": 133, "learn": 8, "concepts": 8, "guides": 11, "root": 8 },
+      "command": "find apps/docs/content/docs/modules -name '*.mdx' | wc -l; find apps/docs/content/docs/learn -maxdepth 1 -name '*.mdx' | wc -l; find apps/docs/content/docs/learn/concepts -name '*.mdx' | wc -l; find apps/docs/content/guides -name '*.mdx' | wc -l; find apps/docs/content/docs -maxdepth 1 -name '*.mdx' | wc -l"
+    },
+    {
+      "id": "generated-pages",
+      "name": "Generated pages",
+      "value": 530,
+      "parts": { "api": 40, "errors": 490 },
+      "command": "find apps/docs/content/docs/api -name '*.mdx' | wc -l; find apps/docs/content/docs/errors -name '*.mdx' | wc -l"
+    },
+    {
+      "id": "largest-api-page",
+      "name": "Largest API page",
+      "value": "apps/docs/content/docs/api/jobs.mdx, 20,529 lines",
+      "numeric": 20529,
+      "command": "find apps/docs/content/docs/api -name '*.mdx' -exec wc -l {} + | sort -n | tail -3"
+    },
+    {
+      "id": "api-pages-over-3000-lines",
+      "name": "API pages over 3,000 lines",
+      "value": "18 of 40",
+      "numeric": 18,
+      "command": "find apps/docs/content/docs/api -name '*.mdx' -exec wc -l {} + | awk '$2 != \"total\" && $1 > 3000' | wc -l"
+    },
+    {
+      "id": "api-pages-in-search",
+      "name": "API pages in site search",
+      "value": "0 of 40",
+      "numeric": 0,
+      "command": "bun --cwd=apps/docs run check:search",
+      "detail": "The check fails when a /docs/api route is in the search documents; it printed \"Validated 661 searchable documents with all reference pages excluded.\""
+    },
+    {
+      "id": "module-pages-under-50-lines",
+      "name": "Module pages under 50 lines",
+      "value": 24,
+      "command": "find apps/docs/content/docs/modules -name '*.mdx' -exec wc -l {} + | awk '$2 != \"total\" && $1 < 50' | wc -l"
+    },
+    {
+      "id": "pages-with-type",
+      "name": "Docs and guide pages with a `type` in frontmatter",
+      "value": 0,
+      "command": "grep -rlE '^type:' apps/docs/content/docs apps/docs/content/guides --include='*.mdx' | wc -l",
+      "detail": "The three blog posts carry `type: blog`, which selects the blog content type and is not a page type."
+    },
+    {
+      "id": "llms-txt-live-size",
+      "name": "`llms.txt` size on the live site",
+      "value": "100,850 characters",
+      "numeric": 100850,
+      "command": "curl -sS https://relkit.dev/llms.txt | wc -m"
+    },
+    {
+      "id": "llms-full-txt-live-size",
+      "name": "`llms-full.txt` size on the live site",
+      "value": "6,239,259 bytes (5.95 MiB)",
+      "numeric": 6239259,
+      "command": "curl -sS https://relkit.dev/llms-full.txt | wc -c"
+    },
+    {
+      "id": "llms-txt-built-size",
+      "name": "`llms.txt` size from this commit's build",
+      "value": "34,820 characters",
+      "numeric": 34820,
+      "command": "bun --cwd=apps/docs run build && wc -m apps/docs/dist/llms.txt"
+    },
+    {
+      "id": "llms-full-txt-built-size",
+      "name": "`llms-full.txt` size from this commit's build",
+      "value": "215,841 bytes",
+      "numeric": 215841,
+      "command": "bun --cwd=apps/docs run build && wc -c apps/docs/dist/llms-full.txt"
+    },
+    {
+      "id": "skill-files-under-parity-test",
+      "name": "Template skill files under a parity test",
+      "value": "14 of 14",
+      "numeric": 14,
+      "command": "find templates/default/v1/minimal/.agents/skills/relkit -type f | wc -l",
+      "detail": "tests/generator/skill-consistency.test.ts lists the directory, so it compares every file. The plan recorded 6 of 14 before that change."
+    },
+    {
+      "id": "packages-with-readme",
+      "name": "Publishable packages with a README",
+      "value": "5 of 19",
+      "numeric": 5,
+      "command": "grep -LE '\"private\": true' packages/*/package.json integrations/packages/*/package.json | wc -l; ls packages/*/README.md integrations/packages/*/README.md | wc -l"
+    },
+    {
+      "id": "guides-jobs-realtime-deployment-testing",
+      "name": "Guides for jobs, realtime, deployment and testing",
+      "value": 0,
+      "command": "ls apps/docs/content/guides",
+      "detail": "The guide directories are ai, auth, caching, cli, database, events, frontend, migrate and storage."
+    },
+    {
+      "id": "upgrade-guides",
+      "name": "Upgrade guides",
+      "value": 1,
+      "command": "ls apps/docs/content/guides/migrate",
+      "detail": "relkit-0-9.mdx; from-express-or-hono.mdx is a migration from another framework."
+    },
+    {
+      "id": "time-to-first-route",
+      "name": "Time from `create` to a first route",
+      "value": "15 s",
+      "numeric": 15,
+      "command": "bun -e \"const m = await Bun.file('apps/docs/data/metrics.json').json(); console.log(m.metrics.find((x) => x.id === 'time-to-first-route'))\"",
+      "detail": "Latest value in apps/docs/data/metrics.json, measured 2026-12-07T17:23:58.360Z on a GitHub Actions runner."
+    },
+    {
+      "id": "afdocs-score",
+      "name": "Agent-friendly docs score of the live site",
+      "value": "76 of 100 (C); 17 pass, 3 warn, 7 fail, 1 skip",
+      "numeric": 76,
+      "command": "bunx afdocs@0.24.0 check https://relkit.dev --sampling deterministic --format scorecard -q",
+      "detail": "The full scorecard is in apps/docs/data/afdocs-scorecard.txt."
+    }
+  ]
+}
