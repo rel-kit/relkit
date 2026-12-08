@@ -207,8 +207,14 @@ async function hooksAndAudit(database: TestMysql): Promise<void> {
       },
     );
     const records = await database.query(
-      "select actor, entity, action, fields from relkit_audit_records order by at, action",
+      "select actor, entity, action, `key`, fields from relkit_audit_records order by at, action",
     );
+    // Each record names its row by the primary key, and by nothing else.
+    const account = await active.context.accounts.findOneOrFail({
+      where: { email: "a@acme.test" },
+    });
+    for (const { key } of records)
+      assert.deepEqual(typeof key === "string" ? JSON.parse(key) : key, { id: account.id });
     assert.deepEqual(
       records.map((record) => [record.actor, record.entity, record.action]),
       [

@@ -145,8 +145,14 @@ try {
       },
     );
     const records = await database.query(
-      "select actor, entity, action, fields::text as fields from relkit_audit_records order by at",
+      "select actor, entity, action, key::text as key, fields::text as fields from relkit_audit_records order by at",
     );
+    // Each record names its row by the primary key, and by nothing else.
+    const account = await audited.context.accounts.findOneOrFail({
+      where: { email: "a@acme.test" },
+    });
+    for (const record of records)
+      assert.deepEqual(JSON.parse(String(record.key)), { id: account.id });
     assert.deepEqual(
       records.map((record) => [record.actor, record.entity, record.action]),
       [

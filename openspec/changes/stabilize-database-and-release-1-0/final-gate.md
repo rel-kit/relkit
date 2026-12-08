@@ -28,3 +28,6 @@ Verification that was skipped during the phases and runs once at the end (see th
 | 2.3 | The signed token on the MySQL and MongoDB pairs (the Postgres pair and `tests/integration/database-replicas.test.ts` passed on Bun) | `RELKIT_TEST_DOCKER=1 bun integrations/packages/mysql/tests/conformance/replica-conformance.ts` and the MongoDB one |
 | 2.3 | The token tests on Node 22 and Node 24 | `bun x vitest run tests/database/causal-token.test.ts` in `packages/relkit` |
 | 2.3 | The error page of `RELKIT_DB_CAUSAL_SECRET` and the generated references | `bun run generate:check` |
+| 2.4 | The audit key on MySQL and MongoDB, the ObjectId as text included (SQLite and Postgres passed on Bun) | The MySQL and MongoDB `capabilities-conformance.ts`, with `RELKIT_TEST_MYSQL_URL` and `RELKIT_TEST_MONGO_URL` |
+| 2.4 | A `0.13.1` record read after the upgrade's migration on Postgres (it passed on SQLite) | Add the case of `packages/relkit/tests/database/audit-key.test.ts` to the Postgres capability script in phase 4.3, then run it with `RELKIT_TEST_DOCKER=1` |
+| 2.4 | The audit key tests on Node 22 and Node 24 | `bun x vitest run tests/database/audit-key.test.ts` in `packages/relkit` |

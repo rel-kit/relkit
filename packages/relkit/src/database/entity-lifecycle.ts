@@ -5,14 +5,16 @@
  * write with `RELKIT_DB_HOOK_FAILED`, names the entity and the hook on the write's span, and the
  * savepoint undoes the write and its audit record. Each hook run is a `relkit.database.hook` span
  * with the entity and the hook name, so telemetry counts runs per entity and hook. An audit record
- * names the actor (from `context.auth`), the entity, the action and the fields the write set; it
- * never holds their values or the row's key.
+ * names the actor (from `context.auth`), the entity, the action, the row's primary key and the fields
+ * the write set; it holds no other value.
  * @experimental Labs: entity hooks and the audit trail can change in any release.
  */
 import type { EntitySchema } from "@mikro-orm/core";
 import { currentExecutionContext } from "../invocation/dispatcher-scope.js";
 import { frameworkTrace } from "../invocation/public-trace.js";
 import { DatabaseError } from "./database-errors.js";
+import type { EntityRuntime } from "./define-entity.types.js";
+import type { AnyField, JsonValue } from "./fields.types.js";
 import type { RuntimeRepository } from "./repository.js";
 import type { RepositoryBinding, SessionPort } from "./session.types.js";
 
@@ -55,6 +57,7 @@ export function lifecycleWrites(
           await writeAudit(inner, binding.audit, {
             entity: record.name,
             action,
+            key: primaryKey(record, row),
             fields: changedFields(action, args, row),
             actor: (await actor?.()) ?? null,
           });
@@ -118,10 +121,36 @@ function changedFields(
 }
 
 /**
+ * The primary key of the row a write touched, by field name: the one value an audit record holds.
+ * It is read from the written row, so a write addressed by another unique key, such as an email,
+ * records the primary key and not that value.
+ * @param record - The entity.
+ * @param row - The row the write returned.
+ * @returns The key as JSON; a `bigint` and a date as text.
+ */
+function primaryKey(
+  record: EntityRuntime,
+  row: Readonly<Record<string, unknown>>,
+): Record<string, JsonValue> {
+  const key: Record<string, JsonValue> = {};
+  for (const [name, field] of Object.entries(record.fields)) {
+    if (typeof field === "function" || !(field as AnyField).spec.primary) continue;
+    const value = row[name];
+    key[name] =
+      typeof value === "bigint"
+        ? value.toString()
+        : value instanceof Date
+          ? value.toISOString()
+          : ((value ?? null) as JsonValue);
+  }
+  return key;
+}
+
+/**
  * Inserts one audit record in the write's savepoint.
  * @param session - The write's session.
  * @param schema - The audit trail's schema.
- * @param record - The entity, the action, the field names and the actor.
+ * @param record - The entity, the action, the row's key, the field names and the actor.
  */
 async function writeAudit(
   session: SessionPort,
@@ -129,6 +158,7 @@ async function writeAudit(
   record: {
     readonly entity: string;
     readonly action: Action;
+    readonly key: Readonly<Record<string, JsonValue>>;
     readonly fields: readonly string[];
     readonly actor: string | null;
   },

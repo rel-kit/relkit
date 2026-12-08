@@ -223,6 +223,12 @@ async function hooksAndAudit(database: TestMongo): Promise<void> {
       ],
     );
     assert.deepEqual(records[1]!.fields, ["plan"]);
+    // Each record names its row by the primary key: the ObjectId as its 24-character text.
+    const account = await active.context.accounts.findOneOrFail({
+      where: { email: "a@acme.test" },
+    });
+    assert.match(String(account.id), /^[0-9a-f]{24}$/u);
+    for (const record of records) assert.deepEqual(record.key, { id: account.id });
     assert.ok(!JSON.stringify(records).includes("acme.test"), "no value is recorded");
   } finally {
     await active.close();
