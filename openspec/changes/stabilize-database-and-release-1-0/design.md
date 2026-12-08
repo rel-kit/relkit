@@ -77,17 +77,17 @@ A rename ships in this change. It is a breaking change of a Labs API before 1.0,
 
 ### D4: Each capability is tested on every database that offers it
 
-The database module is Core on four databases, so a Core capability is either tested on a database or not offered there. The table is the expected offer, not a result: only the cells named under "Tier 1 proof today" in the context have run.
+The database module is Core on four databases, so a Core capability is either tested on a database or not offered there. Task 1.4 ran every cell on Bun on 2026-12-08; `evidence/report.md` holds the runs and the errors.
 
 | Capability | SQLite | Postgres | MySQL | MongoDB |
 | --- | --- | --- | --- | --- |
-| Filters | offered | offered | offered | offered |
-| Read replicas | type error (no replicas) | offered | offered, needs `gtid_mode=ON` | offered, one secondary per URL |
-| Views | `virtual`, `view` | all three kinds | `virtual`, `view` | to be decided by task 1.4 |
-| Hooks and audit | offered | offered | offered | offered |
+| Filters | offered: passes | offered: no script runs it yet | offered: passes | offered: passes |
+| Read replicas | type error (no replicas) | offered: passes | offered: passes, needs `gtid_mode=ON` | offered: passes, one secondary per URL |
+| Views | `virtual`, `view`: pass. `materialized`: not offered | all three kinds: pass | `virtual`, `view`: pass. `materialized`: not offered | not offered, any kind |
+| Hooks and audit | offered: passes on Node's driver, no script on Bun's yet | offered: passes | offered: passes | offered: passes |
 | Query builder (D13) | offered | offered | offered | type error (MikroORM has none) |
 
-Task 1.4 runs each cell that has no proof today and records the result. A cell that fails is fixed, or it becomes "not offered": a type error where types can express it, otherwise an error at start with a code, and a line in the guide. A materialized view outside Postgres and a view on a `mongo()` entry are the likely cases.
+No offered cell failed. Five cells are not offered, and none is refused today: a materialized view on SQLite or MySQL fails in `migrations.create` with MikroORM's "Not supported by given driver", and a view on a `mongo()` entry fails with an error about its key, or, for `view: true`, creates nothing and reads an empty collection without an error. `defineView` takes SQL text, which MongoDB does not run, so no kind can be offered there (`lead-decisions.md`, decision 5). Each of the five becomes a type error where types can express it, otherwise an error at start with a code, and a line in the guide.
 
 **The move waits for the table.** Phase 7 starts only when every cell is one of two things: tested in CI on Bun, Node 22 and Node 24, or refused with a type or start error that has its own test. No cell stays "to be decided"; the MongoDB views cell is decided from the result of 1.4 and recorded in `lead-decisions.md`. The coverage table names a test for each database a row is offered on, so the coverage check fails when one database loses its test, not only when the row loses all of them.
 

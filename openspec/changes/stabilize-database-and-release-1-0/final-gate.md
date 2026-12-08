@@ -19,3 +19,4 @@ Verification that was skipped during the phases and runs once at the end (see th
 | Task | Skipped check | Command |
 | --- | --- | --- |
 | 1.2, 1.3 | Today's proofs on Node 22 and Node 24 (durations and failures) | The capability and replica jobs of `core-runtimes.yml` on the dispatched run, or by hand: `RELKIT_TEST_DOCKER=1 node --import tsx <script>` for each script of the baseline in `evidence/report.md` |
+| 1.4 | The three new capability scripts on Node 22 and Node 24 | `node --experimental-strip-types` on `integrations/packages/mysql/tests/conformance/capabilities-conformance.ts`, `integrations/packages/mongodb/tests/conformance/capabilities-conformance.ts` and `packages/relkit/tests/database/conformance/views-conformance.ts`, after phase 4 made them pass |

@@ -45,3 +45,39 @@ One run each, Bun `1.3.10`, `RELKIT_TEST_DOCKER=1`, Docker available.
 
 No failure. Node 22 and Node 24 were not run in this phase.
 
+## 1.4 The table of D4, measured
+
+Bun `1.3.10`; MySQL `8.4` and MongoDB `8.0` (single-node replica set) in containers with the images CI pins. The probes are kept as the start of the capability scripts of task 4.3:
+
+- `integrations/packages/mysql/tests/conformance/capabilities-conformance.ts` (`RELKIT_TEST_MYSQL_URL`)
+- `integrations/packages/mongodb/tests/conformance/capabilities-conformance.ts` (`RELKIT_TEST_MONGO_URL`)
+- `packages/relkit/tests/database/conformance/views-conformance.ts` (SQLite)
+
+Each section runs on its own database and prints pass or fail, and the script exits with 1 when a section fails. So each of the three exits with 1 today, on the cells below that cannot be offered. Phase 4 turns those sections into a check of the refusal.
+
+| Capability | SQLite | Postgres | MySQL | MongoDB |
+| --- | --- | --- | --- | --- |
+| Filters | pass (baseline) | not run: no script covers it | pass | pass, a relation load included |
+| Read replicas | type error (no replicas) | pass (baseline) | pass (baseline) | pass (baseline) |
+| Views: `virtual` | pass | pass (baseline) | pass | cannot be offered |
+| Views: `view` | pass | pass (baseline) | pass | cannot be offered |
+| Views: `materialized` | cannot be offered | pass (baseline) | cannot be offered | cannot be offered |
+| Hooks and audit | pass (unit tests only, on Node) | pass (baseline) | pass | pass |
+
+The cells that did not pass, with what happens today:
+
+| Cell | What happens today | Why it cannot be offered |
+| --- | --- | --- |
+| SQLite, `materialized` | `migrations.create` throws `Error: Not supported by given driver`, with no RelKit code | SQLite has no materialized views |
+| MySQL, `materialized` | The same error at `migrations.create` | MySQL has no materialized views |
+| MongoDB, `virtual` | Without a key field: `TypeError: Entity CustomerTotal opens on a mongo() entry, whose entities take the key t.id("objectId")`. With that key: MikroORM's `MetadataError: Virtual entity CustomerTotal cannot have primary key CustomerTotal._id` | `defineView` takes SQL text, and MongoDB runs no SQL. The two key rules contradict each other |
+| MongoDB, `view` | **No error.** The migration creates no view, and the repository reads a collection that does not exist: `count()` returns 0 where the view has 1 row | The query is SQL text; nothing turns it into a MongoDB view |
+| MongoDB, `materialized` | The migration creates nothing; `refresh()` throws `TypeError: em.refreshMaterializedView is not a function` | The same, and MikroORM's MongoDB entity manager has no refresh |
+
+What phase 4 must do:
+
+- 4.1 has nothing to fix: no cell failed that can be offered.
+- 4.2 refuses five cells. Types can express all of them, because the kind is in the view's type and the dialect is in the entry: a `materialized` view on a `sqlite()` or `mysql()` entry, and any view on a `mongo()` entry. Add a start error too, since a service can be opened without the typed config. The MongoDB `view` cell is the urgent one: it returns wrong data silently.
+- Two cells have no script: filters on Postgres, and hooks with the audit trail on Bun's SQLite driver. 4.3 and 5.1 need them, because 7.1 requires every offered cell tested in CI on the three runtimes. The Postgres `labs-conformance.ts` and the SQLite `labs-conformance.ts` are the places.
+- MongoDB views: not offered, any kind (`lead-decisions.md`, decision 5).
+

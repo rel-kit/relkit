@@ -46,7 +46,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | --- | --- | --- |
 | The feature is Core, without a Labs badge. | D8 | pending |
 | `kind: "virtual" \| "view" \| "materialized"` replaces `view: true` and `view: { materialized: true }`. | surface review 2 | pending |
-| Which kinds each database offers, and that a kind a database does not offer is an error before the server serves a request. | D4 | pending |
+| Which kinds each database offers: SQLite and MySQL `virtual` and `view`, Postgres all three, MongoDB none. A kind a database does not offer is an error before the server serves a request. | D4, task 1.4 | pending |
 
 ### Hooks and audit guide
 

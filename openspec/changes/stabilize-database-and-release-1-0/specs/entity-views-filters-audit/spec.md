@@ -40,6 +40,11 @@ and its guide SHALL say so.
 - **WHEN** an application declares a materialized view on an entry that is not `postgres()`
 - **THEN** it is reported before the server serves a request, and the views guide names the limit
 
+#### Scenario: A view on MongoDB
+
+- **WHEN** an application declares a view of any kind in a service of a `mongo()` entry
+- **THEN** it does not type-check, a server that opens it fails to start with a coded error, and the views guide names the limit
+
 #### Scenario: One database loses its test
 
 - **WHEN** a pull request removes the test of a capability on one database that offers it
