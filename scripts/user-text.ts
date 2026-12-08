@@ -6,6 +6,8 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { blank, catalogRegions, cliStrings, type Region } from "./user-text-sources";
+import { formatVocabulary, loadVocabulary, vocabularyApplies } from "./user-text-vocabulary";
+import { vocabularyFindings, type VocabularyFinding } from "./user-text-vocabulary";
 
 export { cliStrings } from "./user-text-sources";
 
@@ -118,6 +120,24 @@ export function checkUserText(root: string): UserTextFinding[] {
 }
 
 /**
+ * Finds the words `apps/docs/data/vocabulary.json` disallows in authored pages and READMEs.
+ * These are warnings: they are counted and do not fail the check.
+ * @param root - Repository root.
+ * @returns Findings in page order.
+ */
+export function checkVocabulary(root: string): VocabularyFinding[] {
+  const pages = userTextFiles(root)
+    .markdown.filter(vocabularyApplies)
+    .map((path) => ({ path, source: readFileSync(join(root, path), "utf8") }))
+    .filter(({ source }) => !GENERATED.test(source))
+    .map((page) => ({
+      ...page,
+      regions: unquoted(markdownProse(page.source.replace(/^(?:import|export) [^\n]*$/gmu, blank))),
+    }));
+  return vocabularyFindings(loadVocabulary(root), pages);
+}
+
+/**
  * Pages written for contributors describe the release process in its own terms.
  * @param path - Repository-relative path.
  * @returns Whether the banned-term rule applies.
@@ -196,9 +216,18 @@ export function formatFinding(finding: UserTextFinding): string {
 }
 
 if (import.meta.main) {
-  const root = process.argv[2] ?? join(import.meta.dir, "..");
+  const flags = process.argv.slice(2).filter((argument) => argument.startsWith("--"));
+  const root =
+    process.argv.slice(2).find((argument) => !argument.startsWith("--")) ??
+    join(import.meta.dir, "..");
   const findings = checkUserText(root);
   for (const finding of findings) console.error(formatFinding(finding));
+  const vocabulary = formatVocabulary(
+    loadVocabulary(root),
+    checkVocabulary(root),
+    flags.includes("--vocabulary"),
+  );
+  for (const line of vocabulary) console.warn(line);
   if (findings.length > 0) {
     console.error(`User-facing text check failed with ${findings.length} finding(s).`);
     process.exit(1);

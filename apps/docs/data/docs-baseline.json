@@ -170,6 +170,19 @@
       },
       "command": "bun --cwd=apps/docs run scripts/component-usage.ts --json",
       "detail": "Measured at commit f002fc2eb. Heuristics in apps/docs/lib/component-usage.ts; each page's flags are in the components column of apps/docs/data/docs-inventory.csv. No authored pipe table has both a type and a default column."
+    },
+    {
+      "id": "vocabulary-violations",
+      "name": "Vocabulary violations per term",
+      "value": "45: template 34, Inspector 11, Labs 0",
+      "numeric": 45,
+      "parts": {
+        "template": 34,
+        "Inspector": 11,
+        "Labs": 0
+      },
+      "command": "bun scripts/user-text.ts --vocabulary",
+      "detail": "Measured at commit 890ce62da while pages were still being edited. Counts the disallowed words of apps/docs/data/vocabulary.json in the prose of authored docs pages outside the blog and of README files: \"starter\" or \"boilerplate\" for template, lowercase \"inspector\" for Inspector, \"experimental\" for Labs. Warnings only; the check does not fail on them."
     }
   ]
 }

@@ -56,7 +56,9 @@ bun run build
 ```
 
 `bun run check` runs `generate:check` (generated output is fresh), the TypeScript check,
-`check:jsdoc`, `check:links` (`blume validate --strict` and repository links) and `check:search`.
+`check:jsdoc`, `check:types` (page types), `check:inventory` (the page inventory),
+`check:components` (the component rules), `check:links` (`blume validate --strict` and repository
+links) and `check:search`.
 Stop a running dev server before `bun run build`, or build with `blume build --isolated`.
 
 From the repository root, when a change touches anything outside `apps/docs`:
@@ -68,7 +70,9 @@ bun run prepush
 Focused suites: `bun run test:docs` for the docs app, `bun run test:generator` when a change touches
 `templates/` or `packages/create-relkit`, and `bun --cwd=apps/docs run test:installations` when a
 change touches setup commands. `bun scripts/user-text.ts` checks spelling, banned terms and filler
-words in user-facing text; `bun run lint` runs it. If a check cannot run, say which one and why;
+words in user-facing text; `bun run lint` runs it. It also counts the words that
+`apps/docs/data/vocabulary.json` disallows, per preferred term, as warnings that do not fail the
+check; `bun scripts/user-text.ts --vocabulary` lists them. Take a term's meaning from that file. If a check cannot run, say which one and why;
 do not claim it passed.
 
 ## How coding agents find this skill
