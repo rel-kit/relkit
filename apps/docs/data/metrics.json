@@ -1,19 +1,19 @@
 {
   "protocol": "relkit.metrics",
   "version": 1,
-  "createdAt": "2026-12-07T17:35:35.089Z",
-  "commit": "f9d20e9b8abf75f6b12ca91cd33c8f528b48d885",
+  "createdAt": "2026-12-08T07:22:57.776Z",
+  "commit": "85cb758a8d1c59c8526430da33e76ff0eba2bf91",
   "metrics": [
     {
       "id": "creation-success",
       "name": "Creation success on the latest Bun",
       "target": "100% of templates, checked nightly",
-      "status": "not-met",
-      "value": "2 of 5 templates",
-      "numeric": 40,
-      "detail": "create-relkit@latest on Bun 1.4.5; failing: agent, fullstack, tasks.",
+      "status": "met",
+      "value": "5 of 5 templates",
+      "numeric": 100,
+      "detail": "create-relkit@latest on Bun 1.4.5.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T15:14:03Z"
+      "measuredAt": "2026-12-08T07:12:47Z"
     },
     {
       "id": "time-to-first-route",
@@ -35,7 +35,7 @@
       "numeric": 1,
       "detail": "Images built with bun, npm, pnpm (success).",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T11:46:50.142Z"
+      "measuredAt": "2026-12-08T06:26:00.366Z"
     },
     {
       "id": "runtimes-http",
@@ -46,7 +46,7 @@
       "numeric": 3,
       "detail": "Both Tier 1 runtimes pass.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T11:42:40.647Z"
+      "measuredAt": "2026-12-08T06:24:30.154Z"
     },
     {
       "id": "creation-node",
@@ -57,7 +57,7 @@
       "numeric": 100,
       "detail": "create-relkit@latest, built for and served on Node.",
       "host": "GitHub Actions runner",
-      "measuredAt": "2026-12-07T15:13:57Z"
+      "measuredAt": "2026-12-08T07:12:44Z"
     },
     {
       "id": "core-nightly",
@@ -88,7 +88,7 @@
       "status": "met",
       "value": "198.8 MiB",
       "numeric": 198.8,
-      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 207.7 MiB.",
+      "detail": "Median of three runs on the reference machine. The GitHub runner, which does not judge it, measured 202.2 MiB.",
       "host": "Apple M1 Pro, 10 cores",
       "measuredAt": "2026-12-02T20:00:43.925Z"
     },
@@ -108,7 +108,7 @@
       "status": "not-met",
       "value": "1 in 30 days",
       "numeric": 1,
-      "detail": "Opened since 2026-11-07 by people outside the organization; the target applies after launch."
+      "detail": "Opened since 2026-11-08 by people outside the organization; the target applies after launch."
     },
     {
       "id": "published-packages",
