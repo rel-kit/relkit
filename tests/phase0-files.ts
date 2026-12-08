@@ -30,12 +30,10 @@ describe.serial("Phase 0 guardrails", () => {
   test("repository guidance has current commands and topology", () => {
     const guidance = readFileSync(join(root, "AGENTS.md"), "utf8");
     const readme = readFileSync(join(root, "README.md"), "utf8");
-    const gettingStarted = readFileSync(join(root, "docs/getting-started.md"), "utf8");
     const konsistent = readFileSync(join(root, "konsistent.json"), "utf8");
     for (const stale of staleAdvice) {
       expect(guidance).not.toContain(stale);
       expect(readme).not.toContain(stale);
-      expect(gettingStarted).not.toContain(stale);
     }
     for (const current of currentTopology) {
       expect(guidance).toContain(current);
@@ -47,8 +45,6 @@ describe.serial("Phase 0 guardrails", () => {
     expect(konsistent).toContain("integrations/packages/{packageName}");
     for (const current of inspectorGuidance) {
       expect(readme).toContain(current);
-      expect(gettingStarted).toContain(current);
     }
-    expect(gettingStarted).toContain("The project needs no cloud account");
   });
 });

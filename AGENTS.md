@@ -50,7 +50,7 @@ The main product topology is:
 | `tools/typescript-api`  | Private `relkit-typescript` package: the TypeScript 5.9 API for tooling while the workspace compiles with TypeScript 7.         |
 | `tests/`                | Type, unit, compiler, contract, integration, restart, inspector, generator, deployment, container, security, and browser tests. |
 | `scripts/`              | Boundary, build, release, smoke, performance, and verification tooling.                                                         |
-| `docs/`                 | User documentation, technical specifications, decisions, and evidence.                                                          |
+| `docs/`                 | Technical specifications, decisions, records and evidence; not user documentation.                                              |
 | `openspec/`             | Change proposals, tasks, delta specifications, and change evidence.                                                             |
 | `repos/effect`          | Local Effect reference source, ignored by Git; never edit or install in it.                                                     |
 
