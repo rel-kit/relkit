@@ -77,7 +77,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | Versioning: RelKit is at 1.0, with the release date in place of the target date; the policy in the present tense; the criteria table kept as the record of what was measured. | D9 | pending |
 | Versioning: every deprecated API was removed in `1.0.0`: the three behind a `RELKIT_DEPRECATED_*` code, `z` of `relkit/schema`, and the Inspector's `dropped` and `producerDropped`. | decision 5 | pending |
 | Roadmap: remove "What RelKit will not do before 1.0"; a new feature area starts in Labs. | D9 | pending |
-| Telemetry reference: `relkit.database.target`, `relkit.database.target_reason`, `relkit.database.replica`, `relkit.database.hook` and `relkit.database.entity`. | D3 | pending |
+| Telemetry reference: `relkit.database.entity` (the entity of a repository call or a hook run), `relkit.database.target` (`primary` or `replica`), `relkit.database.target_reason` (`write-function`, `no-replica`, `eventual`, `no-token`, `caught-up`, `replica-behind`), `relkit.database.replica` (`<entry>.replicas[<index>]`) and `relkit.database.hook` (the hook name on a `relkit.database.hook` span; `<Entity>.<hook>` on the span of a write whose hook failed). The source is the header of `packages/relkit/src/database/database-telemetry.ts`, which the API reference of `relkit/database` is generated from. | D3 | ready |
 
 ## Forced edits
 
@@ -86,4 +86,4 @@ Edits this change made in `apps/docs` because a check failed without them. Empty
 | File | Edit | Check that forced it |
 | --- | --- | --- |
 
-None in task 2.2. The generated API reference (`apps/docs/content/docs/api/database.mdx` and the three driver pages) still shows the old TSDoc of the renamed options; `bun run generate:check` will ask for it to be regenerated at the final gate, and that regeneration is then a forced edit.
+None in phase 2. **One is owed:** `bun run generate:check` in `apps/docs` fails since task 2.3, first on the missing error page `apps/docs/content/docs/errors/relkit-db-causal-secret.mdx`; the generated API reference (`api/database.mdx`, the driver pages) is stale too, with the old TSDoc of the renamed options. The fix is `bun --cwd=apps/docs run generate`, which writes only generated files. The phase 2 session was not permitted to run it, because it writes in `apps/docs`; the lead runs it, or the final gate does, and lists the files it changes here.
