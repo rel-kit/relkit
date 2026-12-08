@@ -1,9 +1,26 @@
 # Page types
 
-**Provisional until P1-04.** Task P1-04 of the docs revamp turns these skeletons into page
-template files in the docs app and makes `type` a site frontmatter field. Until then,
-no page carries `type`; do not add it to pages ahead of that task. Use the types to choose a page's
-shape and sections.
+Every routed page outside the blog declares one `type` in its frontmatter. The allowed values live
+in `apps/docs/lib/page-types.ts`, and `bun run check:types` in `apps/docs` fails on any other
+value. Copy the template for the type from `apps/docs/page-templates`, keep its sections in order
+and delete its comments.
+
+| Type              | Template                                       |
+| ----------------- | ---------------------------------------------- |
+| `quickstart`      | `apps/docs/page-templates/quickstart.mdx`      |
+| `tutorial`        | `apps/docs/page-templates/tutorial.mdx`        |
+| `how-to`          | `apps/docs/page-templates/how-to.mdx`          |
+| `concept`         | `apps/docs/page-templates/concept.mdx`         |
+| `overview`        | `apps/docs/page-templates/overview.mdx`        |
+| `reference`       | `apps/docs/page-templates/reference.mdx`       |
+| `troubleshooting` | `apps/docs/page-templates/troubleshooting.mdx` |
+| `upgrade`         | `apps/docs/page-templates/upgrade.mdx`         |
+| `index`           | `apps/docs/page-templates/index.mdx`           |
+| `project`         | `apps/docs/page-templates/project.mdx`         |
+
+An integration page, such as the one for `@relkit/redis`, is an `overview`; its sections are the
+integration variant at the end of the overview template. Reference pages are generated: their
+template records the section order and is not copied into `content`.
 
 Every routed page has one type, and each type has one skeleton.
 
@@ -13,7 +30,7 @@ Every routed page has one type, and each type has one skeleton.
 ---
 title: Define a cache # unique across the site; sentence case
 description: Create a typed cache and register it in your app. # one sentence; used in search and llms.txt
-type: how-to # required once P1-04 lands; see the table below
+type: how-to # required; see the table below
 prerequisites: # optional; shown in "Before you begin"
   - A RelKit app (see the Quickstart)
 related: # optional; site paths shown under "Related"
@@ -88,3 +105,11 @@ Not planned for use: `YouTube`, `Color`, and the GitHub info card; no content ca
   headings inside a page.
 - State what is removed or not supported in plain words, with the replacement.
 - Keep a page under 50,000 characters of Markdown; split before that.
+- One "Before you begin" block per page. It links to the capability's setup; no second setup
+  section follows it.
+- App code imports `z` from `zod`. `s` from `relkit/schema` is the built-in builder, explained once
+  on the Schemas concept page. The deprecated `z` export of `relkit/schema` does not appear in
+  authored pages.
+- Start a generated app with `bun run dev`; write `relkit dev` only where a flag is needed and on
+  the CLI reference.
+- Set `pagination: false` on `index` pages only.

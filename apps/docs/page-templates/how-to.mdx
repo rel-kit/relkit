@@ -1,0 +1,89 @@
+---
+title: Cache product prices
+description: Load a product price once, reuse it from Redis and check that it loads again after it expires.
+type: how-to
+prerequisites:
+  - A RelKit app (see the Quickstart)
+  - A running Docker daemon
+related:
+  - /docs/api/cache
+sidebar:
+  icon: zap
+---
+
+{/* How-to: one task in an existing app. */}
+{/* Rules: one task per page; the title starts with a verb; no explanation longer than two sentences, */}
+{/* link to the concept page instead. The page holds everything needed to finish the task: */}
+{/* installation, files, configuration and commands. */}
+{/* Do not set `pagination: false`: a page in a capability group keeps its next link, and a page */}
+{/* outside a sequence ends with Related. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+{/* Goal sentence: what the reader's app does when they finish. */}
+
+Add a product-price lookup that reuses a price for one minute.
+
+{/* One "Before you begin" block. It lists what the reader needs and links to the capability's */}
+{/* setup. Do not add a second setup section to the page. */}
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), and a
+  running Docker daemon. Finish [Cache setup](/docs/modules/caching#pre-setup) first: it installs
+  the Redis integration and adds the `cache` entry to `relkit.config.ts`.
+</Callout>
+
+<Steps>
+<Step icon="database">
+
+## 1. Define the cache [#define-the-cache]
+
+{/* When `relkit add` supports the file, show its command first, with explicit flags, before the */}
+{/* source. Say which paths it creates, what it registers, which placeholder code to replace and */}
+{/* what still needs configuration by hand. Keep the path without the command available and link */}
+{/* the command's reference. Do not make the reader run both paths or run the command again on */}
+{/* existing files. */}
+{/* Write commands without quotation marks the shell does not need, as in */}
+{/* `relkit add route /status --mode route`. Use kebab-case names such as `send-receipt`. */}
+{/* Escape a literal wildcard with a backslash. Check that the command keeps its arguments in */}
+{/* Bash and zsh. */}
+
+```sh title="Terminal"
+bun run relkit add cache prices --service orders
+```
+
+The command creates `src/services/orders/cache/prices.cache.ts` and registers it in the service.
+Replace the placeholder with this source. To create the file by hand, add the same path and
+contents and skip the command.
+
+<include
+  source="examples/commerce/src/services/orders/cache/prices.cache.ts"
+  lang="ts"
+  meta='title="src/services/orders/cache/prices.cache.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
+</include>
+
+</Step>
+<Step icon="braces">
+
+## 2. Use the cache in a function [#use-the-cache]
+
+{/* One action per step. Name the file before asking the reader to change it. Define a new term */}
+{/* beside its first use. */}
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+{/* The command to run and the exact result, for success and for the rejection path that applies. */}
+
+```sh title="Terminal"
+curl -i http://localhost:3000/prices/sku-1
+```
+
+You should receive HTTP `200` and the same price for one minute.
+
+## Related [#related]
+
+{/* The generator renders `related` from the frontmatter and the catalog here. Add nothing by hand. */}

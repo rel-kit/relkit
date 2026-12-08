@@ -1,0 +1,85 @@
+---
+title: Upgrade to RelKit 0.9
+description: Upgrade an app from RelKit 0.8 to 0.9 with relkit migrate, then change by hand the places it lists.
+type: upgrade
+since: 0.9.0
+sidebar:
+  icon: arrow-up-circle
+---
+
+{/* Upgrade guide: one page per release, built from that release's changelog entries. */}
+{/* Rules: every breaking change shows the old and the new form; say what is removed in plain */}
+{/* words, with its replacement. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+## Who must act [#who-must-act]
+
+{/* Which apps are affected and which are not, so a reader can stop here. */}
+
+Every app on RelKit 0.8 must upgrade. An app created on 0.9 or later needs no change.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Commit or stash your work: `relkit migrate --write` does not change a file with uncommitted
+  changes.
+</Callout>
+
+## Run the migration [#run-relkit-migrate]
+
+<Steps>
+<Step icon="package">
+
+### 1. Upgrade the packages [#upgrade-the-packages]
+
+```sh title="Terminal"
+bun add relkit@0.9
+bun add -d @relkit/cli@0.9
+```
+
+</Step>
+<Step icon="eye">
+
+### 2. Preview the changes [#preview]
+
+```sh title="Terminal"
+bunx relkit migrate
+```
+
+The preview lists each file it would change and each place you change by hand. It writes nothing.
+
+</Step>
+<Step icon="pencil">
+
+### 3. Apply them [#apply]
+
+```sh title="Terminal"
+bunx relkit migrate --write
+```
+
+</Step>
+</Steps>
+
+## Breaking changes [#breaking-changes]
+
+{/* One heading per change, named by what the reader wrote before. Say whether `relkit migrate` rewrites it. */}
+
+### The built-in schema builder is `s` [#schema-builder]
+
+`relkit/schema` exports its builder as `s`. `relkit migrate` rewrites the import.
+
+```ts title="Before"
+import { z } from "relkit/schema";
+```
+
+```ts title="After"
+import { s } from "relkit/schema";
+```
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each command exits with code `0`.

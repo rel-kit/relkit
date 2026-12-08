@@ -1,0 +1,79 @@
+---
+title: Add an Orders endpoint
+description: Add POST /orders to the app from the Quickstart and check that it rejects invalid input.
+type: tutorial
+sidebar:
+  icon: route
+---
+
+{/* Tutorial chapter: the reader builds one part of the Orders app. */}
+{/* Rules: no forward references; every step is covered by the tutorial runtime check */}
+{/* (`scripts/check-orders-tutorial.ts`); chapter order lives in `lib/start-journey.ts`. */}
+{/* Leave pagination on: the next link at the foot of the page is the way to the next chapter. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+## What you build [#what-you-build]
+
+{/* One or two sentences on the result of this chapter. */}
+
+You add `POST /orders`, which prices an order and rejects invalid quantities.
+
+## Starting state [#starting-state]
+
+{/* The chapter this one continues from, and what must be running. One block; no second setup section. */}
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Start from the app you created in the [Quickstart](/docs/learn/create-an-app). Keep `bun run dev`
+  running in `relkit-orders` and use a second terminal for the commands below.
+</Callout>
+
+{/* Each step: one action, a code block labelled with its file path or terminal, and the expected result. */}
+
+<Steps>
+<Step icon="boxes">
+
+## 1. Add the Orders service [#add-the-orders-service]
+
+{/* When `relkit add` creates the file, show its command first, then the source. */}
+
+```sh title="Second terminal — relkit-orders"
+bun run relkit add function create-order --create-service orders
+```
+
+The command creates `src/services/orders/service.ts` and
+`src/services/orders/functions/create-order.function.ts`.
+
+{/* Code comes from a tested example file. Schemas in app code import `z` from `zod`. */}
+
+<include
+  source="templates/default/v1/api/src/services/orders/functions/create-order.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/create-order.function.ts"'
+>
+  /_snippets/source/templates/default/v1/api/src/services/orders/functions/create-order.function.ts
+</include>
+
+</Step>
+<Step icon="send">
+
+## 2. Create an order [#create-an-order]
+
+```sh title="Second terminal — relkit-orders"
+curl -i -X POST http://localhost:3000/orders -H 'content-type: application/json' -d '{"quantity":2}'
+```
+
+You should receive HTTP `201` and the priced order.
+
+</Step>
+</Steps>
+
+## Recap [#recap]
+
+{/* What the reader built and the terms they met, each defined where it first appeared. */}
+
+- A function holds the behavior and its input and output schemas.
+- A route connects `POST /orders` to that function.
+
+{/* Next chapter: the page's next link. Add one sentence that names it. */}
+
+Next, you [save orders in a database](/docs/learn/save-orders).

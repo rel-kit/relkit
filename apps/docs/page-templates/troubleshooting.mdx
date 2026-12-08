@@ -1,0 +1,41 @@
+---
+title: Troubleshoot caching
+description: Fix a cache that returns old values, fails to connect or rejects a key.
+type: troubleshooting
+related:
+  - /docs/api/cache
+sidebar:
+  icon: life-buoy
+---
+
+{/* Troubleshooting: one heading per symptom. */}
+{/* Rules: phrase each heading as the reader sees the problem, with the exact message or error code */}
+{/* where there is one; no headings that name internals. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+## The server stops with `RELKIT_CACHE_PROVIDER_UNAVAILABLE` [#connection-failed]
+
+### Cause [#connection-failed-cause]
+
+{/* One or two sentences. */}
+
+The app cannot reach the Redis that `REDIS_URL` names.
+
+### Fix [#connection-failed-fix]
+
+{/* The command to run or the file to change, then what the reader sees when it works. */}
+
+Start the local services, then start the app again:
+
+```sh title="Terminal"
+docker compose up -d
+bun run dev
+```
+
+The server starts and logs the address it listens on.
+
+## A changed value still returns the old result [#stale-value]
+
+### Cause [#stale-value-cause]
+
+### Fix [#stale-value-fix]

@@ -1,113 +1,146 @@
 # Writing RelKit documentation
 
-Blume 2.2.5 has a small Bun patch in `patches/blume@2.2.5.patch` that displays existing search breadcrumbs. Keep it until upstream renders section context; browser tests cover the result.
+Read [`WRITING.md`](../../WRITING.md) first: it sets the product name, the voice and the terms
+user-facing text does not use. This guide covers where a page goes, which type it has, the rules a
+check enforces and how to verify a change.
 
-The `@effect/docgen` 4.0.1 patch adds TSX/MTS/CTS discovery and sorts source paths before
-TypeScript inference. Keep it until upstream supports those extensions and deterministic
-input order; React references and read-only freshness checks depend on it.
+## Which section a page belongs in
 
-Start with the reader's task and choose the page's purpose:
+Start with the reader's task. One page serves one reader goal.
 
-| Section   | Purpose                                     | Shape                                                                   |
-| --------- | ------------------------------------------- | ----------------------------------------------------------------------- |
-| Learn     | Build the first Orders application          | Ordered steps, a visible result, and one next step                      |
-| Modules   | Understand and configure a capability       | Definition, configuration, operations, limits, and links to tasks       |
-| Guides    | Complete a specific task in an existing app | Outcome, prerequisites, numbered steps, verification, and related tasks |
-| Reference | Look up an API or command                   | Generated signatures, options, errors, and examples                     |
+| The reader wants to                       | Section and folder                                   | Page type              |
+| ----------------------------------------- | ---------------------------------------------------- | ---------------------- |
+| Get a first app running                   | Learn, `content/docs/learn`                          | `quickstart`           |
+| Build the Orders app step by step         | Learn, `content/docs/learn`                          | `tutorial`             |
+| Understand an idea                        | Concepts, `content/docs/learn/concepts`              | `concept`              |
+| See what a capability is and set it up    | Modules, `content/docs/modules/<capability>`         | `overview`             |
+| Do one thing with a capability            | Modules, `content/docs/modules/<capability>`         | `how-to`               |
+| Finish a complete task in an existing app | Guides, `content/guides/<topic>`                     | `how-to`               |
+| Move from one release to the next         | Guides, `content/guides/migrate`                     | `upgrade`              |
+| Fix a problem                             | Beside the capability it belongs to                  | `troubleshooting`      |
+| Look up an API, a command or an error     | Reference, `content/docs/api`, `content/docs/errors` | `reference`, generated |
+| Choose among pages                        | The section's `index.mdx`                            | `index`                |
+| Learn about RelKit itself                 | `content/docs`                                       | `project`              |
 
-Write in direct, friendly language. Name the file or terminal before asking the
-reader to change or run something. Explain the expected result. Define a new term
-beside its first use; introduce the application graph after the first working API.
-Avoid “simply,” “just,” and unexplained implementation vocabulary. Application
-examples use plain TypeScript and public RelKit APIs. AI is an optional later path.
+A page for an integration package, such as `@relkit/redis`, is an `overview` and follows the
+integration variant at the end of the overview template. Blog posts keep `type: blog`, which is a
+content type and not a page type.
 
-Keep configuration in Modules and complete workflows in Guides. A guide may link
-to deeper explanations, but it must include the installation, files, configuration,
-and commands needed to finish its task. Preserve tested package versions and migration
-history. Do not imply that scaffolding, installing Inspector, or starting the app
-automatically enables a separate tool or applies database migrations.
+## Page types and their templates
 
-Modules that require configuration must show a visible **Pre-setup** section before their first
-API example. Include installation, the entries to merge into `defineApp` in `relkit.config.ts`,
-any `defineEnv` fields and safe local values, then startup/verification commands and expected results.
-Use local Docker as the default when a service is required. Identify unsupported recipes explicitly;
-do not invent `docker(...)` support or replace an existing app's data, dialect, or migration history.
-The public helper is `defineApp`, not `defineConfig`. Keep provider connection bindings distinct
-from application environment fields. Shared setup prose lives in `content/_setup`, and executable
-configurations live in `examples/setup`; materialize them through the existing source include pipeline.
-Deep-linked definition pages must link their module's pre-setup before introducing the descriptor.
-Deployment documentation must distinguish application hosts, deployment engines, resource adapters,
-and job-provider publication; an adapter package is not evidence of hosting support.
+Every routed page outside the blog declares one `type` in its frontmatter. The allowed values live
+in `lib/page-types.ts`, and `bun run check:types` fails on any other value. Copy the template for
+the type, keep its sections in order and delete its comments.
 
-Make each module's first working example and exact reference visible in its overview;
-do not rely on a collapsed related-links section or sidebar alone. The CLI module
-owns terminal workflows, while the CLI reference owns generated command syntax.
+| Type              | Template                                                                   | Sections, in order                                                                                   |
+| ----------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `quickstart`      | [`page-templates/quickstart.mdx`](page-templates/quickstart.mdx)           | Outcome sentence; Before you begin; three numbered steps; Expected output; Next                      |
+| `tutorial`        | [`page-templates/tutorial.mdx`](page-templates/tutorial.mdx)               | What you build; Starting state; numbered steps with the expected result; Recap; next chapter         |
+| `how-to`          | [`page-templates/how-to.mdx`](page-templates/how-to.mdx)                   | Goal sentence; Before you begin; steps; Verify; Related                                              |
+| `concept`         | [`page-templates/concept.mdx`](page-templates/concept.mdx)                 | What it is; Why it works this way; How it relates to its neighbours; Related tasks                   |
+| `overview`        | [`page-templates/overview.mdx`](page-templates/overview.mdx)               | Definition; Example; Set up; What you can do; Limits; Reference                                      |
+| `reference`       | [`page-templates/reference.mdx`](page-templates/reference.mdx)             | Generated. The template records the section order for an API symbol, a CLI command and an error code |
+| `troubleshooting` | [`page-templates/troubleshooting.mdx`](page-templates/troubleshooting.mdx) | One heading per symptom; Cause; Fix                                                                  |
+| `upgrade`         | [`page-templates/upgrade.mdx`](page-templates/upgrade.mdx)                 | Who must act; Run the migration; Breaking changes with before and after; Verify                      |
+| `index`           | [`page-templates/index.mdx`](page-templates/index.mdx)                     | One or two sentences; cards for each destination                                                     |
+| `project`         | [`page-templates/project.mdx`](page-templates/project.mdx)                 | Opening paragraph; one heading per question; Related                                                 |
 
-When `relkit add` supports the file being introduced, show its copyable command at the creation
-step, before the corresponding source example. State prerequisites, generated paths and public
-registration, placeholder code to replace, and what still needs manual configuration. Keep the
-manual path available and link the exact command reference. Do not make readers run both paths,
-rerun scaffolds against existing files, or infer that a generated profile matches a manual sample.
-Use explicit flags for copyable examples; reserve omitted values for instructions about prompts.
+Frontmatter fields:
 
-When a backend declaration generates a client API, show a focused frontend usage example in that
-capability's module immediately beside its backend example, and inside its individual API reference
-entry. A package-level link or a separate Frontend guide does not satisfy this requirement. Pair the
-same route/resource ID, input, and output on both sides. Use a visible frontend section; React and
-plain TypeScript callers may be alternative tabs. Link the exact client reference and the
-Frontend guide for installation, contract pull, and provider setup. State when a capability has
-no generated browser API; never imply that a server descriptor should be imported into the browser.
-Keep frontend samples checked against generated declarations rather than handwritten registries.
-Frontend samples use source includes. Only `examples/**/*.preview.*` files are standalone Blume
-live previews; those must supply their own providers and default component export.
+| Field           | Required | Use                                                                   |
+| --------------- | -------- | --------------------------------------------------------------------- |
+| `title`         | Yes      | Sentence case. A how-to title starts with a verb                      |
+| `description`   | Yes      | One sentence. Search and `llms.txt` show it                           |
+| `type`          | Yes      | One page type from the table above                                    |
+| `prerequisites` | No       | A list of what "Before you begin" needs                               |
+| `related`       | No       | Site paths shown under "Related"                                      |
+| `since`         | No       | The first version with the feature, as `0.11.0`                       |
+| `labs`          | No       | `true` on a Labs feature page. It shows the Labs badge                |
+| `sidebar.icon`  | No       | A lowercase Lucide icon name, such as `hard-drive`                    |
+| `pagination`    | No       | `false` on an `index` page only. Every other page keeps its next link |
 
-Authored frontend companions live in `content/_frontend`. Native Blume includes reuse them in
-module pages and individual reference entries, with declaration identities in
-`scripts/frontend-examples.ts`. These partials have no route or navigation entry; their source
-includes still participate in generation and freshness checks. Keep private descriptors and legacy
-APIs without a generated browser contract distinct from client-exposed declarations.
+A page has one "Before you begin" block. It lists what the reader needs and links to the
+capability's setup, which lives in the "Set up" section of that capability's overview. Do not
+follow it with a second setup section. Pages written before this rule keep their **Pre-setup**
+section until the task that moves them rewrites it.
 
-Write CLI examples without unnecessary quotation marks: `relkit add route /status --mode route`.
-Use kebab-case artifact names such as `send-receipt` instead of quoted multiword names.
-Escape literal shell wildcards with backslashes, such as `/orders/\*` or a URL's `\?`.
-Keep quoting only where shell parsing needs it, including JSON, headers, free-form text with
-spaces, and variable expansions. Check that commands preserve their arguments in Bash and zsh.
+## Authoring rules
 
-## Authoring and sources
+A check enforces each rule in this list. The check is named in brackets.
 
-Pages live in `content/docs/learn`, `content/docs/modules`, and `content/guides`.
-Every page needs `title` and `description`. Set `pagination: false` on task guides;
-finish with useful related tasks. Use native Blume Markdown, components, heading
-anchors, and code titles. Keep an existing anchor when renaming a heading:
+Pages and navigation:
 
-```md
-## 2. Start the server [#start-the-server]
-```
+- Give every page an allowed `type`. [`check:types`]
+- Add the page to `scripts/guide-catalog.ts` or its capability catalog. The generator owns every
+  `meta.ts` file and the related-page lists; never edit them by hand. [`generate:check`,
+  `tests/navigation.test.ts`]
+- Record the page's installation disposition in `scripts/installation-coverage.json`.
+  [`tests/installation-coverage.test.ts`]
+- Add the page's row to `data/docs-inventory.csv`. [`check:inventory`]
+- Keep an old public URL in `redirects.json` as one permanent redirect to the final destination.
+  [`tests/start-learning.test.ts` and `tests/documentation.test.ts`, for the retired URLs they
+  list]
+- Keep an existing anchor when you rename a heading. Links and anchors are validated.
+  [`check:links`]
 
-Add the page to `scripts/guide-catalog.ts` or its capability catalog, and record its
-installation disposition in `scripts/installation-coverage.json`. The generator
-owns native `meta.ts` ordering and related references. Keep old public URLs in
-`redirects.json` as direct permanent redirects to the final destination.
+  ```md
+  ## 2. Start the server [#start-the-server]
+  ```
 
-Use maintained executable examples for code. The `source` attribute names a
-repository file and, optionally, one unique named region. The include body names
-its generated copy inside the content root:
+Text:
 
-```md
-<include source="examples/commerce/src/services/assets/buckets/assets.bucket.ts" lang="ts" meta='title="src/services/assets/buckets/assets.bucket.ts"'>/_snippets/source/examples/commerce/src/services/assets/buckets/assets.bucket.ts</include>
-```
+- Follow `WRITING.md`: the "RelKit" spelling, no internal process terms and none of the filler
+  words it lists. [`bun scripts/user-text.ts`, run by `bun run lint`]
+- Do not say that creating an app, installing the Inspector or starting the app turns on a separate
+  tool or applies database migrations. [`tests/installation-inspector.test.ts`]
 
-For `source="file.ts#region-name"`, use `file--region-name.ts` for the copy. Region
-markers are `// #region region-name` and `// #endregion region-name`. Missing,
-duplicate, incomplete, or conflicting includes fail generation. Never edit
-`content/_snippets`, generated API/CLI pages, or generated metadata by hand.
+Code:
 
-Narrative prose stays authored. Repeated installation facts come from the
-installation catalog; API contracts come from source JSDoc; CLI options come from
-the command model. Blume uses the expanded content for HTML, search, Markdown,
-sitemap, and LLM text.
+- Take code from a maintained example file with a source include. The `source` attribute names a
+  repository file and, optionally, one unique named region. The include body names its generated
+  copy inside the content root. [`generate:check`, `tests/source-snippets.test.ts`]
 
-## Presentation
+  ```md
+  <include source="examples/commerce/src/services/assets/buckets/assets.bucket.ts" lang="ts" meta='title="src/services/assets/buckets/assets.bucket.ts"'>/_snippets/source/examples/commerce/src/services/assets/buckets/assets.bucket.ts</include>
+  ```
+
+  For `source="file.ts#region-name"`, use `file--region-name.ts` for the copy. Region markers are
+  `// #region region-name` and `// #endregion region-name`. A missing, duplicate, incomplete or
+  conflicting include fails generation.
+
+- Never edit `content/_snippets`, a generated API, CLI or error page, or generated metadata by
+  hand. [`generate:check`]
+- Examples use plain TypeScript and public RelKit APIs. [`tests/examples.test.ts`]
+- Take installation commands from the generated installation includes, which carry the tested
+  package versions. [`tests/installation-metadata.test.ts`, `tests/installation-guidance.test.ts`]
+- Keep shared setup prose in `content/_setup` and its executable configuration in
+  `examples/setup`. A page that introduces a descriptor links its capability's setup first.
+  [`tests/module-setup.test.ts`, `tests/installation-entrypoints.test.ts`]
+- The CLI module pages own terminal workflows and the CLI reference owns the generated command
+  syntax. Do not copy an option table into an authored page. [`tests/cli-scaffolding.test.ts`]
+
+Frontend companions:
+
+- When a backend declaration generates a client API, show the frontend usage beside the backend
+  example in that capability's pages and in its API reference entry, with the same ID, input and
+  output. State it when a capability has no generated browser API. [`tests/api-frontend.test.ts`,
+  `tests/api-markdown.test.ts`]
+- Authored frontend companions live in `content/_frontend` and are reused through includes, with
+  their declaration identities in `scripts/frontend-examples.ts`. They have no route and no
+  navigation entry. [`tests/api-frontend.test.ts`]
+- Only `examples/**/*.preview.*` files are standalone live previews; each supplies its own
+  providers and a default component export. Other frontend samples are source includes.
+  [`blume.config.ts`, `generate:check`]
+
+Two decisions apply to every page and have no check yet; reviewers check them:
+
+- App code imports `z` from `zod`, which is what every template generates. `s` from
+  `relkit/schema` is the built-in builder; the Schemas concept page explains it once. The
+  deprecated `z` export of `relkit/schema` does not appear in authored pages.
+- Start a generated app with `bun run dev`. Write `relkit dev` only where a flag is needed and on
+  the CLI reference.
+
+### Presentation
 
 Use native Blume components to make the existing content easier to follow:
 
@@ -126,27 +159,22 @@ Use native Blume components to make the existing content easier to follow:
 
 Preserve prose, commands, examples, and link destinations when changing presentation.
 
-## Public API coverage
+### Public API coverage
 
-The generator reads **every workspace package export map**, then asks TypeScript for
-the exported values and types. `documentation-catalog.ts` assigns supported packages
-their reference pages; it is not the source of the coverage inventory. New supported
-packages without a reference, unresolved declaration targets, and public symbols without
-a generated contract fail generation. Named/default aliases and star re-exports resolve
-to their original declarations; internal implementation files exposed through a supported
-facade are documented through that facade. Packages explicitly described as internal and
-`/internal` leaves receive a visible disposition in the public API directory.
+The generator reads every workspace package export map, then asks TypeScript for the exported
+values and types. `scripts/documentation-catalog.ts` assigns supported packages their reference
+pages; it is not the source of the coverage list. Generation fails on a new supported package
+without a reference, an unresolved declaration target or a public symbol without a generated
+contract. Named and default aliases and star re-exports resolve to their original declarations.
+Packages described as internal and `/internal` leaves receive a visible disposition in the public
+API directory. [`generate:check`, `tests/public-api-coverage.test.ts`]
 
-For a new capability, add an authored usage page and its relationships to the guide
-catalog. Each package needs an explanation with maintained examples. Export tables link
-to inline API examples, imported usages in repository examples/tests, or the shared
-module walkthrough for companion types and low-level helpers. These links do not claim
-that every repository test runs during a docs build. Add a focused executable example
-when an existing example does not explain a new operation.
-
-Keep runtime factories, provider configuration, and real task guides distinct. Preserve
-declaration identity when an API has a legacy variant with the same name. Generated
-source links retain the full path below `src`, including React and runtime subdirectories.
+For a new capability, add an authored usage page and its relationships to the guide catalog. Each
+package needs an explanation with maintained examples. Add a focused executable example when no
+existing example explains a new operation. API contracts come from source JSDoc
+[`check:jsdoc`], CLI options from the command model and error pages from the diagnostics catalog
+[`tests/error-pages.test.ts`]. Preserve declaration identity when an API has a legacy variant with
+the same name.
 
 ## Verification
 
@@ -170,3 +198,12 @@ Record the package versions and environment tested. Rendering changes also need
 browser checks for keyboard search, code copying, deep links, responsive navigation,
 and Markdown output. Landing changes require comparison against its preserved
 desktop/mobile, theme, reduced-motion, and animation baseline.
+
+## Platform patches
+
+Blume 2.2.5 has a small Bun patch in `patches/blume@2.2.5.patch` that displays existing search
+breadcrumbs. Keep it until upstream renders section context; browser tests cover the result.
+
+The `@effect/docgen` 4.0.1 patch adds TSX/MTS/CTS discovery and sorts source paths before
+TypeScript inference. Keep it until upstream supports those extensions and deterministic input
+order; React references and read-only freshness checks depend on it.

@@ -33,7 +33,8 @@ win. Report the conflict instead of resolving it silently.
 
 1. Identify the reader and the page type. Pick one type from
    [page types](references/page-types.md); one page serves one reader goal.
-2. Pick the page template for that type and follow its sections in order.
+2. Copy the page template for that type from `apps/docs/page-templates` and follow its sections
+   in order.
 3. Find the tested example file that shows the code, or add one, and include it with
    `<include source="...">`. Do not paste code that an include can supply.
 4. Place the page through the catalogs in `apps/docs/scripts` (`guide-catalog.ts` and the

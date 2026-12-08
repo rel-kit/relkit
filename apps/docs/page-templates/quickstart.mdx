@@ -1,0 +1,81 @@
+---
+title: Quickstart
+description: Create a RelKit app, start its server and receive your first HTTP response.
+type: quickstart
+sidebar:
+  icon: rocket
+---
+
+{/* Quickstart: the shortest path from nothing to a running app. */}
+{/* Rules: one command form; the default template with no prompts; nothing optional on the page. */}
+{/* Start the app with `bun run dev`. Write `relkit dev` only where a flag is needed. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+{/* Outcome sentence: what the reader has when they finish, in one sentence. */}
+
+Create a RelKit app and send it an HTTP request.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Install **Bun 1.3.10 or later**.
+</Callout>
+
+{/* Exactly three steps. Keep the numbered heading and its anchor inside each step. */}
+
+<Steps>
+<Step icon="folder-plus">
+
+## 1. Create the app [#create-the-app]
+
+Run this in the directory where you want the project:
+
+```sh title="Terminal"
+bunx create-relkit@latest relkit-orders --template minimal
+```
+
+{/* Say what the reader sees after the command. */}
+
+The command creates `relkit-orders` and installs its dependencies.
+
+</Step>
+<Step icon="terminal">
+
+## 2. Start the server [#start-the-server]
+
+```sh title="Terminal — relkit-orders"
+bun run dev
+```
+
+The server listens on `http://localhost:3000`. Keep this terminal running.
+
+</Step>
+<Step icon="send">
+
+## 3. Send a request [#send-a-request]
+
+```sh title="Second terminal"
+curl -i http://localhost:3000/hello
+```
+
+</Step>
+</Steps>
+
+## Expected output [#expected-output]
+
+{/* The exact output, so the reader can compare. */}
+
+```json
+{ "message": "Hello, RelKit!" }
+```
+
+## Next [#next]
+
+{/* Two links: the tutorial, and What to build next. */}
+
+<CardGroup cols={2}>
+  <Card title="Add an Orders endpoint" href="/docs/learn/first-route" icon="route">
+    Continue with the tutorial.
+  </Card>
+  <Card title="What to build next" href="/docs/learn/next-steps" icon="compass">
+    Pick the capability your app needs.
+  </Card>
+</CardGroup>
