@@ -120,3 +120,26 @@ Searched: `packages/`, `integrations/`, `examples/`, `templates/`, `tests/`, `sc
 | `apps/docs/content/docs/api/database.mdx`, `api/public.mdx`, `_snippets/generated/exports/database.mdx` | Generated reference | Regenerated: a forced edit, if `generate:check` requires it |
 
 The one use without a replacement: on a `mongo()` entry `database.query` is refused (`RELKIT_DB_QUERY_DIALECT`) and the query builder is a type error (decision 12), so after the removal a MongoDB application has the repositories and nothing else. Today the diagnostic sends it to `relkit/database/advanced`. Recommendation, recorded as decision 6 of `lead-decisions.md`: accept it, as decision 12 already does for grouping, aggregates and joins, and change the fix text to "Use the repository methods."
+
+## 2.6 What the typed filters and hooks cost
+
+One run each on the development machine, Bun `1.3.10`, TypeScript `7.0.2`, under load from other sessions (load average 13 to 28). Before is commit `07a8aeb3d`, after is commit `807a90e61` (task 2.2). The peak memory is the maximum resident set size that `/usr/bin/time -l` reports for the command and its children.
+
+| Measurement | Before 2.2 | After 2.2 | Change |
+| --- | --- | --- | --- |
+| `relkit check` on `examples/commerce`: peak memory | 441 MiB | 428 MiB | −3 % |
+| `relkit check` on `examples/commerce`: time | 8.2 s (first run, cold) | 2.7 s (warm) | not comparable |
+| Type-check of `packages/relkit` sources (`tsc -p tsconfig.json --noEmit`, not incremental, with `--extendedDiagnostics`): peak memory | 1268 MiB | 1262 MiB | −0.4 % |
+| The same: time | 2.9 s | 1.6 s | within the load's noise |
+| The same: memory the compiler reports | 805 775 K | 804 873 K | −0.1 % |
+| The same: types | 514 506 | 513 517 | −0.2 % |
+| The same: instantiations | 1 232 123 | 1 235 546 | +0.3 % |
+
+Neither memory figure grew, so the types were not simplified further. The times say nothing: the first `relkit check` ran cold and the machine's load changed between the runs. The compiler's own counts are the stable figures, and they moved by under half a percent.
+
+What this does not show:
+
+- The commerce example declares no filter and no hook, so its figure is the cost for entities that use neither: one more type parameter on `Entity` and `defineEntity`. The typed forms are exercised by `tests/types/database-filters-hooks.ts` only. Task 6.1 adds a filter and a hook to the example, and the figure should be read again then.
+- This is not the budget measurement. The 260 MiB budget is about what `relkit check` adds to the project's own `tsc` at 100 functions, on the median of three container runs on the quiet reference machine. That run is in `final-gate.md`.
+
+How the types were kept small: a filter's params are read from its `where` callback with one conditional type per filter; a read's `filters` looks at its own entity only, not at its relations (`lead-decisions.md`, decision 12); the hook types reuse `Insert`, `Update`, `Row` and `KeyWhere`, and are resolved only for an entity that declares hooks.
