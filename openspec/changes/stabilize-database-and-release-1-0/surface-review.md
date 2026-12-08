@@ -68,3 +68,26 @@ Two smaller ones:
 | Columns `id`, `entity`, `action`, `fields`, `actor`, `functionId`, `invocationId`, `at`, and the new `key` | Audit table | `action` is `insert`, `update`, `upsert` or `delete`. |
 | `RELKIT_DB_HOOK_FAILED` | Error code | |
 | `relkit.database.hook`, `relkit.database.entity` | Span attributes | |
+
+## Names the table missed (task 2.1)
+
+Read from the source on 2026-12-08 by the phase 2 session. Each verdict is recorded in `lead-decisions.md` and is open to the owner's review.
+
+| Name | Where an application meets it | Verdict |
+| --- | --- | --- |
+| `access` on a function | Already a Core option of `defineFunction`: the authorization rule, `access: { roles, permissions, allow }` | **Change 1 cannot be applied as approved.** `access: "read"` would give one option two meanings, and a function could not have both a rule and read access. `database: "read"` is kept until the lead chooses another name; `databaseAccess: "read" \| "write"` is recommended (decision 8). |
+| `database: "read"` and `consistency` on a function node of the generated graph | `.relkit/generated` and the Inspector | Follow the option's name, whatever change 1 becomes. |
+| `view` on a view value, `"virtual" \| "view" \| "materialized"` | `CustomerTotal.view`; it is what makes a repository a view's | Keep. `kind` is taken on the value: every entity has `kind: "entity"`. The option is `kind`, the property stays `view` (decision 9). |
+| `view: { kind, reads }` on an entity node of the generated graph | `.relkit/generated` and the Inspector | Keep; it already says `kind`. |
+| Types `View`, `ViewOptions`, `ViewRepository` | `relkit/database` | Keep. |
+| Type `ViewKind` | Not exported today | Export it from `relkit/database`: it is the type of the new `kind` option (decision 9). |
+| Type `EntityFilter` | `relkit/database` | Keep. It gains the entity's filter params with change 3. |
+| Type `FilterParams` | `relkit/database`; today `Record<string, boolean \| object>` | Keep the name; it becomes `FilterParams<E>`, the typed params of one entity's filters (decision 10). |
+| Type `EntityHooks` | Not exported today | Export it as `EntityHooks<E>` with change 4, so a hook object can be written outside `defineEntity` (decision 10). |
+| Span name `relkit.database.hook` | Telemetry; the same text as the attribute | Keep. A span name and an attribute do not collide. |
+| Value of `relkit.database.replica`: `<entry>.replicas[<index>]` | Telemetry | Keep; part of the promise once documented. |
+| Value of `relkit.database.hook` on a failed write's span: `<Entity>.<hook>` | Telemetry | Keep. |
+| Cookie attributes `Path=/; HttpOnly; SameSite=Lax`, and `Secure` on https | Response | Keep. |
+| Entity name `AuditRecord` | Not reachable as a repository: an application reads the table with `database.query` | Keep, as approved in row 5. An application's own entity named `AuditRecord` in the same service is refused today by the duplicate-name check of MikroORM, not by RelKit; phase 4 can give it a coded error. |
+| `RELKIT_CAUSAL_SECRET_PREVIOUS` | Environment variable, new with the signed token (task 2.3) | New. The previous key, accepted while a key is rotated (decision 11). |
+| `RELKIT_DB_CAUSAL_SECRET` | Error code, new with the signed token (task 2.3) | New. A production start with replicas and no key. |
