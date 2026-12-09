@@ -29,6 +29,25 @@ export const AGENT_CONFORMANCE = ["langchain", "ai-sdk"].map(
 );
 
 /**
+ * The query builder's contract tests (D13) on each SQL database: the files on SQLite, and on
+ * Postgres and MySQL the config that runs them there. The "Database module" row's other tests are
+ * SQLite's and the driver rows'.
+ */
+const CONTRACT = "packages/relkit/tests/database/contract";
+export const QUERY_BUILDER_CONTRACT = {
+  sqlite: [`${CONTRACT}/query-builder.test.ts`, `${CONTRACT}/query-builder-scope.test.ts`],
+  postgres: [`${CONTRACT}-postgres/vitest.config.ts`],
+  mysql: [`${CONTRACT}-mysql/vitest.config.ts`],
+  mongodb: { notOffered: "MongoDB has no query builder: a type error (D13)." },
+} as const;
+
+export const QUERY_BUILDER_FILES = [
+  ...QUERY_BUILDER_CONTRACT.sqlite,
+  ...QUERY_BUILDER_CONTRACT.postgres,
+  ...QUERY_BUILDER_CONTRACT.mysql,
+];
+
+/**
  * The suites of `runtime-features.sh` that run the database capabilities: one per database in the
  * `features` job, and the read replicas of the three servers in the `database-replicas` job.
  */

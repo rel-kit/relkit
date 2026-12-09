@@ -14,6 +14,8 @@ const {
   S3,
   AGENT_CONFORMANCE,
   DATABASE_CAPABILITY_SUITES,
+  QUERY_BUILDER_CONTRACT,
+  QUERY_BUILDER_FILES,
 } = files;
 const NODE_24_IMAGE = "The generated Node image is Node 24 (packages/cli build-container.ts).";
 
@@ -98,7 +100,8 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   "Database module": {
     kind: "runtime",
-    tests: everywhere(core("better-auth")),
+    tests: everywhere(core("better-auth"), ...QUERY_BUILDER_FILES),
+    databases: QUERY_BUILDER_CONTRACT,
     suites: [...DATABASE_CAPABILITY_SUITES],
     paths: [...relkit("database"), ...app("services/database")],
   },

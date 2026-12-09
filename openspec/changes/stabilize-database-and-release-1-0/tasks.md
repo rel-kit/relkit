@@ -49,7 +49,7 @@
 - [ ] 5.3 Verify on GitHub, through a dispatched run of the branch, that both pass on the three runtimes and that a deliberately failing step fails the gate; record the time of each leg and split the job by database if a leg passes eight minutes.
   Waits for the owner's push; runs in phase 8.
 - [x] 5.4 Add the four rows to `scripts/maturity-coverage-table.ts` with a test for each database the row is offered on (D4); verify `bun scripts/maturity-coverage.ts` reports each row covered on Bun, Node 22 and Node 24 by a nightly workflow, and that it fails and names the database when the test of one database is removed.
-- [ ] 5.5 Run the contract tests of 3.6 in the legs of `core-runtimes.yml` that start SQLite, Postgres and MySQL, on Bun, Node 22 and Node 24, and name them in the coverage of the "Database module" row; verify the coverage check fails when they are removed.
+- [x] 5.5 Run the contract tests of 3.6 in the legs of `core-runtimes.yml` that start SQLite, Postgres and MySQL, on Bun, Node 22 and Node 24, and name them in the coverage of the "Database module" row; verify the coverage check fails when they are removed.
 
 ## 6. Samples and documentation
 
