@@ -3,6 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Jobs",
   icon: "list-todo",
-  pages: ["quickstart", "providers"],
+  pages: ["quickstart"],
   display: "page",
 });
