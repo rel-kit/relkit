@@ -27,6 +27,8 @@ export const contentExtensions = /\.(?:(?:c|m)?(?:ts|tsx|js|jsx)|json|toml|ya?ml
 // Test runners emit these workspace-root directories; authored src/coverage stays in scope.
 export const generatedCoverage =
   /^(?:(?:apps|examples|packages|templates)\/[^/]+|integrations\/(?:catalog|packages\/[^/]+))\/coverage\//;
+// The docs copy release-check.ts bundles into relkit; its source pages are MDX, which no rule scans.
+export const bundledDocs = /^packages\/relkit\/docs\//;
 export const alternateIac =
   /\b(?:terraform|opentofu|cloudformation|(?:aws-)?cdk|sst|alchemy|serverless|bicep)\b|@cdktf|aws-cdk-lib|arm[-_ ]?template/i;
 export const isAllowlistedProse = (path: string): boolean =>

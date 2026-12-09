@@ -13,7 +13,8 @@
     "url": "https://github.com/rel-kit/relkit/issues"
   },
   "files": [
-    "dist"
+    "dist",
+    "docs"
   ],
   "publishConfig": {
     "access": "public"

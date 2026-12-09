@@ -54,7 +54,7 @@ export async function readLlmsSource(): Promise<LlmsSource> {
 
 /** Finds a top-level sidebar group by the route of its overview page, or by its label.
  * @param source - Sidebar and pages. @param route - Overview route or label. @returns The group. */
-function section(source: LlmsSource, route: string): Extract<NavNode, { kind: "group" }> {
+export function section(source: LlmsSource, route: string): Extract<NavNode, { kind: "group" }> {
   const group = source.sidebar.find(
     (node) => node.kind === "group" && (node.route === route || node.label === route),
   );
@@ -64,7 +64,7 @@ function section(source: LlmsSource, route: string): Extract<NavNode, { kind: "g
 
 /** Lists a group's pages in navigation order, overview first.
  * @param source - Sidebar and pages. @param node - Group or page. @returns Its page records. */
-function pagesOf(source: LlmsSource, node: NavNode): PageRecord[] {
+export function pagesOf(source: LlmsSource, node: NavNode): PageRecord[] {
   const own = node.route ? source.pages.get(node.route) : undefined;
   const children = node.kind === "group" ? node.children.flatMap((c) => pagesOf(source, c)) : [];
   return [...(own ? [own] : []), ...children];
@@ -90,7 +90,7 @@ function line(source: LlmsSource, page: PageRecord): string {
 /** Renders a sidebar group as a heading, its pages, then its nested groups.
  * @param source - Sidebar and pages. @param group - Group to render.
  * @param depth - Heading level. @returns Markdown blocks. */
-function renderGroup(source: LlmsSource, group: NavNode, depth: number): string[] {
+export function renderGroup(source: LlmsSource, group: NavNode, depth: number): string[] {
   if (group.kind !== "group") return [];
   const overview = group.route ? source.pages.get(group.route) : undefined;
   const loose = group.children.flatMap((node) => {

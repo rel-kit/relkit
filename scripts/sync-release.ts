@@ -86,7 +86,9 @@ for (const directory of workspacePackageDirectories(root)) {
         ? ["dist", "editor"]
         : name === "create-relkit"
           ? ["dist", "src/catalog-resolution.ts", "src/catalog-resolution.types.ts"]
-          : ["dist"],
+          : name === "relkit"
+            ? ["dist", "docs"]
+            : ["dist"],
     publishConfig: { access: "public" },
     engines: packageEngines(name),
     ...rest,

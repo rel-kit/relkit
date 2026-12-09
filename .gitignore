@@ -40,6 +40,8 @@ build
 dist
 *.tsbuildinfo
 packages/*/CHANGELOG.md
+# Docs bundled into the relkit package at release time (apps/docs/scripts/build-package-docs.ts)
+packages/relkit/docs/
 
 # RelKit generated and local runtime data
 .relkit/

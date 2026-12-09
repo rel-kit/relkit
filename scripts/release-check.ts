@@ -15,6 +15,7 @@ import {
   type RecordValue,
 } from "./release-check-support.js";
 import { packAll, templateInputs } from "./release-check-artifacts.js";
+import { assertPackedDocLinks, bundleRelkitDocs } from "./release-check-docs.js";
 import { readReleasePlan, selectReleasePackages } from "./release-plan.js";
 import { changelogSection } from "./version-packages.js";
 
@@ -160,10 +161,12 @@ async function main(): Promise<void> {
             "--filter=./packages/*",
             "--filter=./integrations/*",
             "--filter=./integrations/packages/*",
+            "--filter=./apps/docs",
           ]
         : ["run", "build"],
     );
   await command(bun, ["run", "scripts/secret-scan.ts"]);
+  await bundleRelkitDocs();
   const temporary = configuredOutput === undefined;
   const artifactRoot = configuredOutput
     ? resolve(configuredOutput)
@@ -171,6 +174,7 @@ async function main(): Promise<void> {
   try {
     const validationArtifacts = await packAll(items, artifactRoot);
     const artifacts = validationArtifacts.filter((item) => selectedNames.has(item.name));
+    await assertPackedDocLinks(validationArtifacts, artifactRoot);
     const commit = (await command("git", ["rev-parse", "HEAD"])).trim();
     const data = {
       ...input,
