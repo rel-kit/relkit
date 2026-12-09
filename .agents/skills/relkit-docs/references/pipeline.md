@@ -10,7 +10,7 @@ redirects and `agents.llmsTxt` settings.
 
 | What                                      | Path                                                                            |
 | ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Learn and Concepts                        | `apps/docs/content/docs/learn`, `apps/docs/content/docs/concepts`         |
+| Learn and Concepts                        | `apps/docs/content/docs/learn`, `apps/docs/content/docs/concepts`               |
 | Modules                                   | `apps/docs/content/docs/modules`                                                |
 | Guides                                    | `apps/docs/content/guides`                                                      |
 | Blog                                      | `apps/docs/content/blog`                                                        |
@@ -56,7 +56,8 @@ bun run build
 ```
 
 `bun run check` runs `generate:check` (generated output is fresh), the TypeScript check,
-`check:jsdoc`, `check:types` (page types), `check:inventory` (the page inventory),
+`check:jsdoc`, `check:types` (page types), `check:inventory` (the page inventory and the thin-page rule: under 50
+lines needs `type: index` or a `thin-ok: reason` note in the row),
 `check:components` (the component rules), `check:links` (`blume validate --strict` and repository
 links) and `check:search`.
 Stop a running dev server before `bun run build`, or build with `blume build --isolated`.
@@ -71,8 +72,8 @@ Focused suites: `bun run test:docs` for the docs app, `bun run test:generator` w
 `templates/` or `packages/create-relkit`, and `bun --cwd=apps/docs run test:installations` when a
 change touches setup commands. `bun scripts/user-text.ts` checks spelling, banned terms and filler
 words in user-facing text; `bun run lint` runs it. It also counts the words that
-`apps/docs/data/vocabulary.json` disallows, per preferred term, as warnings that do not fail the
-check; `bun scripts/user-text.ts --vocabulary` lists them. Take a term's meaning from that file. If a check cannot run, say which one and why;
+`apps/docs/data/vocabulary.json` disallows, per preferred term, and fails on each one with its
+location. Take a term's meaning from that file. If a check cannot run, say which one and why;
 do not claim it passed.
 
 ## How coding agents find this skill

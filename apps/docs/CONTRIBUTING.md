@@ -77,6 +77,8 @@ Pages and navigation:
 - Record the page's installation disposition in `scripts/installation-coverage.json`.
   [`tests/installation-coverage.test.ts`]
 - Add the page's row to `data/docs-inventory.csv`. [`check:inventory`]
+- Write at least 50 lines unless the page is `type: index`. A short page that must stay short
+  starts its inventory `notes` with `thin-ok: ` and the reason. [`check:inventory`]
 - Keep an old public URL in `redirects.json` as one permanent redirect to the final destination.
   [`tests/start-learning.test.ts` and `tests/documentation.test.ts`, for the retired URLs they
   list]

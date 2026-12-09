@@ -1,7 +1,7 @@
 {
   "protocol": "relkit.docs-vocabulary",
   "version": 1,
-  "note": "One meaning per term, decided from the public API: the name a package exports wins. `disallowed` lists words that name the same thing and must not replace the term in prose; `exceptions` lists phrases in which a disallowed word is correct. `scripts/user-text.ts` reports each disallowed word outside code as a warning. A term with no disallowed word is here for its definition, which the glossary page is written from.",
+  "note": "One meaning per term, decided from the public API: the name a package exports wins. `disallowed` lists words that name the same thing and must not replace the term in prose; `exceptions` lists phrases in which a disallowed word is correct. `scripts/user-text.ts` fails on each disallowed word outside code. A term with no disallowed word is here for its definition, which the glossary page is written from.",
   "terms": [
     {
       "term": "application",
@@ -153,9 +153,9 @@
     {
       "term": "template",
       "definition": "A template is one of the project layouts `create-relkit` generates an application from: `minimal`, `api`, `agent`, `fullstack` or `tasks`.",
-      "evidence": "The `--template` option and `CREATE_TEMPLATES` in `create-relkit`; the `templates/default/v1` folders.",
+      "evidence": "The `--template` option and `CREATE_TEMPLATES` in `create-relkit`; the `templates/default/v1` folders. \"provider starter\" is allowed: it names the `templates/provider-starter` folder that Author a provider tells you to copy, which `create-relkit` does not generate.",
       "disallowed": ["starter", "boilerplate"],
-      "exceptions": []
+      "exceptions": ["provider starter"]
     },
     {
       "term": "Inspector",

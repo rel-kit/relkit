@@ -101,6 +101,8 @@ and CI run. Rules without a check are advisory and say so.
 | Package boundaries and import directions                                             | `bun scripts/check-boundaries.ts` in `bun run check`        |
 | Naming, export and directory conventions                                             | `bun run konsistent -- validate` (prepush, CI)              |
 | User-facing text follows the writing standard                                        | `bun scripts/user-text.ts` in `bun run lint`                |
+| Docs prose uses the vocabulary's preferred terms (`apps/docs/data/vocabulary.json`)  | `bun scripts/user-text.ts` in `bun run lint`                |
+| Authored docs pages have 50 lines or more, unless index pages or listed exceptions   | `bun run check:inventory` in `apps/docs` `bun run check`    |
 | Package tiers, `@experimental` tags and Labs docs flags agree                        | `bun scripts/maturity.ts` in `bun run check`                |
 | No committed bug-fix reports, raw evidence or machine-specific paths; `docs/` < 5 MB | `bun scripts/repository-hygiene.ts` in `bun run check`      |
 | Workflows pass the pinned actionlint and zizmor                                      | `bun scripts/workflow-lint.ts` (**Workflow checks** job)    |

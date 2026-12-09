@@ -188,7 +188,7 @@
         "Labs": 0
       },
       "command": "bun scripts/user-text.ts --vocabulary",
-      "detail": "Measured after P1-07, P1-09 and P1-05 step 2, which removed two \"starter\" uses from the Quickstart. Counts the disallowed words of apps/docs/data/vocabulary.json in the prose of authored docs pages outside the blog and of README files: \"starter\" or \"boilerplate\" for template, lowercase \"inspector\" for Inspector, \"experimental\" for Labs. Warnings only; the check does not fail on them."
+      "detail": "Measured after P1-07, P1-09 and P1-05 step 2, which removed two \"starter\" uses from the Quickstart. Counts the disallowed words of apps/docs/data/vocabulary.json in the prose of authored docs pages outside the blog and of README files: \"starter\" or \"boilerplate\" for template, lowercase \"inspector\" for Inspector, \"experimental\" for Labs. P2-14 made them errors: bun scripts/user-text.ts fails on any violation."
     }
   ]
 }

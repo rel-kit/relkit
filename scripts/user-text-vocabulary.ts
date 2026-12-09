@@ -1,7 +1,7 @@
 /**
  * Counts vocabulary violations for `scripts/user-text.ts`: words that `apps/docs/data/vocabulary.json`
- * lists as disallowed synonyms of a preferred term. Violations are warnings; they do not fail the
- * check.
+ * lists as disallowed synonyms of a preferred term. Violations are errors: `scripts/user-text.ts`
+ * fails on them.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -123,28 +123,22 @@ export function vocabularyCounts(
 }
 
 /**
- * Formats the vocabulary report.
+ * Formats the vocabulary report: one line per violation and a count per term.
  * @param terms - Vocabulary terms.
  * @param findings - Findings from `vocabularyFindings`.
- * @param verbose - Also list every finding with its location.
- * @returns Terminal lines; empty when the vocabulary has no disallowed word.
+ * @returns Terminal lines; empty when the vocabulary has no disallowed word or nothing violates it.
  */
 export function formatVocabulary(
   terms: readonly VocabularyTerm[],
   findings: readonly VocabularyFinding[],
-  verbose: boolean,
 ): string[] {
   const counts = Object.entries(vocabularyCounts(terms, findings));
-  if (counts.length === 0) return [];
-  const lines = verbose
-    ? findings.map(
-        ({ file, line, column, term, text }) =>
-          `${file}:${line}:${column} [vocabulary] "${text}": write "${term}"`,
-      )
-    : [];
-  lines.push(
-    `Vocabulary warnings: ${findings.length} (${counts.map(([term, count]) => `${term} ${count}`).join(", ")}).` +
-      (verbose ? "" : " Pass --vocabulary to list them."),
-  );
-  return lines;
+  if (counts.length === 0 || findings.length === 0) return [];
+  return [
+    ...findings.map(
+      ({ file, line, column, term, text }) =>
+        `${file}:${line}:${column} [vocabulary] "${text}": write "${term}"`,
+    ),
+    `Vocabulary violations: ${findings.length} (${counts.map(([term, count]) => `${term} ${count}`).join(", ")}).`,
+  ];
 }

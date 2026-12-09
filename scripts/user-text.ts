@@ -119,9 +119,21 @@ export function checkUserText(root: string): UserTextFinding[] {
   );
 }
 
+/** Import lines, anchors such as `[#the-inspector]` and `- /docs/path` front-matter list items. */
+const IMPORT_OR_PATH = /^(?:import|export) [^\n]*$|\[#[\w-]+\]|^\s+- \/\S+$/gmu;
+
+/**
+ * Finds the prose the vocabulary applies to.
+ * @param source - Page source.
+ * @returns Prose regions without code, quotations, imports, anchors and front-matter paths.
+ */
+export function vocabularyProse(source: string): Region[] {
+  return unquoted(markdownProse(source.replace(IMPORT_OR_PATH, blank)));
+}
+
 /**
  * Finds the words `apps/docs/data/vocabulary.json` disallows in authored pages and READMEs.
- * These are warnings: they are counted and do not fail the check.
+ * These are errors: the check fails on them.
  * @param root - Repository root.
  * @returns Findings in page order.
  */
@@ -132,7 +144,7 @@ export function checkVocabulary(root: string): VocabularyFinding[] {
     .filter(({ source }) => !GENERATED.test(source))
     .map((page) => ({
       ...page,
-      regions: unquoted(markdownProse(page.source.replace(/^(?:import|export) [^\n]*$/gmu, blank))),
+      regions: vocabularyProse(page.source),
     }));
   return vocabularyFindings(loadVocabulary(root), pages);
 }
@@ -216,20 +228,16 @@ export function formatFinding(finding: UserTextFinding): string {
 }
 
 if (import.meta.main) {
-  const flags = process.argv.slice(2).filter((argument) => argument.startsWith("--"));
   const root =
     process.argv.slice(2).find((argument) => !argument.startsWith("--")) ??
     join(import.meta.dir, "..");
   const findings = checkUserText(root);
   for (const finding of findings) console.error(formatFinding(finding));
-  const vocabulary = formatVocabulary(
-    loadVocabulary(root),
-    checkVocabulary(root),
-    flags.includes("--vocabulary"),
-  );
-  for (const line of vocabulary) console.warn(line);
-  if (findings.length > 0) {
-    console.error(`User-facing text check failed with ${findings.length} finding(s).`);
+  const vocabulary = formatVocabulary(loadVocabulary(root), checkVocabulary(root));
+  for (const line of vocabulary) console.error(line);
+  const failures = findings.length + Math.max(vocabulary.length - 1, 0);
+  if (failures > 0) {
+    console.error(`User-facing text check failed with ${failures} finding(s).`);
     process.exit(1);
   }
   console.log(`User-facing text check passed (${relative(process.cwd(), root) || "."}).`);

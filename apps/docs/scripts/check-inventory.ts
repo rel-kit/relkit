@@ -1,12 +1,14 @@
 /**
  * Checks `data/docs-inventory.csv` against the content tree: every authored page has a row,
  * every row points at a file, and each column holds an allowed value.
+ * Authored pages under 50 lines must be index pages or carry a `thin-ok:` note (`lib/thin-pages.ts`).
  * Authored pages are the routed pages outside the generated trees (`docs/api`, `docs/changelog` and
  * `docs/errors`) and outside the unrouted partial folders, whose names start with `_`.
  */
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { inventoryProblems, parseInventory } from "../lib/docs-inventory.js";
+import { thinPageProblems } from "../lib/thin-pages.js";
 import { contentFiles } from "./generation-files.js";
 
 /**
@@ -28,7 +30,11 @@ export async function authoredPages(app: string): Promise<Map<string, number>> {
 if (import.meta.main) {
   const app = resolve(import.meta.dir, "..");
   const rows = parseInventory(readFileSync(resolve(app, "data/docs-inventory.csv"), "utf8"));
-  const problems = inventoryProblems(rows, await authoredPages(app));
+  const pages = await authoredPages(app);
+  const sources = new Map(
+    [...pages.keys()].map((path) => [path, readFileSync(resolve(app, path), "utf8")]),
+  );
+  const problems = [...inventoryProblems(rows, pages), ...thinPageProblems(rows, sources)];
   if (problems.length > 0) {
     console.error(`Page inventory problems:\n${problems.join("\n")}`);
     process.exit(1);
