@@ -54,7 +54,7 @@ export const transportExamples = [
   {
     id: "auth",
     title: "Auth",
-    guide: "/docs/modules/auth/better-auth",
+    guide: "/docs/build/auth/better-auth",
     panels: [
       {
         label: "Backend",

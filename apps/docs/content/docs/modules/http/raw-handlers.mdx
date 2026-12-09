@@ -12,7 +12,7 @@ operations that need RelKit input validation, declared errors, and generated con
 <Callout type="tip" title="Create the route from the terminal" icon="terminal">
   Use [`relkit add route --mode route`](/docs/modules/http/define#scaffold-a-route) to create a raw
   `GET` handler, then replace its placeholder with your integration. For Better Auth, use [`relkit
-  add auth`](/docs/modules/auth/better-auth#scaffold-the-auth-baseline), which creates the
+  add auth`](/docs/build/auth/better-auth#scaffold-the-auth-baseline), which creates the
   specialized service and its `ALL` mount together.
 </Callout>
 
@@ -68,8 +68,8 @@ RelKit mounts a Better Auth service at its `basePath`, so most applications have
 it yourself, pass `mount: false` to `defineBetterAuthService` and export `ALL = defineRoute({ handler:
 auth.handler })` from an optional catch-all route. The adapter owns those endpoints, which never require
 a session; set `auth: "required"` on each function route that needs a signed-in caller. See
-[Better Auth service](/docs/modules/auth/better-auth) for a complete setup and
-[Protect routes](/docs/modules/auth/protect-routes) for requiring sessions and authorization boundaries.
+[Better Auth service](/docs/build/auth/better-auth) for a complete setup and
+[Protect routes](/docs/build/auth/protect-routes) for requiring sessions and authorization boundaries.
 
 ## Verify the adapter separately
 

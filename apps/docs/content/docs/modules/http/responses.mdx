@@ -59,7 +59,7 @@ Two kinds of answer are not Problem Details:
   `{"message":"Invalid email or password","code":"INVALID_EMAIL_OR_PASSWORD"}`. RelKit does not
   convert them, because Better Auth's own client reads that format. An answer RelKit sends before
   Better Auth runs, such as `403` `origin-denied` or `413`, is Problem Details there too. The
-  [Better Auth page](/docs/modules/auth/better-auth#read-the-authentication-operations-in-the-api-reference)
+  [Use auth from the frontend](/docs/build/auth/clients#read-an-authentication-error)
   has the details.
 - **Answers of the HTTP server.** They have no body; see
   [Answers before a route is chosen](#answers-before-a-route-is-chosen).

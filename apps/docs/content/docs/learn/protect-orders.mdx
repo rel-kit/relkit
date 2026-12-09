@@ -25,7 +25,7 @@ bun run relkit add auth --adapter better-auth
 
 This includes the native SDK and the Better Fetch declaration repair. If you pass
 `--no-install`, finish with `bun install` and `bun run check` before continuing. The
-[manual auth setup](/docs/modules/auth/better-auth) is an alternative, not another required installation.
+[manual auth setup](/docs/build/auth/better-auth) is an alternative, not another required installation.
 
 Application HTTP fixtures must now import `createTestApplication` from
 `@relkit/testing/better-auth`, including the existing Hello test. That helper opens auth on the
@@ -118,7 +118,7 @@ bun run check
 
 When you change `better-auth.ts` later, run `bun run relkit auth generate` again. Until you do,
 `relkit check` and `relkit dev` fail with `RELKIT_AUTH_ENTITIES_STALE`. See
-[Integrate Better Auth](/docs/modules/database/better-auth).
+[Set up Better Auth](/docs/build/auth/better-auth).
 
 </Step>
 <Step icon="user-round">

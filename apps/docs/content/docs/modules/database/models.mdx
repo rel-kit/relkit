@@ -60,7 +60,7 @@ Keep business entry points in their owning domains and expose them through [Serv
 ## Extend entities you do not own
 
 The service-level `extend` of `defineDatabase` takes the same callbacks, keyed by repository name.
-Use it for the [generated auth entities](/docs/modules/database/better-auth), whose file is regenerated:
+Use it for the [generated auth entities](/docs/build/auth/better-auth#add-the-authentication-tables), whose file is regenerated:
 
 ```ts title="src/services/database/service.ts"
 import { defineDatabase } from "relkit/database";
