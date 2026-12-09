@@ -10,6 +10,7 @@ import {
   renderErrorPage,
   undocumentedCodes,
 } from "../scripts/generate-error-pages.js";
+import { overviewFor, overviewResolver } from "../scripts/error-capabilities.js";
 
 const root = resolve(import.meta.dir, "../../..");
 const fixture = await mkdtemp(join(tmpdir(), "relkit-error-pages-"));
@@ -40,9 +41,23 @@ test("generation fails and names a code that has no entry", async () => {
   expect(written).toEqual([]);
 });
 
+test("each code links the overview of its capability through the inventory", () => {
+  expect(overviewFor("RELKIT_CACHE_KEY_INVALID")).toBe("/docs/modules/caching");
+  expect(overviewFor("RELKIT_JOBS_USAGE")).toBe("/docs/modules/jobs");
+  expect(overviewFor("RELKIT_TIMEOUT")).toBe("/docs/modules");
+  const overview = overviewResolver(join(import.meta.dir, "../content"));
+  for (const { code } of DIAGNOSTIC_CODES)
+    expect(overview(overviewFor(code)).href).toMatch(/^\/docs\//u);
+});
+
 test("a page states what happened, the next step and who reports it", () => {
   const entry = DIAGNOSTIC_CODES.find(({ code }) => code === "RELKIT_DEV_USAGE")!;
-  const page = renderErrorPage(entry, new Map([[entry.code, ["@relkit/cli"]]]));
+  const page = renderErrorPage(entry, new Map([[entry.code, ["@relkit/cli"]]]), {
+    href: "/docs/modules/cli",
+    title: "CLI",
+  });
+  expect(page).toContain("## See also\n\n- [CLI](/docs/modules/cli)\n- [All error codes]");
+  expect(page).not.toContain(`**${entry.title}.**`);
   expect(page).toContain("title: RELKIT_DEV_USAGE");
   expect(page).toContain(`## What happened\n\n${entry.happened}`);
   expect(page).toContain("## What to do");
