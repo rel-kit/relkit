@@ -8,19 +8,19 @@ redirects and `agents.llmsTxt` settings.
 
 ## Authored content
 
-| What                                      | Path                                                                            |
-| ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Learn and Concepts                        | `apps/docs/content/docs/learn`, `apps/docs/content/docs/concepts`               |
-| Modules                                   | `apps/docs/content/docs/modules`                                                |
-| Guides                                    | `apps/docs/content/guides`                                                      |
-| Blog                                      | `apps/docs/content/blog`                                                        |
-| Shared partials, not routed               | `apps/docs/content/_setup`, `apps/docs/content/_frontend`                       |
-| Executable setup examples for includes    | `apps/docs/examples/setup`                                                      |
-| Navigation catalogs                       | `apps/docs/scripts/guide-catalog.ts` and `apps/docs/scripts/*-guide-catalog.ts` |
-| Installation disposition per page         | `apps/docs/scripts/installation-coverage.json`                                  |
-| Redirects                                 | `apps/docs/redirects.json`                                                      |
-| Error catalog (source of the error pages) | `packages/relkit/src/diagnostics/codes`                                         |
-| Authoring rules                           | `apps/docs/CONTRIBUTING.md`, `WRITING.md`                                       |
+| What                                      | Path                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Learn and Concepts                        | `apps/docs/content/docs/learn`, `apps/docs/content/docs/concepts`                                       |
+| Build, Run and operate, Integrations      | `apps/docs/content/docs/build`, `apps/docs/content/docs/operate`, `apps/docs/content/docs/integrations` |
+| Guides                                    | `apps/docs/content/guides`                                                                              |
+| Blog                                      | `apps/docs/content/blog`                                                                                |
+| Shared partials, not routed               | `apps/docs/content/_setup`, `apps/docs/content/_frontend`                                               |
+| Executable setup examples for includes    | `apps/docs/examples/setup`                                                                              |
+| Navigation catalogs                       | `apps/docs/scripts/guide-catalog.ts` and `apps/docs/scripts/*-guide-catalog.ts`                         |
+| Installation disposition per page         | `apps/docs/scripts/installation-coverage.json`                                                          |
+| Redirects                                 | `apps/docs/redirects.json`                                                                              |
+| Error catalog (source of the error pages) | `packages/relkit/src/diagnostics/codes`                                                                 |
+| Authoring rules                           | `apps/docs/CONTRIBUTING.md`, `WRITING.md`                                                               |
 
 ## Generated output
 

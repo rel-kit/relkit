@@ -82,13 +82,15 @@ them.
 
 ## Migrations
 
-The image does not change the database. Run migrations once, before the new version takes
-traffic, from the build stage, which has the CLI and the source:
+The image does not change the database. Run the build's migrate entry once, before the new version
+takes traffic:
 
 ```sh
-docker build --target build -t my-app-tools .
-docker run --rm -e DATABASE_URL=<url> my-app-tools ./node_modules/.bin/relkit db migrate
+docker run --rm -e DATABASE_URL=<url> my-app node server/migrate.js
 ```
+
+From the build stage, which has the CLI and the source, the same step is
+`./node_modules/.bin/relkit db migrate up`.
 
 Do not migrate from every replica at startup.
 
