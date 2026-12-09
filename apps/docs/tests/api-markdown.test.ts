@@ -92,14 +92,14 @@ test("the reference overview includes every cataloged package and configuration 
   expect(overview).toContain("[defineEnv](/docs/api/config#defineenv)");
 });
 
-test("common API links reach documented symbols in their defining package", async () => {
+test("common API links reach an index row that keeps their anchor", async () => {
   for (const { slug } of apiPackageDefinitions) {
     const reference = await readFile(
       resolve(import.meta.dir, `../content/docs/api/${slug}.mdx`),
       "utf8",
     );
     for (const [, name] of referenceLinks(slug).matchAll(/\[([^\]]+)\]\(\/docs\/api\/[^)]+#/g)) {
-      expect(reference, `${slug}: ${name}`).toContain(`### ${name}\n`);
+      expect(reference, `${slug}: ${name}`).toContain(`<a id="${name!.toLowerCase()}"></a>`);
     }
   }
 });

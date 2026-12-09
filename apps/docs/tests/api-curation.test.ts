@@ -49,37 +49,28 @@ test("drops a file heading when its only entry moved", () => {
   expect(rest).toContain("## `b.ts`");
 });
 
-test("the jobs reference leads with its most-used APIs and examples, then keeps the complete reference", async () => {
-  const page = await read("jobs");
-  const lead = page.indexOf("## Most-used APIs");
-  const complete = page.indexOf("## Complete reference");
-  const first = page.indexOf("\n## `", complete);
-  expect(lead).toBeGreaterThan(0);
-  expect(complete).toBeGreaterThan(lead);
-  expect(first).toBeGreaterThan(complete);
-  for (const name of ["defineTask", "defineJob"]) {
-    const heading = page.indexOf(`\n### ${name}\n`);
-    expect(heading).toBeGreaterThan(lead);
-    expect(heading).toBeLessThan(complete);
-    expect(page.indexOf("**Example**", heading)).toBeLessThan(complete);
-    expect(page.split(`\n### ${name}\n`)).toHaveLength(2);
-  }
-  expect(page).toContain("\n### defineTaskEffect\n");
-  expect(page.indexOf("\n### defineTaskEffect\n")).toBeGreaterThan(complete);
-  expect(page.indexOf("<include>/_snippets/generated/exports/jobs.mdx</include>")).toBeGreaterThan(
-    complete,
+/** Lists the names of an index table in row order. @param page - Index page source. @returns Names. */
+function tableNames(page: string): string[] {
+  return [...page.matchAll(/^\| (?:<a id="[^"]+"><\/a>)*\[([^\]]+)\]\(\/docs\/api\//gmu)].map(
+    (match) => match[1]!,
   );
+}
+
+test("the jobs index leads with its most-used APIs, then lists the rest by name", async () => {
+  const names = tableNames(await read("jobs"));
+  expect(names.slice(0, 2)).toEqual(["defineTask", "defineJob"]);
+  const rest = names.slice(authoringNames("jobs").length);
+  expect(rest).toEqual([...rest].sort((a, b) => a.localeCompare(b)));
+  expect(names).toContain("defineTaskEffect");
+  expect(new Set(names).size).toBe(names.length);
 });
 
-test("every package with cataloged common APIs leads with them", async () => {
+test("every index with cataloged common APIs leads with them", async () => {
   for (const { slug } of apiPackageDefinitions) {
     const names = authoringNames(slug);
     if (names.length === 0) continue;
-    const page = await read(slug);
-    const lead = page.indexOf("## Most-used APIs");
-    const complete = page.indexOf("## Complete reference");
-    if (lead < 0) continue;
-    expect(complete, slug).toBeGreaterThan(lead);
-    expect(page.indexOf(`\n### ${names[0]}`), slug).toBeGreaterThan(lead);
+    const listed = tableNames(await read(slug));
+    const curated = names.filter((name) => listed.includes(name));
+    expect(listed.slice(0, curated.length), slug).toEqual(curated);
   }
 });

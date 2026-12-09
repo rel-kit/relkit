@@ -26,13 +26,16 @@ import {
   supportingSources,
   newlyDocumentedSources,
 } from "./public-api-inventory.js";
-import { contractIndex, missingContracts } from "./public-api-contracts.js";
-import { publicDirectory, publicExports } from "./public-api-pages.js";
+import { publicDirectory } from "./public-api-pages.js";
+import { splitReference } from "./api-reference.js";
+import { frontmatterValue } from "../lib/page-types.js";
 
 const root = resolve(import.meta.dir, "../../..");
 const content = resolve(import.meta.dir, "../content");
 const checkOnly = process.argv.includes("--check");
 const expected = new Set<string>();
+/** Reference indexes, whose wide tables stay unpadded so each index fits the page size limit. */
+const unpadded = new Set<string>();
 const apiConcurrency = Number(process.env.RELKIT_DOCGEN_CONCURRENCY ?? "6");
 if (!Number.isInteger(apiConcurrency) || apiConcurrency < 1 || apiConcurrency > 6)
   throw new Error("RELKIT_DOCGEN_CONCURRENCY must be an integer from 1 to 6.");
@@ -75,7 +78,8 @@ async function main(): Promise<void> {
   if (process.argv.includes("--content-only")) {
     for (const { slug } of apiPackageDefinitions) {
       expected.add(resolve(content, `docs/api/${slug}.mdx`));
-      expected.add(resolve(content, `_snippets/generated/exports/${slug}.mdx`));
+      for (const path of await contentFiles(resolve(content, `docs/api/${slug}`)))
+        if (path.endsWith(".mdx")) expected.add(path);
     }
     expected.add(resolve(content, "docs/api/public.mdx"));
   } else await generateApis();
@@ -102,28 +106,24 @@ async function generateApis(): Promise<void> {
           newlyDocumentedSources(inventory, definition.slug),
         );
         pages.set(definition.slug, page);
-        await emit(`docs/api/${definition.slug}.mdx`, page);
       }),
     );
     for (const result of results) if (result.status === "rejected") throw result.reason;
   }
-  // Completion order is racy; index in reverse catalog order so the first catalog page that
-  // documents a shared contract owns its link (a later entry overwrites an earlier one).
-  const ordered = apiPackageDefinitions.map(({ slug }): [string, string] => [
-    slug,
-    pages.get(slug)!,
-  ]);
-  const contracts = contractIndex(new Map(ordered.reverse()));
-  const missing = missingContracts(inventory, contracts);
-  if (missing.length) throw new Error(`Missing public API contracts:\n${missing.join("\n")}`);
-  for (const { slug, packageName } of apiPackageDefinitions)
-    await emit(
-      `_snippets/generated/exports/${slug}.mdx`,
-      publicExports(
-        inventory.filter((entry) => !entry.internal && entry.packageName === packageName),
-        contracts,
-      ),
-    );
+  const errors = new Set(
+    (await contentFiles(resolve(content, "docs/errors")))
+      .map((path) => basename(path, ".mdx").toUpperCase().replaceAll("-", "_"))
+      .filter((code) => code.startsWith("RELKIT_")),
+  );
+  const titles = new Set<string>();
+  for (const path of await contentFiles(resolve(content, "docs")))
+    if (/\.mdx?$/u.test(path) && !/\/docs\/(?:api|errors)\//u.test(path))
+      titles.add(frontmatterValue(await readFile(path, "utf8"), "title") ?? "");
+  const { files, dropped } = splitReference(pages, inventory, errors, titles);
+  for (const { slug } of apiPackageDefinitions) unpadded.add(`docs/api/${slug}.mdx`);
+  for (const [path, page] of files) await emit(path, page);
+  const internal = [...dropped.values()].reduce((total, names) => total + names.length, 0);
+  console.log(`API reference: ${files.size} pages; ${internal} entries no export map reaches.`);
   await emit("docs/api/public.mdx", publicDirectory(inventory));
 }
 
@@ -215,6 +215,7 @@ async function emit(path: string, value: string): Promise<void> {
     semi: true,
     singleQuote: false,
     trailingComma: "all",
+    proseWrap: unpadded.has(path) ? "never" : "preserve",
   } as const;
   const formatted = path.startsWith("_snippets/source/")
     ? value
