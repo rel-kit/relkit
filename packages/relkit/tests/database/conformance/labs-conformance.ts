@@ -56,7 +56,12 @@ const Account = defineEntity(
   },
 );
 const accounts = defineDatabase({ entities: { accounts: Account } });
-type Rows = { [method: string]: (...args: any[]) => Promise<any> };
+type Rows = Record<
+  "insert" | "update" | "find" | "findOne" | "count",
+  (...args: any[]) => Promise<any>
+> & {
+  [method: string]: (...args: any[]) => Promise<any>;
+};
 
 const active = await activateDatabaseService(database, {
   connection: { entry: "default", adapterId: "sqlite", path: ":memory:" },
@@ -127,7 +132,8 @@ try {
     where: { email: "a@acme.test" },
   });
   // Each record names its row by the primary key, and by nothing else.
-  for (const record of records) assert.deepEqual(JSON.parse(String(record.key)), { id: account.id });
+  for (const record of records)
+    assert.deepEqual(JSON.parse(String(record.key)), { id: account.id });
   assert.deepEqual(
     records.map((record) => [record.actor, record.entity, record.action]),
     [
