@@ -17,7 +17,7 @@ Better Auth checks the database schema when it starts and found a missing table 
 
 ## What to do
 
-Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up` to apply the pending migration. For `account.issuer`, remove the column and its index (see /docs/modules/auth/better-auth#remove-the-account-issuer-column).
+Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up` to apply the pending migration. For `account.issuer`, remove the column and its index (see /guides/migrate/relkit-0-9#better-auth-account-issuer).
 
 Reported by `@relkit/better-auth`, `relkit/diagnostics`.
 
