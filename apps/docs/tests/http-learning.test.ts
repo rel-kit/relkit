@@ -16,7 +16,7 @@ const read = (page: string) =>
 test("connects Services to Routes without changing existing HTTP guide URLs", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
+    "docs/concepts",
     "docs/build/services",
     "docs/build/routes",
     "docs/build/events",

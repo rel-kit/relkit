@@ -9,7 +9,7 @@ const content = resolve(import.meta.dir, "../content");
 test("places AI beside Caching and keeps practical table-of-contents headings", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 11)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
+    "docs/concepts",
     "docs/build/services",
     "docs/build/routes",
     "docs/build/events",

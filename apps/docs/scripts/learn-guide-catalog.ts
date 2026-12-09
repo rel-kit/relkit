@@ -12,7 +12,6 @@ export const learnGuideGroup = group("docs/learn", "Build the Orders API", "Rock
   "local-development",
   "build-and-run",
   "next-steps",
-  "concepts",
 ]);
 
 export const learnGuideRelations = [

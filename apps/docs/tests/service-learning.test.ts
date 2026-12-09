@@ -15,7 +15,7 @@ const read = (page: string, directory = "docs/build/services") =>
 test("introduces Services after Concepts with source-backed, connected guides", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
+    "docs/concepts",
     "docs/build/services",
     "docs/build/routes",
     "docs/build/events",
@@ -25,7 +25,7 @@ test("introduces Services after Concepts with source-backed, connected guides", 
     pages: serviceGuideGroup.pages,
   });
   expect(
-    guideRelations.find(({ path }) => path === "docs/learn/concepts/environment")?.next,
+    guideRelations.find(({ path }) => path === "docs/concepts/environment")?.next,
   ).toBeUndefined();
   expect(features.find(({ id }) => id === "services")?.guide).toBe("docs/build/services/define");
   for (const page of serviceGuideGroup.pages) {
@@ -35,9 +35,9 @@ test("introduces Services after Concepts with source-backed, connected guides", 
   }
 });
 test("routes code-placement questions into existing capability and HTTP guides", async () => {
-  const organization = read("organization", "docs/modules/service");
+  const placement = read("naming-and-discovery");
   for (const path of [
-    "docs/learn/concepts/functions",
+    "docs/concepts/functions",
     "docs/build/events",
     "docs/build/events/consume",
     "docs/build/jobs",
@@ -51,11 +51,11 @@ test("routes code-placement questions into existing capability and HTTP guides",
     "docs/build/database/schema",
     "docs/build/database/models",
     "docs/build/database/migrations",
-    "docs/learn/concepts/schemas",
-    "docs/learn/concepts/errors",
+    "docs/concepts/schemas",
+    "docs/build/services/errors",
     "docs/operate/testing",
   ]) {
-    expect(organization).toContain(`](/${path})`);
+    expect(placement).toContain(`](/${path})`);
   }
 });
 test("verifies a service operation with the API starter's unit test", async () => {

@@ -1,23 +1,20 @@
 ---
-title: Invocation context
-description: Declare everything a function calls under dependencies, then reach each one through its context.
+title: Context
+description: How a function declares everything it calls under dependencies and reaches each one through the context of one invocation.
 type: concept
+related:
+  - /docs/api/functions
 sidebar:
   icon: workflow
 ---
 
-A function's second parameter, `context`, gives that invocation access to logging, time, cancellation, and
-the resources it declares. RelKit builds it from the checked graph for each invocation. Never store context
-in a module variable or reuse it after the invocation completes.
+## What context is [#what-it-is]
 
-## Declare dependencies, then call through context [#use-declared-clients]
+A function's second parameter, `context`, gives that invocation access to logging, time,
+cancellation and the resources it declares. RelKit builds it from the checked graph for each
+invocation. Never store context in a module variable or reuse it after the invocation completes.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  This example declares a cache, an event and a realtime channel. Each one needs its integration
-  installed and bound before the app runs; for the cache, complete [cache
-  setup](/guides/caching/cache-product-prices) first. Declaring a dependency does not install an
-  adapter or native SDK.
-</Callout>
+### Declare dependencies, then call through context [#use-declared-clients]
 
 A function lists everything its handler calls under `dependencies`. Each key you choose becomes a client
 with the same name under `context`:
@@ -51,7 +48,7 @@ Each dependency kind has one client shape:
 The application's default database is `context.database`. It needs no declaration. Declare other database
 services under `databases`.
 
-## Know the common context
+### Know the common context [#know-the-common-context]
 
 Every invocation also receives these values, with no declaration:
 
@@ -65,6 +62,12 @@ Every invocation also receives these values, with no declaration:
 | `time`                                     | Testable `now()` and abort-aware `sleep()` behavior                             |
 | `database`, `auth`, `constants`, `prompts` | Registered application context supplied by specialized integrations             |
 
+## Why it works this way [#why]
+
+Context holds only what the function declares, so the graph shows every client a function can
+reach. Declaring a dependency does not install an adapter or native SDK: each capability still
+needs its integration installed and bound in `relkit.config.ts`.
+
 There is no service middleware or `context.service`. A service exposes public functions and events; it does not
 inject handler state. Database and Auth are specialized application context integrations, documented in
 [Database](/docs/build/database) and [Auth sessions](/docs/build/auth/sessions).
@@ -74,38 +77,33 @@ RelKit traces routes, functions, declared clients, jobs, events, tools, and agen
 for the three tracing operations and an executable example.
 
 Raw routes, middleware, startup code and scripts have no `context`. They reach the same clients through a
-runtime handle; see [Code outside handlers](/docs/learn/concepts/runtime-handle).
+runtime handle; see [Runtime handle](/docs/concepts/runtime-handle).
 
-## Add access safely
+## How it relates to its neighbours [#neighbours]
 
-<Steps>
-<Step>
+| Neighbour      | How it relates to context                                                                |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Function       | Declares its clients under `dependencies` and receives them on `context`.                |
+| Service        | Selects public members; it does not grant a function any client.                         |
+| Runtime handle | Gives code outside handlers the same clients, through `getRelkit()` or `createRelkit()`. |
+| Test           | Passes explicit, deterministic fakes for the declared clients.                           |
 
-### Define and bind the capability
+## Related tasks [#related-tasks]
 
-Follow its guide and choose the integration profile in `relkit.config.ts`.
+<CardGroup cols={2}>
+  <Card title="Cache product prices" href="/guides/caching/cache-product-prices" icon="zap">
+    Declare a cache dependency and call it through `context`.
+  </Card>
+  <Card
+    title="Test one function"
+    href="/docs/operate/testing#test-one-function"
+    icon="flask-conical"
+  >
+    Pass test clients for a function's declared capabilities.
+  </Card>
+  <Card title="Define constants and prompts" href="/docs/build/services/context-values" icon="box">
+    Register constants and prompts every function can read.
+  </Card>
+</CardGroup>
 
-</Step>
-<Step>
-
-### Declare the graph edge
-
-Add the descriptor under the matching `dependencies` key from the table above.
-
-</Step>
-<Step>
-
-### Verify the edge and fake
-
-```sh title="Terminal — my-app"
-bun run check
-bun run test
-```
-
-Expect `check` to pass with the new edge in the graph. Provider-backed unit and application tests should
-receive explicit deterministic fakes.
-
-</Step>
-</Steps>
-
-<include>/_snippets/generated/related/docs-learn-concepts-context.mdx</include>
+<include>/_snippets/generated/related/docs-concepts-context.mdx</include>

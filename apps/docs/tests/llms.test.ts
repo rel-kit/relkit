@@ -50,10 +50,12 @@ test("llms-full.txt bundles Get started, Concepts and Guides in navigation order
   expect(bundle).not.toContain("{/*");
   const routes = [...bundle.matchAll(/^Body of (.+)$/gmu)].map((match) => match[1] ?? "");
   expect(routes[0]).toBe("/docs");
-  expect(routes.every((route) => /^\/(?:docs|(?:docs\/learn|guides)(?:\/.*)?)$/u.test(route))).toBe(
-    true,
-  );
-  expect(routes.indexOf("/docs/learn/concepts")).toBeLessThan(routes.indexOf("/guides"));
+  expect(
+    routes.every((route) =>
+      /^\/(?:docs|(?:docs\/learn|docs\/concepts|guides)(?:\/.*)?)$/u.test(route),
+    ),
+  ).toBe(true);
+  expect(routes.indexOf("/docs/concepts")).toBeLessThan(routes.indexOf("/guides"));
   expect(bundle).not.toContain("title: x");
 });
 

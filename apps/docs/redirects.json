@@ -291,37 +291,37 @@
   },
   {
     "from": "/docs/fundamentals",
-    "to": "/docs/learn/concepts",
+    "to": "/docs/concepts",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/application",
-    "to": "/docs/learn/concepts/application",
+    "to": "/docs/concepts/application",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/context",
-    "to": "/docs/learn/concepts/context",
+    "to": "/docs/concepts/context",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/domain-first-migration",
-    "to": "/docs/modules/service/organization",
+    "to": "/docs/concepts/services-and-domains",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/environment",
-    "to": "/docs/learn/concepts/environment",
+    "to": "/docs/concepts/environment",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/errors",
-    "to": "/docs/learn/concepts/errors",
+    "to": "/docs/concepts/errors",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/functions",
-    "to": "/docs/learn/concepts/functions",
+    "to": "/docs/concepts/functions",
     "status": 301
   },
   {
@@ -331,12 +331,12 @@
   },
   {
     "from": "/docs/fundamentals/schemas",
-    "to": "/docs/learn/concepts/schemas",
+    "to": "/docs/concepts/schemas",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/schemas-errors-context",
-    "to": "/docs/learn/concepts/schemas",
+    "to": "/docs/concepts/schemas",
     "status": 301
   },
   {
@@ -686,7 +686,7 @@
   },
   {
     "from": "/docs/service/domains",
-    "to": "/docs/modules/service/domains",
+    "to": "/docs/concepts/services-and-domains",
     "status": 301
   },
   {
@@ -701,7 +701,7 @@
   },
   {
     "from": "/docs/service/organization",
-    "to": "/docs/modules/service/organization",
+    "to": "/docs/concepts/services-and-domains",
     "status": 301
   },
   {
@@ -1482,6 +1482,56 @@
   {
     "from": "/docs/modules/storage/local-storage",
     "to": "/docs/operate/local-services",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts",
+    "to": "/docs/concepts",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/domains",
+    "to": "/docs/concepts/services-and-domains",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/organization",
+    "to": "/docs/concepts/services-and-domains",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/application",
+    "to": "/docs/concepts/application",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/context",
+    "to": "/docs/concepts/context",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/environment",
+    "to": "/docs/concepts/environment",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/errors",
+    "to": "/docs/concepts/errors",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/functions",
+    "to": "/docs/concepts/functions",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/runtime-handle",
+    "to": "/docs/concepts/runtime-handle",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/schemas",
+    "to": "/docs/concepts/schemas",
     "status": 301
   }
 ]

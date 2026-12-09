@@ -1,0 +1,59 @@
+---
+title: Concepts
+description: Understand the application graph, validated functions, runtime contracts, invocation context, services and integrations before adding capabilities.
+type: index
+pagination: false
+sidebar:
+  icon: lightbulb
+---
+
+Use these pages to understand the code you wrote in the Orders tutorial. Start with the application and
+functions, then read how schemas, errors and context shape one invocation, and how services and
+integrations connect the rest of the app.
+
+## Learn the model in order [#learn-the-model-in-order]
+
+<CardGroup cols={2}>
+  <Card title="Application and config" href="/docs/concepts/application" icon="settings" arrow>
+    How `defineApp` in `relkit.config.ts` connects the server, environment and integrations.
+  </Card>
+  <Card title="Functions" href="/docs/concepts/functions" icon="braces" arrow>
+    Reusable behavior with validated input, output, errors and dependencies.
+  </Card>
+  <Card title="Schemas" href="/docs/concepts/schemas" icon="shapes" arrow>
+    How every value that crosses an application boundary is validated.
+  </Card>
+  <Card title="Errors" href="/docs/concepts/errors" icon="circle-alert" arrow>
+    Expected failures with a stable code, data and HTTP status.
+  </Card>
+  <Card title="Context" href="/docs/concepts/context" icon="workflow" arrow>
+    What a function declares under `dependencies` and reaches through `context`.
+  </Card>
+  <Card title="Runtime handle" href="/docs/concepts/runtime-handle" icon="terminal" arrow>
+    How routes, middleware, startup code and scripts reach the same clients.
+  </Card>
+  <Card title="Environment" href="/docs/concepts/environment" icon="key-round" arrow>
+    How `defineEnv` declares typed values, defaults and secrets.
+  </Card>
+  <Card
+    title="Services and domains"
+    href="/docs/concepts/services-and-domains"
+    icon="network"
+    arrow
+  >
+    How a domain owns its behavior and its service selects what others may call.
+  </Card>
+  <Card
+    title="Providers, integrations and adapters"
+    href="/docs/concepts/providers-integrations-adapters"
+    icon="plug"
+    arrow
+  >
+    The four steps between a capability in your code and the system that serves it.
+  </Card>
+  <Card title="Core and Labs" href="/docs/maturity" icon="flask-conical" arrow>
+    Which features the stability policy covers and which can change in any release.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/docs-concepts-index.mdx</include>

@@ -1,0 +1,69 @@
+---
+title: Providers, integrations and adapters
+description: The four steps between a capability in your code and the system that serves it, from the integration package to the running provider.
+type: concept
+related:
+  - /docs/glossary
+  - /docs/api/provider
+sidebar:
+  icon: plug
+---
+
+## What the four terms name [#what-it-is]
+
+Your code declares a capability, such as a cache or a bucket, without naming the system behind it.
+Four terms name the steps that connect that capability to Redis, S3, Postgres or a job service:
+
+| Term        | What it is                                                                          | Example                                             |
+| ----------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Integration | A package that connects RelKit capabilities to one external system.                 | `@relkit/redis`                                     |
+| Adapter     | The value an integration's function returns for one capability.                     | `redis()`                                           |
+| Binding     | The link `defineApp` records between one capability and the adapter that serves it. | `cache: { default: redis() }` in `relkit.config.ts` |
+| Provider    | The implementation that serves the capability while the application runs.           | The Redis cache provider                            |
+
+You install the integration, place its adapter as a named entry of `defineApp`, and `relkit check`
+records the binding in the application graph. When the application starts, the runtime activates
+the provider for each binding. The [glossary](/docs/glossary#integration) keeps one definition of
+each term.
+
+## Why it works this way [#why]
+
+Separating the four steps keeps business code independent of infrastructure. A function declares
+`dependencies.cache` and calls `context.cache.prices`; the entry in `relkit.config.ts` decides which
+adapter serves it. Changing the provider does not require moving the domain's business code.
+
+Each step is explicit. Installing a package creates no entry and no running service. An adapter
+describes a binding; it does not open a connection while the configuration is evaluated. An entry
+connects to a store that already exists: in development, the service of your `compose.yaml`; in
+production, the Postgres, Redis or S3-compatible store your host or provider gives you. RelKit never
+starts a store for the running application. A missing store variable stops the start with
+`RELKIT_PROVIDER_ENV_MISSING` and names it.
+
+Each entry reads its connection from variables named after its key. Named binding references, such
+as `binding.secret(...)`, override those names; they describe runtime wiring for the adapter and
+are not values of the [environment contract](/docs/concepts/environment).
+
+## How it relates to its neighbours [#neighbours]
+
+| Neighbour                                                   | How it relates                                                                      |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| [Application and config](/docs/concepts/application)        | `defineApp` holds the entries; each entry is a binding.                             |
+| [Context](/docs/concepts/context)                           | A function's declared client is backed by the provider of the capability's binding. |
+| [Services and domains](/docs/concepts/services-and-domains) | Caches and buckets belong to a domain; the binding is configured once for the app.  |
+| Tests                                                       | Tests pass explicit fakes instead of starting providers.                            |
+
+## Related tasks [#related-tasks]
+
+<CardGroup cols={2}>
+  <Card title="Integrations" href="/docs/integrations" icon="plug">
+    Choose an integration package for each capability.
+  </Card>
+  <Card title="Cache product prices" href="/guides/caching/cache-product-prices" icon="zap">
+    Install the Redis integration, bind it and call the cache.
+  </Card>
+  <Card title="Run local services with Docker" href="/docs/operate/local-services" icon="container">
+    Start the stores your entries connect to.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/docs-concepts-providers-integrations-adapters.mdx</include>

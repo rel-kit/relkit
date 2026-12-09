@@ -15,7 +15,6 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
     "index",
     ...startJourney.map((path) => path.slice("docs/learn/".length)),
     "next-steps",
-    "concepts",
   ];
   // Installation sits right after the Quickstart and is not a tutorial chapter.
   pages.splice(2, 0, "installation");

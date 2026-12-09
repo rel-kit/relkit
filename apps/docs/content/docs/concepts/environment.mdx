@@ -1,0 +1,84 @@
+---
+title: Environment
+description: How defineEnv and the env builders turn process values into typed, validated settings with defaults and secrets, and how they differ from binding references.
+type: concept
+related:
+  - /docs/api/config
+  - /docs/api/configuration-file
+sidebar:
+  icon: key-round
+---
+
+## What an environment contract is [#what-it-is]
+
+An environment contract turns process values, such as a log level or database URL, into validated
+application settings. Every process value starts as text; the contract parses it, applies
+intentional defaults, identifies secrets, and controls the values available through `context.env`.
+
+[defineEnv](/docs/api/config#defineenv) declares these settings in `src/platform/env.ts`. The
+[env builders](/docs/api/config#env) describe each field. Pass the declaration to
+[defineApp](/docs/api/app#defineapp) in `relkit.config.ts` to make it part of your application.
+Declaring the contract does not read environment values; RelKit resolves them when starting the
+runtime.
+
+### Declare values with defineEnv [#define-application-values]
+
+<include
+  source="templates/default/v1/api/src/platform/env.ts"
+  lang="ts"
+  meta='title="templates/default/v1/api/src/platform/env.ts"'
+>
+  /_snippets/source/templates/default/v1/api/src/platform/env.ts
+</include>
+
+Builders such as `env.string()`, `env.url()`, `env.boolean()`, numeric variants, and
+`env.literal(...)` define the accepted runtime value. Defaults are useful for harmless local policy
+such as log level. Credentials and other required production values should fail clearly when
+absent instead of receiving placeholder defaults.
+
+`env.secret()` marks a value as sensitive so generated output, diagnostics, telemetry, and
+Inspector payloads can redact it. Secret marking is a safety boundary, not permission to log the
+value.
+
+## Why it works this way [#why]
+
+Resolving every value through one contract means a missing or malformed value fails before
+handlers run, and secrets are known by name wherever RelKit writes output. `PORT` and `RELKIT_ENV`
+are reserved for RelKit; `defineEnv` rejects them as custom fields.
+
+### Separate environment from binding references [#separate-environment-from-binding-references]
+
+The contract passed as `defineApp({ env })` resolves values available to application handlers.
+Integration configuration also uses named binding references such as `binding.string(...)` and
+`binding.secret(...)`. Those references describe runtime wiring for an adapter; they are not
+additional `context.env` fields unless the application environment contract declares them too.
+
+Use source-controlled configuration for stable topology and policy. Use environment values for
+machine-, stack-, or secret-specific data. Never place resolved credentials in source, graphs,
+manifests, deployment plans, or test snapshots.
+
+## How it relates to its neighbours [#neighbours]
+
+| Neighbour          | How it relates to the environment contract                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `relkit.config.ts` | Receives the contract as `env` and holds stable topology and policy.                                           |
+| Function           | Reads resolved values through `context.env`.                                                                   |
+| Integration entry  | Reads its own connection variables, named after its key, or binding references.                                |
+| Dotenv files       | Supply values; the [configuration reference](/docs/api/configuration-file#dotenv-files) lists which file wins. |
+
+## Related tasks [#related-tasks]
+
+<CardGroup cols={2}>
+  <Card title="Verify a config change" href="/docs/operate/verify-config-change" icon="settings">
+    Check the environment with `relkit env` and validate the graph without starting the app.
+  </Card>
+  <Card
+    title="Deploy with Docker"
+    href="/docs/operate/deploy-docker#production-mode"
+    icon="container"
+  >
+    See what production mode turns off.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/docs-concepts-environment.mdx</include>

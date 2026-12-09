@@ -9,7 +9,7 @@ const content = resolve(import.meta.dir, "../content");
 test("places Caching beside Storage and preserves useful TOC headings", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 10)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
+    "docs/concepts",
     "docs/build/services",
     "docs/build/routes",
     "docs/build/events",

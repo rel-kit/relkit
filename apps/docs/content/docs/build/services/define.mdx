@@ -33,7 +33,7 @@ If the terminal asks which contents to include, choose the simple service. This 
 `src/services/billing/service.ts` and `functions/example.function.ts` beneath it.
 The service exposes the function as `example`. Replace the placeholder schemas and handler with
 your behavior, then choose the public members as explained below. If you already have the service,
-[add a function to it](/docs/learn/concepts/functions#scaffold-a-callable-function) instead.
+[add a function to it](#add-a-function) instead.
 
 For a manual setup, create the service and its owned descriptors yourself. The CLI and manual
 paths use the same public APIs. See the [service command reference](/docs/api/cli#relkit-add-service-name)
@@ -110,6 +110,23 @@ For every scaffolding flag, see the [CLI reference](/docs/api/cli).
 </AccordionItem>
 </Accordion>
 
+### Add a function to an existing service [#add-a-function]
+
+With an existing `orders` service, run from the application root:
+
+```sh title="Terminal — application root"
+bun run relkit add function send-receipt --service orders
+```
+
+This creates `src/services/orders/functions/send-receipt.function.ts` and exposes `sendReceipt`
+through `src/services/orders/service.ts`. The placeholder accepts and returns a string `value`;
+replace its schemas and handler with your domain behavior. Its stable ID is `orders.send-receipt`.
+
+Pass `--internal` to keep the function out of the public service. If the `orders` service does not
+exist yet, pass `--create-service orders` in place of `--service orders`. No test files are
+generated. For every scaffolding flag, see the
+[function command reference](/docs/api/cli#relkit-add-function-name).
+
 </Step>
 <Step icon="list-checks">
 
@@ -134,7 +151,7 @@ service: callers use `orders.createOrder` and `orders.orderCreated`, not
 Members are the original descriptors, not copies. A function exposed through a service retains its
 identity, input and output schemas, declared errors, and call behavior. Changing the local import
 name does not create a new operation. To decide which functions stay out of the service, read
-[Decide what stays internal](/docs/modules/service/domains#decide-what-stays-internal).
+[Decide what stays internal](/docs/concepts/services-and-domains#decide-what-stays-internal).
 
 To call these functions from the browser, give them a route first: see
 [Define a route](/docs/build/routes/define) and the [Client](/docs/build/client) group.

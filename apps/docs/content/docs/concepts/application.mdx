@@ -1,0 +1,129 @@
+---
+title: Application and config
+description: How defineApp in relkit.config.ts connects environment values, server settings, integrations and optional tools, and why evaluating it stays deterministic.
+type: concept
+related:
+  - /docs/api/app
+  - /docs/api/configuration-file
+sidebar:
+  icon: settings
+---
+
+## What the application configuration is [#what-it-is]
+
+Your application configuration connects the server, environment values, integrations and optional
+tools in one place: `relkit.config.ts`. The compiler evaluates it to connect the environment
+contract, integration bindings, server policy, telemetry and the Inspector. Domain handlers do not
+import this file.
+
+[defineApp](/docs/api/app#defineapp) from `relkit/config` declares this configuration. The
+environment declaration comes from [defineEnv](/docs/api/config#defineenv), explained in
+[Environment](/docs/concepts/environment). The [configuration file reference](/docs/api/configuration-file)
+lists every key `defineApp` accepts.
+
+### Configure the application with defineApp [#read-the-generated-configuration]
+
+<include
+  source="templates/default/v1/minimal/relkit.config.ts"
+  lang="ts"
+  meta='title="templates/default/v1/minimal/relkit.config.ts"'
+>
+  /_snippets/source/templates/default/v1/minimal/relkit.config.ts
+</include>
+
+The tested minimal app starts local-only: one environment contract, bounded telemetry capture and
+an application listener. Inspection is disabled; the [Inspector](/docs/operate/inspector) has its
+own install, enable and run procedure. `relkit docker` writes the image files when you deploy. Add
+only the [integration packages](/docs/integrations) you select, and their native SDKs,
+before importing their constructors into this config.
+
+Set `id` to give the application a stable name in graphs and telemetry.
+
+### One source, many consumers [#one-source-many-consumers]
+
+Source files are the application. `.relkit/generated` and `.relkit/build` are derived artifacts;
+inspect them when you diagnose a problem, but repair the descriptor, configuration or environment
+that produced them.
+
+```text title="Application flow"
+TypeScript descriptors → relkit check → application graph
+                                      ↘ dev · tests · build · inspector · deployment
+```
+
+Development, tests, HTTP, events, jobs, the Inspector, generated clients and deployment all consume
+that graph instead of keeping separate descriptions of the application.
+
+### Name your stores [#name-your-stores]
+
+`database`, `cache`, `storage` and `providers` each take named entries. The key is the store's
+name, and the variables an entry reads come from it: `default` reads the plain names, such as
+`REDIS_URL`, and another key reads its own prefix first, such as `ARCHIVE_S3_BUCKET`:
+
+```ts title="relkit.config.ts"
+defineApp({
+  env,
+  storage: { uploads: s3(), archive: s3() },
+  cache: { default: redis() },
+});
+```
+
+A feature picks its entry with `connection`, such as `defineBucket({ connection: "archive", … })`.
+With one entry of a kind it needs none. In your editor, ask for suggestions at the value of
+`connection`: it lists the entry names, and a name that is not an entry is a type error that lists
+the valid names. `relkit docker` writes a `compose.yaml` with a local service for each kind of
+store.
+
+## Why it works this way [#why]
+
+### Keep evaluation deterministic [#keep-evaluation-deterministic]
+
+Configuration describes topology. It must not open a database connection, call a remote API, start
+a server or create cloud resources during module import. Integration constructors describe
+bindings; runtimes activate their clients only after the graph has passed validation. Work that
+must run once when the application starts goes in `server.onStart`; see
+[Call your app from scripts and startup code](/docs/build/services/runtime-handle#run-code-at-startup).
+
+### Import Platform fragments explicitly [#import-platform-fragments-explicitly]
+
+When the root configuration becomes long, domain-independent configuration can live under
+`src/platform/`. A fragment such as this server configuration is an ordinary module:
+
+<include
+  source="apps/docs/examples/platform/server.ts"
+  lang="ts"
+  meta='title="src/platform/server.ts"'
+>
+  /_snippets/source/apps/docs/examples/platform/server.ts
+</include>
+
+`relkit.config.ts` imports `server` from `@app/platform/server.js` and passes it to `defineApp`
+beside `env` and the other options. The same explicit import applies to Inspector, telemetry and
+provider configuration. A filename does not activate a fragment: unused Platform modules are not
+loaded, and imported configuration still must not acquire native clients or provision resources.
+Platform fragments cannot import services, routes or application tooling.
+
+## How it relates to the rest of the app [#neighbours]
+
+Each layer has one responsibility:
+
+| Concern                                                          | Source of truth                                                |
+| ---------------------------------------------------------------- | -------------------------------------------------------------- |
+| Stable identity, ports, limits, telemetry, and binding selection | `relkit.config.ts`                                             |
+| Runtime values and secrets                                       | The [environment contract](/docs/concepts/environment)         |
+| Business behavior                                                | [Functions](/docs/concepts/functions)                          |
+| Public domain boundary                                           | [Services](/docs/concepts/services-and-domains)                |
+| Durable task/job bindings and schedules                          | [Jobs](/docs/build/jobs#bindings)                              |
+| Adapter and infrastructure selection                             | [Integrations](/docs/concepts/providers-integrations-adapters) |
+
+## Related tasks [#related-tasks]
+
+<CardGroup cols={2}>
+  <Card title="Verify a config change" href="/docs/operate/verify-config-change" icon="settings">
+    Change one setting and check it without starting the app.
+  </Card>
+  <Card title="Run local services with Docker" href="/docs/operate/local-services" icon="container">
+    Start the stores your entries name.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/docs-concepts-application.mdx</include>

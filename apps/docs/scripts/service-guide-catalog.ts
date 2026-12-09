@@ -5,16 +5,24 @@ export const serviceGuideGroup = {
   directory: "docs/build/services",
   title: "Services",
   icon: "Boxes",
-  pages: ["index", "define", "context-values", "effect", "naming-and-discovery"],
+  pages: [
+    "index",
+    "define",
+    "context-values",
+    "errors",
+    "runtime-handle",
+    "effect",
+    "naming-and-discovery",
+  ],
 } as const;
 
 /** Services pages still under `docs/modules/service`, listed at the end of the Services sidebar
- * group until their own tasks move them: the concept pages to Concepts, the migration to Upgrade. */
+ * group until their own tasks move them: the migration to Upgrade. */
 export const serviceInterimGroup = {
   directory: "docs/modules/service",
   title: "Services",
   icon: "Boxes",
-  pages: ["domains", "organization", "migration"],
+  pages: ["migration"],
 } as const;
 
 export const serviceGuideRelations = [
@@ -37,16 +45,16 @@ export const serviceGuideRelations = [
     examples: ["examples/commerce/src/services/orders/service.ts"],
   },
   {
-    path: "docs/modules/service/domains",
-    api: ["services", "events"],
-    examples: ["apps/docs/examples/events/order-confirmation.function.ts"],
+    path: "docs/build/services/errors",
+    api: ["functions"],
+    examples: ["examples/commerce/src/services/orders/errors/order-not-found.error.ts"],
   },
   {
-    path: "docs/modules/service/organization",
-    api: ["services", "functions", "tools", "agents", "jobs", "events", "cache", "buckets"],
+    path: "docs/build/services/runtime-handle",
+    api: ["app", "functions"],
     examples: [
-      "examples/commerce/src/services/orders/functions/create-order.function.ts",
-      "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+      "examples/commerce/scripts/seed.ts",
+      "examples/commerce/src/routes/middleware/order-auth.middleware.ts",
     ],
   },
   {

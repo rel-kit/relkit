@@ -206,7 +206,7 @@ export const documentationSidebar: SidebarItemConfig[] = [
         .flatMap((row) => (row === `/${tutorialChapters[0]}` ? ["/docs/learn", row] : [row])),
     ],
   },
-  section("docs/learn/concepts"),
+  section("docs/concepts"),
   { ...section("docs/modules"), root: "/docs/build" },
   section("docs/operate"),
   {

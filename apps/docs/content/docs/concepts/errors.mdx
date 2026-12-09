@@ -1,0 +1,86 @@
+---
+title: Errors
+description: How declared errors give expected failures stable data, HTTP behavior and retry guidance without exposing internal defects.
+type: concept
+related:
+  - /docs/api/functions
+sidebar:
+  icon: circle-alert
+---
+
+## What a declared error is [#what-it-is]
+
+A declared error is an expected failure that callers handle, such as an order that does not exist.
+An unexpected exception is a defect: RelKit records it internally and returns a safe boundary
+failure instead of exposing a stack or provider detail.
+
+### Define a stable failure [#define-a-stable-failure]
+
+<include
+  source="examples/commerce/src/services/orders/errors/order-not-found.error.ts"
+  lang="ts"
+  meta='title="examples/commerce/src/services/orders/errors/order-not-found.error.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/errors/order-not-found.error.ts
+</include>
+
+Every declared error needs an `id`. It becomes the public `code` in API responses, and graphs,
+clients and traces use it to match the failure, so keep it stable when the file moves. `data`
+limits the details callers may receive. `http.status` contributes a typed HTTP response, while
+`retry` tells durable delivery whether another attempt could help.
+
+A function lists the descriptor in its `errors` list and returns the constructed error from the
+handler. Do not convert every caught exception into a declared error; callers should depend only
+on failures the domain promises.
+
+A function may declare an error its handler never raises. The `unusedErrors` check in
+`relkit.config.ts` makes `relkit check` warn about each one:
+
+```ts title="relkit.config.ts"
+import { defineApp, defineEnv } from "relkit/config";
+
+export default defineApp({ env: defineEnv({}), check: { unusedErrors: true } });
+```
+
+The check only looks inside the handler, so an error raised from a helper function the handler
+calls is reported as unused.
+
+## Why it works this way [#why]
+
+A declared error is part of the function's checked contract, like its input and output. Callers
+match the stable `code` and the validated `data`, so a test asserts those fields and the status,
+not a complete internal message or stack trace.
+
+### Treat retry as bounded guidance [#treat-retry-as-bounded-guidance]
+
+- `"never"` means the same operation should not be retried automatically.
+- `"later"` allows a durable transport to use its normal backoff.
+- `{ kind: "later", afterMs }` supplies a minimum delay; the integration may wait longer.
+
+HTTP and direct invocation do not automatically retry. Jobs and event delivery apply their own
+bounded policies, so a retryable error never means an unbounded loop.
+
+## How it relates to its neighbours [#neighbours]
+
+| Neighbour        | How it uses a declared error                                                     |
+| ---------------- | -------------------------------------------------------------------------------- |
+| Function         | Lists the error in `errors` and returns it from the handler.                     |
+| Route            | Sends `http.status` with the stable `code` and the validated `data`.             |
+| Task, job, event | Reads `retry` to decide whether delivery tries again, within its own policy.     |
+| Service          | A public function's errors are part of its contract; a service has no error map. |
+
+## Related tasks [#related-tasks]
+
+<CardGroup cols={2}>
+  <Card title="Declare an error" href="/docs/build/services/errors" icon="circle-alert">
+    Scaffold an error, return it from a function and check the response.
+  </Card>
+  <Card title="Retry jobs safely" href="/docs/build/jobs/retry" icon="refresh-cw">
+    Set the retry policy that reads `retry`.
+  </Card>
+  <Card title="Consume an event" href="/docs/build/events/consume" icon="radio">
+    See how event delivery retries a subscriber.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/docs-concepts-errors.mdx</include>

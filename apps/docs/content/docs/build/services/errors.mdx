@@ -1,0 +1,80 @@
+---
+title: Declare an error
+description: Scaffold a typed error, return it from a function and check the stable code and HTTP status a caller receives.
+type: how-to
+related:
+  - /docs/concepts/errors
+  - /docs/api/functions
+sidebar:
+  icon: circle-alert
+---
+
+Give an expected failure, such as an order that does not exist, a stable code, data and HTTP status
+that callers can handle.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app with an `orders` service, such as the one from the
+  [Quickstart](/docs/learn/create-an-app). [Errors](/docs/concepts/errors) explains what each field
+  of a declared error does.
+</Callout>
+
+<Steps>
+<Step icon="terminal">
+
+## 1. Scaffold a typed error [#scaffold-a-typed-error]
+
+From the application root, with an existing `orders` service:
+
+```sh title="Terminal — application root"
+bun run relkit add error receipt-rejected --service orders
+```
+
+The command creates `src/services/orders/errors/receipt-rejected.error.ts` with `{ message: string }`
+data and `retry: "never"`. It stays internal. Add it to the relevant function's `errors` list
+yourself; a service bundle containing an error wires it to the bundle's example function
+automatically. For every scaffolding flag, see the
+[error command reference](/docs/api/cli#relkit-add-error-name).
+
+Replace the placeholder with your failure's `id`, `data`, `message`, `http.status` and `retry`, as
+in this error from the commerce example:
+
+<include
+  source="examples/commerce/src/services/orders/errors/order-not-found.error.ts"
+  lang="ts"
+  meta='title="src/services/orders/errors/order-not-found.error.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/errors/order-not-found.error.ts
+</include>
+
+</Step>
+<Step icon="braces">
+
+## 2. Return the error from a function [#return-the-error]
+
+List the error in the function's `errors` and return the constructed error from the handler. The
+order lookup returns the declared error when no record exists:
+
+<include
+  source="examples/commerce/src/services/orders/functions/get-order.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/get-order.function.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/functions/get-order.function.ts
+</include>
+
+</Step>
+</Steps>
+
+## Verify [#verify-the-public-contract]
+
+With the app running on `bun run dev`, check the graph and call the endpoint for a missing order:
+
+```sh title="Terminal — application root"
+bun run check
+curl -i http://localhost:3000/orders/missing
+```
+
+`check` passes, and the endpoint answers HTTP `404` with the stable error code and validated data.
+Tests should assert those fields and the status, not a complete internal message or stack trace.
+
+<include>/_snippets/generated/related/docs-build-services-errors.mdx</include>

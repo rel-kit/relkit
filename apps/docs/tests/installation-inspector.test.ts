@@ -56,10 +56,10 @@ test("event walkthrough installs Postgres before using optional Inspector views"
 });
 
 test("core application model follows the minimal configuration without an automatic UI listener", async () => {
-  const source = guide("docs/learn/concepts/application");
+  const source = guide("docs/concepts/application");
   expect(source).toContain("templates/default/v1/minimal/relkit.config.ts");
   expect(source).not.toContain("separate Inspector listener");
-  expect(source).toContain("/docs/modules/integrations");
+  expect(source).toContain("/docs/integrations");
 });
 
 test("shipped realtime references do not teach the retired Inspector UI port setting", async () => {

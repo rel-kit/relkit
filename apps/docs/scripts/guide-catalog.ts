@@ -33,6 +33,7 @@ import { interimGuideGroups } from "./moved-groups.js";
 import { operationsGuideRelations } from "./operations-guide-catalog.js";
 import { projectPageRelations, projectPages } from "./project-pages-catalog.js";
 import { learnGuideGroup, learnGuideRelations } from "./learn-guide-catalog.js";
+import { conceptsGuideGroup, conceptsGuideRelations } from "./concepts-guide-catalog.js";
 import {
   operateCliGroup,
   operateGuideGroup,
@@ -50,16 +51,7 @@ export const overviewPages = [
 ] as const;
 export const guideGroups = [
   learnGuideGroup,
-  group("docs/learn/concepts", "Concepts", "Blocks", [
-    "index",
-    "application",
-    "functions",
-    "schemas",
-    "errors",
-    "context",
-    "runtime-handle",
-    "environment",
-  ]),
+  conceptsGuideGroup,
   serviceGuideGroup,
   httpGuideGroup,
   eventGuideGroup,
@@ -180,49 +172,7 @@ const relations = [
     ["app", "routes"],
     ["templates/default/v1/api/package.json"],
   ),
-  relation(
-    "docs/learn/concepts/index",
-    ["app", "functions", "schema"],
-    ["templates/default/v1/api/relkit.config.ts"],
-  ),
-  relation(
-    "docs/learn/concepts/application",
-    ["app"],
-    ["templates/default/v1/api/relkit.config.ts"],
-  ),
-  relation(
-    "docs/learn/concepts/functions",
-    ["functions"],
-    ["templates/default/v1/api/src/services/orders/functions/create-order.function.ts"],
-  ),
-  relation(
-    "docs/learn/concepts/schemas",
-    ["schema"],
-    ["examples/commerce/src/platform/schemas.ts"],
-  ),
-  relation(
-    "docs/learn/concepts/errors",
-    ["functions"],
-    ["examples/commerce/src/services/orders/errors/order-not-found.error.ts"],
-  ),
-  relation(
-    "docs/learn/concepts/context",
-    ["functions"],
-    ["apps/docs/examples/context/create-order.function.ts"],
-  ),
-  relation(
-    "docs/learn/concepts/runtime-handle",
-    ["functions"],
-    [
-      "examples/commerce/scripts/seed.ts",
-      "examples/commerce/src/routes/middleware/order-auth.middleware.ts",
-    ],
-  ),
-  relation(
-    "docs/learn/concepts/environment",
-    ["config"],
-    ["templates/default/v1/api/src/platform/env.ts"],
-  ),
+  ...conceptsGuideRelations,
   ...serviceGuideRelations,
   ...httpGuideRelations,
   ...eventGuideRelations,

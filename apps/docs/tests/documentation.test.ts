@@ -62,10 +62,10 @@ test("leads with the five product concepts and separates guides from API referen
 test("keeps Concepts near Start and retires the duplicate Async section", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 3)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
+    "docs/concepts",
     "docs/build/services",
   ]);
-  expect(guideGroups.find(({ directory }) => directory === "docs/learn/concepts")).toMatchObject({
+  expect(guideGroups.find(({ directory }) => directory === "docs/concepts")).toMatchObject({
     title: "Concepts",
     pages: [
       "index",
@@ -76,6 +76,8 @@ test("keeps Concepts near Start and retires the duplicate Async section", async 
       "context",
       "runtime-handle",
       "environment",
+      "services-and-domains",
+      "providers-integrations-adapters",
     ],
   });
   expect(guideGroups.find(({ directory }) => directory === "docs/operate")).toMatchObject({

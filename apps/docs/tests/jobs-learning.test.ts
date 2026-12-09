@@ -24,7 +24,7 @@ const read = (page: string) =>
 test("connects Jobs between Events and Database with source-backed guides", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 7)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
+    "docs/concepts",
     "docs/build/services",
     "docs/build/routes",
     "docs/build/events",

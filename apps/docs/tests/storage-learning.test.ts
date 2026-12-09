@@ -9,7 +9,7 @@ const content = resolve(import.meta.dir, "../content");
 test("places Storage beside Auth with focused pages and right-side TOC headings", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 9)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
+    "docs/concepts",
     "docs/build/services",
     "docs/build/routes",
     "docs/build/events",
