@@ -17,13 +17,13 @@ function guide(page: string): string {
 
 test("each job provider establishes its selected SDK recipe before configuration", async () => {
   for (const provider of ["inngest", "trigger"]) {
-    const source = guide(`docs/modules/jobs/providers/${provider}`);
+    const source = guide(`docs/integrations/${provider}`);
     const install = source.indexOf(`/_snippets/generated/installations/${provider}.mdx`);
     expect(install, provider).toBeGreaterThan(0);
     expect(install, provider).toBeLessThan(source.search(/<include\s+source=/));
   }
-  expect(guide("docs/modules/jobs/providers/trigger")).not.toContain("@trigger.dev/sdk@4.5.16");
-  expect(guide("docs/modules/jobs/providers/trigger")).toContain("**unverified**");
+  expect(guide("docs/integrations/trigger")).not.toContain("@trigger.dev/sdk@4.5.16");
+  expect(guide("docs/integrations/trigger")).toContain("**unverified**");
 });
 
 test("observability assigns persistent history and its directory override to the standalone tool", async () => {
@@ -32,8 +32,17 @@ test("observability assigns persistent history and its directory override to the
   expect(source).toContain("/docs/operate/inspector");
   expect(source).not.toContain("RELKIT_OBSERVABILITY_ROOT");
   expect(source).not.toContain("development CLI explicitly acquires");
-  expect(source).toContain("/_snippets/generated/installations/sentry.mdx");
-  expect(source).toContain("/_snippets/generated/installations/otlp.mdx");
+  expect(source).toContain("/docs/integrations/sentry");
+  expect(source).toContain("/docs/integrations/otlp");
+});
+
+test("each telemetry exporter page establishes its install before its configuration", async () => {
+  for (const exporter of ["sentry", "otlp"]) {
+    const source = guide(`docs/integrations/${exporter}`);
+    const install = source.indexOf(`/_snippets/generated/installations/${exporter}.mdx`);
+    expect(install, exporter).toBeGreaterThan(0);
+    expect(install, exporter).toBeLessThan(source.search(/<include\s+source=/));
+  }
 });
 
 test("cache and upload tutorials select their adapter and establish separate Inspector setup", async () => {

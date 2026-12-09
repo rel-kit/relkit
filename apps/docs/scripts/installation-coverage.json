@@ -1,7 +1,4 @@
 {
-  "docs/modules/integrations/provider-authoring": ["update", "concept", ""],
-  "docs/modules/integrations/provider-kit": ["update", "concept", ""],
-  "docs/modules/integrations/local-providers": ["update", "concept", ""],
   "docs/build/services/context-values": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/index": ["update", "concept", ""],
   "docs/why-relkit": ["update", "concept", ""],
@@ -39,16 +36,6 @@
   "docs/learn/test-orders": ["update", "continuation", "/docs/learn/protect-orders"],
   "docs/build/agents/adapters": ["update", "continuation", "/docs/build/agents/agents"],
   "docs/build/agents/agents": ["update", "continuation", "/docs/build/agents#pre-setup"],
-  "docs/modules/ai/ai-sdk": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/ai-sdk-agent.mdx"
-  ],
-  "docs/modules/ai/author-an-agent-adapter": [
-    "update",
-    "continuation",
-    "/docs/build/agents/adapters"
-  ],
   "docs/build/agents/approvals": ["update", "continuation", "/docs/build/agents/tools"],
   "docs/build/agents/graphs": ["update", "continuation", "/guides/ai/build-an-offline-agent"],
   "docs/build/agents/deepagents": [
@@ -58,11 +45,6 @@
   ],
   "docs/build/agents/index": ["update", "concept", ""],
   "docs/build/agents/mcp": ["update", "installation", "/_snippets/generated/installations/mcp.mdx"],
-  "docs/modules/ai/native-runtime": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/agent.mdx"
-  ],
   "docs/build/agents/streaming": ["update", "continuation", "/docs/build/agents/agents"],
   "docs/build/agents/tools": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/build/auth/better-auth": [
@@ -119,8 +101,6 @@
   ],
   "docs/build/database/index": ["update", "concept", ""],
   "docs/build/database/migrations": ["update", "continuation", "/docs/build/database/define"],
-  "docs/modules/database/mongodb": ["update", "continuation", "/docs/build/database/define"],
-  "docs/modules/database/mysql": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/vector-search": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/models": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/overrides": ["update", "continuation", "/docs/build/database/define"],
@@ -152,32 +132,8 @@
   "docs/build/routes/streaming": ["retain", "concept", ""],
   "docs/build/routes/uploads": ["update", "continuation", "/guides/storage/upload-product-images"],
   "docs/build/index": ["update", "concept", ""],
-  "docs/modules/integrations/index": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/redis.mdx"
-  ],
   "docs/operate/local-services": ["update", "continuation", "/docs/operate/deploy-docker"],
-  "docs/modules/jobs/providers/postgres": [
-    "update",
-    "continuation",
-    "/docs/modules/jobs/quickstart"
-  ],
-  "docs/modules/jobs/providers/inngest": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/inngest.mdx"
-  ],
-  "docs/modules/jobs/providers/trigger": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/trigger.mdx"
-  ],
-  "docs/modules/jobs/quickstart": [
-    "update",
-    "continuation",
-    "/docs/modules/jobs/providers/inngest"
-  ],
+  "docs/modules/jobs/quickstart": ["update", "continuation", "/docs/integrations/inngest"],
   "docs/operate/deploy-docker": ["update", "continuation", "/docs/build/database/migrations"],
   "docs/operate/runtimes": ["update", "concept", ""],
   "docs/operate/node": ["update", "continuation", "/docs/learn/create-an-app"],
@@ -190,11 +146,7 @@
     "/_snippets/generated/installations/inspector.mdx"
   ],
   "docs/operate/mcp": ["update", "continuation", "/docs/operate/inspector"],
-  "docs/operate/observability": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/otlp.mdx"
-  ],
+  "docs/operate/observability": ["update", "continuation", "/docs/integrations/otlp"],
   "docs/operate/testing": [
     "update",
     "installation",
@@ -205,11 +157,6 @@
   "docs/build/realtime/channels": ["update", "continuation", "/docs/build/realtime#pre-setup"],
   "docs/build/realtime/index": ["update", "concept", ""],
   "docs/build/realtime/presence": ["update", "continuation", "/docs/build/realtime/channels"],
-  "docs/modules/realtime/providers": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/redis.mdx"
-  ],
   "docs/build/realtime/react": ["update", "continuation", "/docs/build/client"],
   "docs/build/realtime/recovery": ["update", "continuation", "/docs/build/realtime/channels"],
   "docs/build/services/define": ["update", "continuation", "/docs/learn/create-an-app"],
@@ -260,10 +207,64 @@
   "docs/build/jobs/clients": ["update", "continuation", "/docs/build/client"],
   "docs/build/jobs/production": ["update", "continuation", "/docs/operate/deploy-docker"],
   "docs/build/jobs/testing": ["update", "continuation", "/docs/operate/testing"],
-  "docs/build/jobs/troubleshooting": [
+  "docs/build/jobs/troubleshooting": ["update", "continuation", "/docs/integrations/inngest"],
+  "docs/build/agents/checkpoints": ["update", "continuation", "/docs/build/agents#pre-setup"],
+  "docs/integrations/index": ["update", "concept", ""],
+  "docs/integrations/redis": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/redis.mdx"
+  ],
+  "docs/integrations/s3": ["update", "installation", "/_snippets/generated/installations/s3.mdx"],
+  "docs/integrations/postgres": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/postgres.mdx"
+  ],
+  "docs/integrations/mysql": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/mysql.mdx"
+  ],
+  "docs/integrations/mongodb": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/mongodb.mdx"
+  ],
+  "docs/integrations/langchain": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/agent.mdx"
+  ],
+  "docs/integrations/ai-sdk": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/ai-sdk-agent.mdx"
+  ],
+  "docs/integrations/inngest": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/inngest.mdx"
+  ],
+  "docs/integrations/trigger": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/trigger.mdx"
+  ],
+  "docs/integrations/sentry": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/sentry.mdx"
+  ],
+  "docs/integrations/otlp": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/otlp.mdx"
+  ],
+  "docs/integrations/author-a-provider": ["update", "concept", ""],
+  "docs/integrations/author-an-agent-adapter": [
     "update",
     "continuation",
-    "/docs/modules/jobs/providers/inngest"
-  ],
-  "docs/build/agents/checkpoints": ["update", "continuation", "/guides/ai/build-an-offline-agent"]
+    "/docs/build/agents/adapters"
+  ]
 }

@@ -21,9 +21,9 @@ test("the agent overview includes the setup that installs the native owner", () 
 });
 
 test("native agent entry points install the selected owner before native source", async () => {
-  for (const page of ["first-agent", "native-runtime"]) {
+  for (const page of ["first-agent", "langchain"]) {
     const source = guide(
-      page === "first-agent" ? "guides/ai/build-an-offline-agent" : `docs/modules/ai/${page}`,
+      page === "first-agent" ? "guides/ai/build-an-offline-agent" : `docs/integrations/${page}`,
     );
     const install = source.indexOf("/_snippets/generated/installations/agent.mdx");
     expect(install, page).toBeGreaterThan(0);

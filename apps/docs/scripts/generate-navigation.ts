@@ -53,7 +53,6 @@ const groups = [
       "client",
       "realtime",
       "ai",
-      "integrations",
     ],
     display: "page",
   },
@@ -209,6 +208,7 @@ export const documentationSidebar: SidebarItemConfig[] = [
   section("docs/concepts"),
   { ...section("docs/modules"), root: "/docs/build" },
   section("docs/operate"),
+  section("docs/integrations"),
   {
     label: "Project",
     icon: "info",

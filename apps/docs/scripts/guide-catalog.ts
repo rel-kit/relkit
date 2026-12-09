@@ -16,11 +16,7 @@ import {
 } from "./service-guide-catalog.js";
 import { httpGuideGroup, httpGuideRelations } from "./http-guide-catalog.js";
 import { jobsGuideGroup, jobsGuideRelations, jobsInterimGroup } from "./jobs-guide-catalog.js";
-import {
-  databaseGuideGroup,
-  databaseGuideRelations,
-  databaseInterimGroup,
-} from "./database-guide-catalog.js";
+import { databaseGuideGroup, databaseGuideRelations } from "./database-guide-catalog.js";
 import { authGuideGroup, authGuideRelations } from "./auth-guide-catalog.js";
 import {
   clientGuideGroup,
@@ -29,6 +25,10 @@ import {
   frontendGuideRelation,
 } from "./client-guide-catalog.js";
 import { realtimeGuideGroup, realtimeGuideRelations } from "./realtime-guide-catalog.js";
+import {
+  integrationsGuideGroup,
+  integrationsGuideRelations,
+} from "./integrations-guide-catalog.js";
 import { interimGuideGroups } from "./moved-groups.js";
 import { operationsGuideRelations } from "./operations-guide-catalog.js";
 import { projectPageRelations, projectPages } from "./project-pages-catalog.js";
@@ -63,19 +63,12 @@ export const guideGroups = [
   aiGuideGroup,
   clientGuideGroup,
   realtimeGuideGroup,
-  group("docs/modules/integrations", "Integrations", "Plug", [
-    "index",
-    "provider-authoring",
-    "provider-kit",
-    "local-providers",
-  ]),
+  integrationsGuideGroup,
   operateGuideGroup,
   operateCliGroup,
-  databaseInterimGroup,
   jobsInterimGroup,
   serviceInterimGroup,
   ...interimGuideGroups,
-  group("docs/modules/jobs/providers", "Job providers", "Plug", ["inngest", "trigger", "postgres"]),
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
   frontendGuideGroup,
   group("guides/storage", "Buckets", "HardDrive", ["upload-product-images"]),
@@ -125,22 +118,6 @@ const relations = [
     ["agents", "tools", "testing"],
     ["templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts"],
   ),
-  relation(
-    "docs/modules/jobs/providers/postgres",
-    ["jobs", "integrations/postgres"],
-    [
-      "apps/docs/examples/postgres/config.ts",
-      "apps/docs/examples/postgres/place-order.ts",
-      "integrations/packages/postgres/tests/jobs-conformance.test.ts",
-    ],
-  ),
-  ...["inngest", "trigger"].map((page) =>
-    relation(
-      `docs/modules/jobs/providers/${page}`,
-      ["jobs"],
-      ["tests/jobs/compatibility/evidence/capability-matrix.json"],
-    ),
-  ),
   relation("docs/learn/create-an-app", ["app", "config"], ["templates/default/v1/api/README.md"]),
   relation(
     "docs/learn/first-route",
@@ -184,6 +161,7 @@ const relations = [
   ...aiGuideRelations,
   ...clientGuideRelations,
   ...realtimeGuideRelations,
+  ...integrationsGuideRelations,
   ...operationsGuideRelations,
   ...operateGuideRelations,
 ] as const;

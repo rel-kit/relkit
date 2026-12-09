@@ -100,6 +100,8 @@ export const installationRecipes = {
     title: "Postgres jobs, events and schedules",
     selections: [{ name: "@relkit/postgres" }],
   },
+  mysql: { title: "MySQL database", selections: [{ name: "@relkit/mysql" }] },
+  mongodb: { title: "MongoDB database", selections: [{ name: "@relkit/mongodb" }] },
   "redis-connected": { title: "Connected Redis", selections: [{ name: "@relkit/redis" }] },
   s3: {
     title: "S3-compatible bucket",

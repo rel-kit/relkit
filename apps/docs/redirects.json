@@ -56,7 +56,7 @@
   },
   {
     "from": "/docs/ai/native-runtime",
-    "to": "/docs/modules/ai/native-runtime",
+    "to": "/docs/integrations/langchain",
     "status": 301
   },
   {
@@ -326,7 +326,7 @@
   },
   {
     "from": "/docs/fundamentals/providers",
-    "to": "/docs/modules/integrations",
+    "to": "/docs/integrations",
     "status": 301
   },
   {
@@ -420,11 +420,6 @@
     "status": 301
   },
   {
-    "from": "/docs/integrations",
-    "to": "/docs/modules/integrations",
-    "status": 301
-  },
-  {
     "from": "/docs/integrations/local-docker",
     "to": "/docs/operate/local-services",
     "status": 301
@@ -511,17 +506,17 @@
   },
   {
     "from": "/docs/jobs/providers/effect-mq",
-    "to": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers/inngest",
-    "to": "/docs/modules/jobs/providers/inngest",
+    "to": "/docs/integrations/inngest",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers/trigger",
-    "to": "/docs/modules/jobs/providers/trigger",
+    "to": "/docs/integrations/trigger",
     "status": 301
   },
   {
@@ -626,7 +621,7 @@
   },
   {
     "from": "/docs/realtime/providers",
-    "to": "/docs/modules/realtime/providers",
+    "to": "/docs/integrations/redis",
     "status": 301
   },
   {
@@ -886,12 +881,12 @@
   },
   {
     "from": "/docs/modules/jobs/providers/effect-mq",
-    "to": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/effect-mq",
-    "to": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
     "status": 301
   },
   {
@@ -1532,6 +1527,71 @@
   {
     "from": "/docs/learn/concepts/schemas",
     "to": "/docs/concepts/schemas",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations",
+    "to": "/docs/integrations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/provider-authoring",
+    "to": "/docs/integrations/author-a-provider",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/provider-kit",
+    "to": "/docs/integrations/author-a-provider",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/local-providers",
+    "to": "/docs/integrations/author-a-provider#local-providers",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/native-runtime",
+    "to": "/docs/integrations/langchain",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/ai-sdk",
+    "to": "/docs/integrations/ai-sdk",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/author-an-agent-adapter",
+    "to": "/docs/integrations/author-an-agent-adapter",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/mysql",
+    "to": "/docs/integrations/mysql",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/mongodb",
+    "to": "/docs/integrations/mongodb",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/inngest",
+    "to": "/docs/integrations/inngest",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/trigger",
+    "to": "/docs/integrations/trigger",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/providers",
+    "to": "/docs/integrations/redis",
     "status": 301
   }
 ]

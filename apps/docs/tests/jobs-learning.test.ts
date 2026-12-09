@@ -8,7 +8,7 @@ import { guideGroups, guideRelations } from "../scripts/guide-catalog.js";
 import { jobsGuideGroup } from "../scripts/jobs-guide-catalog.js";
 const content = resolve(import.meta.dir, "../content");
 /** Reads one owned job guide at the native synchronous test boundary.
- * @param page - Jobs page under `docs/build/jobs`, or a path under `docs/modules/jobs`.
+ * @param page - Jobs page under `docs/build/jobs`, a path under `docs/modules/jobs`, or an `integrations:` page.
  * @returns Original guide text; missing input fails the native test.
  */
 const read = (page: string) =>
@@ -17,7 +17,9 @@ const read = (page: string) =>
       content,
       page.startsWith("modules:")
         ? `docs/modules/jobs/${page.slice("modules:".length)}.mdx`
-        : `docs/build/jobs/${page}.mdx`,
+        : page.startsWith("integrations:")
+          ? `docs/integrations/${page.slice("integrations:".length)}.mdx`
+          : `docs/build/jobs/${page}.mdx`,
     ),
     "utf8",
   );
@@ -82,18 +84,18 @@ test("states current retry, overlap, and provider limits without exactly-once pr
 });
 test("provider guides show configuration, real input, registration, and native run evidence", async () => {
   for (const provider of ["inngest", "trigger"]) {
-    const page = read(`modules:providers/${provider}`);
+    const page = read(`integrations:${provider}`);
     expect(page).toContain(`providers/${provider}-config.ts`);
     expect(page).toContain(`providers/${provider}-task.ts`);
     expect(page).toContain("providers/export-orders.json");
     expect(page).toContain("jobs list");
     expect(page).toContain("jobs runs get --run-id");
   }
-  expect(read("modules:providers/inngest")).toContain("run.status");
-  expect(read("modules:providers/trigger")).toContain("no proof");
+  expect(read("integrations:inngest")).toContain("run.status");
+  expect(read("integrations:trigger")).toContain("no proof");
   for (const screenshot of ["jobs-inngest-registered.png", "jobs-inngest-completed.png"]) {
     expect(existsSync(resolve(import.meta.dir, `../public/${screenshot}`))).toBe(true);
-    expect(read("modules:providers/inngest")).toContain(`/${screenshot}`);
+    expect(read("integrations:inngest")).toContain(`/${screenshot}`);
   }
-  expect(read("modules:providers/trigger")).toContain("No screenshot of a completed native run");
+  expect(read("integrations:trigger")).toContain("**unverified**");
 });

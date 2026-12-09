@@ -73,7 +73,7 @@ test("explains native agent foundations, inherited schemas, callbacks, and strea
 });
 
 test("documents native compatibility, typed state, graphs, persistence, and resume", async () => {
-  const native = await Bun.file(resolve(content, "docs/modules/ai/native-runtime.mdx")).text();
+  const native = await Bun.file(resolve(content, "docs/integrations/langchain.mdx")).text();
   expect(native).toContain("/_snippets/generated/installations/agent.mdx");
   expect(native).toContain("/docs/build/agents/deepagents");
   expect(native).toContain("explicit dynamic");

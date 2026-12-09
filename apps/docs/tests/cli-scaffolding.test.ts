@@ -27,7 +27,7 @@ test("every add command has a guide and complete CLI reference without inline op
     expect(anchors).toContain(`<a id="relkit-add-${command.name}`);
     const row = index.split("\n").find((line) => line.includes(`\`relkit add ${command.name}`));
     const destination = row?.match(
-      /\]\((\/docs\/(?:learn|modules|build|operate)\/[^)#]+)(?:#[^)]+)?\)/,
+      /\]\((\/docs\/(?:learn|modules|build|operate|integrations)\/[^)#]+)(?:#[^)]+)?\)/,
     )?.[1];
     expect(
       destination,

@@ -39,7 +39,7 @@ test("the provider and adapter contract is Core and documented by the provider-a
   expect(row?.packages).toEqual(
     expect.arrayContaining(["relkit/provider", "relkit/runtime", "@relkit/testing", "@relkit/cli"]),
   );
-  expect(row?.docs).toContain("/docs/modules/integrations/provider-kit");
+  expect(row?.docs).toContain("/docs/integrations/author-a-provider");
 });
 
 test("every published package declares a tier", () => {

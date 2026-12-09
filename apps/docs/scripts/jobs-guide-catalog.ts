@@ -18,12 +18,12 @@ export const jobsGuideGroup = {
 } as const;
 
 /** Jobs pages still under `docs/modules/jobs`, listed at the end of the Jobs sidebar group until
- * their own tasks move them: the quickstart becomes a guide, the providers integration pages. */
+ * their own task moves them: the quickstart becomes a guide. */
 export const jobsInterimGroup = {
   directory: "docs/modules/jobs",
   title: "Jobs",
   icon: "ListTodo",
-  pages: ["quickstart", "providers"],
+  pages: ["quickstart"],
 } as const;
 
 export const jobsGuideRelations = [

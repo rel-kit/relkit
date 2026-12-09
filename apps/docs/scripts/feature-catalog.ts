@@ -28,7 +28,7 @@ export const features = [
     "providers",
     "Provider bindings",
     "Choose the entries each feature connects to without changing handlers.",
-    "docs/modules/integrations/index",
+    "docs/integrations/index",
     "app",
     [
       ["integrations/packages/redis/src/redis.ts", "redis"],

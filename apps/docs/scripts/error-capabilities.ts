@@ -22,9 +22,11 @@ const BUILD = "/docs/build";
 
 /** Code slug prefixes, without `relkit-`, and the overview each one belongs to. The longest match wins. */
 const PREFIXES: readonly (readonly [string, string])[] = [
-  ...["job-", "jobs-", "task-", "pending-", "progress-", "retry-", "trigger-", "inngest-"].map(
+  ...["job-", "jobs-", "task-", "pending-", "progress-", "retry-"].map(
     (prefix) => [prefix, JOBS] as const,
   ),
+  ["inngest-", "/docs/integrations/inngest"],
+  ["trigger-", "/docs/integrations/trigger"],
   ["native-suspension", JOBS],
   ["local-task-sleep", JOBS],
   ["deprecated-task-logging", JOBS],
@@ -78,7 +80,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
     (prefix) => [prefix, DEPLOYMENT] as const,
   ),
   ...["provider-", "runtime-", "local-provider-"].map(
-    (prefix) => [prefix, "/docs/modules/integrations"] as const,
+    (prefix) => [prefix, "/docs/integrations"] as const,
   ),
   ...[
     "add-",

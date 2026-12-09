@@ -58,13 +58,13 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core(
     "Postgres durable backend",
     ["@relkit/postgres"],
-    ["/docs/modules/jobs/providers/postgres", "/docs/api/integrations/postgres"],
+    ["/docs/integrations/postgres", "/docs/api/integrations/postgres"],
   ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/build/cache"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/build/buckets"]),
   core("Database module", ["relkit/database"], ["/docs/build/database/define"]),
-  core("MySQL database", ["@relkit/mysql"], ["/docs/modules/database/mysql"]),
-  core("MongoDB database", ["@relkit/mongodb"], ["/docs/modules/database/mongodb"]),
+  core("MySQL database", ["@relkit/mysql"], ["/docs/integrations/mysql"]),
+  core("MongoDB database", ["@relkit/mongodb"], ["/docs/integrations/mongodb"]),
   core("Vector search", ["relkit/database"], ["/docs/build/database/vector-search"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/build/auth/better-auth"]),
   core(
@@ -73,21 +73,13 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/operate/observability"],
   ),
   core("Typed client", ["@relkit/client"], ["/docs/build/client"]),
-  core(
-    "Testing",
-    ["@relkit/testing", "relkit/providers-local"],
-    ["/docs/operate/testing"],
-  ),
+  core("Testing", ["@relkit/testing", "relkit/providers-local"], ["/docs/operate/testing"]),
   core("CLI", ["relkit", "@relkit/cli", "create-relkit"], ["/docs/operate/cli"]),
-  core(
-    "Inspector",
-    ["@relkit/inspector", "relkit/inspector-api"],
-    ["/docs/operate/inspector"],
-  ),
+  core("Inspector", ["@relkit/inspector", "relkit/inspector-api"], ["/docs/operate/inspector"]),
   core("relkit mcp", ["@relkit/cli"], ["/docs/build/agents/mcp"]),
   core("Agent declarations and tools", ["relkit/agents", "relkit/tools"], ["/docs/build/agents"]),
   core("Bun and Node LTS runtimes", [], ["/docs/operate/runtimes"]),
-  core("Integration catalog", ["create-relkit"], ["/docs/modules/integrations"]),
+  core("Integration catalog", ["create-relkit"], ["/docs/integrations"]),
   core(
     "Provider and adapter contract",
     [
@@ -100,7 +92,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "@relkit/testing",
       "@relkit/cli",
     ],
-    ["/docs/modules/integrations/provider-kit", "/docs/modules/integrations/provider-authoring"],
+    ["/docs/integrations/author-a-provider", "/docs/integrations/author-a-provider"],
     "The realtime provider contract is Core with Realtime, and the agent adapter contract with the agent adapters",
   ),
   core(
@@ -113,7 +105,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
       "/docs/build/realtime/react",
       "/docs/build/realtime/presence",
       "/docs/build/realtime/recovery",
-      "/docs/modules/realtime/providers",
+      "/docs/integrations/redis",
       "/docs/api/realtime",
     ],
     "The Redis provider, on Bun and Node",
@@ -123,9 +115,9 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["relkit/agent-adapters", "@relkit/langchain", "@relkit/ai-sdk"],
     [
       "/docs/build/agents/adapters",
-      "/docs/modules/ai/native-runtime",
+      "/docs/integrations/langchain",
       "/docs/build/agents/deepagents",
-      "/docs/modules/ai/ai-sdk",
+      "/docs/integrations/ai-sdk",
       "/docs/api/agent-adapters",
       "/docs/api/integrations/langchain",
       "/docs/api/integrations/ai-sdk",
@@ -142,20 +134,28 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   labs(
     "Inngest job adapter",
     ["@relkit/inngest"],
-    ["/docs/modules/jobs/providers/inngest", "/docs/api/integrations/inngest"],
+    ["/docs/integrations/inngest", "/docs/api/integrations/inngest"],
   ),
   labs(
     "Trigger.dev job adapter",
     ["@relkit/trigger"],
-    ["/docs/modules/jobs/providers/trigger", "/docs/api/integrations/trigger"],
+    ["/docs/integrations/trigger", "/docs/api/integrations/trigger"],
   ),
   // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_BY_FEATURE.
   labs("Database filters", [], ["/docs/build/database/filters"]),
   labs("Read replicas", [], ["/docs/build/database/read-replicas"]),
   labs("Database views", [], ["/docs/build/database/views"]),
   labs("Entity hooks and audit trail", [], ["/docs/build/database/hooks-and-audit"]),
-  labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
-  labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
+  labs(
+    "Sentry telemetry",
+    ["@relkit/sentry"],
+    ["/docs/integrations/sentry", "/docs/api/integrations/sentry"],
+  ),
+  labs(
+    "OTLP telemetry",
+    ["@relkit/otlp"],
+    ["/docs/integrations/otlp", "/docs/api/integrations/otlp"],
+  ),
 ];
 
 const DATABASE = "packages/relkit/src/database";

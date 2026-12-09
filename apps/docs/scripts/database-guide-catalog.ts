@@ -38,15 +38,6 @@ export const databaseGuideGroup = {
   ],
 } as const;
 
-/** Database pages still under `docs/modules/database`, listed at the end of the Database sidebar
- * group until their own task moves them: MySQL and MongoDB to Integrations. */
-export const databaseInterimGroup = {
-  directory: "docs/modules/database",
-  title: "Database",
-  icon: "Database",
-  pages: ["mysql", "mongodb"],
-} as const;
-
 export const databaseGuideRelations = [
   {
     path: "docs/build/database/vector-search",
@@ -72,16 +63,6 @@ export const databaseGuideRelations = [
     path: "docs/build/database/hooks-and-audit",
     api: ["database"],
     examples: [],
-  },
-  {
-    path: "docs/modules/database/mysql",
-    api: ["database", "config", "integrations/mysql"],
-    examples: ["apps/docs/examples/setup/mysql.ts"],
-  },
-  {
-    path: "docs/modules/database/mongodb",
-    api: ["database", "config", "integrations/mongodb"],
-    examples: ["apps/docs/examples/setup/mongodb.ts"],
   },
   {
     path: "docs/build/database/index",

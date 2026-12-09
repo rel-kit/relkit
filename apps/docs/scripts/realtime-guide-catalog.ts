@@ -8,15 +8,6 @@ export const realtimeGuideGroup = {
   pages: ["index", "channels", "access", "react", "presence", "recovery"],
 } as const;
 
-/** Realtime pages still under `docs/modules/realtime`, listed at the end of the Realtime sidebar
- * group until their own task moves them: providers becomes the Redis integration page. */
-export const realtimeInterimGroup = {
-  directory: "docs/modules/realtime",
-  title: "Realtime",
-  icon: "Radio",
-  pages: ["providers"],
-} as const;
-
 const api = ["realtime", "client"] satisfies readonly ApiPackage[];
 
 export const realtimeGuideRelations = [
@@ -32,11 +23,6 @@ export const realtimeGuideRelations = [
   relation("react", "examples/commerce-web/app/page.tsx"),
   relation("presence", "examples/commerce/src/services/orders/channels/order-updates.channel.ts"),
   relation("recovery", "examples/commerce/src/services/orders/channels/order-updates.channel.ts"),
-  {
-    path: `${realtimeInterimGroup.directory}/providers`,
-    api,
-    examples: ["examples/commerce/relkit.config.ts"],
-  },
 ];
 
 /** Projects one supported realtime guide into its source-backed catalog relation.
