@@ -42,3 +42,4 @@ Verification that was skipped during the phases and runs once at the end (see th
 | 3.1 | The error codes on Postgres, MySQL and MongoDB: each driver names its failures its own way, and `RELKIT_DB_LOCK_CONFLICT`, `RELKIT_DB_CONNECTION_FAILED`, `$ilike` and `$exists` have no SQLite test | Add the cases of `sql-errors.test.ts` to the three capability scripts in phase 4.3, then run them with `RELKIT_TEST_DOCKER=1` |
 | 3.1 | Suites that may assert on an error's class or message after the recoding | `bun run test:packages`, `bun run test:integration`, `bun run test:examples` |
 | 3.1 | The error pages of the seven new codes and the reference of `DatabaseError` | `bun --cwd=apps/docs run generate:check` (regenerated once at the end of phase 3) |
+| 3.5 | The type tests of the query builder in the repository's type suite | `bun run test:types` |

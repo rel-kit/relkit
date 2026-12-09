@@ -17,7 +17,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 
 | Page | What it must say | From | Status |
 | --- | --- | --- | --- |
-| Query builder guide | `queryBuilder(database, Entity)` from `relkit/database`; each method and aggregate helper with an example; `join` takes a declared relation; it runs in the invocation's transaction; enabled filters apply and fail closed with `RELKIT_DB_FILTER_PARAMS`; it is read-only; not available on MongoDB, because MikroORM has no query builder there; when a repository is the better choice. The method list is the table the owner approves in task 3.4. | D13 | pending |
+| Query builder guide | `queryBuilder(database, Entity)` from `relkit/database`; each method and aggregate helper with an example; `join` takes a declared relation; it runs in the invocation's transaction; enabled filters apply and fail closed with `RELKIT_DB_FILTER_PARAMS`; it is read-only; not available on MongoDB, because MikroORM has no query builder there; when a repository is the better choice. The method list is the table of decision 26 in `lead-decisions.md`. Each helper's result: `count` a number, `sum` and `avg` a number or null over no rows, `min` and `max` the field's type or null. `count()` of the builder counts the rows `all` returns without `limit` and `offset`, so a grouped query counts its groups. | D13, decision 26 | ready |
 
 ### Filters guide
 
