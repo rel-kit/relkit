@@ -89,7 +89,7 @@ function csvField(value: string): string {
 
 /**
  * Rewrites the inventory with its `components` column filled from the candidates of each page.
- * Adds the column when the file does not have it yet; every other field is kept as it is.
+ * Every other field is kept as it is.
  * @param app - Docs app directory.
  * @param usage - Entries from `componentUsage`.
  */
@@ -101,9 +101,9 @@ export function writeInventory(app: string, usage: readonly PageUsage[]): void {
   const rows = records.map((fields) => {
     const page = byPath.get(fields[0]!);
     const value = page === undefined ? "" : candidates(pageSource(app, page.path)).join(" ");
-    return [...fields.slice(0, at), value];
+    return [...fields.slice(0, at), value, ...fields.slice(at + 1)];
   });
-  if (header?.slice(0, at).join(",") !== inventoryColumns.slice(0, at).join(","))
+  if (header?.join(",") !== inventoryColumns.join(","))
     throw new Error("Inventory header does not match the inventory columns.");
   const lines = [inventoryColumns, ...rows].map((fields) => fields.map(csvField).join(","));
   writeFileSync(file, `${lines.join("\n")}\n`);

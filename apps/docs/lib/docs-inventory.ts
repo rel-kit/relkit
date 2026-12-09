@@ -20,6 +20,7 @@ export const inventoryColumns = [
   "phase2_task",
   "notes",
   "components",
+  "done",
 ] as const;
 
 /** Values of the `components` column: content shapes `scripts/component-usage.ts` flags. */
@@ -35,6 +36,12 @@ export const inventoryActions = [
   "rewrite",
   "delete",
 ] as const;
+
+/**
+ * Actions that take the page away from its path. A row marked `done` with one of these points at a
+ * file that no longer exists; a `move` row then covers the page at its `target_url`.
+ */
+export const inventoryGoneActions = ["merge-into", "delete", "move"] as const;
 
 /** Sections of the target sitemap. */
 export const targetSections = [
@@ -128,19 +135,28 @@ export function inventoryProblems(
   const problems: string[] = [];
   const paths = new Set(rows.map((row) => row.path));
   const includes = (list: readonly string[], value: string) => list.includes(value);
+  const moved = new Set(
+    rows.filter((row) => row.done === "yes" && row.action === "move").map((row) => row.target_url),
+  );
   for (const path of authored.keys())
-    if (!paths.has(path)) problems.push(`${path}: authored page has no inventory row.`);
+    if (!paths.has(path) && !moved.has(pageUrl(path)))
+      problems.push(`${path}: authored page has no inventory row.`);
   const seen = new Set<string>();
   for (const row of rows) {
     const fail = (message: string) => problems.push(`${row.path}: ${message}`);
     if (seen.has(row.path)) fail("more than one inventory row.");
     seen.add(row.path);
-    if (!authored.has(row.path)) {
+    if (row.done !== "" && row.done !== "yes") fail('done must be "yes" or empty.');
+    if (row.done === "yes" && row.phase2_task === "") fail("done needs its phase2_task.");
+    const gone = row.done === "yes" && includes(inventoryGoneActions, row.action);
+    if (gone && authored.has(row.path))
+      fail(`done, but a ${row.action} page is still at its path.`);
+    if (!gone && !authored.has(row.path)) {
       fail("inventory row points at a missing file.");
       continue;
     }
     if (row.url !== pageUrl(row.path)) fail(`url must be ${pageUrl(row.path)}.`);
-    if (row.lines !== String(authored.get(row.path)))
+    if (!gone && row.lines !== String(authored.get(row.path)))
       fail(`lines is ${row.lines}; the file has ${authored.get(row.path)}.`);
     if (row.title === "" || row.section === "") fail("title and section are required.");
     if (row.actual_type !== "mixed" && !includes(pageTypes, row.actual_type))

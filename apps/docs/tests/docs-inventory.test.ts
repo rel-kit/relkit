@@ -26,6 +26,7 @@ const row = (values: Partial<InventoryRow>): InventoryRow => ({
   phase2_task: "P2-07",
   notes: "",
   components: "",
+  done: "",
   ...values,
 });
 const authored = new Map([["content/docs/modules/cache/define.mdx", 10]]);
@@ -34,7 +35,6 @@ test("the committed inventory has one sound row for each of the authored pages",
   const rows = parseInventory(await Bun.file(resolve(app, "data/docs-inventory.csv")).text());
   const pages = await authoredPages(app);
   expect(inventoryProblems(rows, pages)).toEqual([]);
-  expect(rows).toHaveLength(pages.size);
 });
 
 test("an authored page without a row and a row without a file are both reported", () => {
@@ -60,6 +60,27 @@ test("column values are restricted", () => {
   expect(problems({ lines: "11" })).toContain("the file has 10");
   expect(problems({ components: "type-table diff" })).toBe("");
   expect(problems({ components: "cards" })).toContain("components");
+});
+
+test("a done row may leave its path only when the page moved, merged or was deleted", () => {
+  const merged = row({ action: "merge-into", merge_target: "new", done: "yes" });
+  expect(inventoryProblems([merged], new Map())).toEqual([]);
+  expect(inventoryProblems([merged], authored).join("\n")).toContain("still at its path");
+  expect(inventoryProblems([row({ done: "yes" })], authored)).toEqual([
+    "content/docs/modules/cache/define.mdx: done, but a move page is still at its path.",
+  ]);
+  const moved = new Map([["content/docs/build/cache/define.mdx", 10]]);
+  expect(inventoryProblems([row({ done: "yes" })], moved)).toEqual([]);
+  expect(
+    inventoryProblems(
+      [row({ action: "keep", target_url: "/docs/modules/cache/define", done: "yes" })],
+      new Map(),
+    ).join("\n"),
+  ).toContain("missing file");
+  expect(inventoryProblems([row({ done: "no" })], authored).join("\n")).toContain("done");
+  expect(inventoryProblems([row({ phase2_task: "", done: "yes" })], authored).join("\n")).toContain(
+    "done needs its phase2_task",
+  );
 });
 
 test("CSV fields keep commas, quotes and line breaks inside quotes", () => {
