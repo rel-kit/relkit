@@ -8,7 +8,7 @@ import { eventGuideGroup } from "./event-guide-catalog.js";
 import { httpGuideGroup } from "./http-guide-catalog.js";
 import { jobsGuideGroup } from "./jobs-guide-catalog.js";
 import { realtimeGuideGroup } from "./realtime-guide-catalog.js";
-import { serviceGuideGroup, serviceInterimGroup } from "./service-guide-catalog.js";
+import { serviceGuideGroup } from "./service-guide-catalog.js";
 import { storageGuideGroup } from "./storage-guide-catalog.js";
 
 /** A group's pages that have not moved yet, in the Modules directory that still holds them. */
@@ -24,7 +24,7 @@ export const interimGuideGroups = [] as const;
 export const movedGroups: Readonly<Record<string, string>> = {
   "docs/modules/database": databaseGuideGroup.directory,
   "docs/modules/jobs": jobsGuideGroup.directory,
-  [serviceInterimGroup.directory]: serviceGuideGroup.directory,
+  "docs/modules/service": serviceGuideGroup.directory,
   "docs/modules/storage": storageGuideGroup.directory,
   "docs/modules/realtime": realtimeGuideGroup.directory,
   "docs/modules/ai": aiGuideGroup.directory,
@@ -36,6 +36,4 @@ export const movedGroups: Readonly<Record<string, string>> = {
 };
 
 /** Pages a moved group still lists at the end of its sidebar group, keyed by its Build directory. */
-export const interimGroups: Readonly<Record<string, InterimGroup>> = {
-  [serviceGuideGroup.directory]: serviceInterimGroup,
-};
+export const interimGroups: Readonly<Record<string, InterimGroup>> = {};

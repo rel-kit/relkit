@@ -290,11 +290,6 @@
         "apps/docs/examples/migrate/tests/orders.route.test.ts"
       ]
     },
-    {
-      "path": "guides/migrate/relkit-0-9",
-      "api": ["functions", "routes"],
-      "examples": ["apps/docs/tests/migrate-0-9.test.ts"]
-    },
     { "path": "guides/index", "api": ["app"], "examples": [] },
     {
       "path": "guides/storage/upload-product-images",
@@ -329,6 +324,21 @@
       "path": "guides/ai/build-an-offline-agent",
       "api": ["agents", "tools", "testing"],
       "examples": ["templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts"]
+    },
+    {
+      "path": "guides/realtime/show-live-order-status",
+      "api": ["realtime", "functions", "routes", "testing", "integrations/redis"],
+      "examples": ["apps/docs/examples/order-status/tests/unit/update-status.function.test.ts"]
+    },
+    {
+      "path": "guides/testing/test-orders-api-end-to-end",
+      "api": ["testing", "routes"],
+      "examples": ["apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts"]
+    },
+    {
+      "path": "guides/deployment/deploy-orders-api-with-docker",
+      "api": ["app", "testing"],
+      "examples": ["apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts"]
     },
     {
       "path": "docs/learn/create-an-app",
@@ -430,11 +440,6 @@
         "apps/docs/examples/effect/get-order.function.ts",
         "apps/docs/examples/effect/get-order.function.test.ts"
       ]
-    },
-    {
-      "path": "docs/modules/service/migration",
-      "api": ["services", "functions"],
-      "examples": ["packages/cli/tests/migration/layout.probe.ts"]
     },
     {
       "path": "docs/build/services/index",
@@ -571,12 +576,11 @@
       ]
     },
     {
-      "path": "docs/modules/jobs/quickstart",
-      "api": ["app", "jobs", "schema", "client"],
+      "path": "guides/jobs/export-orders-in-the-background",
+      "api": ["jobs", "functions", "routes", "testing", "integrations/postgres"],
       "examples": [
-        "examples/commerce/src/services/orders/tasks/export-orders.task.ts",
-        "examples/commerce/src/services/orders/jobs/export-orders.job.ts",
-        "examples/commerce/src/routes/orders/export/route.ts"
+        "apps/docs/examples/export-orders/src/services/orders/functions/start-export.function.ts",
+        "apps/docs/examples/export-orders/tests/unit/start-export.function.test.ts"
       ]
     },
     {
@@ -1210,6 +1214,21 @@
       "path": "docs/operate/cli/check",
       "api": ["app"],
       "examples": ["packages/cli/src/commands/check-evaluation.ts"]
+    },
+    { "path": "guides/upgrade/index", "api": ["app"], "examples": [] },
+    { "path": "guides/upgrade/relkit-0-13", "api": ["app", "database", "cli-api"], "examples": [] },
+    { "path": "guides/upgrade/relkit-0-12", "api": ["testing"], "examples": [] },
+    { "path": "guides/upgrade/relkit-0-11", "api": ["agents", "agent-adapters"], "examples": [] },
+    { "path": "guides/upgrade/relkit-0-10", "api": ["realtime"], "examples": [] },
+    {
+      "path": "guides/upgrade/relkit-0-9",
+      "api": ["functions", "routes"],
+      "examples": ["apps/docs/tests/migrate-0-9.test.ts"]
+    },
+    {
+      "path": "guides/upgrade/grouped-services",
+      "api": ["services", "functions"],
+      "examples": ["packages/cli/tests/migration/layout.probe.ts"]
     }
   ]
 }

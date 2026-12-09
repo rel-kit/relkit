@@ -6,7 +6,6 @@ export default defineMeta({
   pages: [
     "index",
     "learn",
-    "modules",
     "why-relkit",
     "faq",
     "maturity",

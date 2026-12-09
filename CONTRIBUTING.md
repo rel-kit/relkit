@@ -72,7 +72,7 @@ rules as the review checklist.
 RelKit is experimental, interfaces may change, and current consumers are the repository samples.
 Update affected samples directly within a scoped change; preserve data and applied migration
 history. The `0.9.0` release shipped with a `relkit migrate` migration and a
-[migration guide](https://relkit.dev/guides/migrate/relkit-0-9). Later breaking changes before 1.0
+[migration guide](https://relkit.dev/guides/upgrade/relkit-0-9). Later breaking changes before 1.0
 need only a changelog entry that shows the new form, and repository samples are rewritten by hand in
 the same change. Do not add legacy upgrade commands or compatibility layers merely to retain an
 experimental sample's old layout.

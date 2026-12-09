@@ -34,7 +34,7 @@ approved change lists needs only a changelog entry that shows the new form
 (`Before:` and `After:` code spans; `bun scripts/breaking-migrations.ts`
 checks it); repository samples are rewritten by hand in the same change. The
 `0.9.0` release kept its
-[migration guide](apps/docs/content/guides/migrate/relkit-0-9.mdx).
+[migration guide](apps/docs/content/guides/upgrade/relkit-0-9.mdx).
 
 RelKit is a strict TypeScript monorepo managed by Bun `1.3.10` and Turborepo.
 The main product topology is:

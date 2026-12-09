@@ -62,7 +62,7 @@ test("keeps learning guides focused and actionable", async () => {
       expect(source).not.toContain("/_snippets/generated/add-");
       expect(source).not.toContain("packages/client/jobs-watch.test.ts");
       expect(source).not.toContain("packages/client/src/react/pending.ts");
-      if (directory.startsWith("guides/")) {
+      if (directory.startsWith("guides/") && page !== "index") {
         expect(source).not.toContain("pagination: false");
         expect(source).toContain("## Related tasks");
       }

@@ -9,11 +9,7 @@ import {
 } from "./storage-guide-catalog.js";
 import { cachingGuideGroup, cachingGuideRelations } from "./caching-guide-catalog.js";
 import { aiGuideGroup, aiGuideRelations } from "./ai-guide-catalog.js";
-import {
-  serviceGuideGroup,
-  serviceGuideRelations,
-  serviceInterimGroup,
-} from "./service-guide-catalog.js";
+import { serviceGuideGroup, serviceGuideRelations } from "./service-guide-catalog.js";
 import { httpGuideGroup, httpGuideRelations } from "./http-guide-catalog.js";
 import { jobsGuideGroup, jobsGuideRelations } from "./jobs-guide-catalog.js";
 import { databaseGuideGroup, databaseGuideRelations } from "./database-guide-catalog.js";
@@ -33,6 +29,7 @@ import { interimGuideGroups } from "./moved-groups.js";
 import { operationsGuideRelations } from "./operations-guide-catalog.js";
 import { projectPageRelations, projectPages } from "./project-pages-catalog.js";
 import { learnGuideGroup, learnGuideRelations } from "./learn-guide-catalog.js";
+import { upgradeGuideGroup, upgradeGuideRelations } from "./upgrade-guide-catalog.js";
 import { conceptsGuideGroup, conceptsGuideRelations } from "./concepts-guide-catalog.js";
 import {
   operateCliGroup,
@@ -66,9 +63,9 @@ export const guideGroups = [
   integrationsGuideGroup,
   operateGuideGroup,
   operateCliGroup,
-  serviceInterimGroup,
   ...interimGuideGroups,
-  group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
+  group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono"]),
+  upgradeGuideGroup,
   frontendGuideGroup,
   group("guides/storage", "Buckets", "HardDrive", ["upload-product-images"]),
   group("guides/caching", "Cache", "Zap", ["cache-product-prices"]),
@@ -102,11 +99,6 @@ const relations = [
       "apps/docs/examples/migrate/src/services/orders/functions/get-order.function.ts",
       "apps/docs/examples/migrate/tests/orders.route.test.ts",
     ],
-  ),
-  relation(
-    "guides/migrate/relkit-0-9",
-    ["functions", "routes"],
-    ["apps/docs/tests/migrate-0-9.test.ts"],
   ),
   relation("guides/index", ["app"], []),
   uploadGuideRelation,
@@ -182,5 +174,6 @@ const relations = [
   ...integrationsGuideRelations,
   ...operationsGuideRelations,
   ...operateGuideRelations,
+  ...upgradeGuideRelations,
 ] as const;
 export const guideRelations = relations.map((item) => ({ ...item, next: nextGuide(item.path) }));

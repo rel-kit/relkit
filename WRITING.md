@@ -86,7 +86,7 @@ empty groups. Each change is one line that says what changed for the user:
 
 ### Breaking
 
-- `relkit/schema` exports the built-in builder as `s` instead of `z`. [Migration](https://relkit.dev/guides/migrate/relkit-0-9#schema-builder)
+- `relkit/schema` exports the built-in builder as `s` instead of `z`. [Migration](https://relkit.dev/guides/upgrade/relkit-0-9#schema-builder)
 
 ### New
 

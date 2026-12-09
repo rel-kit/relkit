@@ -16,15 +16,6 @@ export const serviceGuideGroup = {
   ],
 } as const;
 
-/** Services pages still under `docs/modules/service`, listed at the end of the Services sidebar
- * group until their own tasks move them: the migration to Upgrade. */
-export const serviceInterimGroup = {
-  directory: "docs/modules/service",
-  title: "Services",
-  icon: "Boxes",
-  pages: ["migration"],
-} as const;
-
 export const serviceGuideRelations = [
   {
     path: "docs/build/services/effect",
@@ -33,11 +24,6 @@ export const serviceGuideRelations = [
       "apps/docs/examples/effect/get-order.function.ts",
       "apps/docs/examples/effect/get-order.function.test.ts",
     ],
-  },
-  {
-    path: "docs/modules/service/migration",
-    api: ["services", "functions"],
-    examples: ["packages/cli/tests/migration/layout.probe.ts"],
   },
   {
     path: "docs/build/services/index",

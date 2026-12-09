@@ -6,6 +6,7 @@ export default defineMeta({
   pages: [
     "index",
     "migrate",
+    "upgrade",
     "frontend",
     "storage",
     "caching",

@@ -67,7 +67,7 @@ export function classifyChange(changeset: ChangesetStatus["changesets"][number])
   const summary = prefix ? text.slice(prefix[0].length) : text;
   if (
     kind === "Breaking" &&
-    !/\]\([^)]*migrat[^)]*\)/i.test(summary) &&
+    !/\]\([^)]*(?:migrat|upgrade)[^)]*\)/i.test(summary) &&
     !/\bBefore:\s*`[^`]+`.*\bAfter:\s*`[^`]+`/.test(summary)
   )
     throw new Error(`Breaking change has no migration link or new form: ${summary}`);

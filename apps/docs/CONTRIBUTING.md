@@ -16,7 +16,7 @@ Start with the reader's task. One page serves one reader goal.
 | See what a capability is and set it up    | Modules, `content/docs/modules/<capability>`         | `overview`             |
 | Do one thing with a capability            | Modules, `content/docs/modules/<capability>`         | `how-to`               |
 | Finish a complete task in an existing app | Guides, `content/guides/<topic>`                     | `how-to`               |
-| Move from one release to the next         | Guides, `content/guides/migrate`                     | `upgrade`              |
+| Move from one release to the next         | Guides, `content/guides/upgrade`                     | `upgrade`              |
 | Fix a problem                             | Beside the capability it belongs to                  | `troubleshooting`      |
 | Look up an API, a command or an error     | Reference, `content/docs/api`, `content/docs/errors` | `reference`, generated |
 | Choose among pages                        | The section's `index.mdx`                            | `index`                |

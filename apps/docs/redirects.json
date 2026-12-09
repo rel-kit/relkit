@@ -691,7 +691,7 @@
   },
   {
     "from": "/docs/service/migration",
-    "to": "/docs/modules/service/migration",
+    "to": "/guides/upgrade/grouped-services",
     "status": 301
   },
   {
@@ -1597,6 +1597,16 @@
   {
     "from": "/docs/modules/jobs/quickstart",
     "to": "/guides/jobs/export-orders-in-the-background",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/migration",
+    "to": "/guides/upgrade/grouped-services",
+    "status": 301
+  },
+  {
+    "from": "/guides/migrate/relkit-0-9",
+    "to": "/guides/upgrade/relkit-0-9",
     "status": 301
   }
 ]

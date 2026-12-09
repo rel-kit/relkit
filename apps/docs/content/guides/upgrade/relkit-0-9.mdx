@@ -1,7 +1,8 @@
 ---
-title: Migrate to RelKit 0.9
-description: Upgrade an application from RelKit 0.8 to 0.9 with relkit migrate, then change by hand the few places it lists.
+title: Upgrade to RelKit 0.9
+description: Upgrade an app from RelKit 0.8 to 0.9 with relkit migrate, then change by hand the few places it lists.
 type: upgrade
+since: 0.9.0
 search:
   keywords: [upgrade, "0.9", relkit migrate, codemod, breaking changes, "@relkit/app"]
 sidebar:
@@ -10,12 +11,14 @@ sidebar:
 
 RelKit 0.9 is one breaking release: the `relkit` package replaces `@relkit/app`, each concept keeps one spelling, handlers call what they declare through `ctx`, and error responses use Problem Details. `relkit migrate` rewrites almost all of it for you. This guide shows what it changes, section by section, and what you change by hand.
 
+## Who must act [#who-must-act]
+
+Every app on RelKit 0.8 must upgrade, and `relkit migrate` does most of the work. An app created on 0.9 or later needs no change. `relkit migrate` has rules for this release only: later releases, from [0.10](/guides/upgrade/relkit-0-10) on, have none, and you rewrite those changes by hand.
+
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Commit or stash your work first: `relkit migrate --write` refuses to change a file with
-  uncommitted changes. The example on this page lives in
-  [`apps/docs/examples/migrate-0-9`](https://github.com/rel-kit/relkit/tree/main/apps/docs/examples/migrate-0-9):
-  `before` holds the 0.8 files and `src` the files `relkit migrate` writes from them, and the
-  documentation tests check both.
+  uncommitted changes. The code blocks marked 0.9 on this page are what `relkit migrate` writes
+  from the 0.8 files shown above them.
 </Callout>
 
 ## Run the migration [#run-relkit-migrate]
@@ -323,7 +326,7 @@ Every HTTP error response is now [RFC 9457 Problem Details](/docs/build/routes/r
 
 ## Remove the account issuer column [#better-auth-account-issuer]
 
-RelKit now installs Better Auth 1.7.7, which never writes the `issuer` column that Better Auth 1.7.1 required on the `account` table and refuses to start while the database declares it required. The `relkit migrate` rule that rewrote the old table declarations was removed together with them when the [database module](/docs/modules/database/define) replaced them: remove the column with a database migration instead.
+RelKit 0.9.1 installs Better Auth 1.7.7, which never writes the `issuer` column that Better Auth 1.7.1 required on the `account` table and refuses to start while the database declares it required. The `relkit migrate` rule that rewrote the old table declarations was removed together with them in [0.13](/guides/upgrade/relkit-0-13#drizzle), when the [database module](/docs/build/database/define) replaced them: remove the column with a database migration instead.
 
 Better Auth 1.7.0 to 1.7.2 required the `issuer` column and a unique index on `issuer` and `accountId`, and projects created with Better Auth 1.7.1 declare both. From 1.7.3, Better Auth identifies an account by `providerId` and `accountId` again and checks the database schema when it starts. With the old column, authentication does not start and the server prints:
 
@@ -369,6 +372,16 @@ Better Auth accepts a nullable column it does not write. Setting
 `advanced.database.validateSchema: false` in the Better Auth file turns the startup check off;
 inserts into a table with a required `issuer` column still fail.
 
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each command exits with code `0`. Search your tests for `body.error`, which `relkit migrate` lists but cannot rewrite.
+
 ## Related tasks
 
 - [Runtime handle](/docs/concepts/runtime-handle) for calls outside handlers.
@@ -376,4 +389,4 @@ inserts into a table with a required `issuer` column still fail.
 - [HTTP responses](/docs/build/routes/responses) for the Problem Details format.
 - [Agent adapters](/docs/build/agents/adapters) for `runtime: langchain()` and the AI SDK.
 
-<include>/_snippets/generated/related/guides-migrate-relkit-0-9.mdx</include>
+<include>/_snippets/generated/related/guides-upgrade-relkit-0-9.mdx</include>
