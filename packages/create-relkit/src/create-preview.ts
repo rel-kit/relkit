@@ -3,6 +3,7 @@
 import { join } from "node:path";
 import { Effect, Schema } from "effect";
 import { observeExecution } from "relkit/contracts/operation";
+import { AGENTS_FILE } from "./agents-file.js";
 import { EXAMPLE_PATH_PREFIXES, listProjectFilesEffect } from "./generate-files.js";
 import { GeneratorFileSystem } from "./generator-filesystem.js";
 import { domainError, domainTry } from "./generator-errors.js";
@@ -51,6 +52,7 @@ export const planCreateEffect = Effect.fn("CreatePreview.plan")(
           options.examples ||
           !EXAMPLE_PATH_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)),
       );
+    if (options.agents !== false && !files.includes(AGENTS_FILE)) files.push(AGENTS_FILE);
     return Object.freeze({
       destination: validated.destination,
       files: Object.freeze(files),

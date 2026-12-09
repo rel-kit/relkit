@@ -12,6 +12,7 @@ export const CREATE_OPTION_DEFAULTS = Object.freeze({
   install: true as boolean,
   git: true as boolean,
   examples: true as boolean,
+  agents: true as boolean,
   forceEmptyDirectory: false as boolean,
   strict: false as boolean,
   json: false as boolean,
@@ -23,6 +24,8 @@ export interface CreateOptions {
   readonly install: boolean;
   readonly git: boolean;
   readonly examples: boolean;
+  /** Writes the RelKit block into `AGENTS.md`; `--no-agents` sets it to false. Omitted means true. */
+  readonly agents?: boolean;
   readonly directory?: string;
   readonly forceEmptyDirectory: boolean;
   /**
@@ -93,6 +96,7 @@ export function normalizeCreateOptions(
     install: state.install,
     git: state.git,
     examples: state.examples,
+    ...(state.agents ? {} : { agents: false }),
     ...(state.directory === undefined ? {} : { directory: state.directory }),
     forceEmptyDirectory: state.forceEmptyDirectory,
     ...(state.packageManager === undefined ? {} : { packageManager: state.packageManager }),

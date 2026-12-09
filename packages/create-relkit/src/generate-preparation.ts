@@ -17,6 +17,7 @@ import {
 } from "./package-manager.js";
 import { resolveTemplateRootEffect } from "./template-root.js";
 import { domainTry } from "./generator-errors.js";
+import { writeAgentsFileEffect } from "./agents-file.js";
 import {
   copyTemplateEffect,
   customizeProjectEffect,
@@ -44,6 +45,7 @@ export const materializeGenerationStage = Effect.fn("ProjectGeneration.materiali
     yield* copyTemplateEffect(template, stage);
     yield* domainTry(() => injectGenerateFailure(context, "substitute"));
     yield* customizeProjectEffect(stage, options);
+    yield* writeAgentsFileEffect(stage, options);
     yield* requireFilesEffect(stage, [
       "package.json",
       "relkit.config.ts",

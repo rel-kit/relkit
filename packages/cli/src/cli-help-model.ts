@@ -51,6 +51,12 @@ const root = withExamples(
           ...["install", "no-install", "git", "no-git", "examples", "no-examples"].map((name) =>
             option(name, "boolean", `${title(name)} generated project setup`),
           ),
+          option("agents", "boolean", "Write the RelKit block into AGENTS.md (default)"),
+          option(
+            "no-agents",
+            "boolean",
+            "Leave out the AGENTS.md block that points coding agents at the installed docs",
+          ),
           option("force-empty-directory", "boolean", "Allow an existing empty destination"),
           option("strict", "boolean", "Refuse combinations CI has not tested instead of warning"),
         ],

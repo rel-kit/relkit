@@ -28,6 +28,8 @@ export function applyCreateBoolean(
   else if (argument === "--no-git") state.git = false;
   else if (argument === "--examples") state.examples = true;
   else if (argument === "--no-examples") state.examples = false;
+  else if (argument === "--agents") state.agents = true;
+  else if (argument === "--no-agents") state.agents = false;
   else return false;
   return true;
 }

@@ -19,6 +19,7 @@ export function formatCreateHelp(): string {
     "  --no-install  Skip dependency installation",
     "  --no-git  Skip Git initialization",
     "  --no-examples  Leave out example sources",
+    "  --no-agents  Leave out the AGENTS.md block that points coding agents at the installed docs",
     "  --force-empty-directory  Allow an existing empty destination",
     "  --strict  Refuse combinations CI has not tested instead of warning",
     "  --json  Print a machine-readable result",
