@@ -274,26 +274,6 @@ to `remeasurements` with the date, the release, the commit and the new value of 
 re-ran, and leave the original `measures` as the starting point. Record `afdocs-score` from a
 `check:agent-readiness` run on the built site, and the question-set score only after an approved run.
 
-## Agent readiness, the question set and the baseline
-
-After `bun run build`, `bun run check:agent-readiness` serves `dist` with `blume preview` and
-runs the pinned `afdocs` checker against it. It fails when the overall score falls below the P0-10
-score in `data/afdocs-baseline.json`, or when a check ends worse than its P0-10 status. A deviation
-the owner accepted is listed under `accepted` with its reason; remove the entry when the cause is
-fixed. The CI docs job runs the same command. It fetches the pinned checker from the npm registry
-and does not contact the live site; pass `--url` to check a site that is already served.
-
-`evals/questions.yaml` holds 25 questions in the format of `blume eval`. Each `expected` fact is a
-phrase from one of the question's `routes`, and `tests/eval-questions.test.ts` fails when a page no
-longer states it. Change the page or the fact deliberately; do not weaken a fact to make the test
-pass. Running the questions through an agent costs model usage, so `bun run eval:questions` does
-nothing unless `RELKIT_DOCS_EVAL=1` is set with the owner's approval.
-
-After each release, re-measure `data/docs-baseline.json`: run each measure's `command`, append a row
-to `remeasurements` with the date, the release, the commit and the new value of each measure you
-re-ran, and leave the original `measures` as the starting point. Record `afdocs-score` from a
-`check:agent-readiness` run on the built site, and the question-set score only after an approved run.
-
 ## Platform patches
 
 Blume 2.2.5 has a small Bun patch in `patches/blume@2.2.5.patch` that displays existing search
