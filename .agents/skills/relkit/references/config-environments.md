@@ -17,8 +17,9 @@ tools in one place: `relkit.config.ts`. The compiler evaluates it to connect the
 contract, integration bindings, server policy, telemetry and the Inspector. Domain handlers do not
 import this file.
 
-[defineApp](https://relkit.dev/docs/api/app#defineapp) from `relkit/config` declares this configuration. The
-environment declaration comes from [defineEnv](https://relkit.dev/docs/api/config#defineenv), explained in
+[defineApp](https://relkit.dev/docs/api/app/defineapp) from `relkit/config` declares this configuration; it replaces
+`defineConfig`, which is no longer exported. The environment declaration comes from
+[defineEnv](https://relkit.dev/docs/api/config/defineenv), explained in
 [Environment](https://relkit.dev/docs/concepts/environment). The [configuration file reference](https://relkit.dev/docs/api/configuration-file)
 lists every key `defineApp` accepts.
 
