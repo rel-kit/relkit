@@ -3,6 +3,7 @@ import { defineConfig } from "blume";
 import { cloudflare } from "blume/deploy";
 import { Schema } from "effect";
 import { blogCategories, blogIllustrations } from "./components/blog/posts.js";
+import { markdownComponents } from "./lib/markdown-components.js";
 import redirects from "./redirects.json";
 import { documentationSidebar } from "./scripts/generate-navigation.js";
 
@@ -13,9 +14,14 @@ const site = process.env.RELKIT_DOCS_SITE ?? "https://relkit.dev";
 export default defineConfig({
   title: "RelKit",
   logo: "/logo.svg",
+  // Every page has a `.md` twin, linked from its head with `rel="alternate"`. `scripts/build-markdown.ts`
+  // cleans the twins after the build; `markdownComponents` gives the hero and HTML wrappers a form.
   agents: {
     llmsTxt: true,
+    markdownComponents,
   },
+  // The page actions beside the outline: Copy as Markdown is always on; Open in chat is kept on here.
+  ai: { openInChat: true },
   description: "The TypeScript backend framework where you write the business logic.",
   // `labs: true` marks a Labs feature page: a badge above the article and beside its sidebar row.
   // `prerequisites` lists what "Before you begin" needs; `since` is the first version with the feature.

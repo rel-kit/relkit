@@ -68,6 +68,9 @@ tabs. An option table is a warning until the Phase 2 pages are converted, then a
 | A prompt to copy into a coding agent                | `Prompt`                                   | Verified                 | The `description` in bold, then the prompt as a blockquote                              |
 | Content for the web only or for agent Markdown only | `Visibility`                               | Verified                 | `for="agents"` content is kept; `for="web"` content is removed                          |
 | Comparison across items                             | Pipe table                                 | Verified                 | The table, unchanged                                                                    |
+| Code from a tested example file                     | `include` with `source`                    | Verified                 | A fenced block in the file's language, titled with the file path                        |
+| The hero on the docs index                          | `DocsHero`, a RelKit component             | Verified                 | Its content. The decoration is dropped                                                  |
+| Layout wrappers in JSX                              | `div`, `p`, `a`                            | Verified                 | The content. An `a` with `href` becomes a link; an anchor target is dropped             |
 
 Not planned for use, because no content calls for them: `YouTube` (a link in Markdown), `Color`
 (a list of names and values), `GithubInfo` (a link), `Icon` (dropped from Markdown) and
@@ -79,6 +82,13 @@ What the two "Web only" rows mean in practice:
   files.
 - `AutoTypeTable`: a generated page writes the rows as a `TypeTable` or a pipe table at
   generation time. Do not ship an `AutoTypeTable` tag for content a reader needs.
+
+`lib/markdown-components.ts` gives `DocsHero` and the JSX wrappers their Markdown form through
+`agents.markdownComponents`. After the build, `scripts/build-markdown.ts` removes MDX comments and
+the `[#anchor]` suffix of headings from every `.md` twin, and starts its body with one line that
+names the docs index, `llms.txt`. `tests/markdown-parity.test.ts` compares the headings and code
+blocks of a sample of twins with their HTML pages; add a page to its sample when a component is
+first used.
 
 Two more limits found in the output:
 

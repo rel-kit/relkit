@@ -5,6 +5,7 @@ import { metaDescription } from "blume/core/manifest.ts";
 import { scanProject } from "blume/core/project-graph.ts";
 import type { NavNode, PageRecord } from "blume/core/types.ts";
 import { apiIndexRoute, renderApiIndex } from "./build-llms-api.js";
+import { cleanMarkdownMirror } from "./build-markdown.js";
 
 const root = resolve(import.meta.dir, "..");
 
@@ -123,17 +124,6 @@ export function renderLlmsIndex(source: LlmsSource): string {
   return `${blocks.join("\n\n")}\n`;
 }
 
-/** Drops MDX comment lines, such as the generator's marker, outside fenced code.
- * @param markdown - A page's Markdown mirror. @returns The text without those lines. */
-function withoutComments(markdown: string): string {
-  let fenced = false;
-  const kept = markdown.split("\n").filter((text) => {
-    if (/^\s*(?:```|~~~)/u.test(text)) fenced = !fenced;
-    return fenced || !/^\s*\{\/\*.*\*\/\}\s*$/u.test(text);
-  });
-  return kept.join("\n").replace(/\n{3,}/gu, "\n\n");
-}
-
 /** Builds `llms-full.txt` from the built Markdown mirrors of Learn, Concepts and Guides.
  * @param source - Sidebar and pages. @param readMirror - Reads a route's built `.md` mirror.
  * @returns The file content, in navigation order. */
@@ -143,7 +133,7 @@ export function renderLlmsBundle(
 ): string {
   const pages = bundleSections.flatMap((route) => pagesOf(source, section(source, route)));
   const sections = pages.map((page) => {
-    const body = withoutComments(readMirror(page.route).replace(/^---\n[\s\S]*?\n---\n/u, ""));
+    const body = cleanMarkdownMirror(readMirror(page.route).replace(/^---\n[\s\S]*?\n---\n/u, ""));
     return [`# ${page.title}`, `Source: ${markdownUrl(source, page.route)}`, "", body.trim()].join(
       "\n",
     );
