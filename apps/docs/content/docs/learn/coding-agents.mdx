@@ -25,15 +25,15 @@ the project's rules and can inspect your running app.
 RelKit gives agents seven things. Each is built from the pages you read, or generated from your
 app, so none of them describes a different RelKit than the one you run.
 
-| What                   | Where it is                                                  | What it does                                                                                 |
-| ---------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Bundled docs           | `node_modules/relkit/docs`                                   | Markdown pages for the installed version, with an index at `docs/llms.txt`                   |
-| `AGENTS.md` block      | `AGENTS.md` in a created app                                 | Tells an agent to read the bundled docs, run `check` and follow error links                  |
-| App skill              | `.agents/skills/relkit`                                      | Walks an agent through adding a capability or auth, upgrading RelKit and deploying          |
-| `llms.txt`             | `https://relkit.dev/llms.txt`                                | Indexes the docs for agents; `https://relkit.dev/docs/api/llms.txt` indexes the API reference |
-| Markdown pages         | Add `.md` to any docs page URL                               | Returns the page as Markdown; each page also has a Copy as Markdown action                   |
-| `relkit mcp`           | An MCP server your agent starts                              | Gives the agent the graph, diagnostics and traces of your running `relkit dev` session       |
-| Error codes            | The output of `relkit` and of your app                       | Each `RELKIT_*` code ends with a link to a page that says what to do                         |
+| What              | Where it is                            | What it does                                                                                  |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Bundled docs      | `node_modules/relkit/docs`             | Markdown pages for the installed version, with an index at `docs/llms.txt`                    |
+| `AGENTS.md` block | `AGENTS.md` in a created app           | Tells an agent to read the bundled docs, run `check` and follow error links                   |
+| App skill         | `.agents/skills/relkit`                | Walks an agent through adding a capability or auth, upgrading RelKit and deploying            |
+| `llms.txt`        | `https://relkit.dev/llms.txt`          | Indexes the docs for agents; `https://relkit.dev/docs/api/llms.txt` indexes the API reference |
+| Markdown pages    | Add `.md` to any docs page URL         | Returns the page as Markdown; each page also has a Copy as Markdown action                    |
+| `relkit mcp`      | An MCP server your agent starts        | Gives the agent the graph, diagnostics and traces of your running `relkit dev` session        |
+| Error codes       | The output of `relkit` and of your app | Each `RELKIT_*` code ends with a link to a page that says what to do                          |
 
 The bundled docs leave out the API reference to keep the package small. Links to it point at
 `relkit.dev`.

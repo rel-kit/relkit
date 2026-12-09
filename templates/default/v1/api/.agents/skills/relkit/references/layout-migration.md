@@ -16,8 +16,8 @@ Nobody must act. Move an app when the grouped layout helps you organize it. An a
 
 > **Before you begin**
 >
-> Commit your work, install the app's dependencies, and run every command from the application
-> root. Stop this app's development session and any external file watchers before you write.
+> Commit your work, install the app's dependencies, and run every command from the application root.
+> Stop this app's development session and any external file watchers before you write.
 
 ### Move the layout
 

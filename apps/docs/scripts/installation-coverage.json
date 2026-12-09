@@ -142,7 +142,11 @@
   "guides/jobs/export-orders-in-the-background": ["update", "continuation", "/docs/build/jobs"],
   "guides/realtime/show-live-order-status": ["update", "continuation", "/docs/build/realtime"],
   "guides/testing/test-orders-api-end-to-end": ["update", "continuation", "/docs/operate/testing"],
-  "guides/deployment/deploy-orders-api-with-docker": ["update", "continuation", "/docs/operate/deploy-docker"],
+  "guides/deployment/deploy-orders-api-with-docker": [
+    "update",
+    "continuation",
+    "/docs/operate/deploy-docker"
+  ],
   "docs/operate/deploy-docker": ["update", "continuation", "/docs/build/database/migrations"],
   "docs/operate/runtimes": ["update", "concept", ""],
   "docs/operate/node": ["update", "continuation", "/docs/learn/create-an-app"],

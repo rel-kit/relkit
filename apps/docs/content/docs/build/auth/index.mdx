@@ -60,17 +60,17 @@ bring your own adapter.
 
 ## What you can do [#what-you-can-do]
 
-| What you need to add                          | Where it belongs                                                      | Continue with                                                                    |
-| --------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Sign-in methods, session policy, auth plugins | `src/services/auth/better-auth.ts`, served by the auth service        | [Set up Better Auth](/docs/build/auth/better-auth)                               |
-| Auth tables, connection, schema changes       | Generated entities in the database service, and its migrations        | [Generate the auth tables](/docs/build/auth/better-auth#add-the-authentication-tables) |
-| A route only signed-in callers reach          | A filesystem route under `src/routes/`                                | [Protect routes](/docs/build/auth/protect-routes)                                |
-| The current caller in a business operation    | The owning domain's function                                          | [Read sessions](/docs/build/auth/sessions)                                       |
-| Ownership, roles, organization access         | The business operation that reads or changes the resource             | [Add an access rule](/docs/build/auth/protect-routes#add-an-access-rule-to-a-function) |
-| Sign-up forms and sign-in state               | Your frontend and the auth client's public configuration              | [Use auth from the frontend](/docs/build/auth/clients)                           |
-| Providers, plugins, fields, production policy | The Better Auth file, then a reviewed migration                       | [Customize authentication](/docs/build/auth/customization)                       |
-| Tests of sign-in and protected routes         | Your app's tests, with `@relkit/testing/better-auth`                  | [Test auth](/docs/build/auth/testing)                                            |
-| Background work on behalf of a user           | The owning job or function, with an explicit trusted identity         | [Limits of a session lookup](/docs/build/auth/sessions#limits)                   |
+| What you need to add                          | Where it belongs                                               | Continue with                                                                          |
+| --------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Sign-in methods, session policy, auth plugins | `src/services/auth/better-auth.ts`, served by the auth service | [Set up Better Auth](/docs/build/auth/better-auth)                                     |
+| Auth tables, connection, schema changes       | Generated entities in the database service, and its migrations | [Generate the auth tables](/docs/build/auth/better-auth#add-the-authentication-tables) |
+| A route only signed-in callers reach          | A filesystem route under `src/routes/`                         | [Protect routes](/docs/build/auth/protect-routes)                                      |
+| The current caller in a business operation    | The owning domain's function                                   | [Read sessions](/docs/build/auth/sessions)                                             |
+| Ownership, roles, organization access         | The business operation that reads or changes the resource      | [Add an access rule](/docs/build/auth/protect-routes#add-an-access-rule-to-a-function) |
+| Sign-up forms and sign-in state               | Your frontend and the auth client's public configuration       | [Use auth from the frontend](/docs/build/auth/clients)                                 |
+| Providers, plugins, fields, production policy | The Better Auth file, then a reviewed migration                | [Customize authentication](/docs/build/auth/customization)                             |
+| Tests of sign-in and protected routes         | Your app's tests, with `@relkit/testing/better-auth`           | [Test auth](/docs/build/auth/testing)                                                  |
+| Background work on behalf of a user           | The owning job or function, with an explicit trusted identity  | [Limits of a session lookup](/docs/build/auth/sessions#limits)                         |
 
 For a complete flow in an existing app, follow
 [Add email and password sign-in](/guides/auth/email-password-sign-in).

@@ -119,9 +119,9 @@ provider, Docker or credentials.
 > **Before you begin**
 >
 > You need a task and a job, as in [Define tasks and jobs](https://relkit.dev/docs/build/jobs/define), and
-> `@relkit/testing` as a development dependency. Every template, `tasks` among them,
-> includes it; [Test a RelKit app](https://relkit.dev/docs/operate/testing#install-the-selected-test-tooling)
-> shows how to add it to another app. The test tooling installs no provider SDK and starts no provider.
+> `@relkit/testing` as a development dependency. Every template, `tasks` among them, includes it;
+> [Test a RelKit app](https://relkit.dev/docs/operate/testing#install-the-selected-test-tooling) shows how to add it
+> to another app. The test tooling installs no provider SDK and starts no provider.
 
 ### Test a function that triggers a job
 

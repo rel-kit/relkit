@@ -93,10 +93,7 @@ MongoDB has no schema to compare, so `relkit db migrate create` writes a blank m
 fill it in. The file imports `Migration` from `@relkit/mongodb/migrations`. It holds a
 `createSearchIndex` call for each vector index that no migration names yet:
 
-<include
-  source="apps/docs/examples/inline/add-status.migration.ts"
-  lang="ts"
->
+<include source="apps/docs/examples/inline/add-status.migration.ts" lang="ts">
   /_snippets/source/apps/docs/examples/inline/add-status.migration.ts
 </include>
 

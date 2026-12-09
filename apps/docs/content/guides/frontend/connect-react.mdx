@@ -250,15 +250,15 @@ backend releases instead of bypassing the check.
 
 Each module documents its backend declaration next to the corresponding frontend usage:
 
-| Backend capability                    | Frontend entry point                                             | Continue with                                                                                             |
-| ------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `defineRoute` / `defineServiceRoutes` | `useRoute`, `useRouteMutation`, or `createApi`                   | [Call a defined route](/docs/build/routes/define#use-from-the-frontend)                                   |
-| `streamOf` route output               | `useStream`                                                      | [Consume a response stream](/docs/build/routes/streaming#use-from-the-frontend)                           |
-| `defineJob` with a client policy      | `useJobTrigger`, `useJobRun`, or the generated `client.jobs` API | [Trigger and observe a job](/docs/build/jobs/clients#use-from-react)                 |
-| Agent with a client policy            | `useAgent`                                                       | [Run an agent](/docs/build/agents/agents#use-this-agent-from-the-frontend)                                  |
+| Backend capability                    | Frontend entry point                                             | Continue with                                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `defineRoute` / `defineServiceRoutes` | `useRoute`, `useRouteMutation`, or `createApi`                   | [Call a defined route](/docs/build/routes/define#use-from-the-frontend)                         |
+| `streamOf` route output               | `useStream`                                                      | [Consume a response stream](/docs/build/routes/streaming#use-from-the-frontend)                 |
+| `defineJob` with a client policy      | `useJobTrigger`, `useJobRun`, or the generated `client.jobs` API | [Trigger and observe a job](/docs/build/jobs/clients#use-from-react)                            |
+| Agent with a client policy            | `useAgent`                                                       | [Run an agent](/docs/build/agents/agents#use-this-agent-from-the-frontend)                      |
 | `defineGraph` with a client policy    | `useAgent` with typed initial input and resume replies           | [Run and resume a graph](/docs/build/agents/graphs#run-and-resume-this-graph-from-the-frontend) |
-| `defineChannel` with browser access   | `useChannel`, `useRealtime`                                      | [Subscribe to a channel](/docs/build/realtime#subscribe-from-the-frontend)                                |
-| Better Auth mount                     | Better Auth's browser client and the RelKit identity provider    | [Sign-in clients](/docs/build/auth/clients)                                                               |
+| `defineChannel` with browser access   | `useChannel`, `useRealtime`                                      | [Subscribe to a channel](/docs/build/realtime#subscribe-from-the-frontend)                      |
+| Better Auth mount                     | Better Auth's browser client and the RelKit identity provider    | [Sign-in clients](/docs/build/auth/clients)                                                     |
 
 Buckets, caches, database models, and backend events have no direct generated browser API.
 Expose an authorized function through a route when the frontend needs that operation. File uploads

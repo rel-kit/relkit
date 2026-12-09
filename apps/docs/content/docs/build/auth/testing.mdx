@@ -16,8 +16,7 @@ tables, or route protection work together.
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need Better Auth set up, as in [Set up Better Auth](/docs/build/auth/better-auth), and
   `@relkit/testing` as a development dependency. Every template includes it; [Test a RelKit
-  app](/docs/operate/testing#install-the-selected-test-tooling) shows how to add it to
-  another app.
+  app](/docs/operate/testing#install-the-selected-test-tooling) shows how to add it to another app.
 </Callout>
 
 <Steps>
@@ -32,11 +31,7 @@ service's entities, the generated auth entities included. No migration runs and 
 is never opened. The test supplies both RelKit's parsed environment and Better Auth's process
 environment, then restores process values after closing the application:
 
-<include
-  source="examples/auth/tests/auth.test.ts"
-  lang="ts"
-  meta='title="tests/auth.test.ts"'
->
+<include source="examples/auth/tests/auth.test.ts" lang="ts" meta='title="tests/auth.test.ts"'>
   /_snippets/source/examples/auth/tests/auth.test.ts
 </include>
 

@@ -4,7 +4,16 @@ description: Upgrade an app from RelKit 0.9 to 0.10, which narrows the exports o
 type: upgrade
 since: 0.10.0
 search:
-  keywords: [upgrade, "0.10", realtime, relkit/realtime/provider, "@relkit/postgres", redis realtime, layout version 3]
+  keywords:
+    [
+      upgrade,
+      "0.10",
+      realtime,
+      relkit/realtime/provider,
+      "@relkit/postgres",
+      redis realtime,
+      layout version 3,
+    ]
 sidebar:
   icon: arrow-up-circle
 ---
@@ -20,8 +29,8 @@ RelKit 0.10 makes realtime and the Postgres durable backend Core and removes the
 Every other app can upgrade and run `relkit check`.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Commit your work. If you use the Redis realtime provider, know which instances run it, because
-  you delete the old `relkit:realtime:*` keys after every instance runs 0.10.
+  Commit your work. If you use the Redis realtime provider, know which instances run it, because you
+  delete the old `relkit:realtime:*` keys after every instance runs 0.10.
 </Callout>
 
 ## Upgrade [#upgrade]
@@ -65,12 +74,12 @@ import { defineChannelEffect } from "relkit/effect";
 import { parseOperationId, OperationIdError } from "relkit/realtime/operation-id";`}
 />
 
-| Removed from `relkit/realtime`                                                                                                                                                                                                                                                                                                   | Replacement                                                                                                |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Provider types: `RealtimeProvider`, `RealtimeLimits`, `RealtimeScope`, `ChannelEventRecord`, `ChannelEventPage`, `AppendChannelEvent`, `LookupAppendReceipt`, `AppendReceiptLookup`, `ReadChannelEvents`, `WaitForChannelEvents`, `PresenceLeaseRequest`, `ReadPresenceRequest`, `AcquirePresenceLease`, `RenewPresenceLease`, `ReleasePresenceLease` | import them from `relkit/realtime/provider`                                                                |
-| `defineChannelEffect`                                                                                                                                                                                                                                                                                                            | import it from `relkit/effect`                                                                             |
-| `parseOperationId`, `OperationIdError`                                                                                                                                                                                                                                                                                           | import them from `relkit/realtime/operation-id`, which also exports `createOperationId`                    |
-| `createProviderRealtimeDispatcher`, `setActiveRealtimeDispatcher`, `runWithRealtimeDispatcher`, `RealtimeDispatcher`, `ProviderRealtimeDispatcherOptions`                                                                                                                                                                         | only RelKit's generated server and `@relkit/testing` use them, from `relkit/host`; publish with `context.channels.<name>.trigger()` |
+| Removed from `relkit/realtime`                                                                                                                                                                                                                                                                                                                        | Replacement                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Provider types: `RealtimeProvider`, `RealtimeLimits`, `RealtimeScope`, `ChannelEventRecord`, `ChannelEventPage`, `AppendChannelEvent`, `LookupAppendReceipt`, `AppendReceiptLookup`, `ReadChannelEvents`, `WaitForChannelEvents`, `PresenceLeaseRequest`, `ReadPresenceRequest`, `AcquirePresenceLease`, `RenewPresenceLease`, `ReleasePresenceLease` | import them from `relkit/realtime/provider`                                                                                         |
+| `defineChannelEffect`                                                                                                                                                                                                                                                                                                                                 | import it from `relkit/effect`                                                                                                      |
+| `parseOperationId`, `OperationIdError`                                                                                                                                                                                                                                                                                                                | import them from `relkit/realtime/operation-id`, which also exports `createOperationId`                                             |
+| `createProviderRealtimeDispatcher`, `setActiveRealtimeDispatcher`, `runWithRealtimeDispatcher`, `RealtimeDispatcher`, `ProviderRealtimeDispatcherOptions`                                                                                                                                                                                             | only RelKit's generated server and `@relkit/testing` use them, from `relkit/host`; publish with `context.channels.<name>.trigger()` |
 
 These names have no replacement. Publish with `context.channels.<name>.trigger()`, read presence with `.getPresence()`, and check an operation ID with `parseOperationId`:
 

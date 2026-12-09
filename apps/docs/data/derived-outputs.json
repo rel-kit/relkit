@@ -6,20 +6,39 @@
       "title": "Agents, tools, and prompts",
       "pages": [
         { "route": "/docs/build/agents", "sections": ["Example", "What you can do", "Limits"] },
-        { "route": "/docs/build/agents/tools", "intro": false, "sections": ["Define the function", "Turn it into a tool"] }
+        {
+          "route": "/docs/build/agents/tools",
+          "intro": false,
+          "sections": ["Define the function", "Turn it into a tool"]
+        }
       ]
     },
     "cli.md": {
       "title": "CLI commands in a generated project",
       "pages": [
-        { "route": "/docs/operate/cli", "sections": ["Follow the application lifecycle", "Commands by artifact type"] },
-        { "route": "/docs/operate/cli/add", "sections": ["Choose what to install", "Add a domain", "Add to an existing service", "Add routes", "Review and apply safely"] }
+        {
+          "route": "/docs/operate/cli",
+          "sections": ["Follow the application lifecycle", "Commands by artifact type"]
+        },
+        {
+          "route": "/docs/operate/cli/add",
+          "sections": [
+            "Choose what to install",
+            "Add a domain",
+            "Add to an existing service",
+            "Add routes",
+            "Review and apply safely"
+          ]
+        }
       ]
     },
     "config-environments.md": {
       "title": "Application configuration and environments",
       "pages": [
-        { "route": "/docs/concepts/application", "sections": ["What the application configuration is"] },
+        {
+          "route": "/docs/concepts/application",
+          "sections": ["What the application configuration is"]
+        },
         { "route": "/docs/concepts/environment", "sections": ["What an environment contract is"] },
         { "route": "/docs/operate/verify-config-change" }
       ]
@@ -28,11 +47,31 @@
       "title": "Database, authentication, cache, and storage",
       "pages": [
         { "route": "/docs/build/database", "sections": ["Example", "Set up", "Limits"] },
-        { "route": "/docs/build/database/queries", "intro": false, "sections": ["Choose an operation"] },
-        { "route": "/docs/build/database/transactions", "intro": false, "sections": ["Use an explicit transaction"] },
-        { "route": "/docs/build/database/migrations", "intro": false, "sections": ["Create and review the first migration", "Apply the migration", "Change an existing model"] },
+        {
+          "route": "/docs/build/database/queries",
+          "intro": false,
+          "sections": ["Choose an operation"]
+        },
+        {
+          "route": "/docs/build/database/transactions",
+          "intro": false,
+          "sections": ["Use an explicit transaction"]
+        },
+        {
+          "route": "/docs/build/database/migrations",
+          "intro": false,
+          "sections": [
+            "Create and review the first migration",
+            "Apply the migration",
+            "Change an existing model"
+          ]
+        },
         { "route": "/docs/build/auth", "sections": ["Example", "Limits"] },
-        { "route": "/docs/build/auth/protect-routes", "intro": false, "sections": ["Require a session on a route"] },
+        {
+          "route": "/docs/build/auth/protect-routes",
+          "intro": false,
+          "sections": ["Require a session on a route"]
+        },
         { "route": "/docs/build/cache", "sections": ["Example", "Limits"] },
         { "route": "/docs/build/buckets", "sections": ["Example", "Limits"] }
       ]
@@ -41,69 +80,155 @@
       "title": "Deployment",
       "pages": [
         { "route": "/docs/operate/deploy-docker" },
-        { "route": "/docs/operate/local-services", "intro": false, "sections": ["Write and start the services"] },
-        { "route": "/docs/operate/runtimes", "intro": false, "sections": ["What a host must provide"] }
+        {
+          "route": "/docs/operate/local-services",
+          "intro": false,
+          "sections": ["Write and start the services"]
+        },
+        {
+          "route": "/docs/operate/runtimes",
+          "intro": false,
+          "sections": ["What a host must provide"]
+        }
       ]
     },
     "domain-apis.md": {
       "title": "Functions, services, events, and errors",
       "pages": [
         { "route": "/docs/build/services", "sections": ["Example", "What you can do", "Limits"] },
-        { "route": "/docs/build/services/define", "intro": false, "sections": ["Select public members"] },
-        { "route": "/docs/build/services/naming-and-discovery", "intro": false, "sections": ["Naming and discovery rules", "Import rules"] },
+        {
+          "route": "/docs/build/services/define",
+          "intro": false,
+          "sections": ["Select public members"]
+        },
+        {
+          "route": "/docs/build/services/naming-and-discovery",
+          "intro": false,
+          "sections": ["Naming and discovery rules", "Import rules"]
+        },
         { "route": "/docs/build/events", "sections": ["Example", "Limits"] },
-        { "route": "/docs/build/events/define", "intro": false, "sections": ["Define the event", "Publish from a function"] },
-        { "route": "/docs/build/services/errors", "intro": false, "sections": ["Scaffold a typed error", "Return the error from a function"] }
+        {
+          "route": "/docs/build/events/define",
+          "intro": false,
+          "sections": ["Define the event", "Publish from a function"]
+        },
+        {
+          "route": "/docs/build/services/errors",
+          "intro": false,
+          "sections": ["Scaffold a typed error", "Return the error from a function"]
+        }
       ]
     },
     "http-apis.md": {
       "title": "HTTP routes and request policy",
       "pages": [
         { "route": "/docs/build/routes", "sections": ["Example", "What you can do", "Limits"] },
-        { "route": "/docs/build/routes/define", "intro": false, "sections": ["Expose one public function"] },
-        { "route": "/docs/build/routes/file-conventions", "intro": false, "sections": ["Export the methods you support"] },
-        { "route": "/docs/build/routes/raw-handlers", "intro": false, "sections": ["Mount an HTTP integration"] }
+        {
+          "route": "/docs/build/routes/define",
+          "intro": false,
+          "sections": ["Expose one public function"]
+        },
+        {
+          "route": "/docs/build/routes/file-conventions",
+          "intro": false,
+          "sections": ["Export the methods you support"]
+        },
+        {
+          "route": "/docs/build/routes/raw-handlers",
+          "intro": false,
+          "sections": ["Mount an HTTP integration"]
+        }
       ]
     },
     "jobs-apis.md": {
       "title": "Tasks and jobs",
       "pages": [
-        { "route": "/docs/build/jobs", "sections": ["Example", "Set up", "What you can do", "Limits"] },
-        { "route": "/docs/build/jobs/define", "intro": false, "sections": ["Keep the identity stable"] },
-        { "route": "/docs/build/jobs/schedule", "intro": false, "sections": ["Declare the schedule on the job"] },
-        { "route": "/docs/build/jobs/retry", "intro": false, "sections": ["Set the retry policy on the task"] }
+        {
+          "route": "/docs/build/jobs",
+          "sections": ["Example", "Set up", "What you can do", "Limits"]
+        },
+        {
+          "route": "/docs/build/jobs/define",
+          "intro": false,
+          "sections": ["Keep the identity stable"]
+        },
+        {
+          "route": "/docs/build/jobs/schedule",
+          "intro": false,
+          "sections": ["Declare the schedule on the job"]
+        },
+        {
+          "route": "/docs/build/jobs/retry",
+          "intro": false,
+          "sections": ["Set the retry policy on the task"]
+        }
       ]
     },
     "layout-migration.md": {
       "title": "Optional flat layout migration",
       "pages": [
-        { "route": "/guides/upgrade/grouped-services", "sections": ["Who must act", "Move the layout", "Roll back with the recovery record"] }
+        {
+          "route": "/guides/upgrade/grouped-services",
+          "sections": ["Who must act", "Move the layout", "Roll back with the recovery record"]
+        }
       ]
     },
     "observability-apis.md": {
       "title": "Observability and tracing",
       "pages": [
-        { "route": "/docs/operate/observability", "sections": ["Configure one pipeline", "Redact before storage or export", "Add application trace detail"] },
-        { "route": "/docs/operate/inspector", "sections": ["Add the Inspector", "Enable the application bridge", "Keep inspection private"] }
+        {
+          "route": "/docs/operate/observability",
+          "sections": [
+            "Configure one pipeline",
+            "Redact before storage or export",
+            "Add application trace detail"
+          ]
+        },
+        {
+          "route": "/docs/operate/inspector",
+          "sections": [
+            "Add the Inspector",
+            "Enable the application bridge",
+            "Keep inspection private"
+          ]
+        }
       ]
     },
     "realtime-apis.md": {
       "title": "Realtime channels",
       "pages": [
         { "route": "/docs/build/realtime", "sections": ["Example", "What you can do", "Limits"] },
-        { "route": "/docs/build/realtime/channels", "intro": false, "sections": ["Declare a channel"] }
+        {
+          "route": "/docs/build/realtime/channels",
+          "intro": false,
+          "sections": ["Declare a channel"]
+        }
       ]
     },
     "streaming-apis.md": {
       "title": "Streaming responses",
       "pages": [
-        { "route": "/docs/build/routes/streaming", "sections": ["Choose managed streaming", "Use from the frontend", "Start and cancel a stream"] }
+        {
+          "route": "/docs/build/routes/streaming",
+          "sections": [
+            "Choose managed streaming",
+            "Use from the frontend",
+            "Start and cancel a stream"
+          ]
+        }
       ]
     },
     "testing-apis.md": {
       "title": "Testing a RelKit application",
       "pages": [
-        { "route": "/docs/operate/testing", "sections": ["Test one function", "Test the application boundary", "Replace provider profiles explicitly"] },
+        {
+          "route": "/docs/operate/testing",
+          "sections": [
+            "Test one function",
+            "Test the application boundary",
+            "Replace provider profiles explicitly"
+          ]
+        },
         { "route": "/docs/build/jobs/testing", "sections": ["Test a function that triggers a job"] }
       ]
     }
@@ -112,12 +237,18 @@
     "packages/better-auth": {
       "page": "/docs/build/auth/better-auth",
       "install": "auth",
-      "example": { "source": "examples/auth/src/services/auth/better-auth.ts", "title": "src/services/auth/better-auth.ts" }
+      "example": {
+        "source": "examples/auth/src/services/auth/better-auth.ts",
+        "title": "src/services/auth/better-auth.ts"
+      }
     },
     "packages/cli": {
       "page": "/docs/operate/cli",
       "install": "client-cli",
-      "example": { "source": "apps/docs/examples/public-api/tooling.ts", "title": "Reading the command model from code" }
+      "example": {
+        "source": "apps/docs/examples/public-api/tooling.ts",
+        "title": "Reading the command model from code"
+      }
     },
     "packages/client": {
       "page": "/docs/build/client",
@@ -127,17 +258,26 @@
     "packages/create-relkit": {
       "page": "/docs/learn/create-an-app",
       "command": "bun create relkit my-app",
-      "example": { "source": "templates/default/v1/minimal/relkit.config.ts", "title": "relkit.config.ts of the minimal template" }
+      "example": {
+        "source": "templates/default/v1/minimal/relkit.config.ts",
+        "title": "relkit.config.ts of the minimal template"
+      }
     },
     "packages/testing": {
       "page": "/docs/operate/testing",
       "install": "testing",
-      "example": { "source": "templates/default/v1/api/tests/unit/orders.function.test.ts", "title": "tests/unit/orders.function.test.ts" }
+      "example": {
+        "source": "templates/default/v1/api/tests/unit/orders.function.test.ts",
+        "title": "tests/unit/orders.function.test.ts"
+      }
     },
     "integrations/packages/inngest": {
       "page": "/docs/integrations/inngest",
       "install": "inngest",
-      "example": { "source": "apps/docs/examples/jobs/providers/inngest-config.ts", "title": "relkit.config.ts" }
+      "example": {
+        "source": "apps/docs/examples/jobs/providers/inngest-config.ts",
+        "title": "relkit.config.ts"
+      }
     },
     "integrations/packages/mongodb": {
       "page": "/docs/integrations/mongodb",
@@ -152,7 +292,10 @@
     "integrations/packages/otlp": {
       "page": "/docs/integrations/otlp",
       "install": "otlp",
-      "example": { "source": "examples/commerce/relkit.config.ts#telemetry", "title": "relkit.config.ts, telemetry" }
+      "example": {
+        "source": "examples/commerce/relkit.config.ts#telemetry",
+        "title": "relkit.config.ts, telemetry"
+      }
     },
     "integrations/packages/postgres": {
       "page": "/docs/integrations/postgres",
@@ -172,12 +315,18 @@
     "integrations/packages/sentry": {
       "page": "/docs/integrations/sentry",
       "install": "sentry",
-      "example": { "source": "examples/commerce/relkit.config.ts#telemetry", "title": "relkit.config.ts, telemetry" }
+      "example": {
+        "source": "examples/commerce/relkit.config.ts#telemetry",
+        "title": "relkit.config.ts, telemetry"
+      }
     },
     "integrations/packages/trigger": {
       "page": "/docs/integrations/trigger",
       "install": "trigger",
-      "example": { "source": "apps/docs/examples/jobs/providers/trigger-config.ts", "title": "relkit.config.ts" }
+      "example": {
+        "source": "apps/docs/examples/jobs/providers/trigger-config.ts",
+        "title": "relkit.config.ts"
+      }
     }
   }
 }

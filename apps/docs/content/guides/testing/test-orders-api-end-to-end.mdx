@@ -15,8 +15,8 @@ Write one test for `POST /orders` and run it twice: in the test process while yo
 against the built server that `bun run start` runs in production mode.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need Bun 1.3.10 or later. The guide uses the Orders endpoint of the `api` template and needs no
-  database or Docker. The [Orders tutorial's test chapter](/docs/learn/test-orders) tests an app
+  You need Bun 1.3.10 or later. The guide uses the Orders endpoint of the `api` template and needs
+  no database or Docker. The [Orders tutorial's test chapter](/docs/learn/test-orders) tests an app
   with a database and sign-in; the steps here work the same way on that app.
 </Callout>
 
@@ -116,7 +116,7 @@ curl http://127.0.0.1:3000/healthz
 ```
 
 ```json
-{"status":"ready","live":true,"ready":true}
+{ "status": "ready", "live": true, "ready": true }
 ```
 
 Stop the server with `Ctrl+C` and run the test command again: both tests fail with

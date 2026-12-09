@@ -4,7 +4,17 @@ description: Upgrade an app from RelKit 0.10 to 0.11, which narrows the exports 
 type: upgrade
 since: 0.11.0
 search:
-  keywords: [upgrade, "0.11", agent adapters, "@relkit/langchain", "@relkit/ai-sdk", redis agent state, thread id, agUiEvents]
+  keywords:
+    [
+      upgrade,
+      "0.11",
+      agent adapters,
+      "@relkit/langchain",
+      "@relkit/ai-sdk",
+      redis agent state,
+      thread id,
+      agUiEvents,
+    ]
 sidebar:
   icon: arrow-up-circle
 ---
@@ -21,8 +31,8 @@ RelKit 0.11 makes the agent adapters and graph workflows Core and removes the ex
 Every other app can upgrade and run `relkit check`.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Commit your work. Finish or stop every agent run that waits for an approval before you upgrade
-  the instances, and stop instances of the previous version before you start a new one when you use
+  Commit your work. Finish or stop every agent run that waits for an approval before you upgrade the
+  instances, and stop instances of the previous version before you start a new one when you use
   Redis agent state.
 </Callout>
 

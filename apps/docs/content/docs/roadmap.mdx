@@ -38,13 +38,13 @@ This table covers the quarter after `0.9.0`. Most of what it planned shipped in 
 left is proving those features and moving them to Core. Dates are not promised; this page changes
 when the plan does.
 
-| Area              | Where it stands                                                                                                                                                                                                          | Tier today |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Deployment        | [`relkit docker`](/docs/operate/deploy-docker) writes the files of one container image for any host. `relkit deploy` and the deploy targets are removed.                                                             | Core       |
-| Typed client      | [Route calls](/docs/build/client) go to their REST endpoints, the requests the OpenAPI document describes. Channels, agents and jobs still use RPC. Your call sites did not change.                                      | Core       |
+| Area              | Where it stands                                                                                                                                                                                                            | Tier today |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| Deployment        | [`relkit docker`](/docs/operate/deploy-docker) writes the files of one container image for any host. `relkit deploy` and the deploy targets are removed.                                                                   | Core       |
+| Typed client      | [Route calls](/docs/build/client) go to their REST endpoints, the requests the OpenAPI document describes. Channels, agents and jobs still use RPC. Your call sites did not change.                                        | Core       |
 | Agents            | [LangChain and Vercel AI SDK adapters](/docs/build/agents/adapters) run through `defineAgent({ runtime })`. The adapters, graph workflows and DeepAgents are Core, tested on Bun and Node against a range of SDK versions. | Core       |
-| Provider kit      | The [guide](/docs/integrations/author-a-provider), the provider starter and the conformance suites in `@relkit/testing` are published.                                                                                | Core       |
-| Stability and 1.0 | The stability policy and the criteria for 1.0 are on the [versioning page](/docs/versioning).                                                                                                                            | Published  |
+| Provider kit      | The [guide](/docs/integrations/author-a-provider), the provider starter and the conformance suites in `@relkit/testing` are published.                                                                                     | Core       |
+| Stability and 1.0 | The stability policy and the criteria for 1.0 are on the [versioning page](/docs/versioning).                                                                                                                              | Published  |
 
 ### 1.0 criteria
 

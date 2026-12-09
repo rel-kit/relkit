@@ -165,6 +165,8 @@ export async function generateDerivedOutputs(
   if (checkOnly) {
     const stale = checkCopies(root);
     if (stale.length > 0)
-      throw new Error(`Template skill copies are stale; run bun run generate.\n${stale.join("\n")}`);
+      throw new Error(
+        `Template skill copies are stale; run bun run generate.\n${stale.join("\n")}`,
+      );
   } else syncCopies(root);
 }

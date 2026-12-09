@@ -126,8 +126,9 @@ the jobs CLI. Logs, request history and traces belong to the separate Inspector.
 >
 > You need a RelKit app that runs locally with `bun run dev` (see [Run the development
 > server](https://relkit.dev/docs/operate/local-development)) and Node.js 20.9.0 or newer on `PATH`. The steps below
-> install the `@relkit/inspector` package and enable its bridge through `defineApp`. The Inspector needs no
-> new `defineEnv` values or Docker service; keep the backend's environment and local services.
+> install the `@relkit/inspector` package and enable its bridge through `defineApp`. The Inspector
+> needs no new `defineEnv` values or Docker service; keep the backend's environment and local
+> services.
 
 ### Add the Inspector
 

@@ -136,8 +136,10 @@ export function shiftHeadings(markdown: string, by: number): string {
         ? lines.join("\n")
         : lines
             .map((line) =>
-              line.replace(/^(#{1,6})(\s)/u, (_, marks: string, space: string) =>
-                "#".repeat(Math.min(6, marks.length + by)) + space,
+              line.replace(
+                /^(#{1,6})(\s)/u,
+                (_, marks: string, space: string) =>
+                  "#".repeat(Math.min(6, marks.length + by)) + space,
               ),
             )
             .join("\n"),
