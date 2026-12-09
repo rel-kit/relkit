@@ -40,7 +40,7 @@ const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
       template: "default/v1/minimal",
       snapshotProtocol: 1,
     }),
-    templateDigest: "ceaedb18fab2e4ce2a1385b014b65dc87571cd4bea6c8617b40b0058cd1b268a",
+    templateDigest: "39724baf34c4f2da4b1175c86f0d3a14ceb8c1fb163419d762d28529cf95cc43",
     freshEvidence: "create-capabilities/0.13.1/fresh.json",
     restartEvidence: "create-capabilities/0.13.1/restart.json",
   }),
