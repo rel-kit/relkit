@@ -176,3 +176,22 @@ One run each on Bun `1.3.10` on 2026-12-09, one container at a time and stopped 
 | `integrations/packages/mongodb/tests/conformance/capabilities-conformance.ts` | filters; filters on a relation load; each view kind is refused, beside an ObjectId entity and alone, and nothing is created; hooks and audit; error code of a unique key | pass |
 
 The scripts are not type-checked by any `tsconfig.json`: `bun` and Node strip their types. A one-off check found only the loose typing they already had (a service passed through a helper typed `Service`, and a repository map typed `Rows`); the `@ts-expect-error` of the MongoDB views is used.
+
+## 8.2 and 8.3: the move on an `api` project and on the commerce example
+
+One run each on 2026-12-09 at `8c71a8653`, on Bun `1.3.10` and on Node `24.22.2`. Every publishable package was packed from the branch (`scripts/release-check-artifacts.ts`) and served by the local registry of `scripts/pack-and-smoke-create-relkit-pack.ts`; both projects installed from it, and the installed `relkit` was checked to hold the branch's code. Postgres is the `pgvector` image of CI on Postgres 16, as a primary and a streaming replica. Each project was checked (`relkit check`, `tsc --noEmit`), migrated with a migration that `relkit db migrate create` generated, built with `relkit build`, and started on Bun (`relkit start` run by Bun), then built with `relkit build --runtime node` and started with Node 24. An HTTP probe drove each server.
+
+- **`api` project:** `create-relkit --template api`, then `relkit add database --driver postgres`. A `Note` entity with a `tenant` filter that is on by default, an audit trail and an `afterInsert` hook that throws on one title; a `TenantNotes` view (`kind: "view"`) that counts notes per tenant; replicas through `postgres({ replicas: [...] })`; a probe service and its routes.
+- **Commerce example:** `examples/commerce` copied, with its entry on `postgres({ replicas: [...] })` in place of SQLite and its migrations generated again for Postgres. Two changes were needed beside that: `providers.default` became `providers.inngest`, because a Postgres entry also runs jobs and `relkit check` refuses two `default` job entries (`RELKIT_APP_ENTRY_NAME_CONFLICT`, as designed); and `inngest` and `@sentry/*` were added, which the repository's workspace provides to the example. The example's own `Order` filter, `StoreSales` view, query builder report, hook and audit trail were driven through its routes, with a probe service for the unfiltered read, the hook and the audit rows.
+
+| Proof | `api`, Bun | `api`, Node 24 | commerce, Bun | commerce, Node 24 |
+| --- | --- | --- | --- | --- |
+| A filter on by default hides another tenant's rows | pass | pass | pass | pass |
+| The filter fails closed without its params (`RELKIT_DB_FILTER_PARAMS`) | pass | pass | pass | pass |
+| A hook that throws fails the write and undoes it; no audit record is left | pass | pass | pass | pass |
+| An audit record names the entity, the action, the key and the fields, and holds no value | pass | pass | pass | pass |
+| A view is read after the generated migration | pass | pass | pass, after the fix below | pass, after the fix below |
+| Replica (8.3): with replay paused, the request after a write, with the causal token, reads the written row; without the token it reads the replica, where the row is not | pass | pass | pass | pass |
+| Replica (8.3): after replay resumes and catches up, a read with the token goes to the replica (it returns a value changed on the primary alone while replay is paused again) | pass | pass | pass | pass |
+
+**Fix found by the proof (`8c71a8653`).** On Postgres a view's `count(*)` and `sum()` come back as strings, so the commerce `StoreSales` view returned `"2"` for a `t.integer()` field and its route failed its output schema with a 500. A view's integer field is now read through MikroORM's `double` type, which returns a number. The Postgres `labs-conformance.ts` had cast `count(*)::int`, which hid it; the cast is gone, and the script fails without the fix and passes with it. Rerun with the fix: the Postgres `labs-conformance.ts` on Bun and Node 24, the MySQL `capabilities-conformance.ts` on Bun and Node 24, the SQLite `views-conformance.ts` on Bun and Node 24, and the `packages/relkit` database tests (132).
