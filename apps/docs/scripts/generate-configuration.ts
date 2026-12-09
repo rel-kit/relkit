@@ -5,6 +5,7 @@
  */
 import { resolve } from "node:path";
 import ts from "typescript";
+import { dotenvSection } from "./configuration-dotenv.js";
 import { environmentVariables } from "./configuration-environment.js";
 import { referenceSearch } from "./api-search.js";
 
@@ -208,5 +209,7 @@ RelKit and its integrations read these variables from the process environment. A
 ${variables.join("\n")}
 
 RelKit sets \`RELKIT_GENERATION_ID\`, \`RELKIT_GENERATION_TOKEN\`, \`RELKIT_SOURCE_TOKEN\` and \`RELKIT_INSPECTOR_SESSION_TOKEN\` for the processes it starts in development. Do not set them yourself.
+
+${dotenvSection}
 `;
 }

@@ -117,6 +117,28 @@ applies its migrations before it starts the server, so a SQLite app needs no ext
 the image starts and warns with `RELKIT_DB_MIGRATION_UNKNOWN`; it never runs `down`. See
 [migrations](/docs/build/database/migrations) for creating and reviewing them.
 
+## Production mode [#production-mode]
+
+`relkit start` runs the built server in production mode: it sets `RELKIT_ENV=production` unless
+you set `RELKIT_ENV` yourself, so a started build never depends on `NODE_ENV` to hide the
+development-only endpoints. Set `RELKIT_ENV=development` to start a build in development mode. A
+server started directly with `bun` or `node` reads `RELKIT_ENV` first and falls back to production
+only when `NODE_ENV=production`; the container image already sets production.
+
+Production mode turns off:
+
+- the API reference and the OpenAPI document served at `/_relkit/v1/openapi.json`, unless you
+  enable them in production behind authentication;
+- the other `/_relkit/v1/*` endpoints, including the graph probe, unless you enable them with a
+  bearer token. When they are on, `health/live` and `health/ready` answer status and readiness
+  only, without the generation identity;
+- the recorded cause of an internal failure: the log record names only the failure's class. No
+  mode puts the cause in a response; see
+  [HTTP responses](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
+
+`PORT` and `RELKIT_ENV` are reserved: configure the listener through `server.port`, and do not
+declare either name as a custom environment field.
+
 ## Release a new version [#release-a-new-version]
 
 Deploy frontend and backend public-contract changes together. Even an additive public change blocks

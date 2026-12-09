@@ -3,7 +3,7 @@ title: Verify a config change
 description: Change one setting in relkit.config.ts, check its environment and graph without starting the app, and restart when a listener changes.
 type: how-to
 related:
-  - /docs/learn/concepts/application
+  - /docs/concepts/application
   - /docs/api/cli/graph
   - /docs/api/cli/env
 sidebar:
@@ -14,8 +14,7 @@ Change one setting in your app's configuration and confirm the result before the
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need a generated RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app).
-  [Application configuration](/docs/learn/concepts/application) explains what `relkit.config.ts`
-  holds.
+  [Application and config](/docs/concepts/application) explains what `relkit.config.ts` holds.
 </Callout>
 
 <Steps>
@@ -35,10 +34,11 @@ of literals and pass named secret bindings to integrations.
 bun run relkit env check
 bun run relkit env list
 bun run relkit env explain LOG_LEVEL
+bun run relkit env example
 ```
 
 `check` validates the active values, `list` reports each value's status without printing secret
-contents, and `explain` describes one declaration.
+contents, `explain` describes one declaration, and `example` renders a safe template.
 
 </Step>
 <Step icon="shield-check">
