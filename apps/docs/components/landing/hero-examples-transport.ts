@@ -20,7 +20,7 @@ export const transportExamples = [
   {
     id: "agent",
     title: "Agent",
-    guide: "/docs/modules/ai/agents",
+    guide: "/docs/build/agents/agents",
     panels: [
       {
         label: "Backend",
@@ -37,7 +37,7 @@ export const transportExamples = [
   {
     id: "graph",
     title: "Graph",
-    guide: "/docs/modules/ai/graphs-persistence",
+    guide: "/docs/build/agents/graphs",
     panels: [
       {
         label: "Backend",

@@ -19,7 +19,7 @@ Use Redis from the generated `compose.yaml` for replay, fanout, and presence. St
 Channels use the `redis()` cache entry; with more than one, a channel's `connection` names it. The
 entry reads `REDIS_URL`, which `relkit docker` writes for development, so there are no additional
 application environment fields. Agent checkpoints need the separate
-[agent-state configuration](/docs/modules/ai#pre-setup).
+[agent-state configuration](/docs/build/agents#pre-setup).
 
 </Step>
 <Step title="Check and start after declaring a channel" icon="terminal">

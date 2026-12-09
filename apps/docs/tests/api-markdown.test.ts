@@ -71,7 +71,7 @@ test("connects backend declarations to their frontend usage without inventing br
   for (const [slug, module] of [
     ["routes", "/docs/build/routes/define#use-from-the-frontend"],
     ["services", "/docs/build/routes/define#map-a-get-request-with-only-a-target"],
-    ["agents", "/docs/modules/ai/streaming#use-from-the-frontend"],
+    ["agents", "/docs/build/agents/streaming#use-from-the-frontend"],
     ["realtime", "/docs/build/realtime/react"],
   ] as const) {
     expect(referenceLinks(slug)).toContain(`](${module})`);

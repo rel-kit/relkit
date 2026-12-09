@@ -38,11 +38,11 @@ test("the realtime guides show no Labs badge on the page or in the sidebar", asy
 
 test("the agent guides show no Labs badge on the page or in the sidebar", async ({ page }) => {
   const routes = [
-    "/docs/modules/ai/adapters",
+    "/docs/build/agents/adapters",
     "/docs/modules/ai/native-runtime",
-    "/docs/modules/ai/deepagents",
+    "/docs/build/agents/deepagents",
     "/docs/modules/ai/ai-sdk",
-    "/docs/modules/ai/graphs-persistence",
+    "/docs/build/agents/graphs",
   ];
   for (const route of routes) {
     await page.goto(route);

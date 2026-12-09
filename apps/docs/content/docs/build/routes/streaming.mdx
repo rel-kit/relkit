@@ -56,7 +56,7 @@ streaming routes.
 Without React, the client returns a single-consumer `AsyncIterable`. Work starts on the first
 `next()`, and breaking iteration cancels upstream work and releases its pinned invocation generation.
 
-Use [`useAgent`](/docs/modules/ai/streaming#use-from-the-frontend) for durable agent threads,
+Use [`useAgent`](/docs/build/agents/streaming#use-from-the-frontend) for durable agent threads,
 [`useJobRun`](/docs/build/jobs/clients#use-from-react) for accepted jobs, and
 [`useChannel`](/docs/build/realtime/react) for shared application updates. Those have separate
 identity and recovery contracts.

@@ -41,7 +41,7 @@ request. If the application mounts no Better Auth route, `relkit check` reports
 [`RELKIT_ROUTE_AUTH_UNAVAILABLE`](/docs/errors/relkit-route-auth-unavailable), and such a route answers every
 request with `401`.
 
-The [MCP endpoint](/docs/modules/ai/mcp) is not a route. To limit it to signed-in callers, set
+The [MCP endpoint](/docs/build/agents/mcp) is not a route. To limit it to signed-in callers, set
 `server.mcp` in `relkit.config.ts`:
 
 ```ts title="relkit.config.ts"
