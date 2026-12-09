@@ -37,7 +37,7 @@ async function withDatabaseSessions(request, run) {
 }
 
 /**
- * How an invocation reaches its databases (Labs): a function with databaseAccess: "read" reads from a
+ * How an invocation reaches its databases: a function with databaseAccess: "read" reads from a
  * replica that has replayed the caller's causal token, and a write function's commit records the
  * primary's position for the response's token.
  */
