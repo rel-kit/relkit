@@ -40,17 +40,12 @@ export const Project = defineEntity(
   }),
   filterOptions,
 );
-/** The entity the views read, and its rows. */
+/** The entity the refused views read. */
 export const Order = defineEntity("Order", (t) => ({
   id: t.id("objectId"),
   customerId: t.string(),
   amount: t.float(),
 }));
-export const orderRows = [
-  { customerId: "a", amount: 40 },
-  { customerId: "a", amount: 160 },
-  { customerId: "b", amount: 10 },
-];
 /** An audited entity with a hook that refuses a blocked address. */
 export const Account = defineEntity(
   "Account",

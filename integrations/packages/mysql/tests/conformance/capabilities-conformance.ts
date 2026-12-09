@@ -1,9 +1,11 @@
 /**
- * The database capabilities on MySQL for one runtime: filters, views by kind, and hooks with the
- * audit trail. Run it with `bun` and with `node --experimental-strip-types` on Node 22 and Node 24,
- * against `RELKIT_TEST_MYSQL_URL`. It imports the built packages. Each section runs on its own
- * database and reports pass or fail by itself, so one failing capability does not hide the others;
- * the script exits with 1 when a section fails.
+ * The database capabilities on MySQL for one runtime, as the D4 table offers them: filters, the
+ * `virtual` and `view` kinds of a view, hooks with the audit trail, and the coded errors of a
+ * failed write. MySQL has no materialized views, so that section checks the refusal
+ * (`RELKIT_DB_VIEW_DIALECT`). Run it with `bun` and with `node --experimental-strip-types` on
+ * Node 22 and Node 24, against `RELKIT_TEST_MYSQL_URL`. It imports the built packages. Each section
+ * runs on its own database and reports pass or fail by itself, so one failing capability does not
+ * hide the others; the script exits with 1 when a section fails.
  */
 import { strict as assert } from "node:assert";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -13,6 +15,7 @@ import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { acquireMysql, type TestMysql } from "../mysql-harness.ts";
 import { Account, Order, Organization, Project, orderRows } from "./capabilities-entities.ts";
+import { assertErrorCodes, errorService } from "./capabilities-errors.ts";
 
 const runtime =
   typeof process.versions.bun === "string"
@@ -27,8 +30,9 @@ const failed: string[] = [];
 await section("filters", filters);
 await section("views: virtual", virtualView);
 await section("views: view", databaseView);
-await section("views: materialized", materializedView);
+await section("views: materialized is refused", materializedView);
 await section("hooks and audit", hooksAndAudit);
+await section("error codes", errorCodes);
 if (failed.length > 0) {
   console.log(`MySQL capabilities failed on ${runtime}: ${failed.join(", ")}`);
   process.exit(1);
@@ -163,7 +167,7 @@ async function databaseView(database: TestMysql): Promise<void> {
   }
 }
 
-/** A materialized view keeps its rows until `refresh`. MySQL has no materialized views. */
+/** MySQL has no materialized views: opening the service and its migrations refuse one. */
 async function materializedView(database: TestMysql): Promise<void> {
   const DailyCount = defineView(
     "DailyCount",
@@ -174,18 +178,17 @@ async function materializedView(database: TestMysql): Promise<void> {
       reads: [Order],
     },
   );
-  const active = await migrated(
-    defineDatabase({ entities: { orders: Order, counts: DailyCount } }),
-    database,
+  const service = defineDatabase({ entities: { orders: Order, counts: DailyCount } });
+  await assert.rejects(migrated(service, database), /RELKIT_DB_VIEW_DIALECT/u);
+  const connection = { entry: "default", adapterId: "mysql", url: database.url };
+  await assert.rejects(
+    activateDatabaseService(service, { connection, mysqlDriver }),
+    /RELKIT_DB_VIEW_DIALECT: View DailyCount is materialized, and database.default is mysql\(\)/u,
   );
-  try {
-    await active.context.orders.insertMany({ data: orderRows });
-    assert.equal(await active.context.counts.count(), 0, "it keeps its rows until refresh");
-    await active.context.counts.refresh();
-    assert.equal(await active.context.counts.count(), 2);
-  } finally {
-    await active.close();
-  }
+  const tables = await database.query(
+    "select table_name from information_schema.tables where table_schema = database()",
+  );
+  assert.deepEqual(tables, [], "no migration ran");
 }
 
 /** A throwing hook undoes its write; an audited write records the actor and field names only. */
@@ -225,6 +228,16 @@ async function hooksAndAudit(database: TestMysql): Promise<void> {
     const names = records[1]!.fields;
     assert.deepEqual(typeof names === "string" ? JSON.parse(names) : names, ["plan"]);
     assert.ok(!JSON.stringify(records).includes("acme.test"), "no value is recorded");
+  } finally {
+    await active.close();
+  }
+}
+
+/** A failed write reaches the caller as a coded `DatabaseError` (`capabilities-errors.ts`). */
+async function errorCodes(database: TestMysql): Promise<void> {
+  const active = await migrated(errorService, database);
+  try {
+    await assertErrorCodes(active.context.withFilters({ tenant: false, live: false }));
   } finally {
     await active.close();
   }

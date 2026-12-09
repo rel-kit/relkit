@@ -162,3 +162,17 @@ Read from the source of `packages/relkit/src/database` at commit `3903f44b3`. "C
 Not covered by a SQLite test, because SQLite cannot raise them or run them: `RELKIT_DB_LOCK_CONFLICT`, `RELKIT_DB_CONNECTION_FAILED`, and the operators `$ilike` (Postgres) and `$exists` (MongoDB). They are in `final-gate.md` for phase 4.
 
 What stays outside the contract: an operator that `FieldOperators` does not declare. It does not type-check, and at run time it still reaches MikroORM, so a JavaScript caller or a cast can use one of MikroORM's other operators. RelKit promises only the declared list (`lead-decisions.md`, decision 24).
+
+## Phase 4: the capability scripts, by database
+
+One run each on Bun `1.3.10` on 2026-12-09, one container at a time and stopped afterwards: Postgres through `RELKIT_TEST_DOCKER=1`, `mysql:8.4` and `mongo:8.0` (a single-node replica set) with the images CI pins, through `RELKIT_TEST_MYSQL_URL` and `RELKIT_TEST_MONGO_URL`. Node 22 and Node 24 are in `final-gate.md`.
+
+| Script | Sections | Result |
+| --- | --- | --- |
+| `packages/relkit/tests/database/conformance/labs-conformance.ts` (SQLite, Bun's driver) | filters; hooks and audit | pass |
+| `packages/relkit/tests/database/conformance/views-conformance.ts` (SQLite, Bun's driver) | `virtual`; `view`; `materialized` is refused with `RELKIT_DB_VIEW_DIALECT` | pass |
+| `integrations/packages/postgres/tests/conformance/labs-conformance.ts` | views, all three kinds; filters; hooks and audit | pass |
+| `integrations/packages/mysql/tests/conformance/capabilities-conformance.ts` | filters; `virtual`; `view`; `materialized` is refused and no table is created; hooks and audit; error codes (unique key, foreign key, a statement on a missing table) | pass |
+| `integrations/packages/mongodb/tests/conformance/capabilities-conformance.ts` | filters; filters on a relation load; each view kind is refused, beside an ObjectId entity and alone, and nothing is created; hooks and audit; error code of a unique key | pass |
+
+The scripts are not type-checked by any `tsconfig.json`: `bun` and Node strip their types. A one-off check found only the loose typing they already had (a service passed through a helper typed `Service`, and a repository map typed `Rows`); the `@ts-expect-error` of the MongoDB views is used.

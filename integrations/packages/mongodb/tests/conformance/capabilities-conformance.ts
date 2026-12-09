@@ -1,16 +1,19 @@
 /**
- * The database capabilities on MongoDB for one runtime: filters, views by kind, and hooks with the
- * audit trail. Run it with `bun` and with `node --experimental-strip-types` on Node 22 and Node 24,
- * against the replica set of `RELKIT_TEST_MONGO_URL`. It imports the built packages. Each section
- * runs on its own database and reports pass or fail by itself, so one failing capability does not
- * hide the others; the script exits with 1 when a section fails.
+ * The database capabilities on MongoDB for one runtime, as the D4 table offers them: filters, a
+ * relation load included, hooks with the audit trail, and the coded error of a unique key. MongoDB
+ * runs no SQL, so it holds no view of any kind: those sections check that the service and its
+ * migrations refuse each kind with `RELKIT_DB_VIEW_DIALECT` and create nothing. Run it with `bun`
+ * and with `node --experimental-strip-types` on Node 22 and Node 24, against the replica set of
+ * `RELKIT_TEST_MONGO_URL`. It imports the built packages. Each section runs on its own database and
+ * reports pass or fail by itself, so one failing capability does not hide the others; the script
+ * exits with 1 when a section fails.
  */
 import { strict as assert } from "node:assert";
-import { defineDatabase, defineView, sql } from "relkit/database";
+import { DatabaseError, defineDatabase, defineView, sql } from "relkit/database";
 import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { acquireMongo, type TestMongo } from "../mongo-harness.ts";
-import { Account, Order, Organization, Project, Task, orderRows } from "./capabilities-entities.ts";
+import { Account, Order, Organization, Project, Task } from "./capabilities-entities.ts";
 
 const runtime =
   typeof process.versions.bun === "string"
@@ -23,10 +26,10 @@ type Rows = { [method: string]: (...args: any[]) => Promise<any> };
 const failed: string[] = [];
 await section("filters", filters);
 await section("filters: relation load", filteredRelation);
-await section("views: virtual", virtualView);
-await section("views: view", databaseView);
-await section("views: materialized", materializedView);
+await section("views: every kind is refused", refusedViews);
+await section("views: a view alone is refused", keylessView);
 await section("hooks and audit", hooksAndAudit);
+await section("error codes", errorCodes);
 if (failed.length > 0) {
   console.log(`MongoDB capabilities failed on ${runtime}: ${failed.join(", ")}`);
   process.exit(1);
@@ -115,81 +118,37 @@ async function filteredRelation(database: TestMongo): Promise<void> {
   }
 }
 
-/** A virtual entity runs its query on each read. `defineView` takes SQL text only. */
-async function virtualView(database: TestMongo): Promise<void> {
-  const CustomerTotal = defineView(
-    "CustomerTotal",
-    (t) => ({ id: t.id("objectId"), customerId: t.string(), total: t.float() }),
-    {
-      query: sql`select customer_id, sum(amount) as total from orders group by customer_id`,
-      reads: [Order],
-    },
-  );
-  const active = await migrated(
-    defineDatabase({ entities: { orders: Order, totals: CustomerTotal } }),
-    database,
-  );
-  try {
-    await active.context.orders.insertMany({ data: orderRows });
-    assert.deepEqual(await active.context.totals.findMany({ orderBy: { customerId: "asc" } }), [
-      { customerId: "a", total: 200 },
-      { customerId: "b", total: 10 },
-    ]);
-  } finally {
-    await active.close();
-  }
-}
-
-/** A database view is created by the migration and read like an entity. */
-async function databaseView(database: TestMongo): Promise<void> {
-  const BigOrder = defineView(
-    "BigOrder",
-    (t) => ({ id: t.id("objectId"), customerId: t.string(), amount: t.float() }),
-    {
-      query: sql`select id, customer_id, amount from orders where amount >= 100`,
-      kind: "view",
-      reads: [Order],
-    },
-  );
-  const active = await migrated(
-    defineDatabase({ entities: { orders: Order, bigOrders: BigOrder } }),
-    database,
-  );
-  try {
-    await active.context.orders.insertMany({ data: orderRows });
-    assert.equal(await active.context.bigOrders.count(), 1);
-    const views = await database.db.listCollections({ type: "view" }).toArray();
-    assert.deepEqual(
-      views.map((view) => view.name),
-      ["big_orders"],
+/** Each kind beside an entity with an ObjectId key: a type error, and refused when opened. */
+async function refusedViews(database: TestMongo): Promise<void> {
+  for (const kind of ["virtual", "view", "materialized"] as const) {
+    const Summary = defineView(
+      "Summary",
+      (t) => ({ id: t.id("objectId"), customerId: t.string(), total: t.float() }),
+      { query: sql`select customer_id, sum(amount) as total from orders group by customer_id`, kind },
     );
-  } finally {
-    await active.close();
+    // @ts-expect-error a service of a mongo() entry holds no view
+    const service = defineDatabase({ entities: { orders: Order, summaries: Summary } });
+    await assertRefused(service, database, "Summary");
   }
 }
 
-/** A materialized view keeps its rows until `refresh`. */
-async function materializedView(database: TestMongo): Promise<void> {
-  const DailyCount = defineView(
-    "DailyCount",
-    (t) => ({ id: t.id("objectId"), customerId: t.string(), orders: t.integer() }),
-    {
-      query: sql`select customer_id, count(*) as orders from orders group by customer_id`,
-      kind: "materialized",
-      reads: [Order],
-    },
+/** A view in a service the types cannot tell is MongoDB's is refused when it opens. */
+async function keylessView(database: TestMongo): Promise<void> {
+  const Totals = defineView("Totals", (t) => ({ customerId: t.string(), total: t.float() }), {
+    query: "select customer_id, sum(amount) as total from orders group by customer_id",
+  });
+  await assertRefused(defineDatabase({ entities: { totals: Totals } }), database, "Totals");
+}
+
+/** The migrations and the service refuse the view, and nothing is created. */
+async function assertRefused(service: Service, database: TestMongo, view: string): Promise<void> {
+  await assert.rejects(migrated(service, database), /RELKIT_DB_VIEW_DIALECT/u);
+  const connection = { entry: "default", adapterId: "mongo", url: database.url };
+  await assert.rejects(
+    activateDatabaseService(service, { connection, mongoDriver }),
+    new RegExp(`RELKIT_DB_VIEW_DIALECT: View ${view} is declared in a service of database.default`),
   );
-  const active = await migrated(
-    defineDatabase({ entities: { orders: Order, counts: DailyCount } }),
-    database,
-  );
-  try {
-    await active.context.orders.insertMany({ data: orderRows });
-    await active.context.counts.refresh();
-    assert.equal(await active.context.counts.count(), 2);
-  } finally {
-    await active.close();
-  }
+  assert.deepEqual(await database.db.listCollections().toArray(), [], "nothing was created");
 }
 
 /** A throwing hook undoes its write; an audited write records the actor and field names only. */
@@ -230,6 +189,25 @@ async function hooksAndAudit(database: TestMongo): Promise<void> {
     assert.match(String(account.id), /^[0-9a-f]{24}$/u);
     for (const record of records) assert.deepEqual(record.key, { id: account.id });
     assert.ok(!JSON.stringify(records).includes("acme.test"), "no value is recorded");
+  } finally {
+    await active.close();
+  }
+}
+
+/** A duplicate unique key reaches the caller as `RELKIT_DB_UNIQUE_VIOLATION`, cause a plain Error. */
+async function errorCodes(database: TestMongo): Promise<void> {
+  const active = await migrated(defineDatabase({ entities: { accounts: Account } }), database);
+  try {
+    await active.context.accounts.insert({ data: { email: "a@acme.test", plan: "free" } });
+    const error = await active.context.accounts
+      .insert({ data: { email: "a@acme.test", plan: "pro" } })
+      .then(
+        () => new Error("the insert did not fail"),
+        (thrown: unknown) => thrown,
+      );
+    assert.ok(error instanceof DatabaseError, String(error));
+    assert.equal(error.code, "RELKIT_DB_UNIQUE_VIOLATION");
+    if (error.cause !== undefined) assert.equal(Object.getPrototypeOf(error.cause), Error.prototype);
   } finally {
     await active.close();
   }
