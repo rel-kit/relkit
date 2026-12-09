@@ -62,11 +62,12 @@ test("groupBy with sum and count: revenue and orders per status", async () => {
   const rows = await orders()
     .select({ status: "status", revenue: sum("total"), orders: count() })
     .groupBy("status")
-    .orderBy({ status: "asc" })
+    // Not by `status`: MySQL orders an enum column by its declared order, the others by its text.
+    .orderBy({ revenue: "asc" })
     .all();
   expect(rows).toEqual([
-    { status: "cancelled", revenue: 70, orders: 1 },
     { status: "open", revenue: 30, orders: 1 },
+    { status: "cancelled", revenue: 70, orders: 1 },
     { status: "paid", revenue: 150, orders: 2 },
   ]);
   expectTypeOf(rows[0]!.revenue).toEqualTypeOf<number | null>();
@@ -126,11 +127,11 @@ test("orderBy, limit and offset page the rows, and count ignores them", async ()
   expect(await page.count()).toBe(4);
   expect(
     await orders()
-      .orderBy([{ status: "asc" }, { total: "asc" }])
+      .orderBy([{ quantity: "asc" }, { total: "asc" }])
       .select({ total: "total" })
       .limit(2)
       .all(),
-  ).toEqual([{ total: 70 }, { total: 30 }]);
+  ).toEqual([{ total: 30 }, { total: 50 }]);
 });
 
 test("one returns the first row, or null", async () => {
