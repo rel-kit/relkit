@@ -63,17 +63,24 @@ test("every source of the Core package is a Core path", () => {
   expect(sources.filter((path) => !isCorePath(path))).toEqual([]);
 });
 
-test("every suite is a step of the features job, and every step a suite", () => {
+test("every suite is a step of the features job or the replica job, and every step a suite", () => {
+  type Job = { if?: string; steps: { run?: string; if?: string }[] };
   const workflow = Bun.YAML.parse(
     readFileSync(join(root, ".github/workflows/core-runtimes.yml"), "utf8"),
-  ) as { jobs: { features: { steps: { run?: string; if?: string }[] } } };
+  ) as { jobs: { features: Job; "database-replicas": Job } };
   const steps = workflow.jobs.features.steps.flatMap((step) => {
     const suite = /^scripts\/runtime-features\.sh ([\w-]+)$/u.exec(step.run ?? "")?.[1];
     if (suite !== undefined)
       expect(step.if).toContain(`contains(fromJSON(inputs.suites), '${suite}')`);
     return suite ?? [];
   });
-  expect(steps.sort()).toEqual(suiteNames(root).sort());
+  // The replica job runs one suite, and runs only when it is selected.
+  const replicas = workflow.jobs["database-replicas"];
+  expect(replicas.if).toBe("contains(fromJSON(inputs.suites), 'database-replicas')");
+  expect(
+    replicas.steps.map((step) => step.run).filter((run) => run?.includes("runtime-features")),
+  ).toEqual(["scripts/runtime-features.sh database-replicas"]);
+  expect([...steps, "database-replicas"].sort()).toEqual(suiteNames(root).sort());
 });
 
 test("the feature paths exist", () => {

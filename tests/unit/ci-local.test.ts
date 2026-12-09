@@ -28,6 +28,7 @@ test("matrix legs run one at a time, and the jobs left to GitHub are skipped", a
   for (const [name, job] of [
     ["core-runtimes", "container"],
     ["core-runtimes", "features"],
+    ["core-runtimes", "database-replicas"],
     ["release-readiness", "dev-loop-benchmark"],
   ] as const) {
     const path = `.github/workflows/${name}.yml`;

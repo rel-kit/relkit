@@ -72,7 +72,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   "Postgres durable backend": {
     kind: "provider",
     tests: everywhere(POSTGRES, core("schedules")),
-    suites: ["postgres-capabilities"],
+    suites: ["postgres-capabilities", "database-replicas"],
     paths: ["integrations/packages/postgres/", core("schedules")],
   },
   Cache: {

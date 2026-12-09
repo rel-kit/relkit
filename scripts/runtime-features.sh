@@ -99,6 +99,14 @@ case "$suite" in
   mongodb-capabilities)
     strip_types integrations/packages/mongodb/tests/conformance/capabilities-conformance.ts
     ;;
+  database-replicas)
+    # The `database-replicas` job of core-runtimes.yml: each script starts its own pair in Docker
+    # (RELKIT_TEST_DOCKER=1). The served project's test is a `bun:test` suite; it runs on the Bun leg.
+    strip_types integrations/packages/postgres/tests/conformance/replica-conformance.ts
+    strip_types integrations/packages/mysql/tests/conformance/replica-conformance.ts
+    strip_types integrations/packages/mongodb/tests/conformance/replica-conformance.ts
+    if test "$runtime" = bun; then bun test tests/integration/database-replicas.test.ts; fi
+    ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
     strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts

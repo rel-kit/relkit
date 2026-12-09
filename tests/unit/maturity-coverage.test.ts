@@ -129,6 +129,7 @@ test("the nightly run calls the same jobs as CI", () => {
   expect(jobs.every(({ nightly }) => nightly)).toBe(true);
   expect(jobs.map(({ job }) => job)).toEqual([
     "features",
+    "database-replicas",
     "http",
     "node-creation-pack",
     "node-creation",

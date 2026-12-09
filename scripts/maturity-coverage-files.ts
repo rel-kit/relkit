@@ -28,12 +28,16 @@ export const AGENT_CONFORMANCE = ["langchain", "ai-sdk"].map(
   (name) => `integrations/packages/${name}/tests/conformance/agent-conformance.ts`,
 );
 
-/** The suites of `runtime-features.sh` that run the database capabilities, one per database. */
+/**
+ * The suites of `runtime-features.sh` that run the database capabilities: one per database in the
+ * `features` job, and the read replicas of the three servers in the `database-replicas` job.
+ */
 export const DATABASE_CAPABILITY_SUITES = [
   "sqlite-capabilities",
   "postgres-capabilities",
   "mysql-capabilities",
   "mongodb-capabilities",
+  "database-replicas",
 ] as const;
 
 /** The Core rows of the database drivers and vector search, each with its conformance suite. */
@@ -41,13 +45,13 @@ export const DATABASE_DRIVERS: Readonly<Record<string, FeatureCoverage>> = {
   "MySQL database": {
     kind: "provider",
     tests: everywhere(MYSQL),
-    suites: ["mysql-capabilities"],
+    suites: ["mysql-capabilities", "database-replicas"],
     paths: ["integrations/packages/mysql/"],
   },
   "MongoDB database": {
     kind: "provider",
     tests: everywhere(MONGODB),
-    suites: ["mongodb-capabilities"],
+    suites: ["mongodb-capabilities", "database-replicas"],
     paths: ["integrations/packages/mongodb/", "packages/relkit/src/database/mongo-"],
   },
   "Vector search": {

@@ -77,7 +77,12 @@ export function selectJobs(workflow: string, mode: "all" | "base"): string {
 
 /** Conditions of the jobs the local run leaves to GitHub, by reusable workflow. */
 const LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
-  ".github/workflows/core-runtimes.yml": ["if: inputs.suites != '[]'", "if: inputs.container"],
+  // The replica harnesses publish container ports on the host, which a job container cannot reach.
+  ".github/workflows/core-runtimes.yml": [
+    "if: inputs.suites != '[]'",
+    "if: contains(fromJSON(inputs.suites), 'database-replicas')",
+    "if: inputs.container",
+  ],
   ".github/workflows/release-readiness.yml": [
     "if: ${{ !inputs.version_only && !inputs.packaging_only && inputs.benchmark }}",
     // Publishes container ports on the host, which a job container cannot reach.
