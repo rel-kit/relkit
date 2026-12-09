@@ -43,3 +43,5 @@ Verification that was skipped during the phases and runs once at the end (see th
 | 3.1 | Suites that may assert on an error's class or message after the recoding | `bun run test:packages`, `bun run test:integration`, `bun run test:examples` |
 | 3.1 | The error pages of the seven new codes and the reference of `DatabaseError` | `bun --cwd=apps/docs run generate:check` (regenerated once at the end of phase 3) |
 | 3.5 | The type tests of the query builder in the repository's type suite | `bun run test:types` |
+| 3.6 | The query builder's contract tests on Postgres and MySQL: a sum and an avg return a string or a decimal there, `count` runs over a derived table, and Postgres refuses an output name inside `having` (the builder repeats the expression) | the runners of task 5.5: `query-builder.test.ts` and `query-builder-scope.test.ts` on the legs that start Postgres and MySQL |
+| 3.6 | The query builder's contract tests on Node 22 and Node 24 (they passed on Bun, and on the development machine's Node) | `node node_modules/vitest/vitest.mjs run tests/database/contract` in `packages/relkit` |
