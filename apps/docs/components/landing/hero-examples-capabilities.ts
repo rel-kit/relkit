@@ -3,7 +3,7 @@ export const capabilityExamples = [
   {
     id: "function",
     title: "Function",
-    guide: "/docs/learn/concepts/functions",
+    guide: "/docs/concepts/functions",
     panels: [
       {
         label: "Backend",

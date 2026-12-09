@@ -26,9 +26,9 @@ test("search exposes authored sections and supports keyboard selection", async (
     ["bucket configuration", "/docs/build/buckets", "Build"],
     ["upload file", "/guides/storage/upload-product-images", "Guides"],
     ["defineBucket", "/docs/build/buckets/define", "Build"],
-    ["defineApp", "/docs/learn/concepts/application", "Concepts"],
-    ["defineEnv", "/docs/learn/concepts/environment", "Concepts"],
-    ["defineConfig", "/docs/learn/concepts/application", "Concepts"],
+    ["defineApp", "/docs/concepts/application", "Concepts"],
+    ["defineEnv", "/docs/concepts/environment", "Concepts"],
+    ["defineConfig", "/docs/concepts/application", "Concepts"],
   ]) {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByRole("combobox").fill(query!);

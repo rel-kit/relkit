@@ -10,7 +10,7 @@ redirects and `agents.llmsTxt` settings.
 
 | What                                      | Path                                                                            |
 | ----------------------------------------- | ------------------------------------------------------------------------------- |
-| Learn and Concepts                        | `apps/docs/content/docs/learn`, `apps/docs/content/docs/learn/concepts`         |
+| Learn and Concepts                        | `apps/docs/content/docs/learn`, `apps/docs/content/docs/concepts`         |
 | Modules                                   | `apps/docs/content/docs/modules`                                                |
 | Guides                                    | `apps/docs/content/guides`                                                      |
 | Blog                                      | `apps/docs/content/blog`                                                        |

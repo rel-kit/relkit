@@ -194,7 +194,7 @@ const placeOrder = defineFunction({
   /_snippets/source/apps/docs/examples/migrate-0-9/src/services/orders/functions/place-order.function.ts
 </include>
 
-Outside a handler, in raw routes, middleware and scripts, `orders.priceOrder.invoke(…)` becomes a call on the [runtime handle](/docs/learn/concepts/runtime-handle):
+Outside a handler, in raw routes, middleware and scripts, `orders.priceOrder.invoke(…)` becomes a call on the [runtime handle](/docs/concepts/runtime-handle):
 
 <include
   source="apps/docs/examples/migrate-0-9/src/routes/middleware/price-header.middleware.ts"
@@ -371,7 +371,7 @@ inserts into a table with a required `issuer` column still fail.
 
 ## Related tasks
 
-- [Runtime handle](/docs/learn/concepts/runtime-handle) for calls outside handlers.
+- [Runtime handle](/docs/concepts/runtime-handle) for calls outside handlers.
 - [Set up Better Auth](/docs/build/auth/better-auth) for the Better Auth file and route sessions.
 - [HTTP responses](/docs/build/routes/responses) for the Problem Details format.
 - [Agent adapters](/docs/build/agents/adapters) for `runtime: langchain()` and the AI SDK.

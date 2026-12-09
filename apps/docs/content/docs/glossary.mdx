@@ -13,25 +13,25 @@ the API you import.
 
 An application is the whole backend that `defineApp` configures in `relkit.config.ts`; "app" is its short form.
 
-See [Application configuration](/docs/learn/concepts/application).
+See [Application and config](/docs/concepts/application).
 
 ## Descriptor
 
 A descriptor is the typed, immutable value a `define*` function returns, which RelKit reads to build your application.
 
-See [Concepts](/docs/learn/concepts).
+See [Concepts](/docs/concepts).
 
 ## Function
 
 A function holds one piece of application behavior with an input schema, an output schema and a handler.
 
-See [Functions](/docs/learn/concepts/functions).
+See [Functions](/docs/concepts/functions).
 
 ## Schema
 
 A schema describes the values a descriptor accepts or returns, and RelKit validates against it.
 
-See [Runtime schemas](/docs/learn/concepts/schemas).
+See [Schemas](/docs/concepts/schemas).
 
 ## Service
 
@@ -45,7 +45,7 @@ A domain is the area of responsibility that one service folder owns: every descr
 
 A domain is not a descriptor. RelKit has no `defineDomain`, and a domain has no file of its own: you create one by creating its service.
 
-See [Services](/docs/build/services).
+See [Services and domains](/docs/concepts/services-and-domains).
 
 ## Route
 
@@ -121,25 +121,25 @@ An integration is a package, such as `@relkit/redis`, that connects RelKit capab
 
 The four terms for the implementation behind a capability name different steps. An integration is the package, an adapter is the value its function returns, a binding is the link `defineApp` records, and a provider is the implementation that runs.
 
-See [Integrations](/docs/modules/integrations).
+See [Providers, integrations and adapters](/docs/concepts/providers-integrations-adapters).
 
 ## Adapter
 
 An adapter is the value an integration's function, such as `redis()`, returns for one capability; you place it in `defineApp`.
 
-See [Integrations](/docs/modules/integrations).
+See [Providers, integrations and adapters](/docs/concepts/providers-integrations-adapters).
 
 ## Binding
 
 A binding is the link `defineApp` records between one capability and the adapter that serves it.
 
-See [Integrations](/docs/modules/integrations).
+See [Providers, integrations and adapters](/docs/concepts/providers-integrations-adapters).
 
 ## Provider
 
 A provider is the implementation that serves one capability while the application runs, such as the Redis cache provider.
 
-See [Integrations](/docs/modules/integrations).
+See [Providers, integrations and adapters](/docs/concepts/providers-integrations-adapters).
 
 ## Template
 

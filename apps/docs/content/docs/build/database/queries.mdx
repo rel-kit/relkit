@@ -40,7 +40,7 @@ The [database reference](/docs/api/database) lists every method's exact signatur
 
 Rows are plain results: assigning to a field of one saves nothing. Change rows through `update`.
 Handle a missing row explicitly in your business function; the database operation does not turn
-`null` into an HTTP `404`. Use a [declared error](/docs/learn/concepts/errors) when that is part of
+`null` into an HTTP `404`. Use a [declared error](/docs/concepts/errors) when that is part of
 your public contract.
 
 For example, this Users operation changes an email address, handles a missing row, and returns an

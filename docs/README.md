@@ -13,7 +13,7 @@ POC baseline and is retained as historical design evidence.
 1. Read the [Orders tutorial](https://relkit.dev/docs/learn/create-an-app) for the current
    generated application layout and local workflow.
 2. Read `architecture.md` for current contributor guidance.
-3. Use `apps/docs/content/docs/modules/service/organization.mdx` for source placement and repairing
+3. Use `apps/docs/content/docs/build/services/naming-and-discovery.mdx` for source placement and repairing
    unsupported layer-first roots. Valid flat apps can optionally use
    `apps/docs/content/docs/modules/service/migration.mdx` for preview/write/guarded rollback.
 4. Consult `relkit-typescript-poc-technical-spec-v3.md` and its review gates only for the historical POC baseline.

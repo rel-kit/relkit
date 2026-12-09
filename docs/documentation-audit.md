@@ -45,13 +45,13 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [events/define.mdx](../apps/docs/content/docs/build/events/define.mdx)                                                | Refine complete  |
 | [events/first-event.mdx](../apps/docs/content/guides/events/react-to-order-events.mdx)                                | Refine complete  |
 | [events/index.mdx](../apps/docs/content/docs/build/events/index.mdx)                                                  | Refine complete  |
-| [fundamentals/application.mdx](../apps/docs/content/docs/learn/concepts/application.mdx)                              | Keep             |
-| [fundamentals/context.mdx](../apps/docs/content/docs/learn/concepts/context.mdx)                                      | Keep             |
-| [fundamentals/environment.mdx](../apps/docs/content/docs/learn/concepts/environment.mdx)                              | Keep             |
-| [fundamentals/errors.mdx](../apps/docs/content/docs/learn/concepts/errors.mdx)                                        | Refine complete  |
-| [fundamentals/functions.mdx](../apps/docs/content/docs/learn/concepts/functions.mdx)                                  | Refine complete  |
-| [fundamentals/index.mdx](../apps/docs/content/docs/learn/concepts/index.mdx)                                          | Keep             |
-| [fundamentals/schemas.mdx](../apps/docs/content/docs/learn/concepts/schemas.mdx)                                      | Keep             |
+| [fundamentals/application.mdx](../apps/docs/content/docs/concepts/application.mdx)                                    | Keep             |
+| [fundamentals/context.mdx](../apps/docs/content/docs/concepts/context.mdx)                                            | Keep             |
+| [fundamentals/environment.mdx](../apps/docs/content/docs/concepts/environment.mdx)                                    | Keep             |
+| [fundamentals/errors.mdx](../apps/docs/content/docs/concepts/errors.mdx)                                              | Refine complete  |
+| [fundamentals/functions.mdx](../apps/docs/content/docs/concepts/functions.mdx)                                        | Refine complete  |
+| [fundamentals/index.mdx](../apps/docs/content/docs/concepts/index.mdx)                                                | Keep             |
+| [fundamentals/schemas.mdx](../apps/docs/content/docs/concepts/schemas.mdx)                                            | Keep             |
 | [http/define.mdx](../apps/docs/content/docs/build/routes/define.mdx)                                                  | Refine complete  |
 | [http/index.mdx](../apps/docs/content/docs/build/routes/index.mdx)                                                    | Refine complete  |
 | [http/middleware.mdx](../apps/docs/content/docs/build/routes/middleware.mdx)                                          | Refine complete  |
@@ -91,9 +91,8 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [realtime/react.mdx](../apps/docs/content/docs/build/realtime/react.mdx)                                              | Keep             |
 | [realtime/recovery.mdx](../apps/docs/content/docs/build/realtime/recovery.mdx)                                        | Keep             |
 | [service/define.mdx](../apps/docs/content/docs/build/services/define.mdx)                                             | Refine complete  |
-| [service/domains.mdx](../apps/docs/content/docs/modules/service/domains.mdx)                                          | Keep             |
+| [service/domains.mdx](../apps/docs/content/docs/concepts/services-and-domains.mdx)                                    | Keep             |
 | [service/index.mdx](../apps/docs/content/docs/build/services/index.mdx)                                               | Refine complete  |
-| [service/organization.mdx](../apps/docs/content/docs/modules/service/organization.mdx)                                | Keep             |
 | [start/add-artifacts.mdx](../apps/docs/content/docs/operate/cli/add.mdx)                                              | Keep             |
 | [start/build-and-run.mdx](../apps/docs/content/docs/learn/build-and-run.mdx)                                          | Rewrite complete |
 | [start/create-an-app.mdx](../apps/docs/content/docs/learn/create-an-app.mdx)                                          | Rewrite complete |

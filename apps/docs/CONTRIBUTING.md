@@ -12,7 +12,7 @@ Start with the reader's task. One page serves one reader goal.
 | ----------------------------------------- | ---------------------------------------------------- | ---------------------- |
 | Get a first app running                   | Learn, `content/docs/learn`                          | `quickstart`           |
 | Build the Orders app step by step         | Learn, `content/docs/learn`                          | `tutorial`             |
-| Understand an idea                        | Concepts, `content/docs/learn/concepts`              | `concept`              |
+| Understand an idea                        | Concepts, `content/docs/concepts`                    | `concept`              |
 | See what a capability is and set it up    | Modules, `content/docs/modules/<capability>`         | `overview`             |
 | Do one thing with a capability            | Modules, `content/docs/modules/<capability>`         | `how-to`               |
 | Finish a complete task in an existing app | Guides, `content/guides/<topic>`                     | `how-to`               |

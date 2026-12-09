@@ -12,7 +12,7 @@ A service groups related application behavior and exposes the operations other p
 application can call. Start with the part of the product you are building, such as orders,
 invoices or accounts, not with the technology you will use to build it. Give that area a domain
 folder, keep its behavior and resources together, and expose its public operations through one
-`service.ts`. [Design your domains](/docs/modules/service/domains) explains how to choose the
+`service.ts`. [Services and domains](/docs/concepts/services-and-domains) explains how to choose the
 boundaries.
 
 ## Example [#example]
@@ -76,7 +76,7 @@ permission to call it. Transport exposure and authorization remain explicit.
 
 There is no general service lifecycle, service middleware, or `context.service` API. Put HTTP policy in
 [route middleware](/docs/build/routes/middleware). Put rules that must apply to every invocation in function
-logic or [function hooks](/docs/learn/concepts/functions#hooks-and-transport-policy). The specialized
+logic or [function hooks](/docs/concepts/functions#hooks-and-transport-policy). The specialized
 database and authentication services have their own integration APIs.
 
 ## Reference [#reference]

@@ -22,7 +22,7 @@ export const exampleDefinitions = [
     title: "Functions",
     description: "Run schema-checked business logic with explicit dependencies.",
     source: "examples/commerce/src/services/orders/functions/create-order.function.ts",
-    guide: "/docs/learn/concepts/functions",
+    guide: "/docs/concepts/functions",
   },
   {
     id: "event",
@@ -57,7 +57,7 @@ export const primaryCapabilities = [
     id: "functions",
     title: "Functions",
     summary: "Write transport-independent business logic with checked input and output.",
-    guide: "learn/concepts/functions",
+    guide: "concepts/functions",
   },
   {
     id: "events",

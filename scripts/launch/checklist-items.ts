@@ -105,7 +105,7 @@ export async function evaluateChecklist(
       "p0",
       "P0 #4: any Standard Schema validator works",
       exists("packages/relkit/tests/schema/third-party-projection.test.ts") &&
-        text("apps/docs/content/docs/learn/concepts/schemas.mdx").includes("Standard Schema"),
+        text("apps/docs/content/docs/concepts/schemas.mdx").includes("Standard Schema"),
       "The third-party projection suite exists and the schemas page documents it.",
     ),
     item(

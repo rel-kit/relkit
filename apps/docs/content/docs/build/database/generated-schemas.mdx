@@ -4,7 +4,7 @@ description: Reuse an entity's row, insert, update, id and page schemas as a fun
 type: how-to
 related:
   - /docs/api/database
-  - /docs/learn/concepts/schemas
+  - /docs/concepts/schemas
 sidebar:
   icon: braces
 ---
@@ -114,7 +114,7 @@ not mounted as public write routes.
   the examples add `z.string().email()` to the function input. Add rules with `extend` or a schema of
   your own beside the entity schema.
 - Keep public function contracts explicit rather than returning every stored field. See
-  [Schemas](/docs/learn/concepts/schemas) for declaring them.
+  [Schemas](/docs/concepts/schemas) for declaring them.
 - The repository does not run these schemas around every read or write: untrusted runtime input
   still needs a function `input` schema.
 - They do not enforce row ownership, tenant access, referential integrity, database uniqueness or

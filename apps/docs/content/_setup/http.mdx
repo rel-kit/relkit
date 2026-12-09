@@ -9,7 +9,7 @@ or external service. Merge listener settings in `relkit.config.ts` when changing
 
 Keep your app's existing ID, `env` contract, and other settings. `PORT` is a framework-owned
 runtime override; do not add it to `defineEnv`. Put application-specific values in
-[`src/platform/env.ts`](/docs/learn/concepts/environment) and keep that descriptor in `defineApp({ env })`.
+[`src/platform/env.ts`](/docs/concepts/environment) and keep that descriptor in `defineApp({ env })`.
 
 Configure a route's dependencies before serving it: [database](/docs/build/database#pre-setup),
 [uploads](/docs/build/buckets#pre-setup), [cache/rate-limit storage](/docs/build/cache#pre-setup),

@@ -52,7 +52,7 @@ calls the same route through the [typed client](/docs/build/client); see
 
 | You want to change…                             | Edit…                                                         | Continue with…                                                               |
 | ----------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Business behavior, schemas, or declared errors  | `src/services/<domain>/functions/` and domain-local contracts | [Functions](/docs/learn/concepts/functions)                                  |
+| Business behavior, schemas, or declared errors  | `src/services/<domain>/functions/` and domain-local contracts | [Functions](/docs/concepts/functions)                                  |
 | Which functions other code may call             | `src/services/<domain>/service.ts`                            | [Define a service](/docs/build/services/define)                              |
 | Which function a method invokes                 | `src/routes/**/route.ts`                                      | [Define a route](/docs/build/routes/define)                                  |
 | A URL or path parameter                         | Directories underneath `src/routes/`                          | [Route file conventions](/docs/build/routes/file-conventions)                |
@@ -69,7 +69,7 @@ calls the same route through the [typed client](/docs/build/client); see
 
 Business rules that must apply to every caller belong in the function, not only in HTTP middleware.
 For agents, tools, jobs, events, caching, and storage, use the
-[domain organization guide](/docs/modules/service/organization) to choose an owner.
+[domain organization guide](/docs/concepts/services-and-domains) to choose an owner.
 
 ## Limits [#limits]
 

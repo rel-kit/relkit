@@ -72,7 +72,7 @@ anonymous request receives `401` before the function runs. See
 
 Even behind a protected route, keep function behavior safe for a missing session. That function may
 later have another caller or transport. For operations that require identity, reject a missing
-session with an application [declared error](/docs/learn/concepts/errors), then check permission before
+session with an application [declared error](/docs/concepts/errors), then check permission before
 reading or changing protected records. A non-null session is not a role or ownership check.
 
 </Step>
