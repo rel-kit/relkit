@@ -37,11 +37,7 @@
   "docs/learn/save-orders": ["update", "continuation", "/docs/build/database/define"],
   "docs/learn/test-orders": ["update", "continuation", "/docs/learn/protect-orders"],
   "docs/build/agents/adapters": ["update", "continuation", "/docs/build/agents/agents"],
-  "docs/build/agents/agents": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/agent.mdx"
-  ],
+  "docs/build/agents/agents": ["update", "continuation", "/docs/build/agents#pre-setup"],
   "docs/modules/ai/ai-sdk": [
     "update",
     "installation",
@@ -59,22 +55,14 @@
     "installation",
     "/_snippets/generated/installations/deep-agent.mdx"
   ],
-  "docs/build/agents/index": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/agent.mdx"
-  ],
+  "docs/build/agents/index": ["update", "concept", ""],
   "docs/build/agents/mcp": ["update", "installation", "/_snippets/generated/installations/mcp.mdx"],
   "docs/modules/ai/native-runtime": [
     "update",
     "installation",
     "/_snippets/generated/installations/agent.mdx"
   ],
-  "docs/build/agents/streaming": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/ag-ui.mdx"
-  ],
+  "docs/build/agents/streaming": ["update", "continuation", "/docs/build/agents/agents"],
   "docs/build/agents/tools": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/build/auth/better-auth": [
     "update",
@@ -268,12 +256,12 @@
   "docs/build/jobs/schedule": ["update", "continuation", "/docs/build/jobs#pre-setup"],
   "docs/build/jobs/retry": ["update", "continuation", "/docs/build/jobs#pre-setup"],
   "docs/build/jobs/clients": ["update", "continuation", "/docs/build/client"],
-  "docs/build/jobs/production": ["update", "continuation", "/docs/modules/deployment/docker"],
-  "docs/build/jobs/testing": ["update", "continuation", "/docs/modules/operations/testing"],
+  "docs/build/jobs/production": ["update", "continuation", "/docs/operate/deploy-docker"],
+  "docs/build/jobs/testing": ["update", "continuation", "/docs/operate/testing"],
   "docs/build/jobs/troubleshooting": [
     "update",
     "continuation",
     "/docs/modules/jobs/providers/inngest"
   ],
-  "docs/build/agents/persistence": ["update", "continuation", "/guides/ai/build-an-offline-agent"]
+  "docs/build/agents/checkpoints": ["update", "continuation", "/guides/ai/build-an-offline-agent"]
 }

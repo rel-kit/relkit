@@ -117,7 +117,7 @@ outside the range fails with
 - **Graph workflows and DeepAgents drivers.** The LangGraph checkpointer and store are your drivers.
   RelKit never calls a driver's `.setup()` and never runs its migrations; a Redis memory store is not
   supported, Redis checkpointers are; and a step resumed after an interrupt starts from its
-  beginning. See [Store agent checkpoints and memory](/docs/build/agents/persistence).
+  beginning. See [Store agent checkpoints and memory](/docs/build/agents/checkpoints).
 - **Writing your own adapter.** See [Author an agent adapter](/docs/modules/ai/author-an-agent-adapter).
 
 Reference: [Agent adapters API](/docs/api/agent-adapters), [LangChain API](/docs/api/integrations/langchain),

@@ -13,7 +13,7 @@ export const aiGuideGroup = {
     "mcp",
     "streaming",
     "graphs",
-    "persistence",
+    "checkpoints",
     "deepagents",
     "adapters",
   ],

@@ -72,6 +72,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
     (prefix) => [prefix, OBSERVABILITY] as const,
   ),
   ["mcp-", "/docs/operate/mcp"],
+  ["mcp-approval-", "/docs/build/agents/mcp"],
   ["evaluator-", "/docs/operate/cli/check"],
   ...["docker-", "candidate-", "drain-", "application-"].map(
     (prefix) => [prefix, DEPLOYMENT] as const,

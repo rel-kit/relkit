@@ -93,7 +93,7 @@ test("documents native compatibility, typed state, graphs, persistence, and resu
   const graph = await Bun.file(resolve(content, "docs/build/agents/graphs.mdx")).text();
   expect(graph).toContain("order-review.agent.ts");
   expect(graph).toContain("caller-owned `threadId`");
-  const persistence = await Bun.file(resolve(content, "docs/build/agents/persistence.mdx")).text();
+  const persistence = await Bun.file(resolve(content, "docs/build/agents/checkpoints.mdx")).text();
   expect(persistence).toContain("defineCheckpointerDb");
   expect(persistence).toContain("never calls driver `.setup()`");
   expect(persistence).toContain("borrowed by default");

@@ -11,7 +11,7 @@ export default defineMeta({
     "mcp",
     "streaming",
     "graphs",
-    "persistence",
+    "checkpoints",
     "deepagents",
     "adapters",
   ],

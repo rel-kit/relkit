@@ -934,7 +934,7 @@
       ]
     },
     {
-      "path": "docs/build/agents/persistence",
+      "path": "docs/build/agents/checkpoints",
       "api": [
         "agents",
         "agent-adapters",
