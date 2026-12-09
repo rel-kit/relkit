@@ -3,10 +3,12 @@
  * `bun` on Bun and with `node --experimental-strip-types` on Node 22 and Node 24. It imports the
  * built package. A generated migration creates the schema, as in an application. Each kind runs on
  * its own database file and reports pass or fail by itself; the script exits with 1 when one fails.
+ * SQLite has no materialized views: that section checks the service and its migrations refuse one
+ * with `RELKIT_DB_VIEW_DIALECT`. The folders are made inside the package, so `relkit` resolves from
+ * the workspace and not from a global cache.
  */
 import { strict as assert } from "node:assert";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { defineDatabase, defineEntity, defineView, sql } from "relkit/database";
 import { openMigrations } from "relkit/database/server";
@@ -35,7 +37,7 @@ const orderRows = [
 const failed: string[] = [];
 await section("views: virtual", virtualView);
 await section("views: view", databaseView);
-await section("views: materialized", materializedView);
+await section("views: materialized is refused", materializedView);
 if (failed.length > 0) {
   console.log(`SQLite views failed on ${runtime}: ${failed.join(", ")}`);
   process.exit(1);
@@ -44,7 +46,9 @@ console.log(`SQLite views passed on ${runtime}`);
 
 /** Runs one kind in a fresh folder and reports its result. */
 async function section(name: string, run: (folder: string) => Promise<void>): Promise<void> {
-  const folder = await mkdtemp(join(tmpdir(), "relkit-views-"));
+  const base = join(import.meta.dirname, "../../../.relkit");
+  await mkdir(base, { recursive: true });
+  const folder = await mkdtemp(join(base, "views-"));
   try {
     await run(folder);
     console.log(`${name}: pass on ${runtime}`);
@@ -122,7 +126,7 @@ async function databaseView(folder: string): Promise<void> {
   }
 }
 
-/** A materialized view keeps its rows until `refresh`. SQLite has no materialized views. */
+/** SQLite has no materialized views: opening the service and its migrations refuse one. */
 async function materializedView(folder: string): Promise<void> {
   const DailyCount = defineView(
     "DailyCount",
@@ -133,16 +137,11 @@ async function materializedView(folder: string): Promise<void> {
       reads: [Order],
     },
   );
-  const active = await migrated(
-    defineDatabase({ entities: { orders: Order, counts: DailyCount } }),
-    folder,
+  const service = defineDatabase({ entities: { orders: Order, counts: DailyCount } });
+  await assert.rejects(migrated(service, folder), /RELKIT_DB_VIEW_DIALECT/u);
+  const connection = { entry: "default", adapterId: "sqlite", path: join(folder, "app.sqlite") };
+  await assert.rejects(
+    activateDatabaseService(service, { connection, sqliteDialect }),
+    /RELKIT_DB_VIEW_DIALECT: View DailyCount is materialized/u,
   );
-  try {
-    await active.context.orders.insertMany({ data: orderRows });
-    assert.equal(await active.context.counts.count(), 0, "it keeps its rows until refresh");
-    await active.context.counts.refresh();
-    assert.equal(await active.context.counts.count(), 2);
-  } finally {
-    await active.close();
-  }
 }

@@ -46,7 +46,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | --- | --- | --- |
 | The feature is Core, without a Labs badge. | D8 | pending |
 | `kind: "virtual" \| "view" \| "materialized"` replaces `view: true` and `view: { materialized: true }`. Without `kind` a view is `"virtual"`. The view value still tells its kind as `CustomerTotal.view`, because `kind` on every entity value is `"entity"`. `ViewKind` is exported from `relkit/database`, and `ViewOptions` takes the kind as a type parameter. An unknown option of `defineView`, the old `view` included, is a type error and a `TypeError`. | surface review 2 | ready |
-| Which kinds each database offers: SQLite and MySQL `virtual` and `view`, Postgres all three, MongoDB none. A kind a database does not offer is an error before the server serves a request. | D4, task 1.4 | pending |
+| Which kinds each database offers: SQLite and MySQL `virtual` and `view`, Postgres all three, MongoDB none. A kind a database does not offer stops the service from opening, and its migrations from running, with `RELKIT_DB_VIEW_DIALECT`: any view on a `mongo()` entry, and a `materialized` view on a `sqlite()` or `mysql()` entry. A view in the same `defineDatabase` as an entity with an ObjectId key is also a type error. The types cannot tell a SQLite or MySQL entry from a Postgres one (the entry is chosen in `defineApp`), so a materialized view there is refused when the service opens, not when it compiles. | D4, tasks 1.4 and 4.2, lead decision 29 | ready |
 
 ### Hooks and audit guide
 
@@ -59,6 +59,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | A release that changes the audit columns says so in its changelog, and the application's next generated migration carries it. `0.14.0` is the first: it renames the table and adds `key`. | D3 | ready |
 | What runs no hook and writes no audit record: `database.query` and the bulk methods. | D1 | pending |
 | Which databases offer it: all four, SQLite (Bun's and Node's driver), Postgres, MySQL and MongoDB. | D4, task 4.1 | ready |
+| The names `AuditRecord` and `relkit_audit_records` are the audit trail's own: in a service with an entity that sets `audit: true`, an entity of that name or on that table stops the service from opening with `RELKIT_DB_AUDIT_NAME`. A service that audits nothing may use them. | task 4.2, lead decision 30 | ready |
 
 ### Models guide and API reference
 
@@ -116,3 +117,7 @@ All ten are generated files, written by `bun --cwd=apps/docs run generate` in ph
 | `apps/docs/content/docs/errors/relkit-db-lock-conflict.mdx` | New generated error page of `RELKIT_DB_LOCK_CONFLICT` (task 3.1). | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/errors/relkit-db-connection-failed.mdx` | New generated error page of `RELKIT_DB_CONNECTION_FAILED` (task 3.1). | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/errors/relkit-db-statement-failed.mdx` | New generated error page of `RELKIT_DB_STATEMENT_FAILED` (task 3.1). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/errors/relkit-db-view-dialect.mdx` | New generated error page of `RELKIT_DB_VIEW_DIALECT` (task 4.2). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/errors/relkit-db-audit-name.mdx` | New generated error page of `RELKIT_DB_AUDIT_NAME` (task 4.2). | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/errors/index.mdx` | Regenerated in task 4.2: the two new codes. | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/database.mdx` | Regenerated in task 4.2: `EntitiesCheck` on the `entities` option of `defineDatabase`, `HasObjectId`, `assertDialectCapabilities` and the two codes of `DatabaseErrorCode`. | `bun --cwd=apps/docs run generate:check` |

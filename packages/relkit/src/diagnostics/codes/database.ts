@@ -79,6 +79,20 @@ export const databaseCodes = [
     fix: "Set `RELKIT_CAUSAL_SECRET` to the same random value on every server, such as the output of `openssl rand -base64 32`. To rotate it, move the old value to `RELKIT_CAUSAL_SECRET_PREVIOUS` and set the new one; remove the old value after a day.",
   },
   {
+    code: "RELKIT_DB_VIEW_DIALECT",
+    title: "The database cannot hold this view",
+    happened:
+      "A service declares a view its `database` entry cannot hold: any view on a `mongo()` entry, whose database runs no SQL, or a `materialized` view on a `sqlite()` or `mysql()` entry, which have no materialized views. The service did not open, no migration was written, and the application did not become ready. The message names the view and the entry.",
+    fix: 'Move the view to a service of a `postgres()` entry, or use `kind: "view"` or `kind: "virtual"` on SQLite and MySQL. On MongoDB, read the entity with the repository methods.',
+  },
+  {
+    code: "RELKIT_DB_AUDIT_NAME",
+    title: "An entity takes the audit trail's name",
+    happened:
+      "A service with an entity that sets `audit: true` also declares an entity named `AuditRecord` or on the table `relkit_audit_records`, which are the audit trail's own. The service did not open, and the application did not become ready. The message names the entity.",
+    fix: "Rename the entity, and give it another `table` if it is on `relkit_audit_records`.",
+  },
+  {
     code: "RELKIT_DB_HOOK_FAILED",
     title: "An entity hook failed",
     happened:

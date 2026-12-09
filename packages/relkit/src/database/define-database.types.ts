@@ -12,6 +12,7 @@ import type { SqlStatement } from "./sql.types.js";
 import type { ViewKind } from "./define-entity.types.js";
 import type { ServiceFilterParams } from "./entity-filters.types.js";
 import type { ViewRepository } from "./define-view.types.js";
+import type { HasObjectId } from "./query-builder.types.js";
 
 /** The entities a service registers, by repository name. */
 export type EntityMap = Readonly<Record<string, AnyEntity>>;
@@ -27,6 +28,21 @@ export type ServiceExtend<Entities extends EntityMap, Extend> = {
   ) => Extend[K] & ExtendCheck<Entities[K & keyof Entities]>;
 };
 
+/**
+ * The entities of a service, checked against what their database holds. An entity with an ObjectId
+ * key opens only on a `mongo()` entry, which runs no SQL, so a view beside it is typed as a message.
+ * Where the types cannot tell the database, opening the service refuses with `RELKIT_DB_VIEW_DIALECT`.
+ * @typeParam Entities - The registered entities.
+ */
+export type EntitiesCheck<Entities extends EntityMap> =
+  true extends { [K in keyof Entities]: HasObjectId<Entities[K]> }[keyof Entities]
+    ? {
+        readonly [K in keyof Entities as Entities[K] extends { readonly view: ViewKind }
+          ? K
+          : never]: "A view runs SQL: a service of a mongo() entry holds no view. Read the entity with the repository methods.";
+      }
+    : unknown;
+
 /** A removed option, typed as the message that replaces it. */
 type Removed<Message extends string> = Message;
 
@@ -36,8 +52,8 @@ type Removed<Message extends string> = Message;
  * @typeParam Extend - The service-level `extend` callbacks.
  */
 export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
-  /** The entities, by repository name; not empty. */
-  readonly entities: Entities;
+  /** The entities, by repository name; not empty. A view needs a SQL database. */
+  readonly entities: Entities & EntitiesCheck<Entities>;
   /**
    * The `database` entry of `defineApp` the service opens from; without it, the entry `default`,
    * else the only one.

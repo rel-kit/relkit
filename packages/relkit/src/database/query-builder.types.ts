@@ -103,7 +103,7 @@ export type QueryOrder<E, Joined extends string, Result> = {
 };
 
 /** Whether an entity has a MongoDB ObjectId key, which only an entity of a `mongo()` entry has. */
-type HasObjectId<E> = true extends {
+export type HasObjectId<E> = true extends {
   [Name in keyof FieldsOf<E>]: FieldsOf<E>[Name] extends Field<any, infer Flags>
     ? Flags extends { readonly objectId: true }
       ? true

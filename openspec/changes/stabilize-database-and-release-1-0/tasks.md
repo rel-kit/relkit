@@ -39,7 +39,7 @@
 ## 4. Every database
 
 - [x] 4.1 For each cell of D4 that failed in 1.4 and can be offered, fix it; verify its test on Bun, Node 22 and Node 24.
-- [ ] 4.2 For each cell that cannot be offered, make declaring it a type error, or a coded error at start where types cannot express it, with the code in the diagnostics catalog; verify the error has the four parts `WRITING.md` requires and add a type or start test.
+- [x] 4.2 For each cell that cannot be offered, make declaring it a type error, or a coded error at start where types cannot express it, with the code in the diagnostics catalog; verify the error has the four parts `WRITING.md` requires and add a type or start test.
 - [ ] 4.3 Extend the driver conformance so MySQL and MongoDB each have a capability script that covers what they offer, as Postgres has; verify each passes on the three runtimes with `RELKIT_TEST_DOCKER=1`.
 
 ## 5. Tier 1 tests in CI

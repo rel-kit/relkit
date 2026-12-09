@@ -233,6 +233,8 @@ Opens a database service from a resolved entry.
 
 TypeError for an entry function the module cannot open, or a missing driver source.
 DatabaseError `RELKIT_DB_CAUSAL_SECRET` for replicas without a causal key in production.
+DatabaseError `RELKIT_DB_VIEW_DIALECT` or `RELKIT_DB_AUDIT_NAME` for an entity the entry's
+database cannot hold.
 
 **Signature**
 
@@ -243,7 +245,7 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 ) => Promise<DatabaseActivation<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L49)
 
 ### ormOf
 
@@ -255,7 +257,7 @@ MikroORM's instance of an activation, for RelKit's own tooling; internal to RelK
 declare const ormOf: (activation: { readonly orm: MikroORM }) => MikroORM;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L220)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.ts#L224)
 
 ## `activate-database.types.ts`
 
@@ -765,7 +767,7 @@ A database rule was broken, the database refused a statement, or a commit failed
 declare class DatabaseError
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L35)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L37)
 
 ### DatabaseErrorCode (type alias)
 
@@ -790,6 +792,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_READ_ONLY"
   | "RELKIT_DB_HOOK_FAILED"
   | "RELKIT_DB_CAUSAL_SECRET"
+  | "RELKIT_DB_VIEW_DIALECT"
+  | "RELKIT_DB_AUDIT_NAME"
   | "RELKIT_DB_UNIQUE_VIOLATION"
   | "RELKIT_DB_FOREIGN_KEY_VIOLATION"
   | "RELKIT_DB_NOT_NULL_VIOLATION"
@@ -815,7 +819,7 @@ declare const databaseError: (
 ) => DatabaseError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L56)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L58)
 
 ## `database-failure.ts`
 
@@ -1519,7 +1523,7 @@ type Database<S> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L122)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L138)
 
 ### DatabaseCapability (interface)
 
@@ -1541,7 +1545,7 @@ export interface DatabaseCapability {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L64)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L80)
 
 ### DatabaseEntityNode (interface)
 
@@ -1571,7 +1575,7 @@ export interface DatabaseEntityNode {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L77)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L93)
 
 ### DatabaseService (interface)
 
@@ -1590,7 +1594,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L102)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L118)
 
 ### DefineDatabaseOptions (interface)
 
@@ -1600,8 +1604,8 @@ The options of `defineDatabase`.
 
 ```ts
 export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
-  /** The entities, by repository name; not empty. */
-  readonly entities: Entities;
+  /** The entities, by repository name; not empty. A view needs a SQL database. */
+  readonly entities: Entities & EntitiesCheck<Entities>;
   /**
    * The `database` entry of `defineApp` the service opens from; without it, the entry `default`,
    * else the only one.
@@ -1625,7 +1629,29 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L54)
+
+### EntitiesCheck (type alias)
+
+The entities of a service, checked against what their database holds. An entity with an ObjectId
+key opens only on a `mongo()` entry, which runs no SQL, so a view beside it is typed as a message.
+Where the types cannot tell the database, opening the service refuses with `RELKIT_DB_VIEW_DIALECT`.
+
+**Signature**
+
+```ts
+type EntitiesCheck<Entities extends EntityMap> = true extends {
+  [K in keyof Entities]: HasObjectId<Entities[K]>;
+}[keyof Entities]
+  ? {
+      readonly [
+        K in keyof Entities as Entities[K] extends { readonly view: ViewKind } ? K : never
+      ]: "A view runs SQL: a service of a mongo() entry holds no view. Read the entity with the repository methods.";
+    }
+  : unknown;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L37)
 
 ### EntityMap (type alias)
 
@@ -1637,7 +1663,7 @@ The entities a service registers, by repository name.
 type EntityMap = Readonly<Record<string, AnyEntity>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L17)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L18)
 
 ### ServiceExtend (type alias)
 
@@ -1653,7 +1679,7 @@ type ServiceExtend<Entities extends EntityMap, Extend> = {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L24)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L25)
 
 ## `define-entity.ts`
 
@@ -2174,6 +2200,38 @@ type ViewRepository<E> = Pick<Repository<E>, "findOne" | "findOneOrFail" | "find
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.types.ts#L51)
+
+## `dialect-capabilities.ts`
+
+Refuses, when a service opens, what its entry's database cannot hold, before any connection:
+RelKit wraps what MikroORM offers for a database and builds nothing it does not. A view on a
+`mongo()` entry has no SQL to run, and a materialized view needs Postgres. An application entity
+named `AuditRecord`, or on the table `relkit_audit_records`, would take the place of the audit
+trail's own entity in a service that audits. `openMigrations` opens the service the same way, so
+a migration is refused too.
+
+### assertDialectCapabilities
+
+Fails a service whose entities its entry's database cannot hold.
+
+**Throws**
+
+DatabaseError `RELKIT_DB_VIEW_DIALECT` for a view on a `mongo()` entry or a materialized
+view off Postgres.
+DatabaseError `RELKIT_DB_AUDIT_NAME` for an entity that takes the audit trail's name or
+table in a service with an audited entity.
+
+**Signature**
+
+```ts
+declare const assertDialectCapabilities: (
+  entities: Readonly<Record<string, object>>,
+  dialect: DatabaseDialect,
+  entry: string,
+) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/dialect-capabilities.ts#L24)
 
 ## `entity-filters.ts`
 
@@ -3639,7 +3697,7 @@ type Database<S> =
     : never;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L122)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L138)
 
 ### DatabaseCapability
 
@@ -3661,7 +3719,7 @@ export interface DatabaseCapability {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L64)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L80)
 
 ### DatabaseError
 
@@ -3696,6 +3754,8 @@ type DatabaseErrorCode =
   | "RELKIT_DB_READ_ONLY"
   | "RELKIT_DB_HOOK_FAILED"
   | "RELKIT_DB_CAUSAL_SECRET"
+  | "RELKIT_DB_VIEW_DIALECT"
+  | "RELKIT_DB_AUDIT_NAME"
   | "RELKIT_DB_UNIQUE_VIOLATION"
   | "RELKIT_DB_FOREIGN_KEY_VIOLATION"
   | "RELKIT_DB_NOT_NULL_VIOLATION"
@@ -3724,7 +3784,7 @@ export interface DatabaseService<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L102)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L118)
 
 ### DefineDatabaseOptions
 
@@ -3734,8 +3794,8 @@ The options of `defineDatabase`.
 
 ```ts
 export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
-  /** The entities, by repository name; not empty. */
-  readonly entities: Entities;
+  /** The entities, by repository name; not empty. A view needs a SQL database. */
+  readonly entities: Entities & EntitiesCheck<Entities>;
   /**
    * The `database` entry of `defineApp` the service opens from; without it, the entry `default`,
    * else the only one.
@@ -3759,7 +3819,7 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L54)
 
 ### Entity
 
@@ -6143,6 +6203,26 @@ type AggregateKind = "count" | "sum" | "avg" | "min" | "max";
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L11)
+
+### HasObjectId (type alias)
+
+Whether an entity has a MongoDB ObjectId key, which only an entity of a `mongo()` entry has.
+
+**Signature**
+
+```ts
+type HasObjectId<E> = true extends {
+  [Name in keyof FieldsOf<E>]: FieldsOf<E>[Name] extends Field<any, infer Flags>
+    ? Flags extends { readonly objectId: true }
+      ? true
+      : false
+    : false;
+}[keyof FieldsOf<E>]
+  ? true
+  : false;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L106)
 
 ### Having (type alias)
 

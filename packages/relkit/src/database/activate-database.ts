@@ -25,6 +25,7 @@ import { assertReplicaSet } from "./mongo-activation.js";
 import { openReplicas } from "./replica-activation.js";
 import { auditEntity } from "./audit-entity.js";
 import { assertCausalSecret } from "./causal-keys.js";
+import { assertDialectCapabilities } from "./dialect-capabilities.js";
 export type {
   DatabaseActivation,
   DatabaseActivationOptions,
@@ -42,6 +43,8 @@ const SQLITE_BUSY_TIMEOUT_MS = 5_000;
  * @returns The database context, the session factory and `close`.
  * @throws TypeError for an entry function the module cannot open, or a missing driver source.
  * @throws DatabaseError `RELKIT_DB_CAUSAL_SECRET` for replicas without a causal key in production.
+ * @throws DatabaseError `RELKIT_DB_VIEW_DIALECT` or `RELKIT_DB_AUDIT_NAME` for an entity the entry's
+ * database cannot hold.
  */
 export async function activateDatabaseService<S extends DatabaseService<any, any>>(
   service: S,
@@ -58,6 +61,7 @@ export async function activateDatabaseService<S extends DatabaseService<any, any
   const core = await import("@mikro-orm/core");
   const { dialect, settings, module } = await driverSettings(options);
   assertVectorDialect(declaration.entities, dialect);
+  assertDialectCapabilities(declaration.entities, dialect, connection.entry);
   const audited = Object.values(declaration.entities).some(
     (entity) => entityRuntimeOf(entity).audit === true,
   );
