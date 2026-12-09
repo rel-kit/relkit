@@ -71,7 +71,8 @@
   Each passes on 2026-12-09 after the fixes `final-gate.md` names, except 8 tests of `test:integration`, which fail the same way on `b8213cbf7` (lead decision 38).
 - [x] 8.2 Prove on a created `api` project and on the commerce example, installed from this branch's packed tarballs, on Bun and Node 24 with Postgres: a tenant filter hides another tenant's rows and fails closed without params, a hook that throws undoes its write, an audit record names the fields and holds no value, and a view is read after a generated migration.
   Each passes on 2026-12-09 on Bun and Node 24 (`evidence/report.md`), after the fix of a view's integer field on Postgres (`8c71a8653`).
-- [ ] 8.3 Prove on the same projects with a real Postgres replica: a read after a write in the next request returns the written row while replay is paused, and reads from the replica once it has caught up.
+- [x] 8.3 Prove on the same projects with a real Postgres replica: a read after a write in the next request returns the written row while replay is paused, and reads from the replica once it has caught up.
+  Each passes on 2026-12-09 on Bun and Node 24 with a streaming Postgres replica (`evidence/report.md`).
 - [ ] 8.4 Review the diff, verify every task above on the pull request, and hand the `0.14.0` release to the owner.
 - [ ] 8.5 After `0.14.0` is published, upgrade the logistics application to it from npm: apply the seven renames, give one entity a tenant filter and an audit trail, write one of its reports with the query builder, and use it for a day. Record every problem; fix each in RelKit before phase 9. Continue with phase 9 after that and after the nightly and the creation canary passed on `0.14.0`.
 
