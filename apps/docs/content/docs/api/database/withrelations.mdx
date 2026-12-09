@@ -18,7 +18,9 @@ Import from `relkit/database`. The [subpath index](/docs/api/database) lists the
 ```ts
 type WithRelations<E, P extends PropertyKey> = {
   [K in keyof Row<E>]: K extends P ? PopulatedValue<FieldsOf<E>[K & keyof FieldsOf<E>]> : Row<E>[K];
-} & { [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]> };
+} & {
+  [K in Exclude<P, keyof Row<E>> & keyof FieldsOf<E>]: PopulatedValue<FieldsOf<E>[K]>;
+};
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L66)

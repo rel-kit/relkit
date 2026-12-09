@@ -19,7 +19,10 @@ export interface StandaloneFunctionTarget {
   readonly id: string;
   readonly input: StandardSchemaV1;
   readonly output: StandardSchemaV1;
-  readonly errors?: readonly { readonly id: string; readonly data: StandardSchemaV1 }[];
+  readonly errors?: readonly {
+    readonly id: string;
+    readonly data: StandardSchemaV1;
+  }[];
   readonly dependencies?: import("relkit/engine").DependencyDeclarations;
   readonly publications?: Readonly<Record<string, import("relkit/engine").DependencyRefLike>>;
   readonly timeoutMs?: number;

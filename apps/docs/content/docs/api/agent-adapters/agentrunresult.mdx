@@ -16,14 +16,22 @@ Import from `relkit/agent-adapters`. The [subpath index](/docs/api/agent-adapter
 
 ```ts
 type AgentRunResult =
-  | { readonly status: "completed"; readonly threadId: string; readonly output: unknown }
+  | {
+      readonly status: "completed";
+      readonly threadId: string;
+      readonly output: unknown;
+    }
   | {
       readonly status: "interrupted";
       readonly threadId: string;
       readonly runId: string;
       readonly approvals: readonly PendingApproval[];
     }
-  | { readonly status: "stopped"; readonly threadId: string; readonly runId: string };
+  | {
+      readonly status: "stopped";
+      readonly threadId: string;
+      readonly runId: string;
+    };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L43)

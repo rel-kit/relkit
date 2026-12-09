@@ -15,7 +15,9 @@ Import from `relkit/jobs`, `relkit/tasks`. The [subpath index](/docs/api/jobs) l
 ## Signature
 
 ```ts
-type TaskCanonicalInput<T extends TaskRef> = T extends { readonly input: infer Schema }
+type TaskCanonicalInput<T extends TaskRef> = T extends {
+  readonly input: infer Schema;
+}
   ? Schema extends StandardSchemaV1
     ? InferOutput<Schema>
     : unknown

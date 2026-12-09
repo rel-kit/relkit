@@ -19,7 +19,11 @@ declare const resolveCreateOptionsDetailsEffect: (
   args: ReadonlyArray<string>,
   context?: ResolveCreateContext | undefined,
 ) => Effect.Effect<
-  { options: CreateOptions; prompted: boolean; warnings: Array<CreateCapabilityWarning> },
+  {
+    options: CreateOptions;
+    prompted: boolean;
+    warnings: Array<CreateCapabilityWarning>;
+  },
   GeneratorDomainError | GeneratorPromptError,
   GeneratorPrompt
 >;

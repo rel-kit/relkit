@@ -16,7 +16,11 @@ Import from `@relkit/otlp/runtime`. The [subpath index](/docs/api/integrations/o
 declare const runtimeIntegration: Readonly<{
   kind: "runtime-integration";
   integrationId: "otlp";
-  registrations: ReadonlyArray<{ capability: string; adapterId: string; protocolVersion: number }>;
+  registrations: ReadonlyArray<{
+    capability: string;
+    adapterId: string;
+    protocolVersion: number;
+  }>;
 }>;
 ```
 

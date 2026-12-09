@@ -36,7 +36,10 @@ type LocalBucketProvider = Omit<BucketProvider, "list"> & {
       readonly limit: number;
       readonly signal: AbortSignal;
     }) => Promise<{
-      readonly items: readonly { readonly key: string; readonly metadata?: BucketObjectMetadata }[];
+      readonly items: readonly {
+        readonly key: string;
+        readonly metadata?: BucketObjectMetadata;
+      }[];
       readonly nextCursor?: string;
     }>;
     readonly preview: (request: {

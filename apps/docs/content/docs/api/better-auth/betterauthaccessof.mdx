@@ -23,9 +23,13 @@ type BetterAuthAccessOf<Options> = [OrganizationOf<Options>] extends [never]
   : OrganizationOf<Options> extends infer Organization
     ? StatementsOf<Organization> extends infer Statements
       ? BetterAuthAccess<
-          Organization extends { readonly dynamicAccessControl: { readonly enabled: true } }
+          Organization extends {
+            readonly dynamicAccessControl: { readonly enabled: true };
+          }
             ? string
-            : Organization extends { readonly roles: infer Roles extends object }
+            : Organization extends {
+                  readonly roles: infer Roles extends object;
+                }
               ? Extract<keyof Roles, string>
               : "owner" | "admin" | "member",
           {

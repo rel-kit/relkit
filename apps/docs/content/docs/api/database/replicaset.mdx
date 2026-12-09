@@ -19,7 +19,10 @@ export interface ReplicaSet {
   readonly entry: string;
   readonly dialect: DatabaseDialect;
   readonly primary: MikroORM;
-  readonly replicas: readonly { readonly name: string; readonly orm: MikroORM }[];
+  readonly replicas: readonly {
+    readonly name: string;
+    readonly orm: MikroORM;
+  }[];
   /** How long a read waits for a replica to catch up before it reads from the primary. */
   readonly waitMs: number;
 }

@@ -19,7 +19,10 @@ export interface CliHelpCommand {
   readonly name: string;
   readonly description: string;
   readonly usage: string;
-  readonly examples: readonly { readonly command: string; readonly description: string }[];
+  readonly examples: readonly {
+    readonly command: string;
+    readonly description: string;
+  }[];
   readonly options: readonly CliHelpOption[];
   readonly arguments: readonly CliHelpArgument[];
   readonly commands: readonly CliHelpCommand[];

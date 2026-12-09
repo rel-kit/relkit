@@ -51,7 +51,10 @@ type LocalCacheProvider = Omit<CacheProvider, "capabilities"> & {
       readonly cursor?: string;
       readonly limit: number;
       readonly signal: AbortSignal;
-    }) => Promise<{ readonly items: readonly unknown[]; readonly nextCursor?: string }>;
+    }) => Promise<{
+      readonly items: readonly unknown[];
+      readonly nextCursor?: string;
+    }>;
     readonly value: (request: {
       readonly key: string;
       readonly limit: number;

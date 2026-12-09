@@ -16,7 +16,9 @@ Import from `@relkit/client`. The [subpath index](/docs/api/client) lists the ot
 
 ```ts
 type ApiQueryRoute = ApiRoute<
-  ClientRouteContract<unknown, unknown, unknown> & { readonly operation: "query" }
+  ClientRouteContract<unknown, unknown, unknown> & {
+    readonly operation: "query";
+  }
 >;
 ```
 

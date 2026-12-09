@@ -20,7 +20,9 @@ declare const runtimeIntegration: Readonly<{
     capability: string;
     adapterId: string;
     protocolVersion: number;
-    create: ({ connection, behavior }: RuntimeProviderContext) => { value: S3BucketProvider };
+    create: ({ connection, behavior }: RuntimeProviderContext) => {
+      value: S3BucketProvider;
+    };
   }>;
 }>;
 ```

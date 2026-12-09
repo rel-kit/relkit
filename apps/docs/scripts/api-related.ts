@@ -3,6 +3,7 @@ import { features } from "./feature-catalog.js";
 import { guideRelations } from "./guide-catalog.js";
 import { apiPackageDefinitions, sourceDirectory } from "./documentation-catalog.js";
 import { frontendUsage } from "./client-guide-catalog.js";
+import { pageTitleOf } from "./page-title.js";
 
 /** Selects the authored usage page for a package, keeping examples with their module owner.
  * @param slug - Reference package route. @returns Existing Learn/module URL or a coverage failure. */
@@ -19,29 +20,28 @@ export function referenceExample(slug: string): string {
   return `/${relation.path.replace(/\/index$/, "")}`;
 }
 
+/** A link whose text is the title of the page it opens. @param href - Site path. @returns Markdown link. */
+function titledLink(href: string): string {
+  return `[${pageTitleOf(href)}](${href})`;
+}
+
 /** Renders contextual links without copying narrative prose into generated reference.
  * @param slug - API package route. @returns Module and task links for this package. */
 export function referenceLinks(slug: string): string {
   const apis = authoringLinks(slug);
   const modules = features
     .filter(({ apiPackage }) => apiPackage === slug)
-    .map(({ title, guide }) => `[${title}](/${guide.replace(/\/index$/, "")})`);
+    .map(({ guide }) => titledLink(`/${guide.replace(/\/index$/, "")}`));
   for (const { path, api } of guideRelations) {
     if (/^docs\/(?:modules|build)\//u.test(path) && api.some((name) => name === slug))
-      modules.push(
-        `[${path
-          .replace(/\/index$/, "")
-          .split("/")
-          .at(-1)!
-          .replaceAll("-", " ")}](/${path.replace(/\/index$/, "")})`,
-      );
+      modules.push(titledLink(`/${path.replace(/\/index$/, "")}`));
   }
   const guides = guideRelations
     .filter(
       ({ path, api }) =>
         path.startsWith("guides/") && path !== "guides/index" && api.some((name) => name === slug),
     )
-    .map(({ path }) => `[${path.split("/").at(-1)!.replaceAll("-", " ")}](/${path})`);
+    .map(({ path }) => titledLink(`/${path}`));
   return [
     apis.length ? `## Common APIs\n\n${apis.map((link) => `- ${link}`).join("\n")}` : "",
     modules.length

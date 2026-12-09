@@ -26,7 +26,9 @@ export interface RawRouteDescriptor<
   readonly handler: Handler;
   readonly auth?: {
     readonly kind: "better-auth";
-    readonly service: { readonly ref: { readonly kind: "service"; readonly id: string } };
+    readonly service: {
+      readonly ref: { readonly kind: "service"; readonly id: string };
+    };
   };
 }
 ```

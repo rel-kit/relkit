@@ -21,7 +21,10 @@ export interface AiSdkModelRegistry {
    * keeps its provider.
    * @returns The bound model identity and the model ID the AI SDK resolves.
    */
-  readonly resolveModel: (selector?: string) => { readonly id: string; readonly model: string };
+  readonly resolveModel: (selector?: string) => {
+    readonly id: string;
+    readonly model: string;
+  };
 }
 ```
 

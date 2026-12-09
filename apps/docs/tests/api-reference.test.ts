@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { relative, resolve } from "node:path";
 import { apiEntries } from "../scripts/api-entries.js";
 import { splitReference } from "../scripts/api-reference.js";
+import { captionedExamples } from "../scripts/api-symbol-page.js";
 import { contentFiles } from "../scripts/generation-files.js";
 import type { PublicImport } from "../scripts/public-api.types.js";
 
@@ -85,14 +86,14 @@ test("members stay with their parent and fenced headings are not entries", () =>
   expect(entries[1]!.anchor).toBe("cacheerror-class");
 });
 
-test("each public symbol gets a page and its old anchor; internals get neither", () => {
+test("each public symbol gets a page and its old anchor; internals get neither", async () => {
   const inventory = [
     cacheImport([
       ["defineCache", "define.ts"],
       ["CacheError", "error.ts"],
     ]),
   ];
-  const { files, dropped } = splitReference(new Map([["cache", page]]), inventory, new Set());
+  const { files, dropped } = await splitReference(new Map([["cache", page]]), inventory, new Set());
   expect([...files.keys()].filter((path) => path.startsWith("docs/api/cache/")).sort()).toEqual([
     "docs/api/cache/cacheerror.mdx",
     "docs/api/cache/definecache.mdx",
@@ -104,9 +105,89 @@ test("each public symbol gets a page and its old anchor; internals get neither",
   expect(dropped.get("cache")).toEqual(["internalHelper"]);
 });
 
-test("generation fails when a public symbol has no page", () => {
+test("generation fails when a public symbol has no page", async () => {
   const inventory = [cacheImport([["undocumentedApi", "define.ts"]])];
-  expect(() => splitReference(new Map([["cache", page]]), inventory, new Set())).toThrow(
+  await expect(splitReference(new Map([["cache", page]]), inventory, new Set())).rejects.toThrow(
     "Public API without a symbol page",
+  );
+});
+
+test("no heading under content/docs/api names a source file", async () => {
+  const offenders: string[] = [];
+  for (const file of await contentFiles(api)) {
+    let fence = false;
+    for (const line of (await readFile(file, "utf8")).split("\n")) {
+      if (/^`{3,}/u.test(line)) fence = !fence;
+      if (!fence && /^#{2,3} .*\.tsx?`?$/u.test(line))
+        offenders.push(`${relative(api, file)}: ${line}`);
+    }
+  }
+  expect(offenders).toEqual([]);
+});
+
+test("no API page carries a four-backtick fence", async () => {
+  const offenders: string[] = [];
+  for (const file of await contentFiles(api))
+    if (/^````/mu.test(await readFile(file, "utf8"))) offenders.push(relative(api, file));
+  expect(offenders).toEqual([]);
+});
+
+test("a captioned example becomes text above one ordinary fence", () => {
+  const body = ["```ts", "A GET route", "```ts", "const a = 1", "```", "", "```", "**Signature**"];
+  expect(captionedExamples(body)).toEqual([
+    "A GET route",
+    "",
+    "```ts",
+    "const a = 1",
+    "```",
+    "**Signature**",
+  ]);
+  const raw = [
+    "````ts",
+    "A GET route",
+    "```ts",
+    "const a = 1",
+    "````",
+    "",
+    "````",
+    "",
+    "**Signature**",
+  ];
+  expect(captionedExamples(raw)).toEqual([
+    "A GET route",
+    "",
+    "```ts",
+    "const a = 1",
+    "```",
+    "",
+    "**Signature**",
+  ]);
+  expect(captionedExamples(["```ts", "const a = 1", "```"])).toEqual([
+    "```ts",
+    "const a = 1",
+    "```",
+  ]);
+});
+
+test("signatures put one parameter per line when they pass 80 columns", async () => {
+  const long = [
+    "declare const defineCache: <const Id extends string, const Value>(options: CacheOptions<Id, Value>, extra: CacheExtra) => Cache<Id, Value>",
+  ].join("");
+  const signature = ["**Signature**", "", "```ts", long, "```"];
+  const source = "packages/relkit/src/cache/define.ts";
+  const entryPage = [
+    "### defineCache",
+    "",
+    ...signature,
+    "",
+    `[Source](https://github.com/rel-kit/relkit/blob/main/${source}#L1)`,
+  ].join("\n");
+  const { files } = await splitReference(
+    new Map([["cache", entryPage]]),
+    [cacheImport([["defineCache", "define.ts"]])],
+    new Set(),
+  );
+  expect(files.get("docs/api/cache/definecache.mdx")).toContain(
+    "(\n  options: CacheOptions<Id, Value>,\n  extra: CacheExtra,\n) =>",
   );
 });

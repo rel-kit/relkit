@@ -21,7 +21,10 @@ export interface DatabaseService<
 > extends DescriptorBase<"service", string> {
   readonly capability: DatabaseCapability;
   /** Type-level entities and extensions; never present at run time. */
-  readonly "~database"?: { readonly entities: Entities; readonly extend: Extend };
+  readonly "~database"?: {
+    readonly entities: Entities;
+    readonly extend: Extend;
+  };
 }
 ```
 

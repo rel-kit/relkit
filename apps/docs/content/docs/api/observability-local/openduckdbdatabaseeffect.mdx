@@ -54,7 +54,10 @@ declare const openDuckdbDatabaseEffect: (
           request: RequestRecord;
           spans: readonly SpanRecord[];
           roots: readonly SpanNode[];
-          continuations: readonly { readonly traceId: string; readonly active: boolean }[];
+          continuations: readonly {
+            readonly traceId: string;
+            readonly active: boolean;
+          }[];
           records: readonly ObservabilityRecord[];
           counts: {
             readonly records: number;

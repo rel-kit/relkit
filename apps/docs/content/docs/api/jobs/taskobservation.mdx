@@ -20,7 +20,9 @@ export interface TaskObservation<
   ProgressSchema extends StandardSchemaV1 | undefined = StandardSchemaV1 | undefined,
 > {
   readonly progress?: [ProgressSchema] extends [undefined] ? never : "live" | "durable";
-  readonly streams?: Readonly<{ [Name in keyof Streams & string]?: "live" | "history" }>;
+  readonly streams?: Readonly<{
+    [Name in keyof Streams & string]?: "live" | "history";
+  }>;
 }
 ```
 

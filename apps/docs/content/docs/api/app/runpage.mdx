@@ -20,7 +20,10 @@ export interface RunPage<Run = RunSnapshot> {
   readonly nextCursor?: string;
   readonly hasMore: boolean;
   readonly availability: readonly RunAvailability[];
-  readonly count?: { readonly value: number; readonly accuracy: "exact" | "approximate" };
+  readonly count?: {
+    readonly value: number;
+    readonly accuracy: "exact" | "approximate";
+  };
 }
 ```
 

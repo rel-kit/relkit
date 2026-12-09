@@ -16,7 +16,10 @@ Import from `relkit/agents`, `relkit/agents/client-events`. The [subpath index](
 
 ```ts
 type AgentClientEvent =
-  | (AgentClientEventBase & { readonly kind: "message-updated"; readonly message: BrowserMessage })
+  | (AgentClientEventBase & {
+      readonly kind: "message-updated";
+      readonly message: BrowserMessage;
+    })
   | AgentProgressEvent
   | AgentToolEvent
   | (AgentClientEventBase & {

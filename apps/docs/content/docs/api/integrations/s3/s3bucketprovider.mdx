@@ -20,14 +20,21 @@ export interface S3BucketProvider extends BucketProvider {
       readonly cursor?: string;
       readonly limit: number;
       readonly signal: AbortSignal;
-    }) => Promise<{ readonly items: readonly unknown[]; readonly nextCursor?: string }>;
+    }) => Promise<{
+      readonly items: readonly unknown[];
+      readonly nextCursor?: string;
+    }>;
     readonly preview: (request: {
       readonly key: string;
       readonly offset: number;
       readonly limit: number;
       readonly signal: AbortSignal;
     }) => Promise<
-      | { readonly bytes: Uint8Array; readonly metadata: unknown; readonly totalBytes: number }
+      | {
+          readonly bytes: Uint8Array;
+          readonly metadata: unknown;
+          readonly totalBytes: number;
+        }
       | undefined
     >;
   };

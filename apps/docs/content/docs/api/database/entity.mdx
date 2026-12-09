@@ -25,7 +25,11 @@ export interface Entity<
   /** The entity name, such as `User`. */
   readonly name: Name;
   /** Type-level fields, keys and methods; never present at run time. */
-  readonly "~entity"?: { readonly fields: Fields; readonly keys: Keys; readonly methods: Methods };
+  readonly "~entity"?: {
+    readonly fields: Fields;
+    readonly keys: Keys;
+    readonly methods: Methods;
+  };
   /** Standard Schema values of its row, insert, update, key and page payloads. */
   readonly schema: EntitySchemas<Entity<Name, Fields, Keys, Methods>>;
 }

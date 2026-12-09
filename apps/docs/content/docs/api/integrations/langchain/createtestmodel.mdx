@@ -16,7 +16,9 @@ Import from `@relkit/langchain/testing`. The [subpath index](/docs/api/integrati
 
 ```ts
 declare const createTestModel: (
-  options?: TestAgentModelOptions & { readonly script?: readonly TestModelTurn[] },
+  options?: TestAgentModelOptions & {
+    readonly script?: readonly TestModelTurn[];
+  },
 ) => RuntimeTestAgentModel;
 ```
 

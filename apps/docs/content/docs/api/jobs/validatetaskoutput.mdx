@@ -19,7 +19,10 @@ declare const validateTaskOutput: <S extends StandardSchemaV1>(
   schema: S,
   output: InferInput<S>,
   maxBytes?: number,
-) => Promise<{ readonly value: InferOutput<S>; readonly wire: JobWireEnvelope }>;
+) => Promise<{
+  readonly value: InferOutput<S>;
+  readonly wire: JobWireEnvelope;
+}>;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-wire-validation.ts#L97)

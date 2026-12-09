@@ -22,7 +22,9 @@ type FunctionContext<
 > = (Access extends "read" ? ReadOnlyContext<FunctionContextBase<D>> : FunctionContextBase<D>) &
   ([Progress] extends [never]
     ? {}
-    : { readonly progress: import("../invocation/index.js").ProgressEmitter<Progress> });
+    : {
+        readonly progress: import("../invocation/index.js").ProgressEmitter<Progress>;
+      });
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L175)

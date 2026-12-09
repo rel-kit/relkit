@@ -28,7 +28,11 @@ type LocalWorkerCommand =
       readonly kind: "logs" | "requests" | "traces";
       readonly query: ObservabilityQueryRequest;
     }
-  | { readonly type: "detail"; readonly kind: "log" | "request" | "trace"; readonly id: string }
+  | {
+      readonly type: "detail";
+      readonly kind: "log" | "request" | "trace";
+      readonly id: string;
+    }
   | {
       readonly type: "retention";
       readonly retention: TelemetryLocalRetentionPolicy;

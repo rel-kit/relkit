@@ -24,7 +24,10 @@ export interface AgentToolBridge {
    */
   readonly call: (
     call: AgentToolCall,
-    options?: { readonly approval?: ApprovalRecord; readonly signal?: AbortSignal },
+    options?: {
+      readonly approval?: ApprovalRecord;
+      readonly signal?: AbortSignal;
+    },
   ) => Promise<AgentToolOutcome>;
 }
 ```

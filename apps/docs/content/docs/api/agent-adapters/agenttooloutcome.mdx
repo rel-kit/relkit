@@ -16,14 +16,21 @@ Import from `relkit/agent-adapters`. The [subpath index](/docs/api/agent-adapter
 
 ```ts
 type AgentToolOutcome =
-  | { readonly status: "succeeded"; readonly toolCallId: string; readonly output: unknown }
+  | {
+      readonly status: "succeeded";
+      readonly toolCallId: string;
+      readonly output: unknown;
+    }
   | {
       readonly status: "failed" | "denied";
       readonly toolCallId: string;
       readonly code: string;
       readonly message: string;
     }
-  | { readonly status: "approval-required"; readonly approval: PendingApproval };
+  | {
+      readonly status: "approval-required";
+      readonly approval: PendingApproval;
+    };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.types.ts#L130)

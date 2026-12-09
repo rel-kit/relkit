@@ -17,10 +17,22 @@ Import from `@relkit/inngest`. The [subpath index](/docs/api/integrations/innges
 
 ```ts
 declare const inngestVariables: {
-  readonly baseUrl: { readonly name: "INNGEST_BASE_URL"; readonly type: "string" };
-  readonly eventKey: { readonly name: "INNGEST_EVENT_KEY"; readonly type: "secret-string" };
-  readonly signingKey: { readonly name: "INNGEST_SIGNING_KEY"; readonly type: "secret-string" };
-  readonly serveOrigin: { readonly name: "INNGEST_SERVE_ORIGIN"; readonly type: "string" };
+  readonly baseUrl: {
+    readonly name: "INNGEST_BASE_URL";
+    readonly type: "string";
+  };
+  readonly eventKey: {
+    readonly name: "INNGEST_EVENT_KEY";
+    readonly type: "secret-string";
+  };
+  readonly signingKey: {
+    readonly name: "INNGEST_SIGNING_KEY";
+    readonly type: "secret-string";
+  };
+  readonly serveOrigin: {
+    readonly name: "INNGEST_SERVE_ORIGIN";
+    readonly type: "string";
+  };
 };
 ```
 

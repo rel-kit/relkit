@@ -17,9 +17,18 @@ Import from `@relkit/trigger`. The [subpath index](/docs/api/integrations/trigge
 
 ```ts
 declare const triggerVariables: {
-  readonly baseUrl: { readonly name: "TRIGGER_API_URL"; readonly type: "string" };
-  readonly projectRef: { readonly name: "TRIGGER_PROJECT_REF"; readonly type: "string" };
-  readonly secretKey: { readonly name: "TRIGGER_SECRET_KEY"; readonly type: "secret-string" };
+  readonly baseUrl: {
+    readonly name: "TRIGGER_API_URL";
+    readonly type: "string";
+  };
+  readonly projectRef: {
+    readonly name: "TRIGGER_PROJECT_REF";
+    readonly type: "string";
+  };
+  readonly secretKey: {
+    readonly name: "TRIGGER_SECRET_KEY";
+    readonly type: "secret-string";
+  };
 };
 ```
 

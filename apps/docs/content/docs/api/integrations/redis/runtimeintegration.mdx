@@ -42,7 +42,10 @@ declare const runtimeIntegration: Readonly<{
         adapterId: string;
         protocolVersion: number;
         create: ({ profile, connection, behavior }: RuntimeProviderContext) => {
-          value: AgentStateProvider & { ready(): Promise<void>; close(): Promise<void> };
+          value: AgentStateProvider & {
+            ready(): Promise<void>;
+            close(): Promise<void>;
+          };
           ready: () => Promise<void>;
           release: () => Promise<void>;
         };

@@ -18,36 +18,43 @@ function input.
 
 Import from `relkit`, `relkit/routes`. The [subpath index](/docs/api/routes) lists the other exports.
 
+## Signature
+
+```ts
+declare const defineRoute: <
+  const Id extends string,
+  const Target extends FunctionRefAny | undefined = undefined,
+  const Request extends HttpRequestMapping | undefined = undefined,
+  const Handler extends RawHttpHandler = RawHttpHandler,
+>(
+  options: DefineRouteOptions<Id, Target, Request, Handler>,
+) => DefinedRoute<Id, Target, Request, Handler>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/routes/define-route.ts#L98)
+
 ## Throws
 
 TypeError for invalid authoring input.
 
 ## Example
 
-````ts
 A GET route with inferred path and query input
+
 ```ts
-import { defineFunction } from "relkit/functions"
-import { defineRoute } from "relkit/routes"
-import { z } from "relkit/schema"
+import { defineFunction } from "relkit/functions";
+import { defineRoute } from "relkit/routes";
+import { z } from "relkit/schema";
 
 const listOrders = defineFunction({
   id: "orders.list",
   input: z.object({ status: z.string().optional() }),
   output: z.object({ count: z.number().int() }),
-  handler: async () => ({ count: 0 })
-})
+  handler: async () => ({ count: 0 }),
+});
 
-export const GET = defineRoute({ target: listOrders })
-````
-
-````
-
-**Signature**
-
-```ts
-declare const defineRoute: <const Id extends string, const Target extends FunctionRefAny | undefined = undefined, const Request extends HttpRequestMapping | undefined = undefined, const Handler extends RawHttpHandler = RawHttpHandler>(options: DefineRouteOptions<Id, Target, Request, Handler>) => DefinedRoute<Id, Target, Request, Handler>
-````
+export const GET = defineRoute({ target: listOrders });
+```
 
 ### Backend and frontend example
 

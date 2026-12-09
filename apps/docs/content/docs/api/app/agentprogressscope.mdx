@@ -16,8 +16,16 @@ Import from `relkit/agents`. The [subpath index](/docs/api/app) lists the other 
 
 ```ts
 type AgentProgressScope =
-  | { readonly scope: "run"; readonly toolCallId?: never; readonly toolId?: never }
-  | { readonly scope: "tool"; readonly toolCallId: string; readonly toolId: string };
+  | {
+      readonly scope: "run";
+      readonly toolCallId?: never;
+      readonly toolId?: never;
+    }
+  | {
+      readonly scope: "tool";
+      readonly toolCallId: string;
+      readonly toolId: string;
+    };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/contracts/agent-content.ts#L36)

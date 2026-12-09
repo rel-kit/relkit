@@ -33,7 +33,10 @@ export interface PostgresEventProvider extends EventProvider {
     payload: object | string | number | boolean | null,
     options: Parameters<EventProvider["publish"]>[1],
     context: Parameters<EventProvider["publish"]>[2],
-  ) => { readonly envelope: UnknownEventEnvelope; readonly statement: PublishStatement };
+  ) => {
+    readonly envelope: UnknownEventEnvelope;
+    readonly statement: PublishStatement;
+  };
   /** Runs the in-process (`ephemeral`) consumers of a publication, after its transaction commits. */
   readonly afterCommit: (envelope: UnknownEventEnvelope) => void;
   readonly close: () => Promise<void>;

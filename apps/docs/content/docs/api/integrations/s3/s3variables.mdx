@@ -19,7 +19,10 @@ declare const s3Variables: {
   readonly endpoint: { readonly name: "S3_ENDPOINT"; readonly type: "string" };
   readonly bucketName: { readonly name: "S3_BUCKET"; readonly type: "string" };
   readonly region: { readonly name: "S3_REGION"; readonly type: "string" };
-  readonly accessKeyId: { readonly name: "S3_ACCESS_KEY_ID"; readonly type: "secret-string" };
+  readonly accessKeyId: {
+    readonly name: "S3_ACCESS_KEY_ID";
+    readonly type: "secret-string";
+  };
   readonly secretAccessKey: {
     readonly name: "S3_SECRET_ACCESS_KEY";
     readonly type: "secret-string";

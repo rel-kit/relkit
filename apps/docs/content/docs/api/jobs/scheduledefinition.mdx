@@ -22,7 +22,11 @@ type ScheduleDefinition<Input = unknown> = {
   readonly misfire?: ScheduleMisfire;
 } & (
   | { readonly cron: string; readonly timezone: string; readonly every?: never }
-  | { readonly every: DurationInput; readonly cron?: never; readonly timezone?: never }
+  | {
+      readonly every: DurationInput;
+      readonly cron?: never;
+      readonly timezone?: never;
+    }
 );
 ```
 

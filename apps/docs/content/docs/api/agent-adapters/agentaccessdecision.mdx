@@ -17,7 +17,11 @@ Import from `relkit/agent-adapters`. The [subpath index](/docs/api/agent-adapter
 ```ts
 type AgentAccessDecision =
   | { readonly allowed: true }
-  | { readonly allowed: false; readonly code: string; readonly message: string };
+  | {
+      readonly allowed: false;
+      readonly code: string;
+      readonly message: string;
+    };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter.types.ts#L119)

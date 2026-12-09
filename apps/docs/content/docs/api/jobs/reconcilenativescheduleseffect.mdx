@@ -18,7 +18,11 @@ Import from `relkit/jobs`. The [subpath index](/docs/api/jobs) lists the other e
 declare const reconcileNativeSchedulesEffect: (
   options: Omit<ScheduleReconciliationOptions, "native">,
 ) => Effect.Effect<
-  Readonly<{ upserted: Array<string>; deleted: Array<string>; preserved: Array<string> }>,
+  Readonly<{
+    upserted: Array<string>;
+    deleted: Array<string>;
+    preserved: Array<string>;
+  }>,
   ScheduleReconciliationFailure,
   NativeScheduleService
 >;

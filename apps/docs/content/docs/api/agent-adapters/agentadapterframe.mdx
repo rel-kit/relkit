@@ -16,7 +16,11 @@ Import from `relkit/agent-adapters`. The [subpath index](/docs/api/agent-adapter
 
 ```ts
 type AgentAdapterFrame =
-  | { readonly kind: "run-started"; readonly threadId: string; readonly runId: string }
+  | {
+      readonly kind: "run-started";
+      readonly threadId: string;
+      readonly runId: string;
+    }
   | {
       readonly kind: "text";
       readonly messageId: string;
@@ -27,16 +31,31 @@ type AgentAdapterFrame =
        */
       readonly phase?: "start" | "delta" | "end";
     }
-  | { readonly kind: "tool-call"; readonly call: AgentToolCall; readonly toolId: string }
-  | { readonly kind: "tool-result"; readonly outcome: AgentToolOutcome; readonly toolId: string }
-  | { readonly kind: "approval"; readonly approvals: readonly PendingApproval[] }
+  | {
+      readonly kind: "tool-call";
+      readonly call: AgentToolCall;
+      readonly toolId: string;
+    }
+  | {
+      readonly kind: "tool-result";
+      readonly outcome: AgentToolOutcome;
+      readonly toolId: string;
+    }
+  | {
+      readonly kind: "approval";
+      readonly approvals: readonly PendingApproval[];
+    }
   | {
       readonly kind: "run-finished";
       readonly threadId: string;
       readonly runId: string;
       readonly result: AgentRunResult;
     }
-  | { readonly kind: "run-error"; readonly code: string; readonly message: string };
+  | {
+      readonly kind: "run-error";
+      readonly code: string;
+      readonly message: string;
+    };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/agent-adapters/adapter-execution.types.ts#L19)

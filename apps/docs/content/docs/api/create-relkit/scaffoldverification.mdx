@@ -17,7 +17,11 @@ Import from `@relkit/cli/scaffolding`, `create-relkit`. The [subpath index](/doc
 ```ts
 type ScaffoldVerification =
   | { readonly status: "passed"; readonly command: string }
-  | { readonly status: "skipped"; readonly reason: string; readonly command: string };
+  | {
+      readonly status: "skipped";
+      readonly reason: string;
+      readonly command: string;
+    };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/add-types.ts#L157)

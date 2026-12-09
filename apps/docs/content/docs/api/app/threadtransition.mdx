@@ -16,7 +16,11 @@ Import from `relkit/agents`. The [subpath index](/docs/api/app) lists the other 
 
 ```ts
 type ThreadTransition =
-  | { readonly accepted: true; readonly nextStatus: ThreadStatus; readonly idempotent: boolean }
+  | {
+      readonly accepted: true;
+      readonly nextStatus: ThreadStatus;
+      readonly idempotent: boolean;
+    }
   | {
       readonly accepted: false;
       readonly status: ThreadStatus;

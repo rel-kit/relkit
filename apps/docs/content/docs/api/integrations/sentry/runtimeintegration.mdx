@@ -16,7 +16,11 @@ Import from `@relkit/sentry/runtime`. The [subpath index](/docs/api/integrations
 declare const runtimeIntegration: Readonly<{
   kind: "runtime-integration";
   integrationId: "sentry";
-  registrations: ReadonlyArray<{ capability: string; adapterId: string; protocolVersion: number }>;
+  registrations: ReadonlyArray<{
+    capability: string;
+    adapterId: string;
+    protocolVersion: number;
+  }>;
 }>;
 ```
 

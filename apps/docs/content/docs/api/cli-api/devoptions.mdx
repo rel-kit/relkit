@@ -65,7 +65,10 @@ export interface DevOptions {
   readonly inspector?: Pick<InspectionBridgeOptions, "host" | "port"> | false;
   readonly inspectionRecords?: InspectionBridgeOptions["records"];
   /** Bridge credentials shared by every generation; generated per session when omitted. */
-  readonly inspectionIdentity?: { readonly sessionId: string; readonly token: string };
+  readonly inspectionIdentity?: {
+    readonly sessionId: string;
+    readonly token: string;
+  };
   /**
    * Reads the bridge policy an accepted generation was built with.
    * @param generationToken - Promoted generation.

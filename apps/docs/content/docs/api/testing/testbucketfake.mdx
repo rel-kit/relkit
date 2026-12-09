@@ -16,7 +16,10 @@ Import from `@relkit/testing`. The [subpath index](/docs/api/testing) lists the 
 
 ```ts
 export interface TestBucketFake extends BucketClient {
-  readonly capabilities: { readonly signedReadUrl: false; readonly signedWriteUrl: false };
+  readonly capabilities: {
+    readonly signedReadUrl: false;
+    readonly signedWriteUrl: false;
+  };
   readonly provider: BucketProvider;
   readonly client: BucketClient;
   readonly stateRoot: string;

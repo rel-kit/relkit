@@ -17,7 +17,10 @@ Import from `@relkit/client/react`. The [subpath index](/docs/api/client) lists 
 ```ts
 declare const useStream: <Route extends ApiStreamRoute>(
   route: Route,
-  options?: { readonly autoStart?: boolean; readonly input?: RouteInput<Route> },
+  options?: {
+    readonly autoStart?: boolean;
+    readonly input?: RouteInput<Route>;
+  },
 ) => UseStreamResult<RouteInput<Route>, RouteItem<Route>, RouteError<Route>>;
 ```
 

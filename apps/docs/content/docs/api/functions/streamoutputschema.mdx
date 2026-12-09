@@ -24,7 +24,10 @@ export interface StreamOutputSchema<
   readonly kind: "stream";
   readonly item: ItemSchema;
   readonly relkit: {
-    readonly jsonSchema: () => { readonly kind: "stream"; readonly item: object };
+    readonly jsonSchema: () => {
+      readonly kind: "stream";
+      readonly item: object;
+    };
   };
 }
 ```

@@ -16,9 +16,21 @@ Import from `@relkit/client/react`. The [subpath index](/docs/api/client) lists 
 
 ```ts
 type AgentTimelineItem<Tool = ClientAgentDynamic> =
-  | { readonly key: string; readonly kind: "message"; readonly message: AgentMessage }
-  | { readonly key: string; readonly kind: "tool"; readonly toolCall: TypedAgentToolCall<Tool> }
-  | { readonly key: string; readonly kind: "progress"; readonly progress: AgentProgress };
+  | {
+      readonly key: string;
+      readonly kind: "message";
+      readonly message: AgentMessage;
+    }
+  | {
+      readonly key: string;
+      readonly kind: "tool";
+      readonly toolCall: TypedAgentToolCall<Tool>;
+    }
+  | {
+      readonly key: string;
+      readonly kind: "progress";
+      readonly progress: AgentProgress;
+    };
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/client/src/react/agent-hook-types.types.ts#L87)

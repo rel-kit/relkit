@@ -3,6 +3,7 @@
  * development protocol page lists every endpoint with its version and authentication.
  */
 import { inspectorApiReference, type InspectorEndpointReference } from "relkit/inspector-api";
+import { referenceSearch } from "./api-search.js";
 
 const SERVERS: Record<InspectorEndpointReference["server"], string> = {
   bridge: "Bridge",
@@ -26,8 +27,7 @@ export async function renderInspectorApiReference(
 title: Inspector API reference
 description: Generated list of every Inspector API endpoint, with its version and authentication.
 type: reference
-search:
-  exclude: true
+${referenceSearch}
 sidebar:
   icon: radar
 ---
