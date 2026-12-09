@@ -18,6 +18,9 @@ not apply says why. A check that could not run says which one and why; never tic
 - [ ] Changed headings keep their old anchor with the `[#anchor]` form.
 - [ ] Pages are placed through the catalogs, not `meta.ts`.
 - [ ] A breaking change before 1.0 has a changelog entry with `Before:` and `After:` code spans.
+- [ ] New pages come from `bun run docs:new`, and no `TODO` title, description or template comment is left.
+- [ ] A change to `WRITING.md`, `apps/docs/CONTRIBUTING.md`, a template or the pipeline updates the `relkit-docs` skill in the same pull request.
+- [ ] A structural change (new page, navigation, `apps/docs/redirects.json`, `apps/docs/scripts`) has a maintainer's approval.
 
 ### Evidence
 

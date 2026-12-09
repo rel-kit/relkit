@@ -14,8 +14,9 @@ asking for changes, use review mode.
 
 ## Author mode
 
-1. Follow the skill's workflow in order: reader and page type, template, tested example and
-   include, placement through the catalogs, redirects, checks, review checklist.
+1. Follow the skill's workflow in order: reader and page type, `bun run docs:new` for a new page,
+   tested example and include, placement through the catalogs, redirects, checks, review
+   checklist.
 2. Run the checks from the skill's pipeline reference that apply to the change.
 3. End with the checks you ran and their actual results, the filled review checklist, and a
    "Found, not fixed" list. Name any check you could not run and why.
@@ -27,6 +28,12 @@ asking for changes, use review mode.
 2. Report findings by file and line, most serious first: wrong or untested facts, broken links and
    redirects, edited generated files, then structure, then wording.
 3. Do not edit files in review mode.
+4. End with the filled checklist from `.agents/skills/relkit-docs/references/review-checklist.md`
+   as a Markdown block the author pastes into the pull request, and list every check you could
+   not run. Mark a change to navigation, `apps/docs/redirects.json`, `apps/docs/scripts`, the templates or a
+   new page as structural: it needs a maintainer's approval.
+5. If the diff changes `WRITING.md`, `apps/docs/CONTRIBUTING.md`, a template or the pipeline,
+   report it as a finding unless the same diff updates the `relkit-docs` skill.
 
 ## Limits
 

@@ -64,6 +64,32 @@ capability's setup, which lives in the "Set up" section of that capability's ove
 follow it with a second setup section. Pages written before this rule keep their **Pre-setup**
 section until the task that moves them rewrites it.
 
+## Add a page
+
+From `apps/docs`, scaffold the page instead of copying a template by hand:
+
+```sh
+bun run docs:new how-to docs/build/cache/purge-a-key
+```
+
+The first argument is a page type from the table above (not `reference`, which is generated). The
+second is the page path under `content`, without `.mdx`. The directory must be a Learn, Concepts,
+Build, Run and operate, Integrations or Guides directory that already has a group in
+`scripts/*-guide-catalog.ts` or `scripts/guide-catalog.ts`. The command:
+
+- writes `content/<path>.mdx` from the type's template, with `type` set and a `TODO` title and
+  description;
+- adds the page and its source relation to the catalog that owns the directory;
+- adds the page's row to `data/docs-inventory.csv` and its entry to
+  `scripts/installation-coverage.json`;
+- runs `bun run generate`, so the `meta.ts` files and related-page lists are current.
+
+`bun run check` passes right after the command. It prints the one thing left for you: replace the
+`TODO` title and description, follow the template, delete its comments, and set the `title` and
+`lines` columns of the page's inventory row (`check:inventory` compares `lines` with the file, so
+update it after each edit). The catalog lists the page last; move it to its place in the order.
+A page directly under `content/docs` is listed by hand in `scripts/project-pages-catalog.ts`.
+
 ## Authoring rules
 
 A check enforces each rule in this list. The check is named in brackets.
@@ -198,6 +224,55 @@ Record the package versions and environment tested. Rendering changes also need
 browser checks for keyboard search, code copying, deep links, responsive navigation,
 and Markdown output. Landing changes require comparison against its preserved
 desktop/mobile, theme, reduced-motion, and animation baseline.
+
+## Review tiers
+
+How much review a docs change needs depends on what it changes. `.github/CODEOWNERS` requests the
+maintainer for every path in the second tier.
+
+| Tier       | The change                                                                                                                                                                                                | Needs                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Prose      | Wording, examples and fixes inside an existing page that keep its type, path, title and anchors                                                                                                           | Passing checks and one reviewer                                |
+| Structural | A new page; navigation (`scripts/guide-catalog.ts`, `scripts/*-guide-catalog.ts`, `scripts/installation-coverage.json`); `redirects.json`; a generator or check under `scripts`; page templates and `lib` | Passing checks and approval from a maintainer (the code owner) |
+
+A pull request that mixes both tiers is structural. Navigation and the `meta.ts` files are
+generated: review the catalog change, not the generated output.
+
+## Review a docs pull request
+
+Run the `docs-writer` agent in review mode on every docs pull request and paste its filled review
+checklist into the pull request description. The skill's
+[review mode section](../../.agents/skills/relkit-docs/SKILL.md#review-mode) gives the prompt.
+There is no CI step for it; the author runs it and the reviewer reads the result.
+
+## Keep the `relkit-docs` skill current
+
+The [`relkit-docs` skill](../../.agents/skills/relkit-docs/SKILL.md) holds this workflow for coding
+agents. A pull request that changes `WRITING.md`, this guide, the page templates, the page types in
+`lib/page-types.ts`, a script named under `package.json` scripts, or the generation pipeline
+updates the skill (and the `docs-writer` agent, if it names the change) in the same pull request.
+`tests/unit/docs-skill.test.ts` fails when the skill or the agent names a path, a `bun run` script
+or a command that no longer exists.
+
+## Agent readiness, the question set and the baseline
+
+After `bun run build`, `bun run check:agent-readiness` serves `dist` with `blume preview` and
+runs the pinned `afdocs` checker against it. It fails when the overall score falls below the P0-10
+score in `data/afdocs-baseline.json`, or when a check ends worse than its P0-10 status. A deviation
+the owner accepted is listed under `accepted` with its reason; remove the entry when the cause is
+fixed. The CI docs job runs the same command. It fetches the pinned checker from the npm registry
+and does not contact the live site; pass `--url` to check a site that is already served.
+
+`evals/questions.yaml` holds 25 questions in the format of `blume eval`. Each `expected` fact is a
+phrase from one of the question's `routes`, and `tests/eval-questions.test.ts` fails when a page no
+longer states it. Change the page or the fact deliberately; do not weaken a fact to make the test
+pass. Running the questions through an agent costs model usage, so `bun run eval:questions` does
+nothing unless `RELKIT_DOCS_EVAL=1` is set with the owner's approval.
+
+After each release, re-measure `data/docs-baseline.json`: run each measure's `command`, append a row
+to `remeasurements` with the date, the release, the commit and the new value of each measure you
+re-ran, and leave the original `measures` as the starting point. Record `afdocs-score` from a
+`check:agent-readiness` run on the built site, and the question-set score only after an approved run.
 
 ## Platform patches
 

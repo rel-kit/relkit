@@ -67,3 +67,44 @@ test("every repository path the skill and agent name exists", () => {
   expect(named).toBeGreaterThan(20);
   expect(missing).toEqual([]);
 });
+
+function scriptsOf(path: string): Set<string> {
+  const { scripts = {} } = JSON.parse(readFileSync(path, "utf8")) as {
+    scripts?: Record<string, string>;
+  };
+  return new Set(Object.keys(scripts));
+}
+
+test("every bun script and script path the skill and agent name exists", () => {
+  const rootScripts = scriptsOf(join(root, "package.json"));
+  const docsScripts = scriptsOf(join(root, "apps/docs/package.json"));
+  const spans = files.flatMap((file) =>
+    [...readFileSync(file, "utf8").matchAll(/`([^`\n]+)`/gu)].map((match) => match[1]!),
+  );
+  const missing: string[] = [];
+  let named = 0;
+  for (const span of spans) {
+    const run = /^bun (?:--cwd=(\S+) )?run ([\w:.-]+)(?: .*)?$/u.exec(span);
+    if (run !== null && !run[2]!.includes("/") && !run[2]!.endsWith(".ts")) {
+      named += 1;
+      const [, cwd, name] = run;
+      const found =
+        cwd === undefined
+          ? rootScripts.has(name!) || docsScripts.has(name!)
+          : scriptsOf(join(root, cwd, "package.json")).has(name!);
+      if (!found) missing.push(`bun run ${name}`);
+    }
+    if (/^(?:check|generate|docs|build):[a-z-]+$/u.test(span)) {
+      named += 1;
+      if (!rootScripts.has(span) && !docsScripts.has(span)) missing.push(span);
+    }
+    for (const token of span.startsWith("bun ") ? span.split(/\s+/u).slice(1) : []) {
+      if (!/^(?:\.\/)?(?:scripts|apps|tests)\/[^\s*<>]+\.(?:ts|json)$/u.test(token)) continue;
+      named += 1;
+      if (!existsSync(join(root, token)) && !existsSync(join(root, "apps/docs", token)))
+        missing.push(token);
+    }
+  }
+  expect(named).toBeGreaterThan(10);
+  expect([...new Set(missing)]).toEqual([]);
+});
