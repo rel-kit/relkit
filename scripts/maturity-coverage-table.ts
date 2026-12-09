@@ -230,6 +230,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       "tests/restart/agent-graph",
     ],
   },
+  ...DATABASE_CAPABILITIES,
   "Docker image of relkit docker": {
     kind: "deploy",
     tests: {
@@ -239,7 +240,6 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     },
     paths: ["packages/cli/src/commands/docker", "tests/container/"],
   },
-  ...DATABASE_CAPABILITIES,
 };
 
 /** Rows of Labs features that are moving to Core: none today; a feature enters here before it moves. */
