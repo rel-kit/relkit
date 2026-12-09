@@ -16,6 +16,9 @@ export interface InterimGroup {
   readonly pages: readonly string[];
 }
 
+/** Interim groups that the guide catalog lists after the CLI group, for their meta and coverage. */
+export const interimGuideGroups = [storageInterimGroup, realtimeInterimGroup] as const;
+
 /** Groups moved to Build, keyed by the Modules directory that still lists them. */
 export const movedGroups: Readonly<Record<string, string>> = {
   [databaseInterimGroup.directory]: databaseGuideGroup.directory,

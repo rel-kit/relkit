@@ -5,7 +5,6 @@ import { eventGuideGroup, eventGuideRelations } from "./event-guide-catalog.js";
 import {
   storageGuideGroup,
   storageGuideRelations,
-  storageInterimGroup,
   uploadGuideRelation,
 } from "./storage-guide-catalog.js";
 import { cachingGuideGroup, cachingGuideRelations } from "./caching-guide-catalog.js";
@@ -29,11 +28,8 @@ import {
   frontendGuideGroup,
   frontendGuideRelation,
 } from "./client-guide-catalog.js";
-import {
-  realtimeGuideGroup,
-  realtimeGuideRelations,
-  realtimeInterimGroup,
-} from "./realtime-guide-catalog.js";
+import { realtimeGuideGroup, realtimeGuideRelations } from "./realtime-guide-catalog.js";
+import { interimGuideGroups } from "./moved-groups.js";
 import { operationsGuideRelations } from "./operations-guide-catalog.js";
 import { projectPageRelations, projectPages } from "./project-pages-catalog.js";
 import { cliGuideGroup, cliGuideRelations } from "./cli-guide-catalog.js";
@@ -93,8 +89,7 @@ export const guideGroups = [
   databaseInterimGroup,
   jobsInterimGroup,
   serviceInterimGroup,
-  storageInterimGroup,
-  realtimeInterimGroup,
+  ...interimGuideGroups,
   group("docs/modules/jobs/providers", "Job providers", "Plug", ["inngest", "trigger", "postgres"]),
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
   frontendGuideGroup,
