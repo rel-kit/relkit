@@ -7,8 +7,8 @@ Load only when the requested scope or its owning service uses the `relkit/databa
 
 Read the database guide of the RelKit docs (`apps/docs/content/docs/modules/database`) and the
 module's source in `packages/relkit/src/database` for the operation. MikroORM is internal: never
-import `@mikro-orm/*` in application code; `relkit/database/advanced` (`entityManager`, `orm`) is
-Labs and needs an explicit reason. Check the installed `relkit` version before using an API.
+import `@mikro-orm/*` in application code. For joins, grouping and aggregates use `queryBuilder`
+of `relkit/database`; for anything else, `database.query` with `sql`. Check the installed `relkit` version before using an API.
 
 ## Apply at the database boundary
 

@@ -108,10 +108,10 @@ export const databaseCodes = [
   },
   {
     code: "RELKIT_DB_QUERY_DIALECT",
-    title: "database.query runs SQL",
+    title: "database.query and queryBuilder run SQL",
     happened:
-      "`database.query` was called on a service of a `mongo()` entry. It runs a SQL statement, which MongoDB has none of. Nothing ran.",
-    fix: "Use the repository methods, or MikroORM's MongoDB entity manager through `relkit/database/advanced`.",
+      "`database.query` or `queryBuilder` was called on a service of a `mongo()` entry. Each runs a SQL statement, which MongoDB has none of. Nothing ran.",
+    fix: "Use the repository methods.",
   },
   {
     code: "RELKIT_DB_LONG_TRANSACTION",

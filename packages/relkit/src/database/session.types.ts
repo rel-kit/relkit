@@ -29,7 +29,7 @@ export interface SessionPort {
   write<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
   /** Forgets the rows the session has loaded, after a write that bypassed it. */
   clear(): void;
-  /** MikroORM's entity manager of the session, for `relkit/database/advanced`. */
+  /** MikroORM's entity manager of the session; internal to RelKit, never handed to an application. */
   entityManager(): SqlEntityManager;
   /**
    * Runs the callback in a transaction, or in a savepoint inside the session's transaction.

@@ -79,6 +79,14 @@ Phases 2 to 8 of the change are one breaking release before 1.0. Postgres
 `update` sits close to its bar and task 2.3 makes it one statement. CI gains
 pgvector Postgres, MySQL 8.4 and MongoDB jobs on every Tier 1 runtime.
 
+## Later change
+
+`stabilize-database-and-release-1-0` (task 3.7, design D12) removed `relkit/database/advanced`,
+with `entityManager` and `orm`: no entry point of RelKit hands out MikroORM's API or names its
+types, so a MikroORM release, a major included, ships in an ordinary RelKit release. Joins,
+grouping and aggregates moved to `queryBuilder` of `relkit/database` (D13), which applies filters
+and is read-only; `database.query` with `sql` covers the rest.
+
 ## References
 
 - `openspec/changes/archive/2026-12-07-replace-drizzle-with-mikroorm/proposal.md` and `design.md`

@@ -167,13 +167,10 @@ const replicaEntry = (name: string) => [
 /**
  * Labs sources inside Core packages, by the feature that owns them: their declarations carry
  * `@experimental`. A file is exempt from the Core tag check only while one of its features is Labs,
- * so moving a feature to Core fails the check until its tags go, in the same change. A key that is
- * no row of the table, such as `relkit/database/advanced`
- * (docs/adr/0010-mikroorm-database-module.md), stays Labs. Option and context types shared with
- * Core carry the tag on their Labs members only.
+ * so moving a feature to Core fails the check until its tags go, in the same change. Option and
+ * context types shared with Core carry the tag on their Labs members only.
  */
 export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
-  "relkit/database/advanced": [`${DATABASE}/advanced.ts`, `${DATABASE}/advanced-orm.ts`],
   "Database filters": [
     `${DATABASE}/entity-filters.ts`,
     `${DATABASE}/entity-filters.types.ts`,

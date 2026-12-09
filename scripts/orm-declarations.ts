@@ -109,7 +109,12 @@ export function ormLeaksOf(
     const links = declarationLinks(current, readFileSync(current, "utf8"));
     let found = name === ALL || links.declared.has(name);
     for (const link of links.reexports) {
-      if (name === ALL) follow(current, link, link.names.map((item) => item.source));
+      if (name === ALL)
+        follow(
+          current,
+          link,
+          link.names.map((item) => item.source),
+        );
       else {
         const match = link.names.find((item) => item.exported === name);
         if (match) follow(current, link, [match.source]);
@@ -119,7 +124,12 @@ export function ormLeaksOf(
     // A name no named re-export provides is declared here or behind an `export *`.
     for (const link of links.stars) follow(current, link, [found ? ALL : name].slice(0, 1));
     if (name === ALL || links.declared.has(name))
-      for (const link of links.imports) follow(current, link, link.names.map((item) => item.source));
+      for (const link of links.imports)
+        follow(
+          current,
+          link,
+          link.names.map((item) => item.source),
+        );
   }
   return [...leaks.values()];
 }
@@ -152,7 +162,9 @@ export function scanOrmDeclarations(
       !ORM_PORTS.has(specifier) &&
       !exempt.has(specifier),
   );
-  const leaks = entries.flatMap(([specifier, file]) => ormLeaksOf(root, specifier, file, workspace));
+  const leaks = entries.flatMap(([specifier, file]) =>
+    ormLeaksOf(root, specifier, file, workspace),
+  );
   leaks.sort((left, right) =>
     `${left.entry}|${left.file}|${left.type}`.localeCompare(
       `${right.entry}|${right.file}|${right.type}`,
@@ -165,11 +177,14 @@ export function scanOrmDeclarations(
  * @param root - Repository root. @returns Completion; throws when the compiler fails. */
 async function emitDeclarations(root: string): Promise<void> {
   const directories = [...new Set(readPackageTiers(root).map((item) => item.directory))];
-  const child = Bun.spawn([process.execPath, "x", "tsc", "-b", ...directories, "--pretty", "false"], {
-    cwd: root,
-    stdout: "inherit",
-    stderr: "inherit",
-  });
+  const child = Bun.spawn(
+    [process.execPath, "x", "tsc", "-b", ...directories, "--pretty", "false"],
+    {
+      cwd: root,
+      stdout: "inherit",
+      stderr: "inherit",
+    },
+  );
   const exitCode = await child.exited;
   if (exitCode !== 0) throw new Error(`Declaration emission failed with exit code ${exitCode}`);
 }
@@ -178,8 +193,7 @@ if (import.meta.main) {
   const root = resolve(import.meta.dir, "..");
   try {
     await emitDeclarations(root);
-    // Removed with the module in task 3.7 of `stabilize-database-and-release-1-0`.
-    const { leaks, entries } = scanOrmDeclarations(root, new Set(["relkit/database/advanced"]));
+    const { leaks, entries } = scanOrmDeclarations(root);
     for (const leak of leaks)
       console.error(`${leak.entry} [mikro-orm-type] ${leak.type} (${leak.file})`);
     if (leaks.length > 0)

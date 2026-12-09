@@ -213,7 +213,7 @@ async function sqliteSettings(
 }
 
 /**
- * MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit's own tooling.
+ * MikroORM's instance of an activation, for RelKit's own tooling; internal to RelKit.
  * @param activation - An activation.
  * @returns Its MikroORM instance.
  */
