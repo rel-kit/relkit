@@ -12,7 +12,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { firstPartyExports } from "./first-party-exports.js";
 import { readPackageTiers } from "./maturity-packages.js";
-import { dependencyOrder } from "./package-build-order.js";
 import { declarationLinks, type DeclarationLink } from "./orm-declaration-links.js";
 
 /**
@@ -174,19 +173,19 @@ export function scanOrmDeclarations(
   return { leaks, entries: entries.length };
 }
 
-/** Emits the declarations the scan reads, so it never judges a stale build.
- * @param root - Repository root. @returns Completion; throws when the compiler fails. */
+/**
+ * Builds the packages the scan reads, so it never judges a stale or missing build. Turbo builds
+ * each package after the ones it imports, with the package's own build script.
+ * @param root - Repository root. @returns Completion; throws when a build fails.
+ */
 async function emitDeclarations(root: string): Promise<void> {
-  const directories = dependencyOrder(root, [
-    ...new Set(readPackageTiers(root).map((item) => item.directory)),
-  ]);
+  const directories = [...new Set(readPackageTiers(root).map((item) => item.directory))];
   const child = Bun.spawn(
-    [process.execPath, "x", "tsc", "-b", ...directories, "--pretty", "false"],
-    {
-      cwd: root,
-      stdout: "inherit",
-      stderr: "inherit",
-    },
+    [
+      ...[process.execPath, "x", "turbo", "run", "build", "--output-logs=errors-only"],
+      ...directories.map((directory) => `--filter=./${directory}`),
+    ],
+    { cwd: root, stdout: "inherit", stderr: "inherit" },
   );
   const exitCode = await child.exited;
   if (exitCode !== 0) throw new Error(`Declaration emission failed with exit code ${exitCode}`);
