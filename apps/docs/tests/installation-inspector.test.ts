@@ -16,7 +16,7 @@ function guide(page: string): string {
 }
 
 test("minimal onboarding advertises a backend with explicitly optional inspection", async () => {
-  const source = guide("docs/learn/create-an-app");
+  const source = guide("docs/learn/installation");
   expect(source).toContain("disabled by default");
   expect(source).toContain("/docs/modules/operations/inspector");
   expect(source).not.toContain("the Inspector runs on");

@@ -48,7 +48,7 @@ test("teaches the Orders HTTP boundary with executable starter source and tests"
   ]) {
     expect(tutorial).toContain(`templates/default/v1/api/${path}`);
   }
-  expect(tutorial).toContain("relkit-orders");
+  expect(tutorial).toContain("my-app");
   expect(tutorial).toContain("bun run check");
   expect(tutorial).toContain("bun run typecheck");
   expect(tutorial).toContain("bun test tests/integration/orders.route.test.ts");

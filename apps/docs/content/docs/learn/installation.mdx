@@ -13,7 +13,7 @@ sidebar:
   icon: download
 ---
 
-Create a new RelKit app from one of five templates, or add RelKit to a Bun project you already have.
+Create a new RelKit app from one of five <Tooltip tip="A template is one of the project layouts `create-relkit` generates an application from: `minimal`, `api`, `agent`, `fullstack` or `tasks`." headline="Template" cta="Open the glossary" href="/docs/glossary#template">templates</Tooltip>, or add RelKit to a Bun project you already have.
 The [Quickstart](/docs/learn/create-an-app) uses the default template and is the fastest way to a running app.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
@@ -111,11 +111,12 @@ A new app has this layout, shown here for `minimal`:
 
 </FileTree>
 
-Each service sits in `src/services/<name>/`, with its public boundary in `service.ts`. Routes stay
+Each <Tooltip tip="A service groups the functions and resources of one part of your application in `service.ts` and exposes the ones other parts may call." headline="Service" cta="Open the glossary" href="/docs/glossary#service">service</Tooltip> sits in `src/services/<name>/`, with its public boundary in `service.ts`. Routes stay
 in `src/routes`, and environment contracts stay in `src/platform`. `bun run dev` adds a `.relkit`
 folder for generated output, builds and local state.
 
-If port `3000` is in use, set another `PORT` in `.env`.
+Inspection is disabled by default. The [Inspector](/docs/modules/operations/inspector) is a separate,
+optional tool. If port `3000` is in use, set another `PORT` in `.env`.
 
 ## Add RelKit to an existing Bun project [#existing-project]
 

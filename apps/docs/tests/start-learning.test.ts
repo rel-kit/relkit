@@ -17,6 +17,8 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
     "next-steps",
     "concepts",
   ];
+  // Installation sits right after the Quickstart and is not a tutorial chapter.
+  pages.splice(2, 0, "installation");
   expect(guideGroups.find(({ directory }) => directory === "docs/learn")?.pages).toEqual(pages);
   expect((await import("../content/docs/learn/meta.js")).default).toMatchObject({
     title: "Build the Orders API",
@@ -38,7 +40,7 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
   }
 });
 test("extends the default minimal app into the same Orders journey", async () => {
-  expect(read("create-an-app")).toContain("The default is the `minimal` template.");
+  expect(read("create-an-app")).toContain("bunx create-relkit@latest my-app");
   expect(read("create-an-app")).toContain("/hello\\?name=RelKit");
   expect(read("first-route")).toContain("templates/default/v1/api/src/routes/orders/route.ts");
   expect(read("first-route")).toContain(
