@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "build": "bun run generate && blume build --strict && bun run scripts/build-llms.ts",
-    "check": "bun run generate:check && tsc --noEmit && bun run check:jsdoc && bun run check:types && bun run check:inventory && bun run check:components && bun run check:next-links && bun run check:links && bun run check:search",
+    "check": "bun run generate:check && tsc --noEmit && bun run check:jsdoc && bun run check:types && bun run check:inventory && bun run check:components && bun run check:inline-code && bun run check:next-links && bun run check:links && bun run check:search",
     "check:components": "bun run scripts/check-components.ts",
+    "check:inline-code": "bun run scripts/check-inline-code.ts",
     "check:inventory": "bun run scripts/check-inventory.ts",
     "check:jsdoc": "bun run scripts/check-jsdoc.ts",
     "check:links": "blume validate --strict && bun run scripts/check-repository-links.ts",

@@ -110,6 +110,15 @@ Code:
   `// #region region-name` and `// #endregion region-name`. A missing, duplicate, incomplete or
   conflicting include fails generation.
 
+- A fenced `ts` or `tsx` block in an authored page must either be an include of a tested example or
+  say `illustrative` after its language, as in ` ```ts illustrative title="relkit.config.ts" `. Use
+  the marker only for code that cannot compile alone: a fragment of a longer file, a signature, a
+  before and after on an upgrade page, or a line from a block the page already includes. A
+  complete file belongs in `apps/docs/examples`, where `tsc` and `bun run test` check it, and the page
+  includes it with `source="apps/docs/examples/..."`. The marker does not change how the block
+  renders. `bun scripts/check-inline-code.ts --count` prints the totals per section.
+  [`check:inline-code`, `tests/inline-code.test.ts`]
+
 - Never edit `content/_snippets`, a generated API, CLI or error page, or generated metadata by
   hand. [`generate:check`]
 - Examples use plain TypeScript and public RelKit APIs. [`tests/examples.test.ts`]

@@ -49,7 +49,9 @@ win. Report the conflict instead of resolving it silently.
 ## Hard rules
 
 - Never edit generated files; change the generator, catalog or source and regenerate.
-- No inline code where an include of a tested example file is possible.
+- No inline code where an include of a tested example file is possible. A fenced `ts` or `tsx`
+  block that cannot compile alone (a fragment, a signature, a before and after) says
+  `illustrative` after its language; `bun run check:inline-code` fails on any other fence.
 - One name per concept; use the name the rest of the docs already use.
 - Every page states its prerequisites and the result the reader should see.
 - Before 1.0, a breaking change needs a changelog entry with `Before:` and `After:` code spans.
