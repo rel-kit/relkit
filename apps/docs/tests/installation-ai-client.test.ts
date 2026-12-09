@@ -38,7 +38,7 @@ test("first-agent extends explicit runtime bindings and keeps inspection separat
 });
 
 test("React onboarding installs frontend runtime peers and development CLI before pulling", async () => {
-  for (const page of ["docs/modules/client/index", "guides/frontend/connect-react"]) {
+  for (const page of ["docs/build/client/index", "guides/frontend/connect-react"]) {
     const source = guide(page);
     for (const recipe of ["client-react", "client-cli"]) {
       const install = source.indexOf(`/_snippets/generated/installations/${recipe}.mdx`);
@@ -47,7 +47,7 @@ test("React onboarding installs frontend runtime peers and development CLI befor
     }
     expect(source, page).toContain("--out .relkit/generated");
   }
-  expect(guide("docs/modules/client/authentication")).toContain(
+  expect(guide("docs/build/client/authentication")).toContain(
     "/_snippets/generated/installations/auth-react.mdx",
   );
 });
@@ -56,15 +56,13 @@ test("frontend continuations link their selected setup before examples", async (
   for (const page of [
     "authentication",
     "mutations",
-    "offline",
     "routes",
     "ssr",
-    "streams",
     "transports",
     "build-integration",
   ]) {
-    const source = guide(`docs/modules/client/${page}`);
-    const prerequisite = source.indexOf("/docs/modules/client");
+    const source = guide(`docs/build/client/${page}`);
+    const prerequisite = source.indexOf("/docs/build/client");
     expect(prerequisite, page).toBeGreaterThan(0);
     const example = source.search(/<include\s+source=/);
     if (example !== -1) expect(prerequisite, page).toBeLessThan(example);
@@ -74,10 +72,10 @@ test("frontend continuations link their selected setup before examples", async (
 test("optional protocols use shared selected-only installation recipes", async () => {
   expect(guide("docs/modules/ai/mcp")).toContain("/_snippets/generated/installations/mcp.mdx");
   expect(guide("docs/modules/ai/index")).toContain("/_snippets/generated/installations/ag-ui.mdx");
-  expect(guide("docs/modules/http/openapi")).toContain(
+  expect(guide("docs/build/routes/openapi")).toContain(
     "/_snippets/generated/installations/scalar.mdx",
   );
-  expect(guide("docs/modules/http/generated-clients")).toContain(
+  expect(guide("docs/build/client/transports")).toContain(
     "/_snippets/generated/installations/client.mdx",
   );
 });

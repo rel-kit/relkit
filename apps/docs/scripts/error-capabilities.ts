@@ -40,7 +40,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
   ...["db-", "database-", "test-database-"].map(
     (prefix) => [prefix, "/docs/modules/database"] as const,
   ),
-  ["client-", "/docs/modules/client"],
+  ["client-", "/docs/build/client"],
   ...[
     "route-",
     "method-",
@@ -49,7 +49,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
     "input-validation",
     "output-validation",
     "rate-limit-",
-  ].map((prefix) => [prefix, "/docs/modules/http"] as const),
+  ].map((prefix) => [prefix, "/docs/build/routes"] as const),
   ...[
     "service-",
     "dependency-",

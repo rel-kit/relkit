@@ -104,7 +104,7 @@
       "id": "http",
       "title": "HTTP routes",
       "summary": "Map filesystem routes to validated function calls.",
-      "guide": "docs/modules/http/define",
+      "guide": "docs/build/routes/define",
       "apiPackage": "routes",
       "entrypoints": [
         { "source": "packages/relkit/src/routes/define-route.ts", "name": "defineRoute" }
@@ -115,7 +115,7 @@
       "id": "middleware",
       "title": "HTTP middleware",
       "summary": "Apply request policy to explicit path scopes.",
-      "guide": "docs/modules/http/middleware",
+      "guide": "docs/build/routes/middleware",
       "apiPackage": "routes",
       "entrypoints": [
         { "source": "packages/relkit/src/routes/define-middleware.ts", "name": "defineMiddleware" }
@@ -126,7 +126,7 @@
       "id": "clients",
       "title": "Generated clients",
       "summary": "Call checked routes through the generated typed contract.",
-      "guide": "docs/modules/http/generated-clients",
+      "guide": "docs/build/client/transports",
       "apiPackage": "client",
       "entrypoints": [{ "source": "packages/client/src/transport.ts", "name": "createClient" }],
       "examples": ["examples/commerce/src/platform/generated-client.ts"]
@@ -478,64 +478,70 @@
       "examples": ["apps/docs/examples/events/order-confirmation.service.ts"]
     },
     {
-      "path": "docs/modules/http/index",
+      "path": "docs/build/routes/index",
       "api": ["routes", "services"],
       "examples": ["templates/default/v1/api/src/routes/echo/route.ts"]
     },
     {
-      "path": "docs/modules/http/define",
+      "path": "docs/build/routes/define",
       "api": ["routes", "services"],
       "examples": ["examples/commerce/src/routes/orders/route.ts"]
     },
     {
-      "path": "docs/modules/http/routes",
+      "path": "docs/build/routes/file-conventions",
       "api": ["routes"],
       "examples": ["examples/commerce/src/routes/orders/[orderId]/route.ts"]
     },
     {
-      "path": "docs/modules/http/requests",
+      "path": "docs/build/routes/requests",
       "api": ["routes", "schema"],
       "examples": ["examples/commerce/src/routes/orders/route.ts"]
     },
     {
-      "path": "docs/modules/http/uploads",
+      "path": "docs/build/routes/uploads",
       "api": ["routes", "schema", "buckets"],
       "examples": ["examples/commerce/src/routes/uploads/route.ts"]
     },
     {
-      "path": "docs/modules/http/middleware",
+      "path": "docs/build/routes/middleware",
       "api": ["routes"],
       "examples": ["examples/commerce/src/routes/middleware/order-auth.middleware.ts"]
     },
     {
-      "path": "docs/modules/http/rate-limits",
+      "path": "docs/build/routes/rate-limits",
       "api": ["routes", "cache"],
-      "examples": ["tests/compiler/rate-limit.test.ts"]
+      "examples": [
+        "examples/commerce/src/routes/orders/route.ts",
+        "examples/commerce/src/services/orders/cache/rate-limits.cache.ts"
+      ]
     },
     {
-      "path": "docs/modules/http/responses",
+      "path": "docs/build/routes/responses",
       "api": ["routes", "functions"],
       "examples": ["examples/commerce/src/routes/orders/route.ts"]
     },
     {
-      "path": "docs/modules/http/streaming",
-      "api": ["routes", "functions", "client"],
-      "examples": ["packages/relkit/tests/runtime-hono/native-stream.test.ts"]
+      "path": "docs/build/routes/set-status-and-headers",
+      "api": ["routes", "functions"],
+      "examples": ["examples/commerce/src/routes/orders/route.ts"]
     },
     {
-      "path": "docs/modules/http/raw-handlers",
+      "path": "docs/build/routes/streaming",
+      "api": ["routes", "functions", "client"],
+      "examples": [
+        "examples/commerce/src/services/orders/functions/stream-order-report.function.ts",
+        "apps/docs/examples/frontend/report.tsx"
+      ]
+    },
+    {
+      "path": "docs/build/routes/raw-handlers",
       "api": ["routes"],
       "examples": ["examples/commerce/src/routes/orders/export/route.ts"]
     },
     {
-      "path": "docs/modules/http/openapi",
+      "path": "docs/build/routes/openapi",
       "api": ["routes"],
       "examples": ["examples/commerce/src/routes/orders/[orderId]/route.ts"]
-    },
-    {
-      "path": "docs/modules/http/generated-clients",
-      "api": ["client", "routes"],
-      "examples": ["examples/commerce/src/platform/generated-client.ts"]
     },
     {
       "path": "docs/modules/events/index",
@@ -1055,47 +1061,37 @@
       ]
     },
     {
-      "path": "docs/modules/client/index",
+      "path": "docs/build/client/index",
       "api": ["client", "routes"],
       "examples": ["apps/docs/examples/frontend/app.tsx"]
     },
     {
-      "path": "docs/modules/client/transports",
+      "path": "docs/build/client/transports",
       "api": ["client", "routes"],
       "examples": ["apps/docs/examples/frontend/rpc.ts"]
     },
     {
-      "path": "docs/modules/client/authentication",
+      "path": "docs/build/client/authentication",
       "api": ["client", "routes"],
       "examples": ["apps/docs/examples/frontend/auth-provider.tsx"]
     },
     {
-      "path": "docs/modules/client/routes",
+      "path": "docs/build/client/routes",
       "api": ["client", "routes"],
       "examples": ["apps/docs/examples/frontend/app.tsx"]
     },
     {
-      "path": "docs/modules/client/mutations",
+      "path": "docs/build/client/mutations",
       "api": ["client", "routes"],
       "examples": ["apps/docs/examples/frontend/echo.tsx"]
     },
     {
-      "path": "docs/modules/client/streams",
-      "api": ["client", "routes"],
-      "examples": ["apps/docs/examples/frontend/report.tsx"]
-    },
-    {
-      "path": "docs/modules/client/ssr",
+      "path": "docs/build/client/ssr",
       "api": ["client", "routes"],
       "examples": ["apps/docs/examples/frontend/ssr.ts"]
     },
     {
-      "path": "docs/modules/client/offline",
-      "api": ["client", "routes"],
-      "examples": ["apps/docs/examples/jobs/reconcile-unknown.ts"]
-    },
-    {
-      "path": "docs/modules/client/build-integration",
+      "path": "docs/build/client/build-integration",
       "api": ["client", "routes"],
       "examples": ["apps/docs/examples/frontend/vite.config.ts"]
     },

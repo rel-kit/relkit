@@ -1,14 +1,21 @@
 ---
-title: Build integration and contract updates
+title: Add the client to your Vite or Next.js build
 description: Pull frontend-owned declarations and embed the matching public fingerprint with Vite or Next.js.
 type: how-to
+related:
+  - /guides/frontend/connect-react
 sidebar:
   icon: hammer
 ---
 
-The [Frontend guide](/guides/frontend/connect-react) establishes installation, contract pull, and
-the first request. Use this page to connect that contract to your frontend build.
-The [Typed Client module](/docs/modules/client) owns shared installation and provider setup.
+Connect the pulled client contract to your Vite or Next.js build, so the build embeds the backend's
+public fingerprint and the frontend notices a contract change.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Finish the [Client setup](/docs/build/client#pre-setup) in your frontend, or follow
+  [Call your API from React](/guides/frontend/connect-react) for installation, contract pull and the
+  first request.
+</Callout>
 
 ## Generate before building
 
@@ -60,7 +67,7 @@ the helper itself only embeds the fingerprint and supports workspace-linked clie
 Follow the Next.js tabs in the [Frontend guide](/guides/frontend/connect-react) for TypeScript setup,
 the Client Component, and verification. Replace the local rewrite destinations with your backend's
 server URL for production. Rewrites require a Next.js server; static exports need gateway routing or
-a public backend URL with [credentialed CORS](/docs/modules/client/authentication).
+a public backend URL with [credentialed CORS](/docs/build/client/authentication).
 Reference: [`withRelkit`](/docs/api/client#withrelkit).
 
 </Tab>
@@ -84,4 +91,10 @@ Use [`client check`](/docs/api/cli#relkit-client-check-baseurl---out-directory) 
 It checks compatibility without replacing the files. Production routing, credential handling, and
 stream proxy timeouts still belong to your host or gateway.
 
-<include>/_snippets/generated/related/docs-modules-client-build-integration.mdx</include>
+## Verify [#verify]
+
+Run `bun run relkit client check http://127.0.0.1:3000 --out .relkit/generated` from the frontend
+root, then your frontend's production build. The check passes while the pulled contract matches the
+running backend, and the built app's provider reaches `ready` instead of `application-updated`.
+
+<include>/_snippets/generated/related/docs-build-client-build-integration.mdx</include>

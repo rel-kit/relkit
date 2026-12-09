@@ -161,37 +161,37 @@
   },
   {
     "from": "/docs/client",
-    "to": "/docs/modules/client",
+    "to": "/docs/build/client",
     "status": 301
   },
   {
     "from": "/docs/client/authentication",
-    "to": "/docs/modules/client/authentication",
+    "to": "/docs/build/client/authentication",
     "status": 301
   },
   {
     "from": "/docs/client/mutations",
-    "to": "/docs/modules/client/mutations",
+    "to": "/docs/build/client/mutations",
     "status": 301
   },
   {
     "from": "/docs/client/offline",
-    "to": "/docs/modules/client/offline",
+    "to": "/docs/build/client/mutations",
     "status": 301
   },
   {
     "from": "/docs/client/routes",
-    "to": "/docs/modules/client/routes",
+    "to": "/docs/build/client/routes",
     "status": 301
   },
   {
     "from": "/docs/client/ssr",
-    "to": "/docs/modules/client/ssr",
+    "to": "/docs/build/client/ssr",
     "status": 301
   },
   {
     "from": "/docs/client/streams",
-    "to": "/docs/modules/client/streams",
+    "to": "/docs/build/routes/streaming",
     "status": 301
   },
   {
@@ -346,77 +346,77 @@
   },
   {
     "from": "/docs/http",
-    "to": "/docs/modules/http",
+    "to": "/docs/build/routes",
     "status": 301
   },
   {
     "from": "/docs/http/define",
-    "to": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
     "status": 301
   },
   {
     "from": "/docs/http/first-route",
-    "to": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
     "status": 301
   },
   {
     "from": "/docs/http/generated-clients",
-    "to": "/docs/modules/http/generated-clients",
+    "to": "/docs/build/client/transports",
     "status": 301
   },
   {
     "from": "/docs/http/middleware",
-    "to": "/docs/modules/http/middleware",
+    "to": "/docs/build/routes/middleware",
     "status": 301
   },
   {
     "from": "/docs/http/openapi",
-    "to": "/docs/modules/http/openapi",
+    "to": "/docs/build/routes/openapi",
     "status": 301
   },
   {
     "from": "/docs/http/rate-limits",
-    "to": "/docs/modules/http/rate-limits",
+    "to": "/docs/build/routes/rate-limits",
     "status": 301
   },
   {
     "from": "/docs/http/raw-handlers",
-    "to": "/docs/modules/http/raw-handlers",
+    "to": "/docs/build/routes/raw-handlers",
     "status": 301
   },
   {
     "from": "/docs/http/requests",
-    "to": "/docs/modules/http/requests",
+    "to": "/docs/build/routes/requests",
     "status": 301
   },
   {
     "from": "/docs/http/responses",
-    "to": "/docs/modules/http/responses",
+    "to": "/docs/build/routes/responses",
     "status": 301
   },
   {
     "from": "/docs/http/responses-openapi-clients",
-    "to": "/docs/modules/http/responses",
+    "to": "/docs/build/routes/responses",
     "status": 301
   },
   {
     "from": "/docs/http/routes",
-    "to": "/docs/modules/http/routes",
+    "to": "/docs/build/routes/file-conventions",
     "status": 301
   },
   {
     "from": "/docs/http/streaming",
-    "to": "/docs/modules/http/streaming",
+    "to": "/docs/build/routes/streaming",
     "status": 301
   },
   {
     "from": "/docs/http/uploads",
-    "to": "/docs/modules/http/uploads",
+    "to": "/docs/build/routes/uploads",
     "status": 301
   },
   {
     "from": "/docs/http/uploads-middleware-rate-limits",
-    "to": "/docs/modules/http/uploads",
+    "to": "/docs/build/routes/uploads",
     "status": 301
   },
   {
@@ -706,7 +706,7 @@
   },
   {
     "from": "/docs/service/routes",
-    "to": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
     "status": 301
   },
   {
@@ -906,7 +906,7 @@
   },
   {
     "from": "/docs/modules/http/first-route",
-    "to": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
     "status": 301
   },
   {
@@ -1076,7 +1076,112 @@
   },
   {
     "from": "/docs/modules/service/routes",
-    "to": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http",
+    "to": "/docs/build/routes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/requests",
+    "to": "/docs/build/routes/requests",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/responses",
+    "to": "/docs/build/routes/responses",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/middleware",
+    "to": "/docs/build/routes/middleware",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/rate-limits",
+    "to": "/docs/build/routes/rate-limits",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/uploads",
+    "to": "/docs/build/routes/uploads",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/streaming",
+    "to": "/docs/build/routes/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/raw-handlers",
+    "to": "/docs/build/routes/raw-handlers",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/openapi",
+    "to": "/docs/build/routes/openapi",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/routes",
+    "to": "/docs/build/routes/file-conventions",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/generated-clients",
+    "to": "/docs/build/client/transports",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/streams",
+    "to": "/docs/build/routes/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/transports",
+    "to": "/docs/build/client/transports",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client",
+    "to": "/docs/build/client",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/authentication",
+    "to": "/docs/build/client/authentication",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/routes",
+    "to": "/docs/build/client/routes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/mutations",
+    "to": "/docs/build/client/mutations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/ssr",
+    "to": "/docs/build/client/ssr",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/build-integration",
+    "to": "/docs/build/client/build-integration",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/offline",
+    "to": "/docs/build/client/mutations",
     "status": 301
   }
 ]

@@ -1,7 +1,9 @@
 ---
-title: HTTP middleware
+title: Add HTTP middleware
 description: Apply path-scoped HTTP policy, understand execution order, and test short-circuit and pass-through behavior.
 type: how-to
+related:
+  - /docs/api/routes
 sidebar:
   icon: layers
 ---
@@ -9,6 +11,11 @@ sidebar:
 Use HTTP middleware for policy that needs the request or response, such as CORS, cookies, or early rejection. Put it under `src/routes/middleware/`.
 Keep business authorization that must apply to jobs, tools, and direct calls in domain functions as well.
 There is no service-middleware layer or `middleware` option on `defineService`.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app with the routes the middleware should cover, as in
+  [Define a route](/docs/build/routes/define). Finish [Routes setup](/docs/build/routes#pre-setup) first.
+</Callout>
 
 ## Scaffold middleware
 
@@ -30,7 +37,7 @@ For every middleware scaffolding flag, see the [middleware command reference](/d
 <include
   source="examples/commerce/src/routes/middleware/order-auth.middleware.ts"
   lang="ts"
-  meta='title="examples/commerce/src/routes/middleware/order-auth.middleware.ts"'
+  meta='title="src/routes/middleware/order-auth.middleware.ts"'
 >
   /_snippets/source/examples/commerce/src/routes/middleware/order-auth.middleware.ts
 </include>
@@ -61,10 +68,10 @@ data. Declare a `provides` schema and call `relkit.provide(data)`:
 
 ```ts title="src/routes/middleware/tenant.middleware.ts"
 import { defineMiddleware } from "relkit/routes";
-import { s } from "relkit/schema";
+import { z } from "zod";
 
 export default defineMiddleware("/orders/*", {
-  provides: s.object({ tenantId: s.string().min(1) }),
+  provides: z.object({ tenantId: z.string().min(1) }),
   handler: async (context, next, relkit) => {
     const tenantId = context.req.header("x-tenant");
     if (tenantId !== undefined) await relkit.provide({ tenantId });
@@ -105,47 +112,40 @@ The declared pattern controls matching; nesting a middleware file under a direct
 Use the narrowest pattern that covers the policy, and test both a subtree's base path and its children.
 Include callback and preflight requests in those tests so broad authentication does not block them accidentally.
 
-## Understand execution order
+## Know when middleware runs [#understand-execution-order]
 
-For a function-backed HTTP endpoint, processing runs through framework request setup and limits,
-registered authentication, matching HTTP middleware, the route's rate limiter, request mapping,
-function input validation and invocation, then response mapping.
+Middleware runs after registered authentication and before the route's rate limiter, request mapping
+and input validation, so it cannot assume the function input is valid. Matching middleware runs in
+normalized ID order; code after `await next()` runs in reverse order, and returning a `Response`
+without `next()` skips the route. Do not consume the raw body stream when the route still parses it.
 
-Matching declared middleware is registered in normalized ID order, not service membership or import
-order. `await next()` uses onion-style execution: before-code runs inward, and after-code runs outward
-in reverse order. Returning a `Response` without `next()` skips the downstream route.
+## Verify short-circuit and pass-through [#verify-short-circuit-and-pass-through]
 
-Consequently, middleware can reject before mapping or read a header before the rate limiter, but it
-cannot assume function input has been validated. Avoid consuming the raw body stream in middleware
-when the route still needs to parse it. Use header/session policy where possible and test any body access.
+With the policy above scoped to `/orders/*` and an `/orders/:orderId` route in your app, start the app with `bun run dev` and send one
+request without and one with an `authorization` header:
 
-## Verify short-circuit and pass-through
-
-With the commerce app running locally in test mode on its configured port `4000`:
-
-```sh
-curl -i http://localhost:4000/orders/order-1
-curl -i http://localhost:4000/orders/order-1 \
+```sh title="Terminal"
+curl -i http://localhost:3000/orders/order-1
+curl -i http://localhost:3000/orders/order-1 \
   -H 'authorization: Bearer example'
 ```
 
 The first request should return the middleware's `401`. The second passes this demo policy and reaches
 the normal route outcome; that may be a declared not-found error if the order does not exist.
-Use [local development](/docs/learn/local-development) to start your own app and adjust its port.
+Use your configured backend port if it differs.
 
 Add integration assertions for a denied request, an accepted request, a path outside the scope,
 and response headers after `next()`. Assert that denial prevents the target from running.
 Middleware-only statuses are not automatically included in the route's OpenAPI response contract;
-document them alongside [responses](/docs/modules/http/responses).
+document them alongside your [responses](/docs/build/routes/responses).
 
 Run middleware assertions against the actual server pipeline. The current `createTestApplication`
 HTTP helper does not execute declared HTTP middleware, so its success alone cannot verify this policy.
 
 ## Include alternate entry points in policy tests
 
-Generated clients call the original REST URL, so route middleware runs as for any request. The RPC runtime replays associated
-path-scoped middleware, but it sees the native RPC request, not reconstructed REST path or body values.
-Read [Generated clients](/docs/modules/http/generated-clients) before relying on path/body-dependent policy.
-Test both transports if both are reachable.
+The [typed client](/docs/build/client/transports) calls a route's REST URL, so route middleware runs
+for its calls as for any other request. A [raw handler](/docs/build/routes/raw-handlers) or a second
+route that targets the same function is a separate entry point: cover it in policy tests too.
 
-<include>/_snippets/generated/related/docs-modules-http-middleware.mdx</include>
+<include>/_snippets/generated/related/docs-build-routes-middleware.mdx</include>

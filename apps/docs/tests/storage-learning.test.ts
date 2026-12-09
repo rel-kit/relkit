@@ -11,7 +11,7 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
     "docs/learn",
     "docs/learn/concepts",
     "docs/build/services",
-    "docs/modules/http",
+    "docs/build/routes",
     "docs/modules/events",
     "docs/build/jobs",
     "docs/modules/database",

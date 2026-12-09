@@ -2,13 +2,21 @@
 title: Define a route
 description: Connect named HTTP methods to public service functions with defineRoute or defineServiceRoutes.
 type: how-to
+related:
+  - /docs/api/routes
 sidebar:
   icon: route
 ---
 
 Define a route to connect an HTTP method and path to a public service operation. Import the target through its domain's
 `service.ts`; never reach into another domain's private function directory from a route.
-The [file-system conventions](/docs/modules/http/routes) determine the URL and allowed method exports.
+The [route file conventions](/docs/build/routes/file-conventions) determine the URL and allowed method exports.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), with a
+  service that exposes the function the route calls. Finish [Routes setup](/docs/build/routes#pre-setup)
+  for listener settings and the dependencies your route needs.
+</Callout>
 
 ## Scaffold a route
 
@@ -72,7 +80,7 @@ Write route paths without quotes. Escape literal shell wildcards, for example `/
 or `/files/\*parts\?`, so the shell passes them to the CLI unchanged. Existing target files are never
 overwritten; edit an existing route to add another method. Run `bun run check`, then verify
 the endpoint and its entry in `/_relkit/v1/openapi.json` while dev is running. The
-[Scalar UI](/docs/modules/http/openapi) is available when explicitly selected.
+[Scalar UI](/docs/build/routes/openapi) is available when explicitly selected.
 
 For every route scaffolding flag, see the [route command reference](/docs/api/cli#relkit-add-route-path).
 
@@ -121,7 +129,7 @@ Use `defineServiceRoutes` to select public function members by name:
 <include
   source="examples/commerce/src/routes/orders/route.ts"
   lang="ts"
-  meta='title="examples/commerce/src/routes/orders/route.ts"'
+  meta='title="src/routes/orders/route.ts"'
 >
   /_snippets/source/examples/commerce/src/routes/orders/route.ts
 </include>
@@ -135,7 +143,7 @@ mapping and a `201` success status. Both forms produce the same kind of checked 
 
 Export the map as the route module's default export. Supported keys are `GET`, `POST`, `PUT`,
 `PATCH`, `DELETE`, `HEAD`, and `OPTIONS`.
-`ALL` is reserved for [raw handlers](/docs/modules/http/raw-handlers), not `defineServiceRoutes`.
+`ALL` is reserved for [raw handlers](/docs/build/routes/raw-handlers), not `defineServiceRoutes`.
 
 Several route files can use the same service. Individual `defineRoute` exports in one file can target
 different public services. Put reusable cross-domain orchestration in a domain function instead of
@@ -145,20 +153,20 @@ creating business logic inside the route module.
 
 | Option                               | Use it when…                                                                                                                                       |
 | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `request`                            | Inference cannot express headers, cookies, names, or nesting. It replaces all inferred input mapping. See [requests](/docs/modules/http/requests). |
-| `accept`                             | The route consumes `multipart/form-data` instead of JSON. See [uploads](/docs/modules/http/uploads).                                               |
+| `request`                            | Inference cannot express headers, cookies, names, or nesting. It replaces all inferred input mapping. See [requests](/docs/build/routes/requests). |
+| `accept`                             | The route consumes `multipart/form-data` instead of JSON. See [uploads](/docs/build/routes/uploads).                                               |
 | `successStatus`                      | One successful JSON operation needs a different `2xx` status, such as `201`.                                                                       |
-| `responses`                          | You need a complete explicit response contract. It replaces inference; see [responses](/docs/modules/http/responses).                              |
+| `responses`                          | You need a complete explicit response contract. It replaces inference; see [responses](/docs/build/routes/responses).                              |
 | `maxBodyBytes`                       | Parsing this route needs a specific positive byte ceiling.                                                                                         |
 | `timeoutMs`                          | The function invocation needs a route-specific positive timeout.                                                                                   |
-| `rateLimit`                          | Requests need a keyed limit before mapping and invocation. See [rate limits](/docs/modules/http/rate-limits).                                      |
+| `rateLimit`                          | Requests need a keyed limit before mapping and invocation. See [rate limits](/docs/build/routes/rate-limits).                                      |
 | `id`, `title`, `description`, `tags` | You need stable operation identity or human-facing metadata.                                                                                       |
 
 Do not add `path` or `method`: the compiler derives both from source. There is no service-level URL
 prefix or middleware property. The `auth` option is specific to a recognized Better Auth raw handler,
 not a generic authorization flag for a function route.
 
-## Check the new operation
+## Verify the new operation [#check-the-new-operation]
 
 From the application root:
 
@@ -192,4 +200,4 @@ curl -i http://localhost:3000/hello\?name=RelKit
 
 Expect HTTP `200` and `{ "message": "Hello, RelKit!" }`. Use your configured backend port if it differs.
 
-<include>/_snippets/generated/related/docs-modules-http-define.mdx</include>
+<include>/_snippets/generated/related/docs-build-routes-define.mdx</include>

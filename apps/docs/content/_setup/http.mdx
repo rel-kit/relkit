@@ -1,4 +1,4 @@
-## Pre-setup
+## Set up [#pre-setup]
 
 Start from the [minimal app](/docs/learn/create-an-app). Core HTTP needs no optional integration
 or external service. Merge listener settings in `relkit.config.ts` when changing the defaults:
@@ -15,5 +15,5 @@ Configure a route's dependencies before serving it: [database](/docs/modules/dat
 [uploads](/docs/modules/storage#pre-setup), [cache/rate-limit storage](/docs/modules/caching#pre-setup),
 and [authentication](/docs/build/auth#pre-setup). These use local Docker where a service is needed.
 Then run `bun run check`, `bun run typecheck`, and `bun run dev`; the first route guide verifies
-the actual HTTP response. [Scalar](/docs/modules/http/openapi) and
+the actual HTTP response. [Scalar](/docs/build/routes/openapi) and
 [MCP](/docs/modules/ai/mcp) require their own opt-in setup.

@@ -1,7 +1,10 @@
 ---
-title: File uploads
+title: Accept file uploads
 description: Accept bounded multipart files, validate media and size limits, store content, and test valid and invalid requests.
 type: how-to
+related:
+  - /docs/api/routes
+  - /guides/storage/upload-product-images
 sidebar:
   icon: upload
 ---
@@ -10,32 +13,32 @@ Accept multipart files by mapping request fields into your function's file schem
 enforces request and file ceilings, and invokes the function only after validation. Uploads are currently
 buffered, so limits protect memory as well as domain policy.
 
-## Model the upload operation
-
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   First complete [Storage's upload setup](/guides/storage/upload-product-images), including its
   selected adapter, local resource and provider binding. Multipart HTTP parsing alone does not
   install or configure a bucket.
 </Callout>
 
-The commerce example keeps storage behavior in a function and transport parsing in a route:
+## Model the upload operation
+
+This example keeps storage behavior in a function and transport parsing in a route:
 
 <include
   source="examples/commerce/src/services/assets/functions/upload-assets.function.ts"
   lang="ts"
-  meta='title="examples/commerce/src/services/assets/functions/upload-assets.function.ts"'
+  meta='title="src/services/assets/functions/upload-assets.function.ts"'
 >
   /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function.ts
 </include>
 
-`z.file` values provide the validated file name, media type, size, and bytes. The function declares bucket
+The `s.file` schemas from `relkit/schema` provide the validated file name, media type, size, and bytes. The function declares bucket
 access, writes through the provider-neutral client, and returns ordinary JSON metadata. It does not receive a
 multipart parser or raw HTTP request.
 
 <include
   source="examples/commerce/src/routes/uploads/route.ts"
   lang="ts"
-  meta='title="examples/commerce/src/routes/uploads/route.ts"'
+  meta='title="src/routes/uploads/route.ts"'
 >
   /_snippets/source/examples/commerce/src/routes/uploads/route.ts
 </include>
@@ -53,20 +56,20 @@ its dependencies.
 <Steps>
 <Step>
 
-### Prepare representative files
+### 1. Prepare representative files [#prepare-representative-files]
 
 Use two real, small PNG files named `primary.png` and `detail.png` in your terminal's working
-directory. Keep their combined request below 1 MiB for the default commerce configuration.
-These commands assume the commerce app is running locally in test mode on port `4000`, with its
-local bucket provider available. Adjust the port for your own app.
+directory. Keep their combined request below your server's `maxBodyBytes`. Start the app with
+`bun run dev`, with its local bucket provider running. Use your configured backend port if it
+differs from `3000`.
 
 </Step>
 <Step>
 
-### Upload every required field
+### 2. Upload every required field [#upload-every-required-field]
 
-```sh title="Terminal — my-app"
-curl -i -X POST http://localhost:4000/uploads \
+```sh title="Terminal"
+curl -i -X POST http://localhost:3000/uploads \
   -F label=receipts \
   -F "primary=@primary.png;type=image/png" \
   -F "attachments=@detail.png;type=image/png"
@@ -78,10 +81,10 @@ Let curl set the multipart Content-Type boundary; do not supply a bare Content-T
 </Step>
 <Step>
 
-### Prove invalid input is rejected
+### 3. Verify that invalid input is rejected [#prove-invalid-input-is-rejected]
 
-```sh title="Terminal — my-app"
-curl -i -X POST http://localhost:4000/uploads \
+```sh title="Terminal"
+curl -i -X POST http://localhost:3000/uploads \
   -F label=receipts \
   -F "primary=@primary.png;type=text/plain" \
   -F "attachments=@detail.png;type=image/png"
@@ -95,15 +98,15 @@ not run. Also test missing required fields and duplicate scalar fields.
 
 ## Set every relevant limit
 
-Coordinate `server.maxBodyBytes`, the route's `maxBodyBytes`, and individual `z.file` constraints.
+Coordinate `server.maxBodyBytes`, the route's `maxBodyBytes`, and the `maxBytes` of each file schema.
 The framework checks Content-Length against the server ceiling before the route runs; the request
 mapper then enforces the route-specific ceiling, or the server/default limit when omitted. Raising
 only the route limit does not bypass an earlier global rejection.
 
-The commerce server ceiling is 1 MiB, even though this route and each file schema declare 10 MiB.
-That is why the commands above use small files. A request ceiling includes multipart framing and all
+A route or file schema that declares 10 MiB still fails above a lower server ceiling, such as
+`server.maxBodyBytes: 1_048_576`. A request ceiling includes multipart framing and all
 fields; accepting several maximum-size files requires a correspondingly larger total budget. Test
-oversized requests with and without Content-Length. See [Responses](/docs/modules/http/responses) for `413`
+oversized requests with and without Content-Length. See [HTTP status and error responses](/docs/build/routes/responses) for `413`
 versus mapping-validation failures.
 
 For large media, streaming ingestion, resumable transfer, or direct-to-object-store uploads, use a purpose-built
@@ -118,4 +121,4 @@ off the application server while a later validated request records metadata.
 - Avoid logging file bytes, access tokens, or multipart bodies.
 - Test missing fields, repeated fields, zero-byte files, media mismatch, and both size ceilings.
 
-<include>/_snippets/generated/related/docs-modules-http-uploads.mdx</include>
+<include>/_snippets/generated/related/docs-build-routes-uploads.mdx</include>

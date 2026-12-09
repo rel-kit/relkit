@@ -1,7 +1,9 @@
 ---
-title: OpenAPI and Scalar
+title: Generate OpenAPI and the API reference
 description: Generate OpenAPI 3.1 from checked routes, inspect the human reference, and protect production documentation endpoints.
 type: how-to
+related:
+  - /docs/build/routes/responses
 sidebar:
   icon: file-json
 ---
@@ -11,7 +13,13 @@ schemas, statuses, declared errors, rate limits, and operation IDs therefore com
 rather than a separate annotation file.
 
 The document describes the HTTP routes, which are also what the generated client calls.
-[Raw handlers](/docs/modules/http/raw-handlers) use a generic response contract because their adapters own the response.
+[Raw handlers](/docs/build/routes/raw-handlers) use a generic response contract because their adapters own the response.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app with at least one route, as in [Define a route](/docs/build/routes/define).
+  Finish [Routes setup](/docs/build/routes#pre-setup) first. JSON OpenAPI needs no extra package;
+  the Scalar reference installs one optional package in the step below.
+</Callout>
 
 ## Generate the document
 
@@ -30,7 +38,7 @@ schema source when it is wrong. It describes your application's routes only.
 curl http://localhost:3000/_relkit/v1/openapi.json
 ```
 
-With your existing app's [Echo endpoint](/docs/modules/http/define#expose-one-public-function) running, confirm
+With the [Echo route](/docs/build/routes/define#expose-one-public-function) of the `api` template running, confirm
 `openapi` is `3.1.0` and find `POST /echo`. Use the configured backend port if it differs.
 The commerce example uses `4000` and also includes `/orders/{orderId}`.
 
@@ -43,7 +51,7 @@ only your routes.
 once, in `info.description`, that every `GET` route also answers `HEAD`, that `OPTIONS` answers
 `204` with `Allow`, and that the HTTP server answers `431` before a route is chosen. Listing them
 on every path would double the document and add two methods to every generated client. See
-[what the framework sends by itself](/docs/modules/http/responses#see-what-the-framework-sends-by-itself).
+[what the framework sends by itself](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
 
 ### Open the interactive reference
 
@@ -64,33 +72,13 @@ success response, declared errors, and validation response.
 
 Error responses use the `application/problem+json` media type. Each declared error gets its own
 problem schema, with its `code` and `type` fixed to the error's ID and `data` set to the error's data
-schema. The validation and rate-limit problems have schemas too. See
-[Read an error response](/docs/modules/http/responses#read-an-error-response).
+schema. The validation and rate-limit problems have schemas too. The statuses each operation lists
+are in [what the OpenAPI document lists](/docs/build/routes/responses#what-the-contract-lists). See
+[Read an error response](/docs/build/routes/responses#read-an-error-response).
 
 The Better Auth operations are the exception. Their error responses refer to the `BetterAuthError`
 schema, which is Better Auth's own format (`message`, usually `code`), and list Problem Details only
 for the answers RelKit sends before Better Auth runs.
-
-## What the contract lists
-
-Each operation lists the Problem Details responses the server can send for it, in addition to the
-responses its route declares:
-
-| Status | Declared when                                                                |
-| ------ | ---------------------------------------------------------------------------- |
-| `401`  | The route has `auth: "required"`, or the function has an access rule         |
-| `403`  | The function has an access rule                                              |
-| `413`  | The request mapping reads a body                                             |
-| `422`  | The operation reads path, query, header or body input                        |
-| `429`  | The route has a rate limit, with the `RateLimit-*` and `Retry-After` headers |
-| `500`  | Always, for a function-backed route                                          |
-
-The error bodies refer to one `Problem` schema in `components.schemas`; the validation, oversize and
-rate-limit bodies narrow it with `allOf`. A response that the route declares itself replaces the
-generated one for that status. A status the server cannot send for an operation is not listed: a
-`GET` without input has no `422` and no `413`. Raw handlers keep a single `default` response. The
-document leaves out answers that depend on deployment, such as `403` from the transport policy and
-`502`; see the table of [framework answers](/docs/modules/http/responses#see-what-the-framework-sends-by-itself).
 
 ## Trace a field back to source
 
@@ -100,7 +88,7 @@ response-status overrides:
 <include
   source="examples/commerce/src/routes/orders/[orderId]/route.ts"
   lang="ts"
-  meta='title="examples/commerce/src/routes/orders/[orderId]/route.ts"'
+  meta='title="src/routes/orders/[orderId]/route.ts"'
 >
   /_snippets/source/examples/commerce/src/routes/orders/[orderId]/route.ts
 </include>
@@ -133,4 +121,4 @@ routes, revoke access, or remove generated-client operations. Documentation visi
 Disabling the public reference does not remove the build-time `openapi.json` artifact. Release tooling can
 publish it to a controlled developer portal without exposing introspection from every application instance.
 
-<include>/_snippets/generated/related/docs-modules-http-openapi.mdx</include>
+<include>/_snippets/generated/related/docs-build-routes-openapi.mdx</include>

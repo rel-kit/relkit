@@ -45,7 +45,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core(
     "Routes",
     ["relkit/routes", "relkit/runtime-hono", "relkit/runtime"],
-    ["/docs/modules/http"],
+    ["/docs/build/routes"],
   ),
   core("Schemas", ["relkit/schema", "relkit/openapi"], ["/docs/learn/concepts/schemas"]),
   core("Env and config", ["relkit/config"], ["/docs/learn/concepts/environment"]),
@@ -72,7 +72,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["relkit/observability", "@relkit/inspector"],
     ["/docs/modules/operations/observability"],
   ),
-  core("Typed client", ["@relkit/client"], ["/docs/modules/client"]),
+  core("Typed client", ["@relkit/client"], ["/docs/build/client"]),
   core(
     "Testing",
     ["@relkit/testing", "relkit/providers-local"],

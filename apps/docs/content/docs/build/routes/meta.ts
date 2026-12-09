@@ -6,16 +6,16 @@ export default defineMeta({
   pages: [
     "index",
     "define",
-    "routes",
+    "file-conventions",
     "requests",
     "responses",
+    "set-status-and-headers",
     "middleware",
     "rate-limits",
     "uploads",
     "streaming",
     "raw-handlers",
     "openapi",
-    "generated-clients",
   ],
   display: "page",
 });

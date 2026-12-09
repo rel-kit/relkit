@@ -1,7 +1,9 @@
 ---
-title: Request mapping
+title: Map request input
 description: Map HTTP path, query, header, cookie, JSON, and multipart values into validated domain input.
 type: how-to
+related:
+  - /docs/api/routes
 sidebar:
   icon: arrow-down-to-line
 ---
@@ -9,6 +11,11 @@ sidebar:
 Map HTTP parameters, headers, and body fields into the input expected by your function. The handler receives validated
 business data, not a framework request object. Keep parsing choices on the route and reusable constraints
 in the [function's schema](/docs/learn/concepts/schemas).
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app with a function-backed route, as in [Define a route](/docs/build/routes/define).
+  Finish [Routes setup](/docs/build/routes#pre-setup) first.
+</Callout>
 
 ## Start with inference
 
@@ -20,7 +27,7 @@ When `request` is omitted, RelKit projects the target's object input schema:
 | `POST`, `PUT`, `PATCH`             | Read from the path                  | Read from the JSON body    |
 
 For a write route with `accept: "multipart/form-data"`, remaining properties map from multipart fields
-instead. Array properties use repeated fields; scalar properties use one field. See [Uploads](/docs/modules/http/uploads).
+instead. Array properties use repeated fields; scalar properties use one field. See [Uploads](/docs/build/routes/uploads).
 
 Thus `POST /echo` maps a JSON `message` into the Echo function without an explicit descriptor:
 
@@ -43,7 +50,7 @@ Use `http.input` for headers, cookies, renamed fields, nesting, or explicit tran
 <include
   source="examples/commerce/src/routes/orders/route.ts"
   lang="ts"
-  meta='title="examples/commerce/src/routes/orders/route.ts"'
+  meta='title="src/routes/orders/route.ts"'
 >
   /_snippets/source/examples/commerce/src/routes/orders/route.ts
 </include>
@@ -98,17 +105,17 @@ inline callback. Put HTTP transforms under `src/routes/transforms/`. The commerc
 <include
   source="examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts"
   lang="ts"
-  meta='title="examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts"'
+  meta='title="src/routes/transforms/orders/normalize-id.transform.ts"'
 >
   /_snippets/source/examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts
 </include>
 
-The [dynamic Orders route](/docs/modules/http/routes#export-the-methods-you-support) applies it to `http.path("orderId")`.
+The [dynamic Orders route](/docs/build/routes/file-conventions#export-the-methods-you-support) applies it to `http.path("orderId")`.
 See the [Routes API reference](/docs/api/routes) for helper signatures.
 
-## Verify the transport boundary
+## Verify the transport boundary [#verify-the-transport-boundary]
 
-For an app containing the [Echo route](/docs/modules/http/define#expose-one-public-function), with the backend running on port `3000`:
+For an app containing the [Echo route](/docs/build/routes/define#expose-one-public-function), with the backend running on port `3000`:
 
 ```sh
 curl -i -X POST http://localhost:3000/echo \
@@ -124,4 +131,4 @@ not automatically a `415` response.
 HTTP middleware can inspect native request details, but function calls from jobs, events, tools,
 or other domains do not receive a fabricated HTTP request. Pass business data explicitly.
 
-<include>/_snippets/generated/related/docs-modules-http-requests.mdx</include>
+<include>/_snippets/generated/related/docs-build-routes-requests.mdx</include>

@@ -1,7 +1,9 @@
 ---
-title: Server calls and rendering
+title: Fetch data during server rendering
 description: Hydrate only data produced for the same backend, identity, session, and contract.
 type: how-to
+related:
+  - /docs/api/client#createrelkitservercontext
 sidebar:
   icon: server
 ---
@@ -9,8 +11,8 @@ sidebar:
 Fetch backend data during server rendering, then hydrate the matching frontend client.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Complete [frontend installation and contract pull](/docs/modules/client) before using this guide.
-  Keep its selected React/query peers and generated declarations in the frontend package.
+  Finish the [Client setup](/docs/build/client#pre-setup) in your frontend: it installs the React
+  client with its query peers and pulls your backend's contract.
 </Callout>
 
 ## Select the server entry point
@@ -25,7 +27,7 @@ leaves are exported for Bun and Node only, so a browser bundle cannot include th
 Create clients and caches per incoming request when forwarding user credentials. A browser cookie
 jar is not inherited by server-side fetch, and one user's headers must not be shared with another.
 `createServerClient` adds tracing, while `createRelkitServerContext` also loads identity. With the
-base client or tracing-only client, [load identity and supply its headers](/docs/modules/client/transports)
+base client or tracing-only client, [load identity and supply its headers](/docs/build/client/transports)
 before a mutation, forwarding the incoming credentials to both requests.
 
 ## Create request scope
@@ -59,4 +61,11 @@ The generated client supplies the typed query function; `relkitKey` adds the man
 identity. Using an unrelated query key can make a successful prefetch invisible to the browser
 hook. Keep framework serialization and response-cookie handling in the server layer.
 
-<include>/_snippets/generated/related/docs-modules-client-ssr.mdx</include>
+## Verify [#verify]
+
+Load the page with the browser's network panel open. The greeting renders from the server's HTML,
+and the browser sends no `GET /hello` request while the hydrated query is within its
+`staleTime`. A request on load means the query key, `baseUrl` or identity partition differs between
+the server and the browser.
+
+<include>/_snippets/generated/related/docs-build-client-ssr.mdx</include>

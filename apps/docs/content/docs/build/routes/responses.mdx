@@ -1,7 +1,9 @@
 ---
-title: HTTP responses
-description: Infer JSON success and error responses, select a success status, and understand explicit response-contract limits.
+title: HTTP status and error responses
+description: The statuses and Problem Details bodies a function-backed route sends, and the answers RelKit sends by itself.
 type: reference
+related:
+  - /docs/api/routes
 sidebar:
   icon: arrow-up-from-line
 ---
@@ -23,7 +25,7 @@ override the transport only when the public HTTP contract needs it. Keep reusabl
 
 Runtime failures can also produce responses such as provider failure `502` or timeout `504`.
 The generated OpenAPI document lists the statuses the server sends for each operation (see
-[the generated contract](/docs/modules/http/openapi#what-the-contract-lists)), but not every
+[what the OpenAPI document lists](#what-the-contract-lists)), but not every
 infrastructure or middleware failure. Undeclared exceptions are not a way to create a public error
 contract.
 
@@ -152,68 +154,6 @@ alike. The cause is recorded instead:
   shows the same cause on the request.
 - In production, the log and the request's span name only the failure's class, without message text.
 
-## Choose one successful status
-
-`POST` does not imply `201`. Set `successStatus` when one successful operation needs a different
-`2xx` status while retaining inferred output and errors:
-
-<include
-  source="examples/commerce/src/routes/orders/route.ts"
-  lang="ts"
-  meta='title="examples/commerce/src/routes/orders/route.ts"'
->
-  /_snippets/source/examples/commerce/src/routes/orders/route.ts
-</include>
-
-The Orders `POST` returns JSON `201`; its output schema and declared errors still come from
-`createOrder`. The route above does not use an explicit `responses` array.
-Use `successStatus` for this case instead of copying all inferred response declarations.
-
-`HEAD` invokes the target but removes the response body. `204` responses are empty as well;
-do not choose `204` when callers need the returned JSON.
-
-## Set headers and cookies from the output
-
-A route's `response` option computes the status, headers and cookies from the function's validated
-output. The Orders `POST` above uses it to send `Location: /orders/<orderId>`. The function itself
-does not change, so a job or tool that calls `createOrder` still gets only its output.
-
-```ts
-response: (order) => ({
-  status: 201,
-  headers: { location: `/orders/${order.orderId}` },
-  cookies: [{ name: "last-order", value: order.orderId, httpOnly: true, sameSite: "Lax" }],
-}),
-```
-
-`status` must be a `2xx` other than `205`, and it replaces `successStatus` for that response; OpenAPI
-still documents `successStatus`. The option runs only for successful responses. If it throws or
-returns an invalid status, the request fails with a `500` problem.
-
-## Replace the complete response contract only when needed
-
-An explicit `responses` array replaces inference. The [Routes API](/docs/api/routes) provides:
-
-| Helper                                 | Declaration                                                 |
-| -------------------------------------- | ----------------------------------------------------------- |
-| `http.success(status, schema)`         | Successful output and status                                |
-| `http.error(errorId, status, schema)`  | Status for a declared application error and its data schema |
-| `http.validationError(status, schema)` | Validation response; status defaults to `422`               |
-| `http.response(id, status, schema)`    | A named generic response declaration                        |
-
-Include success, validation, declared application errors, and any other outcomes the endpoint
-promises. Omission does not prevent a runtime failure; it can leave the generated contract incomplete.
-An omitted application-error mapping falls back to an internal error rather than a declared status.
-
-Declarations are not branch handlers. Ordinary successful invocation uses the first success
-declaration (or the first generic response when there is no success declaration). Listing several
-success statuses does not select one based on returned data. These helpers do not define response
-headers or content negotiation, and adding a `3xx` declaration does not implement a redirect.
-
-Use [middleware](/docs/modules/http/middleware) for response headers and transport short-circuits. For an
-adapter that owns redirects, binary bodies, or another HTTP protocol, consider a
-[raw handler](/docs/modules/http/raw-handlers) and document its separate contract.
-
 ## Distinguish request failures from server failures
 
 Input schema and mapping failures return `422` by default. That includes malformed JSON and
@@ -225,25 +165,27 @@ Function output is validated by the invocation engine. Invalid output is a serve
 a caller's `422`. Additional explicit response-schema checks run in development and test mode;
 do not use a response-only schema as the sole production validation boundary.
 
-## Verify status, headers, and body together
+## What the OpenAPI document lists [#what-the-contract-lists]
 
-With the [Echo endpoint](/docs/modules/http/define#expose-one-public-function) running on port `3000`:
+Each operation lists the Problem Details responses the server can send for it, in addition to the
+responses its route declares:
 
-```sh
-curl -i -X POST http://localhost:3000/echo \
-  -H 'content-type: application/json' \
-  -d '{"message":"hello"}'
-curl -i -X POST http://localhost:3000/echo \
-  -H 'content-type: application/json' \
-  -d '{"message":""}'
-```
+| Status | Declared when                                                                |
+| ------ | ---------------------------------------------------------------------------- |
+| `401`  | The route has `auth: "required"`, or the function has an access rule         |
+| `403`  | The function has an access rule                                              |
+| `413`  | The request mapping reads a body                                             |
+| `422`  | The operation reads path, query, header or body input                        |
+| `429`  | The route has a rate limit, with the `RateLimit-*` and `Retry-After` headers |
+| `500`  | Always, for a function-backed route                                          |
 
-Expect JSON `200` for the first request and validation `422` for the second. Add tests for every
-declared application error and middleware rejection in your own endpoint. A correct body with the
-wrong status is still a broken HTTP contract.
+The error bodies refer to one `Problem` schema in `components.schemas`; the validation, oversize and
+rate-limit bodies narrow it with `allOf`. A response that the route declares itself replaces the
+generated one for that status. A status the server cannot send for an operation is not listed: a
+`GET` without input has no `422` and no `413`. Raw handlers keep a single `default` response. The
+document leaves out answers that depend on deployment, such as `403` from the transport policy and
+`502`; see the table of [framework answers](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
 
-Middleware-only responses are not automatically added to OpenAPI or the generated client's error
-types. Describe them explicitly, and test the [RPC client](/docs/modules/http/generated-clients) separately:
-it does not consume the REST response envelope.
+To choose a success status or set headers and cookies, see [Set response status and headers](/docs/build/routes/set-status-and-headers).
 
-<include>/_snippets/generated/related/docs-modules-http-responses.mdx</include>
+<include>/_snippets/generated/related/docs-build-routes-responses.mdx</include>

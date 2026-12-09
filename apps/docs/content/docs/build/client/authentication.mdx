@@ -1,0 +1,77 @@
+---
+title: Connect the client to your auth session
+description: Tie the client's identity and cached data to the signed-in Better Auth session with BetterAuthRelkitClientProvider.
+related:
+  - /docs/build/auth/clients
+type: how-to
+sidebar:
+  icon: shield-check
+---
+
+Connect the frontend client's identity to your application's authenticated session, so RelKit's route
+hooks follow sign-in and sign-out. Signing users up and in, and keeping session cookies working
+across origins, is covered in [Use auth from the frontend](/docs/build/auth/clients).
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Complete [React client setup](/docs/build/client#pre-setup) in the frontend and [Better Auth
+  setup](/docs/build/auth/better-auth) in the backend first.
+</Callout>
+
+<Steps>
+<Step icon="package">
+
+## 1. Install the auth React leaf [#install-the-auth-react-leaf]
+
+The React convenience provider uses the separate `@relkit/better-auth/react` leaf. Add only its
+selected frontend packages:
+
+<include>/_snippets/generated/installations/auth-react.mdx</include>
+
+This convenience leaf keeps backend database configuration out of the browser. The example below
+also uses Better Auth's native React `createAuthClient` and `useSession` hook, so install its
+browser SDK requirements:
+
+<include>/_snippets/generated/installations/auth-client.mdx</include>
+
+</Step>
+<Step icon="shield-check">
+
+## 2. Connect a provider [#connect-a-provider]
+
+Use `BetterAuthRelkitClientProvider` from `@relkit/better-auth/react` for cookie sessions. A manual
+`identityKey` adds a tenant/application partition but never grants authority. For a frontend on
+another origin, set up cookies, trusted origins and CORS as in
+[Keep cookies and origins aligned](/docs/build/auth/clients#keep-cookies-and-origins-aligned).
+
+<include
+  source="apps/docs/examples/frontend/auth-provider.tsx"
+  lang="tsx"
+  meta='title="src/AuthProvider.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/auth-provider.tsx
+</include>
+
+Wrap the part of your app that calls RelKit hooks in `AuthProvider`. For a same-origin proxy,
+forward the backend's `/api/auth` mount as well as the route paths it calls and `/_relkit`, and configure Better Auth's
+trusted origins for the frontend. Do not nest a second generic provider around private queries.
+The wrapper responds to native session changes; it does not replace the server's authorization.
+
+</Step>
+</Steps>
+
+## How the client follows the session [#bootstrap-identity]
+
+`GET /_relkit/v1/client/identity` is private and non-cacheable. It returns opaque identity scope,
+session epoch, application ID, and public fingerprint. Scope or epoch changes abort in-flight work,
+clear private RelKit stores, grants, and presence, and reject late callbacks.
+
+## Verify [#verify]
+
+Sign in from your page, then render a component that reads a protected route with `useRoute`: it
+returns the signed-in user's data. Sign out: the session epoch changes, so RelKit clears its private
+cached data instead of showing the previous user's data, and the route answers as for an anonymous
+caller.
+
+Reference: [`BetterAuthRelkitClientProvider`](/docs/api/better-auth#betterauthrelkitclientprovider).
+
+<include>/_snippets/generated/related/docs-build-client-authentication.mdx</include>

@@ -5,13 +5,11 @@ export default defineMeta({
   icon: "blocks",
   pages: [
     "service",
-    "http",
     "database",
     "storage",
     "caching",
     "events",
     "jobs",
-    "client",
     "realtime",
     "ai",
     "integrations",

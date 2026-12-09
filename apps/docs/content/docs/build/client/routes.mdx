@@ -1,7 +1,9 @@
 ---
-title: Queries and cache utilities
+title: Query routes from React
 description: Call finite client-exposed routes with native TanStack Query types.
 type: how-to
+related:
+  - /docs/api/client#useroute
 sidebar:
   icon: route
 ---
@@ -9,8 +11,8 @@ sidebar:
 Call a backend operation from React using the contract generated from your application's routes.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Complete [frontend installation and contract pull](/docs/modules/client) before using this guide.
-  Keep its selected React/query peers and generated declarations in the frontend package.
+  Finish the [Client setup](/docs/build/client#pre-setup) in your frontend: it installs the React
+  client with its query peers and pulls your backend's contract.
 </Callout>
 
 ## Query finite routes
@@ -32,8 +34,8 @@ render this component under the provider from the [Frontend guide](/guides/front
 </include>
 
 The input and `data.message` follow the backend's schemas. An unknown route or invalid input fails
-typechecking after the generated declarations are included. The client still uses RPC rather than
-constructing a REST request.
+typechecking after the generated declarations are included. The hook sends the route's REST request,
+with each input field where the route's request mapping reads it.
 
 ## Name routes
 
@@ -83,12 +85,19 @@ For the standalone query adapter, install its selected peers in the caller packa
 The React installation already includes these peers. Its managed hooks use identity-scoped
 [`relkitKey`](/docs/api/client#relkitkey) keys. The underlying option builders do not automatically
 produce those keys: use a managed query's `refetch()` for a simple refresh, or preserve the full
-provider scope when interacting with its cache. See [server rendering](/docs/modules/client/ssr)
+provider scope when interacting with its cache. See [server rendering](/docs/build/client/ssr)
 for the same requirement when prefetching.
 
 ## Keep streams separate
 
-These hooks do not accept routes with streaming output. Pass those to `useStream` instead.
-Routes marked `client: false` have neither a route-ID RPC procedure nor a URL alias.
+These hooks do not accept routes with streaming output. Pass those to `useStream`, as in
+[Stream a response](/docs/build/routes/streaming#use-from-the-frontend). Routes marked
+`client: false` have no `api` property.
 
-<include>/_snippets/generated/related/docs-modules-client-routes.mdx</include>
+## Verify [#verify]
+
+Start the backend with `bun run dev` and the frontend's development server, then open the page that
+renders `Greeting`. It shows `Hello, RelKit!` after the loading state. If it shows the connection
+error instead, check the backend URL and the development proxy.
+
+<include>/_snippets/generated/related/docs-build-client-routes.mdx</include>

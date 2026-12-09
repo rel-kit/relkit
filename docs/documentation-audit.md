@@ -28,13 +28,11 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [caching/first-cache.mdx](../apps/docs/content/guides/caching/cache-product-prices.mdx)                                | Refine complete  |
 | [caching/index.mdx](../apps/docs/content/docs/modules/caching/index.mdx)                                               | Refine complete  |
 | [caching/read-write.mdx](../apps/docs/content/docs/modules/caching/read-write.mdx)                                     | Keep             |
-| [client/authentication.mdx](../apps/docs/content/docs/modules/client/authentication.mdx)                               | Keep             |
-| [client/index.mdx](../apps/docs/content/docs/modules/client/index.mdx)                                                 | Refine complete  |
-| [client/mutations.mdx](../apps/docs/content/docs/modules/client/mutations.mdx)                                         | Keep             |
-| [client/offline.mdx](../apps/docs/content/docs/modules/client/offline.mdx)                                             | Rewrite complete |
-| [client/routes.mdx](../apps/docs/content/docs/modules/client/routes.mdx)                                               | Keep             |
-| [client/ssr.mdx](../apps/docs/content/docs/modules/client/ssr.mdx)                                                     | Keep             |
-| [client/streams.mdx](../apps/docs/content/docs/modules/client/streams.mdx)                                             | Keep             |
+| [client/authentication.mdx](../apps/docs/content/docs/build/client/authentication.mdx)                                 | Keep             |
+| [client/index.mdx](../apps/docs/content/docs/build/client/index.mdx)                                                   | Refine complete  |
+| [client/mutations.mdx](../apps/docs/content/docs/build/client/mutations.mdx)                                           | Keep             |
+| [client/routes.mdx](../apps/docs/content/docs/build/client/routes.mdx)                                                 | Keep             |
+| [client/ssr.mdx](../apps/docs/content/docs/build/client/ssr.mdx)                                                       | Keep             |
 | [database/define.mdx](../apps/docs/content/docs/modules/database/define.mdx)                                           | Keep             |
 | [database/first-database.mdx](../apps/docs/content/guides/database/register-users-in-a-transaction.mdx)                | Refine complete  |
 | [database/generated-schemas.mdx](../apps/docs/content/docs/modules/database/generated-schemas.mdx)                     | Keep             |
@@ -58,18 +56,17 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [fundamentals/functions.mdx](../apps/docs/content/docs/learn/concepts/functions.mdx)                                   | Refine complete  |
 | [fundamentals/index.mdx](../apps/docs/content/docs/learn/concepts/index.mdx)                                           | Keep             |
 | [fundamentals/schemas.mdx](../apps/docs/content/docs/learn/concepts/schemas.mdx)                                       | Keep             |
-| [http/define.mdx](../apps/docs/content/docs/modules/http/define.mdx)                                                   | Refine complete  |
-| [http/generated-clients.mdx](../apps/docs/content/docs/modules/http/generated-clients.mdx)                             | Keep             |
-| [http/index.mdx](../apps/docs/content/docs/modules/http/index.mdx)                                                     | Refine complete  |
-| [http/middleware.mdx](../apps/docs/content/docs/modules/http/middleware.mdx)                                           | Refine complete  |
-| [http/openapi.mdx](../apps/docs/content/docs/modules/http/openapi.mdx)                                                 | Keep             |
-| [http/rate-limits.mdx](../apps/docs/content/docs/modules/http/rate-limits.mdx)                                         | Keep             |
-| [http/raw-handlers.mdx](../apps/docs/content/docs/modules/http/raw-handlers.mdx)                                       | Keep             |
-| [http/requests.mdx](../apps/docs/content/docs/modules/http/requests.mdx)                                               | Refine complete  |
-| [http/responses.mdx](../apps/docs/content/docs/modules/http/responses.mdx)                                             | Keep             |
-| [http/routes.mdx](../apps/docs/content/docs/modules/http/routes.mdx)                                                   | Keep             |
-| [http/streaming.mdx](../apps/docs/content/docs/modules/http/streaming.mdx)                                             | Keep             |
-| [http/uploads.mdx](../apps/docs/content/docs/modules/http/uploads.mdx)                                                 | Keep             |
+| [http/define.mdx](../apps/docs/content/docs/build/routes/define.mdx)                                                   | Refine complete  |
+| [http/index.mdx](../apps/docs/content/docs/build/routes/index.mdx)                                                     | Refine complete  |
+| [http/middleware.mdx](../apps/docs/content/docs/build/routes/middleware.mdx)                                           | Refine complete  |
+| [http/openapi.mdx](../apps/docs/content/docs/build/routes/openapi.mdx)                                                 | Keep             |
+| [http/rate-limits.mdx](../apps/docs/content/docs/build/routes/rate-limits.mdx)                                         | Keep             |
+| [http/raw-handlers.mdx](../apps/docs/content/docs/build/routes/raw-handlers.mdx)                                       | Keep             |
+| [http/requests.mdx](../apps/docs/content/docs/build/routes/requests.mdx)                                               | Refine complete  |
+| [http/responses.mdx](../apps/docs/content/docs/build/routes/responses.mdx)                                             | Keep             |
+| [http/routes.mdx](../apps/docs/content/docs/build/routes/file-conventions.mdx)                                         | Keep             |
+| [http/streaming.mdx](../apps/docs/content/docs/build/routes/streaming.mdx)                                             | Keep             |
+| [http/uploads.mdx](../apps/docs/content/docs/build/routes/uploads.mdx)                                                 | Keep             |
 | [index.mdx](../apps/docs/content/docs/index.mdx)                                                                       | Keep             |
 | [integrations/index.mdx](../apps/docs/content/docs/modules/integrations/index.mdx)                                     | Keep             |
 | [integrations/local-docker.mdx](../apps/docs/content/docs/modules/integrations/local-docker.mdx)                       | Keep             |

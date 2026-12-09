@@ -105,23 +105,19 @@
     "continuation",
     "/guides/caching/cache-product-prices"
   ],
-  "docs/modules/client/authentication": [
+  "docs/build/client/authentication": [
     "update",
     "installation",
     "/_snippets/generated/installations/auth-react.mdx"
   ],
-  "docs/modules/client/index": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/client-react.mdx"
-  ],
-  "docs/modules/client/mutations": ["update", "continuation", "/docs/modules/client"],
-  "docs/modules/client/transports": [
+  "docs/build/client/index": ["update", "concept", ""],
+  "docs/build/client/mutations": ["update", "continuation", "/docs/build/client"],
+  "docs/build/client/transports": [
     "update",
     "installation",
     "/_snippets/generated/installations/client.mdx"
   ],
-  "docs/modules/client/build-integration": [
+  "docs/build/client/build-integration": [
     "update",
     "continuation",
     "/guides/frontend/connect-react"
@@ -131,10 +127,8 @@
     "installation",
     "/_snippets/generated/installations/client-react.mdx"
   ],
-  "docs/modules/client/offline": ["update", "continuation", "/docs/modules/client"],
-  "docs/modules/client/routes": ["update", "continuation", "/docs/modules/client"],
-  "docs/modules/client/ssr": ["update", "continuation", "/docs/modules/client"],
-  "docs/modules/client/streams": ["update", "continuation", "/docs/modules/client"],
+  "docs/build/client/routes": ["update", "continuation", "/docs/build/client"],
+  "docs/build/client/ssr": ["update", "continuation", "/docs/build/client"],
   "docs/modules/database/define": [
     "update",
     "installation",
@@ -176,26 +170,22 @@
   "docs/modules/events/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/events/index": ["update", "continuation", "/guides/events/react-to-order-events"],
   "docs/modules/events/publish": ["update", "continuation", "/guides/events/react-to-order-events"],
-  "docs/modules/http/define": ["retain", "concept", ""],
-  "docs/modules/http/generated-clients": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/client.mdx"
-  ],
-  "docs/modules/http/index": ["update", "concept", ""],
-  "docs/modules/http/middleware": ["retain", "concept", ""],
-  "docs/modules/http/openapi": [
+  "docs/build/routes/define": ["retain", "concept", ""],
+  "docs/build/routes/index": ["update", "concept", ""],
+  "docs/build/routes/middleware": ["retain", "concept", ""],
+  "docs/build/routes/openapi": [
     "update",
     "installation",
     "/_snippets/generated/installations/scalar.mdx"
   ],
-  "docs/modules/http/rate-limits": ["retain", "concept", ""],
-  "docs/modules/http/raw-handlers": ["update", "continuation", "/docs/build/auth/better-auth"],
-  "docs/modules/http/requests": ["retain", "concept", ""],
-  "docs/modules/http/responses": ["retain", "concept", ""],
-  "docs/modules/http/routes": ["retain", "concept", ""],
-  "docs/modules/http/streaming": ["retain", "concept", ""],
-  "docs/modules/http/uploads": ["update", "continuation", "/guides/storage/upload-product-images"],
+  "docs/build/routes/rate-limits": ["retain", "concept", ""],
+  "docs/build/routes/raw-handlers": ["update", "continuation", "/docs/build/auth/better-auth"],
+  "docs/build/routes/requests": ["retain", "concept", ""],
+  "docs/build/routes/responses": ["retain", "concept", ""],
+  "docs/build/routes/set-status-and-headers": ["update", "concept", ""],
+  "docs/build/routes/file-conventions": ["retain", "concept", ""],
+  "docs/build/routes/streaming": ["retain", "concept", ""],
+  "docs/build/routes/uploads": ["update", "continuation", "/guides/storage/upload-product-images"],
   "docs/build/index": ["update", "concept", ""],
   "docs/modules/integrations/index": [
     "update",
@@ -262,7 +252,7 @@
     "installation",
     "/_snippets/generated/installations/redis.mdx"
   ],
-  "docs/modules/realtime/react": ["update", "continuation", "/docs/modules/client"],
+  "docs/modules/realtime/react": ["update", "continuation", "/docs/build/client"],
   "docs/modules/realtime/recovery": ["update", "continuation", "/docs/modules/realtime/providers"],
   "docs/build/services/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/service/domains": ["update", "concept", ""],
@@ -322,7 +312,7 @@
   "docs/build/jobs/define": ["update", "continuation", "/docs/build/jobs#pre-setup"],
   "docs/build/jobs/schedule": ["update", "continuation", "/docs/build/jobs#pre-setup"],
   "docs/build/jobs/retry": ["update", "continuation", "/docs/build/jobs#pre-setup"],
-  "docs/build/jobs/clients": ["update", "continuation", "/docs/modules/client"],
+  "docs/build/jobs/clients": ["update", "continuation", "/docs/build/client"],
   "docs/build/jobs/production": ["update", "continuation", "/docs/modules/deployment/docker"],
   "docs/build/jobs/testing": ["update", "continuation", "/docs/modules/operations/testing"],
   "docs/build/jobs/troubleshooting": [

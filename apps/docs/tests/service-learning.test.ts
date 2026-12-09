@@ -17,7 +17,7 @@ test("introduces Services after Concepts with source-backed, connected guides", 
     "docs/learn",
     "docs/learn/concepts",
     "docs/build/services",
-    "docs/modules/http",
+    "docs/build/routes",
     "docs/modules/events",
   ]);
   expect((await import("../content/docs/build/services/meta.js")).default).toMatchObject({

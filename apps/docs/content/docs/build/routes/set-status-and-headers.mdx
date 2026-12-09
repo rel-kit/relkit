@@ -1,0 +1,104 @@
+---
+title: Set response status and headers
+description: Choose a route's success status, compute headers and cookies from the output, and replace the response contract only when you need to.
+type: how-to
+related:
+  - /docs/build/routes/responses
+  - /docs/api/routes
+sidebar:
+  icon: arrow-up-from-line
+---
+
+Set the status, headers and cookies a function-backed route sends on success, without changing the
+function the route calls.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app with a function-backed route, as in [Define a route](/docs/build/routes/define).
+  Finish [Routes setup](/docs/build/routes#pre-setup) first. The statuses RelKit infers are listed in
+  [HTTP status and error responses](/docs/build/routes/responses).
+</Callout>
+
+## Choose one successful status
+
+`POST` does not imply `201`. Set `successStatus` when one successful operation needs a different
+`2xx` status while retaining inferred output and errors:
+
+<include
+  source="examples/commerce/src/routes/orders/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/orders/route.ts
+</include>
+
+The Orders `POST` returns JSON `201`; its output schema and declared errors still come from
+`createOrder`. The route above does not use an explicit `responses` array.
+Use `successStatus` for this case instead of copying all inferred response declarations.
+
+`HEAD` invokes the target but removes the response body. `204` responses are empty as well;
+do not choose `204` when callers need the returned JSON.
+
+## Set headers and cookies from the output
+
+A route's `response` option computes the status, headers and cookies from the function's validated
+output. The Orders `POST` above uses it to send `Location: /orders/<orderId>`. The function itself
+does not change, so a job or tool that calls `createOrder` still gets only its output.
+
+```ts
+response: (order) => ({
+  status: 201,
+  headers: { location: `/orders/${order.orderId}` },
+  cookies: [{ name: "last-order", value: order.orderId, httpOnly: true, sameSite: "Lax" }],
+}),
+```
+
+`status` must be a `2xx` other than `205`, and it replaces `successStatus` for that response; OpenAPI
+still documents `successStatus`. The option runs only for successful responses. If it throws or
+returns an invalid status, the request fails with a `500` problem.
+
+## Replace the complete response contract only when needed
+
+An explicit `responses` array replaces inference. The [Routes API](/docs/api/routes) provides:
+
+| Helper                                 | Declaration                                                 |
+| -------------------------------------- | ----------------------------------------------------------- |
+| `http.success(status, schema)`         | Successful output and status                                |
+| `http.error(errorId, status, schema)`  | Status for a declared application error and its data schema |
+| `http.validationError(status, schema)` | Validation response; status defaults to `422`               |
+| `http.response(id, status, schema)`    | A named generic response declaration                        |
+
+Include success, validation, declared application errors, and any other outcomes the endpoint
+promises. Omission does not prevent a runtime failure; it can leave the generated contract incomplete.
+An omitted application-error mapping falls back to an internal error rather than a declared status.
+
+Declarations are not branch handlers. Ordinary successful invocation uses the first success
+declaration (or the first generic response when there is no success declaration). Listing several
+success statuses does not select one based on returned data. These helpers do not define response
+headers or content negotiation, and adding a `3xx` declaration does not implement a redirect.
+
+Use [middleware](/docs/build/routes/middleware) for response headers and transport short-circuits. For an
+adapter that owns redirects, binary bodies, or another HTTP protocol, consider a
+[raw handler](/docs/build/routes/raw-handlers) and document its separate contract.
+
+## Verify [#verify-status-headers-and-body-together]
+
+With the [Echo route](/docs/build/routes/define#expose-one-public-function) of the `api` template running on port `3000`:
+
+```sh
+curl -i -X POST http://localhost:3000/echo \
+  -H 'content-type: application/json' \
+  -d '{"message":"hello"}'
+curl -i -X POST http://localhost:3000/echo \
+  -H 'content-type: application/json' \
+  -d '{"message":""}'
+```
+
+Expect JSON `200` for the first request and validation `422` for the second. Add tests for every
+declared application error and middleware rejection in your own endpoint. A correct body with the
+wrong status is still a broken HTTP contract.
+
+Middleware-only responses are not automatically added to OpenAPI or the generated client's error
+types. Describe them explicitly. The [typed client](/docs/build/client/transports#handle-failures-by-contract)
+turns such a response into an error whose `code` names its status, such as `UNAUTHORIZED` for `401`.
+
+<include>/_snippets/generated/related/docs-build-routes-set-status-and-headers.mdx</include>

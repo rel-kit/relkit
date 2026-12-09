@@ -1,17 +1,19 @@
 ---
-title: File-system routes
-description: Choose URLs, dynamic segments, method exports, matching precedence, and stable operation identities.
+title: Route file conventions
+description: The paths, dynamic segments, method exports, matching precedence and inferred route IDs of route files.
 type: reference
+related:
+  - /docs/api/routes
 sidebar:
   icon: folder-tree
 ---
 
 Place a `route.ts` file under `src/routes/` to define a URL, then export the HTTP methods it accepts. Named exports define its HTTP methods.
 The domain directory does not supply a URL prefix: `/uploads` can call the Assets service, and
-several paths can call the same public function. See [Define a route](/docs/modules/http/define) for the factories.
+several paths can call the same public function. See [Define a route](/docs/build/routes/define) for the factories.
 
 <Callout type="tip" title="Let the CLI create the route path" icon="terminal">
-  [`relkit add route`](/docs/modules/http/define#scaffold-a-route) converts URL paths such as
+  [`relkit add route`](/docs/build/routes/define#scaffold-a-route) converts URL paths such as
   `/orders/:orderId` into `src/routes/orders/[orderId]/route.ts`. Choose a raw handler or map HTTP
   methods to public service functions; the conventions below apply to both.
 </Callout>
@@ -41,7 +43,7 @@ Function-backed routes support `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, 
 <include
   source="examples/commerce/src/routes/orders/[orderId]/route.ts"
   lang="ts"
-  meta='title="examples/commerce/src/routes/orders/[orderId]/route.ts"'
+  meta='title="src/routes/orders/[orderId]/route.ts"'
 >
   /_snippets/source/examples/commerce/src/routes/orders/[orderId]/route.ts
 </include>
@@ -49,14 +51,18 @@ Function-backed routes support `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, 
 Each export is a separate operation, even when several exports select the same function.
 The `GET` above maps the dynamic parameter through an explicit transform; other methods use inference.
 Path properties map first, then remaining properties come from query or body according to the method.
-See [Requests](/docs/modules/http/requests).
+See [Requests](/docs/build/routes/requests).
 
-Export `HEAD` explicitly when it is part of the contract. It invokes the target but removes the response
-body, so it still performs the target's work. An `OPTIONS` export also invokes its selected target;
-it is not an automatic CORS policy. Use [middleware](/docs/modules/http/middleware) for CORS behavior.
+Every `GET` route also answers `HEAD`: the server runs the `GET` handler and drops the body. A plain
+`OPTIONS` request to a routed path answers `204` with an `Allow` header listing its methods. Export
+`HEAD` or `OPTIONS` only when that method must call a target of its own; the export then replaces the
+automatic answer for that path. An exported `HEAD` invokes its target and removes the response body,
+so it still performs the target's work. Neither is a CORS policy: use
+[middleware](/docs/build/routes/middleware) for CORS behavior. See
+[what the framework sends by itself](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
 
 Helper exports are allowed. A default route export, legacy `*.route.ts` layout, or explicit `path`/`method`
-configuration produces migration diagnostics. `ALL` is reserved for [raw handlers](/docs/modules/http/raw-handlers).
+configuration produces migration diagnostics. `ALL` is reserved for [raw handlers](/docs/build/routes/raw-handlers).
 
 ## Understand matching precedence
 
@@ -87,6 +93,6 @@ bun run check
 
 Inspect the checked graph and `.relkit/generated/openapi.json` for every intended method and path.
 Use HTTP integration tests for a static path beside a dynamic path, an unknown path, and both forms of
-an optional catch-all. [Define a route](/docs/modules/http/define#check-the-new-operation) shows the test harness.
+an optional catch-all. [Define a route](/docs/build/routes/define#check-the-new-operation) shows the test harness.
 
-<include>/_snippets/generated/related/docs-modules-http-routes.mdx</include>
+<include>/_snippets/generated/related/docs-build-routes-file-conventions.mdx</include>

@@ -42,9 +42,7 @@ test("preserves navigation ordering and emits Blume-compatible section icons", a
   for (const page of eventGuideGroup.pages) {
     expect(output.has(`_snippets/generated/related/docs-modules-events-${page}.mdx`)).toBe(true);
   }
-  const lastHttpPage = guideRelations.find(
-    ({ path }) => path === "docs/modules/http/generated-clients",
-  )!;
+  const lastHttpPage = guideRelations.find(({ path }) => path === "docs/build/routes/openapi")!;
   expect(renderRelated(lastHttpPage)).not.toContain("Next step");
 });
 
