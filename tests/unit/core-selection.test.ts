@@ -87,7 +87,10 @@ test("every suite is a step of the features job or the replica job, and every st
   });
   // The replica job runs one suite, and runs only when it is selected.
   const replicas = workflow.jobs["database-replicas"];
-  expect(replicas.if).toBe("contains(fromJSON(inputs.suites), 'database-replicas')");
+  // `scripts/ci-local.ts` turns the job off in its copy by putting `false && ` in front.
+  expect(replicas.if?.replace(/^false && /u, "")).toBe(
+    "contains(fromJSON(inputs.suites), 'database-replicas')",
+  );
   expect(
     replicas.steps.map((step) => step.run).filter((run) => run?.includes("runtime-features")),
   ).toEqual(["scripts/runtime-features.sh database-replicas"]);
