@@ -17,7 +17,7 @@ export const indexLine = (site: string): string => `Documentation index: ${site}
 
 /** Splits Markdown into prose and fenced-code segments, fences kept whole.
  * @param markdown - Markdown text. @returns Segments in order. */
-function segments(markdown: string): { code: boolean; lines: string[] }[] {
+export function segments(markdown: string): { code: boolean; lines: string[] }[] {
   const out: { code: boolean; lines: string[] }[] = [];
   let fence: string | undefined;
   for (const line of markdown.split("\n")) {
@@ -38,11 +38,15 @@ function segments(markdown: string): { code: boolean; lines: string[] }[] {
   return out;
 }
 
-/** Removes MDX comments and `[#anchor]` heading suffixes outside fenced code.
+/** Removes MDX comments and `[#anchor]` heading suffixes outside fenced code, and the
+ * `illustrative="true"` check marker from fence openings.
  * @param markdown - A built `.md` twin. @returns The cleaned text. */
 export function cleanMarkdownMirror(markdown: string): string {
   const parts = segments(markdown).map(({ code, lines }) => {
-    if (code) return lines.join("\n");
+    if (code) {
+      const [opening = "", ...body] = lines;
+      return [opening.replace(/\s+illustrative="true"/u, ""), ...body].join("\n");
+    }
     return lines
       .map((line) => line.replace(anchorSuffix, "$1"))
       .join("\n")
