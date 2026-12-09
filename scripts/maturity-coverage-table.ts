@@ -1,5 +1,6 @@
 /** The Core coverage table; see `scripts/maturity-coverage.ts` for what a row means. */
 import * as files from "./maturity-coverage-files.js";
+import { DATABASE_CAPABILITIES } from "./maturity-coverage-database.js";
 import type { FeatureCoverage } from "./maturity-coverage.types.js";
 
 const { core, tool, api, relkit, app, everywhere } = files;
@@ -236,3 +237,9 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     paths: ["packages/cli/src/commands/docker", "tests/container/"],
   },
 };
+
+/**
+ * Rows of Labs features that are moving to Core: checked as the Core rows are, and selected by their
+ * paths on pull requests, but not required. The move adds them to `CORE_COVERAGE`.
+ */
+export const LABS_COVERAGE: Readonly<Record<string, FeatureCoverage>> = DATABASE_CAPABILITIES;

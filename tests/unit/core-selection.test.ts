@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { isCorePath, selectCore } from "../../scripts/core-selection.ts";
-import { CORE_COVERAGE } from "../../scripts/maturity-coverage-table.ts";
+import { CORE_COVERAGE, LABS_COVERAGE } from "../../scripts/maturity-coverage-table.ts";
 import { suiteNames } from "../../scripts/maturity-workflows.ts";
 
 const root = resolve(import.meta.dir, "../..");
@@ -31,7 +31,7 @@ test("a change to the engine, the compiler or a runtime adapter selects everythi
     "bun.lock",
   ]) {
     const selection = selectCore(root, [path]);
-    expect(selection.features).toEqual(Object.keys(CORE_COVERAGE));
+    expect(selection.features).toEqual(Object.keys({ ...CORE_COVERAGE, ...LABS_COVERAGE }));
     expect(selection.suites).toEqual(suiteNames(root));
     expect(selection.coreTests).toEqual([]);
   }
@@ -49,6 +49,17 @@ test("a change outside the Core features selects nothing, and a Labs provider it
   ]);
   expect(isCorePath("README.md")).toBe(false);
   expect(isCorePath("packages/relkit/src/database/index.ts")).toBe(true);
+});
+
+test("a change to a database capability selects its row and the suites of its databases", () => {
+  const replicas = selectCore(root, ["packages/relkit/src/database/replica-session.ts"]);
+  expect(replicas.features).toEqual(["Database module", "Read replicas"]);
+  expect(replicas.suites).toContain("database-replicas");
+  const views = selectCore(root, [
+    "integrations/packages/mysql/tests/conformance/capabilities-entities.ts",
+  ]);
+  expect(views.features).toContain("Database views");
+  expect(views.suites).toContain("mysql-capabilities");
 });
 
 test("every source of the Core package is a Core path", () => {
@@ -84,7 +95,7 @@ test("every suite is a step of the features job or the replica job, and every st
 });
 
 test("the feature paths exist", () => {
-  const missing = Object.values(CORE_COVERAGE)
+  const missing = Object.values({ ...CORE_COVERAGE, ...LABS_COVERAGE })
     .flatMap(({ paths }) => paths)
     .filter((prefix) => {
       const files = Bun.spawnSync(["git", "ls-files", `${prefix}*`], { cwd: root }).stdout;

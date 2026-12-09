@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { coverageProblems, coverageTotals } from "../../scripts/maturity-coverage.ts";
-import { CORE_COVERAGE } from "../../scripts/maturity-coverage-table.ts";
+import { CORE_COVERAGE, LABS_COVERAGE } from "../../scripts/maturity-coverage-table.ts";
 import type { FeatureCoverage, RuntimeTests } from "../../scripts/maturity-coverage.types.ts";
 import { MATURITY_FEATURES } from "../../scripts/maturity.ts";
 import { runsFile, runtimeJobs, suiteLines } from "../../scripts/maturity-workflows.ts";
@@ -101,6 +101,74 @@ test("a feature in the coverage table that is not Core fails", () => {
   expect(
     problems({ ...row(events, events, events), Old: row(events, events, events).Events }),
   ).toEqual(["Old is in the coverage table but is not Core"]);
+});
+
+test("a row promised per database names the database that has no test or whose test is not run", () => {
+  const databases = (mysql: readonly string[]) => ({
+    sqlite: events,
+    postgres: events,
+    mysql,
+    mongodb: { notOffered: "MongoDB runs no SQL." },
+  });
+  const perDatabase = (mysql: readonly string[], tests = events) => ({
+    Events: {
+      kind: "runtime" as const,
+      tests: { bun: tests, node22: tests, node24: tests },
+      databases: databases(mysql),
+      paths: [],
+    },
+  });
+  expect(problems(perDatabase(events))).toEqual([]);
+  expect(problems(perDatabase([]))).toEqual(["Events has no test on mysql"]);
+  const unrun = "tests/unrun.test.ts";
+  expect(problems(perDatabase([unrun]))).toEqual(
+    ["bun", "node22", "node24"].map(
+      (runtime) => `Events: the mysql test ${unrun} is not a test for ${runtime}`,
+    ),
+  );
+  expect(problems(perDatabase([unrun], [...events, unrun]))).toEqual(
+    ["bun", "node22", "node24"].map(
+      (runtime) => `Events: no nightly workflow runs ${unrun} (mysql) on ${runtime}`,
+    ),
+  );
+  expect(
+    problems({
+      Events: {
+        ...perDatabase(events).Events,
+        databases: { ...databases(events), mongodb: { notOffered: "" } },
+      },
+    }),
+  ).toEqual(["Events: mongodb does not offer it without a reason"]);
+});
+
+test("a Labs row is checked as a Core row, and a row in the wrong table fails", () => {
+  const labsFeatures = [...features, { name: "Views", tier: "labs" as const }];
+  const check = (labs: Readonly<Record<string, FeatureCoverage>>) =>
+    coverageProblems({
+      root: fixture,
+      features: labsFeatures,
+      coverage: row(events, events, events),
+      labs,
+    });
+  expect(check({ Views: row(events, events, events).Events })).toEqual([]);
+  expect(check({ Views: row(events, [], events).Events })).toEqual([
+    "Views has no test for node22",
+  ]);
+  expect(check({ Events: row(events, events, events).Events })).toEqual([
+    "Events is in the Labs coverage table but is not Labs",
+  ]);
+});
+
+test("the repository's database capability rows name a test on each database D4 offers", () => {
+  for (const [name, coverage] of Object.entries(LABS_COVERAGE)) {
+    expect(coverage.databases).toBeDefined();
+    const offered = Object.entries(coverage.databases!).filter(
+      ([, tests]) => !("notOffered" in tests),
+    );
+    expect(offered.length, name).toBeGreaterThanOrEqual(3);
+  }
+  expect(LABS_COVERAGE["Read replicas"]!.databases!.sqlite).toHaveProperty("notOffered");
+  expect(LABS_COVERAGE["Database views"]!.databases!.mongodb).toHaveProperty("notOffered");
 });
 
 test("a file counts as run when a command names it, a prefix of it or a configuration above it", () => {
