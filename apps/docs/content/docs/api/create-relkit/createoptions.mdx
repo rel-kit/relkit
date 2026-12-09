@@ -21,6 +21,8 @@ export interface CreateOptions {
   readonly install: boolean;
   readonly git: boolean;
   readonly examples: boolean;
+  /** Writes the RelKit block into `AGENTS.md`; `--no-agents` sets it to false. Omitted means true. */
+  readonly agents?: boolean;
   readonly directory?: string;
   readonly forceEmptyDirectory: boolean;
   /**
@@ -34,7 +36,7 @@ export interface CreateOptions {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L20)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/create-relkit/src/options.ts#L21)
 
 ## Example
 
