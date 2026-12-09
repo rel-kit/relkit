@@ -38,6 +38,7 @@ export const guideGroups = [
   group("docs/learn", "Build the Orders API", "Rocket", [
     "index",
     "create-an-app",
+    "installation",
     "first-route",
     "save-orders",
     "protect-orders",
@@ -108,6 +109,7 @@ const relations = [
   relation("docs/learn/index", ["app"], ["templates/default/v1/minimal/README.md"]),
   relation("docs/modules/index", ["app"], []),
   relation("docs/learn/next-steps", ["app"], []),
+  relation("docs/learn/installation", ["app"], ["templates/default/v1/minimal/README.md"]),
   relation("docs/why-relkit", ["app"], []),
   ...projectPageRelations,
   relation(

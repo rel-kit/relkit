@@ -262,6 +262,11 @@
     },
     { "path": "docs/modules/index", "api": ["app"], "examples": [] },
     { "path": "docs/learn/next-steps", "api": ["app"], "examples": [] },
+    {
+      "path": "docs/learn/installation",
+      "api": ["app"],
+      "examples": ["templates/default/v1/minimal/README.md"]
+    },
     { "path": "docs/why-relkit", "api": ["app"], "examples": [] },
     { "path": "docs/maturity", "api": ["app"], "examples": [] },
     { "path": "docs/versioning", "api": ["app"], "examples": [] },

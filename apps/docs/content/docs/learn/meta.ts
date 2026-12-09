@@ -6,6 +6,7 @@ export default defineMeta({
   pages: [
     "index",
     "create-an-app",
+    "installation",
     "first-route",
     "save-orders",
     "protect-orders",

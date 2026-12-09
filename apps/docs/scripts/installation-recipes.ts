@@ -40,6 +40,11 @@ export const installationRecipes = {
       agentState,
     ],
   },
+  // The authoring API and the CLI an existing Bun project adds before it has a relkit.config.ts.
+  core: {
+    title: "RelKit in an existing project",
+    selections: [{ name: "relkit" }, { name: "@relkit/cli", section: "devDependencies" }],
+  },
   tools: { title: "Function tools", selections: [{ name: "relkit" }] },
   mcp: {
     title: "Tool-only MCP",

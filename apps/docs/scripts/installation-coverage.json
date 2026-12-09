@@ -27,6 +27,7 @@
   "docs/learn/create-an-app": ["update", "concept", ""],
   "docs/learn/first-route": ["retain", "continuation", "/docs/learn/create-an-app"],
   "docs/learn/index": ["update", "concept", ""],
+"docs/learn/installation": ["update", "installation", "/_snippets/generated/installations/core.mdx"],
   "docs/learn/local-development": ["update", "concept", ""],
   "docs/learn/next-steps": ["retain", "concept", ""],
   "docs/learn/protect-orders": ["update", "continuation", "/docs/modules/auth/better-auth"],
