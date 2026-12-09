@@ -5,6 +5,10 @@ tests/integration/http/fixtures/orders.client.ts
 apps/docs/.blume/**
 apps/docs/.blume-verify/**
 apps/docs/content/_snippets/source/**
+# Generated reference indexes keep wide tables unpadded to stay under the page size limit;
+# `bun run generate:check` in apps/docs owns their bytes.
+apps/docs/content/docs/api/*.mdx
+apps/docs/content/docs/api/integrations/*.mdx
 openspec/changes/archive/**
 tests/compiler/fixtures/**/expected*.json
 docs/*technical-spec*.md
