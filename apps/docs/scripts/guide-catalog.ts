@@ -30,6 +30,7 @@ export const overviewPages = [
   "docs/index",
   "docs/why-relkit",
   "docs/faq",
+  "docs/glossary",
   ...projectPages,
   "docs/modules/index",
   "guides/index",
@@ -112,6 +113,7 @@ const relations = [
   relation("docs/learn/installation", ["app"], ["templates/default/v1/minimal/README.md"]),
   relation("docs/why-relkit", ["app"], []),
   ...projectPageRelations,
+  relation("docs/glossary", ["app"], ["apps/docs/data/vocabulary.json"]),
   relation(
     "docs/faq",
     ["app", "functions"],

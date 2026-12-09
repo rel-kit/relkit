@@ -16,6 +16,7 @@ export default defineMeta({
     "metrics",
     "changelog",
     "api",
+    "glossary",
     "errors",
   ],
   display: "flat",

@@ -1,0 +1,166 @@
+---
+title: Glossary
+description: One meaning for each RelKit term, with a link to the page that explains it.
+type: reference
+sidebar:
+  icon: book-a
+---
+
+Each term has one meaning in these docs. The name a RelKit package exports wins, so a term here matches
+the API you import.
+
+## Application
+
+An application is the whole backend that `defineApp` configures in `relkit.config.ts`; "app" is its short form.
+
+See [Application configuration](/docs/learn/concepts/application).
+
+## Descriptor
+
+A descriptor is the typed, immutable value a `define*` function returns, which RelKit reads to build your application.
+
+See [Concepts](/docs/learn/concepts).
+
+## Function
+
+A function holds one piece of application behavior with an input schema, an output schema and a handler.
+
+See [Functions](/docs/learn/concepts/functions).
+
+## Schema
+
+A schema describes the values a descriptor accepts or returns, and RelKit validates against it.
+
+See [Runtime schemas](/docs/learn/concepts/schemas).
+
+## Service
+
+A service groups the functions and resources of one part of your application in `service.ts` and exposes the ones other parts may call.
+
+See [Services](/docs/modules/service).
+
+## Domain
+
+A domain is the area of responsibility that one service folder owns: every descriptor under `src/services/<name>/` belongs to the domain `<name>`, and a member is public when `service.ts` exposes it and internal otherwise.
+
+A domain is not a descriptor. RelKit has no `defineDomain`, and a domain has no file of its own: you create one by creating its service.
+
+See [Services](/docs/modules/service).
+
+## Route
+
+A route connects an HTTP method and path to a function or a raw handler.
+
+See [Routes](/docs/modules/http).
+
+## Endpoint
+
+An endpoint is the HTTP method and path that a client calls; the route is the descriptor that serves it.
+
+Write "route" for the descriptor in your code and "endpoint" for what a client calls. `GET /hello` is an endpoint; `export const GET = defineRoute(...)` in `src/routes/hello/route.ts` is the route that serves it.
+
+See [Routes](/docs/modules/http).
+
+## Event
+
+An event is a named, typed fact your application publishes and other functions subscribe to.
+
+See [Events](/docs/modules/events).
+
+## Task
+
+A task defines the input, the result and the handler of work that a job runs.
+
+See [Jobs](/docs/modules/jobs).
+
+## Job
+
+A job exposes a task as work that keeps running after the request that started it has ended.
+
+See [Jobs](/docs/modules/jobs).
+
+## Agent
+
+An agent is a model-driven process that your application defines, with the tools it may call.
+
+See [Agents and tools](/docs/modules/ai).
+
+## Tool
+
+A tool is an operation an agent may call, with a declared side effect and approval rule.
+
+See [Agents and tools](/docs/modules/ai).
+
+## Cache
+
+A cache stores typed values under typed keys so that later requests reuse them.
+
+See [Cache](/docs/modules/caching).
+
+## Bucket
+
+A bucket is a named place for files, with a visibility and a size limit.
+
+See [Buckets](/docs/modules/storage).
+
+## Channel
+
+A channel is a named realtime stream with typed parameters and typed events.
+
+See [Realtime](/docs/modules/realtime).
+
+## Client
+
+The client is the typed caller that a frontend uses to reach your application's routes.
+
+See [Client](/docs/modules/client).
+
+## Integration
+
+An integration is a package, such as `@relkit/redis`, that connects RelKit capabilities to one external system.
+
+The four terms for the implementation behind a capability name different steps. An integration is the package, an adapter is the value its function returns, a binding is the link `defineApp` records, and a provider is the implementation that runs.
+
+See [Integrations](/docs/modules/integrations).
+
+## Adapter
+
+An adapter is the value an integration's function, such as `redis()`, returns for one capability; you place it in `defineApp`.
+
+See [Integrations](/docs/modules/integrations).
+
+## Binding
+
+A binding is the link `defineApp` records between one capability and the adapter that serves it.
+
+See [Integrations](/docs/modules/integrations).
+
+## Provider
+
+A provider is the implementation that serves one capability while the application runs, such as the Redis cache provider.
+
+See [Integrations](/docs/modules/integrations).
+
+## Template
+
+A template is one of the project layouts `create-relkit` generates an application from: `minimal`, `api`, `agent`, `fullstack` or `tasks`.
+
+See [Installation](/docs/learn/installation).
+
+## Inspector
+
+The Inspector is the separate local tool, installed as `@relkit/inspector`, that shows what a running application does.
+
+See [Inspector](/docs/modules/operations/inspector).
+
+## Core
+
+Core features are covered by the stability policy.
+
+See [Core and Labs](/docs/maturity).
+
+## Labs
+
+Labs features carry no compatibility promise and can change or be removed in any release.
+
+See [Core and Labs](/docs/maturity).

@@ -27,7 +27,7 @@ const groups = [
     directory: "docs",
     title: "Documentation",
     icon: "book-open",
-    pages: ["index", "learn", "modules", ...projectPages, "api", "errors"],
+    pages: ["index", "learn", "modules", ...projectPages, "api", "glossary", "errors"],
     display: "flat",
   },
   {
@@ -220,6 +220,7 @@ export const documentationSidebar: SidebarItemConfig[] = [
   section("docs/api", [
     ...referencePages.filter((page) => !isCoreReference(page)),
     {
+    "/docs/glossary",
       label: "Core packages",
       icon: "package",
       display: "flat",

@@ -39,9 +39,23 @@
       "exceptions": []
     },
     {
+      "term": "domain",
+      "definition": "A domain is the area of responsibility that one service folder owns: every descriptor under `src/services/<name>/` belongs to the domain `<name>`, and a member is public when `service.ts` exposes it and internal otherwise.",
+      "evidence": "RelKit has no `defineDomain`. The compiler gives each descriptor under a service folder a `domainId`, which equals the service's ID (`validateDomainId` in `normalize-domain-members.ts`); a domain with two services is an error (`normalize-domain-index.ts`); the `DomainExposure` type is `public` or `internal`; `relkit add` takes the owner as `--service <domain>`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
       "term": "route",
       "definition": "A route connects an HTTP method and path to a function or a raw handler.",
       "evidence": "`defineRoute` from `relkit/routes`; descriptor kind `route`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "endpoint",
+      "definition": "An endpoint is the HTTP method and path that a client calls; the route is the descriptor that serves it.",
+      "evidence": "A route is `defineRoute` from `relkit/routes`, exported under a method name such as `GET` from `src/routes/<path>/route.ts`; `routePathToFilePath` in `route-file.ts` turns the path into that folder. `modules/http/index.mdx` already calls the method and URL an endpoint.",
       "disallowed": [],
       "exceptions": []
     },

@@ -174,15 +174,15 @@
     {
       "id": "vocabulary-violations",
       "name": "Vocabulary violations per term",
-      "value": "45: template 34, Inspector 11, Labs 0",
-      "numeric": 45,
+      "value": "43: template 32, Inspector 11, Labs 0",
+      "numeric": 43,
       "parts": {
-        "template": 34,
+        "template": 32,
         "Inspector": 11,
         "Labs": 0
       },
       "command": "bun scripts/user-text.ts --vocabulary",
-      "detail": "Measured at commit 890ce62da while pages were still being edited. Counts the disallowed words of apps/docs/data/vocabulary.json in the prose of authored docs pages outside the blog and of README files: \"starter\" or \"boilerplate\" for template, lowercase \"inspector\" for Inspector, \"experimental\" for Labs. Warnings only; the check does not fail on them."
+      "detail": "Measured after P1-07, P1-09 and P1-05 step 2, which removed two \"starter\" uses from the Quickstart. Counts the disallowed words of apps/docs/data/vocabulary.json in the prose of authored docs pages outside the blog and of README files: \"starter\" or \"boilerplate\" for template, lowercase \"inspector\" for Inspector, \"experimental\" for Labs. Warnings only; the check does not fail on them."
     }
   ]
 }
