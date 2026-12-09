@@ -74,28 +74,18 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [index.mdx](../apps/docs/content/docs/index.mdx)                                                                       | Keep             |
 | [integrations/index.mdx](../apps/docs/content/docs/modules/integrations/index.mdx)                                     | Keep             |
 | [integrations/local-docker.mdx](../apps/docs/content/docs/modules/integrations/local-docker.mdx)                       | Keep             |
-| [jobs/bindings.mdx](../apps/docs/content/docs/modules/jobs/bindings.mdx)                                               | Refine complete  |
-| [jobs/clients.mdx](../apps/docs/content/docs/modules/jobs/clients.mdx)                                                 | Rewrite complete |
-| [jobs/deployment.mdx](../apps/docs/content/docs/modules/jobs/deployment.mdx)                                           | Refine complete  |
-| [jobs/docker.mdx](../apps/docs/content/docs/modules/jobs/docker.mdx)                                                   | Keep             |
-| [jobs/durations-and-sleep.mdx](../apps/docs/content/docs/modules/jobs/durations-and-sleep.mdx)                         | Keep             |
-| [jobs/execution-policy.mdx](../apps/docs/content/docs/modules/jobs/execution-policy.mdx)                               | Keep             |
-| [jobs/index.mdx](../apps/docs/content/docs/modules/jobs/index.mdx)                                                     | Keep             |
-| [jobs/inspector.mdx](../apps/docs/content/docs/modules/jobs/inspector.mdx)                                             | Refine complete  |
-| [jobs/migration.mdx](../apps/docs/content/docs/modules/jobs/migration.mdx)                                             | Keep             |
-| [jobs/progress-and-streams.mdx](../apps/docs/content/docs/modules/jobs/progress-and-streams.mdx)                       | Keep             |
-| [jobs/providers.mdx](../apps/docs/content/docs/modules/jobs/providers/index.mdx)                                       | Refine complete  |
-| [jobs/providers/comparison.mdx](../apps/docs/content/docs/modules/jobs/providers/comparison.mdx)                       | Keep             |
+| [jobs/clients.mdx](../apps/docs/content/docs/build/jobs/clients.mdx)                                                   | Rewrite complete |
+| [jobs/deployment.mdx](../apps/docs/content/docs/build/jobs/production.mdx)                                             | Refine complete  |
+| [jobs/index.mdx](../apps/docs/content/docs/build/jobs/index.mdx)                                                       | Keep             |
 | [jobs/providers/inngest.mdx](../apps/docs/content/docs/modules/jobs/providers/inngest.mdx)                             | Keep             |
 | [jobs/providers/trigger.mdx](../apps/docs/content/docs/modules/jobs/providers/trigger.mdx)                             | Keep             |
 | [jobs/quickstart.mdx](../apps/docs/content/docs/modules/jobs/quickstart.mdx)                                           | Rewrite complete |
-| [jobs/retries-and-idempotency.mdx](../apps/docs/content/docs/modules/jobs/retries-and-idempotency.mdx)                 | Keep             |
-| [jobs/schedules.mdx](../apps/docs/content/docs/modules/jobs/schedules.mdx)                                             | Keep             |
-| [jobs/security.mdx](../apps/docs/content/docs/modules/jobs/security.mdx)                                               | Keep             |
-| [jobs/tasks.mdx](../apps/docs/content/docs/modules/jobs/tasks.mdx)                                                     | Refine complete  |
-| [jobs/testing.mdx](../apps/docs/content/docs/modules/jobs/testing.mdx)                                                 | Refine complete  |
-| [jobs/troubleshooting.mdx](../apps/docs/content/docs/modules/jobs/troubleshooting.mdx)                                 | Refine complete  |
-| [operations/deployment.mdx](../apps/docs/content/docs/modules/deployment/docker.mdx)                            | Refine complete  |
+| [jobs/retries-and-idempotency.mdx](../apps/docs/content/docs/build/jobs/retry.mdx)                                     | Keep             |
+| [jobs/schedules.mdx](../apps/docs/content/docs/build/jobs/schedule.mdx)                                                | Keep             |
+| [jobs/tasks.mdx](../apps/docs/content/docs/build/jobs/define.mdx)                                                      | Refine complete  |
+| [jobs/testing.mdx](../apps/docs/content/docs/build/jobs/testing.mdx)                                                   | Refine complete  |
+| [jobs/troubleshooting.mdx](../apps/docs/content/docs/build/jobs/troubleshooting.mdx)                                   | Refine complete  |
+| [operations/deployment.mdx](../apps/docs/content/docs/modules/deployment/docker.mdx)                                   | Refine complete  |
 | [operations/index.mdx](../apps/docs/content/docs/modules/operations/index.mdx)                                         | Keep             |
 | [operations/inspector.mdx](../apps/docs/content/docs/modules/operations/inspector.mdx)                                 | Keep             |
 | [operations/observability.mdx](../apps/docs/content/docs/modules/operations/observability.mdx)                         | Keep             |
@@ -129,10 +119,10 @@ This is the page-level editorial and structural audit for authored guides. Gener
 
 Retired pages have direct permanent redirects and are absent from the search corpus:
 
-| Former page            | Destination                                  |
-| ---------------------- | -------------------------------------------- |
-| `jobs/define.mdx`      | `/docs/modules/jobs/quickstart`              |
-| `jobs/enqueue.mdx`     | `/docs/modules/jobs/quickstart`              |
-| `jobs/first-job.mdx`   | `/docs/modules/jobs/quickstart`              |
-| `jobs/retries.mdx`     | `/docs/modules/jobs/retries-and-idempotency` |
-| `jobs/idempotency.mdx` | `/docs/modules/jobs/retries-and-idempotency` |
+| Former page            | Destination                     |
+| ---------------------- | ------------------------------- |
+| `jobs/define.mdx`      | `/docs/modules/jobs/quickstart` |
+| `jobs/enqueue.mdx`     | `/docs/modules/jobs/quickstart` |
+| `jobs/first-job.mdx`   | `/docs/modules/jobs/quickstart` |
+| `jobs/retries.mdx`     | `/docs/build/jobs/retry`        |
+| `jobs/idempotency.mdx` | `/docs/build/jobs/retry`        |

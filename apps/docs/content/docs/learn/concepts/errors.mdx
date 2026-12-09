@@ -81,7 +81,7 @@ not a complete internal message or stack trace.
 - `{ kind: "later", afterMs }` supplies a minimum delay; the integration may wait longer.
 
 HTTP and direct invocation do not automatically retry. Jobs and event delivery apply their own bounded policies,
-so a retryable error never means an unbounded loop. See [task retries](/docs/modules/jobs/retries-and-idempotency) and
+so a retryable error never means an unbounded loop. See [task retries](/docs/build/jobs/retry) and
 [Event delivery](/docs/modules/events/consume) for transport behavior.
 
 <include>/_snippets/generated/related/docs-learn-concepts-errors.mdx</include>
