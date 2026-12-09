@@ -25,16 +25,9 @@ and agents contribute correlated spans without importing a telemetry SDK.
 
 ## Configure one pipeline
 
-Core logging and bounded capture need no exporter or Inspector installation. When selecting the
-commerce example's exporters, install each chosen owner in the backend first. OTLP uses its own
-packaged implementation; Sentry also selects its native Bun SDK:
-
-<include>/_snippets/generated/installations/otlp.mdx</include>
-
-<include>/_snippets/generated/installations/sentry.mdx</include>
-
-Use only the chosen exporter entries/imports in your existing configuration. Keeping both entries
-below selects both installations; copying telemetry settings never installs their optional packages.
+Core logging and bounded capture need no exporter or Inspector installation. To export telemetry,
+install and configure each exporter you choose on its integration page: [Sentry](/docs/integrations/sentry)
+and [OTLP](/docs/integrations/otlp). Copying telemetry settings never installs their optional packages.
 
 The commerce application combines redacted local capture, bounded retention, export sampling, Sentry, and OTLP:
 
@@ -47,7 +40,8 @@ The commerce application combines redacted local capture, bounded retention, exp
 </include>
 
 Sentry and OTLP are independent integrations. Their credentials and endpoints use named binding references, so
-resolved values do not enter the application graph or Inspector payloads.
+resolved values do not enter the application graph or Inspector payloads. Each integration page lists
+its options.
 
 ## Understand capture order
 

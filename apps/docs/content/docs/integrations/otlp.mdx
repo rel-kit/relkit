@@ -1,0 +1,92 @@
+---
+title: OTLP
+description: Export sampled traces to an OpenTelemetry collector over OTLP/HTTP with @relkit/otlp.
+type: overview
+related:
+  - /docs/api/integrations/otlp
+  - /docs/operate/observability
+sidebar:
+  icon: radio-tower
+labs: true
+---
+
+`@relkit/otlp` is a telemetry exporter. You declare it under `telemetry.exporters` in `defineApp`,
+and RelKit sends sampled telemetry to an OTLP/HTTP endpoint, such as an OpenTelemetry Collector.
+Handlers keep writing through `context.log`; they never import an OpenTelemetry SDK.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app and an OTLP/HTTP endpoint. Set up local capture and redaction first: [Set up
+  observability](/docs/operate/observability).
+</Callout>
+
+## What it provides [#what-it-provides]
+
+An OTLP exporter for the application's telemetry. Capture, redaction and local retention happen
+before export sampling chooses what the exporter sends. Exporters are isolated: a failed OTLP
+exporter cannot block application work or another exporter. The package ships its own implementation
+and needs no extra SDK.
+
+## Install [#install]
+
+<include>/_snippets/generated/installations/otlp.mdx</include>
+
+## Configure [#configure]
+
+Declare the exporter under `telemetry.exporters`, with the endpoint and credentials as named
+bindings so the resolved values do not enter the application graph or Inspector payloads:
+
+<include
+  source="examples/commerce/relkit.config.ts#telemetry"
+  lang="ts"
+  meta='title="examples/commerce/relkit.config.ts — telemetry"'
+>
+  /_snippets/source/examples/commerce/relkit.config--telemetry.ts
+</include>
+
+<TypeTable
+  type={{
+    endpoint: {
+      type: "string | binding",
+      required: true,
+      description: "The OTLP/HTTP URL. It must use http or https.",
+    },
+    headers: {
+      type: "Record<string, string | binding>",
+      description:
+        "Request headers, such as an authorization header. Names must be valid HTTP header names.",
+    },
+    serviceName: { type: "string | binding", description: "The service name the traces carry." },
+  }}
+/>
+
+Unknown options and empty text throw a `TypeError` when the config loads. Set `traceRate: 1` under
+`exportSampling` when a Collector does tail sampling.
+
+## Verify [#verify]
+
+Start the app and send an identifiable request:
+
+```sh title="Terminal — my-app"
+bun run dev
+curl http://localhost:3000/hello\?name=Telemetry \
+  -H "x-correlation-id: docs-telemetry"
+```
+
+If remote telemetry is silent, inspect exporter health, queue depth, failure count and drop count
+before you assume application capture failed. A failing exporter increments health counters and
+creates redacted local-only diagnostics that are not sent back through it. To follow the request in
+a UI, use the [Inspector](/docs/operate/inspector).
+
+## Limits [#limits]
+
+- The package is Labs and can change in any release.
+- The transport is OTLP over HTTP. Other protocols are not offered by this package.
+- Export sampling applies: with `traceRate: 0.25` the Inspector can keep a complete redacted trace
+  that the endpoint never receives.
+
+## Reference [#reference]
+
+See the [OTLP API reference](/docs/api/integrations/otlp). Continue with
+[Set up observability](/docs/operate/observability).
+
+<include>/_snippets/generated/related/docs-integrations-otlp.mdx</include>

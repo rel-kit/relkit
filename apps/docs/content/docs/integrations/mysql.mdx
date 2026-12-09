@@ -1,52 +1,64 @@
 ---
-title: Use MySQL
+title: MySQL
 description: Open a database service on MySQL with @relkit/mysql, run it from the generated compose.yaml, and know where MySQL differs from Postgres and SQLite.
 type: overview
+related:
+  - /docs/api/integrations/mysql
+  - /docs/build/database/define
 sidebar:
   icon: database
 ---
 
-`@relkit/mysql` adds the `mysql()` entry of `defineApp`. A database service of `relkit/database` opens it
-with MikroORM's MySQL driver, which the package carries. Entities, repositories, transactions and
-`relkit db migrate` work as on Postgres; the differences are listed below. RelKit is tested against
-MySQL 8.4 on Bun, Node 22 and Node 24. Read [Define the database service](/docs/build/database/define)
-first; this page covers only what changes on MySQL.
+`@relkit/mysql` adds the `mysql()` entry of `defineApp`. A database service of `relkit/database` opens
+it with MikroORM's MySQL driver, which the package carries. Entities, repositories, transactions and
+`relkit db migrate` work as on Postgres; [Limits](#limits) lists the differences. RelKit is tested
+against MySQL 8.4 on Bun, Node 22 and Node 24.
 
-<Steps>
-<Step>
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Read [Define the database service](/docs/build/database/define) first; this page covers only what
+  changes on MySQL. You need a running Docker daemon for the local MySQL.
+</Callout>
 
-## Add the entry
+## What it provides [#what-it-provides]
+
+The `database` capability on MySQL, through the `mysql()` entry. It does not run jobs or events: add
+a [`postgres()`](/docs/integrations/postgres) entry for them.
+
+## Install [#install]
+
+<include>/_snippets/generated/installations/mysql.mdx</include>
+
+## Configure [#configure]
 
 ```sh
 relkit add database --driver mysql
 ```
 
 This writes `database: { default: mysql() }` in `relkit.config.ts`, an example entity, the database
-service and the `db:generate` and `db:migrate` scripts, and installs `@relkit/mysql` only. To add MySQL
-beside an existing entry, write the entry yourself and name it in the service:
+service and the `db:generate` and `db:migrate` scripts, and installs `@relkit/mysql` only. To add
+MySQL beside an existing entry, write the entry yourself and name it in the service:
 
-```ts
-// relkit.config.ts
-database: { default: postgres(), analytics: mysql({ pool: { max: 5 } }) },
+<include source="apps/docs/examples/setup/mysql.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/setup/mysql.ts
+</include>
 
-// src/services/analytics/service.ts
+```ts title="src/services/analytics/service.ts"
 export default defineDatabase({ entities: { visits: Visit }, connection: "analytics" });
 ```
 
 `relkit check` fails with `RELKIT_DB_DEPENDENCY` when the configuration uses `mysql()` and
 `@relkit/mysql` is not installed.
 
-</Step>
-<Step>
-
-## Set the URL
-
-The entry `default` reads `MYSQL_URL`; any other key reads `<KEY>_MYSQL_URL`, then `MYSQL_URL`. It never
-reads `DATABASE_URL`, which belongs to a Postgres entry. Pass `url` to set it in code:
+The entry `default` reads `MYSQL_URL`; any other key reads `<KEY>_MYSQL_URL`, then `MYSQL_URL`. It
+never reads `DATABASE_URL`, which belongs to a Postgres entry. Pass `url` to set it in code:
 `mysql({ url: env.secret("REPORTING_URL") })`. The URL uses the `mysql:` protocol.
 
 `relkit docker` writes a `mysql` service in `compose.yaml` (MySQL 8.4, pinned by digest) and its
-`MYSQL_URL` in `.env.local`:
+`MYSQL_URL` in `.env.local`.
+
+## Verify [#verify]
+
+Start the service and apply a first migration:
 
 ```sh
 relkit docker
@@ -55,10 +67,10 @@ relkit db migrate create --name initial
 relkit db migrate up
 ```
 
-</Step>
-<Step>
+The migration is applied when `relkit db migrate up` finishes without an error. For tests against a
+database, see [Test database code](/docs/build/database/testing).
 
-## Know where MySQL differs
+## Limits [#limits]
 
 | Topic                 | On MySQL                                                                                                                                                                                                                                                                                                  |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -68,7 +80,9 @@ relkit db migrate up
 | `upsert`              | `where` must be one complete primary or unique key, as everywhere. On MySQL, `create` must also set no other primary or unique column: `on duplicate key update` acts on whichever unique key conflicts, so such an upsert fails with `RELKIT_DB_UPSERT_KEY` before any statement runs and changes no row |
 | `update`              | Runs an `update`, then reads the row back by its key, because MySQL has no `returning`                                                                                                                                                                                                                    |
 
-</Step>
-</Steps>
+## Reference [#reference]
 
-<include>/_snippets/generated/related/docs-modules-database-mysql.mdx</include>
+See the [MySQL API reference](/docs/api/integrations/mysql). Continue with
+[Define the database service](/docs/build/database/define).
+
+<include>/_snippets/generated/related/docs-integrations-mysql.mdx</include>

@@ -1,21 +1,37 @@
 ---
-title: Use MongoDB
+title: MongoDB
 description: Open a database service on MongoDB with @relkit/mongodb, run it from the generated compose.yaml, and know where MongoDB differs from the SQL databases.
 type: overview
+related:
+  - /docs/api/integrations/mongodb
+  - /docs/build/database/define
 sidebar:
   icon: database
 ---
 
 `@relkit/mongodb` adds the `mongo()` entry of `defineApp`. A database service of `relkit/database`
 opens it with MikroORM's MongoDB driver, which the package carries. Entities, repositories,
-transactions and `relkit db migrate` work as on the SQL databases; the differences are listed below.
-Read [Define the database service](/docs/build/database/define) first; this page covers only what
-changes on MongoDB.
+transactions and `relkit db migrate` work as on the SQL databases; [Limits](#limits) lists the
+differences.
 
-<Steps>
-<Step>
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Read [Define the database service](/docs/build/database/define) first; this page covers only what
+  changes on MongoDB. You need a running Docker daemon for the local MongoDB.
+</Callout>
 
-## Add the entry
+## What it provides [#what-it-provides]
+
+The `database` capability on MongoDB, through the `mongo()` entry, including
+[vector search](/docs/build/database/vector-search). It does not run jobs or events: add a
+[`postgres()`](/docs/integrations/postgres) entry for them.
+
+## Install [#install]
+
+<include>/_snippets/generated/installations/mongodb.mdx</include>
+
+## Configure [#configure]
+
+### Add the entry [#add-the-entry]
 
 ```sh
 relkit add database --driver mongo
@@ -25,21 +41,18 @@ This writes `database: { default: mongo() }` in `relkit.config.ts`, an example e
 service and the `db:generate` and `db:migrate` scripts, and installs `@relkit/mongodb` only. To add
 MongoDB beside an existing entry, write the entry yourself and name it in the service:
 
-```ts
-// relkit.config.ts
-database: { default: postgres(), catalog: mongo({ pool: { max: 5 } }) },
+<include source="apps/docs/examples/setup/mongodb.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/setup/mongodb.ts
+</include>
 
-// src/services/catalog/service.ts
+```ts title="src/services/catalog/service.ts"
 export default defineDatabase({ entities: { products: Product }, connection: "catalog" });
 ```
 
 `relkit check` fails with `RELKIT_DB_DEPENDENCY` when the configuration uses `mongo()` and
 `@relkit/mongodb` is not installed.
 
-</Step>
-<Step>
-
-## Set the URL
+### Set the URL [#set-the-url]
 
 The entry `default` reads `MONGO_URL`; any other key reads `<KEY>_MONGO_URL`, then `MONGO_URL`. It
 never reads `DATABASE_URL`, which belongs to a Postgres entry. Pass `url` to set it in code:
@@ -48,7 +61,8 @@ and names the database in its path, such as `mongodb://127.0.0.1:27017/app`.
 
 RelKit runs every invocation in a transaction, and MongoDB runs transactions only on a replica set. A
 single node is enough. A `mongo()` entry on a standalone server is refused at start with
-`RELKIT_DB_TRANSACTIONS_REQUIRED`, which names the entry. Every MongoDB Atlas cluster is a replica set.
+`RELKIT_DB_TRANSACTIONS_REQUIRED`, which names the entry. Every MongoDB Atlas cluster is a replica
+set.
 
 `relkit docker` writes a `mongo` service in `compose.yaml` and
 `MONGO_URL=mongodb://127.0.0.1:27017/app?directConnection=true` in `.env.local`. The service runs
@@ -56,17 +70,7 @@ single node is enough. A `mongo()` entry on a standalone server is refused at st
 also serves [vector search](/docs/build/database/vector-search). Use it for development and
 evaluation only.
 
-```sh
-relkit docker
-docker compose up -d --wait
-relkit db migrate create --name initial
-relkit db migrate up
-```
-
-</Step>
-<Step>
-
-## Declare the key
+### Declare the key [#declare-the-key]
 
 An entity of a `mongo()` entry takes the key `t.id("objectId")`. It is stored as `_id` and returned
 as the ObjectId's 24-character hex string under the field's name, so its type is `string`:
@@ -83,10 +87,7 @@ The service refuses a plain `t.id()` entity on a `mongo()` entry, and a `t.id("o
 a SQL entry, when it opens. The repository methods are the same as on SQL. A relation is a reference
 between collections of one database.
 
-</Step>
-<Step>
-
-## Write migrations by hand
+### Write migrations by hand [#write-migrations-by-hand]
 
 MongoDB has no schema to compare, so `relkit db migrate create` writes a blank migration and says to
 fill it in. The file imports `Migration` from `@relkit/mongodb/migrations`. It holds a
@@ -106,13 +107,27 @@ export class Migration20261207000000 extends Migration {
 migrations. A migration runs outside a transaction: if it fails, the writes before the failure stay.
 Two `up` runs at once wait on one lock document, and each migration is applied once.
 `relkit db migrate status --check` reports drift while a vector index has no migration that creates
-it. `createSearchIndex(index)` waits until the index is queryable, and `dropSearchIndex(collection,
-name)` drops one.
+it. `createSearchIndex(index)` waits until the index is queryable, and
+`dropSearchIndex(collection, name)` drops one.
 
-</Step>
-<Step>
+## Verify [#verify]
 
-## Know where MongoDB differs
+Start the service and apply a first migration:
+
+```sh
+relkit docker
+docker compose up -d --wait
+relkit db migrate create --name initial
+relkit db migrate up
+```
+
+To test code against the replica set, use `createTestDatabase(service, { kind: "mongo" })` from
+`@relkit/testing`, or a test application on a `mongo()` entry. Either opens a fresh `relkit_test_…`
+database on the replica set of `MONGO_URL` and drops it after the test. When `MONGO_URL` is unset or
+the server is down, the test fails with `RELKIT_TEST_DATABASE_UNAVAILABLE`, which names the variable
+and the commands that start the server: `relkit docker` and `docker compose up -d --wait`.
+
+## Limits [#limits]
 
 | Topic                     | On MongoDB                                                                                                                                                                                                                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -125,18 +140,9 @@ name)` drops one.
 | Better Auth               | Needs a SQL database. On a MongoDB service it fails at start with `RELKIT_AUTH_CONFIG`                                                                                                                                                                                                                 |
 | Jobs and events           | Not on a MongoDB entry. Add a `postgres()` entry for them                                                                                                                                                                                                                                              |
 
-</Step>
-<Step>
+## Reference [#reference]
 
-## Test
+See the [MongoDB API reference](/docs/api/integrations/mongodb). Continue with
+[Define the database service](/docs/build/database/define).
 
-`createTestDatabase(service, { kind: "mongo" })` from `@relkit/testing`, and a test application on a
-`mongo()` entry, open a fresh `relkit_test_…` database on the replica set of `MONGO_URL` and drop it
-after the test. When `MONGO_URL` is unset or the server is down, the test fails with
-`RELKIT_TEST_DATABASE_UNAVAILABLE`, which names the variable and the commands that start the server:
-`relkit docker` and `docker compose up -d --wait`.
-
-</Step>
-</Steps>
-
-<include>/_snippets/generated/related/docs-modules-database-mongodb.mdx</include>
+<include>/_snippets/generated/related/docs-integrations-mongodb.mdx</include>

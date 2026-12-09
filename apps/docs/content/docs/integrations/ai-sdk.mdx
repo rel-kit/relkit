@@ -1,26 +1,45 @@
 ---
-title: AI SDK adapter
-description: Run an agent with the Vercel AI SDK, bind its model through a profile, require approval for a tool, stream its text and test it offline.
+title: AI SDK
+description: Run agents on the Vercel AI SDK with @relkit/ai-sdk, bind a model through a profile, require approval for a tool, stream its text and test it offline.
 type: overview
+related:
+  - /docs/api/integrations/ai-sdk
+  - /docs/build/agents/adapters
 sidebar:
   icon: sparkles
 ---
 
-The AI SDK adapter runs agents that declare `runtime: aiSdk()`. Each model turn is one `streamText`
-call of the [Vercel AI SDK](https://ai-sdk.dev). RelKit runs everything around it, as it does for
-every adapter: tools go through the function engine and its access rules, approvals wait for a
-person, the thread is stored in the application's `agent-state` profile, and the run streams to
-clients as AG-UI events. See [Agent adapters](/docs/build/agents/adapters) for what each adapter owns.
+`@relkit/ai-sdk` is the AI SDK adapter. It runs agents that declare `runtime: aiSdk()`. Each model
+turn is one `streamText` call of the [Vercel AI SDK](https://ai-sdk.dev). RelKit runs everything
+around it, as it does for every adapter: tools go through the function engine and its access rules,
+approvals wait for a person, the thread is stored in the application's `agent-state` profile, and the
+run streams to clients as AG-UI events. See [Choose an agent adapter](/docs/build/agents/adapters)
+for what each adapter owns.
 
-An application whose agents all use `aiSdk()` installs no LangChain package. The adapter accepts `ai`
-7.0.153 up to 8.0 and is tested through 7.0.184; a version outside the range fails with
-[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need an app with an agent: see [Define an agent](/docs/build/agents/agents). An application
+  whose agents all use `aiSdk()` installs no LangChain package.
+</Callout>
 
-## Install the adapter
+## What it provides [#what-it-provides]
+
+- The `aiSdk()` agent runtime and `aiSdkModel`, which binds a model profile to a model ID.
+- Streamed text, approvals, thread continuation and stop controls, through RelKit's shared loop.
+
+## Install [#install]
 
 <include>/_snippets/generated/installations/ai-sdk-agent.mdx</include>
 
-## Bind a model profile
+The adapter accepts `ai` up to the next major version; a version outside the range fails with
+[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
+
+| Package | Supported         | Tested through |
+| ------- | ----------------- | -------------- |
+| `ai`    | 7.0.153 up to 8.0 | 7.0.184        |
+
+## Configure [#configure]
+
+### Bind a model profile [#bind-a-model-profile]
 
 `aiSdkModel({ model })` binds a profile to a model ID. The AI SDK resolves the ID with its global
 provider: the AI Gateway reads `provider/model` IDs such as `openai/gpt-5`, and an application that
@@ -34,7 +53,7 @@ sets `globalThis.AI_SDK_DEFAULT_PROVIDER` to a provider registry uses that regis
   /_snippets/source/apps/docs/examples/agents/ai-sdk/models--profile.ts
 </include>
 
-Pass the object as `model` to `defineApp` in `relkit.config.ts`. An agent with `model: "default"`
+Pass the object as `providers` to `defineApp` in `relkit.config.ts`. An agent with `model: "default"`
 then runs on `openai/gpt-5`, and `model: "default:gpt-5-mini"` keeps the provider and changes the
 model name for one agent. Bind profiles of LangChain agents with `langchainModel` from
 `@relkit/langchain`: each adapter reads the model IDs of its own SDK.
@@ -42,7 +61,7 @@ model name for one agent. Bind profiles of LangChain agents with `langchainModel
 To use a model object instead of a profile, pass it to the adapter, as in
 `aiSdk({ model: openai("gpt-5") })`. That ties the agent to the AI SDK adapter.
 
-## Define the agent and its tool
+### Define the agent and its tool [#define-the-agent-and-its-tool]
 
 The tool refunds an order. Its side effect is `write` and its approval is `always`, so every call
 waits for a person to approve it.
@@ -66,7 +85,7 @@ The agent selects the adapter with `runtime: aiSdk()`. Every other field is the 
   /_snippets/source/apps/docs/examples/agents/ai-sdk/support--agent.ts
 </include>
 
-## What a client sees
+### What a client sees [#what-a-client-sees]
 
 - **Text streams as the model produces it.** Each piece arrives as a `TEXT_MESSAGE_CONTENT` event
   between one `TEXT_MESSAGE_START` and one `TEXT_MESSAGE_END`.
@@ -77,18 +96,9 @@ The agent selects the adapter with `runtime: aiSdk()`. Every other field is the 
   `agent-state` profile, so a server that restarts between two runs loses nothing.
 - **A `stop` control ends the run** while its model turn streams; the run ends as `cancelled`.
 
-## Limits
+## Verify [#verify]
 
-- The adapter applies the `stop` and `approve` controls. A `steer` control is accepted but does not
-  reach the model.
-- An approval waits inside its run, so a run that waits does not survive a server restart. LangChain
-  agents with a checkpointer and `interruptOn` can resume a waiting run after a restart.
-- Graph workflows, DeepAgents and LangGraph persistence belong to the
-  [LangChain adapter](/docs/modules/ai/native-runtime).
-
-## Test it offline
-
-The AI SDK's mock model answers with scripted turns. Register it under the profile's model ID as
+Test the agent offline. The AI SDK's mock model answers with scripted turns. Register it under the profile's model ID as
 the global provider, and the agent runs without a network or an API key. Each turn is the stream
 the model would send: here a tool call, then text and the final answer.
 
@@ -101,4 +111,19 @@ the model would send: here a tool call, then text and the final answer.
 </include>
 
 The final answer is a call to `relkit_output`, the tool RelKit gives every model to return the
-agent's output. Reference: [AI SDK API](/docs/api/integrations/ai-sdk).
+agent's output. Run `bun run check` as well: a version of `ai` outside the range fails it.
+
+## Limits [#limits]
+
+- The adapter applies the `stop` and `approve` controls. A `steer` control is accepted but does not
+  reach the model.
+- An approval waits inside its run, so a run that waits does not survive a server restart. LangChain
+  agents with a checkpointer and `interruptOn` can resume a waiting run after a restart.
+- Graph workflows, DeepAgents and LangGraph persistence belong to the
+  [LangChain adapter](/docs/integrations/langchain).
+
+## Reference [#reference]
+
+See the [AI SDK API reference](/docs/api/integrations/ai-sdk).
+
+<include>/_snippets/generated/related/docs-integrations-ai-sdk.mdx</include>
