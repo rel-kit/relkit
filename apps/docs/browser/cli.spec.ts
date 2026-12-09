@@ -4,12 +4,7 @@ import { expect, test } from "@playwright/test";
 test("CLI module connects discovery, a verified workflow, and command reference", async ({
   page,
 }) => {
-  await page.goto("/docs/modules");
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: "CLI Create, develop, and build an app", exact: true })
-    .click();
-  await expect(page).toHaveURL(/\/docs\/modules\/cli$/);
+  await page.goto("/docs/modules/cli");
   await page
     .getByRole("main")
     .getByRole("link", { name: "Quickstart", exact: true })
@@ -29,7 +24,7 @@ test("CLI search and mobile navigation expose authored instructions", async ({ p
   await page.getByRole("combobox").fill("CLI");
   const result = page.locator('[data-blume-search-results] a[href="/docs/modules/cli"]').first();
   await expect(result).toBeVisible();
-  await expect(result).toContainText("Modules");
+  await expect(result).toContainText("Build");
   await result.click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Toggle navigation", exact: true }).click();

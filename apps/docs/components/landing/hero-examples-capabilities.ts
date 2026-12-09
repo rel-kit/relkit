@@ -20,7 +20,7 @@ export const capabilityExamples = [
   {
     id: "service",
     title: "Service",
-    guide: "/docs/modules/service/define",
+    guide: "/docs/build/services/define",
     panels: [
       {
         label: "Backend",
@@ -31,7 +31,7 @@ export const capabilityExamples = [
         label: "Routes",
         file: "src/routes/orders/route.ts",
         source: "service-routes",
-        guide: "/docs/modules/service/routes",
+        guide: "/docs/modules/http/define",
       },
     ],
   },

@@ -18,7 +18,7 @@ test("common links and section sublinks remain available without duplicate desti
       "Documentation",
       "GitHub",
       "Concepts",
-      "Modules",
+      "Build",
       "Guides",
       "Reference",
     ]) {

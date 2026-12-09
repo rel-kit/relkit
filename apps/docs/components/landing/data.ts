@@ -8,7 +8,7 @@ export const exampleDefinitions = [
     title: "Service",
     description: "Organize a domain around one focused public boundary.",
     source: "examples/commerce/src/services/orders/service.ts",
-    guide: "/docs/modules/service",
+    guide: "/docs/build/services",
   },
   {
     id: "route",

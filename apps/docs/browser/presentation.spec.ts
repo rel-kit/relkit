@@ -4,8 +4,8 @@ import { expect, test } from "@playwright/test";
 test("section navigation and grouped capability cards render meaningful icons", async ({
   page,
 }) => {
-  await page.goto("/docs/modules");
-  for (const name of ["Concepts", "Modules", "Guides", "Reference"]) {
+  await page.goto("/docs/build");
+  for (const name of ["Concepts", "Build", "Guides", "Reference"]) {
     const link = page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
     await expect(link.locator("svg")).toBeVisible();
   }
@@ -118,7 +118,7 @@ test("native presentation fits mobile layouts in both themes", async ({ page }) 
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     for (const route of [
-      "/docs/modules",
+      "/docs/build",
       "/docs/modules/cli",
       "/docs/learn/installation",
       "/docs/modules/integrations",

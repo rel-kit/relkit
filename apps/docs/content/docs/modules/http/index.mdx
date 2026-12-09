@@ -7,7 +7,7 @@ sidebar:
 ---
 
 An HTTP route connects a method and URL to an operation exposed by a service. A domain owns the business behavior;
-its [service](/docs/modules/service) exposes public functions; a route connects a URL and method to one of those
+its [service](/docs/build/services) exposes public functions; a route connects a URL and method to one of those
 functions. Adding a public function alone does not publish an endpoint.
 
 <Callout type="tip" title="Start here" icon="route">
@@ -61,7 +61,7 @@ JSON `201` response. Follow [Add an Orders endpoint](/docs/learn/first-route) to
 | You want to change…                             | Edit…                                                         | Continue with…                                                                                    |
 | ----------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Business behavior, schemas, or declared errors  | `src/services/<domain>/functions/` and domain-local contracts | [Functions](/docs/learn/concepts/functions)                                                       |
-| Which functions other code may call             | `src/services/<domain>/service.ts`                            | [Define a service](/docs/modules/service/define)                                                  |
+| Which functions other code may call             | `src/services/<domain>/service.ts`                            | [Define a service](/docs/build/services/define)                                                   |
 | Which function a method invokes                 | `src/routes/**/route.ts`                                      | [Define a route](/docs/modules/http/define)                                                       |
 | A URL or path parameter                         | Directories underneath `src/routes/`                          | [File-system routes](/docs/modules/http/routes)                                                   |
 | Headers, cookies, query fields, or body mapping | The route's `request` descriptor                              | [Requests](/docs/modules/http/requests)                                                           |
@@ -80,7 +80,7 @@ to choose an owner and continue into that capability's getting-started guide.
 
 <CardGroup cols={2}>
   <Card icon="boxes">
-    New to the application layout? Start with [Service](/docs/modules/service).
+    New to the application layout? Start with [Service](/docs/build/services).
   </Card>
   <Card icon="rocket">
     Ready to ship an endpoint? Follow [Define a route](/docs/modules/http/define).
