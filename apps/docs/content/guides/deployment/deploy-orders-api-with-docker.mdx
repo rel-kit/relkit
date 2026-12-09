@@ -1,0 +1,128 @@
+---
+title: Deploy the Orders API with Docker
+description: Write a Dockerfile for the Orders API, build one image, run it, and test the running container.
+type: how-to
+prerequisites:
+  - Bun 1.3.10 or later
+  - A running Docker daemon
+related:
+  - /docs/operate/deploy-docker
+  - /docs/api/cli/docker
+sidebar:
+  icon: container
+---
+
+Package the Orders API as one container image, run it on your machine as a host would, and run
+the Orders route test against the container.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need Bun 1.3.10 or later and a running Docker daemon. The guide deploys the Orders endpoint of
+  the `api` template, which uses no database. An app with Postgres, Redis or S3 needs their
+  addresses and a migration step as well: [Deploy with Docker](/docs/operate/deploy-docker) covers
+  both.
+</Callout>
+
+<Steps>
+<Step icon="rocket">
+
+## 1. Create and check the app [#create-the-app]
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --template api
+cd my-app
+bun run check
+bun run test
+```
+
+Both commands exit with status `0`. The creator writes `bun.lock`, which the image build needs.
+
+</Step>
+<Step icon="file-code">
+
+## 2. Write the Docker files [#write-the-docker-files]
+
+```sh title="Terminal — my-app"
+bun x relkit docker
+```
+
+The command prints:
+
+```txt
+Docker files for the bun runtime, installed from bun.lock:
+  created   Dockerfile
+  created   .dockerignore
+```
+
+The `Dockerfile` builds the app with `relkit build`, installs production dependencies in a second
+stage, and copies both into a small runtime stage that runs as the `bun` user with a health check
+on `/healthz`. The file is yours to edit; running the command again does not replace it unless you
+pass `--force`. The Orders API declares no store, so the command writes no `compose.yaml`.
+
+</Step>
+<Step icon="package">
+
+## 3. Build and run the image [#build-and-run]
+
+```sh title="Terminal — my-app"
+docker build -t my-app .
+docker run --rm --name my-app -p 3000:3000 my-app
+```
+
+The build runs `relkit build` inside the image and never reads your `.env` files. The container
+starts the server in production mode, which turns off the API reference and the development
+endpoints under `/_relkit/v1`. [Production mode](/docs/operate/deploy-docker#production-mode) lists
+what changes.
+
+</Step>
+<Step icon="flask-conical">
+
+## 4. Test the running container [#test-the-container]
+
+Add the route test from [Test the Orders API end to end](/guides/testing/test-orders-api-end-to-end)
+as `tests/integration/orders.e2e.test.ts`:
+
+<include
+  source="apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts"
+  lang="ts"
+  meta='title="tests/integration/orders.e2e.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts
+</include>
+
+In a second terminal, run it against the container:
+
+```sh title="Second terminal — my-app"
+RELKIT_TEST_SERVER_URL=http://127.0.0.1:3000 bun test tests/integration/orders.e2e.test.ts
+```
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+The test run against the container prints:
+
+```txt
+ 2 pass
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file.
+```
+
+Check readiness and create an order by hand:
+
+```sh title="Second terminal — my-app"
+curl http://127.0.0.1:3000/healthz
+curl -i -X POST http://127.0.0.1:3000/orders \
+  -H 'content-type: application/json' -H 'origin: http://127.0.0.1:3000' \
+  -d '{"orderId":"order-1","sku":"book","quantity":3}'
+```
+
+`/healthz` answers `{"status":"ready","live":true,"ready":true}`, and the order request answers
+`HTTP/1.1 201 Created` with `{"orderId":"order-1","sku":"book","totalCents":300}`. After about
+30 seconds, `docker ps` shows the container as `(healthy)`. Stop it with `docker stop my-app`.
+
+To run the image on a host, push it to the registry your host reads from. [Runtimes](/docs/operate/runtimes#what-a-host-must-provide)
+lists what each host must provide.
+
+<include>/_snippets/generated/related/guides-deployment-deploy-orders-api-with-docker.mdx</include>

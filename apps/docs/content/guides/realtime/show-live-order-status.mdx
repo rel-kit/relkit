@@ -1,0 +1,184 @@
+---
+title: Show live order status
+description: Publish an order's status changes on a realtime channel so that a page can show each change as it happens.
+type: how-to
+prerequisites:
+  - Bun 1.3.10 or later
+  - A running Docker daemon
+related:
+  - /docs/build/realtime
+  - /docs/api/realtime
+sidebar:
+  icon: radio
+---
+
+Add an endpoint that changes an order's status and publishes the change on a channel partition for
+that order, so a subscribed page updates without a reload.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need Bun 1.3.10 or later and a running Docker daemon for a local Redis. Channels keep their
+  events in Redis; [Realtime](/docs/build/realtime) explains when to use a channel and when to load
+  data from a route.
+</Callout>
+
+<Steps>
+<Step icon="rocket">
+
+## 1. Create the app and add Redis [#create-the-app]
+
+Create an app from the `api` template, which holds the Orders service:
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --template api
+cd my-app
+```
+
+<include>/_snippets/generated/installations/redis.mdx</include>
+
+Add the Redis `cache` entry to `relkit.config.ts`. Channels use it, and it reads `REDIS_URL`:
+
+<include
+  source="apps/docs/examples/order-status/relkit.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/relkit.config.ts
+</include>
+
+Write the development services and start Redis:
+
+```sh title="Terminal — my-app"
+bun x relkit docker
+docker compose up -d
+```
+
+`relkit docker` writes a `compose.yaml` with a Redis service and puts `REDIS_URL` in
+`.env.local`. [Realtime setup](/docs/build/realtime#pre-setup) covers the same steps for any app.
+
+</Step>
+<Step icon="radio">
+
+## 2. Declare the channel [#declare-the-channel]
+
+Each order gets its own partition, named by `orderId`, with one `status.changed` event.
+`client: { public: true }` lets any browser subscribe; keep that for data that is not private, and
+see [Control who can subscribe to a channel](/docs/build/realtime/access) for a guard:
+
+<include
+  source="apps/docs/examples/order-status/src/services/orders/channels/order-status.channel.ts"
+  lang="ts"
+  meta='title="src/services/orders/channels/order-status.channel.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/services/orders/channels/order-status.channel.ts
+</include>
+
+`replay` keeps the last five minutes of events, so a page that reconnects catches up.
+
+</Step>
+<Step icon="send">
+
+## 3. Publish the status from a function [#publish-the-status]
+
+The function lists the channel under `dependencies.channels` and calls `trigger` with the
+partition, the event name and the payload. It returns the event ID that Redis accepted:
+
+<include
+  source="apps/docs/examples/order-status/src/services/orders/functions/update-status.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/update-status.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/services/orders/functions/update-status.function.ts
+</include>
+
+In your app, save the status in your database first, then publish it. Publishing after a database
+write does not make the two one operation; [Declare a channel and publish
+updates](/docs/build/realtime/channels#publish-an-update) explains the outbox pattern for that.
+
+</Step>
+<Step icon="route">
+
+## 4. Expose it as an endpoint [#expose-the-endpoint]
+
+Add `updateStatus` to the Orders service:
+
+<include
+  source="apps/docs/examples/order-status/src/services/orders/service.ts"
+  lang="ts"
+  meta='title="src/services/orders/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/services/orders/service.ts
+</include>
+
+Map `POST /orders/:orderId/status` to it. The `orderId` path segment and the JSON body together
+form the function's input:
+
+<include
+  source="apps/docs/examples/order-status/src/routes/orders/[orderId]/status/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/[orderId]/status/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/routes/orders/[orderId]/status/route.ts
+</include>
+
+</Step>
+<Step icon="flask-conical">
+
+## 5. Test the function [#test-the-function]
+
+Pass a fake channel client, so the test needs no Redis. It checks the partition, event and payload,
+and that an unknown status publishes nothing:
+
+<include
+  source="apps/docs/examples/order-status/tests/unit/update-status.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/update-status.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/tests/unit/update-status.function.test.ts
+</include>
+
+```sh title="Terminal — my-app"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each command exits with status `0`.
+
+</Step>
+<Step icon="panels-top-left">
+
+## 6. Show the status in a page [#show-the-status]
+
+In your frontend, follow [Subscribe to a channel from React](/docs/build/realtime/react) with this
+channel. Pass `"orders.status"` to `useChannel`, the order's ID as `params: { orderId }`, and a
+`status.changed` handler under `on` that updates the status the page shows. Load the current status
+from a route first: the channel carries changes, not the order itself. [Frontend client
+setup](/docs/build/client) pulls the generated types that make the channel name, parameters and
+payload type-checked.
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+Start the app with `bun run dev`. In a second terminal, change an order's status:
+
+```sh title="Second terminal — my-app"
+curl -i -X POST http://localhost:3000/orders/order-1/status \
+  -H 'content-type: application/json' \
+  -d '{"status":"packed"}'
+```
+
+You receive HTTP `200` and the event that Redis accepted:
+
+```txt
+HTTP/1.1 200 OK
+
+{"orderId":"order-1","status":"packed","eventId":"93250d21-320e-47cd-a682-954e1e49b0e1:1"}
+```
+
+Your event ID differs. A status outside the three the channel allows, such as `{"status":"lost"}`,
+answers `422` and publishes nothing. To check the page from step 6, open it on `order-1` and send
+the request again with `{"status":"shipped"}`.
+
+<include>/_snippets/generated/related/guides-realtime-show-live-order-status.mdx</include>

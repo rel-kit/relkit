@@ -8,15 +8,15 @@ import { guideGroups, guideRelations } from "../scripts/guide-catalog.js";
 import { jobsGuideGroup } from "../scripts/jobs-guide-catalog.js";
 const content = resolve(import.meta.dir, "../content");
 /** Reads one owned job guide at the native synchronous test boundary.
- * @param page - Jobs page under `docs/build/jobs`, a path under `docs/modules/jobs`, or an `integrations:` page.
+ * @param page - Jobs page under `docs/build/jobs`, a `guides:` page under `guides/jobs`, or an `integrations:` page.
  * @returns Original guide text; missing input fails the native test.
  */
 const read = (page: string) =>
   readFileSync(
     resolve(
       content,
-      page.startsWith("modules:")
-        ? `docs/modules/jobs/${page.slice("modules:".length)}.mdx`
+      page.startsWith("guides:")
+        ? `guides/jobs/${page.slice("guides:".length)}.mdx`
         : page.startsWith("integrations:")
           ? `docs/integrations/${page.slice("integrations:".length)}.mdx`
           : `docs/build/jobs/${page}.mdx`,
@@ -59,15 +59,17 @@ test("connects Jobs between Events and Database with source-backed guides", asyn
   }
 });
 test("teaches task admission and completion using executable documentation sources", async () => {
-  const tutorial = read("modules:quickstart");
+  const tutorial = read("guides:export-orders-in-the-background");
   for (const path of [
-    "examples/commerce/src/services/orders/tasks/export-orders.task.ts",
-    "examples/commerce/src/services/orders/jobs/export-orders.job.ts",
-    "examples/commerce/src/routes/orders/export/route.ts",
+    "apps/docs/examples/export-orders/src/services/orders/tasks/export-orders.task.ts",
+    "apps/docs/examples/export-orders/src/services/orders/jobs/export-orders.job.ts",
+    "apps/docs/examples/export-orders/src/routes/orders/export/route.ts",
+    "apps/docs/examples/export-orders/tests/unit/start-export.function.test.ts",
   ]) {
     expect(tutorial).toContain(path);
   }
-  expect(tutorial).toContain("RunHandle");
+  expect(tutorial).toContain("bunx create-relkit@latest my-app --template tasks");
+  expect(tutorial).toContain("jobs runs get --run-id");
   expect(tutorial).toContain("bun run check");
   expect(tutorial).toContain("bun run typecheck");
   expect(read("production")).toContain("apps/docs/examples/jobs/send-receipt.migration.test.ts");

@@ -18,8 +18,8 @@ never run the same attempt at the same time.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need a Postgres database (the backend is tested on Postgres 16) and its connection string in
-  `DATABASE_URL`. For jobs, start from an app with a task and a job, as in the [jobs
-  quickstart](/docs/modules/jobs/quickstart). The runtime creates its tables, prefixed `relkit_`, on
+  `DATABASE_URL`. For jobs, start from an app with a task and a job, as in [Export orders in the
+  background](/guides/jobs/export-orders-in-the-background). The runtime creates its tables, prefixed `relkit_`, on
   first start. In development, `relkit docker` writes a Postgres service; see [Run local services
   with Docker](/docs/operate/local-services).
 </Callout>
@@ -94,7 +94,7 @@ looks like this:
 
 Run `bun run check`, then `bun run dev`. A missing `DATABASE_URL` stops the start with
 [`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing). Follow
-[Your first durable job](/docs/modules/jobs/quickstart) to submit a run and read its status.
+[Export orders in the background](/guides/jobs/export-orders-in-the-background) to submit a run and read its status.
 
 ## Delivery is at least once [#delivery-is-at-least-once]
 

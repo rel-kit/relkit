@@ -1,0 +1,130 @@
+---
+title: Test the Orders API end to end
+description: Run one route test in process, then run the same test against the built production server.
+type: how-to
+prerequisites:
+  - Bun 1.3.10 or later
+related:
+  - /docs/operate/testing
+  - /docs/api/testing
+sidebar:
+  icon: flask-conical
+---
+
+Write one test for `POST /orders` and run it twice: in the test process while you develop, and
+against the built server that `bun run start` runs in production mode.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need Bun 1.3.10 or later. The guide uses the Orders endpoint of the `api` template and needs no
+  database or Docker. The [Orders tutorial's test chapter](/docs/learn/test-orders) tests an app
+  with a database and sign-in; the steps here work the same way on that app.
+</Callout>
+
+<Steps>
+<Step icon="rocket">
+
+## 1. Create the app [#create-the-app]
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --template api
+cd my-app
+```
+
+The `api` template maps `POST /orders` to an Orders service function that prices each item at
+100 cents, and installs `@relkit/testing` as a development dependency.
+
+</Step>
+<Step icon="flask-conical">
+
+## 2. Write the route test [#write-the-route-test]
+
+Create `tests/integration/orders.e2e.test.ts`. It sends a valid order and an order with a quantity
+of zero, and checks the status, the body and the Problem Details content type:
+
+<include
+  source="apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts"
+  lang="ts"
+  meta='title="tests/integration/orders.e2e.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts
+</include>
+
+`createTestApplication` loads `relkit.config.ts` and starts the app in the test process.
+`resourceProviders: "fake"` replaces any store the app declares with an in-memory fake; the Orders
+endpoint declares none. The type arguments of `post` describe the body you expect; they are not a
+check, so the test asserts the body with `expect`.
+
+</Step>
+<Step icon="terminal">
+
+## 3. Run it in process [#run-it-in-process]
+
+```sh title="Terminal — my-app"
+bun run test
+```
+
+Every test passes, including the template's own:
+
+```txt
+ 8 pass
+ 0 fail
+Ran 8 tests across 7 files.
+```
+
+</Step>
+<Step icon="server">
+
+## 4. Run it against the built server [#run-against-the-server]
+
+Build the app and start the production server:
+
+```sh title="Terminal — my-app"
+bun run build
+bun run start
+```
+
+The terminal prints `Server ready at http://127.0.0.1:3000`. In a second terminal, run the same
+test with `RELKIT_TEST_SERVER_URL` set:
+
+```sh title="Second terminal — my-app"
+RELKIT_TEST_SERVER_URL=http://127.0.0.1:3000 bun test tests/integration/orders.e2e.test.ts
+```
+
+With the variable set, `testApp.http` sends each request over HTTP to that server instead of
+starting the app in the test process. The requests go through the production HTTP pipeline, which
+the in-process run does not cover: origin checks, middleware and response headers. Members that
+need the in-process app, such as `testApp.fakes`, throw in this mode.
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+With the server from step 4 still running, the second terminal shows:
+
+```txt
+ 2 pass
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file.
+```
+
+The server also reports that it is ready for traffic:
+
+```sh title="Second terminal — my-app"
+curl http://127.0.0.1:3000/healthz
+```
+
+```json
+{"status":"ready","live":true,"ready":true}
+```
+
+Stop the server with `Ctrl+C` and run the test command again: both tests fail with
+`Unable to connect`, which shows that they reached the running server.
+
+The test sends an `Origin` header for you. A `POST` from `curl` without one answers `403` with
+`origin-denied` in production mode; add `-H 'origin: http://127.0.0.1:3000'` to send the same
+request by hand. [Test a RelKit app](/docs/operate/testing) covers function tests and fakes for
+stores.
+
+<include>/_snippets/generated/related/guides-testing-test-orders-api-end-to-end.mdx</include>

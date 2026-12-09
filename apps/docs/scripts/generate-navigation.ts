@@ -60,16 +60,12 @@ const groups = [
     directory: "guides",
     title: "Guides",
     icon: "book-open",
+    // The guide groups, in catalog order.
     pages: [
       "index",
-      "migrate",
-      "frontend",
-      "storage",
-      "caching",
-      "events",
-      "database",
-      "auth",
-      "ai",
+      ...guideGroups
+        .filter(({ directory }) => directory.startsWith("guides/"))
+        .map(({ directory }) => directory.slice("guides/".length)),
     ],
     display: "flat",
   },

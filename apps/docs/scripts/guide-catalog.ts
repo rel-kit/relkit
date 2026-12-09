@@ -15,7 +15,7 @@ import {
   serviceInterimGroup,
 } from "./service-guide-catalog.js";
 import { httpGuideGroup, httpGuideRelations } from "./http-guide-catalog.js";
-import { jobsGuideGroup, jobsGuideRelations, jobsInterimGroup } from "./jobs-guide-catalog.js";
+import { jobsGuideGroup, jobsGuideRelations } from "./jobs-guide-catalog.js";
 import { databaseGuideGroup, databaseGuideRelations } from "./database-guide-catalog.js";
 import { authGuideGroup, authGuideRelations } from "./auth-guide-catalog.js";
 import {
@@ -66,7 +66,6 @@ export const guideGroups = [
   integrationsGuideGroup,
   operateGuideGroup,
   operateCliGroup,
-  jobsInterimGroup,
   serviceInterimGroup,
   ...interimGuideGroups,
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
@@ -74,6 +73,10 @@ export const guideGroups = [
   group("guides/storage", "Buckets", "HardDrive", ["upload-product-images"]),
   group("guides/caching", "Cache", "Zap", ["cache-product-prices"]),
   group("guides/events", "Events", "Radio", ["react-to-order-events"]),
+  group("guides/jobs", "Jobs", "ListTodo", ["export-orders-in-the-background"]),
+  group("guides/realtime", "Realtime", "Radio", ["show-live-order-status"]),
+  group("guides/testing", "Testing", "FlaskConical", ["test-orders-api-end-to-end"]),
+  group("guides/deployment", "Deployment", "Container", ["deploy-orders-api-with-docker"]),
   group("guides/database", "Database", "Database", ["register-users-in-a-transaction"]),
   group("guides/auth", "Auth", "ShieldCheck", ["email-password-sign-in"]),
   group("guides/ai", "Agents and tools", "Bot", ["build-an-offline-agent"]),
@@ -117,6 +120,21 @@ const relations = [
     "guides/ai/build-an-offline-agent",
     ["agents", "tools", "testing"],
     ["templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts"],
+  ),
+  relation(
+    "guides/realtime/show-live-order-status",
+    ["realtime", "functions", "routes", "testing", "integrations/redis"],
+    ["apps/docs/examples/order-status/tests/unit/update-status.function.test.ts"],
+  ),
+  relation(
+    "guides/testing/test-orders-api-end-to-end",
+    ["testing", "routes"],
+    ["apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts"],
+  ),
+  relation(
+    "guides/deployment/deploy-orders-api-with-docker",
+    ["app", "testing"],
+    ["apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts"],
   ),
   relation("docs/learn/create-an-app", ["app", "config"], ["templates/default/v1/api/README.md"]),
   relation(

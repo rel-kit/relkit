@@ -441,7 +441,7 @@
   },
   {
     "from": "/docs/jobs/define",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
@@ -461,7 +461,7 @@
   },
   {
     "from": "/docs/jobs/enqueue",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
@@ -471,7 +471,7 @@
   },
   {
     "from": "/docs/jobs/first-job",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
@@ -521,7 +521,7 @@
   },
   {
     "from": "/docs/jobs/quickstart",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
@@ -1592,6 +1592,11 @@
   {
     "from": "/docs/modules/realtime/providers",
     "to": "/docs/integrations/redis",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   }
 ]

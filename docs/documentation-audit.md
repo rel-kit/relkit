@@ -71,7 +71,7 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [jobs/index.mdx](../apps/docs/content/docs/build/jobs/index.mdx)                                                      | Keep             |
 | [integrations/inngest.mdx](../apps/docs/content/docs/integrations/inngest.mdx)                                        | Keep             |
 | [integrations/trigger.mdx](../apps/docs/content/docs/integrations/trigger.mdx)                                        | Keep             |
-| [jobs/quickstart.mdx](../apps/docs/content/docs/modules/jobs/quickstart.mdx)                                          | Rewrite complete |
+| [jobs/quickstart.mdx](../apps/docs/content/guides/jobs/export-orders-in-the-background.mdx)                          | Rewrite complete |
 | [jobs/retries-and-idempotency.mdx](../apps/docs/content/docs/build/jobs/retry.mdx)                                    | Keep             |
 | [jobs/schedules.mdx](../apps/docs/content/docs/build/jobs/schedule.mdx)                                               | Keep             |
 | [jobs/tasks.mdx](../apps/docs/content/docs/build/jobs/define.mdx)                                                     | Refine complete  |
