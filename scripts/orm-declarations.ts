@@ -173,10 +173,47 @@ export function scanOrmDeclarations(
   return { leaks, entries: entries.length };
 }
 
+/**
+ * Orders package directories so each comes after the workspace packages it depends on at run time
+ * (a dev dependency or an optional peer can form a cycle and is not followed): `tsc -b`
+ * follows project references only, and a package resolves another's types from its build.
+ * @param root - Repository root. @param directories - Package directories.
+ * @returns The directories, dependencies first.
+ */
+export function dependencyOrder(root: string, directories: readonly string[]): string[] {
+  type Manifest = {
+    readonly name?: string;
+    readonly dependencies?: Record<string, string>;
+    readonly peerDependencies?: Record<string, string>;
+    readonly peerDependenciesMeta?: Record<string, { readonly optional?: boolean }>;
+  };
+  const manifest = (directory: string): Manifest =>
+    JSON.parse(readFileSync(join(root, directory, "package.json"), "utf8")) as Manifest;
+  const byName = new Map(directories.map((directory) => [manifest(directory).name, directory]));
+  const ordered: string[] = [];
+  const visit = (directory: string, seen: Set<string>): void => {
+    if (ordered.includes(directory) || seen.has(directory)) return;
+    seen.add(directory);
+    const own = manifest(directory);
+    const peers = Object.keys(own.peerDependencies ?? {}).filter(
+      (name) => own.peerDependenciesMeta?.[name]?.optional !== true,
+    );
+    for (const name of [...Object.keys(own.dependencies ?? {}), ...peers]) {
+      const dependency = byName.get(name);
+      if (dependency !== undefined) visit(dependency, seen);
+    }
+    ordered.push(directory);
+  };
+  for (const directory of directories) visit(directory, new Set());
+  return ordered;
+}
+
 /** Emits the declarations the scan reads, so it never judges a stale build.
  * @param root - Repository root. @returns Completion; throws when the compiler fails. */
 async function emitDeclarations(root: string): Promise<void> {
-  const directories = [...new Set(readPackageTiers(root).map((item) => item.directory))];
+  const directories = dependencyOrder(root, [
+    ...new Set(readPackageTiers(root).map((item) => item.directory)),
+  ]);
   const child = Bun.spawn(
     [process.execPath, "x", "tsc", "-b", ...directories, "--pretty", "false"],
     {

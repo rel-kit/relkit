@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { scanOrmDeclarations } from "../orm-declarations.js";
+import { dependencyOrder, scanOrmDeclarations } from "../orm-declarations.js";
 
 let root: string;
 beforeEach(() => {
@@ -76,4 +76,20 @@ test("a Labs package and an exempt entry point are not scanned", () => {
   expect(scanOrmDeclarations(root)).toEqual({ leaks: [], entries: 0 });
   sample("core", { ".": "./dist/index.d.ts" });
   expect(scanOrmDeclarations(root, new Set(["@relkit/sample"])).leaks).toEqual([]);
+});
+
+test("declarations are emitted after the packages they depend on, an optional peer aside", () => {
+  const manifest = (directory: string, value: object) =>
+    write(join(directory, "package.json"), JSON.stringify(value));
+  manifest("packages/core", {
+    name: "core",
+    peerDependencies: { plugin: "1" },
+    peerDependenciesMeta: { plugin: { optional: true } },
+  });
+  manifest("packages/client", { name: "client", dependencies: { core: "1" } });
+  manifest("packages/auth", { name: "auth", dependencies: { client: "1", core: "1" } });
+  manifest("packages/plugin", { name: "plugin", peerDependencies: { core: "1" } });
+  expect(
+    dependencyOrder(root, ["packages/auth", "packages/plugin", "packages/client", "packages/core"]),
+  ).toEqual(["packages/core", "packages/client", "packages/auth", "packages/plugin"]);
 });
