@@ -12,6 +12,7 @@ const {
   DATABASE_DRIVERS,
   S3,
   AGENT_CONFORMANCE,
+  DATABASE_CAPABILITY_SUITES,
 } = files;
 const NODE_24_IMAGE = "The generated Node image is Node 24 (packages/cli build-container.ts).";
 
@@ -71,6 +72,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   "Postgres durable backend": {
     kind: "provider",
     tests: everywhere(POSTGRES, core("schedules")),
+    suites: ["postgres-capabilities"],
     paths: ["integrations/packages/postgres/", core("schedules")],
   },
   Cache: {
@@ -96,6 +98,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   "Database module": {
     kind: "runtime",
     tests: everywhere(core("better-auth")),
+    suites: [...DATABASE_CAPABILITY_SUITES],
     paths: [...relkit("database"), ...app("services/database")],
   },
   ...DATABASE_DRIVERS,

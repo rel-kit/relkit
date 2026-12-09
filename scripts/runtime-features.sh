@@ -84,6 +84,21 @@ case "$suite" in
   mongodb-conformance)
     strip_types integrations/packages/mongodb/tests/conformance/mongodb-conformance.ts
     ;;
+  # The database capabilities of D4 (filters, views, hooks and the audit trail), one suite per
+  # database, each on the server of its leg; SQLite runs on the leg's own driver.
+  sqlite-capabilities)
+    strip_types packages/relkit/tests/database/conformance/labs-conformance.ts
+    strip_types packages/relkit/tests/database/conformance/views-conformance.ts
+    ;;
+  postgres-capabilities)
+    strip_types integrations/packages/postgres/tests/conformance/labs-conformance.ts
+    ;;
+  mysql-capabilities)
+    strip_types integrations/packages/mysql/tests/conformance/capabilities-conformance.ts
+    ;;
+  mongodb-capabilities)
+    strip_types integrations/packages/mongodb/tests/conformance/capabilities-conformance.ts
+    ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
     strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts

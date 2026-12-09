@@ -132,15 +132,37 @@ jobs:
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh mysql-conformance
+      - name: Database capabilities on this runtime's SQLite driver
+        if: contains(fromJSON(inputs.suites), 'sqlite-capabilities')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh sqlite-capabilities
+      - name: Database capabilities on Postgres
+        if: contains(fromJSON(inputs.suites), 'postgres-capabilities')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh postgres-capabilities
+      - name: Database capabilities on MySQL
+        if: contains(fromJSON(inputs.suites), 'mysql-capabilities')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh mysql-capabilities
       # A service container cannot take `--replSet`, so the MongoDB servers start in a step.
       - name: Start a MongoDB replica set, a standalone server and atlas-local
-        if: contains(fromJSON(inputs.suites), 'mongodb-conformance')
+        if: >-
+          contains(fromJSON(inputs.suites), 'mongodb-conformance') ||
+          contains(fromJSON(inputs.suites), 'mongodb-capabilities')
         run: scripts/ci-mongodb.sh
       - name: MongoDB database and vector search conformance on this runtime
         if: contains(fromJSON(inputs.suites), 'mongodb-conformance')
         env:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh mongodb-conformance
+      - name: Database capabilities on MongoDB
+        if: contains(fromJSON(inputs.suites), 'mongodb-capabilities')
+        env:
+          RUNTIME: ${{ matrix.runtime.kind }}
+        run: scripts/runtime-features.sh mongodb-capabilities
       - name: S3 bucket conformance on this runtime
         if: contains(fromJSON(inputs.suites), 's3-conformance')
         env:

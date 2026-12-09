@@ -25,6 +25,10 @@ export type CiGroup = (typeof CI_GROUPS)[number];
  * - `@relkit/mysql` and `@relkit/mongodb` are no dependency of a template, the CLI or RelKit either;
  *   each one's own job runs its tests on its database, and its Core suite is selected by the paths it
  *   runs (core-selection.ts).
+ * - The database capability suites (`*-capabilities` in runtime-features.sh) and the replica job of
+ *   core-runtimes.yml have no group here: a change selects them through the paths of their rows in
+ *   the coverage table (core-selection.ts), which also sets `core`, so a change outside those paths
+ *   runs neither.
  */
 export const CI_GROUPS_BY_PATH: readonly (readonly [RegExp, readonly CiGroup[]])[] = [
   [/^(README|CHANGELOG|RELEASE_NOTES|RELEASE_CHECKLIST)\.md$/u, ["packaging"]],

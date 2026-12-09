@@ -60,18 +60,20 @@ test("a path selects its own jobs", () => {
   const postgres = scope("integrations/packages/postgres/src/index.ts");
   expect(groups(postgres)).toEqual([...CI_GROUPS]);
   expect(postgres.suites).toContain("postgres-conformance");
+  expect(postgres.suites).toContain("postgres-capabilities");
   expect(postgres.core).toBe(true);
-  // The MySQL package runs its own job and its Core suite, and the docs and packaging jobs.
+  // The MySQL package runs its own job, its Core suites (the driver's and the database
+  // capabilities'), and the docs and packaging jobs.
   const mysql = scope("integrations/packages/mysql/src/providers.ts");
   expect(mysql.full).toBe(false);
   expect(groups(mysql)).toEqual(["docs", "packaging", "mysql"]);
-  expect(mysql.suites).toEqual(["mysql-conformance"]);
+  expect(mysql.suites).toEqual(["mysql-conformance", "mysql-capabilities"]);
   expect(mysql.core).toBe(true);
   // So does the MongoDB package.
   const mongodb = scope("integrations/packages/mongodb/src/providers.ts");
   expect(mongodb.full).toBe(false);
   expect(groups(mongodb)).toEqual(["docs", "packaging", "mongodb"]);
-  expect(mongodb.suites).toEqual(["mongodb-conformance"]);
+  expect(mongodb.suites).toEqual(["mongodb-conformance", "mongodb-capabilities"]);
   expect(mongodb.core).toBe(true);
   expect(scope("CONTRIBUTING.md").quickstart).toBe(true);
   expect(groups(scope("AGENTS.md", "apps/docs/a.ts"))).toEqual(["docs", "packaging"]);
