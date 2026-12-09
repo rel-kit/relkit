@@ -74,7 +74,7 @@ export default defineConfig({
     indexing: { includeCodeBlocks: true },
     popular: [
       { label: "Quickstart", href: "/docs/learn/create-an-app" },
-      { label: "Buckets", href: "/docs/modules/storage" },
+      { label: "Buckets", href: "/docs/build/buckets" },
       { label: "Upload product images", href: "/guides/storage/upload-product-images" },
     ],
   },

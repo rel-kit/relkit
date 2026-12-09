@@ -1,0 +1,83 @@
+---
+title: Define a bucket
+description: Name your bucket, choose its store and set which files it accepts.
+type: how-to
+related:
+  - /docs/api/buckets
+sidebar:
+  icon: settings
+---
+
+Give a bucket a stable identity, choose its storage entry and set the files it accepts.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), with an
+  `assets` service and a running Docker daemon. [Buckets setup](/docs/build/buckets#pre-setup) adds
+  the `storage` entry and the local MinIO.
+</Callout>
+
+<Steps>
+<Step icon="terminal">
+
+## 1. Scaffold a bucket [#scaffold-a-bucket]
+
+From the application root, with an existing `assets` service:
+
+```sh title="Terminal"
+bun run relkit add bucket uploads --service assets
+```
+
+The command creates `src/services/assets/buckets/uploads.bucket.ts`. Skip this step if you already
+ran it in [Buckets setup](/docs/build/buckets#pre-setup). With one `storage` entry, the command
+reuses it; without one, it adds `storage: { default: s3() }` and installs `@relkit/s3`. To select a
+named entry, pass `--profile uploads`. With `--no-install`, run `bun install` and `bun run check`
+before you continue. For every flag, see the
+[bucket command reference](/docs/api/cli#relkit-add-bucket-name).
+
+Any S3-compatible store works with `s3()`: set its `S3_*` variables in production. The CLI never asks
+for credentials.
+
+</Step>
+<Step icon="settings">
+
+## 2. Define the bucket [#define-the-bucket]
+
+Edit the generated file, or create a bucket file by hand with `defineBucket`. Keep the generated
+`id` and `connection`; apply the policy options of this example, which defines a bucket named
+`assets`:
+
+<include
+  source="examples/commerce/src/services/assets/buckets/assets.bucket.ts"
+  lang="ts"
+  meta='title="src/services/assets/buckets/assets.bucket.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/assets/buckets/assets.bucket.ts
+</include>
+
+- `id` is the bucket's stable, unique name. Keep it unchanged when moving or renaming the file.
+- `visibility` is required. Start with `"private"` for user uploads.
+- `maxObjectBytes` sets the maximum size of one file: 5 MB here.
+- `allowedContentTypes` lists accepted media types. `image/*` allows image types;
+  `application/json` allows JSON files.
+- `connection` names the `storage` entry in `relkit.config.ts`. This example uses `"assets"`. With
+  one `storage` entry, leave it out.
+
+Size and content-type limits are optional. The bucket stays internal; declare it as a function
+dependency to use it, as [Upload, read and delete files](/docs/build/buckets/upload) shows.
+
+</Step>
+</Steps>
+
+## Verify [#check-your-bucket]
+
+Make sure the bucket's `connection` names a `storage` entry in `relkit.config.ts`, or that there is
+only one. Then, from your app's root, run:
+
+```sh title="Terminal"
+bun run check
+```
+
+The check passes when the bucket's entry and options are valid. In production, `s3()` connects to
+the store its variables name; no local MinIO runs there.
+
+<include>/_snippets/generated/related/docs-build-buckets-define.mdx</include>

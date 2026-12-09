@@ -17,7 +17,7 @@ test("preserves navigation ordering and emits Blume-compatible section icons", a
     },
   );
 
-  expect(output.has("docs/modules/events/meta.ts")).toBe(true);
+  expect(output.has("docs/build/events/meta.ts")).toBe(true);
   expect(output.has("docs/learn/meta.ts")).toBe(true);
   expect(output.has("start/events/meta.json")).toBe(false);
   for (const { directory, pages } of guideGroups) {
@@ -31,46 +31,46 @@ test("preserves navigation ordering and emits Blume-compatible section icons", a
       .join("");
     expect(icons[name as keyof typeof icons]).toBeDefined();
   }
-  expect(output.get("docs/modules/storage/meta.ts")).toContain('"icon":"hard-drive"');
+  expect(output.get("docs/build/buckets/meta.ts")).toContain('"icon":"hard-drive"');
   expect(output.get("docs/build/auth/meta.ts")).toContain('"icon":"shield-check"');
-  const meta = (await import("../content/docs/modules/events/meta.js")).default;
+  const meta = (await import("../content/docs/build/events/meta.js")).default;
   expect(meta).toMatchObject({
     title: "Events",
     display: "page",
-    pages: ["index", "define", "publish", "consume"],
+    pages: ["index", "define", "consume"],
   });
   for (const page of eventGuideGroup.pages) {
-    expect(output.has(`_snippets/generated/related/docs-modules-events-${page}.mdx`)).toBe(true);
+    expect(output.has(`_snippets/generated/related/docs-build-events-${page}.mdx`)).toBe(true);
   }
   const lastHttpPage = guideRelations.find(({ path }) => path === "docs/build/routes/openapi")!;
   expect(renderRelated(lastHttpPage)).not.toContain("Next step");
 });
 
 test("keeps section headings for the Events guides' right-side table of contents", async () => {
-  for (const page of ["define", "publish", "consume"]) {
+  for (const page of ["define", "consume"]) {
     const source = await Bun.file(
-      resolve(import.meta.dir, `../content/docs/modules/events/${page}.mdx`),
+      resolve(import.meta.dir, `../content/docs/build/events/${page}.mdx`),
     ).text();
     expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).not.toContain("/_snippets/generated/related/");
+    expect(source).toContain("/_snippets/generated/related/");
   }
 });
 
 test("introduces the Events API and shows subscribers before the existing-app tutorial", async () => {
-  const content = resolve(import.meta.dir, "../content/docs/modules/events");
+  const content = resolve(import.meta.dir, "../content/docs/build/events");
   const overview = await Bun.file(resolve(content, "index.mdx")).text();
   expect(overview).toContain("title: Events");
   for (const api of ["defineEvent", "defineFunction", "defineEventFunction"]) {
     expect(overview).toContain(`\`${api}\``);
   }
-  expect(overview).toContain("/docs/modules/events/define");
+  expect(overview).toContain("/docs/build/events/define");
   expect(overview).toContain("/inspector-event-subscribers.jpg");
   expect(
     await Bun.file(resolve(import.meta.dir, "../public/inspector-event-subscribers.jpg")).exists(),
   ).toBe(true);
 
   const definition = await Bun.file(resolve(content, "define.mdx")).text();
-  expect(definition).toContain("title: Define an event");
+  expect(definition).toContain("title: Define and publish an event");
   expect(definition).toContain("Use `defineEvent`");
   expect(definition).toMatch(/<include\s+source=/);
   expect(definition).toContain("apps/docs/examples/events/order-created.event.ts");

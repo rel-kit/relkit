@@ -1,7 +1,10 @@
 ---
-title: Replay and recovery
+title: Recover a view after a disconnect
 description: Keep a live view correct across mount, reconnect, refresh, and expired history.
 type: how-to
+related:
+  - /docs/api/realtime
+  - /docs/api/client
 sidebar:
   icon: rotate-ccw
 ---
@@ -9,9 +12,9 @@ sidebar:
 Recover a disconnected client by combining current application state with channel updates.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Start with a channel using an explicitly [installed and bound realtime
-  provider](/docs/modules/realtime/providers). Browser consumers also need [frontend installation
-  and contract pull](/docs/build/client).
+  You need a channel from [Declare a channel and publish updates](/docs/build/realtime/channels) and
+  the Redis entry from [Realtime setup](/docs/build/realtime#pre-setup). Browser consumers also need
+  [frontend client setup](/docs/build/client).
 </Callout>
 
 Realtime events describe changes; they do not contain a complete application snapshot. Reliable recovery therefore combines an authoritative route query with a gap-free channel handoff.
@@ -50,7 +53,7 @@ The order-updates channel keeps a bounded five-minute replay window:
 <include
   source="examples/commerce/src/services/orders/channels/order-updates.channel.ts"
   lang="ts"
-  meta='title="examples/commerce/src/services/orders/channels/order-updates.channel.ts"'
+  meta='title="src/services/orders/channels/order-updates.channel.ts"'
 >
   /_snippets/source/examples/commerce/src/services/orders/channels/order-updates.channel.ts
 </include>
@@ -65,4 +68,15 @@ The journal is the source of truth. Notifications only wake readers. Providers r
 
 A provider epoch change signals that retained state may have been reset. RelKit reports the gap instead of claiming that an absent event or publish confirmation never existed.
 
-<include>/_snippets/generated/related/docs-modules-realtime-recovery.mdx</include>
+## Verify [#verify]
+
+From your app's root, run:
+
+```sh title="Terminal"
+bun run check
+```
+
+The check passes when the channel's `replay` options are valid. Then refresh the page: the view
+reloads from its route query and starts from a new live fence, as the table above describes.
+
+<include>/_snippets/generated/related/docs-build-realtime-recovery.mdx</include>

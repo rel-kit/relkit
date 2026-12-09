@@ -24,11 +24,8 @@ const read = (page: string) =>
 test("connects Auth after Database with source-backed guides and API reference", async () => {
   const groups = guideGroups.map(({ directory }) => directory);
   expect(
-    groups.slice(
-      groups.indexOf("docs/build/database"),
-      groups.indexOf("docs/modules/storage") + 1,
-    ),
-  ).toEqual(["docs/build/database", "docs/build/auth", "docs/modules/storage"]);
+    groups.slice(groups.indexOf("docs/build/database"), groups.indexOf("docs/build/buckets") + 1),
+  ).toEqual(["docs/build/database", "docs/build/auth", "docs/build/buckets"]);
   expect((await import("../content/docs/build/auth/meta.js")).default).toMatchObject({
     title: "Auth",
     pages: authGuideGroup.pages,

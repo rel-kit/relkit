@@ -1,29 +1,17 @@
-## Pre-setup
+## Set up [#pre-setup]
 
-Use Redis from the generated `compose.yaml`. Start from an existing RelKit app and a running Docker daemon.
+A cache needs a `cache` entry in `defineApp`, backed by Redis. Start from an existing RelKit app and
+a running Docker daemon. From the application root, with an existing `orders` service, scaffold
+your first cache:
 
-<Steps>
-<Step title="Install Redis support" icon="package">
+```sh title="Terminal"
+bun run relkit add cache prices --service orders
+```
 
-<include>/_snippets/generated/installations/redis.mdx</include>
-
-</Step>
-<Step title="Add the requests entry" icon="settings">
-
-<include>/_setup/local-config.mdx</include>
-
-<include source="apps/docs/examples/setup/caching.ts" lang="ts" meta='title="relkit.config.ts"'>
-  /_snippets/source/apps/docs/examples/setup/caching.ts
-</include>
-
-The examples use `connection: "requests"`. The entry reads `REQUESTS_REDIS_URL`, then `REDIS_URL`;
-`relkit docker` writes the local value, and this path adds no `defineEnv` fields. If a scaffold used
-another key, align the cache's `connection` with it.
-
-</Step>
-<Step title="Check and start after defining the cache" icon="terminal">
+The command creates `src/services/orders/cache/prices.cache.ts`. When the app has no `cache` entry,
+it installs `@relkit/redis` and adds `cache: { default: redis() }` to `relkit.config.ts`; with one
+entry, it reuses it. `redis()` reads `REDIS_URL` for the `default` entry and `<KEY>_REDIS_URL`, then
+`REDIS_URL`, for another key, so no `defineEnv` fields are needed. To install and configure Redis by
+hand, follow [Configure caching](/guides/caching/cache-product-prices#configure-caching).
 
 <include>/_setup/docker-run.mdx</include>
-
-</Step>
-</Steps>

@@ -23,9 +23,9 @@ test("search exposes authored sections and supports keyboard selection", async (
   await page.goto("/docs");
   for (const [query, path, section] of [
     ["create app", "/docs/learn/create-an-app", "Get started"],
-    ["bucket configuration", "/docs/modules/storage", "Build"],
+    ["bucket configuration", "/docs/build/buckets", "Build"],
     ["upload file", "/guides/storage/upload-product-images", "Guides"],
-    ["defineBucket", "/docs/modules/storage/define", "Build"],
+    ["defineBucket", "/docs/build/buckets/define", "Build"],
     ["defineApp", "/docs/learn/concepts/application", "Concepts"],
     ["defineEnv", "/docs/learn/concepts/environment", "Concepts"],
     ["defineConfig", "/docs/learn/concepts/application", "Concepts"],
@@ -60,12 +60,12 @@ test("search exposes authored sections and supports keyboard selection", async (
 test("modules have contextual navigation and guides have curated next actions", async ({
   page,
 }) => {
-  await page.goto("/docs/modules/storage/define");
+  await page.goto("/docs/build/buckets/define");
   await expect(
     page
       .getByRole("complementary", { name: "Primary", exact: true })
       .locator("details")
-      .filter({ has: page.locator('summary a[href="/docs/modules/storage"]') })
+      .filter({ has: page.locator('summary a[href="/docs/build/buckets"]') })
       .last(),
   ).toHaveAttribute("open");
   await expect(
@@ -159,7 +159,7 @@ test("examples and page Markdown copy expanded source", async ({ page, context, 
 
 test("mobile navigation reaches a module without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/docs/modules/storage");
+  await page.goto("/docs/build/buckets");
   await page.getByRole("button", { name: "Toggle navigation", exact: true }).click();
   await page
     .getByRole("complementary", { name: "Primary", exact: true })

@@ -1,0 +1,132 @@
+---
+title: Upload, read and delete files
+description: Give a function bucket access, save uploaded files, read them back, share download links and delete them.
+type: how-to
+related:
+  - /docs/api/buckets
+  - /guides/storage/upload-product-images
+sidebar:
+  icon: upload
+---
+
+Give a function access to a bucket, write file bytes under an object key, then read, share and
+delete stored files through the function's declared bucket client.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a bucket from [Define a bucket](/docs/build/buckets/define) and the `storage` entry from
+  [Buckets setup](/docs/build/buckets#pre-setup), with its local MinIO running.
+</Callout>
+
+<Steps>
+<Step icon="upload">
+
+## 1. Save files from a function [#save-files-from-a-function]
+
+Import your bucket and add it to `dependencies.buckets`. The name `assets` makes it available as
+`context.buckets.assets`. This function accepts a primary image and attachments, writes their bytes
+and returns their keys:
+
+<include
+  source="examples/commerce/src/services/assets/functions/upload-assets.function.ts"
+  lang="ts"
+  meta='title="src/services/assets/functions/upload-assets.function.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function.ts
+</include>
+
+File fields use `s.file` from `relkit/schema`, because Zod has no file schema. `put()` takes a key, a
+`Uint8Array` and optional settings such as `contentType` and `metadata`. Await it before reporting a
+successful upload.
+
+This example uses filenames as keys, so uploading `cover.png` again replaces the existing file. In a multi-user app, generate keys on the server, for example
+`users/<user-id>/<random-id>.png`, and save the original display name separately. Authorize uploads
+before writing. A declared content type does not prove a file is safe; inspect its contents when
+your app requires it.
+
+To accept the files over HTTP, use a route with `accept: "multipart/form-data"`, as
+[Accept file uploads](/docs/build/routes/uploads) shows. The HTTP body limit covers the whole
+request; file-schema and bucket limits apply to individual files.
+
+</Step>
+<Step icon="download">
+
+## 2. Read a stored file [#read-a-stored-file]
+
+Inside a handler with the same bucket dependency, await the method you need:
+
+| Call                                       | Result                                                                      |
+| ------------------------------------------ | --------------------------------------------------------------------------- |
+| `context.buckets.assets.get(key)`          | File bytes as a `Uint8Array`, or `undefined` if the file is missing.        |
+| `context.buckets.assets.head(key)`         | Metadata such as size and content type, or `undefined` if missing.          |
+| `context.buckets.assets.exists(key)`       | `true` if the file exists.                                                  |
+| `context.buckets.assets.list("products/")` | Keys beginning with `products/`. Omit the prefix to list without filtering. |
+
+Check for `undefined` before using a file. For text or JSON, decode the returned bytes with
+`new TextDecoder().decode(bytes)`. `get()` loads the file into memory, so use it for files your
+application can comfortably hold.
+
+</Step>
+<Step icon="link">
+
+## 3. Share a download link [#share-a-download-link]
+
+`await context.buckets.assets.createReadUrl(key)` creates a temporary download URL, and
+`createWriteUrl(key)` creates a temporary upload URL. `s3()` supports both, including against the
+local MinIO. The test bucket of `@relkit/testing` does not, and rejects both with
+`RELKIT_BUCKET_CAPABILITY_UNSUPPORTED`.
+
+Pass the file's media type and size when you create an upload URL:
+
+```ts
+const url = await context.buckets.assets.createWriteUrl(key, {
+  contentType: "image/png",
+  contentLength: 48_213,
+});
+```
+
+A type outside the bucket's `allowedContentTypes`, or a size above its `maxObjectBytes`, is refused
+before a URL is created, with `RELKIT_BUCKET_POLICY_INVALID`, whichever provider backs the bucket;
+`put` checks the same limits. The URL binds both values: the uploader must send exactly that
+`Content-Type` and `Content-Length`, and the storage service rejects any other type or length with
+`403`.
+
+```ts
+await fetch(url, { method: "PUT", headers: { "content-type": "image/png" }, body: png });
+```
+
+`png` must be 48,213 bytes long here; the browser or runtime sets `Content-Length` from the body.
+Both options are optional. Without them the URL binds neither, so it accepts any type and size and
+the bucket's limits are not enforced on that upload: declare both whenever the bucket has limits.
+
+Check the current user's permission before issuing either URL. Anyone holding the URL can use it
+until it expires, so do not log it. Configure expiry through your storage provider, not as an
+argument to these methods.
+
+</Step>
+<Step icon="trash-2">
+
+## 4. Delete a file [#delete-a-file]
+
+Call `await context.buckets.assets.delete(key)` after checking the user may delete that file.
+Deletion returns no value; use `exists(key)` if you need to check whether it remains.
+
+Treat deletion as permanent unless you have configured recovery in your storage service. Remove or
+update any database record that refers to the deleted key.
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+From your app's root, run:
+
+```sh title="Terminal"
+bun run check
+bun run test
+```
+
+Both commands pass when the function's bucket calls are declared and your tests see the stored,
+read and deleted files. To send real files through an HTTP endpoint, follow
+[Upload product images](/guides/storage/upload-product-images).
+
+<include>/_snippets/generated/related/docs-build-buckets-upload.mdx</include>

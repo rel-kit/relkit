@@ -3,6 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Buckets",
   icon: "hard-drive",
-  pages: ["index", "define", "local-storage", "upload", "read-delete"],
+  pages: ["local-storage"],
   display: "page",
 });

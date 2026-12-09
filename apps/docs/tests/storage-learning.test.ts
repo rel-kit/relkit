@@ -12,13 +12,13 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
     "docs/learn/concepts",
     "docs/build/services",
     "docs/build/routes",
-    "docs/modules/events",
+    "docs/build/events",
     "docs/build/jobs",
     "docs/build/database",
     "docs/build/auth",
-    "docs/modules/storage",
+    "docs/build/buckets",
   ]);
-  expect((await import("../content/docs/modules/storage/meta.js")).default).toMatchObject({
+  expect((await import("../content/docs/build/buckets/meta.js")).default).toMatchObject({
     title: "Buckets",
     pages: storageGuideGroup.pages,
   });
@@ -26,11 +26,11 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
   expect(await Bun.file(resolve(content, "resources-ai/buckets.mdx")).exists()).toBe(false);
 
   for (const page of storageGuideGroup.pages) {
-    const source = await Bun.file(resolve(content, `docs/modules/storage/${page}.mdx`)).text();
+    const source = await Bun.file(resolve(content, `docs/build/buckets/${page}.mdx`)).text();
     expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(
       page === "index" ? 1 : 2,
     );
-    expect(source).not.toContain("/_snippets/generated/related/");
+    expect(source).toContain("/_snippets/generated/related/");
   }
 });
 

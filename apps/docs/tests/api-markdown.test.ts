@@ -54,7 +54,7 @@ test("keeps blank lines and heading-like text inside documentation code fences",
 });
 
 test("connects bucket contracts to configuration and the complete upload workflow", () => {
-  expect(referenceLinks("buckets")).toContain("/docs/modules/storage/");
+  expect(referenceLinks("buckets")).toContain("/docs/build/buckets/");
   expect(referenceLinks("buckets")).toContain("/guides/storage/upload-product-images");
   expect(referenceLinks("not-a-package")).toBe("");
 });
@@ -72,7 +72,7 @@ test("connects backend declarations to their frontend usage without inventing br
     ["routes", "/docs/build/routes/define#use-from-the-frontend"],
     ["services", "/docs/build/routes/define#map-a-get-request-with-only-a-target"],
     ["agents", "/docs/modules/ai/streaming#use-from-the-frontend"],
-    ["realtime", "/docs/modules/realtime/react"],
+    ["realtime", "/docs/build/realtime/react"],
   ] as const) {
     expect(referenceLinks(slug)).toContain(`](${module})`);
   }

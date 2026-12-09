@@ -7,8 +7,6 @@ export default defineMeta({
     "service",
     "database",
     "storage",
-    "caching",
-    "events",
     "jobs",
     "realtime",
     "ai",

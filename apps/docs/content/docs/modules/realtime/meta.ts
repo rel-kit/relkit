@@ -3,6 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Realtime",
   icon: "radio",
-  pages: ["index", "access", "react", "presence", "recovery", "providers"],
+  pages: ["providers"],
   display: "page",
 });

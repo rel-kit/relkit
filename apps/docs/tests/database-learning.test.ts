@@ -24,8 +24,8 @@ const read = (page: string) =>
 test("connects Database guides and the generated relkit/database reference", async () => {
   const groups = guideGroups.map(({ directory }) => directory);
   expect(
-    groups.slice(groups.indexOf("docs/build/jobs"), groups.indexOf("docs/modules/storage") + 1),
-  ).toEqual(["docs/build/jobs", "docs/build/database", "docs/build/auth", "docs/modules/storage"]);
+    groups.slice(groups.indexOf("docs/build/jobs"), groups.indexOf("docs/build/buckets") + 1),
+  ).toEqual(["docs/build/jobs", "docs/build/database", "docs/build/auth", "docs/build/buckets"]);
   expect((await import("../content/docs/build/database/meta.js")).default).toMatchObject({
     title: "Database",
     pages: databaseGuideGroup.pages,

@@ -1,7 +1,10 @@
 ---
-title: Presence
+title: Show who is connected to a channel
 description: Show live connection counts or safe member projections for a channel partition.
 type: how-to
+related:
+  - /docs/api/realtime
+  - /docs/api/client
 sidebar:
   icon: users
 ---
@@ -9,9 +12,9 @@ sidebar:
 Use presence to show who is connected to a channel partition now.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Start with a channel using an explicitly [installed and bound realtime
-  provider](/docs/modules/realtime/providers). Browser consumers also need [frontend installation
-  and contract pull](/docs/build/client).
+  You need a channel from [Declare a channel and publish updates](/docs/build/realtime/channels) and
+  the Redis entry from [Realtime setup](/docs/build/realtime#pre-setup). Browser consumers also need
+  [frontend client setup](/docs/build/client).
 </Callout>
 
 Presence answers who is connected to one channel partition now. It is lease-based and temporary; use your database for durable membership, permissions, or activity history.
@@ -29,7 +32,7 @@ The protected order channel enables connection counts:
 <include
   source="examples/commerce/src/services/orders/channels/order-updates.channel.ts"
   lang="ts"
-  meta='title="examples/commerce/src/services/orders/channels/order-updates.channel.ts"'
+  meta='title="src/services/orders/channels/order-updates.channel.ts"'
 >
   /_snippets/source/examples/commerce/src/services/orders/channels/order-updates.channel.ts
 </include>
@@ -67,4 +70,16 @@ The client renews its presence lease while the connection remains healthy. A nor
 
 Presence reloads from a fresh snapshot after reconnect or refresh. A previously cached count is never treated as proof of current occupancy.
 
-<include>/_snippets/generated/related/docs-modules-realtime-presence.mdx</include>
+## Verify [#verify]
+
+From your app's root, run:
+
+```sh title="Terminal"
+bun run check
+```
+
+The check passes when the channel's `presence` declaration is valid. Open the page in two browser
+tabs: the connection count shows two. With member presence, the same signed-in member in both tabs
+counts as one member.
+
+<include>/_snippets/generated/related/docs-build-realtime-presence.mdx</include>

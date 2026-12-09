@@ -10,11 +10,11 @@ test("section navigation and grouped capability cards render meaningful icons", 
     await expect(link.locator("svg")).toBeVisible();
   }
   await expect(page.getByRole("heading", { name: "Data and background work" })).toBeVisible();
-  const bucket = page.locator('main a[href="/docs/modules/storage"]');
+  const bucket = page.locator('main a[href="/docs/build/buckets"]');
   await expect(bucket).toContainText("Store files");
   await expect(bucket.locator("svg").first()).toBeVisible();
   await bucket.press("Enter");
-  await expect(page).toHaveURL(/\/docs\/modules\/storage$/);
+  await expect(page).toHaveURL(/\/docs\/build\/buckets$/);
   await expect(page.getByText("Start here", { exact: true })).toBeVisible();
 });
 
@@ -142,7 +142,7 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     ["/docs/build/auth/better-auth", "reach-the-auth-endpoints", 5],
     ["/docs/build/database/define", "generate-the-typed-application-context", 4],
     ["/docs/build/client/transports", "call-a-function-backed-route", 3],
-    ["/docs/modules/realtime", "publish-an-update", 3],
+    ["/docs/build/realtime/channels", "publish-an-update", 2],
     ["/docs/modules/ai/function-tools", "turn-it-into-a-tool", 3],
     ["/docs/modules/jobs/providers/inngest", "start-and-submit-a-run", 5],
     ["/docs/modules/operations/inspector", "follow-a-request", 3],
@@ -153,15 +153,11 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     await expect(page.locator(`[data-blume-step] #${heading}`)).toBeVisible();
   }
   await page.goto("/docs/build/database#find-the-guide-for-your-task");
-  const transaction = page.locator(
-    '[data-blume-card] a[href="/docs/build/database/transactions"]',
-  );
+  const transaction = page.locator('[data-blume-card] a[href="/docs/build/database/transactions"]');
   await transaction.press("Enter");
   await expect(page).toHaveURL(/\/docs\/modules\/database\/transactions$/);
   await expect(page.getByText("Before you begin", { exact: true })).toBeVisible();
   await page.goto("/guides/storage/upload-product-images#related-tasks");
-  await page
-    .locator('[data-blume-card] a[href="/docs/modules/storage/read-delete"]')
-    .press("Enter");
-  await expect(page).toHaveURL(/\/docs\/modules\/storage\/read-delete$/);
+  await page.locator('[data-blume-card] a[href="/docs/build/buckets/upload"]').press("Enter");
+  await expect(page).toHaveURL(/\/docs\/build\/buckets\/upload$/);
 });

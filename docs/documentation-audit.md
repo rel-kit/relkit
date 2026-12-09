@@ -23,32 +23,30 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [auth/protect-routes.mdx](../apps/docs/content/docs/build/auth/protect-routes.mdx)                                     | Keep             |
 | [auth/sessions.mdx](../apps/docs/content/docs/build/auth/sessions.mdx)                                                 | Keep             |
 | [auth/testing.mdx](../apps/docs/content/docs/build/auth/testing.mdx)                                                   | Refine complete  |
-| [caching/define.mdx](../apps/docs/content/docs/modules/caching/define.mdx)                                             | Refine complete  |
-| [caching/expiration.mdx](../apps/docs/content/docs/modules/caching/expiration.mdx)                                     | Keep             |
+| [caching/define.mdx](../apps/docs/content/docs/build/cache/define.mdx)                                                 | Refine complete  |
 | [caching/first-cache.mdx](../apps/docs/content/guides/caching/cache-product-prices.mdx)                                | Refine complete  |
-| [caching/index.mdx](../apps/docs/content/docs/modules/caching/index.mdx)                                               | Refine complete  |
-| [caching/read-write.mdx](../apps/docs/content/docs/modules/caching/read-write.mdx)                                     | Keep             |
+| [caching/index.mdx](../apps/docs/content/docs/build/cache/index.mdx)                                                   | Refine complete  |
+| [caching/read-write.mdx](../apps/docs/content/docs/build/cache/read-write.mdx)                                         | Keep             |
 | [client/authentication.mdx](../apps/docs/content/docs/build/client/authentication.mdx)                                 | Keep             |
 | [client/index.mdx](../apps/docs/content/docs/build/client/index.mdx)                                                   | Refine complete  |
 | [client/mutations.mdx](../apps/docs/content/docs/build/client/mutations.mdx)                                           | Keep             |
 | [client/routes.mdx](../apps/docs/content/docs/build/client/routes.mdx)                                                 | Keep             |
 | [client/ssr.mdx](../apps/docs/content/docs/build/client/ssr.mdx)                                                       | Keep             |
-| [database/define.mdx](../apps/docs/content/docs/build/database/define.mdx)                                           | Keep             |
+| [database/define.mdx](../apps/docs/content/docs/build/database/define.mdx)                                             | Keep             |
 | [database/first-database.mdx](../apps/docs/content/guides/database/register-users-in-a-transaction.mdx)                | Refine complete  |
-| [database/generated-schemas.mdx](../apps/docs/content/docs/build/database/generated-schemas.mdx)                     | Keep             |
-| [database/index.mdx](../apps/docs/content/docs/build/database/index.mdx)                                             | Refine complete  |
-| [database/migrations.mdx](../apps/docs/content/docs/build/database/migrations.mdx)                                   | Keep             |
-| [database/models.mdx](../apps/docs/content/docs/build/database/models.mdx)                                           | Keep             |
-| [database/overrides.mdx](../apps/docs/content/docs/build/database/overrides.mdx)                                     | Keep             |
-| [database/queries.mdx](../apps/docs/content/docs/build/database/queries.mdx)                                         | Keep             |
-| [database/schema.mdx](../apps/docs/content/docs/build/database/schema.mdx)                                           | Keep             |
-| [database/testing.mdx](../apps/docs/content/docs/build/database/testing.mdx)                                         | Refine complete  |
-| [database/transactions.mdx](../apps/docs/content/docs/build/database/transactions.mdx)                               | Keep             |
-| [events/consume.mdx](../apps/docs/content/docs/modules/events/consume.mdx)                                             | Refine complete  |
-| [events/define.mdx](../apps/docs/content/docs/modules/events/define.mdx)                                               | Refine complete  |
+| [database/generated-schemas.mdx](../apps/docs/content/docs/build/database/generated-schemas.mdx)                       | Keep             |
+| [database/index.mdx](../apps/docs/content/docs/build/database/index.mdx)                                               | Refine complete  |
+| [database/migrations.mdx](../apps/docs/content/docs/build/database/migrations.mdx)                                     | Keep             |
+| [database/models.mdx](../apps/docs/content/docs/build/database/models.mdx)                                             | Keep             |
+| [database/overrides.mdx](../apps/docs/content/docs/build/database/overrides.mdx)                                       | Keep             |
+| [database/queries.mdx](../apps/docs/content/docs/build/database/queries.mdx)                                           | Keep             |
+| [database/schema.mdx](../apps/docs/content/docs/build/database/schema.mdx)                                             | Keep             |
+| [database/testing.mdx](../apps/docs/content/docs/build/database/testing.mdx)                                           | Refine complete  |
+| [database/transactions.mdx](../apps/docs/content/docs/build/database/transactions.mdx)                                 | Keep             |
+| [events/consume.mdx](../apps/docs/content/docs/build/events/consume.mdx)                                               | Refine complete  |
+| [events/define.mdx](../apps/docs/content/docs/build/events/define.mdx)                                                 | Refine complete  |
 | [events/first-event.mdx](../apps/docs/content/guides/events/react-to-order-events.mdx)                                 | Refine complete  |
-| [events/index.mdx](../apps/docs/content/docs/modules/events/index.mdx)                                                 | Refine complete  |
-| [events/publish.mdx](../apps/docs/content/docs/modules/events/publish.mdx)                                             | Keep             |
+| [events/index.mdx](../apps/docs/content/docs/build/events/index.mdx)                                                   | Refine complete  |
 | [fundamentals/application.mdx](../apps/docs/content/docs/learn/concepts/application.mdx)                               | Keep             |
 | [fundamentals/context.mdx](../apps/docs/content/docs/learn/concepts/context.mdx)                                       | Keep             |
 | [fundamentals/environment.mdx](../apps/docs/content/docs/learn/concepts/environment.mdx)                               | Keep             |
@@ -88,12 +86,12 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [operations/realtime-agents-streaming.mdx](../apps/docs/content/docs/modules/operations/realtime-agents-streaming.mdx) | Keep             |
 | [operations/testing.mdx](../apps/docs/content/docs/modules/operations/testing.mdx)                                     | Refine complete  |
 | [operations/troubleshooting.mdx](../apps/docs/content/docs/modules/operations/troubleshooting.mdx)                     | Keep             |
-| [realtime/access.mdx](../apps/docs/content/docs/modules/realtime/access.mdx)                                           | Keep             |
-| [realtime/index.mdx](../apps/docs/content/docs/modules/realtime/index.mdx)                                             | Refine complete  |
-| [realtime/presence.mdx](../apps/docs/content/docs/modules/realtime/presence.mdx)                                       | Keep             |
+| [realtime/access.mdx](../apps/docs/content/docs/build/realtime/access.mdx)                                             | Keep             |
+| [realtime/index.mdx](../apps/docs/content/docs/build/realtime/index.mdx)                                               | Refine complete  |
+| [realtime/presence.mdx](../apps/docs/content/docs/build/realtime/presence.mdx)                                         | Keep             |
 | [realtime/providers.mdx](../apps/docs/content/docs/modules/realtime/providers.mdx)                                     | Refine complete  |
-| [realtime/react.mdx](../apps/docs/content/docs/modules/realtime/react.mdx)                                             | Keep             |
-| [realtime/recovery.mdx](../apps/docs/content/docs/modules/realtime/recovery.mdx)                                       | Keep             |
+| [realtime/react.mdx](../apps/docs/content/docs/build/realtime/react.mdx)                                               | Keep             |
+| [realtime/recovery.mdx](../apps/docs/content/docs/build/realtime/recovery.mdx)                                         | Keep             |
 | [service/define.mdx](../apps/docs/content/docs/build/services/define.mdx)                                              | Refine complete  |
 | [service/domains.mdx](../apps/docs/content/docs/modules/service/domains.mdx)                                           | Keep             |
 | [service/index.mdx](../apps/docs/content/docs/build/services/index.mdx)                                                | Refine complete  |
@@ -106,11 +104,10 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [start/protect-orders.mdx](../apps/docs/content/docs/learn/protect-orders.mdx)                                         | Rewrite complete |
 | [start/save-orders.mdx](../apps/docs/content/docs/learn/save-orders.mdx)                                               | Rewrite complete |
 | [start/test-orders.mdx](../apps/docs/content/docs/learn/test-orders.mdx)                                               | Rewrite complete |
-| [storage/define.mdx](../apps/docs/content/docs/modules/storage/define.mdx)                                             | Refine complete  |
+| [storage/define.mdx](../apps/docs/content/docs/build/buckets/define.mdx)                                               | Refine complete  |
 | [storage/first-upload.mdx](../apps/docs/content/guides/storage/upload-product-images.mdx)                              | Refine complete  |
-| [storage/index.mdx](../apps/docs/content/docs/modules/storage/index.mdx)                                               | Refine complete  |
-| [storage/read-delete.mdx](../apps/docs/content/docs/modules/storage/read-delete.mdx)                                   | Keep             |
-| [storage/upload.mdx](../apps/docs/content/docs/modules/storage/upload.mdx)                                             | Keep             |
+| [storage/index.mdx](../apps/docs/content/docs/build/buckets/index.mdx)                                                 | Refine complete  |
+| [storage/upload.mdx](../apps/docs/content/docs/build/buckets/upload.mdx)                                               | Keep             |
 
 Retired pages have direct permanent redirects and are absent from the search corpus:
 

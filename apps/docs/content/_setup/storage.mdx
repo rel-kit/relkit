@@ -1,30 +1,22 @@
-## Pre-setup
+## Set up [#pre-setup]
 
-Use MinIO from the generated `compose.yaml` for development. Start from an existing RelKit app and a running Docker daemon.
+A bucket needs a `storage` entry in `defineApp`, backed by an S3-compatible store; in development it
+is a MinIO in Docker. Start from an existing RelKit app and a running Docker daemon. From the
+application root, with an existing `assets` service, scaffold your first bucket:
 
-<Steps>
-<Step title="Install the storage integration" icon="package">
+```sh title="Terminal"
+bun run relkit add bucket uploads --service assets
+```
 
-<include>/_snippets/generated/installations/s3.mdx</include>
+The command creates `src/services/assets/buckets/uploads.bucket.ts`. When the app has no `storage`
+entry, it installs `@relkit/s3` and adds `storage: { default: s3() }` to `relkit.config.ts`; with
+one entry, it reuses it. To install and configure S3 by hand, follow
+[Configure storage](/guides/storage/upload-product-images#configure-storage).
 
-</Step>
-<Step title="Add the assets entry" icon="settings">
-
-<include>/_setup/local-config.mdx</include>
-
-<include source="apps/docs/examples/setup/storage.ts" lang="ts" meta='title="relkit.config.ts"'>
-  /_snippets/source/apps/docs/examples/setup/storage.ts
-</include>
-
-Buckets with `connection: "assets"`, or with no `connection` while this is the only `storage` entry,
-use it. It reads `ASSETS_S3_*`, then the plain `S3_*` variables; `relkit docker` writes local MinIO
-values for them, and no S3 secrets belong in `defineEnv`. In production, set them to your S3-compatible
+The entry key names the store. A bucket selects it with `connection: "assets"`; with only one
+`storage` entry, a bucket needs no `connection`. `s3()` reads `ASSETS_S3_ENDPOINT`,
+`ASSETS_S3_BUCKET` and the other `ASSETS_S3_*` variables for an `assets` entry, then the plain
+`S3_*` names, so no S3 secrets belong in `defineEnv`. In production, set them to your S3-compatible
 store.
 
-</Step>
-<Step title="Check and start after defining the bucket" icon="terminal">
-
 <include>/_setup/docker-run.mdx</include>
-
-</Step>
-</Steps>

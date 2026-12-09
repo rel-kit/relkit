@@ -5,7 +5,7 @@ export const realtimeFeature = feature(
   "realtime",
   "Realtime channels",
   "Append typed events and observe authorized partitions with replay and presence.",
-  "docs/modules/realtime/index",
+  "docs/build/realtime/index",
   "realtime",
   [["packages/relkit/src/realtime/channel.ts", "defineChannel"]],
   ["examples/commerce/src/services/announcements/channels/announcements.channel.ts"],

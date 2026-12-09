@@ -93,18 +93,9 @@
   "docs/build/auth/protect-routes": ["update", "continuation", "/docs/build/auth/better-auth"],
   "docs/build/auth/sessions": ["update", "continuation", "/docs/build/auth/better-auth"],
   "docs/build/auth/testing": ["update", "continuation", "/docs/build/auth/better-auth"],
-  "docs/modules/caching/define": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/caching/expiration": [
-    "update",
-    "continuation",
-    "/guides/caching/cache-product-prices"
-  ],
-  "docs/modules/caching/index": ["update", "continuation", "/guides/caching/cache-product-prices"],
-  "docs/modules/caching/read-write": [
-    "update",
-    "continuation",
-    "/guides/caching/cache-product-prices"
-  ],
+  "docs/build/cache/define": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/build/cache/index": ["update", "concept", ""],
+  "docs/build/cache/read-write": ["update", "continuation", "/docs/build/cache/define"],
   "docs/build/client/authentication": [
     "update",
     "installation",
@@ -154,10 +145,9 @@
   "docs/build/database/views": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/hooks-and-audit": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/read-replicas": ["update", "continuation", "/docs/build/database/define"],
-  "docs/modules/events/consume": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/events/define": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/events/index": ["update", "continuation", "/guides/events/react-to-order-events"],
-  "docs/modules/events/publish": ["update", "continuation", "/guides/events/react-to-order-events"],
+  "docs/build/events/consume": ["update", "continuation", "/docs/build/events/define"],
+  "docs/build/events/define": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/build/events/index": ["update", "concept", ""],
   "docs/build/routes/define": ["retain", "concept", ""],
   "docs/build/routes/index": ["update", "concept", ""],
   "docs/build/routes/middleware": ["retain", "concept", ""],
@@ -232,16 +222,17 @@
     "/_snippets/generated/installations/testing.mdx"
   ],
   "docs/modules/operations/troubleshooting": ["update", "concept", ""],
-  "docs/modules/realtime/access": ["update", "continuation", "/docs/modules/realtime/providers"],
-  "docs/modules/realtime/index": ["update", "continuation", "/docs/modules/realtime/providers"],
-  "docs/modules/realtime/presence": ["update", "continuation", "/docs/modules/realtime/providers"],
+  "docs/build/realtime/access": ["update", "continuation", "/docs/build/realtime/channels"],
+  "docs/build/realtime/channels": ["update", "continuation", "/docs/build/realtime#pre-setup"],
+  "docs/build/realtime/index": ["update", "concept", ""],
+  "docs/build/realtime/presence": ["update", "continuation", "/docs/build/realtime/channels"],
   "docs/modules/realtime/providers": [
     "update",
     "installation",
     "/_snippets/generated/installations/redis.mdx"
   ],
-  "docs/modules/realtime/react": ["update", "continuation", "/docs/build/client"],
-  "docs/modules/realtime/recovery": ["update", "continuation", "/docs/modules/realtime/providers"],
+  "docs/build/realtime/react": ["update", "continuation", "/docs/build/client"],
+  "docs/build/realtime/recovery": ["update", "continuation", "/docs/build/realtime/channels"],
   "docs/build/services/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/service/domains": ["update", "concept", ""],
   "docs/build/services/effect": ["update", "continuation", "/docs/learn/create-an-app"],
@@ -249,23 +240,14 @@
   "docs/modules/service/migration": ["retain", "concept", ""],
   "docs/modules/service/organization": ["update", "concept", ""],
   "docs/build/services/naming-and-discovery": ["update", "concept", ""],
-  "docs/modules/storage/define": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/storage/index": ["update", "concept", ""],
+  "docs/build/buckets/define": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/build/buckets/index": ["update", "concept", ""],
   "docs/modules/storage/local-storage": [
     "update",
     "installation",
     "/_snippets/generated/installations/s3.mdx"
   ],
-  "docs/modules/storage/read-delete": [
-    "update",
-    "continuation",
-    "/guides/storage/upload-product-images"
-  ],
-  "docs/modules/storage/upload": [
-    "update",
-    "continuation",
-    "/guides/storage/upload-product-images"
-  ],
+  "docs/build/buckets/upload": ["update", "continuation", "/docs/build/buckets/define"],
   "docs/modules/cli/add-artifacts": ["update", "concept", ""],
   "docs/modules/cli/check": ["update", "concept", ""],
   "docs/modules/cli/index": ["update", "concept", ""],

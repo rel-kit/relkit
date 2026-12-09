@@ -76,7 +76,7 @@
   },
   {
     "from": "/docs/async/events",
-    "to": "/docs/modules/events",
+    "to": "/docs/build/events",
     "status": 301
   },
   {
@@ -86,7 +86,7 @@
   },
   {
     "from": "/docs/async/listeners",
-    "to": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
     "status": 301
   },
   {
@@ -136,17 +136,17 @@
   },
   {
     "from": "/docs/caching",
-    "to": "/docs/modules/caching",
+    "to": "/docs/build/cache",
     "status": 301
   },
   {
     "from": "/docs/caching/define",
-    "to": "/docs/modules/caching/define",
+    "to": "/docs/build/cache/define",
     "status": 301
   },
   {
     "from": "/docs/caching/expiration",
-    "to": "/docs/modules/caching/expiration",
+    "to": "/docs/build/cache/read-write",
     "status": 301
   },
   {
@@ -156,7 +156,7 @@
   },
   {
     "from": "/docs/caching/read-write",
-    "to": "/docs/modules/caching/read-write",
+    "to": "/docs/build/cache/read-write",
     "status": 301
   },
   {
@@ -266,17 +266,17 @@
   },
   {
     "from": "/docs/events",
-    "to": "/docs/modules/events",
+    "to": "/docs/build/events",
     "status": 301
   },
   {
     "from": "/docs/events/consume",
-    "to": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
     "status": 301
   },
   {
     "from": "/docs/events/define",
-    "to": "/docs/modules/events/define",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
@@ -286,7 +286,7 @@
   },
   {
     "from": "/docs/events/publish",
-    "to": "/docs/modules/events/publish",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
@@ -611,17 +611,17 @@
   },
   {
     "from": "/docs/realtime",
-    "to": "/docs/modules/realtime",
+    "to": "/docs/build/realtime",
     "status": 301
   },
   {
     "from": "/docs/realtime/access",
-    "to": "/docs/modules/realtime/access",
+    "to": "/docs/build/realtime/access",
     "status": 301
   },
   {
     "from": "/docs/realtime/presence",
-    "to": "/docs/modules/realtime/presence",
+    "to": "/docs/build/realtime/presence",
     "status": 301
   },
   {
@@ -631,12 +631,12 @@
   },
   {
     "from": "/docs/realtime/react",
-    "to": "/docs/modules/realtime/react",
+    "to": "/docs/build/realtime/react",
     "status": 301
   },
   {
     "from": "/docs/realtime/recovery",
-    "to": "/docs/modules/realtime/recovery",
+    "to": "/docs/build/realtime/recovery",
     "status": 301
   },
   {
@@ -651,17 +651,17 @@
   },
   {
     "from": "/docs/resources-ai/buckets",
-    "to": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/buckets-cache",
-    "to": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/cache",
-    "to": "/docs/modules/caching",
+    "to": "/docs/build/cache",
     "status": 301
   },
   {
@@ -741,17 +741,17 @@
   },
   {
     "from": "/docs/start/events",
-    "to": "/docs/modules/events",
+    "to": "/docs/build/events",
     "status": 301
   },
   {
     "from": "/docs/start/events/consume",
-    "to": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
     "status": 301
   },
   {
     "from": "/docs/start/events/define",
-    "to": "/docs/modules/events/define",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
@@ -761,7 +761,7 @@
   },
   {
     "from": "/docs/start/events/publish",
-    "to": "/docs/modules/events/publish",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
@@ -796,12 +796,12 @@
   },
   {
     "from": "/docs/storage",
-    "to": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
     "status": 301
   },
   {
     "from": "/docs/storage/define",
-    "to": "/docs/modules/storage/define",
+    "to": "/docs/build/buckets/define",
     "status": 301
   },
   {
@@ -811,12 +811,12 @@
   },
   {
     "from": "/docs/storage/read-delete",
-    "to": "/docs/modules/storage/read-delete",
+    "to": "/docs/build/buckets/upload",
     "status": 301
   },
   {
     "from": "/docs/storage/upload",
-    "to": "/docs/modules/storage/upload",
+    "to": "/docs/build/buckets/upload",
     "status": 301
   },
   {
@@ -1257,6 +1257,91 @@
   {
     "from": "/docs/modules/database/testing",
     "to": "/docs/build/database/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching",
+    "to": "/docs/build/cache",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching/define",
+    "to": "/docs/build/cache/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching/read-write",
+    "to": "/docs/build/cache/read-write",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching/expiration",
+    "to": "/docs/build/cache/read-write",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/define",
+    "to": "/docs/build/buckets/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/upload",
+    "to": "/docs/build/buckets/upload",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/read-delete",
+    "to": "/docs/build/buckets/upload",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events",
+    "to": "/docs/build/events",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events/define",
+    "to": "/docs/build/events/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events/publish",
+    "to": "/docs/build/events/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime",
+    "to": "/docs/build/realtime",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/access",
+    "to": "/docs/build/realtime/access",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/presence",
+    "to": "/docs/build/realtime/presence",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/react",
+    "to": "/docs/build/realtime/react",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/recovery",
+    "to": "/docs/build/realtime/recovery",
     "status": 301
   }
 ]

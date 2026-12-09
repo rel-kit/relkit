@@ -46,5 +46,5 @@ test("cache and upload tutorials select their adapter and establish separate Ins
     expect(source).toContain("Docker");
     expect(source).toContain("/docs/modules/operations/inspector");
   }
-  expect(guide("docs/modules/caching/index")).not.toContain("without Redis");
+  expect(guide("docs/build/cache/index")).not.toContain("without Redis");
 });

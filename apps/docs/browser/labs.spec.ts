@@ -14,24 +14,24 @@ test("a Labs guide shows the Labs badge on the page and in the sidebar", async (
 });
 
 test("a Core guide shows no Labs badge", async ({ page }) => {
-  await page.goto("/docs/modules/storage");
+  await page.goto("/docs/build/buckets");
   await expect(page.locator("[data-labs-badge]")).toHaveCount(0);
 });
 
 test("the realtime guides show no Labs badge on the page or in the sidebar", async ({ page }) => {
   for (const route of [
-    "/docs/modules/realtime",
-    "/docs/modules/realtime/access",
-    "/docs/modules/realtime/react",
-    "/docs/modules/realtime/presence",
-    "/docs/modules/realtime/recovery",
+    "/docs/build/realtime",
+    "/docs/build/realtime/access",
+    "/docs/build/realtime/react",
+    "/docs/build/realtime/presence",
+    "/docs/build/realtime/recovery",
     "/docs/modules/realtime/providers",
   ]) {
     await page.goto(route);
     await expect(page.locator("[data-labs-badge]")).toHaveCount(0);
   }
   const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
-  const row = sidebar.locator('a[href="/docs/modules/realtime"]').first();
+  const row = sidebar.locator('a[href="/docs/build/realtime"]').first();
   await expect(row).toContainText("Realtime");
   await expect(row).not.toContainText("Labs");
 });

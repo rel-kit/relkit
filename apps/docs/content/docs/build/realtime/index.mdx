@@ -1,0 +1,118 @@
+---
+title: Realtime
+description: Deliver typed application updates to connected clients without turning events into application state.
+type: overview
+related:
+  - /docs/api/realtime
+  - /docs/api/client
+sidebar:
+  icon: radio
+---
+
+A realtime channel sends live application updates to clients that are currently connected. An
+order-status change, a new announcement or a dashboard invalidation are good channel events. The
+channel is not your database: load the current state from an ordinary route, then use channel events
+to update or invalidate that state. The route restores the truth after a refresh or reconnect, while
+the channel keeps the page current.
+
+## Example [#example]
+
+This public announcements channel has one partition because its parameter schema is empty. It
+retains recent events for brief reconnects:
+
+<include
+  source="examples/commerce/src/services/announcements/channels/announcements.channel.ts"
+  lang="ts"
+  meta='title="src/services/announcements/channels/announcements.channel.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/announcements/channels/announcements.channel.ts
+</include>
+
+### Subscribe from the frontend [#subscribe-from-the-frontend]
+
+<include>/_frontend/channel.mdx</include>
+
+<include>/_setup/realtime.mdx</include>
+
+## What you can do [#what-you-can-do]
+
+<CardGroup cols={2}>
+  <Card
+    title="Declare a channel and publish updates"
+    href="/docs/build/realtime/channels"
+    icon="send"
+  >
+    Declare partitions and events, then publish from a function.
+  </Card>
+  <Card
+    title="Control who can subscribe to a channel"
+    href="/docs/build/realtime/access"
+    icon="shield-check"
+  >
+    Keep a channel internal, make it public or protect it with a guard.
+  </Card>
+  <Card
+    title="Subscribe to a channel from React"
+    href="/docs/build/realtime/react"
+    icon="panels-top-left"
+  >
+    Combine route data with typed live updates.
+  </Card>
+  <Card
+    title="Show who is connected to a channel"
+    href="/docs/build/realtime/presence"
+    icon="users"
+  >
+    Add connection counts or member presence.
+  </Card>
+  <Card
+    title="Recover a view after a disconnect"
+    href="/docs/build/realtime/recovery"
+    icon="rotate-ccw"
+  >
+    Handle mount, reconnect, refresh and expired history.
+  </Card>
+</CardGroup>
+
+### The Realtime API [#the-realtime-api]
+
+| API                                     | What you use it for                                                                |
+| --------------------------------------- | ---------------------------------------------------------------------------------- |
+| `defineChannel()`                       | Declare partition parameters, event payloads, browser access, replay and presence. |
+| `context.channels.<name>.trigger()`     | Append one validated event from a function that declares the channel.              |
+| `context.channels.<name>.getPresence()` | Read declared presence without joining the channel or changing its leases.         |
+| `useChannel()`                          | Observe one typed channel partition from React.                                    |
+| `useRealtime()`                         | Manage subscriptions directly when a hook per channel is not convenient.           |
+
+### Realtime channels or application events? [#realtime-channels-or-application-events]
+
+RelKit has two event-shaped features with different jobs:
+
+| Use                                            | Choose                                       | Why                                                    |
+| ---------------------------------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| Notify browsers that are viewing a resource    | Realtime channel                             | It supports scoped subscriptions, replay and presence. |
+| Run backend work after something happens       | [Application event](/docs/build/events)      | It delivers work to server-side consumers.             |
+| Return a sequence to the caller of one request | [Typed stream](/docs/build/routes/streaming) | Its lifetime belongs to that request.                  |
+
+A function may publish both an application event and a channel update when both outcomes are needed.
+Neither replaces the other. Use a [job watch](/docs/build/jobs/clients) for one accepted durable run:
+a channel does not replace task output, run status or provider-backed recovery.
+
+## Limits [#limits]
+
+- A channel event is a notification, not stored state. Keep an authoritative route query even when
+  the replay window is generous.
+- Publishing is not atomic with a database write. Write an outbox entry in the same transaction and
+  publish from the outbox when both must succeed together.
+- Tune aggregate connection, partition, retained-byte, run, thread and control limits before public
+  exposure. Per-principal overload is `429`; application or provider overload is `503`.
+- Redis-backed guarantees depend on Redis persistence configuration, and a provider reset must
+  advance the provider epoch.
+
+## Reference [#reference]
+
+See the [Realtime reference](/docs/api/realtime) for channel declarations and operations, and
+[`useChannel`](/docs/api/client#usechannel) and [`useRealtime`](/docs/api/client#userealtime) for
+the React hooks.
+
+<include>/_snippets/generated/related/docs-build-realtime-index.mdx</include>

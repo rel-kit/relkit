@@ -1,0 +1,92 @@
+---
+title: Subscribe to a channel from React
+description: Combine authoritative route data with typed live updates in React.
+type: how-to
+related:
+  - /docs/api/client
+  - /docs/api/realtime
+sidebar:
+  icon: panels-top-left
+---
+
+Subscribe a React component to one channel partition with `useChannel()`, and keep the page's
+current data in an ordinary route query.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need [frontend client setup](/docs/build/client) with a pulled contract, and a backend channel
+  from [Declare a channel and publish updates](/docs/build/realtime/channels) with the Redis entry
+  from [Realtime setup](/docs/build/realtime#pre-setup). The frontend client does not install the
+  backend's Redis integration or an agent engine.
+</Callout>
+
+<Steps>
+<Step icon="panels-top-left">
+
+## 1. Subscribe to a channel [#subscribe-to-a-channel]
+
+The announcements channel generates `announcements.feed`, its empty partition parameters and the
+`posted` event. This component combines that subscription with the authoritative
+`GET /announcements` query:
+
+<include
+  source="apps/docs/examples/frontend/announcements.tsx"
+  lang="tsx"
+  meta='title="src/Announcements.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/announcements.tsx
+</include>
+
+The generated registry determines the allowed channel names, partition parameters, event names,
+payloads and presence result. Misspelled events and invalid payload assumptions fail during type
+checking. RelKit shares equivalent subscriptions by channel name and canonical parameters, so
+several components do not create duplicate transport subscriptions.
+
+Render the component under the [React provider](/guides/frontend/connect-react) after pulling a
+contract that contains those operations. [`useChannel`](/docs/api/client#usechannel) lists every
+option and result field: `params`, `on`, `onCaughtUp` and `onGap`, and `status`, `checkpoint`,
+`caughtUp`, `gap` and `presence`.
+
+</Step>
+<Step icon="git-compare">
+
+## 2. Patch or invalidate [#patch-or-invalidate]
+
+The component still owns its application state. A channel callback may patch local state, update
+the TanStack Query cache or invalidate an ordinary route query. Patch local state when an event
+carries the complete change and applying it is simple and deterministic. Invalidate the route query
+when permissions, derived fields, ordering or server-side calculations could make a local patch
+incomplete.
+
+`onCaughtUp` is a useful final invalidation point: load the route, attach the channel, then confirm
+that no update was missed between those operations. `onGap` must perform a full restoration before
+it resolves. `caughtUp` does not mean your query has loaded; it means RelKit has completed the
+subscription handoff, so coordinate it with the loading state of the route query.
+
+</Step>
+<Step icon="settings">
+
+## 3. Use the lower-level manager when you need it [#use-the-lower-level-manager]
+
+Prefer `useChannel()` for components, because it handles subscription cleanup and exposes catch-up
+state. Use [`useRealtime`](/docs/api/client#userealtime) for an application-level adapter or store
+that already owns its own lifecycle: it exposes the shared connection status and `subscribe`,
+`unsubscribe` and their aliases `bind` and `unbind`.
+
+</Step>
+</Steps>
+
+## Mount and identity behavior [#mount-and-identity-behavior]
+
+The hook waits until `RelkitClientProvider` has a compatible contract and resolved identity.
+`identityKey: null` blocks private restoration while application identity is unknown. Changing
+identity or session aborts the old subscription and rejects late frames from it. Unmounting the
+final listener releases the shared subscription; it does not delete authoritative application data
+from your QueryClient.
+
+## Verify [#verify]
+
+Run your frontend's type check, then open the page and post an announcement, as
+[Declare a channel and publish updates](/docs/build/realtime/channels#verify) shows. The new message
+appears without a reload.
+
+<include>/_snippets/generated/related/docs-build-realtime-react.mdx</include>

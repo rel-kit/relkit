@@ -12,14 +12,14 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
     "docs/learn/concepts",
     "docs/build/services",
     "docs/build/routes",
-    "docs/modules/events",
+    "docs/build/events",
     "docs/build/jobs",
     "docs/build/database",
     "docs/build/auth",
-    "docs/modules/storage",
-    "docs/modules/caching",
+    "docs/build/buckets",
+    "docs/build/cache",
   ]);
-  expect((await import("../content/docs/modules/caching/meta.js")).default).toMatchObject({
+  expect((await import("../content/docs/build/cache/meta.js")).default).toMatchObject({
     title: "Cache",
     pages: cachingGuideGroup.pages,
   });
@@ -27,9 +27,9 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
   expect(await Bun.file(resolve(content, "resources-ai/cache.mdx")).exists()).toBe(false);
 
   for (const page of cachingGuideGroup.pages) {
-    const source = await Bun.file(resolve(content, `docs/modules/caching/${page}.mdx`)).text();
+    const source = await Bun.file(resolve(content, `docs/build/cache/${page}.mdx`)).text();
     expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).not.toContain("/_snippets/generated/related/");
+    expect(source).toContain("/_snippets/generated/related/");
   }
 });
 

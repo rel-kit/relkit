@@ -50,7 +50,7 @@ test("event walkthrough installs Postgres before using optional Inspector views"
   expect(guide("guides/events/react-to-order-events")).toContain(
     "apps/docs/examples/events/profile.ts",
   );
-  for (const page of ["guides/events/react-to-order-events", "docs/modules/events/index"]) {
+  for (const page of ["guides/events/react-to-order-events", "docs/build/events/index"]) {
     expect(guide(page)).toContain("/docs/modules/operations/inspector");
   }
 });

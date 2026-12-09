@@ -102,8 +102,8 @@ test("keeps Concepts near Start and retires the duplicate Async section", async 
 
   const redirects = (await import("../redirects.json")).default;
   for (const [source, destination] of [
-    ["events", "/docs/modules/events"],
-    ["listeners", "/docs/modules/events/consume"],
+    ["events", "/docs/build/events"],
+    ["listeners", "/docs/build/events/consume"],
     ["jobs", "/docs/build/jobs"],
     ["schedules", "/docs/build/jobs/schedule"],
   ] as const) {

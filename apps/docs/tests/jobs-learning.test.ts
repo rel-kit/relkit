@@ -27,7 +27,7 @@ test("connects Jobs between Events and Database with source-backed guides", asyn
     "docs/learn/concepts",
     "docs/build/services",
     "docs/build/routes",
-    "docs/modules/events",
+    "docs/build/events",
     "docs/build/jobs",
     "docs/build/database",
   ]);

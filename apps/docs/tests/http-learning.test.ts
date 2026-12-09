@@ -19,7 +19,7 @@ test("connects Services to Routes without changing existing HTTP guide URLs", as
     "docs/learn/concepts",
     "docs/build/services",
     "docs/build/routes",
-    "docs/modules/events",
+    "docs/build/events",
   ]);
   expect((await import("../content/docs/build/routes/meta.js")).default).toMatchObject({
     title: "Routes",

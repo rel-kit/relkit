@@ -7,7 +7,7 @@ test("common links and section sublinks remain available without duplicate desti
   for (const route of [
     "/docs",
     "/docs/learn/create-an-app",
-    "/docs/modules/storage/define",
+    "/docs/build/buckets/define",
     "/guides/storage/upload-product-images",
     "/docs/api/buckets",
   ]) {
@@ -24,9 +24,7 @@ test("common links and section sublinks remain available without duplicate desti
     ]) {
       await expect(sidebar.getByRole("link", { name, exact: true })).toBeVisible();
     }
-    await expect(
-      sidebar.getByRole("link", { name: "Quickstart", exact: true }),
-    ).toBeVisible();
+    await expect(sidebar.getByRole("link", { name: "Quickstart", exact: true })).toBeVisible();
     const hrefs = await sidebar
       .locator("a[href]")
       .evaluateAll((links) => links.map((link) => link.getAttribute("href")));
