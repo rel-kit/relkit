@@ -93,7 +93,7 @@ test("every RelKit code gets a docs link, known codes also get the next step", (
   expect(
     errorLines(
       "RELKIT_CREATE_UNTESTED",
-      "Untested. See https://relkit.dev/docs/modules/cli/relkit-create-untested",
+      "Untested. See https://relkit.dev/docs/errors/relkit-create-untested",
     ).at(-1),
   ).toMatch(/^ {2}next: /u);
   expect(errorLines("EACCES", "Permission denied")).toEqual(["EACCES: Permission denied"]);

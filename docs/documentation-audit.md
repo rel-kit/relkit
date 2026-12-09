@@ -60,7 +60,6 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [fundamentals/index.mdx](../apps/docs/content/docs/learn/concepts/index.mdx)                                           | Keep             |
 | [fundamentals/schemas.mdx](../apps/docs/content/docs/learn/concepts/schemas.mdx)                                       | Keep             |
 | [http/define.mdx](../apps/docs/content/docs/modules/http/define.mdx)                                                   | Refine complete  |
-| [http/first-route.mdx](../apps/docs/content/docs/modules/http/first-route.mdx)                                         | Rewrite complete |
 | [http/generated-clients.mdx](../apps/docs/content/docs/modules/http/generated-clients.mdx)                             | Keep             |
 | [http/index.mdx](../apps/docs/content/docs/modules/http/index.mdx)                                                     | Refine complete  |
 | [http/middleware.mdx](../apps/docs/content/docs/modules/http/middleware.mdx)                                           | Refine complete  |
@@ -111,7 +110,6 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [realtime/recovery.mdx](../apps/docs/content/docs/modules/realtime/recovery.mdx)                                       | Keep             |
 | [service/define.mdx](../apps/docs/content/docs/modules/service/define.mdx)                                             | Refine complete  |
 | [service/domains.mdx](../apps/docs/content/docs/modules/service/domains.mdx)                                           | Keep             |
-| [service/first-service.mdx](../apps/docs/content/docs/modules/service/first-service.mdx)                               | Rewrite complete |
 | [service/index.mdx](../apps/docs/content/docs/modules/service/index.mdx)                                               | Refine complete  |
 | [service/organization.mdx](../apps/docs/content/docs/modules/service/organization.mdx)                                 | Keep             |
 | [service/routes.mdx](../apps/docs/content/docs/modules/service/routes.mdx)                                             | Keep             |

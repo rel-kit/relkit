@@ -68,7 +68,6 @@ const groups = [
     pages: [
       "index",
       "migrate",
-      "cli",
       "frontend",
       "storage",
       "caching",

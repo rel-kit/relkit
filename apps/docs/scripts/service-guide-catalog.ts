@@ -7,7 +7,6 @@ export const serviceGuideGroup = {
   icon: "Boxes",
   pages: [
     "index",
-    "first-service",
     "domains",
     "organization",
     "define",
@@ -56,14 +55,6 @@ export const serviceGuideRelations = [
     path: "docs/modules/service/routes",
     api: ["services", "routes"],
     examples: ["examples/commerce/src/routes/orders/route.ts"],
-  },
-  {
-    path: "docs/modules/service/first-service",
-    api: ["services", "functions", "routes", "testing"],
-    examples: [
-      "templates/default/v1/minimal/src/services/hello/service.ts",
-      "templates/default/v1/minimal/tests/unit/hello.function.test.ts",
-    ],
   },
 ] satisfies readonly {
   path: string;

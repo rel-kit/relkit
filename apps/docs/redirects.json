@@ -6,7 +6,7 @@
   },
   {
     "from": "/docs/modules/tooling/create-an-app",
-    "to": "/docs/modules/cli/create-an-app",
+    "to": "/docs/learn/installation",
     "status": 301
   },
   {
@@ -356,7 +356,7 @@
   },
   {
     "from": "/docs/http/first-route",
-    "to": "/docs/modules/http/first-route",
+    "to": "/docs/modules/http/define",
     "status": 301
   },
   {
@@ -691,7 +691,7 @@
   },
   {
     "from": "/docs/service/first-service",
-    "to": "/docs/modules/service/first-service",
+    "to": "/docs/modules/service/define",
     "status": 301
   },
   {
@@ -892,6 +892,31 @@
   {
     "from": "/docs/api/integrations/effect-mq",
     "to": "/docs/modules/jobs/providers/postgres",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/create-an-app",
+    "to": "/docs/learn/installation",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/relkit-create-untested",
+    "to": "/docs/errors/relkit-create-untested",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/first-route",
+    "to": "/docs/modules/http/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/first-service",
+    "to": "/docs/modules/service/define",
+    "status": 301
+  },
+  {
+    "from": "/guides/cli/create-and-build-an-api",
+    "to": "/docs/learn/create-an-app",
     "status": 301
   }
 ]

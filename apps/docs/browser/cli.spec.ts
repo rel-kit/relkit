@@ -10,14 +10,14 @@ test("CLI module connects discovery, a verified workflow, and command reference"
     .getByRole("link", { name: "CLI Create, develop, and build an app", exact: true })
     .click();
   await expect(page).toHaveURL(/\/docs\/modules\/cli$/);
-  await page.getByRole("link", { name: "Create and build an API", exact: true }).first().click();
-  await expect(page).toHaveURL(/\/guides\/cli\/create-and-build-an-api$/);
-  await expect(page.getByRole("main")).toContainText("bun run relkit add route /ping --mode route");
-  await expect(
-    page.getByRole("heading", { name: "5. Build and run production output" }),
-  ).toBeVisible();
-  await page.getByRole("main").getByRole("link", { name: "build", exact: true }).click();
-  await expect(page).toHaveURL(/\/docs\/api\/cli#relkit-build$/);
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Quickstart", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/docs\/learn\/create-an-app$/);
+  await expect(page.getByRole("main")).toContainText("bunx create-relkit@latest my-app");
+  await page.goto("/docs/api/cli#relkit-build");
   await expect(page.locator("#relkit-build")).toBeVisible();
   await page.getByRole("link", { name: "CLI module", exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/modules\/cli$/);

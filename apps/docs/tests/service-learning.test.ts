@@ -63,19 +63,11 @@ test("routes code-placement questions into existing capability and HTTP guides",
   }
   expect(routes).not.toContain("](/docs/routes");
 });
-test("walks through the Orders service using the executable API starter", async () => {
-  const tutorial = read("first-service");
-  for (const path of [
-    "src/services/orders/functions/create-order.function.ts",
-    "src/services/orders/service.ts",
-    "src/routes/orders/route.ts",
-    "tests/unit/orders.function.test.ts",
-  ]) {
-    expect(tutorial).toContain(`templates/default/v1/api/${path}`);
-  }
+test("verifies a service operation with the API starter's unit test", async () => {
+  const tutorial = read("define");
+  expect(tutorial).toContain("templates/default/v1/api/tests/unit/orders.function.test.ts");
+  expect(tutorial).toContain("/docs/learn/first-route");
   expect(tutorial).toContain("bun run check");
   expect(tutorial).toContain("bun run typecheck");
   expect(tutorial).toContain("bun test tests/unit/orders.function.test.ts");
-  expect(tutorial).toContain("bun test tests/integration/orders.route.test.ts");
-  expect(tutorial).toContain("POST /orders");
 });

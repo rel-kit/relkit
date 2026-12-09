@@ -231,8 +231,21 @@ bun run typecheck
 ```
 
 The compiler reports missing or duplicate services, invalid domain IDs, foreign service members, and
-disallowed imports. Once the checks pass, [connect public functions to routes](/docs/modules/service/routes)
-or [test a first service end to end](/docs/modules/service/first-service).
+disallowed imports. A function's input and output schemas apply on every invocation, so a unit test
+can call a service operation without starting a server. This test calls the Orders operations from
+the [Orders endpoint chapter](/docs/learn/first-route):
+
+<include
+  source="templates/default/v1/api/tests/unit/orders.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/orders.function.test.ts"'
+>
+  /_snippets/source/templates/default/v1/api/tests/unit/orders.function.test.ts
+</include>
+
+Run `bun test tests/unit/orders.function.test.ts`. Once the checks pass,
+[connect public functions to routes](/docs/modules/service/routes) and test the route over HTTP as
+[Define a route](/docs/modules/http/define#check-the-new-operation) shows.
 
 <include>/_snippets/generated/related/docs-modules-service-define.mdx</include>
 

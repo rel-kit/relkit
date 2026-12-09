@@ -5,7 +5,6 @@ export default defineMeta({
   icon: "globe",
   pages: [
     "index",
-    "first-route",
     "define",
     "routes",
     "requests",

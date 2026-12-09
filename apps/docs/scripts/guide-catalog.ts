@@ -85,7 +85,6 @@ export const guideGroups = [
     "postgres",
   ]),
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
-  group("guides/cli", "CLI", "Terminal", ["create-and-build-an-api"]),
   frontendGuideGroup,
   group("guides/storage", "Buckets", "HardDrive", ["upload-product-images"]),
   group("guides/caching", "Cache", "Zap", ["cache-product-prices"]),

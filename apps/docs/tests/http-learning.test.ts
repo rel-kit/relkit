@@ -26,10 +26,10 @@ test("connects Services to Routes without changing existing HTTP guide URLs", as
     pages: httpGuideGroup.pages,
   });
   expect(
-    guideRelations.find(({ path }) => path === "docs/modules/service/first-service")?.next,
+    guideRelations.find(({ path }) => path === "docs/modules/service/routes")?.next,
   ).toBeUndefined();
-  const relation = guideRelations.find(({ path }) => path === "docs/modules/service/first-service");
-  if (relation === undefined) throw new Error("The first-service guide relation is missing");
+  const relation = guideRelations.find(({ path }) => path === "docs/modules/service/routes");
+  if (relation === undefined) throw new Error("The service routes guide relation is missing");
   expect(renderRelated(relation)).not.toContain("Next step");
   expect(features.find(({ id }) => id === "http")?.guide).toBe("docs/modules/http/define");
   for (const page of httpGuideGroup.pages) {
@@ -39,20 +39,14 @@ test("connects Services to Routes without changing existing HTTP guide URLs", as
     if (page !== "index") expect(read("index")).toContain(`](/docs/modules/http/${page})`);
   }
 });
-test("teaches the Orders HTTP boundary with executable starter source and tests", async () => {
-  const tutorial = read("first-route");
-  for (const path of [
-    "src/services/orders/service.ts",
-    "src/routes/orders/route.ts",
-    "tests/integration/orders.route.test.ts",
-  ]) {
-    expect(tutorial).toContain(`templates/default/v1/api/${path}`);
-  }
-  expect(tutorial).toContain("my-app");
+test("tests a route over HTTP with the API starter's integration test", async () => {
+  const tutorial = read("define");
+  expect(tutorial).toContain("templates/default/v1/api/tests/integration/orders.route.test.ts");
+  expect(tutorial).toContain("/docs/learn/first-route");
   expect(tutorial).toContain("bun run check");
   expect(tutorial).toContain("bun run typecheck");
   expect(tutorial).toContain("bun test tests/integration/orders.route.test.ts");
-  expect(tutorial).toContain("HTTP `422`");
+  expect(tutorial).toContain("`422`");
   expect(tutorial).toContain("test harness");
 });
 test("documents raw handlers and that the generated client calls the REST routes", async () => {

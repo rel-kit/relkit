@@ -43,7 +43,17 @@ bun run relkit add route /status --mode route
 
 This creates `src/routes/status/route.ts` with a raw `GET` returning `{ ok: true }`.
 It needs no service or function. It appears in OpenAPI/Scalar with a generic response contract,
-not an inferred function response schema. `--map` is not accepted in this mode.
+not an inferred function response schema. `--map` is not accepted in this mode. Run
+`bun run relkit add route --help` to inspect the command first.
+
+Start the app with `bun run dev`. When the server is ready, call the route from another terminal:
+
+```sh title="Terminal"
+curl -i http://localhost:3000/status
+```
+
+Expect HTTP `200` and the body `{ "ok": true }`. If the response is `404`, check the route
+directory and whether validation succeeded.
 
 </Tab>
 </Tabs>
@@ -144,7 +154,19 @@ bun run typecheck
 
 Resolve diagnostics before starting the server. Check the generated route method, path, target,
 input mapping, and responses. Then test the endpoint itself: a direct function test does not exercise
-HTTP parsing or policy. The [first-route walkthrough](/docs/modules/http/first-route) includes both the source
-and an in-process HTTP test.
+HTTP parsing or policy. This in-process HTTP test checks the status and body of the Orders route
+from the [Orders endpoint chapter](/docs/learn/first-route):
+
+<include
+  source="templates/default/v1/api/tests/integration/orders.route.test.ts"
+  lang="ts"
+  meta='title="tests/integration/orders.route.test.ts"'
+>
+  /_snippets/source/templates/default/v1/api/tests/integration/orders.route.test.ts
+</include>
+
+Run `bun test tests/integration/orders.route.test.ts`. The test harness maps function-input
+validation to `422`, as the running server does, but it does not reproduce every middleware or
+transport behavior. Check security policy and alternate transports against the running server.
 
 <include>/_snippets/generated/related/docs-modules-http-define.mdx</include>

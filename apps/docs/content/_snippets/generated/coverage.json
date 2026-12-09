@@ -480,14 +480,6 @@
       "examples": ["examples/commerce/src/routes/orders/route.ts"]
     },
     {
-      "path": "docs/modules/service/first-service",
-      "api": ["services", "functions", "routes", "testing"],
-      "examples": [
-        "templates/default/v1/minimal/src/services/hello/service.ts",
-        "templates/default/v1/minimal/tests/unit/hello.function.test.ts"
-      ]
-    },
-    {
       "path": "docs/modules/http/index",
       "api": ["routes", "services"],
       "examples": ["templates/default/v1/api/src/routes/echo/route.ts"]
@@ -546,11 +538,6 @@
       "path": "docs/modules/http/generated-clients",
       "api": ["client", "routes"],
       "examples": ["examples/commerce/src/platform/generated-client.ts"]
-    },
-    {
-      "path": "docs/modules/http/first-route",
-      "api": ["routes", "functions", "services", "testing"],
-      "examples": ["templates/default/v1/api/tests/integration/echo.route.test.ts"]
     },
     {
       "path": "docs/modules/events/index",
@@ -1267,11 +1254,6 @@
     },
     { "path": "docs/modules/cli/index", "api": ["app"], "examples": [] },
     {
-      "path": "docs/modules/cli/create-an-app",
-      "api": ["app"],
-      "examples": ["templates/default/v1/minimal/README.md"]
-    },
-    {
       "path": "docs/modules/cli/add-artifacts",
       "api": ["services", "functions", "routes"],
       "examples": ["templates/default/v1/api/src/services/orders/service.ts"]
@@ -1285,16 +1267,6 @@
       "path": "docs/modules/cli/automation",
       "api": ["cli-api", "create-relkit"],
       "examples": ["apps/docs/examples/public-api/tooling.ts"]
-    },
-    {
-      "path": "docs/modules/cli/relkit-create-untested",
-      "api": ["create-relkit"],
-      "examples": ["packages/create-relkit/src/create-capabilities.ts"]
-    },
-    {
-      "path": "guides/cli/create-and-build-an-api",
-      "api": ["routes"],
-      "examples": ["templates/default/v1/minimal/package.json"]
     }
   ]
 }

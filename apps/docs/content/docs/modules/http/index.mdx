@@ -11,8 +11,8 @@ its [service](/docs/modules/service) exposes public functions; a route connects 
 functions. Adding a public function alone does not publish an endpoint.
 
 <Callout type="tip" title="Start here" icon="route">
-  Start with [Your first HTTP route](/docs/modules/http/first-route) to expose and call a service
-  operation. Use the [Routes reference](/docs/api/routes) for exact descriptor options and types.
+  Start with [Define a route](/docs/modules/http/define) to expose and call a service operation. Use
+  the [Routes reference](/docs/api/routes) for exact descriptor options and types.
 </Callout>
 
 Keep these responsibilities separate so the same operation can serve an HTTP request, a scheduled job,
@@ -54,7 +54,7 @@ The [Orders extension](/docs/learn/first-route) to the minimal app uses the same
 
 The directory supplies `/orders`, the named export supplies `POST`, and the service member selects
 the public `createOrder` function. Its object input comes from JSON; its validated output becomes a
-JSON `201` response. Follow [your first HTTP route](/docs/modules/http/first-route) to trace and verify it.
+JSON `201` response. Follow [Add an Orders endpoint](/docs/learn/first-route) to build and verify it.
 
 ## Know where each change belongs
 
@@ -83,7 +83,7 @@ to choose an owner and continue into that capability's getting-started guide.
     New to the application layout? Start with [Service](/docs/modules/service).
   </Card>
   <Card icon="rocket">
-    Ready to ship an endpoint? Follow [your first HTTP route](/docs/modules/http/first-route).
+    Ready to ship an endpoint? Follow [Define a route](/docs/modules/http/define).
   </Card>
   <Card icon="route">
     Already have a public function? Go directly to [defining a route](/docs/modules/http/define).

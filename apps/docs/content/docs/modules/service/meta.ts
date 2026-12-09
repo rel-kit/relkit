@@ -5,7 +5,6 @@ export default defineMeta({
   icon: "boxes",
   pages: [
     "index",
-    "first-service",
     "domains",
     "organization",
     "define",

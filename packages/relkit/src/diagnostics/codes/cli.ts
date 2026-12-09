@@ -322,9 +322,8 @@ export const cliCodes = [
     code: "RELKIT_CREATE_UNTESTED",
     title: "Project combination has not been tested",
     happened:
-      "The template and options you chose have not been tested with this RelKit and Bun version. Creation continues unless you passed `--strict`.",
-    fix: "Pick a tested combination listed in the message, or continue without `--strict` and run the new project's `check` script.",
-    page: "/docs/modules/cli/relkit-create-untested",
+      "The template and options you chose have not been tested with this RelKit and Bun version. Before each release, CI creates every template, starts it and checks that it responds; the creator compares your choice with those results for your RelKit release and your Bun major and minor version, so Bun 1.3.11 counts as tested when CI tested Bun 1.3.10. You see this warning when your Bun minor version is newer than the one CI tested, or when CI did not measure your template and options or they failed its last measurement. Interactive creation marks untested templates in its list. Creation continues unless you passed `--strict`, which stops before writing any file, exits with status 2 and lists the tested combinations.",
+    fix: "Pick a tested combination listed in the message, or continue without `--strict` and run the new project's `check` and `dev` scripts; most untested combinations work. If something fails, use the Bun version in the generated `package.json` `packageManager` field and report the warning line on the RelKit issue tracker.",
   },
   {
     code: "RELKIT_CREATE_USAGE",

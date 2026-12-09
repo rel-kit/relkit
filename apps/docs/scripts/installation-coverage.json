@@ -3,7 +3,6 @@
   "docs/modules/integrations/provider-kit": ["update", "concept", ""],
   "docs/modules/integrations/local-providers": ["update", "concept", ""],
   "docs/modules/cli/automation": ["update", "concept", ""],
-  "guides/cli/create-and-build-an-api": ["update", "concept", ""],
   "docs/modules/service/context-values": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/index": ["update", "concept", ""],
   "docs/why-relkit": ["update", "concept", ""],
@@ -28,7 +27,11 @@
   "docs/learn/create-an-app": ["update", "concept", ""],
   "docs/learn/first-route": ["retain", "continuation", "/docs/learn/create-an-app"],
   "docs/learn/index": ["update", "concept", ""],
-"docs/learn/installation": ["update", "installation", "/_snippets/generated/installations/core.mdx"],
+  "docs/learn/installation": [
+    "update",
+    "installation",
+    "/_snippets/generated/installations/core.mdx"
+  ],
   "docs/learn/local-development": ["update", "concept", ""],
   "docs/learn/next-steps": ["retain", "concept", ""],
   "docs/learn/protect-orders": ["update", "continuation", "/docs/modules/auth/better-auth"],
@@ -179,7 +182,6 @@
   "docs/modules/events/index": ["update", "continuation", "/guides/events/react-to-order-events"],
   "docs/modules/events/publish": ["update", "continuation", "/guides/events/react-to-order-events"],
   "docs/modules/http/define": ["retain", "concept", ""],
-  "docs/modules/http/first-route": ["retain", "concept", ""],
   "docs/modules/http/generated-clients": [
     "update",
     "installation",
@@ -304,7 +306,6 @@
   "docs/modules/service/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/service/domains": ["retain", "concept", ""],
   "docs/modules/service/effect": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/service/first-service": ["update", "continuation", "/docs/learn/first-route"],
   "docs/modules/service/index": ["update", "concept", ""],
   "docs/modules/service/migration": ["retain", "concept", ""],
   "docs/modules/service/organization": ["update", "concept", ""],
@@ -328,9 +329,7 @@
   ],
   "docs/modules/cli/add-artifacts": ["update", "concept", ""],
   "docs/modules/cli/check": ["update", "concept", ""],
-  "docs/modules/cli/create-an-app": ["update", "concept", ""],
   "docs/modules/cli/index": ["update", "concept", ""],
-  "docs/modules/cli/relkit-create-untested": ["update", "concept", ""],
   "guides/ai/build-an-offline-agent": [
     "update",
     "installation",

@@ -7,7 +7,6 @@ export const httpGuideGroup = {
   icon: "Globe",
   pages: [
     "index",
-    "first-route",
     "define",
     "routes",
     "requests",
@@ -82,11 +81,6 @@ export const httpGuideRelations = [
     path: "docs/modules/http/generated-clients",
     api: ["client", "routes"],
     examples: ["examples/commerce/src/platform/generated-client.ts"],
-  },
-  {
-    path: "docs/modules/http/first-route",
-    api: ["routes", "functions", "services", "testing"],
-    examples: ["templates/default/v1/api/tests/integration/echo.route.test.ts"],
   },
 ] satisfies readonly {
   path: string;

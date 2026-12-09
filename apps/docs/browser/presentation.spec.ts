@@ -19,10 +19,10 @@ test("section navigation and grouped capability cards render meaningful icons", 
 });
 
 test("walkthrough steps retain numbered headings and direct anchors", async ({ page }) => {
-  await page.goto("/guides/cli/create-and-build-an-api#check-the-application");
-  await expect(page.locator("[data-blume-step]")).toHaveCount(5);
-  await expect(page.locator("#check-the-application")).toBeInViewport();
-  await expect(page.locator("#check-the-application")).toContainText("3. Check the application");
+  await page.goto("/docs/learn/create-an-app#send-a-request");
+  await expect(page.locator("[data-blume-step]")).toHaveCount(3);
+  await expect(page.locator("#send-a-request")).toBeInViewport();
+  await expect(page.locator("#send-a-request")).toContainText("3. Send a request");
   await expect(page.locator("[data-blume-step]").first().locator("svg").first()).toBeVisible();
   await expect(page.getByText("Before you begin", { exact: true })).toBeVisible();
 });
@@ -120,7 +120,7 @@ test("native presentation fits mobile layouts in both themes", async ({ page }) 
     for (const route of [
       "/docs/modules",
       "/docs/modules/cli",
-      "/guides/cli/create-and-build-an-api",
+      "/docs/learn/installation",
       "/docs/modules/integrations",
       "/docs/modules/database",
       "/docs/modules/storage/local-storage",

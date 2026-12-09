@@ -10,8 +10,8 @@ sidebar:
 
 <Callout type="tip" title="Start here" icon="terminal">
   The RelKit CLI creates projects, adds application files, validates their connections, and runs
-  your backend. Start with **[Create and build an API](/guides/cli/create-and-build-an-api)** to add
-  an endpoint, call it, and run the production build.
+  your backend. Start with the **[Quickstart](/docs/learn/create-an-app)** to create and run an app,
+  then [add a route](/docs/modules/http/define#scaffold-a-route) and call it.
 </Callout>
 
 ## Pre-setup
@@ -37,15 +37,15 @@ The first command lists available commands. The second shows the arguments and f
 
 The generated project includes package scripts for common commands. Run these from the application root:
 
-| Stage              | Command              | What happens                                                      | Continue with                                                                |
-| ------------------ | -------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Add a capability   | `bun run relkit add` | Choose files, their owning service, and any required packages.    | [Add application files](/docs/modules/cli/add-artifacts)                     |
-| Validate structure | `bun run check`      | Check application descriptors and their relationships.            | [How `relkit check` works](/docs/modules/cli/check)                          |
-| Check TypeScript   | `bun run typecheck`  | Check source and generated types with TypeScript.                 | [CLI walkthrough](/guides/cli/create-and-build-an-api#check-the-application) |
-| Test behavior      | `bun run test`       | Run the application's tests.                                      | [Testing](/docs/modules/operations/testing)                                  |
-| Develop            | `bun run dev`        | Prepare the application, start the server, and watch for changes. | [`relkit dev`](/docs/api/cli#relkit-dev)                                     |
-| Build              | `bun run build`      | Write the production output into `.relkit/build`.                 | [`relkit build`](/docs/api/cli#relkit-build)                                 |
-| Run the build      | `bun run start`      | Start the built server.                                           | [`relkit start`](/docs/api/cli#relkit-start)                                 |
+| Stage              | Command              | What happens                                                      | Continue with                                                   |
+| ------------------ | -------------------- | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| Add a capability   | `bun run relkit add` | Choose files, their owning service, and any required packages.    | [Add application files](/docs/modules/cli/add-artifacts)        |
+| Validate structure | `bun run check`      | Check application descriptors and their relationships.            | [How `relkit check` works](/docs/modules/cli/check)             |
+| Check TypeScript   | `bun run typecheck`  | Check source and generated types with TypeScript.                 | [Develop locally](/docs/learn/local-development#verify-changes) |
+| Test behavior      | `bun run test`       | Run the application's tests.                                      | [Testing](/docs/modules/operations/testing)                     |
+| Develop            | `bun run dev`        | Prepare the application, start the server, and watch for changes. | [`relkit dev`](/docs/api/cli#relkit-dev)                        |
+| Build              | `bun run build`      | Write the production output into `.relkit/build`.                 | [`relkit build`](/docs/api/cli#relkit-build)                    |
+| Run the build      | `bun run start`      | Start the built server.                                           | [`relkit start`](/docs/api/cli#relkit-start)                    |
 
 `check` validates structure and runs your modules' top-level code ([what it blocks](/docs/modules/cli/check)); `typecheck` checks types; tests verify behavior. Run all three when changing application code. Build before starting production output, and stop the development server before starting another server on the same port.
 
@@ -90,10 +90,11 @@ appear from `tsc`, `bun run typecheck` and `relkit check`.
 
 <CardGroup cols={2}>
   <Card title="Create, add a route, and build:" icon="terminal">
-    follow the [CLI walkthrough](/guides/cli/create-and-build-an-api).
+    follow the [Quickstart](/docs/learn/create-an-app) and [Build and run for
+    production](/docs/learn/build-and-run).
   </Card>
   <Card title="Control project creation:" icon="folder-plus">
-    choose [installation and Git options](/docs/modules/cli/create-an-app).
+    choose [installation and Git options](/docs/learn/installation#install-dependencies-separately).
   </Card>
   <Card title="Add services, functions, or resources:" icon="boxes">
     use [application scaffolding](/docs/modules/cli/add-artifacts).

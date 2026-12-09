@@ -7,7 +7,6 @@ prerequisites:
   - Basic TypeScript
 related:
   - /docs/learn/create-an-app
-  - /docs/modules/cli/create-an-app
   - /docs/api/cli
 sidebar:
   icon: download
@@ -85,6 +84,12 @@ bunx create-relkit@latest my-app --template api
 The command creates `my-app`, installs its dependencies and checks the app. Start it with
 `bun run dev` from `my-app`; each template's README lists any extra service to start first.
 
+Interactive creation asks for a missing project name and confirms the destination before writing.
+Git initializes by default; pass `--no-git` to disable it. `relkit create` accepts the same options,
+and the [CLI reference](/docs/api/cli) lists every creation option. If creation prints
+[`RELKIT_CREATE_UNTESTED`](/docs/errors/relkit-create-untested), CI has not tested your template and
+options on your RelKit and Bun versions; that page says what to do.
+
 A new app has this layout, shown here for `minimal`:
 
 <FileTree>
@@ -118,6 +123,31 @@ folder for generated output, builds and local state.
 Inspection is disabled by default. The [Inspector](/docs/modules/operations/inspector) is a separate,
 optional tool. If port `3000` is in use, set another `PORT` in `.env`.
 
+## Install dependencies separately [#install-dependencies-separately]
+
+Pass `--no-install` when another tool owns installation. Then run the workflow printed by the
+generator from the new project directory:
+
+```sh title="Terminal — generated project"
+bun install
+bunx --no-install relkit dev --prepare
+```
+
+`relkit dev --prepare` checks the installed project and exits without opening backend or Inspector
+ports. It writes nothing that `bun run dev` depends on: the first `bun run dev` checks and starts
+the project itself.
+
+## Add only the capabilities you use [#add-only-the-capabilities-you-use]
+
+The starter installs the application facade, CLI, and generic test tooling. Database and
+authentication adapters, agent engines, provider SDKs, exporters, optional HTTP protocols, and the
+Inspector are selected later.
+
+`relkit add` normally installs the requirements it selects; see
+[Add application files](/docs/modules/cli/add-artifacts). When copying example files manually,
+complete the module's installation and configuration steps first. Keep application-owned overrides
+and patches supplied by those instructions.
+
 ## Add RelKit to an existing Bun project [#existing-project]
 
 Install the authoring API and the CLI from your project's root:
@@ -132,8 +162,8 @@ shows, and add the scripts `dev` (`relkit dev`) and `check` (`relkit check`) to 
 ## Next [#next]
 
 <CardGroup cols={2}>
-  <Card title="Creation options" href="/docs/modules/cli/create-an-app" icon="folder-plus">
-    Skip dependency installation, control Git and refuse untested combinations.
+  <Card title="Add application files" href="/docs/modules/cli/add-artifacts" icon="folder-plus">
+    Add services, routes and capabilities to the app with `relkit add`.
   </Card>
   <Card title="Add an Orders endpoint" href="/docs/learn/first-route" icon="route">
     Continue with the tutorial, which builds on the Quickstart app.

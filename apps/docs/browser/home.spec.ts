@@ -51,7 +51,7 @@ test("docs use landing colors for backgrounds, card icons and step markers", asy
       path: testInfo.outputPath(`docs-home-${colorScheme}.png`),
       animations: "disabled",
     });
-    await page.goto("/guides/cli/create-and-build-an-api");
+    await page.goto("/docs/learn/create-an-app");
     await expect(page.locator("[data-blume-step] .bg-accent").first()).toHaveCSS(
       "background-color",
       foreground,

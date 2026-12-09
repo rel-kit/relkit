@@ -3,17 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Guides",
   icon: "book-open",
-  pages: [
-    "index",
-    "migrate",
-    "cli",
-    "frontend",
-    "storage",
-    "caching",
-    "events",
-    "database",
-    "auth",
-    "ai",
-  ],
+  pages: ["index", "migrate", "frontend", "storage", "caching", "events", "database", "auth", "ai"],
   display: "flat",
 });
