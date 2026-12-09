@@ -1,0 +1,96 @@
+# developer-documentation Delta
+
+## ADDED Requirements
+
+### Requirement: Documentation sections follow the reader's task
+
+The documentation SHALL group authored pages into these sections, in reader order: Learn (Get started and
+the Orders tutorial), Concepts, Build (one group per capability), Run and operate, Integrations, Guides
+(including one Upgrade page per release) and Reference (generated API, CLI and error pages, plus the
+glossary and changelog). Project pages stay outside the sections. One page SHALL serve one reader goal.
+
+#### Scenario: A reader looks for how to run an app
+
+- **WHEN** a reader wants to start, test, inspect or deploy an application
+- **THEN** the pages are under Run and operate, and the capability pages under Build link to them instead of repeating them
+
+#### Scenario: A reader upgrades between releases
+
+- **WHEN** a reader moves from one release to the next
+- **THEN** Guides holds one Upgrade page for that release with the breaking changes shown before and after
+
+### Requirement: Every page declares one page type
+
+Every routed page outside the blog SHALL declare one `type` from the list `quickstart`, `tutorial`,
+`how-to`, `concept`, `overview`, `reference`, `troubleshooting`, `upgrade`, `index` and `project`, and SHALL
+follow that type's template in section order. Pages SHALL have at least 50 lines unless they are index pages
+or carry a recorded reason. A page SHALL show TypeScript through an include of a tested example, or mark the
+fence as illustrative.
+
+#### Scenario: A page has no or an unknown type
+
+- **WHEN** a routed page omits `type` or uses a value outside the list
+- **THEN** `bun run check` in `apps/docs` fails and names the page
+
+#### Scenario: A page pastes an untested code block
+
+- **WHEN** an authored page has a `ts` or `tsx` fence that is neither an include nor marked illustrative
+- **THEN** `bun run check` in `apps/docs` fails and names the page
+
+### Requirement: Generated documentation outputs are not edited by hand
+
+Navigation (`meta.ts` files), the API and CLI reference, the error pages, the shared snippets,
+`llms.txt`, `llms-full.txt`, the per-page Markdown and the docs bundled in the `relkit` package SHALL be
+generated from catalogs, source JSDoc, the command model, the diagnostics catalog and authored pages.
+Verification SHALL fail when a generated output is stale or obsolete.
+
+#### Scenario: A generated file is stale
+
+- **WHEN** a catalog or source changes and `bun run generate` has not been run
+- **THEN** `bun run generate:check` in `apps/docs` fails
+
+### Requirement: Documentation serves coding agents
+
+The documentation SHALL serve coding agents through an `llms.txt` that links only Markdown pages, a Markdown
+twin of every page, the docs of the installed version inside the `relkit` package, an `AGENTS.md` block in
+created applications that points at those docs, and the `relkit` app skill. These surfaces SHALL come from the
+same sources as the site and SHALL NOT name individual pages that a rename could stale.
+
+#### Scenario: An agent works in a created app
+
+- **WHEN** an agent opens a freshly created application
+- **THEN** `AGENTS.md` points it at `node_modules/relkit/docs`, which matches the installed version
+
+### Requirement: New pages are scaffolded
+
+A new page SHALL be created with `bun run docs:new <type> <path>` in `apps/docs`, which writes the page from
+its template and registers it in the navigation catalog, the page inventory and the installation coverage so
+that `bun run check` passes.
+
+#### Scenario: An author adds a page
+
+- **WHEN** an author runs `bun run docs:new how-to docs/build/cache/purge-a-key`
+- **THEN** the page, its catalog entry, inventory row and installation coverage entry exist and `bun run check` passes
+
+### Requirement: Documentation changes are reviewed by tier
+
+Prose-only edits SHALL need passing checks and one reviewer. Changes to navigation, `redirects.json`,
+generators and checks under `apps/docs/scripts`, page templates and new pages SHALL need a maintainer,
+requested through `.github/CODEOWNERS`. Every docs pull request SHALL carry the `docs-writer` agent's review
+checklist.
+
+#### Scenario: A pull request changes a redirect
+
+- **WHEN** a pull request changes `apps/docs/redirects.json`
+- **THEN** the code owner is requested as a reviewer
+
+### Requirement: The relkit-docs skill stays current
+
+A pull request that changes `WRITING.md`, `apps/docs/CONTRIBUTING.md`, a page template or the docs pipeline
+SHALL update the `relkit-docs` skill in the same pull request. A test SHALL fail when the skill or the
+`docs-writer` agent names a path or a `bun run` script that no longer exists.
+
+#### Scenario: The skill names a removed script
+
+- **WHEN** the skill names a `bun run` script that is not in `package.json`
+- **THEN** `tests/unit/docs-skill.test.ts` fails and names the script
