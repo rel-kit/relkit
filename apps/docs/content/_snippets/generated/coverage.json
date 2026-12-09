@@ -204,7 +204,7 @@
       "id": "tools",
       "title": "AI tools",
       "summary": "Let AI agents and MCP clients use your application's functions.",
-      "guide": "docs/modules/ai/tools",
+      "guide": "docs/build/agents/tools",
       "apiPackage": "tools",
       "entrypoints": [
         { "source": "packages/relkit/src/tools/define-tool.ts", "name": "defineTool" }
@@ -215,7 +215,7 @@
       "id": "approvals",
       "title": "Tool approvals",
       "summary": "Require an explicit decision before sensitive model actions.",
-      "guide": "docs/modules/ai/approvals",
+      "guide": "docs/build/agents/approvals",
       "apiPackage": "agents",
       "entrypoints": [
         { "source": "packages/relkit/src/agents/approval.ts", "name": "approveApproval" },
@@ -227,7 +227,7 @@
       "id": "agents",
       "title": "Agents",
       "summary": "Run bounded model workflows with allowlisted tools and offline tests.",
-      "guide": "docs/modules/ai/agents",
+      "guide": "docs/build/agents/agents",
       "apiPackage": "agents",
       "entrypoints": [
         { "source": "packages/relkit/src/agents/define-agent.ts", "name": "defineAgent" }
@@ -238,7 +238,7 @@
       "id": "testing",
       "title": "Testing",
       "summary": "Exercise the engine with HTTP helpers and deterministic fakes.",
-      "guide": "docs/modules/operations/testing",
+      "guide": "docs/operate/testing",
       "apiPackage": "testing",
       "entrypoints": [
         { "source": "packages/testing/src/invoke-function.ts", "name": "invokeFunction" },
@@ -644,11 +644,6 @@
       "examples": ["examples/commerce/relkit.config.ts"]
     },
     {
-      "path": "docs/modules/database/local-docker",
-      "api": ["database", "config", "app"],
-      "examples": ["apps/docs/examples/setup/postgresql.ts"]
-    },
-    {
       "path": "docs/build/database/vector-search",
       "api": ["database", "functions"],
       "examples": ["apps/docs/examples/setup/vector-search.ts"]
@@ -803,14 +798,6 @@
       ]
     },
     {
-      "path": "docs/modules/storage/local-storage",
-      "api": ["buckets", "functions"],
-      "examples": [
-        "examples/commerce/src/services/assets/buckets/assets.bucket.ts",
-        "examples/commerce/src/services/assets/functions/upload-assets.function.ts"
-      ]
-    },
-    {
       "path": "docs/build/cache/index",
       "api": ["cache", "functions"],
       "examples": [
@@ -835,7 +822,7 @@
       ]
     },
     {
-      "path": "docs/modules/ai/index",
+      "path": "docs/build/agents/index",
       "api": [
         "agents",
         "agent-adapters",
@@ -851,7 +838,7 @@
       ]
     },
     {
-      "path": "docs/modules/ai/tools",
+      "path": "docs/build/agents/tools",
       "api": [
         "agents",
         "agent-adapters",
@@ -867,7 +854,7 @@
       ]
     },
     {
-      "path": "docs/modules/ai/function-tools",
+      "path": "docs/build/agents/agents",
       "api": [
         "agents",
         "agent-adapters",
@@ -883,7 +870,7 @@
       ]
     },
     {
-      "path": "docs/modules/ai/agents",
+      "path": "docs/build/agents/approvals",
       "api": [
         "agents",
         "agent-adapters",
@@ -899,7 +886,87 @@
       ]
     },
     {
-      "path": "docs/modules/ai/adapters",
+      "path": "docs/build/agents/mcp",
+      "api": [
+        "agents",
+        "agent-adapters",
+        "integrations/langchain",
+        "integrations/ai-sdk",
+        "tools",
+        "functions",
+        "testing"
+      ],
+      "examples": [
+        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+      ]
+    },
+    {
+      "path": "docs/build/agents/streaming",
+      "api": [
+        "agents",
+        "agent-adapters",
+        "integrations/langchain",
+        "integrations/ai-sdk",
+        "tools",
+        "functions",
+        "testing"
+      ],
+      "examples": [
+        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+      ]
+    },
+    {
+      "path": "docs/build/agents/graphs",
+      "api": [
+        "agents",
+        "agent-adapters",
+        "integrations/langchain",
+        "integrations/ai-sdk",
+        "tools",
+        "functions",
+        "testing"
+      ],
+      "examples": [
+        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+      ]
+    },
+    {
+      "path": "docs/build/agents/persistence",
+      "api": [
+        "agents",
+        "agent-adapters",
+        "integrations/langchain",
+        "integrations/ai-sdk",
+        "tools",
+        "functions",
+        "testing"
+      ],
+      "examples": [
+        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+      ]
+    },
+    {
+      "path": "docs/build/agents/deepagents",
+      "api": [
+        "agents",
+        "agent-adapters",
+        "integrations/langchain",
+        "integrations/ai-sdk",
+        "tools",
+        "functions",
+        "testing"
+      ],
+      "examples": [
+        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+      ]
+    },
+    {
+      "path": "docs/build/agents/adapters",
       "api": [
         "agents",
         "agent-adapters",
@@ -931,22 +998,6 @@
       ]
     },
     {
-      "path": "docs/modules/ai/deepagents",
-      "api": [
-        "agents",
-        "agent-adapters",
-        "integrations/langchain",
-        "integrations/ai-sdk",
-        "tools",
-        "functions",
-        "testing"
-      ],
-      "examples": [
-        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
-        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
-      ]
-    },
-    {
       "path": "docs/modules/ai/ai-sdk",
       "api": [
         "agents",
@@ -963,71 +1014,7 @@
       ]
     },
     {
-      "path": "docs/modules/ai/graphs-persistence",
-      "api": [
-        "agents",
-        "agent-adapters",
-        "integrations/langchain",
-        "integrations/ai-sdk",
-        "tools",
-        "functions",
-        "testing"
-      ],
-      "examples": [
-        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
-        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
-      ]
-    },
-    {
-      "path": "docs/modules/ai/streaming",
-      "api": [
-        "agents",
-        "agent-adapters",
-        "integrations/langchain",
-        "integrations/ai-sdk",
-        "tools",
-        "functions",
-        "testing"
-      ],
-      "examples": [
-        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
-        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
-      ]
-    },
-    {
-      "path": "docs/modules/ai/threads-recovery",
-      "api": [
-        "agents",
-        "agent-adapters",
-        "integrations/langchain",
-        "integrations/ai-sdk",
-        "tools",
-        "functions",
-        "testing"
-      ],
-      "examples": [
-        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
-        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
-      ]
-    },
-    {
-      "path": "docs/modules/ai/approvals",
-      "api": [
-        "agents",
-        "agent-adapters",
-        "integrations/langchain",
-        "integrations/ai-sdk",
-        "tools",
-        "functions",
-        "testing"
-      ],
-      "examples": [
-        "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
-        "templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
-      ]
-    },
-    {
-      "path": "docs/modules/ai/mcp",
+      "path": "docs/modules/ai/author-an-agent-adapter",
       "api": [
         "agents",
         "agent-adapters",
@@ -1120,46 +1107,6 @@
       "examples": ["apps/docs/examples/landing/catalog.ts"]
     },
     {
-      "path": "docs/modules/integrations/local-docker",
-      "api": ["integrations/redis", "integrations/s3"],
-      "examples": ["packages/cli/src/commands/docker-compose-files.ts"]
-    },
-    {
-      "path": "docs/modules/operations/index",
-      "api": ["app", "testing"],
-      "examples": ["templates/default/v1/api/package.json"]
-    },
-    {
-      "path": "docs/modules/operations/observability",
-      "api": ["functions", "routes", "integrations/otlp", "integrations/sentry"],
-      "examples": ["templates/default/v1/api/src/services/hello/functions/hello.function.ts"]
-    },
-    {
-      "path": "docs/modules/operations/inspector",
-      "api": ["app", "routes", "inspector", "observability-local"],
-      "examples": ["tests/e2e/inspector-redesign.spec.ts"]
-    },
-    {
-      "path": "docs/modules/operations/mcp",
-      "api": ["cli-api", "inspector"],
-      "examples": ["packages/cli/tests/commands/mcp.test.ts"]
-    },
-    {
-      "path": "docs/modules/operations/realtime-agents-streaming",
-      "api": ["realtime", "agents", "client"],
-      "examples": ["tests/runtime-rpc/runtime-hono/realtime-rpc.test.ts"]
-    },
-    {
-      "path": "docs/modules/operations/testing",
-      "api": ["testing"],
-      "examples": ["templates/default/v1/api/tests/integration/orders.route.test.ts"]
-    },
-    {
-      "path": "docs/modules/operations/troubleshooting",
-      "api": ["app", "testing"],
-      "examples": ["templates/default/v1/api/package.json"]
-    },
-    {
       "path": "docs/modules/integrations/provider-authoring",
       "api": ["provider"],
       "examples": ["apps/docs/examples/public-api/provider.ts"]
@@ -1183,35 +1130,82 @@
       "examples": ["apps/docs/examples/public-api/context.ts"]
     },
     {
-      "path": "docs/modules/deployment/index",
-      "api": ["app", "integrations/postgres"],
-      "examples": ["examples/commerce/relkit.config.ts"]
+      "path": "docs/operate/index",
+      "api": ["app", "testing"],
+      "examples": ["templates/default/v1/api/package.json"]
     },
     {
-      "path": "docs/modules/deployment/docker",
+      "path": "docs/operate/local-development",
+      "api": ["app", "routes"],
+      "examples": ["templates/default/v1/api/relkit.config.ts"]
+    },
+    {
+      "path": "docs/operate/local-services",
+      "api": ["integrations/redis", "integrations/s3", "testing"],
+      "examples": [
+        "packages/cli/src/commands/docker-compose-files.ts",
+        "packages/testing/src/test-database.ts"
+      ]
+    },
+    {
+      "path": "docs/operate/testing",
+      "api": ["testing"],
+      "examples": ["templates/default/v1/api/tests/integration/orders.route.test.ts"]
+    },
+    {
+      "path": "docs/operate/verify-config-change",
+      "api": ["app", "config"],
+      "examples": ["templates/default/v1/api/relkit.config.ts"]
+    },
+    {
+      "path": "docs/operate/inspector",
+      "api": ["app", "routes", "inspector", "observability-local"],
+      "examples": ["tests/e2e/inspector-redesign.spec.ts"]
+    },
+    {
+      "path": "docs/operate/observability",
+      "api": ["functions", "routes", "integrations/otlp", "integrations/sentry"],
+      "examples": ["templates/default/v1/api/src/services/hello/functions/hello.function.ts"]
+    },
+    {
+      "path": "docs/operate/mcp",
+      "api": ["cli-api", "inspector"],
+      "examples": ["packages/cli/tests/commands/mcp.test.ts"]
+    },
+    {
+      "path": "docs/operate/deploy-docker",
       "api": ["app", "jobs", "events", "integrations/postgres"],
       "examples": ["templates/default/v1/tasks/relkit.config.ts"]
     },
     {
-      "path": "docs/modules/deployment/runtimes",
+      "path": "docs/operate/node",
+      "api": ["app", "testing"],
+      "examples": ["templates/default/v1/api/package.json"]
+    },
+    {
+      "path": "docs/operate/runtimes",
       "api": ["app", "testing", "database", "integrations/redis", "integrations/sentry"],
       "examples": ["templates/default/v1/api/relkit.config.ts"]
     },
-    { "path": "docs/modules/cli/index", "api": ["app"], "examples": [] },
     {
-      "path": "docs/modules/cli/add-artifacts",
+      "path": "docs/operate/troubleshooting",
+      "api": ["app", "testing"],
+      "examples": ["templates/default/v1/api/package.json"]
+    },
+    {
+      "path": "docs/operate/cli/index",
+      "api": ["cli-api", "create-relkit"],
+      "examples": ["apps/docs/examples/public-api/tooling.ts"]
+    },
+    {
+      "path": "docs/operate/cli/add",
       "api": ["services", "functions", "routes"],
       "examples": ["templates/default/v1/api/src/services/orders/service.ts"]
     },
     {
-      "path": "docs/modules/cli/check",
+      "path": "docs/operate/cli/check",
       "api": ["app"],
       "examples": ["packages/cli/src/commands/check-evaluation.ts"]
-    },
-    {
-      "path": "docs/modules/cli/automation",
-      "api": ["cli-api", "create-relkit"],
-      "examples": ["apps/docs/examples/public-api/tooling.ts"]
     }
   ]
 }

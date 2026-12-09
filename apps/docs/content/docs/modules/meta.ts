@@ -3,17 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Build",
   icon: "blocks",
-  pages: [
-    "service",
-    "database",
-    "storage",
-    "jobs",
-    "realtime",
-    "ai",
-    "integrations",
-    "deployment",
-    "operations",
-    "cli",
-  ],
+  pages: ["service", "database", "jobs", "realtime", "ai", "integrations"],
   display: "page",
 });

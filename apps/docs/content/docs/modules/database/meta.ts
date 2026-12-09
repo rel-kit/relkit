@@ -3,6 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Database",
   icon: "database",
-  pages: ["local-docker", "mysql", "mongodb"],
+  pages: ["mysql", "mongodb"],
   display: "page",
 });
