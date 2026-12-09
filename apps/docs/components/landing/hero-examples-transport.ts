@@ -3,7 +3,7 @@ export const transportExamples = [
   {
     id: "routes",
     title: "Routes",
-    guide: "/docs/modules/http/routes",
+    guide: "/docs/build/routes/file-conventions",
     panels: [
       {
         label: "Backend",
@@ -88,7 +88,7 @@ export const transportExamples = [
   {
     id: "stream",
     title: "Streaming",
-    guide: "/docs/modules/http/streaming",
+    guide: "/docs/build/routes/streaming",
     panels: [
       {
         label: "Backend",

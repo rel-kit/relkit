@@ -33,8 +33,8 @@ Notice what is absent: the Orders cache, support agent, tools, and event subscri
 to Orders and are discovered from their own files. They are not public service members.
 
 A service has no browser API of its own. The service boundary is internal to the backend: expose its
-selected functions through a [route](/docs/modules/http/define) before calling them from the browser
-with the [typed client](/docs/modules/client).
+selected functions through a [route](/docs/build/routes/define) before calling them from the browser
+with the [typed client](/docs/build/client).
 
 ## Set up [#pre-setup]
 
@@ -64,7 +64,7 @@ layout, while empty projects default to grouped. Keep one boundary shape through
   <Card title="Write functions with Effect" href="/docs/build/services/effect" icon="workflow">
     Return an Effect from a function handler.
   </Card>
-  <Card title="Define a route" href="/docs/modules/http/define" icon="route">
+  <Card title="Define a route" href="/docs/build/routes/define" icon="route">
     Give a public function an HTTP method and URL.
   </Card>
 </CardGroup>
@@ -75,7 +75,7 @@ A service does not create an HTTP endpoint automatically. Nor does adding a memb
 permission to call it. Transport exposure and authorization remain explicit.
 
 There is no general service lifecycle, service middleware, or `context.service` API. Put HTTP policy in
-[route middleware](/docs/modules/http/middleware). Put rules that must apply to every invocation in function
+[route middleware](/docs/build/routes/middleware). Put rules that must apply to every invocation in function
 logic or [function hooks](/docs/learn/concepts/functions#hooks-and-transport-policy). The specialized
 database and authentication services have their own integration APIs.
 

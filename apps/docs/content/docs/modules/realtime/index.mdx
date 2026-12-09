@@ -26,7 +26,7 @@ RelKit has two event-shaped features with different jobs:
 | ---------------------------------------------- | -------------------------------------------- | ------------------------------------------------------- |
 | Notify browsers that are viewing a resource    | Realtime channel                             | It supports scoped subscriptions, replay, and presence. |
 | Run backend work after something happens       | [Application event](/docs/modules/events)    | It delivers work to server-side consumers.              |
-| Return a sequence to the caller of one request | [Typed stream](/docs/modules/http/streaming) | Its lifetime belongs to that request.                   |
+| Return a sequence to the caller of one request | [Typed stream](/docs/build/routes/streaming) | Its lifetime belongs to that request.                   |
 
 A function may publish both an application event and a channel update when both outcomes are needed. Neither mechanism replaces the other.
 
@@ -51,7 +51,7 @@ notifications and do not become a substitute for task output, run status, or pro
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before running this declaration in your own lean app, complete [provider installation and
   binding](/docs/modules/realtime/providers). For a browser consumer, also complete [frontend client
-  setup](/docs/modules/client) in its own package.
+  setup](/docs/build/client) in its own package.
 </Callout>
 
 This public announcements channel has one partition because its parameter schema is empty. It retains recent events for brief reconnects.

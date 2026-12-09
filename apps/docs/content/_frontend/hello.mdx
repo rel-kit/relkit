@@ -1,5 +1,7 @@
 After [frontend setup and contract pull](/guides/frontend/connect-react), render the Hello route
-through `api.hello.greet`. The property comes from the route's target function, `hello.greet`.
+through `api.hello.greet`. The route's `target` is the service member `hello.hello`; the `api`
+property comes from the ID of the function behind it, `hello.greet`, set in
+`src/services/hello/functions/hello.function.ts`.
 `name` and `data.message` are inferred from the backend function's schemas:
 
 <include

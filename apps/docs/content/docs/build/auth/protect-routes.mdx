@@ -55,7 +55,7 @@ export default defineApp({ env: defineEnv({}), server: { mcp: { auth: "required"
 
 ## 2. Handle an unauthenticated request [#handle-an-unauthenticated-request]
 
-A request without a valid session receives a `401` [problem](/docs/modules/http/responses#read-an-error-response):
+A request without a valid session receives a `401` [problem](/docs/build/routes/responses#read-an-error-response):
 
 ```json
 {

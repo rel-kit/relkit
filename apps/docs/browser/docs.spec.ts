@@ -124,7 +124,7 @@ test("public exports lead from package imports to React, provider, testing and t
 test("search excludes references and suggests authored API and CLI usage", async ({ page }) => {
   await page.goto("/docs");
   for (const [query, path] of [
-    ["RelkitClientProvider", "/docs/modules/client"],
+    ["RelkitClientProvider", "/docs/build/client"],
     ["defineProviderAdapter", "/docs/modules/integrations/provider-authoring"],
     ["createTestBucketFake", "/docs/modules/operations/testing"],
     ["normalizeCreateOptions", "/docs/modules/cli/automation"],

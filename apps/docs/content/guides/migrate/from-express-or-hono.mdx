@@ -27,7 +27,7 @@ Move an Orders API from Express or Hono to RelKit without a big-bang rewrite. Yo
 | Validation middleware such as `zod-validator`          | The function's `input` schema; invalid requests get a 422 response                                 |
 | `res.status(404).json(...)` or `c.json(..., 404)`      | A declared error with `http: { status: 404 }`                                                      |
 | Error-handling middleware                              | Declared errors, returned from the function                                                        |
-| `app.use(middleware)` for CORS, headers or rate limits | [HTTP middleware](/docs/modules/http/middleware) and [rate limits](/docs/modules/http/rate-limits) |
+| `app.use(middleware)` for CORS, headers or rate limits | [HTTP middleware](/docs/build/routes/middleware) and [rate limits](/docs/build/routes/rate-limits) |
 | `app.listen(3000)`                                     | `server.port` in `relkit.config.ts`, started with `bun run dev`                                    |
 | `supertest` or `app.request()` in tests                | `createTestApplication` from `@relkit/testing`                                                     |
 
@@ -61,7 +61,7 @@ Express handlers take Node.js request and response objects, so RelKit can't moun
 </Tab>
 <Tab title="Hono" icon="flame">
 
-A Hono app answers a web `Request` with a `Response`, so RelKit can serve it from a [raw route](/docs/modules/http/raw-handlers). Give the app a base path that isn't used by RelKit routes:
+A Hono app answers a web `Request` with a `Response`, so RelKit can serve it from a [raw route](/docs/build/routes/raw-handlers). Give the app a base path that isn't used by RelKit routes:
 
 <include
   source="apps/docs/examples/migrate/src/legacy/app.ts#hono-before"
@@ -154,7 +154,7 @@ The file path chooses the URL. `[orderId]` becomes a path parameter, and RelKit 
   /_snippets/source/apps/docs/examples/migrate/src/routes/orders/route.ts
 </include>
 
-[File-system routes](/docs/modules/http/routes) explains catch-all segments and matching order.
+[File-system routes](/docs/build/routes/file-conventions) explains catch-all segments and matching order.
 
 </Step>
 <Step icon="flask-conical">
@@ -192,7 +192,7 @@ Repeat steps 2 to 4 for each remaining endpoint. When nothing is left under `/le
 
 ## Related tasks
 
-- [Middleware](/docs/modules/http/middleware) for CORS, headers and request policies.
+- [Middleware](/docs/build/routes/middleware) for CORS, headers and request policies.
 - [Better Auth](/docs/build/auth/better-auth) to replace session middleware.
 - [Testing](/docs/modules/operations/testing) for fakes and provider replacements.
 - [Why RelKit](/docs/why-relkit) and the [FAQ](/docs/faq).

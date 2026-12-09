@@ -8,10 +8,11 @@ its own `api` property, named after its target function: `GET /orders` targets
   /_snippets/source/apps/docs/examples/frontend/orders.tsx
 </include>
 
-`status`, `count`, and the creation input come from the selected functions' schemas. RPC receives
-`orderId` and `customerEmail` as input fields even though REST maps them from headers. A service's
+`status`, `count`, and the creation input come from the selected functions' schemas. The client
+takes `orderId` and `customerEmail` as input fields and sends them in the headers the route maps
+them from. A service's
 public member alone is not a browser endpoint: the client-exposed route supplies that boundary.
 
 Reference: [`useRoute`](/docs/api/client#useroute), [`useRouteMutation`](/docs/api/client#useroutemutation).
-See [request mapping](/docs/modules/http/requests) for the REST side and
-[mutations](/docs/modules/client/mutations) for submission and recovery behavior.
+See [request mapping](/docs/build/routes/requests) for the REST side and
+[mutations](/docs/build/client/mutations) for submission and recovery behavior.

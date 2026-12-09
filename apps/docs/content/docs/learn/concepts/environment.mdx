@@ -102,7 +102,7 @@ Production mode turns off:
   bearer token. When they are on, `health/live` and `health/ready` answer status and readiness
   only, without the generation identity;
 - the recorded cause of an internal failure: the log record names only the failure's class. No mode
-  puts the cause in a response; see [HTTP responses](/docs/modules/http/responses#see-what-the-framework-sends-by-itself).
+  puts the cause in a response; see [HTTP responses](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
 
 <Callout type="warning" title="Framework-owned variables">
   `PORT` and `RELKIT_ENV` are reserved. Configure the listener through `server.port` and select a

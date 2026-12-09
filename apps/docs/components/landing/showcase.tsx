@@ -22,7 +22,7 @@ const guides = [
     label: "02 / HTTP contracts",
     title: "From function to endpoint",
     description: "Connect validated functions to routes and OpenAPI.",
-    href: "/docs/modules/http/routes",
+    href: "/docs/build/routes/file-conventions",
     icon: Braces,
     visual: "POST /orders → createOrder",
   },

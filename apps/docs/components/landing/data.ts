@@ -15,7 +15,7 @@ export const exampleDefinitions = [
     title: "Routes",
     description: "Map HTTP requests to a service's validated functions.",
     source: "examples/commerce/src/routes/orders/route.ts",
-    guide: "/docs/modules/http/routes",
+    guide: "/docs/build/routes/file-conventions",
   },
   {
     id: "function",
@@ -51,7 +51,7 @@ export const primaryCapabilities = [
     id: "routes",
     title: "Routes",
     summary: "Expose service functions through explicit, validated HTTP mappings.",
-    guide: "modules/http",
+    guide: "build/routes",
   },
   {
     id: "functions",

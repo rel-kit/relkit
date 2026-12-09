@@ -141,7 +141,7 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     ["/docs/modules/storage/local-storage", "add-the-provider-profile", 3],
     ["/docs/build/auth/better-auth", "reach-the-auth-endpoints", 5],
     ["/docs/modules/database/define", "generate-the-typed-application-context", 4],
-    ["/docs/modules/client", "pull-the-public-contract", 4],
+    ["/docs/build/client/transports", "call-a-function-backed-route", 3],
     ["/docs/modules/realtime", "publish-an-update", 3],
     ["/docs/modules/ai/function-tools", "turn-it-into-a-tool", 3],
     ["/docs/modules/jobs/providers/inngest", "start-and-submit-a-run", 5],

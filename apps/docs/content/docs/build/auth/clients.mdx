@@ -3,14 +3,14 @@ title: Use auth from the frontend
 description: Sign users up and in with Better Auth's browser client, keep session cookies working across origins, and read auth errors.
 type: how-to
 related:
-  - /docs/modules/client/authentication
+  - /docs/build/client/authentication
   - /guides/frontend/connect-react
 sidebar:
   icon: panels-top-left
 ---
 
 Sign users up, sign them in and manage their sessions from the browser with Better Auth's client.
-Use the [RelKit generated client](/docs/modules/http/generated-clients) for your application's
+Use the [RelKit generated client](/docs/build/client/transports) for your application's
 function-backed routes: mounting auth does not generate typed RelKit methods for its endpoints.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
@@ -48,7 +48,7 @@ The action checks Better Auth's returned `error` before using `data`. Your UI sh
 rejected requests, show a failure and clear its loading state after both success and failure. Do
 not log passwords, cookies or the complete auth response.
 
-For React, the [React authentication setup](/docs/modules/client/authentication) adds a copyable
+For React, the [React authentication setup](/docs/build/client/authentication) adds a copyable
 `AuthProvider` and
 [`BetterAuthRelkitClientProvider`](/docs/api/better-auth#betterauthrelkitclientprovider), which
 connect the native session hook to RelKit's route hooks. Auth endpoints themselves keep using the
@@ -106,7 +106,7 @@ Never share a mutable cookie or header object across users in a long-lived serve
 
 ## Do not confuse bearer headers with authentication [#do-not-confuse-bearer-headers-with-authentication]
 
-After [installing the RelKit client](/docs/modules/client), its transport can change request headers:
+After [installing the RelKit client](/docs/build/client), its transport can change request headers:
 
 <include
   source="examples/auth/src/platform/browser-client.ts"
@@ -146,7 +146,7 @@ These differences between the reference and the server remain:
 ## Read an authentication error [#read-an-authentication-error]
 
 Better Auth answers every request under its mount, and its errors keep Better Auth's format. They
-are not [Problem Details](/docs/modules/http/responses#read-an-error-response):
+are not [Problem Details](/docs/build/routes/responses#read-an-error-response):
 
 ```json
 { "message": "Invalid email or password", "code": "INVALID_EMAIL_OR_PASSWORD" }

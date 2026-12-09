@@ -97,7 +97,7 @@ TypeScript directly; it never runs the production bundler, so a save writes no b
 ## 3. Inspect the generated contract [#inspect-the-generated-contract]
 
 Open the HTTP contract above and find `POST /orders` and `GET /orders/{orderId}`. For an interactive
-reference, [explicitly select Scalar](/docs/modules/http/openapi). Compare
+reference, [explicitly select Scalar](/docs/build/routes/openapi). Compare
 their methods, paths, and request shapes with the source. The checked graph and OpenAPI files
 under `.relkit/generated` are useful for diagnosis; repair source, then rerun `check`.
 

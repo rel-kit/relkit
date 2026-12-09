@@ -319,7 +319,7 @@ A model given as a string stays a model profile name. RelKit tools stay in `tool
 
 ## Read Problem Details errors [#problem-details]
 
-Every HTTP error response is now [RFC 9457 Problem Details](/docs/modules/http/responses) with the error's ID in `code`. Code that reads the old `error` field cannot be told apart from other objects, so `relkit migrate` changes nothing here and lists the usual places: comparisons such as `body.error === "not-found"` and expectations such as `toEqual({ error: "not-found" })`. Read `body.code` instead, with `status`, `detail` and `data`.
+Every HTTP error response is now [RFC 9457 Problem Details](/docs/build/routes/responses) with the error's ID in `code`. Code that reads the old `error` field cannot be told apart from other objects, so `relkit migrate` changes nothing here and lists the usual places: comparisons such as `body.error === "not-found"` and expectations such as `toEqual({ error: "not-found" })`. Read `body.code` instead, with `status`, `detail` and `data`.
 
 ## Remove the account issuer column [#better-auth-account-issuer]
 
@@ -373,7 +373,7 @@ inserts into a table with a required `issuer` column still fail.
 
 - [Runtime handle](/docs/learn/concepts/runtime-handle) for calls outside handlers.
 - [Set up Better Auth](/docs/build/auth/better-auth) for the Better Auth file and route sessions.
-- [HTTP responses](/docs/modules/http/responses) for the Problem Details format.
+- [HTTP responses](/docs/build/routes/responses) for the Problem Details format.
 - [Agent adapters](/docs/modules/ai/adapters) for `runtime: langchain()` and the AI SDK.
 
 <include>/_snippets/generated/related/guides-migrate-relkit-0-9.mdx</include>

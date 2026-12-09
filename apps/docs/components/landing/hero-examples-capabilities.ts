@@ -31,7 +31,7 @@ export const capabilityExamples = [
         label: "Routes",
         file: "src/routes/orders/route.ts",
         source: "service-routes",
-        guide: "/docs/modules/http/define",
+        guide: "/docs/build/routes/define",
       },
     ],
   },

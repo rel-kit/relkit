@@ -16,7 +16,7 @@ completed result.
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need a task and a job with a `client` policy, as in [Define tasks and
   jobs](/docs/build/jobs/define), and the [frontend client and development
-  CLI](/docs/modules/client) installed in the caller's package. The caller installs no provider SDK:
+  CLI](/docs/build/client) installed in the caller's package. The caller installs no provider SDK:
   those dependencies belong to the backend's job binding.
 </Callout>
 
@@ -129,7 +129,7 @@ This example's policy does not expose cancel, retry or named streams. Declare th
 need on the backend and pull a new contract before you use them. Generated types also restrict which
 run fields the frontend can read. Cancel and retry take `{ runId, operationId }` for audit and
 recovery; the server may process them later, so read or watch until the requested state appears.
-For an uncertain write, follow the [recovery guidance](/docs/modules/client/offline); do not turn a
+For an uncertain write, follow the [recovery guidance](/docs/build/client/mutations#recover-an-uncertain-write); do not turn a
 reconnect into an automatic resubmission.
 
 ## Verify [#verify]

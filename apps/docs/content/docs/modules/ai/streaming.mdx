@@ -10,7 +10,7 @@ Stream agent updates to a client while keeping cancellation and other controls a
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Complete the [native agent installation and runtime bindings](/guides/ai/build-an-offline-agent)
-  first. For a browser caller, also complete [frontend client setup](/docs/modules/client) in its
+  first. For a browser caller, also complete [frontend client setup](/docs/build/client) in its
   own package.
 </Callout>
 
@@ -57,7 +57,7 @@ The selected backend declaration determines the available client operations:
 `observe({ threadId })` reconnects to an existing authorized thread. Never replace an uncertain run
 by choosing a new thread ID. See [threads and recovery](/docs/modules/ai/threads-recovery) and
 [approvals](/docs/modules/ai/approvals) for those flows. Generic HTTP streams use
-[`useStream`](/docs/modules/http/streaming#use-from-the-frontend) instead.
+[`useStream`](/docs/build/routes/streaming#use-from-the-frontend) instead.
 
 ## Observe without blocking execution
 
