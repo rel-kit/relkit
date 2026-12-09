@@ -11,6 +11,7 @@ import { getCliHelpModel, type CliHelpCommand } from "@relkit/cli/help";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
 import { renderApi } from "./generate-api.js";
 import { generateChangelog } from "./generate-changelog.js";
+import { renderConfigurationReference } from "./generate-configuration.js";
 import { generateErrorPages } from "./generate-error-pages.js";
 import { renderInspectorApiReference } from "./generate-inspector-api.js";
 import { generateGuides } from "./generate-guides.js";
@@ -59,6 +60,7 @@ async function main(): Promise<void> {
   await emit("_snippets/generated/metrics.mdx", metricsPage(resolve(import.meta.dir, "..")));
   await emit("_snippets/generated/criteria.mdx", criteriaPage(resolve(import.meta.dir, "..")));
   await emit("docs/api/cli.mdx", renderCliReference(cliModel));
+  await emit("docs/api/configuration-file.mdx", renderConfigurationReference(root));
   await emit("docs/api/inspector-protocol.mdx", await renderInspectorApiReference());
   await generateErrorPages(root, content, emit);
   await generateChangelog(emit);

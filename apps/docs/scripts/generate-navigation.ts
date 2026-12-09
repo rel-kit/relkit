@@ -93,6 +93,7 @@ const groups = [
     pages: [
       "index",
       "public",
+      "configuration-file",
       "cli",
       "inspector-protocol",
       ...apiPackageDefinitions.filter(({ group }) => group === "core").map(({ slug }) => slug),
@@ -219,8 +220,8 @@ export const documentationSidebar: SidebarItemConfig[] = [
   section("guides"),
   section("docs/api", [
     ...referencePages.filter((page) => !isCoreReference(page)),
-    {
     "/docs/glossary",
+    {
       label: "Core packages",
       icon: "package",
       display: "flat",

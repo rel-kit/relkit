@@ -6,6 +6,7 @@ export default defineMeta({
   pages: [
     "index",
     "public",
+    "configuration-file",
     "cli",
     "inspector-protocol",
     "app",
