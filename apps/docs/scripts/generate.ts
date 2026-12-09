@@ -13,6 +13,7 @@ import { apiPackageDefinitions } from "./documentation-catalog.js";
 import { renderApi } from "./generate-api.js";
 import { generateChangelog } from "./generate-changelog.js";
 import { renderConfigurationReference } from "./generate-configuration.js";
+import { generateDerivedOutputs } from "./derived-outputs.js";
 import { generateErrorPages } from "./generate-error-pages.js";
 import { renderInspectorApiReference } from "./generate-inspector-api.js";
 import { generateGuides } from "./generate-guides.js";
@@ -88,6 +89,8 @@ async function main(): Promise<void> {
   // Read after the API pages, whose `labs` flag comes from their package's tier.
   await emit("_snippets/generated/labs-routes.json", labsRoutes(root));
   await pruneGenerated(content, expected, checkOnly);
+  // Skill references and package READMEs read the pages and snippets written above.
+  await generateDerivedOutputs(root, resolve(import.meta.dir, ".."), checkOnly);
   console.log(
     checkOnly ? "Generated documentation is current." : "Generated documentation updated.",
   );

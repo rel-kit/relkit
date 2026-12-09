@@ -4,7 +4,7 @@
  * installing a tool or enabling a bridge must never promise automatic UI/history.
  */
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 /** Reads one authored guide at the native test boundary.
@@ -62,16 +62,19 @@ test("core application model follows the minimal configuration without an automa
   expect(source).toContain("/docs/integrations");
 });
 
-test("shipped realtime references do not teach the retired Inspector UI port setting", async () => {
+test("shipped skill references do not teach the retired Inspector UI port setting", async () => {
   for (const template of ["minimal", "api", "agent", "fullstack", "tasks"]) {
-    const source = readFileSync(
-      resolve(
-        import.meta.dir,
-        `../../../templates/default/v1/${template}/.agents/skills/relkit/references/realtime-apis.md`,
-      ),
-      "utf8",
+    const references = resolve(
+      import.meta.dir,
+      `../../../templates/default/v1/${template}/.agents/skills/relkit/references`,
     );
-    expect(source, template).not.toMatch(/inspector:\s*\{\s*port:/);
-    expect(source, template).toContain("separate");
+    for (const file of readdirSync(references))
+      expect(readFileSync(resolve(references, file), "utf8"), `${template}/${file}`).not.toMatch(
+        /inspector:\s*\{\s*port:/,
+      );
+    // Generated from the Inspector page, which says the UI package is separate.
+    expect(readFileSync(resolve(references, "observability-apis.md"), "utf8"), template).toContain(
+      "separate",
+    );
   }
 });
