@@ -14,6 +14,7 @@ export default defineMeta({
     "roadmap",
     "benchmarks",
     "metrics",
+    "changelog",
     "api",
     "errors",
   ],

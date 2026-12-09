@@ -10,6 +10,7 @@ import { format } from "prettier";
 import { getCliHelpModel, type CliHelpCommand } from "@relkit/cli/help";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
 import { renderApi } from "./generate-api.js";
+import { generateChangelog } from "./generate-changelog.js";
 import { generateErrorPages } from "./generate-error-pages.js";
 import { renderInspectorApiReference } from "./generate-inspector-api.js";
 import { generateGuides } from "./generate-guides.js";
@@ -60,6 +61,7 @@ async function main(): Promise<void> {
   await emit("docs/api/cli.mdx", renderCliReference(cliModel));
   await emit("docs/api/inspector-protocol.mdx", await renderInspectorApiReference());
   await generateErrorPages(root, content, emit);
+  await generateChangelog(emit);
   const pages = (await contentFiles(content)).filter(
     (path) =>
       /\.mdx?$/.test(path) &&

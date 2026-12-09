@@ -87,7 +87,7 @@ test("capability groups carry their package noun, in the sitemap order", () => {
   ]);
 });
 
-test("the Project pages sit below the capability groups", () => {
+test("the eight Project pages sit below the capability groups", () => {
   expect(labels(group("Project").items)).toEqual([
     "Why RelKit",
     "FAQ",
@@ -96,5 +96,6 @@ test("the Project pages sit below the capability groups", () => {
     "Roadmap",
     "Benchmarks",
     "Metrics",
+    "Changelog",
   ]);
 });

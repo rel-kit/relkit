@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { SidebarDisplay, SidebarItemConfig } from "blume/schema";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
+import { changelogSlugs } from "./generate-changelog.js";
 import { guideGroups, startJourney } from "./guide-catalog.js";
 import type { Emit } from "./generation.types.js";
 
@@ -16,6 +17,7 @@ const projectPages = [
   "roadmap",
   "benchmarks",
   "metrics",
+  "changelog",
 ];
 /** The Quickstart is chapter one of the journey; the tutorial's own chapters follow it. */
 const tutorialChapters = startJourney.slice(1);
@@ -27,6 +29,13 @@ const groups = [
     icon: "book-open",
     pages: ["index", "learn", "modules", ...projectPages, "api", "errors"],
     display: "flat",
+  },
+  {
+    directory: "docs/changelog",
+    title: "Changelog",
+    icon: "history",
+    pages: ["index", ...changelogSlugs],
+    display: "page",
   },
   {
     directory: "docs/modules",
