@@ -1,7 +1,7 @@
 # my-app
 
 A RelKit TypeScript/Bun project with a bounded native LangChain agent and a
-native LangGraph review workflow. The starter uses LangChain's deterministic
+native LangGraph review workflow. The template uses LangChain's deterministic
 model, so it runs without an API key, and keeps channels and agent threads in
 Redis. Replace the model when connecting a production provider.
 

@@ -119,7 +119,7 @@ bun run verify
 ```
 
 The root package scripts cover focused type, package, integration-package, unit,
-compiler, contract, integration, restart, inspector, generator, container,
+compiler, contract, integration, restart, Inspector, generator, container,
 security, and browser layers. Run the local fail-fast sequence with:
 
 ```sh
@@ -159,7 +159,7 @@ bun run relkit:local -- create my-app
 - `integrations/packages` contains independently publishable standalone
   integrations; the creator bundles their catalog.
 - `packages/` contains the public authoring APIs, compiler, graph, engine,
-  runtime, inspector API, providers, CLI, and generator packages.
+  runtime, Inspector API, providers, CLI, and generator packages.
 - `templates/default/v1` contains the `minimal`, `api`, `agent`, `fullstack`
   and `tasks` project templates.
 - `tests/` and `scripts/` contain the focused test layers and verification

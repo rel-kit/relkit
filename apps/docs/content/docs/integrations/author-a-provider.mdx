@@ -58,7 +58,7 @@ synchronous builders shown above.
 </Step>
 <Step icon="package">
 
-## 2. Start from the starter [#start-from-the-starter]
+## 2. Start from the provider starter [#start-from-the-starter]
 
 Copy [`templates/provider-starter`](https://github.com/rel-kit/relkit/tree/main/templates/provider-starter)
 from the RelKit repository and rename the package. It is a working cache provider with an in-memory
@@ -136,7 +136,7 @@ expectation that broke.
 
 The suites cannot break your backend for you, so each one takes a `failing` factory: a provider
 pointed at a backend that does not answer, such as an unreachable URL, a missing binding or, in the
-starter, a store whose methods reject. The `backend-failure` case checks that operations reject
+provider starter, a store whose methods reject. The `backend-failure` case checks that operations reject
 instead of reporting a miss. The jobs suite takes `faulty` instead: an adapter that commits a
 submission and loses the response, so the `unknown-acknowledgement` case can check recovery.
 

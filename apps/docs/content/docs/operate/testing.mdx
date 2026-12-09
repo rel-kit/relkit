@@ -20,7 +20,7 @@ HTTP middleware, origin, cookie, and transport behavior.
 
 ## Install the selected test tooling
 
-The minimal starter already has development-only `@relkit/testing`. In another existing app, install
+The `minimal` template already has development-only `@relkit/testing`. In another existing app, install
 it explicitly before copying these tests:
 
 <include>/_snippets/generated/installations/testing.mdx</include>
@@ -55,7 +55,7 @@ calling a live service.
 
 Use `createTestApplication` for discovered routes, mapped input, function invocation, and provider
 wiring. The [Orders tutorial test](/docs/learn/test-orders) also migrates isolated SQLite and checks
-two users' ownership boundary. The starter's smallest HTTP test is:
+two users' ownership boundary. The template's smallest HTTP test is:
 
 <include
   source="templates/default/v1/api/tests/integration/orders.route.test.ts"
