@@ -14,7 +14,6 @@ export default defineMeta({
     "local-development",
     "build-and-run",
     "next-steps",
-    "concepts",
   ],
   display: "flat",
 });
