@@ -5,14 +5,14 @@
  * the query is built: a callback filter without params fails with `RELKIT_DB_FILTER_PARAMS`
  * before any statement. MikroORM's builder is made for each run in `query-builder-sql.ts`.
  */
-import { querySourceOf, type QuerySource } from "./database-context.js";
+import { querySourceOf, type QuerySource } from "./query-source.js";
 import { databaseError } from "./database-errors.js";
 import { entityRuntimeOf } from "./define-entity.js";
 import type { EntityRuntime } from "./define-entity.types.js";
 import { activeFilterWhere } from "./entity-filters.js";
 import type { AnyEntity, Row } from "./entity.types.js";
 import type { BelongsTo, HasMany } from "./fields.types.js";
-import { queryCount, queryRows, type QueryRun } from "./query-builder-sql.js";
+import type { QueryRun } from "./query-builder-sql.js";
 import type {
   Aggregate,
   Having,
@@ -190,18 +190,18 @@ export class QueryBuilder<
 
   /** Runs the query. */
   all(): Promise<Result[]> {
-    return queryRows(this.#run, this.#state) as Promise<Result[]>;
+    return this.#source.rows(this.#run, this.#state) as Promise<Result[]>;
   }
 
   /** Runs the query and returns its first row, or null. */
   async one(): Promise<Result | null> {
-    const [row] = await queryRows(this.#run, { ...this.#state, limit: 1 });
+    const [row] = await this.#source.rows(this.#run, { ...this.#state, limit: 1 });
     return (row as Result | undefined) ?? null;
   }
 
   /** The number of rows `all` returns without `limit` and `offset`: of groups when grouped. */
   count(): Promise<number> {
-    return queryCount(this.#run, this.#state);
+    return this.#source.count(this.#run, this.#state);
   }
 }
 

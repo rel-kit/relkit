@@ -20,29 +20,10 @@ import { databaseError } from "./database-errors.js";
 import { withCodedFailure } from "./database-failure.js";
 import { autoMongoSession } from "./mongo-session.js";
 import type { FilterSettings } from "./entity-filters.types.js";
+import { queryCount, queryRows } from "./query-builder-sql.js";
+import { QUERY, type QuerySource } from "./query-source.js";
 
 const SESSION = Symbol.for("relkit.database.session");
-const QUERY = Symbol.for("relkit.database.query");
-
-/** What the query builder reads from a database context. */
-export interface QuerySource {
-  readonly session: SessionPort;
-  readonly schemas: ReadonlyMap<EntityRuntime, EntitySchema>;
-  /** The filter params of `database.withFilters`. */
-  readonly filters?: FilterSettings;
-}
-
-/**
- * The session, schemas and filter params of a database context, for the query builder.
- * @param database - A database context.
- * @returns Its query source.
- * @throws TypeError for a value that is not a database context.
- */
-export function querySourceOf(database: object): QuerySource {
-  const source = (database as Record<PropertyKey, QuerySource | undefined>)[QUERY];
-  if (source === undefined) throw new TypeError("Expected a database context");
-  return source;
-}
 
 /**
  * The session a database context is bound to.
@@ -162,6 +143,8 @@ export function bindDatabase(
     session,
     schemas: state.schemas,
     ...(filters === undefined ? {} : { filters }),
+    rows: queryRows,
+    count: queryCount,
   };
   Object.defineProperty(database, QUERY, { value: source });
   return Object.freeze(database);
