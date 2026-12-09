@@ -14,7 +14,7 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
     "docs/build/routes",
     "docs/modules/events",
     "docs/build/jobs",
-    "docs/modules/database",
+    "docs/build/database",
     "docs/build/auth",
     "docs/modules/storage",
   ]);

@@ -35,7 +35,7 @@
   "docs/learn/local-development": ["update", "concept", ""],
   "docs/learn/next-steps": ["retain", "concept", ""],
   "docs/learn/protect-orders": ["update", "continuation", "/docs/build/auth/better-auth"],
-  "docs/learn/save-orders": ["update", "continuation", "/docs/modules/database/define"],
+  "docs/learn/save-orders": ["update", "continuation", "/docs/build/database/define"],
   "docs/learn/test-orders": ["update", "continuation", "/docs/learn/protect-orders"],
   "docs/modules/ai/adapters": ["update", "continuation", "/docs/modules/ai/agents"],
   "docs/modules/ai/agents": [
@@ -129,43 +129,31 @@
   ],
   "docs/build/client/routes": ["update", "continuation", "/docs/build/client"],
   "docs/build/client/ssr": ["update", "continuation", "/docs/build/client"],
-  "docs/modules/database/define": [
+  "docs/build/database/define": [
     "update",
     "installation",
     "/_snippets/generated/installations/database.mdx"
   ],
-  "docs/modules/database/generated-schemas": [
+  "docs/build/database/generated-schemas": [
     "update",
     "continuation",
-    "/docs/modules/database/define"
+    "/docs/build/database/define"
   ],
-  "docs/modules/database/index": ["retain", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/migrations": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/mongodb": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/mysql": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/vector-search": [
-    "update",
-    "continuation",
-    "/docs/modules/database/define"
-  ],
-  "docs/modules/database/models": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/overrides": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/queries": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/schema": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/testing": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/transactions": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/filters": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/views": ["update", "continuation", "/docs/modules/database/define"],
-  "docs/modules/database/hooks-and-audit": [
-    "update",
-    "continuation",
-    "/docs/modules/database/define"
-  ],
-  "docs/modules/database/read-replicas": [
-    "update",
-    "continuation",
-    "/docs/modules/database/define"
-  ],
+  "docs/build/database/index": ["update", "concept", ""],
+  "docs/build/database/migrations": ["update", "continuation", "/docs/build/database/define"],
+  "docs/modules/database/mongodb": ["update", "continuation", "/docs/build/database/define"],
+  "docs/modules/database/mysql": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/vector-search": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/models": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/overrides": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/queries": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/schema": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/testing": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/transactions": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/filters": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/views": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/hooks-and-audit": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/read-replicas": ["update", "continuation", "/docs/build/database/define"],
   "docs/modules/events/consume": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/events/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/events/index": ["update", "continuation", "/guides/events/react-to-order-events"],
@@ -218,8 +206,8 @@
     "/docs/modules/jobs/providers/inngest"
   ],
   "docs/modules/database/local-docker": ["update", "continuation", "/docs/learn/save-orders"],
-  "docs/modules/deployment/index": ["update", "continuation", "/docs/modules/database"],
-  "docs/modules/deployment/docker": ["update", "continuation", "/docs/modules/database/migrations"],
+  "docs/modules/deployment/index": ["update", "continuation", "/docs/build/database"],
+  "docs/modules/deployment/docker": ["update", "continuation", "/docs/build/database/migrations"],
   "docs/modules/deployment/runtimes": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/operations/index": ["update", "concept", ""],
   "docs/modules/operations/inspector": [
@@ -295,7 +283,7 @@
   "guides/database/register-users-in-a-transaction": [
     "update",
     "continuation",
-    "/docs/modules/database/define"
+    "/docs/build/database/define"
   ],
   "guides/events/react-to-order-events": [
     "update",

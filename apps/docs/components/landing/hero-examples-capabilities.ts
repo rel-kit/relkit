@@ -89,7 +89,7 @@ export const capabilityExamples = [
   {
     id: "database",
     title: "Database",
-    guide: "/docs/modules/database/define",
+    guide: "/docs/build/database/define",
     panels: [
       {
         label: "Backend",

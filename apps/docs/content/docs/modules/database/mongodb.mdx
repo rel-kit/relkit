@@ -9,7 +9,7 @@ sidebar:
 `@relkit/mongodb` adds the `mongo()` entry of `defineApp`. A database service of `relkit/database`
 opens it with MikroORM's MongoDB driver, which the package carries. Entities, repositories,
 transactions and `relkit db migrate` work as on the SQL databases; the differences are listed below.
-Read [Define the database service](/docs/modules/database/define) first; this page covers only what
+Read [Define the database service](/docs/build/database/define) first; this page covers only what
 changes on MongoDB.
 
 <Steps>
@@ -53,7 +53,7 @@ single node is enough. A `mongo()` entry on a standalone server is refused at st
 `relkit docker` writes a `mongo` service in `compose.yaml` and
 `MONGO_URL=mongodb://127.0.0.1:27017/app?directConnection=true` in `.env.local`. The service runs
 `mongodb/mongodb-atlas-local:8.0`, pinned by digest: a single-node replica set with `mongot`, so it
-also serves [vector search](/docs/modules/database/vector-search). Use it for development and
+also serves [vector search](/docs/build/database/vector-search). Use it for development and
 evaluation only.
 
 ```sh

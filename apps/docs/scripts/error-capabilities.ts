@@ -38,7 +38,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
   ["auth-", "/docs/build/auth"],
   ["deprecated-better-auth-", "/docs/build/auth"],
   ...["db-", "database-", "test-database-"].map(
-    (prefix) => [prefix, "/docs/modules/database"] as const,
+    (prefix) => [prefix, "/docs/build/database"] as const,
   ),
   ["client-", "/docs/build/client"],
   ...[

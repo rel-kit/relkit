@@ -1,43 +1,26 @@
 ---
-title: Transactions
-description: Understand the transaction of each invocation, savepoints, nested calls, per-call mode, and events and jobs sent after the commit.
+title: Use transactions
+description: Commit related writes together, choose per-call mode for long work and know when events and jobs leave.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: git-merge
 ---
 
 Each function invocation is one transaction per database it writes. Related writes in a handler
 either all commit or are all rolled back, without a callback. `database.transaction(async (tx) => …)`
-still works when you want an explicit inner transaction.
+still works when you want an explicit inner transaction. The [rules of an invocation](#know-the-rules-of-an-invocation) follow the steps.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the `database` entry.
+  configuration](/docs/build/database/define), including the `database` entry.
 </Callout>
 
-## Know the rules of an invocation
+<Steps>
+<Step icon="git-merge">
 
-1. The first write opens the transaction on that database. Reads before it run outside a transaction.
-2. Each write runs in its own savepoint. A write that fails and that the handler catches undoes only
-   that call; the handler's other writes stay.
-3. When the handler returns a value, the transaction commits, and the response is sent after the
-   commit. A commit that fails fails the invocation with `RELKIT_DB_COMMIT_FAILED`.
-4. When the handler throws or **returns a declared error**, every write is rolled back. So does a
-   timeout, a client that aborts the request, or shutdown past its grace period.
-5. A function called by another function joins the caller's transaction in a savepoint. If the inner
-   call fails, only its own writes are undone and the caller goes on; if the caller fails later,
-   everything is undone. An event function, a job step and a request each start their own transaction.
-6. There is no transaction across two databases.
-
-A handler that writes a row, such as a failed sign-in or a declined payment, and then returns a
-declared error loses that row. A function that must keep such a row sets `transaction: "per-call"`.
-
-Better Auth follows the same rules inside a function: `context.auth` uses the invocation's session,
-so its writes commit or roll back with the handler's. A request to the `/api/auth` mount is not a
-function invocation. It gets its own database session, and each of its writes commits on its own
-unless Better Auth opens a transaction.
-
-## Use an explicit transaction
+## 1. Use an explicit transaction [#use-an-explicit-transaction]
 
 Registering a new member creates two records: the user and their organization membership. Neither
 should remain without the other if a write fails:
@@ -59,7 +42,10 @@ operation must fail. Use `tx.users` rather than the outer database context insid
 This example models persistence, not permission to invite members. Check the caller's organization
 access before invoking the workflow; it is intentionally not mounted as a public write route.
 
-## Choose per-call mode for long work
+</Step>
+<Step icon="timer">
+
+## 2. Choose per-call mode for long work [#choose-per-call-mode-for-long-work]
 
 A transaction held while a handler waits on a model, an HTTP call or a stream keeps row locks on
 Postgres and the only write lock on SQLite. Set `transaction: "per-call"` for such work:
@@ -82,7 +68,32 @@ names the function, the database and how long it was held. The transaction is no
 On SQLite, RelKit opens one connection per entry per process, so invocations that write wait for each
 other. Keep SQLite transactions short.
 
-## Send events and jobs after the commit
+</Step>
+</Steps>
+
+## Know the rules of an invocation [#know-the-rules-of-an-invocation]
+
+1. The first write opens the transaction on that database. Reads before it run outside a transaction.
+2. Each write runs in its own savepoint. A write that fails and that the handler catches undoes only
+   that call; the handler's other writes stay.
+3. When the handler returns a value, the transaction commits, and the response is sent after the
+   commit. A commit that fails fails the invocation with `RELKIT_DB_COMMIT_FAILED`.
+4. When the handler throws or **returns a declared error**, every write is rolled back. So does a
+   timeout, a client that aborts the request, or shutdown past its grace period.
+5. A function called by another function joins the caller's transaction in a savepoint. If the inner
+   call fails, only its own writes are undone and the caller goes on; if the caller fails later,
+   everything is undone. An event function, a job step and a request each start their own transaction.
+6. There is no transaction across two databases.
+
+A handler that writes a row, such as a failed sign-in or a declined payment, and then returns a
+declared error loses that row. A function that must keep such a row sets `transaction: "per-call"`.
+
+Better Auth follows the same rules inside a function: `context.auth` uses the invocation's session,
+so its writes commit or roll back with the handler's. A request to the `/api/auth` mount is not a
+function invocation. It gets its own database session, and each of its writes commits on its own
+unless Better Auth opens a transaction.
+
+## Send events and jobs after the commit [#send-events-and-jobs-after-the-commit]
 
 An event published or a job triggered in the handler leaves after the commit, and is dropped on
 rollback. `trigger` returns the run id at once.
@@ -98,13 +109,13 @@ Under `"per-call"`, a publish or trigger follows the commit of the write before 
 [bucket object](/docs/modules/storage) or calling a remote API inside a handler is never part of the
 transaction; a rollback cannot undo it.
 
-## Test the failure path
+## Verify [#verify]
 
 Assert that committed rows remain and rolled-back rows do not, including a handler that returns a
 declared error. Add tests for nested calls, constraint failures, and the concurrency behavior your
 application depends on. Use a real test database, not an object mock that only counts calls.
 
-Continue with [Migrations](/docs/modules/database/migrations) for changes to the entities themselves, or
-[Testing](/docs/modules/database/testing) for test databases.
+Follow [Test database code](/docs/build/database/testing) for test databases, and [Create and apply
+migrations](/docs/build/database/migrations) for changes to the entities themselves.
 
-<include>/_snippets/generated/related/docs-modules-database-transactions.mdx</include>
+<include>/_snippets/generated/related/docs-build-database-transactions.mdx</include>

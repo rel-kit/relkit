@@ -1,0 +1,125 @@
+---
+title: Test database code
+description: Run tests on a fresh test database of the entry's kind, open one service with createTestDatabase and verify migrations.
+type: how-to
+related:
+  - /docs/api/testing
+sidebar:
+  icon: flask-conical
+---
+
+Verify queries, constraints, and rollback against a real test database with every table of your
+entities. Method mocks are useful for narrow business tests, but they do not prove constraints, query
+semantics, rollback, or driver behavior. Tests never use your development or production database.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need the database service from [Define the database service](/docs/build/database/define) and
+  `@relkit/testing` in your devDependencies, as in a generated project. A `mysql()` or `mongo()`
+  entry also needs a server for its tests: the `compose.yaml` service or a CI service.
+</Callout>
+
+<Steps>
+<Step icon="flask-conical">
+
+## 1. Choose the test database for your entry [#choose-the-test-database-for-your-entry]
+
+For application HTTP fixtures, use `createTestApplication` from `@relkit/testing`. It opens each
+`relkit/database` service on a fresh test database with every table of its entities, so the test
+needs no migration and no database variables. When the app also declares Better Auth, import it from
+`@relkit/testing/better-auth` instead. See [the Hello fixture](/docs/learn/save-orders#keep-existing-http-tests-compatible).
+
+| Entry        | Test database                                                                         | Needs                                                              |
+| ------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `sqlite()`   | In-memory SQLite, through the runtime's own driver                                    | Nothing                                                            |
+| `postgres()` | An embedded Postgres inside the test process, with pgvector loaded                    | Nothing; `@relkit/testing` carries it                              |
+| `mysql()`    | A fresh `relkit_test_…` database on the server of `MYSQL_URL`, dropped after the test | A MySQL server: the `compose.yaml` service, or a CI service        |
+| `mongo()`    | A fresh `relkit_test_…` database on the replica set of `MONGO_URL`, dropped after it  | A MongoDB replica set: the `compose.yaml` service, or a CI service |
+
+The embedded Postgres runs the same dialect as production, so Postgres enums, `jsonb` and vectors
+work in tests. It takes about a second to start, and a Postgres app's tests need no Docker.
+
+A MySQL or MongoDB test database never touches your own database on the same server, and two runs at
+once get two databases. When `MYSQL_URL` or `MONGO_URL` is unset or the server is down, the test fails
+with `RELKIT_TEST_DATABASE_UNAVAILABLE`, which names the variable and the commands that start the
+server: `relkit docker` and `docker compose up -d --wait`.
+
+</Step>
+<Step icon="database">
+
+## 2. Open one service with createTestDatabase [#open-one-service-with-createtestdatabase]
+
+`createTestDatabase(service, { kind })` from `@relkit/testing` opens one database service on a fresh
+test database and returns `{ context, close }`. `context` holds its repositories; `close()` drops the
+database. `kind` is `"sqlite"` (the default), `"postgres"`, `"mysql"` or `"mongo"`:
+
+<include
+  source="examples/data-model/tests/test-database.test.ts"
+  lang="ts"
+  meta='title="tests/users.test.ts"'
+>
+  /_snippets/source/examples/data-model/tests/test-database.test.ts
+</include>
+
+The [data-model example's tests](https://github.com/rel-kit/relkit/blob/main/examples/data-model/tests/data-model.test.ts)
+also check the repository methods, added and replaced methods, composite keys, transactions, and the
+member-registration and email-change functions with their input validation. They run on Bun, Node 22
+and Node 24.
+
+</Step>
+<Step icon="timer">
+
+## 3. Isolate test lifetimes [#isolate-test-lifetimes]
+
+Each `createTestDatabase` call and each `createTestApplication` owns its own database. A test that
+inserts a row does not seed a separately running application, and another test file does not see
+it. Close each one after its tests, in `afterAll` or `finally`, so the database is dropped even
+when an assertion fails.
+
+For persistence and restart tests, use an explicit temporary file with the service's real entry and
+close every connection before cleaning up that test-owned path.
+
+</Step>
+<Step icon="git-branch">
+
+## 4. Test migrations separately [#test-migrations-separately]
+
+Test databases are built from the entities, not from your migrations. Check that the migrations
+match the entities with:
+
+```sh title="Terminal — application root"
+bun run relkit db migrate status --check
+```
+
+It fails with `RELKIT_DB_MIGRATION_PENDING` or `RELKIT_DB_SCHEMA_DRIFT`. The data-model
+[migration test](https://github.com/rel-kit/relkit/blob/main/examples/data-model/tests/migrations.test.ts)
+runs `relkit db migrate up` twice against a temporary file and inserts rows between runs, verifying
+that a migration is not applied again and that the rows remain.
+
+Add upgrade fixtures for existing data, constraints, and backfills as migrations accumulate. A
+test on an empty database is not a replacement for testing upgrades from deployed schema versions.
+
+</Step>
+</Steps>
+
+## Choose the right application harness [#choose-the-right-application-harness]
+
+`createTestApplication` discovers the database service and opens it on a test database of its
+entry's kind. A standalone `invokeFunction` test does not discover the app's database service:
+provide a database context through its context hook, or use the application harness when you need
+service discovery and HTTP together. See [Testing](/docs/modules/operations/testing) and the
+[Testing API](/docs/api/testing).
+
+Run additional contract tests on the production database for transaction isolation and concurrent
+writes. The embedded Postgres and in-memory SQLite test databases do not exercise a production
+server's behavior.
+
+## Verify [#verify]
+
+```sh title="Terminal — application root"
+bun run test
+```
+
+The tests pass, each on its own database, and no database server runs for a `sqlite()` or
+`postgres()` entry.
+
+<include>/_snippets/generated/related/docs-build-database-testing.mdx</include>

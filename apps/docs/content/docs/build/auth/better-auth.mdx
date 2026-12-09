@@ -17,7 +17,7 @@ application's default database service first and gives Better Auth its own adapt
   You need a RelKit app with a database service. For a new app, complete [PostgreSQL in local
   Docker](/docs/modules/database/local-docker) first; authentication shares that database service.
   An app on a `sqlite()` entry keeps it and its applied migration history. See [Database
-  setup](/docs/modules/database/define).
+  setup](/docs/build/database/define).
 </Callout>
 
 <Steps>
@@ -188,7 +188,7 @@ bun run relkit db migrate up
 
 Nothing applies migrations for you: `relkit add auth`, `relkit auth generate` and the server only
 write files or check them. A server with a pending migration does not report ready and names it
-with `RELKIT_DB_MIGRATION_PENDING`. See the [migration workflow](/docs/modules/database/migrations).
+with `RELKIT_DB_MIGRATION_PENDING`. See the [migration workflow](/docs/build/database/migrations).
 
 </Step>
 <Step icon="globe">

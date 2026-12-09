@@ -17,7 +17,7 @@ function guide(page: string): string {
 
 test("manual database/auth entry points establish complete installs before feature source", async () => {
   for (const [page, recipe] of [
-    ["docs/modules/database/define", "database"],
+    ["docs/build/database/define", "database"],
     ["docs/build/auth/better-auth", "auth"],
   ] as const) {
     const source = guide(page);
@@ -52,8 +52,8 @@ test("database continuations link setup before their first feature-dependent exa
     "testing",
     "transactions",
   ]) {
-    const source = guide(`docs/modules/database/${page}`);
-    const prerequisite = source.indexOf("/docs/modules/database/define");
+    const source = guide(`docs/build/database/${page}`);
+    const prerequisite = source.indexOf("/docs/build/database/define");
     expect(prerequisite, page).toBeGreaterThan(0);
     const example = source.search(/<include\s+source=|```sh/);
     if (example !== -1) expect(prerequisite, page).toBeLessThan(example);

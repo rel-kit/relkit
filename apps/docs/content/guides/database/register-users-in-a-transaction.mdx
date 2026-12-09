@@ -39,7 +39,7 @@ generated `Item` entity with the Users and Memberships entities shown instead of
 database service.
 
 If you selected `--no-install`, run `bun install` and `bun run check` before continuing. A skipped
-installation has not verified the project. The separate [manual setup](/docs/modules/database/define)
+installation has not verified the project. The separate [manual setup](/docs/build/database/define)
 is for apps where you are creating the service yourself; it is not an extra prerequisite after this scaffold.
 
 SQLite is the headless default. It uses `bun:sqlite` on Bun and `node:sqlite` on Node, so the same
@@ -55,7 +55,7 @@ For every scaffolding flag, see the [CLI reference](/docs/api/cli).
 ## 2. Prepare SQLite and the environment [#prepare-sqlite-and-the-environment]
 
 The service opens from the `database` entry of `relkit.config.ts`. For a manual installation,
-complete [Define the database service](/docs/modules/database/define) instead. This tutorial uses
+complete [Define the database service](/docs/build/database/define) instead. This tutorial uses
 the runtime's built-in SQLite driver and requires no external server.
 
 <include source="examples/data-model/relkit.config.ts" lang="ts" meta='title="relkit.config.ts"'>
@@ -88,7 +88,7 @@ Add `src/services/database/entities/user.entity.ts`:
 
 Users has an integer identity, unique email, and active flag. `extend` adds `byEmailDomain` and
 `findOneAndUpdate`, and replaces `findOne` to hide inactive users. The replacement is not a global
-soft-delete policy. Read [Add repository methods](/docs/modules/database/models) for the sample's
+soft-delete policy. Read [Add repository methods](/docs/build/database/models) for the sample's
 pattern-matching, pagination, and atomicity limits before adapting it for public search.
 
 Add `src/services/database/entities/membership.entity.ts`:
@@ -102,7 +102,7 @@ Add `src/services/database/entities/membership.entity.ts`:
 </include>
 
 Memberships has its own identity and a composite unique key. Its `userId` is a plain value in this
-demonstration; declare a [relation](/docs/modules/database/schema) when your application needs one.
+demonstration; declare a [relation](/docs/build/database/schema) when your application needs one.
 `columns: "preserve"` keeps field names as column names, because this example's tables existed
 before its entities.
 
@@ -163,8 +163,8 @@ Add the registration workflow:
 </include>
 
 Every entity has `insert` without a custom method. The transaction commits both records together;
-the invocation's own transaction would too. See [Entity schemas](/docs/modules/database/generated-schemas) and
-[Transactions](/docs/modules/database/transactions) for their contracts.
+the invocation's own transaction would too. See [Entity schemas](/docs/build/database/generated-schemas) and
+[Transactions](/docs/build/database/transactions) for their contracts.
 
 Add the email-change workflow, which updates one user by its key:
 
@@ -275,5 +275,5 @@ to plan authentication entities and session wiring.
 
 <Card icon="arrow-right">
   Continue with [Add email and password sign-in](/guides/auth/email-password-sign-in). Review
-  [transaction limits](/docs/modules/database/transactions) when adapting the registration workflow.
+  [transaction limits](/docs/build/database/transactions) when adapting the registration workflow.
 </Card>

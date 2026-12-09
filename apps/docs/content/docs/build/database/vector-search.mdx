@@ -1,17 +1,23 @@
 ---
-title: Vector search
+title: Search with vectors
 description: Store embeddings with t.vector, index them, and find the nearest rows with findNearest on Postgres with pgvector or on MongoDB.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: search
 ---
 
 A vector field holds an embedding. A vector index makes it searchable, and `findNearest` returns the
-rows nearest to a query vector, nearest first. Read [Define the database service](/docs/modules/database/define)
-first. Vector search runs on a `postgres()` entry with the pgvector extension, and on a `mongo()`
-entry; the Postgres and MongoDB services of the generated `compose.yaml` support it. RelKit is tested
-against pgvector 0.8 on Bun, Node 22 and Node 24. The steps below describe Postgres;
+rows nearest to a query vector, nearest first. The steps below describe Postgres;
 [On MongoDB](#on-mongodb) lists what changes there.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need the database service from [Define the database service](/docs/build/database/define) on a
+  `postgres()` entry with the pgvector extension, or on a `mongo()` entry; the Postgres and MongoDB
+  services of the generated `compose.yaml` support vector search. RelKit is tested against pgvector
+  0.8 on Bun, Node 22 and Node 24.
+</Callout>
 
 <Steps>
 <Step>
@@ -117,4 +123,10 @@ const matches = await context.database.documents.findNearest({
 // [{ id, content, organizationId, embedding, score }, …]
 ```
 
-<include>/_snippets/generated/related/docs-modules-database-vector-search.mdx</include>
+## Verify [#verify]
+
+Run the search: each row carries `distance`, lower is closer, or on MongoDB `score`, higher is
+closer. A field that is not a vector with an index, or a vector of the wrong length, fails with
+`RELKIT_DB_VECTOR_FIELD`.
+
+<include>/_snippets/generated/related/docs-build-database-vector-search.mdx</include>

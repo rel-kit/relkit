@@ -4,7 +4,7 @@ description: Configure Better Auth methods, email flows, plugins, data fields, a
 type: how-to
 related:
   - /docs/api/better-auth
-  - /docs/modules/database/migrations
+  - /docs/build/database/migrations
 sidebar:
   icon: sliders-horizontal
 ---
@@ -106,7 +106,7 @@ missing.
 
 Review the generated migration, test it on isolated data, and apply it with `bun run db:migrate`
 (`relkit db migrate up`) before deploying code that relies on those fields. See
-[Migrations](/docs/modules/database/migrations). Adding options does not migrate a database.
+[Migrations](/docs/build/database/migrations). Adding options does not migrate a database.
 
 Application profiles can instead live in an entity of your own that relates to the auth user, such as
 `user: () => t.belongsTo(AuthUser)`. That keeps product-specific fields out of credential storage.

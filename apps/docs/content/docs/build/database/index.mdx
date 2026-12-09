@@ -1,0 +1,173 @@
+---
+title: Database
+description: Store durable application data as entities with typed repositories on SQLite, Postgres, MySQL or MongoDB.
+type: overview
+related:
+  - /docs/api/database
+sidebar:
+  icon: database
+---
+
+A database keeps application records, such as accounts and orders, after a request or process ends.
+RelKit's `relkit/database` module describes stored data as entities, gives each one a typed
+repository on `context.database`, and exposes data operations to your business domains. It is not
+the business domain itself. RelKit runs MikroORM inside the module and manages it: an application
+never installs or imports it.
+
+## Example [#example]
+
+An entity names its fields, and the database service registers each entity as a repository. These
+two files give every function `context.database.users`:
+
+<include
+  source="examples/data-model/src/services/database/entities/user.entity.ts"
+  lang="ts"
+  meta='title="src/services/database/entities/user.entity.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity.ts
+</include>
+
+<include
+  source="examples/data-model/src/services/database/service.ts"
+  lang="ts"
+  meta='title="src/services/database/service.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/service.ts
+</include>
+
+The database has no browser API of its own: functions read and write through `context.database`,
+and a [route](/docs/build/routes) exposes the ones callers may invoke.
+
+## Set up [#pre-setup]
+
+<include>/_setup/database.mdx</include>
+
+### Choose an entry [#choose-an-integration]
+
+The `database` entry of `relkit.config.ts` decides the driver:
+
+| Entry        | Import from        | Reads                                 | Installs           |
+| ------------ | ------------------ | ------------------------------------- | ------------------ |
+| `sqlite()`   | `relkit/database`  | `DATABASE_PATH`, or the `path` option | Nothing            |
+| `postgres()` | `@relkit/postgres` | `DATABASE_URL`, or the `url` option   | `@relkit/postgres` |
+| `mysql()`    | `@relkit/mysql`    | `MYSQL_URL`, or the `url` option      | `@relkit/mysql`    |
+| `mongo()`    | `@relkit/mongodb`  | `MONGO_URL`, or the `url` option      | `@relkit/mongodb`  |
+
+SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node, so a SQLite
+application's `package.json` names only `relkit`. A Postgres entry also runs jobs, events and
+schedules. One entity syntax works for all of them; a MongoDB entity's key is `t.id("objectId")`.
+[Use MySQL](/docs/modules/database/mysql) and [Use MongoDB](/docs/modules/database/mongodb) cover
+what changes on each. For a complete SQLite example, follow [Save and retrieve
+orders](/docs/learn/save-orders).
+
+## What you can do [#what-you-can-do]
+
+<CardGroup cols={2}>
+  <Card title="Define the database service" href="/docs/build/database/define" icon="settings">
+    Connect and configure the service.
+  </Card>
+  <Card title="Define entities" href="/docs/build/database/schema" icon="table-2">
+    Define fields, keys and relations.
+  </Card>
+  <Card
+    title="Create and apply migrations"
+    href="/docs/build/database/migrations"
+    icon="git-branch"
+  >
+    Evolve persistent data.
+  </Card>
+  <Card title="Query data" href="/docs/build/database/queries" icon="search">
+    Read and change records.
+  </Card>
+  <Card
+    title="Use entity schemas in function contracts"
+    href="/docs/build/database/generated-schemas"
+    icon="braces"
+  >
+    Reuse entity shapes in contracts.
+  </Card>
+  <Card title="Add repository methods" href="/docs/build/database/models" icon="box">
+    Add a named query.
+  </Card>
+  <Card title="Replace built-in methods" href="/docs/build/database/overrides" icon="replace">
+    Change a built-in method.
+  </Card>
+  <Card title="Use transactions" href="/docs/build/database/transactions" icon="git-merge">
+    Commit related writes together.
+  </Card>
+  <Card title="Search with vectors" href="/docs/build/database/vector-search" icon="search">
+    Find the rows nearest to an embedding.
+  </Card>
+  <Card title="Filter rows by tenant (Labs)" href="/docs/build/database/filters" icon="filter">
+    Keep rows to one tenant.
+  </Card>
+  <Card title="Read from replicas (Labs)" href="/docs/build/database/read-replicas" icon="copy">
+    Take read traffic off the primary.
+  </Card>
+  <Card title="Define views (Labs)" href="/docs/build/database/views" icon="eye">
+    Read query results as entities.
+  </Card>
+  <Card
+    title="Run entity hooks and audit writes (Labs)"
+    href="/docs/build/database/hooks-and-audit"
+    icon="history"
+  >
+    Run code around writes and record who changed what.
+  </Card>
+  <Card title="Test database code" href="/docs/build/database/testing" icon="flask-conical">
+    Verify behavior on a fresh test database.
+  </Card>
+  <Card
+    title="PostgreSQL in local Docker"
+    href="/docs/modules/database/local-docker"
+    icon="container"
+  >
+    Start a Postgres database for development.
+  </Card>
+  <Card title="Set up Better Auth" href="/docs/build/auth/better-auth" icon="shield-check">
+    Share the database with authentication.
+  </Card>
+  <Card
+    title="Your first database"
+    href="/guides/database/register-users-in-a-transaction"
+    icon="rocket"
+  >
+    Follow the complete application workflow.
+  </Card>
+</CardGroup>
+
+### Keep the responsibilities separate [#keep-the-responsibilities-separate]
+
+| Responsibility      | What belongs here                                                          | Typical location                                         |
+| ------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Database entry      | Which database the app connects to, and its pool size                      | `database` in `relkit.config.ts`                         |
+| Database service    | The entities the service registers and methods for entities you do not own | `src/services/database/service.ts`                       |
+| Data model          | Stored record shapes, identities, relations, and constraints               | `src/services/database/entities/<name>.entity.ts`        |
+| Data operations     | Reusable queries and replaced built-in methods                             | `extend` in the entity file                              |
+| Business domain     | Validation, authorization, and workflows such as registering a member      | `src/services/users/functions/` or another owning domain |
+| Operational tooling | Schema migrations, backfills, backups, and recovery                        | `relkit db migrate`, outside business handlers           |
+| HTTP interface      | Which business operations callers can invoke                               | `src/routes/`                                            |
+
+A Users function decides whether someone may join an organization. The database stores the user and
+membership and enforces the configured constraints. A route exposes that workflow only when the
+product needs an HTTP endpoint. The database is a specialized [service](/docs/build/services): it
+does not replace domain services, and table access alone never grants permission to a caller. See
+[Service organization](/docs/modules/service/organization) for where functions, tools, agents, jobs
+and other domain members belong.
+
+## Limits [#limits]
+
+- Entity filters, read replicas, views, and entity hooks and audit are Labs features and can change
+  in any release.
+- There is no transaction across two databases.
+- Other database clients should remain behind your domain's own operations; naming a file
+  `service.ts` does not register them.
+- RelKit provisions no database server. Arrange durable storage, backups, credentials and network
+  access separately.
+
+## Reference [#reference]
+
+See the [Database reference](/docs/api/database) for the exact entity, service and repository
+contracts.
+
+<include>/_snippets/generated/related/docs-build-database-index.mdx</include>

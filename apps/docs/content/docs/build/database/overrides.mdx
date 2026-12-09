@@ -2,20 +2,25 @@
 title: Replace built-in methods
 description: Replace a built-in repository method under its own name in extend, while keeping security policy and custom queries explicit.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: replace
 ---
 
 Replace a built-in method when an existing operation needs different behavior. Use
-[added methods](/docs/modules/database/models) for a new named operation instead. A replacement is a
+[added methods](/docs/build/database/models) for a new named operation instead. A replacement is a
 key of `extend` with the built-in method's name, such as `findOne` or `insert`.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the `database` entry.
+  configuration](/docs/build/database/define), including the `database` entry.
 </Callout>
 
-## Wrap the base behavior
+<Steps>
+<Step icon="replace">
+
+## 1. Wrap the base behavior [#wrap-the-base-behavior]
 
 The data-model example hides inactive users from `findOne`:
 
@@ -35,7 +40,10 @@ with another signature is a type error.
 For example, `findOne` returns a row or `null`, while `findMany` returns an array. Do not change the
 return shape to an HTTP response or an unrelated DTO. Put that mapping in a public business function.
 
-## Know the scope of a replacement
+</Step>
+<Step icon="scan-search">
+
+## 2. Know the scope of a replacement [#know-the-scope-of-a-replacement]
 
 This replacement affects calls to `users.findOne`. It does not filter `findMany`, `count`, the bulk
 methods, relation loading with `populate`, or added methods that call `repo.findOne`, which get the
@@ -46,7 +54,10 @@ If you need soft deletion, decide how every read, write, custom query, unique co
 path behaves. If you need tenant isolation, enforce it at the business boundary and/or database layer;
 do not assume one replaced method secures the whole repository.
 
-## Work within the callback contract
+</Step>
+<Step icon="file-check">
+
+## 3. Work within the callback contract [#work-within-the-callback-contract]
 
 Replacements receive no request context. Do not store a current user or request-specific state in a
 module-level variable used by a shared service. Pass validated business facts through a suitable
@@ -57,20 +68,22 @@ transaction. A replacement for the generated auth entities goes in the service-l
 `defineDatabase`, because their file is regenerated. Replacements of single-row methods do not apply
 to `insertMany`, `updateMany` and `deleteMany`.
 
-## Verify the changed contract
+</Step>
+</Steps>
 
-Test both the replaced method and the paths it does not cover. Include missing rows, invalid input,
+## Verify [#verify]
+
+Test both the replaced method and the paths it does not cover. Include missing rows, invalid input
 and transaction behavior. A replacement that does not call the built-in owns the equivalent
 validation and safety checks.
 
-From the data-model example root, run:
-
-```sh
-bun test tests/data-model.test.ts
+```sh title="Terminal — application root"
+bun run test
 bun run typecheck
 ```
 
-Use [Testing](/docs/modules/database/testing) for safe database lifetimes and
-[Transactions](/docs/modules/database/transactions) before composing multiple writes.
+The tests pass, and typecheck fails if a replacement changes the built-in's arguments or result
+type. Use [Test database code](/docs/build/database/testing) for safe database lifetimes and
+[Use transactions](/docs/build/database/transactions) before composing multiple writes.
 
-<include>/_snippets/generated/related/docs-modules-database-overrides.mdx</include>
+<include>/_snippets/generated/related/docs-build-database-overrides.mdx</include>

@@ -196,7 +196,7 @@
   },
   {
     "from": "/docs/database",
-    "to": "/docs/modules/database",
+    "to": "/docs/build/database",
     "status": 301
   },
   {
@@ -206,17 +206,17 @@
   },
   {
     "from": "/docs/database/define",
-    "to": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
     "status": 301
   },
   {
     "from": "/docs/database/drizzle",
-    "to": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
     "status": 301
   },
   {
     "from": "/docs/modules/database/drizzle",
-    "to": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
     "status": 301
   },
   {
@@ -226,42 +226,42 @@
   },
   {
     "from": "/docs/database/generated-schemas",
-    "to": "/docs/modules/database/generated-schemas",
+    "to": "/docs/build/database/generated-schemas",
     "status": 301
   },
   {
     "from": "/docs/database/migrations",
-    "to": "/docs/modules/database/migrations",
+    "to": "/docs/build/database/migrations",
     "status": 301
   },
   {
     "from": "/docs/database/models",
-    "to": "/docs/modules/database/models",
+    "to": "/docs/build/database/models",
     "status": 301
   },
   {
     "from": "/docs/database/overrides",
-    "to": "/docs/modules/database/overrides",
+    "to": "/docs/build/database/overrides",
     "status": 301
   },
   {
     "from": "/docs/database/queries",
-    "to": "/docs/modules/database/queries",
+    "to": "/docs/build/database/queries",
     "status": 301
   },
   {
     "from": "/docs/database/schema",
-    "to": "/docs/modules/database/schema",
+    "to": "/docs/build/database/schema",
     "status": 301
   },
   {
     "from": "/docs/database/testing",
-    "to": "/docs/modules/database/testing",
+    "to": "/docs/build/database/testing",
     "status": 301
   },
   {
     "from": "/docs/database/transactions",
-    "to": "/docs/modules/database/transactions",
+    "to": "/docs/build/database/transactions",
     "status": 301
   },
   {
@@ -1182,6 +1182,81 @@
   {
     "from": "/docs/modules/client/offline",
     "to": "/docs/build/client/mutations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database",
+    "to": "/docs/build/database",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/schema",
+    "to": "/docs/build/database/schema",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/migrations",
+    "to": "/docs/build/database/migrations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/generated-schemas",
+    "to": "/docs/build/database/generated-schemas",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/queries",
+    "to": "/docs/build/database/queries",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/models",
+    "to": "/docs/build/database/models",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/overrides",
+    "to": "/docs/build/database/overrides",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/transactions",
+    "to": "/docs/build/database/transactions",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/vector-search",
+    "to": "/docs/build/database/vector-search",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/filters",
+    "to": "/docs/build/database/filters",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/read-replicas",
+    "to": "/docs/build/database/read-replicas",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/views",
+    "to": "/docs/build/database/views",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/hooks-and-audit",
+    "to": "/docs/build/database/hooks-and-audit",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/testing",
+    "to": "/docs/build/database/testing",
     "status": 301
   }
 ]

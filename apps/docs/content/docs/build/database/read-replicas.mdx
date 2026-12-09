@@ -1,7 +1,9 @@
 ---
-title: Read replicas
+title: Read from replicas
 description: Add read replicas to a Postgres, MySQL or MongoDB entry, mark functions that only read, and keep read-your-writes with a causal token.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: copy
 labs: true
@@ -15,10 +17,13 @@ causal consistency, not by a time window.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the `database` entry.
+  configuration](/docs/build/database/define), including the `database` entry.
 </Callout>
 
-## Add a replica to the entry
+<Steps>
+<Step icon="copy">
+
+## 1. Add a replica to the entry [#add-a-replica-to-the-entry]
 
 `replicas` takes connection strings or environment bindings. They are resolved when the
 application starts, like the entry's own URL:
@@ -43,11 +48,14 @@ export default defineApp({
 `directConnection=true&readPreference=secondary`. `sqlite()` has no replicas, so `replicas` on it
 fails to type-check.
 
-## Mark a function that only reads
+</Step>
+<Step icon="eye">
+
+## 2. Mark a function that only reads [#mark-a-function-that-only-reads]
 
 ```ts title="src/orders/functions/list-orders.function.ts"
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { z } from "zod";
 
 export default defineFunction({
   database: "read",
@@ -61,7 +69,28 @@ The context of a read function has no `insert`, `update`, `upsert`, `delete`, bu
 `transaction` or `query`. A write that reaches it anyway, through a cast or an `extend` method,
 fails with `RELKIT_DB_READ_ONLY` before any statement runs.
 
-## Know how a read finds its replica
+</Step>
+<Step icon="timer-off">
+
+## 3. Read without waiting for your own writes [#read-without-waiting-for-your-own-writes]
+
+A read that can show slightly old rows, such as a dashboard count, sets `consistency: "eventual"`
+and always reads from a replica:
+
+```ts
+export default defineFunction({
+  database: "read",
+  consistency: "eventual",
+  input: z.object({}),
+  output: z.number(),
+  handler: async (_input, context) => context.database.orders.count(),
+});
+```
+
+</Step>
+</Steps>
+
+## Know how a read finds its replica [#know-how-a-read-finds-its-replica]
 
 1. Within one invocation, a function that writes reads and writes on the primary, so every read
    after its first write sees it.
@@ -80,26 +109,18 @@ The choice is made once per invocation. Every read records it on its span as
 `relkit.database.target` (`primary` or `replica`) with `relkit.database.target.reason`:
 `write-function`, `no-replica`, `eventual`, `no-token`, `caught-up` or `replica-behind`.
 
-## Read without waiting for your own writes
-
-A read that can show slightly old rows, such as a dashboard count, sets `consistency: "eventual"`
-and always reads from a replica:
-
-```ts
-export default defineFunction({
-  database: "read",
-  consistency: "eventual",
-  input: z.object({}),
-  output: z.number(),
-  handler: async (_input, context) => context.database.orders.count(),
-});
-```
-
-## Know the limits
+## Know the limits [#know-the-limits]
 
 - A function called by a read function joins its session, so it cannot write either.
 - A read function with a streaming output, or `transaction: "per-call"`, reads from the primary.
 - A cross-origin browser client gets the token from the cookie only when the cookie is sent with
   the request; expose the `relkit-causal-token` header in your CORS settings to use the header.
 
-<include>/_snippets/generated/related/docs-modules-database-read-replicas.mdx</include>
+## Verify [#verify]
+
+Every read records its choice on its span as `relkit.database.target` (`primary` or `replica`) with
+`relkit.database.target.reason`. In your telemetry, a read function called right after a write shows
+`primary` with the reason `replica-behind` until the replica catches up, then `replica` with
+`caught-up`.
+
+<include>/_snippets/generated/related/docs-build-database-read-replicas.mdx</include>

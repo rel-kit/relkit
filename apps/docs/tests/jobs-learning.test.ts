@@ -29,7 +29,7 @@ test("connects Jobs between Events and Database with source-backed guides", asyn
     "docs/build/routes",
     "docs/modules/events",
     "docs/build/jobs",
-    "docs/modules/database",
+    "docs/build/database",
   ]);
   expect((await import("../content/docs/build/jobs/meta.js")).default).toMatchObject({
     title: "Jobs",

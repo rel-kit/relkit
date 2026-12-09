@@ -1,53 +1,27 @@
 ---
 title: Set up PostgreSQL in Docker
-description: Scaffold the database service on Postgres, start Postgres from the generated compose.yaml, validate its environment, and apply the first migration.
+description: Start Postgres from the generated compose.yaml, validate its environment and stop and resume it without losing data.
 type: how-to
 sidebar:
   icon: container
 ---
 
-Connect an existing RelKit app to PostgreSQL running in local Docker, from the `compose.yaml` that
-`relkit docker` writes. This is the default database setup for a new module. The [Orders tutorial](/docs/learn/save-orders) remains a
-separate SQLite walkthrough; keep its database and migration history when continuing that app.
+Run PostgreSQL in local Docker, from the `compose.yaml` that `relkit docker` writes. This is the
+default development database for a new module. The [Orders tutorial](/docs/learn/save-orders)
+remains a separate SQLite walkthrough; keep its database and migration history when continuing that
+app.
 
-## Pre-setup
-
-You need a working minimal app, Bun, and Docker with Compose. Run these commands in the
-backend root. This walkthrough adds a database only when the app has no database service.
-For an existing service, retain its dialect, tables, credentials, and applied migrations.
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app with a `postgres()` database entry (see [Define the database
+  service](/docs/build/database/define)), Bun, and Docker with Compose. Run these commands in the
+  backend root. For an existing service, keep its dialect, tables, credentials and applied
+  migrations.
+</Callout>
 
 <Steps>
-<Step title="Scaffold the database service" icon="terminal">
+<Step icon="container">
 
-```sh title="Terminal — application root"
-bun run relkit add database --driver postgres
-```
-
-The command adds `database: { default: postgres() }` to `relkit.config.ts`, installs
-`@relkit/postgres`, and lists `DATABASE_URL` in `.env.example`. It creates
-`src/services/database/service.ts`, an `Item` entity in `src/services/database/entities/item.entity.ts`,
-and the `db:generate` and `db:migrate` scripts. It does not start PostgreSQL or apply migrations.
-See the [command reference](/docs/api/cli#relkit-add-database---driver-sqlite--postgres--mysql--mongo).
-
-</Step>
-<Step title="Check the database entry" icon="key-round">
-
-The entry reads `DATABASE_URL`. It opens the database service, and it also runs jobs, events and
-schedules. Add `pool: { max }` to size the database service's pool:
-
-<include
-  source="apps/docs/examples/setup/postgresql.ts"
-  lang="ts"
-  meta='title="relkit.config.ts — Postgres entry"'
->
-  /_snippets/source/apps/docs/examples/setup/postgresql.ts
-</include>
-
-Merge the entry into your app's existing configuration; retain its ID and other settings. See
-[how to count an entry's connections](/docs/modules/database/define#choose-and-size-the-entry).
-
-</Step>
-<Step title="Start PostgreSQL" icon="container">
+## 1. Start PostgreSQL [#start-postgresql]
 
 ```sh title="Terminal — application root"
 docker version
@@ -63,50 +37,36 @@ Expect `accepting connections`. The named volume keeps data across stops; the pu
 only loopback connections. If port `5432` is taken on your machine, change it in `compose.yaml` and
 in `.env.local`. The password `dev` is for development only.
 
+</Step>
+<Step icon="key-round">
+
+## 2. Check the environment [#check-the-environment]
+
 ```sh title="Terminal — application root"
 bun run relkit env check
 ```
 
 RelKit's commands load `.env.local`; `.env.example` is only a template. The migration commands and
-the app use the same `DATABASE_URL`. Keep production credentials out of this local file and browser bundles.
-
-</Step>
-<Step title="Generate and apply a migration" icon="git-branch">
-
-Replace the `Item` entity with your own, or keep it to try the setup, then create the initial migration:
-
-```sh title="Terminal — application root"
-bun run relkit db migrate create --name initial
-```
-
-Review the migration in `src/services/database/migrations`. Apply it to the local database and
-start the app:
-
-```sh title="Terminal — application root"
-bun run db:migrate
-bun run check
-bun run typecheck
-bun run dev
-```
-
-Expect a successful migration, checks, and server readiness. Until the migration is applied, the
-server stays not ready and logs `RELKIT_DB_MIGRATION_PENDING`. In another terminal, verify that the
-table exists:
-
-```sh title="Second terminal — application root"
-docker compose exec db psql -U postgres -d app -c '\dt'
-```
-
-Expect `items` in the table list. If you renamed the entity, check its new table name instead.
-`check`, `build`, and `dev` never apply migrations for you.
-
-Application tests need none of this: `createTestApplication` from `@relkit/testing` opens the
-service on an embedded Postgres with every table. See [database testing](/docs/modules/database/testing).
+the app use the same `DATABASE_URL`. Keep production credentials out of this local file and browser
+bundles.
 
 </Step>
 </Steps>
 
-## Stop and resume without resetting data
+## Verify [#verify]
+
+Create and apply the first migration with [Create and apply
+migrations](/docs/build/database/migrations), then list the tables:
+
+```sh title="Terminal — application root"
+docker compose exec db psql -U postgres -d app -c '\dt'
+```
+
+Expect `items` in the table list, or the table of your own entity. Application tests need none of
+this: `createTestApplication` from `@relkit/testing` opens the service on an embedded Postgres with
+every table. See [Test database code](/docs/build/database/testing).
+
+## Stop and resume without resetting data [#stop-and-resume-without-resetting-data]
 
 Stop the application with Ctrl+C, then stop its database:
 
@@ -115,9 +75,9 @@ docker compose stop db
 ```
 
 Run `docker compose up -d --wait` to resume with the same volume. Keep
-your schema, migration history, and volume; do not remove volumes to resolve a migration error.
+your schema, migration history and volume; do not remove volumes to resolve a migration error.
 
-Continue with [the database service](/docs/modules/database/define),
-[entities](/docs/modules/database/schema), or [authentication setup](/docs/build/auth#pre-setup).
+Continue with [the database service](/docs/build/database/define),
+[entities](/docs/build/database/schema), or [authentication setup](/docs/build/auth#pre-setup).
 
 <include>/_snippets/generated/related/docs-modules-database-local-docker.mdx</include>

@@ -14,7 +14,7 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
     "docs/build/routes",
     "docs/modules/events",
     "docs/build/jobs",
-    "docs/modules/database",
+    "docs/build/database",
     "docs/build/auth",
     "docs/modules/storage",
     "docs/modules/caching",

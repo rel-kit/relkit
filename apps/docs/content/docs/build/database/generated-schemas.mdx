@@ -1,7 +1,10 @@
 ---
-title: Entity schemas
-description: Learn what Entity.schema derives from each entity, how row, insert, update, id, and page shapes differ, and how to customize public contracts safely.
+title: Use entity schemas in function contracts
+description: Reuse an entity's row, insert, update, id and page schemas as a function's input and output.
 type: how-to
+related:
+  - /docs/api/database
+  - /docs/learn/concepts/schemas
 sidebar:
   icon: braces
 ---
@@ -12,10 +15,13 @@ has them; no extra file is needed.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the `database` entry.
+  configuration](/docs/build/database/define), including the `database` entry.
 </Callout>
 
-## One entity, several schemas
+<Steps>
+<Step icon="braces">
+
+## 1. One entity, several schemas [#one-entity-several-schemas]
 
 The example's User entity is the source:
 
@@ -47,7 +53,10 @@ insert does not allocate an ID or insert a row, and a unique field is not checke
 JSON has no date type: `insert` and `update` take an ISO 8601 string for a date or datetime field and
 give the handler a `Date`. `row` takes a `Date`, and the response carries an ISO 8601 string.
 
-## Shape a contract from an entity
+</Step>
+<Step icon="shapes">
+
+## 2. Shape a contract from an entity [#shape-a-contract-from-an-entity]
 
 RelKit adds five helpers: `pick`, `omit`, `partial`, `extend`, and `with` on `row`. A function that
 lists users returns a narrowed row:
@@ -74,7 +83,10 @@ read it. A field added with `extend` converts through its own library.
 
 Import the entity file from routes and other services: it is public beside the service's `service.ts`.
 
-## Validate updates and returned rows
+</Step>
+<Step icon="shield-check">
+
+## 3. Validate updates and returned rows [#validate-updates-and-returned-rows]
 
 <include
   source="examples/data-model/src/services/users/functions/update-user-email.function.ts"
@@ -92,27 +104,28 @@ Build data from approved fields, require the desired fields in the public input,
 authorization independently. These example write functions are registered on the service but are
 not mounted as public write routes.
 
-## Customize validation at the right boundary
+</Step>
+</Steps>
 
-Entity schemas capture field types, nullability, and defaults; they do not infer product rules
-from field names. A string field called `email` accepts strings, not necessarily email addresses.
-The examples add `z.string().email()` to the function input for that reason. Add rules with `extend`
-or a schema of your own beside the entity schema.
+## Know the limits [#limits]
 
-Functions validate their declared input and output through RelKit. Keep public function contracts
-explicit rather than returning every stored field. See [Schemas](/docs/learn/concepts/schemas) for
-declaring those contracts.
+- Entity schemas capture field types, nullability and defaults; they do not infer product rules from
+  field names. A string field called `email` accepts strings, not necessarily email addresses, so
+  the examples add `z.string().email()` to the function input. Add rules with `extend` or a schema of
+  your own beside the entity schema.
+- Keep public function contracts explicit rather than returning every stored field. See
+  [Schemas](/docs/learn/concepts/schemas) for declaring them.
+- The repository does not run these schemas around every read or write: untrusted runtime input
+  still needs a function `input` schema.
+- They do not enforce row ownership, tenant access, referential integrity, database uniqueness or
+  transaction isolation. Keep durable constraints in the database and business rules in functions.
+  Added and replaced methods must keep the checks their behavior requires.
 
-## Know what validation does not do
+## Verify [#verify]
 
-The repository does not run these schemas around every read or write. TypeScript types help during
-development, but untrusted runtime input still needs a function `input` schema.
+Run `bun run check` and `bun run typecheck` after changing an entity or a contract; both succeed
+when the contract and the entity agree. Test both an accepted and a rejected input, and create and
+apply a migration when an entity changed: none of these steps replaces the others. Follow [Test
+database code](/docs/build/database/testing).
 
-Entity schemas do not enforce row ownership, tenant access, referential integrity, database
-uniqueness, or transaction isolation. Keep durable constraints in the database and business rules in
-functions. Added and replaced methods must keep the checks their behavior requires.
-
-When an entity changes, update public contracts as needed, regenerate application types, create and
-apply a migration, and verify both accepted and rejected input. None of these steps replaces the others.
-
-<include>/_snippets/generated/related/docs-modules-database-generated-schemas.mdx</include>
+<include>/_snippets/generated/related/docs-build-database-generated-schemas.mdx</include>

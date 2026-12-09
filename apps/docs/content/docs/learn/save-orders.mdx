@@ -27,7 +27,7 @@ The command adds a `database` entry to `relkit.config.ts`, creates
 `src/services/database/entities/item.entity.ts` and `src/services/database/service.ts`, and adds
 the `db:generate` and `db:migrate` scripts. It opens no database and applies no migration. If you
 pass `--no-install`, run `bun install` and `bun run check` before the next step. For a
-manual alternative, follow [database setup](/docs/modules/database/define); do not run both setup
+manual alternative, follow [database setup](/docs/build/database/define); do not run both setup
 paths.
 
 Delete `src/services/database/entities/item.entity.ts` and create
@@ -44,7 +44,7 @@ orders will not become anyone's private orders automatically.
 </include>
 
 Each field becomes a column, named in snake case: `orderId` is stored as `order_id`. See
-[Define entities](/docs/modules/database/schema) for the field builders.
+[Define entities](/docs/build/database/schema) for the field builders.
 
 Replace `src/services/database/service.ts` so it registers that entity. The key `orders` becomes
 `context.database.orders`:
@@ -204,7 +204,7 @@ bun run dev
 
 `check`, `dev` and `build` never apply a migration. A server whose database still has a pending
 migration does not report ready and logs `RELKIT_DB_MIGRATION_PENDING`. See
-[Migrations](/docs/modules/database/migrations) for the other commands.
+[Migrations](/docs/build/database/migrations) for the other commands.
 
 In another terminal, submit a new order and read it back:
 

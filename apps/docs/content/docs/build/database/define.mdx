@@ -1,7 +1,9 @@
 ---
 title: Define the database service
-description: Add a database entry, register entities with defineDatabase, size the connection pool, generate context types, and understand the connection lifecycle.
+description: Add a database entry, register entities with defineDatabase, size the connection pool and generate context types.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: settings
 ---
@@ -10,16 +12,19 @@ Register your entities with `defineDatabase` from `relkit/database` in `src/serv
 Do not wrap it in an ordinary `defineService` or add a `database` member to another service. The
 specialized service is the registration; the connection comes from a `database` entry of `relkit.config.ts`.
 
-## Pre-setup
-
-For a new database, complete [PostgreSQL in local Docker](/docs/modules/database/local-docker)
-before configuring the service. It supplies the running database, the `database` entry and the
-first migration. The manual example below uses SQLite.
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app). The steps
+  below use SQLite, which needs no running database. For Postgres, start the database with
+  [PostgreSQL in local Docker](/docs/modules/database/local-docker) once the `database` entry
+  exists, then create and apply the first migration with [Create and apply
+  migrations](/docs/build/database/migrations). To keep an existing database, keep its dialect,
+  tables and applied migrations: edit its entities and leave the scaffold out.
+</Callout>
 
 <Steps>
-<Step>
+<Step icon="package">
 
-## Install compatible packages
+## 1. Install compatible packages [#install-compatible-packages]
 
 The minimal app has no database service. Choose one setup path from the application root, then
 continue with the entry and entities below.
@@ -38,7 +43,7 @@ exists, installs `@relkit/postgres`, and lists `DATABASE_URL` in `.env.example`.
 example entity, `src/services/database/entities/item.entity.ts`, the service
 `src/services/database/service.ts`, and the `db:generate` (`relkit db migrate create`) and
 `db:migrate` (`relkit db migrate up`) scripts. Replace the `Item` entity with your own. The command
-opens no database and applies no migration.
+opens no database, starts no server and applies no migration.
 
 Use `--driver sqlite` for a SQLite file: it writes `sqlite({ path: "./.relkit/state/app.sqlite" })`
 and installs nothing. Use this once when the application has no database service. For an existing
@@ -63,9 +68,9 @@ Never install or import MikroORM or a database driver yourself: RelKit's package
 pinned versions.
 
 </Step>
-<Step>
+<Step icon="key-round">
 
-## Add the database entry
+## 2. Add the database entry [#add-the-database-entry]
 
 The data-model example opens a SQLite file from its `database` entry:
 
@@ -76,7 +81,19 @@ The data-model example opens a SQLite file from its `database` entry:
 `sqlite()` reads `DATABASE_PATH` for the entry `default`, and `<KEY>_DATABASE_PATH`, then
 `DATABASE_PATH`, for another key. Pass `path` to pin the file instead. `postgres()` from
 `@relkit/postgres` reads `DATABASE_URL` the same way, or takes `url`. Use the same values for the app
-and [migration commands](/docs/modules/database/migrations).
+and the [migration commands](/docs/build/database/migrations). This Postgres entry sets the pool size and
+requires its URL at startup:
+
+<include
+  source="apps/docs/examples/setup/postgresql.ts"
+  lang="ts"
+  meta='title="relkit.config.ts — Postgres entry"'
+>
+  /_snippets/source/apps/docs/examples/setup/postgresql.ts
+</include>
+
+Merge the entry into your app's existing configuration; keep its ID and other settings. Keep the
+actual URL in the backend's untracked `.env.local`, where `relkit docker` writes the development value.
 
 The service registers its entities by name:
 
@@ -90,7 +107,7 @@ The service registers its entities by name:
 
 Each key of `entities` becomes a repository on `context.database`, such as `context.database.users`.
 There are no table-creation statements and no client to write here. Define the fields in
-[entities](/docs/modules/database/schema), then [create and apply a migration](/docs/modules/database/migrations)
+[entities](/docs/build/database/schema), then [create and apply a migration](/docs/build/database/migrations)
 before starting the app.
 
 | Option       | Meaning                                                                                                  |
@@ -105,14 +122,14 @@ A service whose entry is missing fails `relkit check` with `RELKIT_APP_STORE_REQ
 services may not share one database: startup stops with `RELKIT_DATABASE_SHARED`.
 
 </Step>
-<Step>
+<Step icon="gauge">
 
-## Choose and size the entry
+## 3. Choose and size the entry [#choose-and-size-the-entry]
 
-| Entry        | What changes                                                      | Important limit                                                                                                                            |
-| ------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `sqlite()`   | A file, opened with `bun:sqlite` on Bun and `node:sqlite` on Node | One connection per entry per process; invocations that write wait for each other. See [transactions](/docs/modules/database/transactions). |
-| `postgres()` | A Postgres server, with a pool of connections                     | The entry also runs jobs, events and schedules, with a pool of its own.                                                                    |
+| Entry        | What changes                                                      | Important limit                                                                                                                          |
+| ------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `sqlite()`   | A file, opened with `bun:sqlite` on Bun and `node:sqlite` on Node | One connection per entry per process; invocations that write wait for each other. See [transactions](/docs/build/database/transactions). |
+| `postgres()` | A Postgres server, with a pool of connections                     | The entry also runs jobs, events and schedules, with a pool of its own.                                                                  |
 
 `postgres()` takes `pool: { max }`, the most connections the database service opens:
 
@@ -130,32 +147,32 @@ server's limit:
   of replicas, and add one for each `relkit db migrate` or migrate entry that runs beside them.
 
 Use secret variables for credentials or a credential-bearing connection URL. Do not log them or
-hard-code production values.
+hard-code production values. `mysql()` and `mongo()` entries are set up on their own pages:
+[Use MySQL](/docs/modules/database/mysql) and [Use MongoDB](/docs/modules/database/mongodb).
 
 </Step>
-<Step>
+</Steps>
 
-## Generate the typed application context
+## Verify [#verify]
 
 From the app root:
 
-```sh
+```sh title="Terminal — application root"
 bun run check
 bun run typecheck
 ```
 
-The compiler emits `.relkit/generated/context-registry.d.ts`, which supplies `context.database` and
-typed application environment fields. Keep the generated declaration included by your TypeScript
-configuration, as generated projects do. Do not hand-edit it or add a competing global declaration.
+Both commands succeed. The compiler emits `.relkit/generated/context-registry.d.ts`, which supplies
+`context.database` and typed application environment fields; do not hand-edit it or add a competing
+global declaration. Keep the generated declaration included by your TypeScript configuration, as
+generated projects do. These commands check structure and types; they do not provision a database or
+migrate it.
 
 If a repository or an `extend` method is missing from editor types, check the `entities` map,
 rerun the compiler, then confirm the declaration is included. The service has an inferred identity from
 its domain; an explicit `id` is optional and must follow the same domain identity rules.
 
-</Step>
-</Steps>
-
-## Use several databases
+## Use several databases [#use-several-databases]
 
 An application can define several database services, each on its own entry. Mark one with
 `default: true`: it is `context.database` and the database Better Auth uses. A single service is the
@@ -172,7 +189,7 @@ A function reaches another service by declaring it under `dependencies.databases
 `context.databases.<name>` is typed with that service's repositories. There is no transaction across
 two databases. `relkit db migrate` takes `--database <service>` when the app has several.
 
-## Understand the connection lifecycle
+## Know the connection lifecycle [#understand-the-connection-lifecycle]
 
 RelKit opens the connection when the server starts, because it reads the migration log to check for
 pending migrations, and closes it after admitted work drains at shutdown. You write no `client` or
@@ -182,4 +199,4 @@ The service is not a managed database provisioning request. Arrange durable stor
 backups, credentials, network access, and migrations separately. For Better Auth, register the
 generated auth entities in this same service and follow [Set up Better Auth](/docs/build/auth/better-auth).
 
-<include>/_snippets/generated/related/docs-modules-database-define.mdx</include>
+<include>/_snippets/generated/related/docs-build-database-define.mdx</include>

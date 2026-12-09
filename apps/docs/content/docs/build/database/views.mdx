@@ -1,7 +1,9 @@
 ---
-title: Views
+title: Define views
 description: Declare read-only entities backed by a query, as a virtual entity, a database view or a Postgres materialized view.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: eye
 labs: true
@@ -15,10 +17,13 @@ A view is a read-only entity backed by a query, such as totals per customer. You
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the `database` entry.
+  configuration](/docs/build/database/define), including the `database` entry.
 </Callout>
 
-## Declare a virtual entity
+<Steps>
+<Step icon="eye">
+
+## 1. Declare a virtual entity [#declare-a-virtual-entity]
 
 Without `view`, the query runs as a subquery each time you read, so the rows are always current and
 nothing is created in the database:
@@ -41,7 +46,10 @@ export const CustomerTotal = defineView(
 to each, and `defineDatabase` fails when one of them is not registered in the same service. A
 view's query cannot bind values: write constants into the SQL.
 
-## Create a database view
+</Step>
+<Step icon="table-2">
+
+## 2. Create a database view [#create-a-database-view]
 
 `view: true` creates a database view from the query in your next migration. A database view needs a
 primary key field:
@@ -58,7 +66,10 @@ export const BigOrder = defineView(
 );
 ```
 
-## Keep a materialized view on Postgres
+</Step>
+<Step icon="refresh-cw">
+
+## 3. Keep a materialized view on Postgres [#keep-a-materialized-view-on-postgres]
 
 `view: { materialized: true }` creates a Postgres materialized view. Its rows stay as they were until
 you call `refresh`, for example from a scheduled job:
@@ -70,7 +81,10 @@ await context.database.dailyCounts.refresh();
 `refresh` runs in the invocation's transaction like a write, so a function with `database: "read"`
 cannot call it.
 
-## Register and read a view
+</Step>
+<Step icon="book-open">
+
+## 4. Register and read a view [#register-and-read-a-view]
 
 ```ts title="src/services/database/service.ts"
 export default defineDatabase({
@@ -82,7 +96,17 @@ export default defineDatabase({
 const totals = await context.database.totals.findMany({ orderBy: { total: "desc" }, limit: 10 });
 ```
 
-Run `relkit db migrate create` after adding or changing a database view or a materialized view, and
-review the migration it writes. A virtual entity needs no migration.
+</Step>
+</Steps>
 
-<include>/_snippets/generated/related/docs-modules-database-views.mdx</include>
+## Verify [#verify]
+
+```sh title="Terminal — application root"
+bun run check
+bun run typecheck
+```
+
+Both succeed. Run `relkit db migrate create` after adding or changing a database view or a
+materialized view, and review the migration it writes. A virtual entity needs no migration.
+
+<include>/_snippets/generated/related/docs-build-database-views.mdx</include>

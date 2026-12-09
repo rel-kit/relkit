@@ -1,7 +1,9 @@
 ---
-title: Hooks and audit
+title: Run entity hooks and audit writes
 description: Run entity hooks around key writes and record who changed which fields in the audit trail, without recording values.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: history
 labs: true
@@ -14,10 +16,13 @@ which fields of an entity, and when. Both apply to `insert`, `update`, `upsert` 
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the `database` entry.
+  configuration](/docs/build/database/define), including the `database` entry.
 </Callout>
 
-## Add hooks to an entity
+<Steps>
+<Step icon="webhook">
+
+## 1. Add hooks to an entity [#add-hooks-to-an-entity]
 
 ```ts title="src/services/database/entities/account.entity.ts"
 import { defineEntity } from "relkit/database";
@@ -49,7 +54,10 @@ entity and the hook in `relkit.database.hook`. Each hook run is a `relkit.databa
 `relkit.database.entity` and `relkit.database.hook`, so the Inspector and your telemetry count runs
 per entity and hook.
 
-## Turn on the audit trail
+</Step>
+<Step icon="history">
+
+## 2. Turn on the audit trail [#turn-on-the-audit-trail]
 
 ```ts
 export const Account = defineEntity(
@@ -75,11 +83,21 @@ add it. Each key write adds one record in the same transaction:
 The audit trail never holds a field's value, not even the row's key. Read it with `database.query`
 or your database's own tools.
 
-## Know what runs no hook and writes no record
+</Step>
+</Steps>
+
+## Know what runs no hook and writes no record [#know-what-runs-no-hook-and-writes-no-record]
 
 - The bulk methods `insertMany`, `updateMany` and `deleteMany` run no hook and write no audit
   record.
 - `database.query` runs your SQL as it is: no hook, no audit record.
 - A write that changes no row, such as an `update` whose key matches nothing, writes no record.
 
-<include>/_snippets/generated/related/docs-modules-database-hooks-and-audit.mdx</include>
+## Verify [#verify]
+
+Run `relkit db migrate create` and apply the migration. After a key write on an audited entity,
+read `audit_records` with `database.query`: one record names the actor, the entity, the action and the
+fields the write set, and holds no value. A `before` hook that throws fails the write with
+`RELKIT_DB_HOOK_FAILED` and leaves no record.
+
+<include>/_snippets/generated/related/docs-build-database-hooks-and-audit.mdx</include>

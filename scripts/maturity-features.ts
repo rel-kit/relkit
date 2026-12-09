@@ -62,10 +62,10 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   ),
   core("Cache", ["relkit/cache", "@relkit/redis"], ["/docs/modules/caching"]),
   core("Buckets", ["relkit/buckets", "@relkit/s3"], ["/docs/modules/storage"]),
-  core("Database module", ["relkit/database"], ["/docs/modules/database/define"]),
+  core("Database module", ["relkit/database"], ["/docs/build/database/define"]),
   core("MySQL database", ["@relkit/mysql"], ["/docs/modules/database/mysql"]),
   core("MongoDB database", ["@relkit/mongodb"], ["/docs/modules/database/mongodb"]),
-  core("Vector search", ["relkit/database"], ["/docs/modules/database/vector-search"]),
+  core("Vector search", ["relkit/database"], ["/docs/build/database/vector-search"]),
   core("Better Auth", ["@relkit/better-auth"], ["/docs/build/auth/better-auth"]),
   core(
     "Built-in telemetry",
@@ -149,10 +149,10 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/modules/jobs/providers/trigger", "/docs/api/integrations/trigger"],
   ),
   // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_BY_FEATURE.
-  labs("Database filters", [], ["/docs/modules/database/filters"]),
-  labs("Read replicas", [], ["/docs/modules/database/read-replicas"]),
-  labs("Database views", [], ["/docs/modules/database/views"]),
-  labs("Entity hooks and audit trail", [], ["/docs/modules/database/hooks-and-audit"]),
+  labs("Database filters", [], ["/docs/build/database/filters"]),
+  labs("Read replicas", [], ["/docs/build/database/read-replicas"]),
+  labs("Database views", [], ["/docs/build/database/views"]),
+  labs("Entity hooks and audit trail", [], ["/docs/build/database/hooks-and-audit"]),
   labs("Sentry telemetry", ["@relkit/sentry"], ["/docs/api/integrations/sentry"]),
   labs("OTLP telemetry", ["@relkit/otlp"], ["/docs/api/integrations/otlp"]),
 ];

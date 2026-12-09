@@ -33,17 +33,17 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [client/mutations.mdx](../apps/docs/content/docs/build/client/mutations.mdx)                                           | Keep             |
 | [client/routes.mdx](../apps/docs/content/docs/build/client/routes.mdx)                                                 | Keep             |
 | [client/ssr.mdx](../apps/docs/content/docs/build/client/ssr.mdx)                                                       | Keep             |
-| [database/define.mdx](../apps/docs/content/docs/modules/database/define.mdx)                                           | Keep             |
+| [database/define.mdx](../apps/docs/content/docs/build/database/define.mdx)                                           | Keep             |
 | [database/first-database.mdx](../apps/docs/content/guides/database/register-users-in-a-transaction.mdx)                | Refine complete  |
-| [database/generated-schemas.mdx](../apps/docs/content/docs/modules/database/generated-schemas.mdx)                     | Keep             |
-| [database/index.mdx](../apps/docs/content/docs/modules/database/index.mdx)                                             | Refine complete  |
-| [database/migrations.mdx](../apps/docs/content/docs/modules/database/migrations.mdx)                                   | Keep             |
-| [database/models.mdx](../apps/docs/content/docs/modules/database/models.mdx)                                           | Keep             |
-| [database/overrides.mdx](../apps/docs/content/docs/modules/database/overrides.mdx)                                     | Keep             |
-| [database/queries.mdx](../apps/docs/content/docs/modules/database/queries.mdx)                                         | Keep             |
-| [database/schema.mdx](../apps/docs/content/docs/modules/database/schema.mdx)                                           | Keep             |
-| [database/testing.mdx](../apps/docs/content/docs/modules/database/testing.mdx)                                         | Refine complete  |
-| [database/transactions.mdx](../apps/docs/content/docs/modules/database/transactions.mdx)                               | Keep             |
+| [database/generated-schemas.mdx](../apps/docs/content/docs/build/database/generated-schemas.mdx)                     | Keep             |
+| [database/index.mdx](../apps/docs/content/docs/build/database/index.mdx)                                             | Refine complete  |
+| [database/migrations.mdx](../apps/docs/content/docs/build/database/migrations.mdx)                                   | Keep             |
+| [database/models.mdx](../apps/docs/content/docs/build/database/models.mdx)                                           | Keep             |
+| [database/overrides.mdx](../apps/docs/content/docs/build/database/overrides.mdx)                                     | Keep             |
+| [database/queries.mdx](../apps/docs/content/docs/build/database/queries.mdx)                                         | Keep             |
+| [database/schema.mdx](../apps/docs/content/docs/build/database/schema.mdx)                                           | Keep             |
+| [database/testing.mdx](../apps/docs/content/docs/build/database/testing.mdx)                                         | Refine complete  |
+| [database/transactions.mdx](../apps/docs/content/docs/build/database/transactions.mdx)                               | Keep             |
 | [events/consume.mdx](../apps/docs/content/docs/modules/events/consume.mdx)                                             | Refine complete  |
 | [events/define.mdx](../apps/docs/content/docs/modules/events/define.mdx)                                               | Refine complete  |
 | [events/first-event.mdx](../apps/docs/content/guides/events/react-to-order-events.mdx)                                 | Refine complete  |

@@ -11,7 +11,7 @@ Keep your app's existing ID, `env` contract, and other settings. `PORT` is a fra
 runtime override; do not add it to `defineEnv`. Put application-specific values in
 [`src/platform/env.ts`](/docs/learn/concepts/environment) and keep that descriptor in `defineApp({ env })`.
 
-Configure a route's dependencies before serving it: [database](/docs/modules/database#pre-setup),
+Configure a route's dependencies before serving it: [database](/docs/build/database#pre-setup),
 [uploads](/docs/modules/storage#pre-setup), [cache/rate-limit storage](/docs/modules/caching#pre-setup),
 and [authentication](/docs/build/auth#pre-setup). These use local Docker where a service is needed.
 Then run `bun run check`, `bun run typecheck`, and `bun run dev`; the first route guide verifies

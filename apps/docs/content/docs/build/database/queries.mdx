@@ -2,6 +2,8 @@
 title: Query data
 description: Use the repository methods, the key rule of single-row writes, filters, bulk methods, pagination, and raw SQL with explicit domain contracts.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: search
 ---
@@ -9,14 +11,17 @@ sidebar:
 Read and change records from a function through `context.database.<repository>`, one repository per
 registered entity. RelKit owns the method names. The contents of `where`, `orderBy` and `populate`
 are MikroORM's own query formats, passed through unchanged, such as `{ email: { $like: "%@acme.com" } }`.
-For a named query you call often, [add a repository method](/docs/modules/database/models).
+For a named query you call often, [add a repository method](/docs/build/database/models).
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Before using these examples, complete [database installation and
-  configuration](/docs/modules/database/define), including the `database` entry.
+  configuration](/docs/build/database/define), including the `database` entry.
 </Callout>
 
-## Choose an operation
+<Steps>
+<Step icon="search">
+
+## 1. Choose an operation [#choose-an-operation]
 
 | Method                                                  | Result                              |
 | ------------------------------------------------------- | ----------------------------------- |
@@ -30,6 +35,8 @@ For a named query you call often, [add a repository method](/docs/modules/databa
 | `upsert({ where, create, update })`                     | The inserted or updated row; atomic |
 | `delete({ where })`                                     | The deleted row, or `null`          |
 | `insertMany`, `updateMany`, `deleteMany`                | Bulk writes; see below              |
+
+The [database reference](/docs/api/database) lists every method's exact signature.
 
 Rows are plain results: assigning to a field of one saves nothing. Change rows through `update`.
 Handle a missing row explicitly in your business function; the database operation does not turn
@@ -48,10 +55,13 @@ explicit public shape:
 </include>
 
 This internal example is not mounted as an HTTP write endpoint. Check the caller's permission to edit
-the selected user before exposing it. See [Entity schemas](/docs/modules/database/generated-schemas)
+the selected user before exposing it. See [Entity schemas](/docs/build/database/generated-schemas)
 for the shapes that validate data.
 
-## Use a key for single-row writes
+</Step>
+<Step icon="key-round">
+
+## 2. Use a key for single-row writes [#use-a-key-for-single-row-writes]
 
 `update`, `delete` and `upsert` change one known row, so their `where` must be the primary key or one
 unique key of the entity. Any other `where` is a type error, and fails at run time with
@@ -66,7 +76,10 @@ For the example's membership entity, `memberships.update({ where: { organization
 works: both fields form a unique key. An organization-only `where` fails instead of changing an
 arbitrary member.
 
-## Filter and paginate lists
+</Step>
+<Step icon="list-filter">
+
+## 3. Filter and paginate lists [#filter-and-paginate-lists]
 
 In the `where` of `findOne`, `findMany` and `count`, a key whose value is `undefined` is dropped,
 and `null` means `is null`. So `where: { status }` with an optional `status` returns rows of every
@@ -128,7 +141,10 @@ const feed = useInfiniteRoute(api.orders.listOrders, {
 });
 ```
 
-## Write many rows at once
+</Step>
+<Step icon="layers">
+
+## 4. Write many rows at once [#write-many-rows-at-once]
 
 `insertMany`, `updateMany` and `deleteMany` each run one statement directly. They skip change
 tracking: they fire no per-row events or entity hooks, record no change counts per entity, and do
@@ -136,7 +152,10 @@ not call replacements you wrote in `extend` for the single-row methods. Their tr
 statement and the number of rows the database reports. A later read in the same invocation returns
 the database's current values.
 
-## Run raw SQL
+</Step>
+<Step icon="terminal">
+
+## 5. Run raw SQL [#run-raw-sql]
 
 `database.query` takes a statement built with `sql` from `relkit/database`:
 
@@ -156,4 +175,18 @@ Repository calls are not function invocations of their own. They do not receive 
 policy or declared-error normalization. Translate expected database failures at the business
 boundary without exposing database internals or credentials.
 
-<include>/_snippets/generated/related/docs-modules-database-queries.mdx</include>
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+```sh title="Terminal — application root"
+bun run check
+bun run typecheck
+```
+
+Both succeed, and a `where` that is not a key of the entity on `update`, `delete` or `upsert` is a
+type error. Test the function on a real test database, including a missing row and a key that
+matches nothing; follow [Test database code](/docs/build/database/testing).
+
+<include>/_snippets/generated/related/docs-build-database-queries.mdx</include>

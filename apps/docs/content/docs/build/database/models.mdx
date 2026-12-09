@@ -2,6 +2,8 @@
 title: Add repository methods
 description: Add typed, named queries with extend on an entity or a database service, built on the built-in repository, while keeping transaction and authorization boundaries.
 type: how-to
+related:
+  - /docs/api/database
 sidebar:
   icon: box
 ---
@@ -11,8 +13,8 @@ entity's options returns the methods; it does not create a new table, require a 
 the owning business service. If the built-in methods are sufficient, leave `extend` out.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Complete [database installation](/docs/modules/database/define) and [define the
-  entity](/docs/modules/database/schema) before adding methods.
+  Complete [database installation](/docs/build/database/define) and [define the
+  entity](/docs/build/database/schema) before adding methods.
 </Callout>
 
 <Steps>
@@ -30,7 +32,7 @@ the owning business service. If the built-in methods are sufficient, leave `exte
 
 `extend` is a callback that receives `repo`, the entity's built-in repository, and returns an object
 of methods. A new name, such as `byEmailDomain` or `findOneAndUpdate`, adds a method. The name of a
-built-in method, such as `findOne`, replaces it; see [Replace built-in methods](/docs/modules/database/overrides).
+built-in method, such as `findOne`, replaces it; see [Replace built-in methods](/docs/build/database/overrides).
 
 `repo` is always the built-in repository. An added method that calls `repo.update` gets the built-in
 `update`, not a replacement. An added method sees its own repository only: logic across entities
@@ -99,7 +101,17 @@ Likewise, `findOneAndUpdate` performs a read followed by an update; its name doe
 sequence atomic. Protect concurrent state changes with a unique key, `upsert`, or a conditional
 write, and test it. For MikroORM's query builder, `entityManager(database)` from
 `relkit/database/advanced` returns the invocation's session; it is a Labs API. The
-[data-model test](/docs/modules/database/testing) verifies the demonstration behavior without
+[data-model test](/docs/build/database/testing) verifies the demonstration behavior without
 implying stronger guarantees.
 
-<include>/_snippets/generated/related/docs-modules-database-models.mdx</include>
+## Verify [#verify]
+
+```sh title="Terminal — application root"
+bun run check
+bun run typecheck
+```
+
+Both succeed, and the new method appears on `context.database.<repository>` in editor types.
+Then test the method on a real test database; follow [Test database code](/docs/build/database/testing).
+
+<include>/_snippets/generated/related/docs-build-database-models.mdx</include>

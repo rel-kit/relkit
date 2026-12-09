@@ -148,6 +148,6 @@ A `sqlite()` database is a file on the runtime's volume. The image's start entry
 applies its migrations before it starts the server, so a SQLite app needs no extra step. The
 `Dockerfile` is the same for every kind of entry. A server whose database holds migrations newer than
 the image starts and warns with `RELKIT_DB_MIGRATION_UNKNOWN`; it never runs `down`. See
-[migrations](/docs/modules/database/migrations) for creating and reviewing them.
+[migrations](/docs/build/database/migrations) for creating and reviewing them.
 
 <include>/_snippets/generated/related/docs-modules-deployment-docker.mdx</include>

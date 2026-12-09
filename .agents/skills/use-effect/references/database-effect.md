@@ -5,7 +5,7 @@ Load only when the requested scope or its owning service uses the `relkit/databa
 
 ## Official reference and version check
 
-Read the database guide of the RelKit docs (`apps/docs/content/docs/modules/database`) and the
+Read the database guide of the RelKit docs (`apps/docs/content/docs/build/database`) and the
 module's source in `packages/relkit/src/database` for the operation. MikroORM is internal: never
 import `@mikro-orm/*` in application code; `relkit/database/advanced` (`entityManager`, `orm`) is
 Labs and needs an explicit reason. Check the installed `relkit` version before using an API.

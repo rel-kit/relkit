@@ -17,7 +17,7 @@ const read = (page: string) =>
       content,
       page === "first-database"
         ? "guides/database/register-users-in-a-transaction.mdx"
-        : `docs/modules/database/${page}.mdx`,
+        : `docs/build/database/${page}.mdx`,
     ),
     "utf8",
   );
@@ -25,18 +25,13 @@ test("connects Database guides and the generated relkit/database reference", asy
   const groups = guideGroups.map(({ directory }) => directory);
   expect(
     groups.slice(groups.indexOf("docs/build/jobs"), groups.indexOf("docs/modules/storage") + 1),
-  ).toEqual([
-    "docs/build/jobs",
-    "docs/modules/database",
-    "docs/build/auth",
-    "docs/modules/storage",
-  ]);
-  expect((await import("../content/docs/modules/database/meta.js")).default).toMatchObject({
+  ).toEqual(["docs/build/jobs", "docs/build/database", "docs/build/auth", "docs/modules/storage"]);
+  expect((await import("../content/docs/build/database/meta.js")).default).toMatchObject({
     title: "Database",
     pages: databaseGuideGroup.pages,
   });
   expect(apiPackages).toContain("database");
-  expect(features.find(({ id }) => id === "database")?.guide).toBe("docs/modules/database/index");
+  expect(features.find(({ id }) => id === "database")?.guide).toBe("docs/build/database/index");
   expect(
     guideRelations.find(({ path }) => path === "docs/build/jobs/troubleshooting")?.next,
   ).toBeUndefined();
@@ -47,8 +42,8 @@ test("connects Database guides and the generated relkit/database reference", asy
   for (const page of databaseGuideGroup.pages) {
     const source = read(page);
     expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).toContain(`/_snippets/generated/related/docs-modules-database-${page}.mdx`);
-    if (page !== "index") expect(read("index")).toContain(`](/docs/modules/database/${page})`);
+    expect(source).toContain(`/_snippets/generated/related/docs-build-database-${page}.mdx`);
+    if (page !== "index") expect(read("index")).toContain(`href="/docs/build/database/${page}"`);
   }
 });
 test("uses application workflows and relkit db migrate rather than SQL bootstrap or test snippets", async () => {
@@ -71,7 +66,7 @@ test("uses application workflows and relkit db migrate rather than SQL bootstrap
   expect(tutorial).toContain("bun test tests/registration.test.ts");
   expect(read("migrations")).toContain("relkit db migrate create");
   expect(read("migrations")).toContain("relkit db migrate up");
-  expect(read("migrations")).toContain("server/migrate.js");
+  expect(read("migrations")).toContain("/docs/modules/deployment/docker#migrations");
   expect(read("testing")).toContain("examples/data-model/tests/migrations.test.ts");
   for (const page of databaseGuideGroup.pages) {
     const source = read(page);

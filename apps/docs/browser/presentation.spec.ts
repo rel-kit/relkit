@@ -122,7 +122,7 @@ test("native presentation fits mobile layouts in both themes", async ({ page }) 
       "/docs/modules/cli",
       "/docs/learn/installation",
       "/docs/modules/integrations",
-      "/docs/modules/database",
+      "/docs/build/database",
       "/docs/modules/storage/local-storage",
       "/docs/modules/realtime/providers",
       "/guides/storage/upload-product-images",
@@ -140,7 +140,7 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
   for (const [route, heading, count] of [
     ["/docs/modules/storage/local-storage", "add-the-provider-profile", 3],
     ["/docs/build/auth/better-auth", "reach-the-auth-endpoints", 5],
-    ["/docs/modules/database/define", "generate-the-typed-application-context", 4],
+    ["/docs/build/database/define", "generate-the-typed-application-context", 4],
     ["/docs/build/client/transports", "call-a-function-backed-route", 3],
     ["/docs/modules/realtime", "publish-an-update", 3],
     ["/docs/modules/ai/function-tools", "turn-it-into-a-tool", 3],
@@ -152,9 +152,9 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     await expect(page.locator(`#${heading}`)).toBeInViewport();
     await expect(page.locator(`[data-blume-step] #${heading}`)).toBeVisible();
   }
-  await page.goto("/docs/modules/database#find-the-guide-for-your-task");
+  await page.goto("/docs/build/database#find-the-guide-for-your-task");
   const transaction = page.locator(
-    '[data-blume-card] a[href="/docs/modules/database/transactions"]',
+    '[data-blume-card] a[href="/docs/build/database/transactions"]',
   );
   await transaction.press("Enter");
   await expect(page).toHaveURL(/\/docs\/modules\/database\/transactions$/);

@@ -16,7 +16,11 @@ import {
 } from "./service-guide-catalog.js";
 import { httpGuideGroup, httpGuideRelations } from "./http-guide-catalog.js";
 import { jobsGuideGroup, jobsGuideRelations, jobsInterimGroup } from "./jobs-guide-catalog.js";
-import { databaseGuideGroup, databaseGuideRelations } from "./database-guide-catalog.js";
+import {
+  databaseGuideGroup,
+  databaseGuideRelations,
+  databaseInterimGroup,
+} from "./database-guide-catalog.js";
 import { authGuideGroup, authGuideRelations } from "./auth-guide-catalog.js";
 import {
   clientGuideGroup,
@@ -81,6 +85,7 @@ export const guideGroups = [
     "troubleshooting",
   ]),
   cliGuideGroup,
+  databaseInterimGroup,
   jobsInterimGroup,
   serviceInterimGroup,
   group("docs/modules/jobs/providers", "Job providers", "Plug", ["inngest", "trigger", "postgres"]),
