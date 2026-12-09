@@ -148,7 +148,7 @@ export interface DatabaseActivation<S> {
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */
   readonly bind: (session: SessionPort) => Database<S>;
-  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  /** MikroORM's instance; internal to RelKit. */
   readonly orm: MikroORM;
   /** The service's telemetry, for the invocation sessions' transaction spans. */
   readonly telemetry?: DatabaseTelemetry;
@@ -247,7 +247,7 @@ declare const activateDatabaseService: <S extends DatabaseService<any, any>>(
 
 ### ormOf
 
-MikroORM's instance of an activation, for `relkit/database/advanced` and RelKit's own tooling.
+MikroORM's instance of an activation, for RelKit's own tooling; internal to RelKit.
 
 **Signature**
 
@@ -279,7 +279,7 @@ export interface DatabaseActivation<S> {
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */
   readonly bind: (session: SessionPort) => Database<S>;
-  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  /** MikroORM's instance; internal to RelKit. */
   readonly orm: MikroORM;
   /** The service's telemetry, for the invocation sessions' transaction spans. */
   readonly telemetry?: DatabaseTelemetry;
@@ -355,100 +355,6 @@ export interface DriverModule {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/activate-database.types.ts#L13)
-
-## `advanced-orm.ts`
-
-MikroORM's core and SQL layer, re-exported for `orm` of `relkit/database/advanced`.
-
-### "@mikro-orm/core" (namespace export)
-
-Re-exports all named exports from the "@mikro-orm/core" module.
-
-**Signature**
-
-```ts
-export * from "@mikro-orm/core";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/advanced-orm.ts#L2)
-
-### QueryBuilder
-
-**Signature**
-
-```ts
-declare const QueryBuilder: typeof QueryBuilder;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/advanced-orm.ts#L3)
-
-### SqlEntityManager
-
-**Signature**
-
-```ts
-declare const SqlEntityManager: typeof SqlEntityManager;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/advanced-orm.ts#L3)
-
-## `advanced.ts`
-
-`relkit/database/advanced`: MikroORM's own API for what the repositories do not cover, such as
-the query builder. It is Labs: it can change in any release, and it follows MikroORM's rules,
-so code that changes entities through it flushes itself.
-
-### entityManager
-
-MikroORM's entity manager of a database context's session: the invocation's connection,
-transaction and loaded rows.
-
-**Throws**
-
-TypeError for a value that is not a database context.
-
-**Example**
-
-```ts
-import { entityManager } from "relkit/database/advanced";
-
-// Inside a handler: the query builder of the invocation's session.
-const latest = (database: object) =>
-  entityManager(database).getConnection().execute("select 1 as one");
-console.assert(typeof latest === "function");
-```
-
-**Signature**
-
-```ts
-declare const entityManager: (database: object) => SqlEntityManager;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/advanced.ts#L29)
-
-Since v0.13.0
-
-### orm (namespace export)
-
-Re-exports all named exports from the "./advanced-orm.js" module as `orm`.
-
-**Example**
-
-```ts
-import { orm } from "relkit/database/advanced";
-
-console.assert(typeof orm.raw === "function");
-```
-
-**Signature**
-
-```ts
-export * as orm from "./advanced-orm.js";
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/advanced.ts#L46)
-
-Since v0.13.0
 
 ## `audit-entity.ts`
 
@@ -749,7 +655,24 @@ export interface DatabaseState {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L38)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L60)
+
+### QuerySource (interface)
+
+What the query builder reads from a database context.
+
+**Signature**
+
+```ts
+export interface QuerySource {
+  readonly session: SessionPort;
+  readonly schemas: ReadonlyMap<EntityRuntime, EntitySchema>;
+  /** The filter params of `database.withFilters`. */
+  readonly filters?: FilterSettings;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L28)
 
 ### autoSession
 
@@ -762,7 +685,7 @@ on its own and no loaded row is shared.
 declare const autoSession: (orm: MikroORM, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L137)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L177)
 
 ### bindDatabase
 
@@ -778,7 +701,23 @@ declare const bindDatabase: (
 ) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L58)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L80)
+
+### querySourceOf
+
+The session, schemas and filter params of a database context, for the query builder.
+
+**Throws**
+
+TypeError for a value that is not a database context.
+
+**Signature**
+
+```ts
+declare const querySourceOf: (database: object) => QuerySource;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L41)
 
 ### sessionOf
 
@@ -794,7 +733,7 @@ TypeError for a value that is not a database context.
 declare const sessionOf: (database: object) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L53)
 
 ### transactionSession
 
@@ -807,17 +746,18 @@ The session of an open transaction: reads and writes share its entity manager, a
 declare const transactionSession: (em: SqlEntityManager, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L159)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L199)
 
 ## `database-errors.ts`
 
 The coded failure of the database module. Repository methods reject with it before any statement
-runs when a key or filter breaks a rule, and the invocation session rejects with it when a commit
-fails. Its `code` is one of the `RELKIT_DB_*` codes documented in `diagnostics/codes/database.ts`.
+runs when a key or filter breaks a rule, when the database refuses a statement, such as a write
+that breaks a unique key, and the invocation session rejects with it when a commit fails. Every
+database failure that reaches application code is this error. Its `code` is one of the `RELKIT_DB_*` codes documented in `diagnostics/codes/database.ts`.
 
 ### DatabaseError (class)
 
-A database rule was broken, or a commit failed.
+A database rule was broken, the database refused a statement, or a commit failed.
 
 **Signature**
 
@@ -825,7 +765,7 @@ A database rule was broken, or a commit failed.
 declare class DatabaseError
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L27)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L35)
 
 ### DatabaseErrorCode (type alias)
 
@@ -849,10 +789,17 @@ type DatabaseErrorCode =
   | "RELKIT_DB_FILTER_PARAMS"
   | "RELKIT_DB_READ_ONLY"
   | "RELKIT_DB_HOOK_FAILED"
-  | "RELKIT_DB_CAUSAL_SECRET";
+  | "RELKIT_DB_CAUSAL_SECRET"
+  | "RELKIT_DB_UNIQUE_VIOLATION"
+  | "RELKIT_DB_FOREIGN_KEY_VIOLATION"
+  | "RELKIT_DB_NOT_NULL_VIOLATION"
+  | "RELKIT_DB_CHECK_VIOLATION"
+  | "RELKIT_DB_LOCK_CONFLICT"
+  | "RELKIT_DB_CONNECTION_FAILED"
+  | "RELKIT_DB_STATEMENT_FAILED";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L10)
 
 ### databaseError
 
@@ -868,7 +815,59 @@ declare const databaseError: (
 ) => DatabaseError;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L56)
+
+## `database-failure.ts`
+
+Turns a failure of the ORM or the database driver into a `DatabaseError`, so application
+code meets RelKit's error and a `RELKIT_DB_*` code whatever runs beneath. A failure is told by the
+class names of its prototype chain, not by `instanceof`: a server build may bundle a second copy
+of the ORM, and this module must not load the ORM. The driver's message can hold a value of a
+row, so it stays on `cause` and never enters the error's own message.
+
+### codedFailure
+
+The RelKit error of a failed database call, or the failure itself when it is not the ORM's.
+
+**Signature**
+
+```ts
+declare const codedFailure: (
+  failure: unknown,
+  subject: string,
+  options?: { readonly entity?: string; readonly driverOnly?: boolean },
+) => unknown;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-failure.ts#L71)
+
+### driverCause
+
+The driver's failure as a plain `Error`: its message, its stack and the driver's code.
+
+**Signature**
+
+```ts
+declare const driverCause: (failure: unknown) => Error;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-failure.ts#L49)
+
+### withCodedFailure
+
+Runs a database call and rejects with RelKit's error when the ORM or the driver fails.
+
+**Signature**
+
+```ts
+declare const withCodedFailure: <Value>(
+  subject: string,
+  run: () => Promise<Value>,
+  options?: { readonly entity?: string; readonly driverOnly?: boolean },
+) => Promise<Value>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-failure.ts#L102)
 
 ## `database-invocation.ts`
 
@@ -3549,6 +3548,36 @@ export interface HeldSendReport {
 their rows and repositories. Nothing here loads MikroORM; the database service loads it when it
 opens.
 
+### Aggregate
+
+An aggregate of `select`, built by `count`, `sum`, `avg`, `min` or `max`.
+
+**Signature**
+
+```ts
+export interface Aggregate<
+  Kind extends AggregateKind = AggregateKind,
+  Path extends string | undefined = string | undefined,
+> {
+  readonly aggregate: Kind;
+  readonly field: Path;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L18)
+
+### AggregateKind
+
+The aggregate functions of the query builder.
+
+**Signature**
+
+```ts
+type AggregateKind = "count" | "sum" | "avg" | "min" | "max";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L11)
+
 ### BelongsTo
 
 A `belongsTo` relation: the row holds the related row's primary key under the relation's name.
@@ -3666,10 +3695,17 @@ type DatabaseErrorCode =
   | "RELKIT_DB_FILTER_PARAMS"
   | "RELKIT_DB_READ_ONLY"
   | "RELKIT_DB_HOOK_FAILED"
-  | "RELKIT_DB_CAUSAL_SECRET";
+  | "RELKIT_DB_CAUSAL_SECRET"
+  | "RELKIT_DB_UNIQUE_VIOLATION"
+  | "RELKIT_DB_FOREIGN_KEY_VIOLATION"
+  | "RELKIT_DB_NOT_NULL_VIOLATION"
+  | "RELKIT_DB_CHECK_VIOLATION"
+  | "RELKIT_DB_LOCK_CONFLICT"
+  | "RELKIT_DB_CONNECTION_FAILED"
+  | "RELKIT_DB_STATEMENT_FAILED";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L10)
 
 ### DatabaseService
 
@@ -3885,7 +3921,7 @@ declare const EntityRepository: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L60)
 
 ### Field
 
@@ -4018,7 +4054,7 @@ type FieldKind =
 
 ### FieldOperators
 
-Comparison operators on one field, in MikroORM's format.
+Comparison operators on one field: the complete list a `where` takes.
 
 **Signature**
 
@@ -4164,6 +4200,20 @@ export interface HasMany<Target> {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L152)
 
+### Having
+
+The argument of `having`: conditions on the output names of `select`.
+
+**Signature**
+
+```ts
+type Having<Result> = {
+  readonly [Name in keyof Result]?: Result[Name] | HavingOperators<NonNullable<Result[Name]>>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L93)
+
 ### Insert
 
 **Signature**
@@ -4180,7 +4230,7 @@ declare const Insert: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L29)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L43)
 
 ### JsonValue
 
@@ -4232,7 +4282,7 @@ type NearestRow<E> =
 
 ### OrderBy
 
-Ordering by one or more fields, in MikroORM's format.
+Ordering by one or more fields of the entity.
 
 **Signature**
 
@@ -4297,6 +4347,49 @@ type PrimaryKeyOf<E> = {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L88)
 
+### QueryBuilder
+
+A read-only query of one entity, built step by step: each method returns a new builder.
+
+**Signature**
+
+```ts
+declare class QueryBuilder<E, Joined, Left, Result> {
+  constructor(run: object, source: object, state: object);
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L58)
+
+Since v0.14.0
+
+### QueryOrder
+
+The argument of `orderBy`: fields of the entity, of a joined relation, or output names of
+`select`.
+
+**Signature**
+
+```ts
+type QueryOrder<E, Joined extends string, Result> = {
+  readonly [Name in QueryPath<E, Joined> | (keyof Result & string)]?: "asc" | "desc";
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L101)
+
+### QueryPath
+
+A field a query names: one of the entity, or `"relation.field"` of a joined relation.
+
+**Signature**
+
+```ts
+type QueryPath<E, Joined extends string> = (keyof Row<E> & string) | JoinedPath<E, Joined>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L43)
+
 ### RelationOnDelete
 
 What a foreign key does when the referenced row is deleted.
@@ -4308,6 +4401,22 @@ type RelationOnDelete = "cascade" | "set null" | "set default" | "restrict" | "n
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/fields.types.ts#L161)
+
+### RelationTarget
+
+The entity a relation of `E` points to.
+
+**Signature**
+
+```ts
+type RelationTarget<E, Relation> = Relation extends keyof FieldsOf<E>
+  ? FieldsOf<E>[Relation] extends () => BelongsTo<infer Target, boolean> | HasMany<infer Target>
+    ? Target
+    : never
+  : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L27)
 
 ### Repository
 
@@ -4393,7 +4502,50 @@ declare const Row: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L46)
+
+### Selected
+
+**Signature**
+
+```ts
+declare const Selected: { -readonly [Name in keyof S]: SelectedValue<E, Left, S[Name]> };
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L24)
+
+### Selection
+
+**Signature**
+
+```ts
+declare const Selection: Readonly<
+  Record<
+    string,
+    | QueryPath<E, Joined>
+    | Aggregate<"count", QueryPath<E, Joined> | undefined>
+    | Aggregate<"avg" | "max" | "min" | "sum", QueryPath<E, Joined>>
+  >
+>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L25)
+
+### SqlEntity
+
+An entity of a SQL database. For an entity of a `mongo()` entry it is a message, so
+`queryBuilder` does not type-check there: MongoDB has no SQL query builder.
+
+**Signature**
+
+```ts
+type SqlEntity<E> =
+  HasObjectId<E> extends true
+    ? "queryBuilder builds SQL: an entity of a mongo() entry has none. Use the repository methods."
+    : unknown;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L120)
 
 ### SqlParameter
 
@@ -4493,7 +4645,7 @@ declare const Update: {
 };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L34)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L48)
 
 ### View
 
@@ -4602,6 +4754,29 @@ type WithRelations<E, P extends PropertyKey> = {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.types.ts#L66)
 
+### avg
+
+**Signature**
+
+```ts
+declare const avg: <Path extends string>(field: Path) => Aggregate<"avg", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L16)
+
+### count
+
+**Signature**
+
+```ts
+declare const count: {
+  (): Aggregate<"count", undefined>;
+  <Path extends string>(field: Path): Aggregate<"count", Path>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L16)
+
 ### defineDatabase
 
 **Signature**
@@ -4652,6 +4827,39 @@ declare const defineView: <
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L10)
 
+### max
+
+**Signature**
+
+```ts
+declare const max: <Path extends string>(field: Path) => Aggregate<"max", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L16)
+
+### min
+
+**Signature**
+
+```ts
+declare const min: <Path extends string>(field: Path) => Aggregate<"min", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L16)
+
+### queryBuilder
+
+**Signature**
+
+```ts
+declare const queryBuilder: <E extends AnyEntity>(
+  database: object,
+  entity: E & SqlEntity<E>,
+) => QueryBuilder<E>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L14)
+
 ### raw
 
 **Signature**
@@ -4684,6 +4892,16 @@ declare const sqlite: (options?: SqliteOptions) => SqliteAdapter;
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L6)
+
+### sum
+
+**Signature**
+
+```ts
+declare const sum: <Path extends string>(field: Path) => Aggregate<"sum", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/index.ts#L16)
 
 ## `invocation-session.ts`
 
@@ -4732,7 +4950,7 @@ declare const openInvocationSession: (
 ) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.ts#L138)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.ts#L139)
 
 ## `invocation-session.types.ts`
 
@@ -4955,6 +5173,46 @@ declare const withMigrationLock: <Value>(
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-lock.ts#L32)
 
+## `migration-runner-port.ts`
+
+Where RelKit's `Migration` meets MikroORM's migration runner. The runner constructs a migration
+with its driver and configuration and calls `reset`, `setTransactionContext` and `getQueries` on
+it. RelKit's class declares none of those: this module wraps MikroORM's own `Migration` and
+attaches the three to the instance, so a change of the runner's protocol is absorbed here and a
+migration file never sees it.
+
+### MigrationRunnerPort (interface)
+
+What RelKit's `Migration` asks of the wrapped migration.
+
+**Signature**
+
+```ts
+export interface MigrationRunnerPort {
+  /** Queues a statement for the runner. */
+  readonly add: (statement: string | SqlStatement) => void;
+  /** Runs a statement in the runner's transaction. */
+  readonly execute: <Row>(text: string, parameters: readonly SqlParameter[]) => Promise<Row[]>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner-port.ts#L14)
+
+### bindMigrationRunner
+
+Wraps MikroORM's migration for one RelKit migration and gives the instance the runner's members.
+
+**Signature**
+
+```ts
+declare const bindMigrationRunner: (
+  migration: object,
+  runtime: readonly unknown[],
+) => MigrationRunnerPort;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner-port.ts#L32)
+
 ## `migration-runner.ts`
 
 The migrations of one database service, for `relkit db migrate`, the migrate entry of a build and
@@ -5020,50 +5278,145 @@ declare const skippedTables: (prefix?: string) => (string | RegExp)[];
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-runner.ts#L36)
 
+## `migration.ts`
+
+The base class of a migration file. RelKit declares it, so a migration file an application
+commits compiles against RelKit alone and keeps working when the ORM beneath changes. The class
+holds the ORM's own migration in a private field and forwards to it; the members the ORM's runner
+calls are attached to the instance by `bindMigrationRunner`, outside the declared class.
+
+### Migration (class)
+
+A migration of a database service on SQLite, Postgres or MySQL. `relkit db migrate create` writes
+one from the entity diff; a migration written by hand has the same shape.
+
+**Example**
+
+```ts
+import { Migration } from "relkit/database/migrations";
+
+export class Migration20261208000000_notes extends Migration {
+  override name = "Migration20261208000000_notes";
+
+  override up(): void {
+    this.addSql("create table notes (id integer primary key, body text not null)");
+  }
+
+  override down(): void {
+    this.addSql("drop table notes");
+  }
+}
+```
+
+**Signature**
+
+```ts
+declare class Migration {
+  constructor(...runtime: readonly unknown[]);
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L32)
+
+Since v0.13.0
+
+### up (method)
+
+Applies the migration: queue statements with `addSql`, or run them with `execute`.
+
+**Signature**
+
+```ts
+declare const up: () => Promise<void> | void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L46)
+
+### down (method)
+
+Reverts the migration. Without an override, the migration cannot be reverted.
+
+**Throws**
+
+Error when the migration has no `down`.
+
+**Signature**
+
+```ts
+declare const down: () => Promise<void> | void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L52)
+
+### isTransactional (method)
+
+Whether the migration runs in a transaction. Override it to return `false` for a statement the
+database refuses inside one, such as `create index concurrently` on Postgres.
+
+**Signature**
+
+```ts
+declare const isTransactional: () => boolean;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L61)
+
+### addSql (method)
+
+Queues a statement; the queued statements run in order after `up` or `down` returns.
+
+**Signature**
+
+```ts
+declare const addSql: (statement: string | SqlStatement) => void;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L69)
+
+### execute (method)
+
+Runs a statement now, in the migration's transaction, and returns its rows.
+
+**Signature**
+
+```ts
+declare const execute: <Row = Record<string, SqlParameter>>(
+  statement: string | SqlStatement<Row>,
+  parameters?: readonly SqlParameter[],
+) => Promise<readonly Row[]>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L79)
+
+### name (property)
+
+The name the migration log records; the generator sets it to the file name.
+
+**Signature**
+
+```ts
+name: string | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L34)
+
+### #port (property)
+
+**Signature**
+
+```ts
+readonly #port: MigrationRunnerPort
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration.ts#L35)
+
 ## `migrations.ts`
 
-`relkit/database/migrations`: the base class of RelKit's migration files, and how
-`relkit db migrate`, the migrate entry of a build and the server open a service's migrations.
-A migration file imports `Migration` from here, so an application needs no MikroORM package of
-its own. Loading this module loads MikroORM's migrator.
-
-### CreatedMigration
-
-What `create` wrote.
-
-**Signature**
-
-```ts
-export interface CreatedMigration {
-  /** The file name, or undefined when the entities match the last recorded schema. */
-  readonly file?: string;
-  /** How many statements its `up` runs. */
-  readonly statements: number;
-  /** For `--initial`: whether the tables existed, so the migration was recorded as applied. */
-  readonly recorded?: boolean;
-  /** For `--initial`: the folder already held the migration, so nothing was written. */
-  readonly existing?: true;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L21)
-
-### ListedMigration
-
-A migration the build lists: its name and its class.
-
-**Signature**
-
-```ts
-export interface ListedMigration {
-  /** The name the migration log records: the file name without its extension. */
-  readonly name: string;
-  /** The migration class the file exports. */
-  readonly class: new (...args: never[]) => object;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L5)
+`relkit/database/migrations`: the base class of RelKit's migration files. A migration file
+imports `Migration` from here, so an application needs no ORM package of its own, and the class
+is declared by RelKit, so the file stays valid when the ORM beneath changes. `relkit db migrate`,
+the migrate entry of a build and the server open a service's migrations through
+`relkit/database/server`.
 
 ### Migration
 
@@ -5073,84 +5426,38 @@ export interface ListedMigration {
 declare const Migration: typeof Migration;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.ts#L7)
-
-### MigrationStatus
-
-Where a service's migrations stand.
-
-**Signature**
-
-```ts
-export interface MigrationStatus {
-  /** Applied migrations, in the order they ran. */
-  readonly executed: readonly string[];
-  /** Known migrations not applied yet, in order. */
-  readonly pending: readonly string[];
-  /** Applied migrations this folder or build does not know, such as after a rolled-back deploy. */
-  readonly unknown: readonly string[];
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L33)
-
-### Migrations
-
-The migrations of one open database service.
-
-**Signature**
-
-```ts
-export interface Migrations {
-  /** Writes one migration from the entity diff, or the initial migration of an existing schema. */
-  readonly create: (options?: {
-    readonly name?: string;
-    readonly initial?: boolean;
-  }) => Promise<CreatedMigration>;
-  /** Applies the pending migrations, up to `to`; returns the names applied. */
-  readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;
-  /** Reverts applied migrations down to `to`, or the last one; returns the names reverted. */
-  readonly down: (options?: { readonly to?: string }) => Promise<readonly string[]>;
-  /** The applied, pending and unknown migrations. */
-  readonly status: () => Promise<MigrationStatus>;
-  /** Whether the entities differ from the last recorded schema. */
-  readonly drift: () => Promise<boolean>;
-  /** Closes the connection. */
-  readonly close: () => Promise<void>;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L43)
-
-### MigrationsOptions
-
-How to open the migrations of a service.
-
-**Signature**
-
-```ts
-export interface MigrationsOptions extends DatabaseActivationOptions {
-  /** The service's migration folder, for `relkit db migrate`: files are discovered there. */
-  readonly folder?: string;
-  /** The migrations a build lists, in order, for the migrate entry and the server's check. */
-  readonly list?: readonly ListedMigration[];
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L13)
-
-### openMigrations
-
-**Signature**
-
-```ts
-declare const openMigrations: (
-  service: DatabaseService<any, any>,
-  options: MigrationsOptions,
-) => Promise<Migrations>;
-```
-
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.ts#L8)
+
+### SqlParameter
+
+A value sent as a bound parameter.
+
+**Signature**
+
+```ts
+type SqlParameter = string | number | bigint | boolean | Date | null | Uint8Array;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sql.types.ts#L4)
+
+### SqlStatement
+
+A statement for `database.query`: its text with `?` placeholders and its parameters.
+
+**Signature**
+
+```ts
+export interface SqlStatement<Row = Record<string, SqlParameter>> {
+  /** The text, with one `?` per parameter. */
+  readonly text: string;
+  /** The bound parameters, in order. */
+  readonly parameters: readonly SqlParameter[];
+  /** Type-level row; never present at run time. */
+  readonly "~row"?: Row;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/sql.types.ts#L10)
 
 ## `migrations.types.ts`
 
@@ -5304,7 +5611,7 @@ its own.
 declare const autoMongoSession: (orm: MikroORM) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/mongo-session.ts#L202)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/mongo-session.ts#L203)
 
 ### openMongoInvocationSession
 
@@ -5319,7 +5626,7 @@ declare const openMongoInvocationSession: (
 ) => InvocationSession;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/mongo-session.ts#L123)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/mongo-session.ts#L124)
 
 ### transactionSession
 
@@ -5332,7 +5639,7 @@ nested `transaction` runs on the same one.
 declare const transactionSession: (em: Manager) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/mongo-session.ts#L220)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/mongo-session.ts#L221)
 
 ## `nearest.types.ts`
 
@@ -5355,6 +5662,632 @@ type NearestRow<E> =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/nearest.types.ts#L23)
+
+## `query-aggregates.ts`
+
+The aggregate helpers of the query builder's `select`.
+
+### avg
+
+Averages a numeric field; null over no rows.
+
+**Example**
+
+```ts
+import { avg } from "relkit/database";
+
+console.assert(avg("total").aggregate === "avg");
+```
+
+**Signature**
+
+```ts
+declare const avg: <Path extends string>(field: Path) => Aggregate<"avg", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-aggregates.ts#L60)
+
+Since v0.14.0
+
+### count
+
+Counts the rows of a group, or the rows where a field is not null.
+
+**Example**
+
+```ts
+import { count } from "relkit/database";
+
+console.assert(count().aggregate === "count");
+```
+
+**Signature**
+
+```ts
+declare const count: {
+  (): Aggregate<"count", undefined>;
+  <Path extends string>(field: Path): Aggregate<"count", Path>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-aggregates.ts#L26)
+
+Since v0.14.0
+
+### max
+
+The largest value of a field; null over no rows.
+
+**Example**
+
+```ts
+import { max } from "relkit/database";
+
+console.assert(max("total").aggregate === "max");
+```
+
+**Signature**
+
+```ts
+declare const max: <Path extends string>(field: Path) => Aggregate<"max", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-aggregates.ts#L94)
+
+Since v0.14.0
+
+### min
+
+The smallest value of a field; null over no rows.
+
+**Example**
+
+```ts
+import { min } from "relkit/database";
+
+console.assert(min("total").aggregate === "min");
+```
+
+**Signature**
+
+```ts
+declare const min: <Path extends string>(field: Path) => Aggregate<"min", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-aggregates.ts#L77)
+
+Since v0.14.0
+
+### sum
+
+Adds up a numeric field; null over no rows.
+
+**Example**
+
+```ts
+import { sum } from "relkit/database";
+
+console.assert(sum("total").field === "total");
+```
+
+**Signature**
+
+```ts
+declare const sum: <Path extends string>(field: Path) => Aggregate<"sum", Path>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-aggregates.ts#L43)
+
+Since v0.14.0
+
+## `query-builder-sql.ts`
+
+Turns the steps of a query builder into MikroORM's SQL query builder and runs it on the
+session: the invocation's connection and transaction, so a query sees the invocation's writes
+and rolls back with them. The MikroORM builder is made for each run and never leaves this file.
+
+### QueryRun (interface)
+
+What a query builder runs on.
+
+**Signature**
+
+```ts
+export interface QueryRun {
+  readonly session: SessionPort;
+  readonly record: EntityRuntime;
+  readonly schema: EntitySchema;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder-sql.ts#L15)
+
+### queryCount
+
+Counts the rows a query returns without its `limit`, `offset` and `orderBy`.
+
+**Signature**
+
+```ts
+declare const queryCount: (run: QueryRun, state: QueryState) => Promise<number>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder-sql.ts#L195)
+
+### queryRows
+
+Runs a query and returns its rows.
+
+**Signature**
+
+```ts
+declare const queryRows: (run: QueryRun, state: QueryState) => Promise<Raw[]>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder-sql.ts#L173)
+
+## `query-builder.ts`
+
+The query builder: the reports the repositories cannot write, such as totals per group, read
+through a class RelKit declares. It is read-only, runs on the invocation's session and
+transaction, and applies the entity's enabled filters, and those of each joined entity, when
+the query is built: a callback filter without params fails with `RELKIT_DB_FILTER_PARAMS`
+before any statement. MikroORM's builder is made for each run in `query-builder-sql.ts`.
+
+### QueryBuilder (class)
+
+A read-only query of one entity, built step by step: each method returns a new builder.
+
+**Signature**
+
+```ts
+declare class QueryBuilder<E, Joined, Left, Result> {
+  constructor(run: object, source: object, state: object);
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L58)
+
+Since v0.14.0
+
+### #next (method)
+
+**Signature**
+
+```ts
+declare const #next: <J extends string = Joined, L extends string = Left, R = Result>(patch: Partial<QueryState>) => QueryBuilder<E, J, L, R>
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L75)
+
+### #path (method)
+
+**Signature**
+
+```ts
+declare const #path: (path: string) => string
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L81)
+
+### where (method)
+
+Keeps the rows that match: the repositories' `where`; a second call adds with `and`.
+
+**Signature**
+
+```ts
+declare const where: (where: Where<E>) => QueryBuilder<E, Joined, Left, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L96)
+
+### #join (method)
+
+**Signature**
+
+```ts
+declare const #join: (relation: string, where: object | undefined, left: boolean) => QueryJoin
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L101)
+
+### join (method)
+
+Joins a relation the entity declares: only rows with a related row are kept.
+
+**Signature**
+
+```ts
+declare const join: <R extends RelationNames<E>>(
+  relation: R,
+  where?: Where<RelationTarget<E, R>>,
+) => QueryBuilder<E, Joined | R, Left, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L116)
+
+### leftJoin (method)
+
+Joins a relation and keeps a row without a related row; the related fields are then null.
+
+**Signature**
+
+```ts
+declare const leftJoin: <R extends RelationNames<E>>(
+  relation: R,
+  where?: Where<RelationTarget<E, R>>,
+) => QueryBuilder<E, Joined | R, Left | R, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L124)
+
+### select (method)
+
+Returns the named fields and aggregates in place of the entity's rows.
+
+**Signature**
+
+```ts
+declare const select: <const S extends Selection<E, Joined>>(
+  selection: S,
+) => QueryBuilder<E, Joined, Left, Selected<E, Left, S>>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L132)
+
+### groupBy (method)
+
+Groups the rows by one field or several, of the entity or of a joined relation.
+
+**Signature**
+
+```ts
+declare const groupBy: (
+  fields: QueryPath<E, Joined> | readonly QueryPath<E, Joined>[],
+) => QueryBuilder<E, Joined, Left, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L144)
+
+### having (method)
+
+Keeps the groups whose selected values match.
+
+**Signature**
+
+```ts
+declare const having: (conditions: Having<Result>) => QueryBuilder<E, Joined, Left, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L154)
+
+### orderBy (method)
+
+Orders by fields, or by the output names of `select`.
+
+**Signature**
+
+```ts
+declare const orderBy: (
+  order: QueryOrder<E, Joined, Result> | readonly QueryOrder<E, Joined, Result>[],
+) => QueryBuilder<E, Joined, Left, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L164)
+
+### limit (method)
+
+Returns at most this many rows.
+
+**Signature**
+
+```ts
+declare const limit: (limit: number) => QueryBuilder<E, Joined, Left, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L178)
+
+### offset (method)
+
+Skips this many rows.
+
+**Signature**
+
+```ts
+declare const offset: (offset: number) => QueryBuilder<E, Joined, Left, Result>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L185)
+
+### all (method)
+
+Runs the query.
+
+**Signature**
+
+```ts
+declare const all: () => Promise<Result[]>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L192)
+
+### one (method)
+
+Runs the query and returns its first row, or null.
+
+**Signature**
+
+```ts
+declare const one: () => Promise<Result | null>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L197)
+
+### count (method)
+
+The number of rows `all` returns without `limit` and `offset`: of groups when grouped.
+
+**Signature**
+
+```ts
+declare const count: () => Promise<number>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L203)
+
+### #run (property)
+
+**Signature**
+
+```ts
+readonly #run: QueryRun
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L64)
+
+### #source (property)
+
+**Signature**
+
+```ts
+readonly #source: QuerySource
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L65)
+
+### #state (property)
+
+**Signature**
+
+```ts
+readonly #state: QueryState
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L66)
+
+### queryBuilder
+
+Starts a read-only query of an entity on a database context: `context.database`, a named
+database or the `tx` of a transaction. A type error for an entity of a `mongo()` entry.
+
+**Throws**
+
+DatabaseError `RELKIT_DB_FILTER_PARAMS` when an enabled callback filter has no params.
+DatabaseError `RELKIT_DB_QUERY_DIALECT` on a `mongo()` entry.
+
+**Example**
+
+```ts
+import { defineEntity, queryBuilder, sum } from "relkit/database";
+
+const Order = defineEntity("Order", (t) => ({
+  id: t.id(),
+  status: t.string(),
+  total: t.integer(),
+}));
+// Inside a handler: revenue per status.
+const revenue = (database: object) =>
+  queryBuilder(database, Order)
+    .select({ status: "status", revenue: sum("total") })
+    .groupBy("status")
+    .all();
+console.assert(typeof revenue === "function");
+```
+
+**Signature**
+
+```ts
+declare const queryBuilder: <E extends AnyEntity>(
+  database: object,
+  entity: E & SqlEntity<E>,
+) => QueryBuilder<E>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.ts#L229)
+
+Since v0.14.0
+
+## `query-builder.types.ts`
+
+The types of the query builder: the paths a query names, the rows `select` returns and the
+conditions of `having`. A path is a field of the entity or `"relation.field"` of a joined
+relation, so a query cannot name a relation it did not join.
+
+### Aggregate (interface)
+
+An aggregate of `select`, built by `count`, `sum`, `avg`, `min` or `max`.
+
+**Signature**
+
+```ts
+export interface Aggregate<
+  Kind extends AggregateKind = AggregateKind,
+  Path extends string | undefined = string | undefined,
+> {
+  readonly aggregate: Kind;
+  readonly field: Path;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L18)
+
+### AggregateKind (type alias)
+
+The aggregate functions of the query builder.
+
+**Signature**
+
+```ts
+type AggregateKind = "count" | "sum" | "avg" | "min" | "max";
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L11)
+
+### Having (type alias)
+
+The argument of `having`: conditions on the output names of `select`.
+
+**Signature**
+
+```ts
+type Having<Result> = {
+  readonly [Name in keyof Result]?: Result[Name] | HavingOperators<NonNullable<Result[Name]>>;
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L93)
+
+### QueryJoin (interface)
+
+One join, as the run time records it.
+
+**Signature**
+
+```ts
+export interface QueryJoin {
+  readonly relation: string;
+  readonly left: boolean;
+  /** The related entity's active filters, then the join's own `where`. */
+  readonly conditions: readonly object[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L139)
+
+### QueryOrder (type alias)
+
+The argument of `orderBy`: fields of the entity, of a joined relation, or output names of
+`select`.
+
+**Signature**
+
+```ts
+type QueryOrder<E, Joined extends string, Result> = {
+  readonly [Name in QueryPath<E, Joined> | (keyof Result & string)]?: "asc" | "desc";
+};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L101)
+
+### QueryPath (type alias)
+
+A field a query names: one of the entity, or `"relation.field"` of a joined relation.
+
+**Signature**
+
+```ts
+type QueryPath<E, Joined extends string> = (keyof Row<E> & string) | JoinedPath<E, Joined>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L43)
+
+### QueryState (interface)
+
+The steps of a query, as the run time records them.
+
+**Signature**
+
+```ts
+export interface QueryState {
+  /** `where` conditions of the entity, its active filters first. */
+  readonly conditions: readonly object[];
+  readonly joins: readonly QueryJoin[];
+  readonly selection?: Readonly<Record<string, string | Aggregate>>;
+  readonly groupBy: readonly string[];
+  readonly having: readonly Readonly<Record<string, unknown>>[];
+  readonly orderBy: readonly Readonly<Record<string, string>>[];
+  readonly limit?: number;
+  readonly offset?: number;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L126)
+
+### RelationTarget (type alias)
+
+The entity a relation of `E` points to.
+
+**Signature**
+
+```ts
+type RelationTarget<E, Relation> = Relation extends keyof FieldsOf<E>
+  ? FieldsOf<E>[Relation] extends () => BelongsTo<infer Target, boolean> | HasMany<infer Target>
+    ? Target
+    : never
+  : never;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L27)
+
+### Selected (type alias)
+
+The rows a `select` returns: its output names with the fields' types.
+
+**Signature**
+
+```ts
+type Selected<E, Left extends string, S> = {
+  -readonly [Name in keyof S]: SelectedValue<E, Left, S[Name]>;
+} & {};
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L79)
+
+### Selection (type alias)
+
+The argument of `select`: output names with the field or the aggregate each holds.
+
+**Signature**
+
+```ts
+type Selection<E, Joined extends string> = Readonly<
+  Record<
+    string,
+    | QueryPath<E, Joined>
+    | Aggregate<"count", QueryPath<E, Joined> | undefined>
+    | Aggregate<"sum" | "avg" | "min" | "max", QueryPath<E, Joined>>
+  >
+>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L69)
+
+### SqlEntity (type alias)
+
+An entity of a SQL database. For an entity of a `mongo()` entry it is a message, so
+`queryBuilder` does not type-check there: MongoDB has no SQL query builder.
+
+**Signature**
+
+```ts
+type SqlEntity<E> =
+  HasObjectId<E> extends true
+    ? "queryBuilder builds SQL: an entity of a mongo() entry has none. Use the repository methods."
+    : unknown;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L120)
 
 ## `replica-activation.ts`
 
@@ -5703,7 +6636,7 @@ A plain row as the run time returns it.
 type PlainRow = Record<string, unknown>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L22)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L23)
 
 ### ReadArgs (interface)
 
@@ -5725,7 +6658,7 @@ export interface ReadArgs {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L29)
 
 ### RuntimeRepository (type alias)
 
@@ -5737,7 +6670,7 @@ The run-time shape of a repository.
 type RuntimeRepository = Record<string, (...args: any[]) => Promise<unknown>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L25)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L26)
 
 ### bindRepository
 
@@ -5755,7 +6688,7 @@ declare const bindRepository: (
 ) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L210)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L226)
 
 ### builtInRepository
 
@@ -5767,7 +6700,7 @@ Builds the built-in repository of one entity.
 declare const builtInRepository: (binding: RepositoryBinding) => RuntimeRepository;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L180)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L181)
 
 ### findOptions
 
@@ -5779,7 +6712,7 @@ The MikroORM find options of a read.
 declare const findOptions: (args: ReadArgs, context?: FilterSettings) => FindOptions<object>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L72)
 
 ### toRow
 
@@ -5791,12 +6724,12 @@ Turns a loaded entity into a plain row: relations become keys unless populated.
 declare const toRow: (entity: object | null) => PlainRow | null;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L45)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/repository.ts#L46)
 
 ## `repository.types.ts`
 
-The repository of one entity: RelKit's method names and arguments, with
-MikroORM's `where`, `orderBy` and `populate` formats. `update`, `delete` and `upsert` take a
+The repository of one entity: RelKit's method names and arguments, and the `where`, `orderBy`
+and `populate` shapes RelKit declares and tests. `update`, `delete` and `upsert` take a
 complete unique key (`KeyWhere`); reads take any filter. `extend` methods are typed against this
 interface, and a replacement must keep the built-in method's signature.
 
@@ -5854,7 +6787,7 @@ type ExtendMethods<E> = { readonly [K in BuiltInMethod]?: Repository<E>[K] } & {
 
 ### FieldOperators (interface)
 
-Comparison operators on one field, in MikroORM's format.
+Comparison operators on one field: the complete list a `where` takes.
 
 **Signature**
 
@@ -5971,7 +6904,7 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
 
 ### OrderBy (type alias)
 
-Ordering by one or more fields, in MikroORM's format.
+Ordering by one or more fields of the entity.
 
 **Signature**
 
@@ -6236,6 +7169,27 @@ export interface CausalSecrets {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-keys.ts#L20)
 
+### CreatedMigration
+
+What `create` wrote.
+
+**Signature**
+
+```ts
+export interface CreatedMigration {
+  /** The file name, or undefined when the entities match the last recorded schema. */
+  readonly file?: string;
+  /** How many statements its `up` runs. */
+  readonly statements: number;
+  /** For `--initial`: whether the tables existed, so the migration was recorded as applied. */
+  readonly recorded?: boolean;
+  /** For `--initial`: the folder already held the migration, so nothing was written. */
+  readonly existing?: true;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L21)
+
 ### DatabaseActivation
 
 An open database service.
@@ -6252,7 +7206,7 @@ export interface DatabaseActivation<S> {
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */
   readonly bind: (session: SessionPort) => Database<S>;
-  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  /** MikroORM's instance; internal to RelKit. */
   readonly orm: MikroORM;
   /** The service's telemetry, for the invocation sessions' transaction spans. */
   readonly telemetry?: DatabaseTelemetry;
@@ -6590,6 +7544,23 @@ export interface InvocationSession {
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/invocation-session.types.ts#L5)
 
+### ListedMigration
+
+A migration the build lists: its name and its class.
+
+**Signature**
+
+```ts
+export interface ListedMigration {
+  /** The name the migration log records: the file name without its extension. */
+  readonly name: string;
+  /** The migration class the file exports. */
+  readonly class: new (...args: never[]) => object;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L5)
+
 ### MigrationCheck
 
 What the check found.
@@ -6606,6 +7577,70 @@ export interface MigrationCheck {
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migration-check.ts#L21)
+
+### MigrationStatus
+
+Where a service's migrations stand.
+
+**Signature**
+
+```ts
+export interface MigrationStatus {
+  /** Applied migrations, in the order they ran. */
+  readonly executed: readonly string[];
+  /** Known migrations not applied yet, in order. */
+  readonly pending: readonly string[];
+  /** Applied migrations this folder or build does not know, such as after a rolled-back deploy. */
+  readonly unknown: readonly string[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L33)
+
+### Migrations
+
+The migrations of one open database service.
+
+**Signature**
+
+```ts
+export interface Migrations {
+  /** Writes one migration from the entity diff, or the initial migration of an existing schema. */
+  readonly create: (options?: {
+    readonly name?: string;
+    readonly initial?: boolean;
+  }) => Promise<CreatedMigration>;
+  /** Applies the pending migrations, up to `to`; returns the names applied. */
+  readonly up: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** Reverts applied migrations down to `to`, or the last one; returns the names reverted. */
+  readonly down: (options?: { readonly to?: string }) => Promise<readonly string[]>;
+  /** The applied, pending and unknown migrations. */
+  readonly status: () => Promise<MigrationStatus>;
+  /** Whether the entities differ from the last recorded schema. */
+  readonly drift: () => Promise<boolean>;
+  /** Closes the connection. */
+  readonly close: () => Promise<void>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L43)
+
+### MigrationsOptions
+
+How to open the migrations of a service.
+
+**Signature**
+
+```ts
+export interface MigrationsOptions extends DatabaseActivationOptions {
+  /** The service's migration folder, for `relkit db migrate`: files are discovered there. */
+  readonly folder?: string;
+  /** The migrations a build lists, in order, for the migrate entry and the server's check. */
+  readonly list?: readonly ListedMigration[];
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/migrations.types.ts#L13)
 
 ### MongoSearchIndex
 
@@ -6626,7 +7661,7 @@ export interface MongoSearchIndex {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.types.ts#L4)
 
 ### ReplicaSet
 
@@ -6685,7 +7720,7 @@ export interface SessionPort {
   write<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
   /** Forgets the rows the session has loaded, after a write that bypassed it. */
   clear(): void;
-  /** MikroORM's entity manager of the session, for `relkit/database/advanced`. */
+  /** MikroORM's entity manager of the session; internal to RelKit, never handed to an application. */
   entityManager(): SqlEntityManager;
   /**
    * Runs the callback in a transaction, or in a savepoint inside the session's transaction.
@@ -6896,6 +7931,19 @@ declare const openInvocationSession: (
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L32)
 
+### openMigrations
+
+**Signature**
+
+```ts
+declare const openMigrations: (
+  service: DatabaseService<any, any>,
+  options: MigrationsOptions,
+) => Promise<Migrations>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/server.ts#L50)
+
 ### parseCausalToken
 
 **Signature**
@@ -7051,7 +8099,7 @@ export interface SessionPort {
   write<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
   /** Forgets the rows the session has loaded, after a write that bypassed it. */
   clear(): void;
-  /** MikroORM's entity manager of the session, for `relkit/database/advanced`. */
+  /** MikroORM's entity manager of the session; internal to RelKit, never handed to an application. */
   entityManager(): SqlEntityManager;
   /**
    * Runs the callback in a transaction, or in a savepoint inside the session's transaction.
@@ -7285,7 +8333,7 @@ to the driver's collection directly, so no statement record holds the query vect
 the invocation's transaction, which `$vectorSearch` does not run in: the index is eventually
 consistent and sees committed documents only. The span carries dimensions, limit and metric.
 
-### MongoSearchIndex (interface)
+### MongoSearchIndex
 
 The search index of one vector index, as `createSearchIndex` takes it.
 
@@ -7304,7 +8352,7 @@ export interface MongoSearchIndex {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L23)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.types.ts#L4)
 
 ### findNearestMongo
 
@@ -7325,7 +8373,7 @@ declare const findNearestMongo: (
 ) => Promise<Record<string, unknown>[]>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L90)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L81)
 
 ### mongoSearchIndex
 
@@ -7337,7 +8385,7 @@ The search index of a vector index.
 declare const mongoSearchIndex: (record: EntityRuntime, index: VectorIndex) => MongoSearchIndex;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L57)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L48)
 
 ### mongoSearchIndexes
 
@@ -7351,7 +8399,32 @@ declare const mongoSearchIndexes: (
 ) => readonly MongoSearchIndex[];
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L152)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.ts#L143)
+
+## `vector-mongo.types.ts`
+
+The search index of one vector index, as `createSearchIndex` takes it.
+
+### MongoSearchIndex (interface)
+
+The search index of one vector index, as `createSearchIndex` takes it.
+
+**Signature**
+
+```ts
+export interface MongoSearchIndex {
+  /** The collection. */
+  readonly collection: string;
+  /** The index name: `<collection>_<field>_vector`. */
+  readonly name: string;
+  readonly type: "vectorSearch";
+  readonly definition: {
+    readonly fields: readonly Readonly<Record<string, string | number>>[];
+  };
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/vector-mongo.types.ts#L4)
 
 ## `vector-schema.ts`
 

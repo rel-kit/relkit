@@ -161,7 +161,9 @@ declare const mongo: (options?: MongoOptions) => MongoAdapter;
 so `relkit db migrate create` writes a blank class to fill by hand, with the search index of each
 new vector index. A migration runs outside a transaction, since MongoDB builds indexes and search
 indexes outside one. `createSearchIndex` waits until the index is queryable: MongoDB builds it in
-the `mongot` process, and a search before then fails.
+the `mongot` process, and a search before then fails. The class is declared by RelKit and wraps
+MikroORM's own migration in a private field, so a migration file compiles against RelKit and the
+MongoDB driver alone.
 
 ### Migration (class)
 
@@ -181,12 +183,42 @@ export class Migration20261207000000 extends Migration {
 **Signature**
 
 ```ts
-declare class Migration
+declare class Migration {
+  constructor(...runtime: readonly unknown[]);
+}
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L30)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L38)
 
 Since v0.13.0
+
+### up (method)
+
+Applies the migration.
+
+**Signature**
+
+```ts
+declare const up: () => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L62)
+
+### down (method)
+
+Reverts the migration. Without an override, the migration cannot be reverted.
+
+**Throws**
+
+Error when the migration has no `down`.
+
+**Signature**
+
+```ts
+declare const down: () => Promise<void>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L68)
 
 ### isTransactional (method)
 
@@ -198,7 +230,33 @@ MongoDB migrations run outside a transaction.
 declare const isTransactional: () => boolean;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L32)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L76)
+
+### getDb (method)
+
+The MongoDB driver's database of the service's entry.
+
+**Signature**
+
+```ts
+declare const getDb: () => Db;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L84)
+
+### getCollection (method)
+
+A collection of the service's database.
+
+**Signature**
+
+```ts
+declare const getCollection: <Schema extends Document = Document>(
+  name: string,
+) => Collection<Schema>;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L94)
 
 ### createSearchIndex (method)
 
@@ -215,7 +273,7 @@ Error when the index is not queryable within five minutes.
 declare const createSearchIndex: (index: MongoSearchIndex) => Promise<void>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L43)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L105)
 
 ### dropSearchIndex (method)
 
@@ -227,7 +285,29 @@ Drops a search index.
 declare const dropSearchIndex: (collection: string, name: string) => Promise<void>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L71)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L133)
+
+### name (property)
+
+The name the migration log records; the generator sets it to the class name.
+
+**Signature**
+
+```ts
+name: string | undefined;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L40)
+
+### #wrapped (property)
+
+**Signature**
+
+```ts
+readonly #wrapped: MikroMigration
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mongodb/src/migrations/index.ts#L41)
 
 ## `providers.ts`
 
