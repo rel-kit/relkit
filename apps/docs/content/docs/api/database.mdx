@@ -657,24 +657,7 @@ export interface DatabaseState {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L60)
-
-### QuerySource (interface)
-
-What the query builder reads from a database context.
-
-**Signature**
-
-```ts
-export interface QuerySource {
-  readonly session: SessionPort;
-  readonly schemas: ReadonlyMap<EntityRuntime, EntitySchema>;
-  /** The filter params of `database.withFilters`. */
-  readonly filters?: FilterSettings;
-}
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L28)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L41)
 
 ### autoSession
 
@@ -687,7 +670,7 @@ on its own and no loaded row is shared.
 declare const autoSession: (orm: MikroORM, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L177)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L160)
 
 ### bindDatabase
 
@@ -703,23 +686,7 @@ declare const bindDatabase: (
 ) => object;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L80)
-
-### querySourceOf
-
-The session, schemas and filter params of a database context, for the query builder.
-
-**Throws**
-
-TypeError for a value that is not a database context.
-
-**Signature**
-
-```ts
-declare const querySourceOf: (database: object) => QuerySource;
-```
-
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L41)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L61)
 
 ### sessionOf
 
@@ -735,7 +702,7 @@ TypeError for a value that is not a database context.
 declare const sessionOf: (database: object) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L53)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L34)
 
 ### transactionSession
 
@@ -748,7 +715,7 @@ The session of an open transaction: reads and writes share its entity manager, a
 declare const transactionSession: (em: SqlEntityManager, dialect: DatabaseDialect) => SessionPort;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L199)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-context.ts#L182)
 
 ## `database-errors.ts`
 
@@ -6357,6 +6324,62 @@ type SqlEntity<E> =
 ```
 
 [Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-builder.types.ts#L120)
+
+## `query-source.ts`
+
+What the query builder reads from a database context: its session, the MikroORM schema of each
+entity, the filter params of `database.withFilters`, and the two runners that turn a built query
+into SQL. The context attaches them when it is bound, on the server side, so `relkit/database`
+itself loads no MikroORM code.
+
+### QUERY
+
+The property of a database context that holds its query source.
+
+**Signature**
+
+```ts
+declare const QUERY: unique symbol;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-source.ts#L15)
+
+### QuerySource (interface)
+
+What the query builder reads from a database context.
+
+**Signature**
+
+```ts
+export interface QuerySource {
+  readonly session: SessionPort;
+  readonly schemas: ReadonlyMap<EntityRuntime, EntitySchema>;
+  /** The filter params of `database.withFilters`. */
+  readonly filters?: FilterSettings;
+  /** Runs a built query and returns its rows. */
+  readonly rows: (run: QueryRun, state: QueryState) => Promise<unknown[]>;
+  /** Runs a built query and returns the number of rows `rows` returns without a page. */
+  readonly count: (run: QueryRun, state: QueryState) => Promise<number>;
+}
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-source.ts#L18)
+
+### querySourceOf
+
+The query source of a database context.
+
+**Throws**
+
+TypeError for a value that is not a database context.
+
+**Signature**
+
+```ts
+declare const querySourceOf: (database: object) => QuerySource;
+```
+
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/query-source.ts#L35)
 
 ## `replica-activation.ts`
 
