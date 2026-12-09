@@ -48,7 +48,7 @@ const DailyCount = defineView(
   "DailyCount",
   (t) => ({ customerId: t.string().primary(), orders: t.integer() }),
   {
-    query: sql`select customer_id, count(*)::int as orders from orders group by customer_id`,
+    query: sql`select customer_id, count(*) as orders from orders group by customer_id`,
     kind: "materialized",
     reads: [Order],
   },
