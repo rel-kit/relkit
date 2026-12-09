@@ -111,8 +111,9 @@ Code:
   conflicting include fails generation.
 
 - A fenced `ts` or `tsx` block in an authored page must either be an include of a tested example or
-  say `illustrative` after its language, as in ` ```ts illustrative title="relkit.config.ts" `. Use
-  the marker only for code that cannot compile alone: a fragment of a longer file, a signature, a
+  carry `illustrative="true"` after its language, as in
+  ` ```ts illustrative="true" title="relkit.config.ts" `. Write it as a quoted attribute: Blume
+  reads a bare word after the language as the block's title. Use the marker only for code that cannot compile alone: a fragment of a longer file, a signature, a
   before and after on an upgrade page, or a line from a block the page already includes. A
   complete file belongs in `apps/docs/examples`, where `tsc` and `bun run test` check it, and the page
   includes it with `source="apps/docs/examples/..."`. The marker does not change how the block

@@ -121,7 +121,7 @@ Jobs, tasks and event deliveries run without a session, so a function with an ac
 `unauthenticated` when they call it. Call it through `getRelkit()` to act as the application, or through
 `relkit.as(session)` to act as a user:
 
-```ts illustrative
+```ts illustrative="true"
 import { getRelkit } from "relkit/functions";
 
 await getRelkit().as(session).functions.orders.refundOrder({ orderId });

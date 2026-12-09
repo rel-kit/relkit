@@ -78,13 +78,13 @@ The `price.loaded` log runs only when the callback loads a price.
 In `src/services/orders/service.ts`, import the function and add `getPrice` to the existing
 `functions` object. Keep the service's other members:
 
-```ts illustrative title="src/services/orders/service.ts — new import"
+```ts illustrative="true" title="src/services/orders/service.ts — new import"
 import getPrice from "./functions/get-price.function.js";
 ```
 
 Create `src/routes/prices/route.ts`:
 
-```ts illustrative title="src/routes/prices/route.ts"
+```ts illustrative="true" title="src/routes/prices/route.ts"
 import { defineServiceRoutes } from "relkit/routes";
 import orders from "@app/services/orders/service.js";
 

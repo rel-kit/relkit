@@ -80,7 +80,7 @@ the `relkit check` command itself uses the defaults.
 
 Move the work into a function that runs on request or at startup:
 
-```ts illustrative title="src/services/orders/service.ts"
+```ts illustrative="true" title="src/services/orders/service.ts"
 // Fails check: starts work when the file is imported.
 // setInterval(syncInventory, 60_000);
 

@@ -77,7 +77,7 @@ local MinIO. The test bucket of `@relkit/testing` does not, and rejects both wit
 
 Pass the file's media type and size when you create an upload URL:
 
-```ts illustrative
+```ts illustrative="true"
 const url = await context.buckets.assets.createWriteUrl(key, {
   contentType: "image/png",
   contentLength: 48_213,
@@ -90,7 +90,7 @@ before a URL is created, with `RELKIT_BUCKET_POLICY_INVALID`, whichever provider
 `Content-Type` and `Content-Length`, and the storage service rejects any other type or length with
 `403`.
 
-```ts illustrative
+```ts illustrative="true"
 await fetch(url, { method: "PUT", headers: { "content-type": "image/png" }, body: png });
 ```
 

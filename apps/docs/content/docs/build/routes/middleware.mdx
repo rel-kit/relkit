@@ -76,7 +76,7 @@ data. Declare a `provides` schema and call `relkit.provide(data)`:
 
 A route maps a provided field into its function's input with `http.from(middleware, field)`:
 
-```ts illustrative title="src/routes/orders/[orderId]/route.ts"
+```ts illustrative="true" title="src/routes/orders/[orderId]/route.ts"
 import { defineRoute, http } from "relkit/routes";
 import tenant from "@app/routes/middleware/tenant.middleware.js";
 import orders from "@app/services/orders/service.js";

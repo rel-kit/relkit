@@ -56,7 +56,7 @@ A route's error is a union keyed by `code`. Each error the route declares has it
 to narrow `status` and `data`. In the commerce example, `api.orders.getOrder` declares
 `orders.not-found` with status 404 and `{ orderId }` data:
 
-```tsx illustrative title="src/Order.tsx — component body"
+```tsx illustrative="true" title="src/Order.tsx — component body"
 const order = useRoute(api.orders.getOrder, { input: { orderId } });
 
 if (order.error?.code === "orders.not-found") {

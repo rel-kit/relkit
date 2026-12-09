@@ -69,7 +69,7 @@ Here, each order event carries an order ID, product code and total.
 
 List the fields of the payload that must not be shown to people in `sensitiveFields`:
 
-```ts illustrative title="src/services/orders/events/order-created.event.ts"
+```ts illustrative="true" title="src/services/orders/events/order-created.event.ts"
 export default defineEvent({
   id: "orders.created",
   input: z.object({ orderId: z.string(), cardNumber: z.string(), customer: customerSchema }),

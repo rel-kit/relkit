@@ -48,7 +48,7 @@ view's query cannot bind values: write constants into the SQL.
 `view: true` creates a database view from the query in your next migration. A database view needs a
 primary key field:
 
-```ts illustrative
+```ts illustrative="true"
 export const BigOrder = defineView(
   "BigOrder",
   (t) => ({ id: t.integer().primary(), customerId: t.string(), amount: t.float() }),
@@ -68,7 +68,7 @@ export const BigOrder = defineView(
 `view: { materialized: true }` creates a Postgres materialized view. Its rows stay as they were until
 you call `refresh`, for example from a scheduled job:
 
-```ts illustrative
+```ts illustrative="true"
 await context.database.dailyCounts.refresh();
 ```
 
@@ -80,13 +80,13 @@ cannot call it.
 
 ## 4. Register and read a view [#register-and-read-a-view]
 
-```ts illustrative title="src/services/database/service.ts"
+```ts illustrative="true" title="src/services/database/service.ts"
 export default defineDatabase({
   entities: { orders: Order, totals: CustomerTotal, bigOrders: BigOrder },
 });
 ```
 
-```ts illustrative
+```ts illustrative="true"
 const totals = await context.database.totals.findMany({ orderBy: { total: "desc" }, limit: 10 });
 ```
 

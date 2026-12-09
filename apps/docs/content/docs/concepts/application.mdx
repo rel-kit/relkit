@@ -59,7 +59,7 @@ that graph instead of keeping separate descriptions of the application.
 name, and the variables an entry reads come from it: `default` reads the plain names, such as
 `REDIS_URL`, and another key reads its own prefix first, such as `ARCHIVE_S3_BUCKET`:
 
-```ts illustrative title="relkit.config.ts"
+```ts illustrative="true" title="relkit.config.ts"
 defineApp({
   env,
   storage: { uploads: s3(), archive: s3() },

@@ -82,7 +82,7 @@ The CLI is interactive, so it simply asks you for anything it needs (like which 
 
 This generates a file you then fill in, something like this:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 import orderCreated from "../events/order-created.event.js";
@@ -110,7 +110,7 @@ And since it’s just a function, testing it doesn’t need a server: `invokeFun
 
 Functions aren’t locked inside handlers either. Code outside a handler, such as middleware or a raw route, gets the running application with `getRelkit()`, and its calls go through the same validation, timeouts and tracing as an HTTP request:
 
-```ts illustrative
+```ts illustrative="true"
 import { getRelkit } from "relkit";
 const order = await getRelkit().functions.orders.createOrder({});
 ```
@@ -129,7 +129,7 @@ bun run relkit add route /orders/:orderId
 
 This generates:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineServiceRoutes } from "relkit/routes";
 import orders from "@app/services/orders/service.js";
 export default defineServiceRoutes(orders, {
@@ -139,7 +139,7 @@ export default defineServiceRoutes(orders, {
 
 Need just one method? `defineRoute` is the single version:
 
-```ts illustrative
+```ts illustrative="true"
 // src/routes/orders/route.ts → POST /orders
 export const POST = defineRoute({
   target: orders.createOrder,
@@ -157,7 +157,7 @@ Reading an OpenAPI JSON file is nobody’s idea of fun. Turn on Scalar and you g
 bun add @scalar/hono-api-reference
 ```
 
-```ts illustrative
+```ts illustrative="true"
 // relkit.config.ts
 server: { apiDocs: { ui: "scalar" } },
 ```
@@ -186,7 +186,7 @@ src/services/orders/
 
 The `service.ts` file picks which functions the rest of the app is allowed to use:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineService } from "relkit/services";
 import createOrder from "./functions/create-order.function.js";
 import getOrder from "./functions/get-order.function.js";
@@ -217,7 +217,7 @@ bun run relkit add bucket invoices
 
 Locally, that’s MinIO running in Docker. You don’t install anything by hand, and there are no S3 secrets to copy around. The config line looks like this:
 
-```ts illustrative
+```ts illustrative="true"
 // relkit.config.ts
 bucket: { assets: docker(s3()) },
 defaults: { bucket: "assets" },
@@ -225,7 +225,7 @@ defaults: { bucket: "assets" },
 
 Then you define the bucket with its rules:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineBucket } from "relkit/buckets";
 export default defineBucket({
   id: "orders.invoices",
@@ -238,7 +238,7 @@ export default defineBucket({
 
 A function asks for the bucket in its `dependencies`, and then it's simply there on the context:
 
-```ts illustrative
+```ts illustrative="true"
 const saveInvoice = defineFunction({
   input: z.object({ orderId: z.string(), pdf: z.file({ maxBytes: 5_000_000, mediaTypes: ["application/pdf"] }) }),
   output: z.object({ key: z.string() }),
@@ -263,7 +263,7 @@ An event says “something happened”, and other functions can react to it with
 
 First, define the event and what it carries:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineEvent } from "relkit/events";
 import { z } from "zod";
 export default defineEvent({
@@ -274,7 +274,7 @@ export default defineEvent({
 
 Then subscribe to it from anywhere:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineEventFunction } from "relkit/events";
 export default defineEventFunction({
   id: "orders.confirmation",
@@ -299,7 +299,7 @@ bun run relkit add cache prices
 
 Define what the key and value look like, and how long values live:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineCache } from "relkit/cache";
 import { z } from "zod";
 export default defineCache({
@@ -313,7 +313,7 @@ export default defineCache({
 
 Then use the one method you’ll reach for 90% of the time, `getOrSet`:
 
-```ts illustrative
+```ts illustrative="true"
 const getPrice = defineFunction({
   input: z.object({ sku: z.string().min(1) }),
   output: z.object({ sku: z.string(), unitPriceCents: z.number() }),
@@ -340,7 +340,7 @@ bun run relkit add database
 
 Pick SQLite, PostgreSQL or MySQL when it asks. Your tables are plain Drizzle:
 
-```ts illustrative
+```ts illustrative="true"
 // src/services/database/schema/index.ts
 export const orders = sqliteTable("orders", {
   orderId: text().primaryKey(),
@@ -353,7 +353,7 @@ export const orders = sqliteTable("orders", {
 
 And every function gets a typed `context.database`. No connection to open, no dependency to declare:
 
-```ts illustrative
+```ts illustrative="true"
 handler: async (input, context) => {
   const saved = await context.database.orders.insert({
     data: { ...input, totalCents, ownerId: null },
@@ -377,7 +377,7 @@ bun run relkit add auth
 
 That creates the auth service and mounts it at `/api/auth`. Protecting your routes is one option on that mount:
 
-```ts illustrative
+```ts illustrative="true"
 // the auth route created by the scaffold
 export const ALL = defineRoute({
   handler: auth.handler,
@@ -387,7 +387,7 @@ export const ALL = defineRoute({
 
 Inside any function, the current user is one call away:
 
-```ts illustrative
+```ts illustrative="true"
 const session = await context.auth.getSession();
 if (session === null) throw new Error("Authentication required");
 await context.database.orders.insert({
@@ -418,7 +418,7 @@ This writes the typed contract into `.relkit/generated`. Add `.relkit/generated/
 
 **3. Wrap your app in the provider:**
 
-```tsx illustrative
+```tsx illustrative="true"
 import { RelkitClientProvider } from "@relkit/client/react";
 export default function App() {
   return (
@@ -433,7 +433,7 @@ By default the provider talks to the same origin, which works nicely with a Vite
 
 That’s it. Every route, job, agent and channel is now typed. Routes live on an `api` object shaped like your services, so autocomplete walks you from `api.orders` to `getOrder`:
 
-```tsx illustrative
+```tsx illustrative="true"
 import { api } from "@relkit/client";
 import { useRelkitClient, useRoute, useRouteMutation } from "@relkit/client/react";
 export function Orders() {
@@ -460,7 +460,7 @@ Not using React? The same typed client works without it: `createApi` from `@relk
 
 Want the order page to update the moment the order ships? That’s a **realtime channel**.
 
-```ts illustrative
+```ts illustrative="true"
 import { defineChannel } from "relkit/realtime";
 import { z } from "zod";
 
@@ -475,13 +475,13 @@ export default defineChannel({
 
 A backend function declares the channel under `dependencies: { channels: { orderStatus } }` and triggers an update:
 
-```ts illustrative
+```ts illustrative="true"
 await context.channels.orderStatus.trigger({ orderId }, "updated", { status: "shipped" });
 ```
 
 And the browser listens, with fully typed callbacks:
 
-```ts illustrative
+```ts illustrative="true"
 useChannel("orders.status", {
   params: { orderId },
   on: { updated: () => order.refetch() },
@@ -494,7 +494,7 @@ One little piece of wisdom from the docs that I love: the channel is **not** you
 
 Sometimes a response should arrive bit by bit instead of all at once: progress bars, long reports, AI output. Declare the output with `streamOf` and return an async generator:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineFunction, streamOf } from "relkit/functions";
 
 const streamOrderReport = defineFunction({
@@ -511,7 +511,7 @@ const streamOrderReport = defineFunction({
 
 Expose it as Server-Sent Events:
 
-```ts illustrative
+```ts illustrative="true"
 export const GET = defineRoute({
   target: orders.streamOrderReport,
   request: http.input({ reportId: http.path("reportId") }),
@@ -535,7 +535,7 @@ bun run relkit add job export-orders
 
 The task, with typed progress:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineTask } from "relkit/tasks";
 
 export default defineTask({
@@ -556,7 +556,7 @@ export default defineTask({
 
 The job:
 
-```ts illustrative
+```ts illustrative="true"
 import { defineJob } from "relkit/jobs";
 export default defineJob({
   name: "exportOrders",
@@ -580,7 +580,7 @@ Here’s where it gets really fun. An **agent** lets a model decide which steps 
 bun run relkit add agent support
 ```
 
-```ts illustrative
+```ts illustrative="true"
 import { langchain } from "@relkit/langchain";
 import { z } from "zod";
 import { supportModel } from "@app/platform/model.js"; // any LangChain chat model
@@ -606,7 +606,7 @@ My favorite detail is `limits`. An agent can never run forever or burn through a
 
 From React:
 
-```ts illustrative
+```ts illustrative="true"
 const assistant = useAgent("orders.support");
 
 await assistant.send("Where is my order?", { threadId });
@@ -618,7 +618,7 @@ Threads are durable, so a refresh or a reconnect picks up right where the conver
 
 So what’s `lookupOrder`? It's just our existing `getOrder` function, wearing a tool costume:
 
-```ts illustrative
+```ts illustrative="true"
 import getOrder from "@app/services/orders/functions/get-order.function.js";
 
 export default getOrder.asTool({
@@ -636,7 +636,7 @@ No duplicated schemas and no separate “AI layer”. The tool has the same inpu
 
 When you already know the steps, and you want branches, loops or a human in the loop, a free-thinking agent isn’t the right fit. Reach for a **graph** instead. It’s native LangGraph, with RelKit validating the state at each node.
 
-```ts illustrative
+```ts illustrative="true"
 // trimmed from the docs' order-review example
 const orderReview = defineGraph({
   state,
@@ -656,7 +656,7 @@ const orderReview = defineGraph({
 
 Inventory and risk checks run in parallel, then `review` pauses and waits for a human to approve. The frontend answers on the same thread:
 
-```ts illustrative
+```ts illustrative="true"
 await review.run(true, { threadId, resume: true }); // approved!
 ```
 
@@ -670,7 +670,7 @@ Want Claude, Cursor or any other MCP client to use your app’s tools? You don�
 bun add @modelcontextprotocol/server
 ```
 
-```ts illustrative
+```ts illustrative="true"
 // relkit.config.ts
 server: { port: 3000, mcp: true },
 ```
@@ -683,13 +683,13 @@ Want to keep a tool internal? Add `mcp: false` to it. And before you put this on
 
 Here’s the “done under the hood” promise in action. RelKit automatically creates spans for routes, functions, jobs, events, tools and agents, all correlated together. You just log:
 
-```ts illustrative
+```ts illustrative="true"
 context.log.info("order.created", { orderId });
 ```
 
 When you want more detail on a specific piece of work, wrap it in a span:
 
-```ts illustrative
+```ts illustrative="true"
 const price = await context.trace.span("pricing.calculate", () =>
   context.cache.prices.getOrSet({ sku }, loadPrice),
 );
@@ -697,7 +697,7 @@ const price = await context.trace.span("pricing.calculate", () =>
 
 Local logs and traces need no account, no exporter and no extra setup. When you’re ready for production, plug in exporters. Sentry and OTLP are both supported, and they run independently, so if one goes down it never blocks your app or the other:
 
-```ts illustrative
+```ts illustrative="true"
 telemetry: {
   redaction: { mode: "development-redacted", maxBytes: 65_536 },
   exportSampling: { traceRate: 0.25, minimumLogLevel: "info" },
@@ -742,7 +742,7 @@ That image runs on Railway, Fly.io, Kubernetes or a plain VM. Secrets come from 
 
 **3. Swap local providers for real ones.** Remember `docker(redis())` and `docker(s3())`? Docker is a development-only choice. For production, you give the same adapters real connection values:
 
-```ts illustrative
+```ts illustrative="true"
 // relkit.config.ts
 // docker() is only used by bun run dev;
 // in production these bindings come from the env
@@ -766,7 +766,7 @@ Locally, Docker still fills in those values for you. In production, they come fr
 
 **4. Want AWS? Let Pulumi do the heavy lifting.** Install `@relkit/aws` and `@relkit/pulumi` as dev dependencies, then pick a host and an engine:
 
-```ts illustrative
+```ts illustrative="true"
 // relkit.config.ts
 deployment: { engine: "pulumi", host: "aws" },
 ```

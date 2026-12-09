@@ -11,13 +11,13 @@ test("an unmarked ts or tsx fence is reported with its line", () => {
   ]);
 });
 
-test("the illustrative marker exempts a fence, whatever else the meta holds", () => {
+test("the illustrative attribute exempts a fence, whatever else the meta holds", () => {
   const page = [
-    `${fence}ts illustrative`,
+    `${fence}ts illustrative="true"`,
     `${fence}`,
-    `${fence}ts title="x.ts" illustrative`,
+    `${fence}ts title="x.ts" illustrative="true"`,
     `${fence}`,
-    `${fence}tsx illustrative title="x"`,
+    `${fence}tsx illustrative="true" title="x"`,
     `${fence}`,
   ].join("\n");
   expect(typescriptFences(page).map(({ illustrative }) => illustrative)).toEqual([
@@ -26,6 +26,10 @@ test("the illustrative marker exempts a fence, whatever else the meta holds", ()
     true,
   ]);
   expect(unverifiedCode(page)).toEqual([]);
+});
+
+test("a bare word, which Blume would show as the title, does not exempt a fence", () => {
+  expect(unverifiedCode(`${fence}ts illustrative\nx\n${fence}\n`)).toHaveLength(1);
 });
 
 test("a word that only contains illustrative does not exempt a fence", () => {

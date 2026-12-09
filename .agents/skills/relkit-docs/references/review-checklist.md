@@ -14,7 +14,7 @@ not apply says why. A check that could not run says which one and why; never tic
 - [ ] The task's Status cell in its phase table in the docs revamp plan is updated.
 - [ ] Text follows `WRITING.md`; `bun scripts/user-text.ts` passes.
 - [ ] Each page has one type and follows its skeleton; prerequisites and the expected result are stated.
-- [ ] Code comes from `<include>` of tested example files; no new inline code where an include is possible; a fence that cannot compile alone says `illustrative`.
+- [ ] Code comes from `<include>` of tested example files; no new inline code where an include is possible; a fence that cannot compile alone carries `illustrative="true"`.
 - [ ] Changed headings keep their old anchor with the `[#anchor]` form.
 - [ ] Pages are placed through the catalogs, not `meta.ts`.
 - [ ] A breaking change before 1.0 has a changelog entry with `Before:` and `After:` code spans.

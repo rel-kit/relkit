@@ -45,7 +45,7 @@ takes its params, and turn it on by `default`:
 `database.withFilters` returns the same database, on the same session and transaction, with the
 params on every repository call. Set it once at the top of the handler, from the signed-in user:
 
-```ts illustrative
+```ts illustrative="true"
 const db = context.database.withFilters({
   tenant: { organizationId: context.auth.organizationId },
 });
@@ -63,7 +63,7 @@ fails with `RELKIT_DB_FILTER_PARAMS` before any statement runs, so a handler tha
 
 A read's `filters` turns a filter on or off, or gives it params, for that call only:
 
-```ts illustrative
+```ts illustrative="true"
 // Archived projects of the same tenant.
 const all = await db.projects.findMany({ filters: { live: false } });
 

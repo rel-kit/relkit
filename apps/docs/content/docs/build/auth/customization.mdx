@@ -70,7 +70,7 @@ Never edit this file: the next `relkit auth generate` rewrites it. Customization
 Auth file. For additional stored user or session fields, add them to the model's `additionalFields`,
 then regenerate:
 
-```ts illustrative title="src/services/auth/better-auth.ts — excerpt"
+```ts illustrative="true" title="src/services/auth/better-auth.ts — excerpt"
 user: { additionalFields: { locale: { type: "string", required: false } } },
 ```
 
@@ -117,7 +117,7 @@ existing identity model, and do not silently repurpose existing user records or 
 To add query methods to a generated entity, use the `extend` option of `defineDatabase`, keyed by
 repository name, because the entity file itself is regenerated:
 
-```ts illustrative title="src/services/database/service.ts — excerpt"
+```ts illustrative="true" title="src/services/database/service.ts — excerpt"
 export default defineDatabase({
   entities: { ...authEntities, users: User },
   extend: {

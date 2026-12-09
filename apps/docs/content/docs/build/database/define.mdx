@@ -133,7 +133,7 @@ services may not share one database: startup stops with `RELKIT_DATABASE_SHARED`
 
 `postgres()` takes `pool: { max }`, the most connections the database service opens:
 
-```ts illustrative title="relkit.config.ts"
+```ts illustrative="true" title="relkit.config.ts"
 database: { default: postgres({ pool: { max: 10 } }) },
 ```
 
@@ -178,7 +178,7 @@ An application can define several database services, each on its own entry. Mark
 `default: true`: it is `context.database` and the database Better Auth uses. A single service is the
 default without the flag.
 
-```ts illustrative title="src/services/analytics/service.ts"
+```ts illustrative="true" title="src/services/analytics/service.ts"
 import { defineDatabase } from "relkit/database";
 import { PageView } from "./entities/page-view.entity.js";
 

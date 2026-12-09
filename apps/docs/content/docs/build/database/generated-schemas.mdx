@@ -73,7 +73,7 @@ lists users returns a narrowed row:
 Zod. `with("memberships")` adds a populated relation, one level deep, to match a query that uses
 `populate`. A page of another row shape calls `page` with that row schema:
 
-```ts illustrative
+```ts illustrative="true"
 input: User.schema.insert.pick("email").extend({ organizationId: z.string().min(1) }),
 output: User.schema.page(User.schema.row.pick("id", "email")),
 ```

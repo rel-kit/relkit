@@ -64,7 +64,7 @@ Keep business entry points in their owning domains and expose them through [Serv
 The service-level `extend` of `defineDatabase` takes the same callbacks, keyed by repository name.
 Use it for the [generated auth entities](/docs/build/auth/better-auth#add-the-authentication-tables), whose file is regenerated:
 
-```ts illustrative title="src/services/database/service.ts"
+```ts illustrative="true" title="src/services/database/service.ts"
 import { defineDatabase } from "relkit/database";
 import { authEntities } from "./entities/auth.entities.js";
 
@@ -82,7 +82,7 @@ service-level `extend`, which is typed once every entity exists.
 
 A method added in `extend` that lists rows takes the `Pagination` type and passes it on:
 
-```ts illustrative
+```ts illustrative="true"
 extend: (repo) => ({
   open: (pagination: Pagination) => repo.findMany({ where: { status: "open" }, ...pagination }),
 }),

@@ -50,7 +50,7 @@ access before invoking the workflow; it is intentionally not mounted as a public
 A transaction held while a handler waits on a model, an HTTP call or a stream keeps row locks on
 Postgres and the only write lock on SQLite. Set `transaction: "per-call"` for such work:
 
-```ts illustrative
+```ts illustrative="true"
 defineFunction({
   transaction: "per-call",
   handler: async (input, { database }) => {

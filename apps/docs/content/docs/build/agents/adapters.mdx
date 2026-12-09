@@ -71,7 +71,7 @@ that adapter: `client.state` keys contributed by LangChain middleware type-check
 `model` names a model profile bound in `relkit.config.ts`; omitted, the agent uses the `default`
 profile. Rebinding the profile moves every agent that uses it to the new model without code changes.
 
-```ts illustrative title="relkit.config.ts"
+```ts illustrative="true" title="relkit.config.ts"
 import { defineApp } from "relkit/config";
 import { langchainModel } from "@relkit/langchain";
 import env from "@app/platform/env.js";

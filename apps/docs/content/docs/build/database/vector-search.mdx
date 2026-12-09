@@ -56,7 +56,7 @@ concurrent build inside a transaction, so that migration is non-transactional
 
 ## Search
 
-```ts illustrative
+```ts illustrative="true"
 const matches = await context.database.documents.findNearest({
   field: "embedding",
   to: queryVector,
@@ -113,7 +113,7 @@ development and evaluation only. The entity and the index are declared as above,
 - The search index is eventually consistent: a new or changed document is not searchable at once, and
   the search runs outside the invocation's transaction, so it does not see the invocation's own writes.
 
-```ts illustrative
+```ts illustrative="true"
 const matches = await context.database.documents.findNearest({
   field: "embedding",
   to: queryVector,

@@ -1,7 +1,8 @@
 /**
  * Finds fenced TypeScript blocks that no test compiles. Code in authored pages comes from a
- * source include of a tested example; a fence in `ts` or `tsx` must say `illustrative` in its
- * meta, which means the reader should not expect it to compile alone.
+ * source include of a tested example; a fence in `ts` or `tsx` must carry `illustrative="true"`
+ * in its meta, which means the reader should not expect it to compile alone. The marker is a
+ * quoted attribute because Blume reads a bare word after the language as the block's title.
  */
 
 /** Fence languages that count as TypeScript. */
@@ -31,7 +32,7 @@ export function typescriptFences(source: string): InlineCodeBlock[] {
     blocks.push({
       line: source.slice(0, match.index).split("\n").length,
       lang,
-      illustrative: /(?:^|\s)illustrative(?=\s|$)/u.test(meta),
+      illustrative: /(?:^|\s)illustrative=(?:"[^"]*"|'[^']*')/u.test(meta),
     });
   }
   return blocks;

@@ -45,7 +45,7 @@ A route's `response` option computes the status, headers and cookies from the fu
 output. The Orders `POST` above uses it to send `Location: /orders/<orderId>`. The function itself
 does not change, so a job or tool that calls `createOrder` still gets only its output.
 
-```ts illustrative
+```ts illustrative="true"
 response: (order) => ({
   status: 201,
   headers: { location: `/orders/${order.orderId}` },

@@ -46,7 +46,7 @@ fails to type-check.
 
 ## 2. Mark a function that only reads [#mark-a-function-that-only-reads]
 
-```ts illustrative title="src/orders/functions/list-orders.function.ts"
+```ts illustrative="true" title="src/orders/functions/list-orders.function.ts"
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
@@ -70,7 +70,7 @@ fails with `RELKIT_DB_READ_ONLY` before any statement runs.
 A read that can show slightly old rows, such as a dashboard count, sets `consistency: "eventual"`
 and always reads from a replica:
 
-```ts illustrative
+```ts illustrative="true"
 export default defineFunction({
   database: "read",
   consistency: "eventual",

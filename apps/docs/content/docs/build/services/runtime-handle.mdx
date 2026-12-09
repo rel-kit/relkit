@@ -46,7 +46,7 @@ Outside a request or startup call, such as in a script, `getRelkit()` throws
 Put startup work in `server.onStart` in `relkit.config.ts`. It runs once, after the application's
 providers are ready and before the server accepts requests:
 
-```ts illustrative title="relkit.config.ts"
+```ts illustrative="true" title="relkit.config.ts"
 import { defineApp } from "relkit/config";
 import { getRelkit } from "relkit";
 import env from "@app/platform/env.js";

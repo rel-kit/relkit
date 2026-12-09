@@ -1,8 +1,8 @@
 /**
  * Fails on a fenced `ts` or `tsx` block in authored MDX that is not marked `illustrative`.
  * Code that a reader may copy comes from an `<include source=...>` of a tested example; a block
- * that cannot compile alone (a fragment, a signature, a before and after) says `illustrative`
- * after its language: ```` ```ts illustrative ````.
+ * that cannot compile alone (a fragment, a signature, a before and after) carries
+ * `illustrative="true"` after its language: ```` ```ts illustrative="true" ````.
  * `--count` prints the totals per section and does not fail.
  */
 import { readFileSync } from "node:fs";
@@ -26,7 +26,7 @@ export async function inlineCodeProblems(app: string): Promise<string[]> {
   for (const path of await inlineCodePages(app))
     for (const block of unverifiedCode(readFileSync(resolve(app, path), "utf8")))
       problems.push(
-        `${path}:${block.line} fenced ${block.lang} block is not an include of a tested example; add one or mark the fence \`${block.lang} illustrative\`.`,
+        `${path}:${block.line} fenced ${block.lang} block is not an include of a tested example; add one or mark the fence \`${block.lang} illustrative="true"\`.`,
       );
   return problems;
 }

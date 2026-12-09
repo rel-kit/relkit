@@ -48,7 +48,7 @@ per entity and hook.
 
 ## 2. Turn on the audit trail [#turn-on-the-audit-trail]
 
-```ts illustrative
+```ts illustrative="true"
 export const Account = defineEntity(
   "Account",
   (t) => ({ id: t.id(), email: t.string().unique(), plan: t.string() }),
