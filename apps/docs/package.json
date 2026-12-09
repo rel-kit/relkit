@@ -15,6 +15,7 @@
     "check:search": "bun run scripts/check-search.ts",
     "check:types": "bun run scripts/check-page-types.ts",
     "dev": "bun run generate && NODE_OPTIONS=--max-old-space-size=8192 blume dev --host=127.0.0.1 --port=3001",
+    "docs:new": "bun run scripts/new-page.ts",
     "generate": "bun run scripts/generate.ts",
     "generate:check": "bun run scripts/generate.ts --check",
     "test": "bun test tests/*.test.ts ./examples/export-orders/tests/unit/start-export.function.test.ts ./examples/order-status/tests/unit/update-status.function.test.ts ./examples/orders-e2e/tests/integration/orders.e2e.test.ts ./examples/jobs/queue-receipt.function.test.ts ./examples/jobs/send-receipt.migration.test.ts ./examples/auth/refund-order.function.test.ts ./examples/migrate/tests/orders.route.test.ts ./examples/effect/get-order.function.test.ts ./examples/agents/ai-sdk/support.agent.test.ts ./examples/agents/deepagents/research.agent.test.ts",
