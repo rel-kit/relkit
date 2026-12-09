@@ -148,7 +148,7 @@ function command(root: CliHelpCommand, name: string): CliHelpCommand {
 
 function title(path: string): string {
   const chapterTitles: Record<string, string> = {
-    "docs/learn/create-an-app": "Create and run an API",
+    "docs/learn/create-an-app": "Quickstart",
     "docs/learn/first-route": "Add an Orders endpoint",
     "docs/learn/save-orders": "Save and retrieve orders",
     "docs/learn/protect-orders": "Protect your orders",

@@ -19,7 +19,7 @@ Continue from [Local development](/docs/learn/local-development), with the tests
 Stop `bun run dev` first. Keep `DATABASE_PATH`, `BETTER_AUTH_URL`, and the **same**
 `BETTER_AUTH_SECRET` used for the existing accounts. Keep the migrations and SQLite file in place.
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 set -a
 . ./.env
 set +a
@@ -45,8 +45,8 @@ runs separately from `bun run dev`; it is not part of `bun run start`.
 In a second terminal, sign in with the account from the authentication chapter and verify the
 protected read again:
 
-```sh title="Second terminal — relkit-orders"
-auth_cookies=$(mktemp -t relkit-orders-cookies)
+```sh title="Second terminal — my-app"
+auth_cookies=$(mktemp -t my-app-cookies)
 curl -i -c "$auth_cookies" http://127.0.0.1:3000/api/auth/sign-in/email \
   -H 'content-type: application/json' -H 'origin: http://127.0.0.1:3000' \
   --data '{"email":"demo@example.com","password":"local-demo-password-123"}'

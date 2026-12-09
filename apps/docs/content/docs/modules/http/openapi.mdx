@@ -17,7 +17,7 @@ The document describes the HTTP routes, which are also what the generated client
 
 ### Refresh checked artifacts
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run check
 ```
 
@@ -26,7 +26,7 @@ schema source when it is wrong. It describes your application's routes only.
 
 ### Inspect the runtime document
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 curl http://localhost:3000/_relkit/v1/openapi.json
 ```
 
@@ -55,7 +55,7 @@ your application root, then set `server.apiDocs.ui` to `"scalar"` in your existi
 Restart the application after changing the selection. Startup validates the selected peer and
 initializes the renderer before publishing readiness.
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 open http://localhost:3000/_relkit/v1/api-reference
 ```
 

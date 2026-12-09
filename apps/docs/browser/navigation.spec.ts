@@ -25,7 +25,7 @@ test("common links and section sublinks remain available without duplicate desti
       await expect(sidebar.getByRole("link", { name, exact: true })).toBeVisible();
     }
     await expect(
-      sidebar.getByRole("link", { name: "Create and run an API", exact: true }),
+      sidebar.getByRole("link", { name: "Quickstart", exact: true }),
     ).toBeVisible();
     const hrefs = await sidebar
       .locator("a[href]")

@@ -34,7 +34,7 @@ Inspector itself; retain the backend's environment and local provider configurat
 
 ## Add the inspector
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit add inspector --project-root .
 ```
 
@@ -80,13 +80,13 @@ UI port, which defaults to 3210. Obsolete `inspector.port` configuration is reje
 
 ### Start the development runtime
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run dev
 ```
 
 Keep the backend running. In a second terminal, launch the project-local tool (`--port` changes the UI port):
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 bun run inspector
 ```
 
@@ -95,7 +95,7 @@ running session without evaluating application configuration. Stopping it leaves
 
 ### Send an identifiable request
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 curl -i http://localhost:3000/hello\?name=Inspector \
   -H "x-correlation-id: docs-inspector"
 ```

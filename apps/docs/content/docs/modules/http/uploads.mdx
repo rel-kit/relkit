@@ -65,7 +65,7 @@ local bucket provider available. Adjust the port for your own app.
 
 ### Upload every required field
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 curl -i -X POST http://localhost:4000/uploads \
   -F label=receipts \
   -F "primary=@primary.png;type=image/png" \
@@ -80,7 +80,7 @@ Let curl set the multipart Content-Type boundary; do not supply a bare Content-T
 
 ### Prove invalid input is rejected
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 curl -i -X POST http://localhost:4000/uploads \
   -F label=receipts \
   -F "primary=@primary.png;type=text/plain" \

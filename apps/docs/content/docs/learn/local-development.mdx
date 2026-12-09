@@ -6,7 +6,7 @@ sidebar:
   icon: monitor
 ---
 
-Continue in the tested `relkit-orders` app from [Test the Orders API](/docs/learn/test-orders).
+Continue in the tested `my-app` app from [Test the Orders API](/docs/learn/test-orders).
 Keep the same SQLite file and authentication environment. This chapter deliberately makes one
 temporary source error, repairs it, and checks the active app.
 
@@ -55,7 +55,7 @@ a new broken candidate does not replace it. Restore the spelling and save again.
 
 Check readiness and the protected route after the repaired generation activates:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 curl -i http://localhost:3000/_relkit/v1/health/ready
 curl -i http://localhost:3000/orders/private-1
 ```

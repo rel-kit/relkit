@@ -73,7 +73,7 @@ export default defineConfig({
   search: {
     indexing: { includeCodeBlocks: true },
     popular: [
-      { label: "Create and run an API", href: "/docs/learn/create-an-app" },
+      { label: "Quickstart", href: "/docs/learn/create-an-app" },
       { label: "Buckets", href: "/docs/modules/storage" },
       { label: "Upload product images", href: "/guides/storage/upload-product-images" },
     ],

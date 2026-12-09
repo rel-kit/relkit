@@ -16,7 +16,7 @@ const guides = [
     description: "Create, change, verify, and run an application.",
     href: "/docs/learn/create-an-app",
     icon: Terminal,
-    visual: "$ bun run dev",
+    visual: "$ bunx create-relkit@latest my-app",
   },
   {
     label: "02 / HTTP contracts",
@@ -153,7 +153,7 @@ export function FinalCallToAction() {
         <Link className={system.button} href="/docs/learn/create-an-app">
           Start building <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
-        <code>bunx create-relkit@latest</code>
+        <code>bunx create-relkit@latest my-app</code>
       </div>
     </section>
   );

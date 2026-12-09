@@ -7,7 +7,7 @@ and to the page that answers it after Phase 2 of the docs revamp.
 measurement. Sources, read on 8 December 2026:
 
 - The task guides under `content/guides` (nine guides and one upgrade guide).
-- `search.popular` in `blume.config.ts`: "Create and run an API", "Buckets" and "Upload product
+- `search.popular` in `blume.config.ts`: "Quickstart", "Buckets" and "Upload product
   images".
 - The five template READMEs under `templates/default/v1`, which link the Quickstart and one
   capability page each: file-system routes, the first HTTP route, defining an agent, generated

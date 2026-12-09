@@ -8,7 +8,7 @@ sidebar:
 
 The Orders route from [the previous chapter](/docs/learn/first-route) only calculates a response.
 Here you will store that result in SQLite and add `GET /orders/:orderId`. Stop `bun run dev`
-before changing the database. Keep working in the same `relkit-orders` application.
+before changing the database. Keep working in the same `my-app` application.
 
 <Steps>
 <Step icon="database">
@@ -19,7 +19,7 @@ Scaffold the database service. SQLite is part of `relkit`, so this installs no p
 creates an `Item` placeholder entity. **Replace** that placeholder with the Orders entity below;
 do not keep both.
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit add database --driver sqlite
 ```
 
@@ -86,7 +86,7 @@ Keep the starter's `@app/*` alias; the complete config below adds the generated 
 Add the SQLite path to the ignored `.env` file, preserving its existing settings. The same path will be loaded when you
 restart the app, migrate, or run the production build. Keep the database out of source control too.
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 printf '\nDATABASE_PATH=./orders.sqlite\n' >> .env
 printf '\norders.sqlite\n' >> .gitignore
 ```
@@ -115,7 +115,7 @@ Orders entity's table. The response now includes the original `quantity` as well
 
 From the application root, scaffold the read function:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit add function get-order --service orders
 ```
 
@@ -143,7 +143,7 @@ Replace `src/services/orders/service.ts` to expose that operation alongside the 
 
 Scaffold the read route after updating the function and service:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit add route /orders/:orderId \
   --mode service-route --service orders --map GET=getOrder
 ```
@@ -187,7 +187,7 @@ Update the existing Hello HTTP test:
 
 Create the initial migration from the Orders entity, then review the file it writes:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit db migrate create --name initial
 ```
 
@@ -195,7 +195,7 @@ The migration is a TypeScript file in `src/services/database/migrations`, beside
 service, with a `.snapshot.json` of the schema. Commit both. Nothing has changed in the database
 yet. Apply the migration, then check and start the app:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit db migrate up
 bun run check
 bun run typecheck
@@ -208,7 +208,7 @@ migration does not report ready and logs `RELKIT_DB_MIGRATION_PENDING`. See
 
 In another terminal, submit a new order and read it back:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
   -H 'content-type: application/json' \
   -d '{"orderId":"saved-1","sku":"book","quantity":10}'

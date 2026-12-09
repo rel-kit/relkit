@@ -41,7 +41,7 @@ A function validates `input` before its handler and validates `output` before co
 is a boundary error; an invalid function result is an application defect because the handler broke its declared
 contract. Routes map safe input failures to HTTP responses without running business side effects.
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
   -H "content-type: application/json" \
   -d '{"orderId":"order-1","sku":"book","quantity":0}'
@@ -58,7 +58,7 @@ older payload and version a contract when producers and consumers cannot change 
 
 Run the graph and behavior checks after a schema change:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run check
 bun run typecheck
 bun run test

@@ -6,11 +6,11 @@ sidebar:
   icon: route
 ---
 
-Add `POST /orders` to the application from [Create and run an API](/docs/learn/create-an-app).
-You'll calculate an order's price, change the bulk-price rule, and check that invalid quantities are rejected.
+Add `POST /orders` to your app. You'll calculate an order's price, change the bulk-price rule, and check that invalid quantities are rejected.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Keep `bun run dev` running in the same `relkit-orders` directory. Use a second terminal for
+  **Starting state:** the `my-app` app from the [Quickstart](/docs/learn/create-an-app), with
+  `bun run dev` running in `my-app` and `GET /hello` answering. Use a second terminal for
   requests.
 </Callout>
 
@@ -21,7 +21,7 @@ You'll calculate an order's price, change the bulk-price rule, and check that in
 
 From the application root, scaffold the two functions and their service:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 bun run relkit add function price-order --create-service orders
 bun run relkit add function create-order --service orders
 ```
@@ -67,7 +67,7 @@ generated Orders service matches this source:
 
 Now scaffold the HTTP route. `--map POST=createOrder` selects the public service member:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 bun run relkit add route /orders \
   --mode service-route --service orders --map POST=createOrder
 ```
@@ -126,7 +126,7 @@ each. The input and output schemas remain unchanged.
 
 The development server checks and reloads this source. Verify the changed price:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
   -H 'content-type: application/json' \
   -d '{"orderId":"bulk-1","sku":"book","quantity":10}'
@@ -134,7 +134,7 @@ curl -i -X POST http://localhost:3000/orders \
 
 Expect HTTP `201` and `totalCents: 900`. Then send an invalid quantity:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
   -H 'content-type: application/json' \
   -d '{"orderId":"bad-1","sku":"book","quantity":0}'

@@ -56,7 +56,7 @@ The [endpoint chapter](/docs/learn/first-route) changes the price rule without e
 
 Start the app with `bun run dev`. In another terminal, send a valid request:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
   -H 'content-type: application/json' \
   -d '{"orderId":"route-1","sku":"book","quantity":3}'

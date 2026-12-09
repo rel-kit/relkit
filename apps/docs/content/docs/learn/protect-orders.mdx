@@ -6,7 +6,7 @@ sidebar:
   icon: shield-check
 ---
 
-This chapter extends the same SQLite-backed `relkit-orders` app. You will add a local Better Auth
+This chapter extends the same SQLite-backed `my-app` app. You will add a local Better Auth
 service, then require a session for both Orders routes. A caller cannot choose an order owner in
 request JSON; the server gets that identity from the session. Stop `bun run dev` before migrating.
 
@@ -19,7 +19,7 @@ The auth scaffold installs Better Auth and creates its Better Auth file and serv
 the auth endpoints at `/api/auth`. It reuses the database service already in the app. It does not
 create the auth entities, apply a migration or create a secret.
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit add auth --adapter better-auth
 ```
 
@@ -44,7 +44,7 @@ Replace `src/platform/env.ts` with the existing fields plus the auth secret and 
 Set a stable local secret in the terminal that starts the app, then append it to the ignored
 `.env` for later restarts. Never commit that file.
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 export BETTER_AUTH_URL=http://127.0.0.1:3000
 export BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
 printf 'BETTER_AUTH_URL=%s\nBETTER_AUTH_SECRET=%s\n' \
@@ -94,7 +94,7 @@ signed-out request gets `401` before any middleware or the function runs:
 Better Auth stores users, sessions, accounts and verifications in tables of its own. You do not
 write those entities: generate them from the Better Auth file, then apply the migration:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit auth generate
 ```
 
@@ -111,7 +111,7 @@ database service now reads:
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/auth/src/services/database/service.ts
 </include>
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run relkit db migrate up
 bun run check
 ```
@@ -161,8 +161,8 @@ Run `bun run typecheck` and `bun run dev` in the terminal with the auth environm
 another terminal, first call `GET /orders/saved-1` without a cookie; expect HTTP `401`.
 Then create a local account and save its cookie:
 
-```sh title="Second terminal — relkit-orders"
-auth_cookies=$(mktemp -t relkit-orders-cookies)
+```sh title="Second terminal — my-app"
+auth_cookies=$(mktemp -t my-app-cookies)
 curl -i -c "$auth_cookies" http://127.0.0.1:3000/api/auth/sign-up/email \
   -H 'content-type: application/json' -H 'origin: http://127.0.0.1:3000' \
   --data '{"name":"Demo","email":"demo@example.com","password":"local-demo-password-123"}'
