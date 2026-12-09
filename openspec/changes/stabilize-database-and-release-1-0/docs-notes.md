@@ -128,7 +128,6 @@ Edits this change made in `apps/docs` because a check failed without them.
 | `apps/docs/content/docs/errors/index.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/errors/relkit-db-read-only.mdx` | Regenerated from the source: the names of tasks 2.2 to 2.5 (`databaseAccess`, `kind`, `enabled`, the typed filters and hooks, the signed causal token, the audit `key`, the span attributes). | `bun --cwd=apps/docs run generate:check` |
 
-All ten are generated files, written by `bun --cwd=apps/docs run generate` in phase 2 (2026-12-08); no hand-written page was touched. The rewrite regenerates them with the same command.
 | `apps/docs/content/_snippets/generated/exports/database.mdx` | Regenerated once at the end of phase 3 (tasks 3.1, 3.2, 3.5, 3.7): `queryBuilder`, the aggregate helpers and their types added; `relkit/database/advanced` removed. | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/api/database.mdx` | Regenerated once at the end of phase 3 (tasks 3.1, 3.2, 3.5, 3.7): `queryBuilder`, `count`, `sum`, `avg`, `min`, `max` and the query types; `Migration` of RelKit; the `RELKIT_DB_*` codes of `DatabaseErrorCode`; `relkit/database/advanced` removed. | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/api/public.mdx` | Regenerated once at the end of phase 3 (tasks 3.1, 3.2, 3.5, 3.7): the export list without `relkit/database/advanced`, with the query builder. | `bun --cwd=apps/docs run generate:check` |
@@ -148,3 +147,5 @@ All ten are generated files, written by `bun --cwd=apps/docs run generate` in ph
 | `apps/docs/content/docs/errors/relkit-db-audit-name.mdx` | New generated error page of `RELKIT_DB_AUDIT_NAME` (task 4.2). | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/errors/index.mdx` | Regenerated in task 4.2: the two new codes. | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/api/database.mdx` | Regenerated in task 4.2: `EntitiesCheck` on the `entities` option of `defineDatabase`, `HasObjectId`, `assertDialectCapabilities` and the two codes of `DatabaseErrorCode`. | `bun --cwd=apps/docs run generate:check` |
+
+Every file above is generated, written by `bun --cwd=apps/docs run generate` in phases 2, 3 and 4; no hand-written page was touched. The rewrite regenerates them with the same command. Task 6.4 (2026-12-09) compared this table with `git log --name-only b8213cbf7..HEAD -- apps/docs`: the change touched 22 files in `apps/docs`, and each is listed. Phase 6 made no edit there.
