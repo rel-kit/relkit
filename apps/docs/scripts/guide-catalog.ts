@@ -24,6 +24,7 @@ import { realtimeGuideGroup, realtimeGuideRelations } from "./realtime-guide-cat
 import { operationsGuideRelations } from "./operations-guide-catalog.js";
 import { projectPageRelations, projectPages } from "./project-pages-catalog.js";
 import { cliGuideGroup, cliGuideRelations } from "./cli-guide-catalog.js";
+import { learnGuideGroup, learnGuideRelations } from "./learn-guide-catalog.js";
 import { deploymentGuideGroup, deploymentGuideRelations } from "./deployment-guide-catalog.js";
 /** Authored pages outside every guide group: the section overviews and the root Docs pages. */
 export const overviewPages = [
@@ -36,19 +37,7 @@ export const overviewPages = [
   "guides/index",
 ] as const;
 export const guideGroups = [
-  group("docs/learn", "Build the Orders API", "Rocket", [
-    "index",
-    "create-an-app",
-    "installation",
-    "first-route",
-    "save-orders",
-    "protect-orders",
-    "test-orders",
-    "local-development",
-    "build-and-run",
-    "next-steps",
-    "concepts",
-  ]),
+  learnGuideGroup,
   group("docs/learn/concepts", "Concepts", "Blocks", [
     "index",
     "application",
@@ -107,10 +96,8 @@ export const guideGroups = [
 ] as const;
 const relations = [
   relation("docs/index", ["app", "routes", "testing"], ["templates/default/v1/api/README.md"]),
-  relation("docs/learn/index", ["app"], ["templates/default/v1/minimal/README.md"]),
   relation("docs/modules/index", ["app"], []),
-  relation("docs/learn/next-steps", ["app"], []),
-  relation("docs/learn/installation", ["app"], ["templates/default/v1/minimal/README.md"]),
+  ...learnGuideRelations,
   relation("docs/why-relkit", ["app"], []),
   ...projectPageRelations,
   relation("docs/glossary", ["app"], ["apps/docs/data/vocabulary.json"]),

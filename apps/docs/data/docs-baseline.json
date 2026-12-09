@@ -140,36 +140,42 @@
     {
       "id": "component-usage",
       "name": "Authored pages that use each component",
-      "value": "133 of 171 pages use a component; 38 use none",
-      "numeric": 133,
+      "value": "135 of 174 pages use a component; 39 use none",
+      "numeric": 135,
       "parts": {
         "Accordion": 4,
         "AccordionItem": 4,
         "Badge": 5,
-        "Callout": 103,
-        "Card": 26,
-        "CardGroup": 20,
+        "Callout": 105,
+        "Card": 28,
+        "CardGroup": 22,
+        "Column": 1,
+        "Columns": 1,
         "DocsHero": 1,
+        "FileTree": 2,
+        "Icon": 1,
         "Step": 51,
         "Steps": 51,
         "Tab": 7,
-        "Tabs": 7
+        "Tabs": 7,
+        "Tile": 1,
+        "Tooltip": 3
       },
       "command": "bun --cwd=apps/docs run scripts/component-usage.ts --json",
-      "detail": "Measured at commit f002fc2eb while page frontmatter was still being edited. Counts pages, not uses; partials from content/_setup and content/_frontend are read as part of the page that includes them, generated related-link partials are not. A `:::` directive counts as Callout. DocsHero is the site's own component."
+      "detail": "Re-measured after P1-07, P1-09, P1-05 and P1-13 step 7. Counts pages, not uses; partials from content/_setup and content/_frontend are read as part of the page that includes them, generated related-link partials are not. A `:::` directive counts as Callout. DocsHero is the site's own component."
     },
     {
       "id": "component-candidates",
       "name": "Content shapes a component fits better",
-      "value": "code-group 13 on 11 pages; tree 4 on 4 pages; diff 5 on 1 page; type-table 0",
+      "value": "code-group 13 on 11 pages; tree 3 on 3 pages; diff 5 on 1 page; type-table 0",
       "parts": {
         "type-table": 0,
         "code-group": 13,
-        "tree": 4,
+        "tree": 3,
         "diff": 5
       },
       "command": "bun --cwd=apps/docs run scripts/component-usage.ts --json",
-      "detail": "Measured at commit f002fc2eb. Heuristics in apps/docs/lib/component-usage.ts; each page's flags are in the components column of apps/docs/data/docs-inventory.csv. No authored pipe table has both a type and a default column."
+      "detail": "Re-measured after P1-07, P1-09, P1-05 and P1-13 step 7. Heuristics in apps/docs/lib/component-usage.ts; each page's flags are in the components column of apps/docs/data/docs-inventory.csv. No authored pipe table has both a type and a default column."
     },
     {
       "id": "vocabulary-violations",

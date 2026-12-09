@@ -254,13 +254,13 @@
       "examples": ["templates/default/v1/api/README.md"],
       "next": "docs/learn/create-an-app"
     },
+    { "path": "docs/modules/index", "api": ["app"], "examples": [] },
     {
       "path": "docs/learn/index",
       "api": ["app"],
       "examples": ["templates/default/v1/minimal/README.md"],
       "next": "docs/learn/create-an-app"
     },
-    { "path": "docs/modules/index", "api": ["app"], "examples": [] },
     { "path": "docs/learn/next-steps", "api": ["app"], "examples": [] },
     {
       "path": "docs/learn/installation",

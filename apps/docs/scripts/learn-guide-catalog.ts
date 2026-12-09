@@ -1,0 +1,22 @@
+/** Orders tutorial pages in reading order, with the pages that surround it, and their source relations. */
+import { group, relation } from "./guide-catalog-helpers.js";
+
+export const learnGuideGroup = group("docs/learn", "Build the Orders API", "Rocket", [
+  "index",
+  "create-an-app",
+  "installation",
+  "first-route",
+  "save-orders",
+  "protect-orders",
+  "test-orders",
+  "local-development",
+  "build-and-run",
+  "next-steps",
+  "concepts",
+]);
+
+export const learnGuideRelations = [
+  relation("docs/learn/index", ["app"], ["templates/default/v1/minimal/README.md"]),
+  relation("docs/learn/next-steps", ["app"], []),
+  relation("docs/learn/installation", ["app"], ["templates/default/v1/minimal/README.md"]),
+];
