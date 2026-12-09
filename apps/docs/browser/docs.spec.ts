@@ -125,7 +125,7 @@ test("search excludes references and suggests authored API and CLI usage", async
   await page.goto("/docs");
   for (const [query, path] of [
     ["RelkitClientProvider", "/docs/build/client"],
-    ["defineProviderAdapter", "/docs/modules/integrations/provider-authoring"],
+    ["defineProviderAdapter", "/docs/integrations/author-a-provider"],
     ["createTestBucketFake", "/docs/operate/testing"],
     ["normalizeCreateOptions", "/docs/operate/cli#drive-the-cli-from-code"],
     ["CLI", "/docs/operate/cli"],

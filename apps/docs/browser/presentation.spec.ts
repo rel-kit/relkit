@@ -94,7 +94,7 @@ test("alternative setup tabs support keyboard selection and preserve both Markdo
   page,
   request,
 }) => {
-  await page.goto("/docs/modules/integrations");
+  await page.goto("/docs/integrations");
   const redis = page.getByRole("tab", { name: "Docker Redis", exact: true });
   const s3 = page.getByRole("tab", { name: "S3", exact: true });
   await expect(redis).toHaveAttribute("aria-selected", "true");
@@ -107,7 +107,7 @@ test("alternative setup tabs support keyboard selection and preserve both Markdo
   await expect(page.getByRole("tabpanel", { name: "Docker Redis", exact: true })).toContainText(
     "@relkit/redis",
   );
-  const markdown = await (await request.get("/docs/modules/integrations.md")).text();
+  const markdown = await (await request.get("/docs/integrations.md")).text();
   for (const text of ["Docker Redis", "S3", "@relkit/redis", "@relkit/s3"])
     expect(markdown).toContain(text);
   expect(markdown).not.toContain("<include");
@@ -121,10 +121,10 @@ test("native presentation fits mobile layouts in both themes", async ({ page }) 
       "/docs/build",
       "/docs/operate/cli",
       "/docs/learn/installation",
-      "/docs/modules/integrations",
+      "/docs/integrations",
       "/docs/build/database",
       "/docs/operate/local-services",
-      "/docs/modules/realtime/providers",
+      "/docs/integrations/redis",
       "/guides/storage/upload-product-images",
     ]) {
       await page.goto(route);
@@ -144,7 +144,7 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     ["/docs/build/client/transports", "call-a-function-backed-route", 3],
     ["/docs/build/realtime/channels", "publish-an-update", 2],
     ["/docs/build/agents/tools", "turn-it-into-a-tool", 4],
-    ["/docs/modules/jobs/providers/inngest", "start-and-submit-a-run", 5],
+    ["/docs/integrations/inngest", "start-and-submit-a-run", 5],
     ["/docs/operate/inspector", "follow-a-request", 3],
   ] as const) {
     await page.goto(`${route}#${heading}`);

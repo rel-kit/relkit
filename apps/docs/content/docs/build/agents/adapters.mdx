@@ -48,7 +48,7 @@ Set `runtime` on the agent:
 An agent that uses no adapter-specific options switches adapters by changing `runtime` alone, for
 example to `aiSdk()` from `@relkit/ai-sdk`. Applications that never select the AI SDK adapter
 install no AI SDK package, and an application whose agents all use `aiSdk()` installs no LangChain
-package. See the [AI SDK adapter](/docs/modules/ai/ai-sdk) for its model profiles and limits, and
+package. See the [AI SDK adapter](/docs/integrations/ai-sdk) for its model profiles and limits, and
 [Add subagents, skills and memory with DeepAgents](/docs/build/agents/deepagents) for subagents,
 skills, memory and interrupts.
 
@@ -61,7 +61,7 @@ Put native models, middleware, tools, persistence and DeepAgents capabilities in
 options, such as `langchain({ middleware: [todoListMiddleware()] })`. Those options tie the agent to
 that adapter: `client.state` keys contributed by LangChain middleware type-check only under
 `langchain()`, and `defineAgent` rejects native fields placed beside the portable ones. See the
-[LangChain adapter](/docs/modules/ai/native-runtime) for every LangChain option.
+[LangChain adapter](/docs/integrations/langchain) for every LangChain option.
 
 </Step>
 <Step icon="cpu">
@@ -112,13 +112,13 @@ outside the range fails with
   options and `aiSdkModel`). A value whose type comes from the SDK, such as a LangChain middleware, a
   LangGraph saver or an AI SDK model, follows that SDK within the supported versions.
 - **Where agents run.** Agents run on Bun and Node. The `agent-state` profile uses the local provider
-  or Redis; see [Agent state on Redis](/docs/modules/ai/native-runtime#agent-state-on-redis) for the
+  or Redis; see [Agent state on Redis](/docs/integrations/redis#agent-state-on-redis) for the
   load it is tested to handle.
 - **Graph workflows and DeepAgents drivers.** The LangGraph checkpointer and store are your drivers.
   RelKit never calls a driver's `.setup()` and never runs its migrations; a Redis memory store is not
   supported, Redis checkpointers are; and a step resumed after an interrupt starts from its
   beginning. See [Store agent checkpoints and memory](/docs/build/agents/checkpoints).
-- **Writing your own adapter.** See [Author an agent adapter](/docs/modules/ai/author-an-agent-adapter).
+- **Writing your own adapter.** See [Author an agent adapter](/docs/integrations/author-an-agent-adapter).
 
 Reference: [Agent adapters API](/docs/api/agent-adapters), [LangChain API](/docs/api/integrations/langchain),
 [AI SDK API](/docs/api/integrations/ai-sdk).

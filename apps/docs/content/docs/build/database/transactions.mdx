@@ -100,7 +100,7 @@ rollback. `trigger` returns the run id at once.
 
 - **Same Postgres entry.** When the event or job is stored on a Postgres entry that a database of the
   invocation uses, its row is written in the invocation's transaction. It commits with your rows or not
-  at all. The [Postgres outbox](/docs/modules/jobs/providers/postgres) uses this path.
+  at all. The [Postgres outbox](/docs/integrations/postgres) uses this path.
 - **Everything else is held.** Any other publish or trigger, such as Inngest, Trigger.dev or a SQLite
   database, is held in memory and sent after the commit. A held send is at most once: if the process
   crashes between the commit and the send, the send is lost, and nothing retries it.

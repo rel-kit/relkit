@@ -69,7 +69,7 @@ export function DeveloperWorkflows() {
                 Combine connected services with infrastructure-owned AWS resources without
                 maintaining parallel environment branches.
               </p>
-              <Link className={system.textLink} href="/docs/modules/integrations">
+              <Link className={system.textLink} href="/docs/integrations">
                 Explore integrations <ArrowUpRight size={14} aria-hidden="true" />
               </Link>
             </div>

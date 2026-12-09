@@ -56,7 +56,7 @@ The `database` entry of `relkit.config.ts` decides the driver:
 SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node, so a SQLite
 application's `package.json` names only `relkit`. A Postgres entry also runs jobs, events and
 schedules. One entity syntax works for all of them; a MongoDB entity's key is `t.id("objectId")`.
-[Use MySQL](/docs/modules/database/mysql) and [Use MongoDB](/docs/modules/database/mongodb) cover
+[Use MySQL](/docs/integrations/mysql) and [Use MongoDB](/docs/integrations/mongodb) cover
 what changes on each. For a complete SQLite example, follow [Save and retrieve
 orders](/docs/learn/save-orders).
 

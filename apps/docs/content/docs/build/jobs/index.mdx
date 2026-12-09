@@ -51,8 +51,8 @@ events keep their state in that database, and `docker compose down` keeps it in 
 `tasks` template starts this way.
 
 A job service under `providers` brings its own development server, and `relkit docker` writes no
-service for it. Run [Inngest](/docs/modules/jobs/providers/inngest)'s or
-[Trigger.dev](/docs/modules/jobs/providers/trigger)'s development server, or add it to your
+service for it. Run [Inngest](/docs/integrations/inngest)'s or
+[Trigger.dev](/docs/integrations/trigger)'s development server, or add it to your
 `compose.yaml`, and set the variable its entry reads, such as `INNGEST_BASE_URL`. The commerce
 example adds an Inngest service to its `compose.yaml`. See
 [Run local services with Docker](/docs/operate/local-services) to change the services.
@@ -94,9 +94,9 @@ means: check `relkit jobs capabilities` for your deployment, not a promise.
 | Managed cloud deployment           | Your own database             | Not tested         | Not tested         |
 
 Read the provider page before you depend on a capability:
-[Postgres](/docs/modules/jobs/providers/postgres),
-[Inngest](/docs/modules/jobs/providers/inngest) and
-[Trigger.dev](/docs/modules/jobs/providers/trigger).
+[Postgres](/docs/integrations/postgres),
+[Inngest](/docs/integrations/inngest) and
+[Trigger.dev](/docs/integrations/trigger).
 
 ## What you can do [#what-you-can-do]
 

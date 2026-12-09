@@ -19,7 +19,7 @@ the [Orders API tutorial](/docs/learn/build-and-run), not a file replacement in 
 
 In your own app, jobs run on a Postgres `database` entry, `database: { default: postgres() }`
 from `@relkit/postgres`; `relkit add job` adds it when the app has none. The commerce example runs
-its jobs on [Inngest](/docs/modules/jobs/providers/inngest) instead, as a job service under
+its jobs on [Inngest](/docs/integrations/inngest) instead, as a job service under
 `providers`. Copying task and job files does not install either.
 
 In your own application, with an existing `orders` service and no export task yet, run:

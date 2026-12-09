@@ -14,7 +14,7 @@ The LangChain adapter runs an agent with [DeepAgents](https://docs.langchain.com
 when its `langchain({ ... })` options select a deep capability: `subagents`, `skills`, `memory`,
 `backend` or `interruptOn`. RelKit then builds the agent with DeepAgents' `createDeepAgent`. Tools,
 access rules, the thread, streaming and traces stay with RelKit, as for every agent; see
-[Agent adapters](/docs/build/agents/adapters) and [LangChain adapter](/docs/modules/ai/native-runtime).
+[Agent adapters](/docs/build/agents/adapters) and [LangChain adapter](/docs/integrations/langchain).
 
 The example on this page is a support agent. It asks a person before it delegates a stock check to a
 subagent, and keeps its notes, skills and memory file in a bucket.

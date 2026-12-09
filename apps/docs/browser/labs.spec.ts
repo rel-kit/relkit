@@ -2,14 +2,14 @@
 import { expect, test } from "@playwright/test";
 
 test("a Labs guide shows the Labs badge on the page and in the sidebar", async ({ page }) => {
-  await page.goto("/docs/modules/jobs/providers/inngest");
+  await page.goto("/docs/integrations/inngest");
   const notice = page.locator("[data-labs-badge]");
   await expect(notice).toBeVisible();
   await expect(notice).toContainText("Labs");
   await expect(notice).toContainText("can change in any release");
   await expect(notice.getByRole("link")).toHaveAttribute("href", "/docs/maturity");
   const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
-  const row = sidebar.locator('a[href="/docs/modules/jobs/providers/inngest"]').first();
+  const row = sidebar.locator('a[href="/docs/integrations/inngest"]').first();
   await expect(row).toContainText("Labs");
 });
 
@@ -25,7 +25,7 @@ test("the realtime guides show no Labs badge on the page or in the sidebar", asy
     "/docs/build/realtime/react",
     "/docs/build/realtime/presence",
     "/docs/build/realtime/recovery",
-    "/docs/modules/realtime/providers",
+    "/docs/integrations/redis",
   ]) {
     await page.goto(route);
     await expect(page.locator("[data-labs-badge]")).toHaveCount(0);
@@ -39,9 +39,9 @@ test("the realtime guides show no Labs badge on the page or in the sidebar", asy
 test("the agent guides show no Labs badge on the page or in the sidebar", async ({ page }) => {
   const routes = [
     "/docs/build/agents/adapters",
-    "/docs/modules/ai/native-runtime",
+    "/docs/integrations/langchain",
     "/docs/build/agents/deepagents",
-    "/docs/modules/ai/ai-sdk",
+    "/docs/integrations/ai-sdk",
     "/docs/build/agents/graphs",
   ];
   for (const route of routes) {

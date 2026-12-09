@@ -10,7 +10,7 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [ai/graphs-persistence.mdx](../apps/docs/content/docs/build/agents/graphs.mdx)                                        | Refine complete  |
 | [ai/index.mdx](../apps/docs/content/docs/build/agents/index.mdx)                                                      | Refine complete  |
 | [ai/mcp.mdx](../apps/docs/content/docs/build/agents/mcp.mdx)                                                          | Keep             |
-| [ai/native-runtime.mdx](../apps/docs/content/docs/modules/ai/native-runtime.mdx)                                      | Keep             |
+| [integrations/langchain.mdx](../apps/docs/content/docs/integrations/langchain.mdx)                                    | Keep             |
 | [ai/streaming.mdx](../apps/docs/content/docs/build/agents/streaming.mdx)                                              | Keep             |
 | [ai/tools.mdx](../apps/docs/content/docs/build/agents/tools.mdx)                                                      | Refine complete  |
 | [auth/better-auth.mdx](../apps/docs/content/docs/build/auth/better-auth.mdx)                                          | Keep             |
@@ -64,13 +64,13 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [http/streaming.mdx](../apps/docs/content/docs/build/routes/streaming.mdx)                                            | Keep             |
 | [http/uploads.mdx](../apps/docs/content/docs/build/routes/uploads.mdx)                                                | Keep             |
 | [index.mdx](../apps/docs/content/docs/index.mdx)                                                                      | Keep             |
-| [integrations/index.mdx](../apps/docs/content/docs/modules/integrations/index.mdx)                                    | Keep             |
+| [integrations/index.mdx](../apps/docs/content/docs/integrations/index.mdx)                                            | Keep             |
 | [integrations/local-docker.mdx](../apps/docs/content/docs/operate/local-services.mdx)                                 | Keep             |
 | [jobs/clients.mdx](../apps/docs/content/docs/build/jobs/clients.mdx)                                                  | Rewrite complete |
 | [jobs/deployment.mdx](../apps/docs/content/docs/build/jobs/production.mdx)                                            | Refine complete  |
 | [jobs/index.mdx](../apps/docs/content/docs/build/jobs/index.mdx)                                                      | Keep             |
-| [jobs/providers/inngest.mdx](../apps/docs/content/docs/modules/jobs/providers/inngest.mdx)                            | Keep             |
-| [jobs/providers/trigger.mdx](../apps/docs/content/docs/modules/jobs/providers/trigger.mdx)                            | Keep             |
+| [integrations/inngest.mdx](../apps/docs/content/docs/integrations/inngest.mdx)                                        | Keep             |
+| [integrations/trigger.mdx](../apps/docs/content/docs/integrations/trigger.mdx)                                        | Keep             |
 | [jobs/quickstart.mdx](../apps/docs/content/docs/modules/jobs/quickstart.mdx)                                          | Rewrite complete |
 | [jobs/retries-and-idempotency.mdx](../apps/docs/content/docs/build/jobs/retry.mdx)                                    | Keep             |
 | [jobs/schedules.mdx](../apps/docs/content/docs/build/jobs/schedule.mdx)                                               | Keep             |
@@ -87,7 +87,7 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [realtime/access.mdx](../apps/docs/content/docs/build/realtime/access.mdx)                                            | Keep             |
 | [realtime/index.mdx](../apps/docs/content/docs/build/realtime/index.mdx)                                              | Refine complete  |
 | [realtime/presence.mdx](../apps/docs/content/docs/build/realtime/presence.mdx)                                        | Keep             |
-| [realtime/providers.mdx](../apps/docs/content/docs/modules/realtime/providers.mdx)                                    | Refine complete  |
+| [integrations/redis.mdx](../apps/docs/content/docs/integrations/redis.mdx)                                            | Refine complete  |
 | [realtime/react.mdx](../apps/docs/content/docs/build/realtime/react.mdx)                                              | Keep             |
 | [realtime/recovery.mdx](../apps/docs/content/docs/build/realtime/recovery.mdx)                                        | Keep             |
 | [service/define.mdx](../apps/docs/content/docs/build/services/define.mdx)                                             | Refine complete  |
