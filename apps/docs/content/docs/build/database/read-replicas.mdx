@@ -28,20 +28,13 @@ causal consistency, not by a time window.
 `replicas` takes connection strings or environment bindings. They are resolved when the
 application starts, like the entry's own URL:
 
-```ts title="relkit.config.ts"
-import { defineApp, defineEnv, env as binding } from "relkit/config";
-import { postgres } from "@relkit/postgres";
-
-export default defineApp({
-  env: defineEnv({}),
-  database: {
-    default: postgres({
-      replicas: [binding.secret("MAIN_REPLICA_URL")],
-      replicaWaitMs: 50,
-    }),
-  },
-});
-```
+<include
+  source="apps/docs/examples/inline/read-replicas.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/read-replicas.config.ts
+</include>
 
 `mysql()` and `mongo()` take the same options. A MySQL source and its replicas need
 `gtid_mode=ON`. A MongoDB replica URL names one secondary of the replica set, with
@@ -53,7 +46,7 @@ fails to type-check.
 
 ## 2. Mark a function that only reads [#mark-a-function-that-only-reads]
 
-```ts title="src/orders/functions/list-orders.function.ts"
+```ts illustrative title="src/orders/functions/list-orders.function.ts"
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 
@@ -77,7 +70,7 @@ fails with `RELKIT_DB_READ_ONLY` before any statement runs.
 A read that can show slightly old rows, such as a dashboard count, sets `consistency: "eventual"`
 and always reads from a replica:
 
-```ts
+```ts illustrative
 export default defineFunction({
   database: "read",
   consistency: "eventual",

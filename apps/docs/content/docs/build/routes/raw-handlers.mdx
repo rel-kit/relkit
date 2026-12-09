@@ -42,7 +42,7 @@ This route reads the native body itself and returns `202` with the started run.
 A raw handler is not a function handler, so it has no `context.functions`. To call a function, use
 `getRelkit()` from `relkit`. It groups functions by service ID and member name:
 
-```ts
+```ts illustrative
 import { getRelkit } from "relkit";
 
 const order = await getRelkit().functions.orders.getOrder({ orderId: "order-1" });

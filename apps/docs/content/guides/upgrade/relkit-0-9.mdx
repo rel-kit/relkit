@@ -90,7 +90,7 @@ bunx relkit migrate --contract ../api/.relkit/generated/client-contract.json
 
 `relkit` is the core package, and `@relkit/app` only re-exports it. The 25 packages it replaced, such as `@relkit/functions`, and the tool packages merged into `@relkit/cli`, `@relkit/inspector` and `@relkit/pulumi` are no longer published. `relkit migrate` rewrites imports and `package.json`:
 
-```ts title="src/services/orders/functions/price-order.function.ts — 0.8"
+```ts illustrative title="src/services/orders/functions/price-order.function.ts — 0.8"
 import { defineFunction } from "@relkit/app/functions";
 import { z } from "@relkit/app/schema";
 ```
@@ -128,7 +128,7 @@ The `relkit` root exports only the Promise APIs an application writes against. A
 
 The function-target `defineJob` from `relkit/jobs/legacy` and its queue runtime were removed. `relkit migrate` lists each legacy job, because the task that replaces it needs an output and retry policy you choose. Define a task for the work and a task-backed job:
 
-```ts title="src/services/receipts/jobs/send-receipt.job.ts — 0.9"
+```ts illustrative title="src/services/receipts/jobs/send-receipt.job.ts — 0.9"
 import { defineJob, defineTask } from "relkit/jobs";
 import { s } from "relkit/schema";
 
@@ -149,7 +149,7 @@ export default defineJob({ name: "sendReceipt", task: sendReceiptTask, service: 
 
 An error's ID is its public `code`, so `defineError` needs an `id`. Earlier versions inferred it from the file path and the error's name; `relkit migrate` writes exactly that ID, so your API's error codes do not change:
 
-```ts title="src/services/orders/errors/order-not-found.error.ts — 0.8"
+```ts illustrative title="src/services/orders/errors/order-not-found.error.ts — 0.8"
 const OrderNotFound = defineError({
   data: z.object({ orderId: z.string() }),
   message: ({ orderId }) => `Order ${orderId} was not found`,
@@ -175,7 +175,7 @@ An error created without a name, such as `defineError({ … })` inside an `error
 
 Function descriptors lost `invoke()` and channels lost `trigger()` and `getPresence()`. Inside a handler, `relkit migrate` declares the descriptor under `dependencies` and calls it through `ctx`:
 
-```ts title="src/services/orders/functions/place-order.function.ts — 0.8"
+```ts illustrative title="src/services/orders/functions/place-order.function.ts — 0.8"
 const placeOrder = defineFunction({
   input: z.object({ orderId: z.string(), quantity: z.number().int().positive() }),
   output: z.object({ orderId: z.string(), totalCents: z.number() }),
@@ -217,7 +217,7 @@ A route module exports its `defineServiceRoutes` map as the default export inste
 
 The Better Auth route's `auth: { protected: [...] }` list is gone; each route that needs a session sets `auth: "required"`. `relkit migrate` adds it to every route module the list covered and removes the list:
 
-```ts title="src/routes/api/auth/[[...auth]]/route.ts — 0.8"
+```ts illustrative title="src/routes/api/auth/[[...auth]]/route.ts — 0.8"
 export const ALL = defineRoute({
   handler: auth.handler,
   auth: { protected: ["/orders/*"] },
@@ -246,7 +246,7 @@ A protected path with no route module is listed. To keep requiring a session on 
 
 `defineBetterAuthService` takes the instance from your own Better Auth file. `relkit migrate` writes `better-auth.ts` next to the service with your options and the imports they use:
 
-```ts title="src/services/auth/service.ts — 0.8"
+```ts illustrative title="src/services/auth/service.ts — 0.8"
 export default defineBetterAuthService({
   baseURL: process.env.BETTER_AUTH_URL ?? "http://127.0.0.1:3000",
   emailAndPassword: { enabled: true },
@@ -275,11 +275,11 @@ Options that read something declared in the service file are listed. New project
 
 Route hooks take a property of the generated `api` object instead of a string key:
 
-```tsx title="app/orders.tsx — 0.8"
+```tsx illustrative title="app/orders.tsx — 0.8"
 const orders = useRoute("GET /orders", { input: {} });
 ```
 
-```tsx title="app/orders.tsx — 0.9"
+```tsx illustrative title="app/orders.tsx — 0.9"
 import { api } from "@relkit/client";
 
 const orders = useRoute(api.orders.searchOrders, { input: {} });
@@ -291,7 +291,7 @@ const orders = useRoute(api.orders.searchOrders, { input: {} });
 
 `defineAgent` from `@relkit/langchain` was removed. Agents use `defineAgent` from `relkit/agents` and select LangChain with `runtime: langchain({ … })`, which holds LangChain's own options:
 
-```ts title="src/services/hello/agents/assistant.agent.ts — 0.8"
+```ts illustrative title="src/services/hello/agents/assistant.agent.ts — 0.8"
 import { defineAgent } from "@relkit/langchain";
 
 export default defineAgent({
@@ -303,7 +303,7 @@ export default defineAgent({
 });
 ```
 
-```ts title="src/services/hello/agents/assistant.agent.ts — 0.9"
+```ts illustrative title="src/services/hello/agents/assistant.agent.ts — 0.9"
 import { langchain } from "@relkit/langchain";
 import { defineAgent } from "relkit/agents";
 

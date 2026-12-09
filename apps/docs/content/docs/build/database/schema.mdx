@@ -88,17 +88,13 @@ run time with `RELKIT_DB_WRITE_KEY`; see [Query data](/docs/build/database/queri
 
 A field named `userId` is a plain value, not a foreign key. Declare a relation instead:
 
-```ts title="src/services/database/entities/membership.entity.ts"
-import { defineEntity } from "relkit/database";
-import { User } from "./user.entity.js";
-
-export const Membership = defineEntity("Membership", (t) => ({
-  id: t.id(),
-  organizationId: t.string().index(),
-  role: t.enum(["member", "admin"]).default("member"),
-  user: () => t.belongsTo(User, { onDelete: "cascade" }),
-}));
-```
+<include
+  source="apps/docs/examples/inline/membership.entity.ts"
+  lang="ts"
+  meta='title="src/services/database/entities/membership.entity.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/membership.entity.ts
+</include>
 
 A relation needs the `() =>` in front; without it, two entities that reference each other fail to
 type-check. `t.belongsTo(Entity)` stores the related row's key under the relation's name, here

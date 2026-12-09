@@ -36,11 +36,13 @@ on failures the domain promises.
 A function may declare an error its handler never raises. The `unusedErrors` check in
 `relkit.config.ts` makes `relkit check` warn about each one:
 
-```ts title="relkit.config.ts"
-import { defineApp, defineEnv } from "relkit/config";
-
-export default defineApp({ env: defineEnv({}), check: { unusedErrors: true } });
-```
+<include
+  source="apps/docs/examples/inline/unused-errors.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/unused-errors.config.ts
+</include>
 
 The check only looks inside the handler, so an error raised from a helper function the handler
 calls is reported as unused.

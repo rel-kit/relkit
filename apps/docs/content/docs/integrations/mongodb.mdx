@@ -45,7 +45,7 @@ MongoDB beside an existing entry, write the entry yourself and name it in the se
   /_snippets/source/apps/docs/examples/setup/mongodb.ts
 </include>
 
-```ts title="src/services/catalog/service.ts"
+```ts illustrative title="src/services/catalog/service.ts"
 export default defineDatabase({ entities: { products: Product }, connection: "catalog" });
 ```
 
@@ -75,7 +75,7 @@ evaluation only.
 An entity of a `mongo()` entry takes the key `t.id("objectId")`. It is stored as `_id` and returned
 as the ObjectId's 24-character hex string under the field's name, so its type is `string`:
 
-```ts
+```ts illustrative
 export const Product = defineEntity("Product", (t) => ({
   id: t.id("objectId"),
   name: t.string(),
@@ -93,15 +93,12 @@ MongoDB has no schema to compare, so `relkit db migrate create` writes a blank m
 fill it in. The file imports `Migration` from `@relkit/mongodb/migrations`. It holds a
 `createSearchIndex` call for each vector index that no migration names yet:
 
-```ts
-import { Migration } from "@relkit/mongodb/migrations";
-
-export class Migration20261207000000 extends Migration {
-  override async up(): Promise<void> {
-    await this.getCollection("products").updateMany({}, { $set: { status: "draft" } });
-  }
-}
-```
+<include
+  source="apps/docs/examples/inline/add-status.migration.ts"
+  lang="ts"
+>
+  /_snippets/source/apps/docs/examples/inline/add-status.migration.ts
+</include>
 
 `relkit db migrate up` first creates the entities' unique and plain indexes, then runs the pending
 migrations. A migration runs outside a transaction: if it fails, the writes before the failure stay.

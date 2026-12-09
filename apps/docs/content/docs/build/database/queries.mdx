@@ -97,7 +97,7 @@ database's incidental row order.
 
 With `page` and `perPage` in place of `limit` and `offset`, `findMany` returns a page with the total:
 
-```ts title="src/services/orders/functions/list-orders.function.ts"
+```ts illustrative title="src/services/orders/functions/list-orders.function.ts"
 import { defineFunction } from "relkit/functions";
 import { z } from "zod";
 import { Order } from "@app/services/database/entities/order.entity.js";
@@ -126,7 +126,7 @@ export default defineFunction({
 The client needs nothing new: `page` and `perPage` are ordinary input, and the page is ordinary
 output. A GET route reads `?page=3` as a number from the input schema:
 
-```tsx
+```tsx illustrative
 import { useInfiniteRoute, useRoute } from "@relkit/client/react";
 
 const { data } = useRoute(api.orders.listOrders, {
@@ -159,7 +159,7 @@ the database's current values.
 
 `database.query` takes a statement built with `sql` from `relkit/database`:
 
-```ts
+```ts illustrative
 import { sql } from "relkit/database";
 
 const rows = await database.query<{ status: string; n: number }>(

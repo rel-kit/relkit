@@ -68,7 +68,7 @@ role or permission gets `403 access-denied`. Both happen before the request body
 an invalid body from either caller never returns `422`. To act as a user, sign in through the
 application's own auth routes and send the returned cookie:
 
-```ts title="tests/integration/vehicles.route.test.ts"
+```ts illustrative title="tests/integration/vehicles.route.test.ts"
 const signUp = await app.http.post("/api/auth/sign-up/email", {
   json: { email: "owner@example.com", password: "correct-horse-battery", name: "Owner" },
 });

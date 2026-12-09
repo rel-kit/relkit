@@ -24,24 +24,13 @@ which fields of an entity, and when. Both apply to `insert`, `update`, `upsert` 
 
 ## 1. Add hooks to an entity [#add-hooks-to-an-entity]
 
-```ts title="src/services/database/entities/account.entity.ts"
-import { defineEntity } from "relkit/database";
-
-export const Account = defineEntity(
-  "Account",
-  (t) => ({ id: t.id(), email: t.string().unique(), plan: t.string() }),
-  {
-    hooks: {
-      beforeInsert: ({ data }) => {
-        if (String(data.email).endsWith("@example.invalid")) throw new Error("Use a real address");
-      },
-      afterUpdate: ({ row }) => {
-        // row is the updated row, or null when no row matched.
-      },
-    },
-  },
-);
-```
+<include
+  source="apps/docs/examples/inline/account.entity.ts"
+  lang="ts"
+  meta='title="src/services/database/entities/account.entity.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/account.entity.ts
+</include>
 
 The hooks are `beforeInsert`, `afterInsert`, `beforeUpdate`, `afterUpdate`, `beforeUpsert`,
 `afterUpsert`, `beforeDelete` and `afterDelete`. A `before` hook receives the call's arguments and an
@@ -59,7 +48,7 @@ per entity and hook.
 
 ## 2. Turn on the audit trail [#turn-on-the-audit-trail]
 
-```ts
+```ts illustrative
 export const Account = defineEntity(
   "Account",
   (t) => ({ id: t.id(), email: t.string().unique(), plan: t.string() }),

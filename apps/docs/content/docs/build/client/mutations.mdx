@@ -48,7 +48,7 @@ A mutation's error is a union keyed by `code`, like a [query's error](/docs/buil
 It also includes a write error whose `code` is `WRITE_NOT_SENT` when the request never left the
 browser, or `WRITE_OUTCOME_UNKNOWN` when it left but no answer arrived:
 
-```tsx title="src/CreateOrder.tsx — component body"
+```tsx illustrative title="src/CreateOrder.tsx — component body"
 const create = useRouteMutation(api.orders.createOrder);
 
 if (create.error?.code === "WRITE_OUTCOME_UNKNOWN") {

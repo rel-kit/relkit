@@ -44,11 +44,13 @@ request with `401`.
 The [MCP endpoint](/docs/build/agents/mcp) is not a route. To limit it to signed-in callers, set
 `server.mcp` in `relkit.config.ts`:
 
-```ts title="relkit.config.ts"
-import { defineApp, defineEnv } from "relkit/config";
-
-export default defineApp({ env: defineEnv({}), server: { mcp: { auth: "required" } } });
-```
+<include
+  source="apps/docs/examples/inline/protect-mcp.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/protect-mcp.config.ts
+</include>
 
 </Step>
 <Step icon="circle-alert">
@@ -119,7 +121,7 @@ Jobs, tasks and event deliveries run without a session, so a function with an ac
 `unauthenticated` when they call it. Call it through `getRelkit()` to act as the application, or through
 `relkit.as(session)` to act as a user:
 
-```ts
+```ts illustrative
 import { getRelkit } from "relkit/functions";
 
 await getRelkit().as(session).functions.orders.refundOrder({ orderId });

@@ -66,23 +66,17 @@ implementation.
 Middleware that works out a value for the request, such as the tenant, can hand it to routes as typed
 data. Declare a `provides` schema and call `relkit.provide(data)`:
 
-```ts title="src/routes/middleware/tenant.middleware.ts"
-import { defineMiddleware } from "relkit/routes";
-import { z } from "zod";
-
-export default defineMiddleware("/orders/*", {
-  provides: z.object({ tenantId: z.string().min(1) }),
-  handler: async (context, next, relkit) => {
-    const tenantId = context.req.header("x-tenant");
-    if (tenantId !== undefined) await relkit.provide({ tenantId });
-    await next();
-  },
-});
-```
+<include
+  source="apps/docs/examples/inline/tenant.middleware.ts"
+  lang="ts"
+  meta='title="src/routes/middleware/tenant.middleware.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/tenant.middleware.ts
+</include>
 
 A route maps a provided field into its function's input with `http.from(middleware, field)`:
 
-```ts title="src/routes/orders/[orderId]/route.ts"
+```ts illustrative title="src/routes/orders/[orderId]/route.ts"
 import { defineRoute, http } from "relkit/routes";
 import tenant from "@app/routes/middleware/tenant.middleware.js";
 import orders from "@app/services/orders/service.js";

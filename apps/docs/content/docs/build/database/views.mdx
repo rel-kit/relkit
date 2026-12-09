@@ -28,19 +28,13 @@ A view is a read-only entity backed by a query, such as totals per customer. You
 Without `view`, the query runs as a subquery each time you read, so the rows are always current and
 nothing is created in the database:
 
-```ts title="src/services/database/entities/customer-total.view.ts"
-import { defineView, sql } from "relkit/database";
-import { Order } from "./order.entity.js";
-
-export const CustomerTotal = defineView(
-  "CustomerTotal",
-  (t) => ({ customerId: t.string(), total: t.float() }),
-  {
-    query: sql`select customer_id, sum(amount) as total from orders group by customer_id`,
-    reads: [Order],
-  },
-);
-```
+<include
+  source="apps/docs/examples/inline/customer-total.view.ts"
+  lang="ts"
+  meta='title="src/services/database/entities/customer-total.view.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/customer-total.view.ts
+</include>
 
 `reads` lists the entities the query reads. The application graph records an edge from the view
 to each, and `defineDatabase` fails when one of them is not registered in the same service. A
@@ -54,7 +48,7 @@ view's query cannot bind values: write constants into the SQL.
 `view: true` creates a database view from the query in your next migration. A database view needs a
 primary key field:
 
-```ts
+```ts illustrative
 export const BigOrder = defineView(
   "BigOrder",
   (t) => ({ id: t.integer().primary(), customerId: t.string(), amount: t.float() }),
@@ -74,7 +68,7 @@ export const BigOrder = defineView(
 `view: { materialized: true }` creates a Postgres materialized view. Its rows stay as they were until
 you call `refresh`, for example from a scheduled job:
 
-```ts
+```ts illustrative
 await context.database.dailyCounts.refresh();
 ```
 
@@ -86,13 +80,13 @@ cannot call it.
 
 ## 4. Register and read a view [#register-and-read-a-view]
 
-```ts title="src/services/database/service.ts"
+```ts illustrative title="src/services/database/service.ts"
 export default defineDatabase({
   entities: { orders: Order, totals: CustomerTotal, bigOrders: BigOrder },
 });
 ```
 
-```ts
+```ts illustrative
 const totals = await context.database.totals.findMany({ orderBy: { total: "desc" }, limit: 10 });
 ```
 
