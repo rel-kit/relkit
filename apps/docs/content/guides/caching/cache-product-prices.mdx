@@ -38,7 +38,7 @@ needed here:
 The excerpt is from the larger commerce example, which also has a `timeline` profile. Do not add
 that second profile here. `requests` connects to the Redis that `REDIS_URL` names;
 `orders.prices` selects it explicitly. Connected or cloud-owned profiles are covered in
-[Define a cache](/docs/modules/caching/define).
+[Define a cache](/docs/build/cache/define).
 
 </Step>
 <Step icon="database">
@@ -143,7 +143,7 @@ Once the minute has passed, repeat the curl request with the same SKU. A new `pr
 
 Tests must pass an explicit replacement for the `requests` profile; no test environment selects
 a fake for you. In your app, replace the fixed price with a database lookup and
-[invalidate the cached price after updates](/docs/modules/caching/expiration). Before deploying, review which
+[invalidate the cached price after updates](/docs/build/cache/read-write). Before deploying, review which
 profiles are connected and which are infrastructure-owned in [Integrations](/docs/modules/integrations).
 
 </Step>
@@ -152,6 +152,6 @@ profiles are connected and which are infrastructure-owned in [Integrations](/doc
 ## Related tasks
 
 <Card icon="arrow-right">
-  [Invalidate prices after an update](/docs/modules/caching/expiration), or [react to order
+  [Invalidate prices after an update](/docs/build/cache/read-write), or [react to order
   events](/guides/events/react-to-order-events).
 </Card>

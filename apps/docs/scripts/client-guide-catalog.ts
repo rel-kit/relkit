@@ -70,7 +70,7 @@ export const frontendUsage = [
     title: "Observe an agent and send controls",
     href: "/docs/modules/ai/streaming#use-from-the-frontend",
   },
-  { packages: ["realtime"], title: "Subscribe to a channel", href: "/docs/modules/realtime/react" },
+  { packages: ["realtime"], title: "Subscribe to a channel", href: "/docs/build/realtime/react" },
   {
     packages: ["better-auth"],
     title: "Sign in from the browser",

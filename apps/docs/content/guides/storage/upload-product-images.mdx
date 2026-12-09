@@ -37,7 +37,7 @@ In `relkit.config.ts`, import `s3` from `@relkit/s3`. Create a `storage` object 
 
 `assets` connects to the storage that the `S3_*` variables name. The complete commerce application also has
 other bucket profiles; this first upload needs only `assets`. Connected and cloud ownership
-choices are described in [Define a bucket](/docs/modules/storage/define).
+choices are described in [Define a bucket](/docs/build/buckets/define).
 
 </Step>
 <Step icon="hard-drive">
@@ -144,7 +144,7 @@ Open its UI, normally at `http://localhost:3210`. Select **Buckets**, open `asse
 for `cover.png` and `detail.png`. Click **Preview** beside either key to view its image.
 
 Tests must provide explicit replacements for profile `assets`; no environment name installs a file fake.
-You can now [read the files or create download links](/docs/modules/storage/read-delete). Before deploying, review
+You can now [read the files or create download links](/docs/build/buckets/upload). Before deploying, review
 ownership in [Integrations](/docs/modules/integrations) and add authentication to the upload endpoint.
 
 </Step>
@@ -153,6 +153,6 @@ ownership in [Integrations](/docs/modules/integrations) and add authentication t
 ## Related tasks
 
 <Card icon="arrow-right">
-  [Read files and create download links](/docs/modules/storage/read-delete), or [add
+  [Read files and create download links](/docs/build/buckets/upload), or [add
   sign-in](/guides/auth/email-password-sign-in) before accepting uploads from users.
 </Card>

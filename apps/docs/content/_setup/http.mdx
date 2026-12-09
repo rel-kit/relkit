@@ -12,7 +12,7 @@ runtime override; do not add it to `defineEnv`. Put application-specific values 
 [`src/platform/env.ts`](/docs/learn/concepts/environment) and keep that descriptor in `defineApp({ env })`.
 
 Configure a route's dependencies before serving it: [database](/docs/build/database#pre-setup),
-[uploads](/docs/modules/storage#pre-setup), [cache/rate-limit storage](/docs/modules/caching#pre-setup),
+[uploads](/docs/build/buckets#pre-setup), [cache/rate-limit storage](/docs/build/cache#pre-setup),
 and [authentication](/docs/build/auth#pre-setup). These use local Docker where a service is needed.
 Then run `bun run check`, `bun run typecheck`, and `bun run dev`; the first route guide verifies
 the actual HTTP response. [Scalar](/docs/build/routes/openapi) and

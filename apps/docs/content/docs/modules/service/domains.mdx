@@ -85,7 +85,7 @@ Orders owns the `orders.created` event contract. The receiving domain owns this 
 follow-up work it starts. If a subscriber needs a synchronous result from another domain, call that
 domain's public service function rather than reaching into its private implementation.
 
-Continue with [getting started with events](/docs/modules/events) for publication and subscription, or
+Continue with [getting started with events](/docs/build/events) for publication and subscription, or
 [jobs](/docs/build/jobs) for queued execution. You do not add subscriber functions to the producer's
 service or call them directly; `defineEventFunction` is event-only.
 
@@ -152,7 +152,7 @@ use Effect, a handler can return one; see [Write functions with Effect](/docs/bu
 ## Follow an operation through the layers [#follow-an-operation-through-the-layers]
 
 In the commerce example, an HTTP route selects `orders.createOrder`. The function validates domain input
-and reads the Orders price cache. The [event examples](/docs/modules/events) show how a producing service can
+and reads the Orders price cache. The [event examples](/docs/build/events) show how a producing service can
 publish a fact and a receiving service can own its reaction; [jobs](/docs/build/jobs) describe durable work.
 
 Each part has a different job:

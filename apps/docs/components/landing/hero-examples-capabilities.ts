@@ -38,7 +38,7 @@ export const capabilityExamples = [
   {
     id: "event",
     title: "Event",
-    guide: "/docs/modules/events/define",
+    guide: "/docs/build/events/define",
     panels: [
       {
         label: "Backend",
@@ -72,7 +72,7 @@ export const capabilityExamples = [
   {
     id: "buckets",
     title: "Bucket",
-    guide: "/docs/modules/storage/define",
+    guide: "/docs/build/buckets/define",
     panels: [
       {
         label: "Backend",

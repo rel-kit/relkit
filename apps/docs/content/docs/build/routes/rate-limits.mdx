@@ -14,7 +14,7 @@ Rate limiting is transport policy, not authentication or a guarantee that a busi
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need a RelKit app with a function-backed route, as in [Define a
   route](/docs/build/routes/define). A production rate limit also needs a cache whose provider
-  shares counters across replicas: finish [Cache setup](/docs/modules/caching#pre-setup) first.
+  shares counters across replicas: finish [Cache setup](/docs/build/cache#pre-setup) first.
 </Callout>
 
 <Steps>
@@ -77,7 +77,7 @@ secrets in the key, logs, or metrics. Counter storage needs the same access cont
 ## Plan production counter storage
 
 The `store` must resolve to a checked cache with numeric values, and its provider must offer shared
-counters for the deployed replicas. Follow [Cache](/docs/modules/caching) for cache ownership and
+counters for the deployed replicas. Follow [Cache](/docs/build/cache) for cache ownership and
 provider configuration. Do not reach into another domain's private cache from a route only to satisfy
 the reference. An explicit store is a prerequisite, not proof of a deployment-wide quota: check the
 provider's counter behavior under concurrency, process restarts and multiple replicas before relying

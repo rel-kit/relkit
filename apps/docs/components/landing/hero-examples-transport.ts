@@ -71,7 +71,7 @@ export const transportExamples = [
   {
     id: "realtime",
     title: "Realtime",
-    guide: "/docs/modules/realtime/react",
+    guide: "/docs/build/realtime/react",
     panels: [
       {
         label: "Backend",

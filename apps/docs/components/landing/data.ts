@@ -29,7 +29,7 @@ export const exampleDefinitions = [
     title: "Events",
     description: "Define typed facts that independent functions can publish and consume.",
     source: "apps/docs/examples/events/order-created.event.ts",
-    guide: "/docs/modules/events",
+    guide: "/docs/build/events",
   },
   {
     id: "observability",
@@ -63,7 +63,7 @@ export const primaryCapabilities = [
     id: "events",
     title: "Events",
     summary: "Publish typed facts and process them with independent functions.",
-    guide: "modules/events",
+    guide: "build/events",
   },
   {
     id: "observability",

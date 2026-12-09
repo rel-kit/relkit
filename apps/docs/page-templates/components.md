@@ -124,7 +124,7 @@ inside a card only when the card has no `href`; do not nest a link in a linked c
 
 ```mdx
 <CardGroup cols={2}>
-  <Card title="Define a cache" href="/docs/modules/caching/define" icon="database">
+  <Card title="Define a cache" href="/docs/build/cache/define" icon="database">
     Choose keys, values and expiry.
   </Card>
 </CardGroup>

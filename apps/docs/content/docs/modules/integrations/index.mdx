@@ -30,9 +30,9 @@ then writes a `compose.yaml` with a local service per kind of store and puts the
 resource:
 
 <CardGroup cols={2}>
-  <Card title="Buckets and MinIO" href="/docs/modules/storage#pre-setup" icon="hard-drive" arrow />
-  <Card title="Cache and Redis" href="/docs/modules/caching#pre-setup" icon="zap" arrow />
-  <Card title="Realtime and Redis" href="/docs/modules/realtime#pre-setup" icon="radio" arrow />
+  <Card title="Buckets and MinIO" href="/docs/build/buckets#pre-setup" icon="hard-drive" arrow />
+  <Card title="Cache and Redis" href="/docs/build/cache#pre-setup" icon="zap" arrow />
+  <Card title="Realtime and Redis" href="/docs/build/realtime#pre-setup" icon="radio" arrow />
   <Card title="Native task providers" href="/docs/build/jobs#pre-setup" icon="list-todo" arrow />
   <Card
     title="PostgreSQL and auth"
@@ -53,15 +53,15 @@ variable stops the start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
 
 | Package               | Role                                                                | Continue with                                           |
 | --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| `@relkit/redis`       | Redis cache, realtime and agent-state adapter                       | [Caching](/docs/modules/caching)                        |
-| `@relkit/s3`          | S3-compatible bucket adapter                                        | [Storage](/docs/modules/storage)                        |
+| `@relkit/redis`       | Redis cache, realtime and agent-state adapter                       | [Caching](/docs/build/cache)                            |
+| `@relkit/s3`          | S3-compatible bucket adapter                                        | [Storage](/docs/build/buckets)                          |
 | `@relkit/postgres`    | Postgres database entry that runs jobs, events and schedules        | [Postgres jobs](/docs/modules/jobs/providers/postgres)  |
 | `@relkit/sentry`      | Error telemetry exporter                                            | [Observability](/docs/modules/operations/observability) |
 | `@relkit/otlp`        | OTLP trace exporter                                                 | [Observability](/docs/modules/operations/observability) |
 | `@relkit/inngest`     | Native durable-task adapter; reads `INNGEST_BASE_URL`               | [Jobs](/docs/modules/jobs/providers/inngest)            |
 | `@relkit/trigger`     | Trigger.dev task adapter and worker publication                     | [Jobs](/docs/modules/jobs/providers/trigger)            |
-| `@relkit/postgres`    | Postgres `database` entry: the database service, jobs and events    | [Database installation](/docs/build/database/define)  |
-| `@relkit/better-auth` | Optional auth bridge; native SDK and React leaf selected separately | [Auth installation](/docs/build/auth/better-auth)     |
+| `@relkit/postgres`    | Postgres `database` entry: the database service, jobs and events    | [Database installation](/docs/build/database/define)    |
+| `@relkit/better-auth` | Optional auth bridge; native SDK and React leaf selected separately | [Auth installation](/docs/build/auth/better-auth)       |
 | `@relkit/langchain`   | Optional native agent engine and selected SDK versions              | [Agent installation](/guides/ai/build-an-offline-agent) |
 | `@relkit/inspector`   | Separately installed UI and history tool                            | [Inspector setup](/docs/modules/operations/inspector)   |
 

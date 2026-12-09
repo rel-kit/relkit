@@ -56,7 +56,7 @@ backend. Pass a RelKit bucket as `backend` and the files live in that bucket:
 - **Files are text.** A `.md` file is stored as `text/markdown`, any other as `text/plain`, so the
   bucket above allows those two types.
 - **Bind the bucket's profile to a provider** as for any bucket; see
-  [Storage](/docs/modules/storage).
+  [Storage](/docs/build/buckets).
 
 To share files across threads, such as skills that every conversation uses, pass a native
 DeepAgents backend such as `FilesystemBackend` as `backend` instead of a bucket.
