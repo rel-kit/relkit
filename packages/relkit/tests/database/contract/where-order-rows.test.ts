@@ -22,7 +22,9 @@ const emails = async (where: Parameters<ContractContext["customers"]["findMany"]
   (await database.customers.findMany({ ...where, orderBy: { email: "asc" } })).map(
     (row) => row.email,
   );
-const totals = async (where: NonNullable<Parameters<ContractContext["orders"]["count"]>[0]>["where"]) =>
+const totals = async (
+  where: NonNullable<Parameters<ContractContext["orders"]["count"]>[0]>["where"],
+) =>
   (await database.orders.findMany({ where: where!, orderBy: { total: "asc" } })).map(
     (row) => row.total,
   );

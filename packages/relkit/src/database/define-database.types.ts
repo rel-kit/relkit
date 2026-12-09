@@ -34,14 +34,15 @@ export type ServiceExtend<Entities extends EntityMap, Extend> = {
  * Where the types cannot tell the database, opening the service refuses with `RELKIT_DB_VIEW_DIALECT`.
  * @typeParam Entities - The registered entities.
  */
-export type EntitiesCheck<Entities extends EntityMap> =
-  true extends { [K in keyof Entities]: HasObjectId<Entities[K]> }[keyof Entities]
-    ? {
-        readonly [K in keyof Entities as Entities[K] extends { readonly view: ViewKind }
-          ? K
-          : never]: "A view runs SQL: a service of a mongo() entry holds no view. Read the entity with the repository methods.";
-      }
-    : unknown;
+export type EntitiesCheck<Entities extends EntityMap> = true extends {
+  [K in keyof Entities]: HasObjectId<Entities[K]>;
+}[keyof Entities]
+  ? {
+      readonly [
+        K in keyof Entities as Entities[K] extends { readonly view: ViewKind } ? K : never
+      ]: "A view runs SQL: a service of a mongo() entry holds no view. Read the entity with the repository methods.";
+    }
+  : unknown;
 
 /** A removed option, typed as the message that replaces it. */
 type Removed<Message extends string> = Message;

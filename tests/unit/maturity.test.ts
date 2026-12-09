@@ -64,9 +64,9 @@ test("the four database capabilities are Core in the table and their guides carr
     "Entity hooks and audit trail",
   ])
     expect(tierOf.get(name)).toBe("core");
-  expect(readLabsRoutes(root).filter((route) => route.startsWith("/docs/modules/database"))).toEqual(
-    [],
-  );
+  expect(
+    readLabsRoutes(root).filter((route) => route.startsWith("/docs/modules/database")),
+  ).toEqual([]);
 });
 
 test("Realtime is Core in the table and in the relkit manifest", () => {

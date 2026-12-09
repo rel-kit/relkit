@@ -124,7 +124,10 @@ async function refusedViews(database: TestMongo): Promise<void> {
     const Summary = defineView(
       "Summary",
       (t) => ({ id: t.id("objectId"), customerId: t.string(), total: t.float() }),
-      { query: sql`select customer_id, sum(amount) as total from orders group by customer_id`, kind },
+      {
+        query: sql`select customer_id, sum(amount) as total from orders group by customer_id`,
+        kind,
+      },
     );
     // @ts-expect-error a service of a mongo() entry holds no view
     const service = defineDatabase({ entities: { orders: Order, summaries: Summary } });
@@ -207,7 +210,8 @@ async function errorCodes(database: TestMongo): Promise<void> {
       );
     assert.ok(error instanceof DatabaseError, String(error));
     assert.equal(error.code, "RELKIT_DB_UNIQUE_VIOLATION");
-    if (error.cause !== undefined) assert.equal(Object.getPrototypeOf(error.cause), Error.prototype);
+    if (error.cause !== undefined)
+      assert.equal(Object.getPrototypeOf(error.cause), Error.prototype);
   } finally {
     await active.close();
   }

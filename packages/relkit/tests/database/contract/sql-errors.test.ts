@@ -43,7 +43,9 @@ test("sql binds each value, raw inserts trusted text, and a nested statement is 
 
 test("database.query returns plain rows and is not filtered", async () => {
   const result = await database.query(
-    sql<{ total: number }>`select total from contract_orders where status = ${"paid"} order by total`,
+    sql<{
+      total: number;
+    }>`select total from contract_orders where status = ${"paid"} order by total`,
   );
   // The tenant filter does not reach `database.query`: the other organization's order is there.
   expect(result.map((row) => Number(row.total))).toEqual([50, 100, 999]);

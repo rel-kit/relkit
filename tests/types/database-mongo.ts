@@ -11,13 +11,7 @@ import {
   env as bindings,
   type ApplicationConnectionsOf,
 } from "relkit/config";
-import {
-  defineDatabase,
-  defineEntity,
-  defineView,
-  type Database,
-  type Row,
-} from "relkit/database";
+import { defineDatabase, defineEntity, defineView, type Database, type Row } from "relkit/database";
 import { mongo } from "@relkit/mongodb";
 import { postgres } from "@relkit/postgres";
 
