@@ -27,7 +27,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | `enabled: true` replaces `default: true` on a filter. A filter takes `where` and `enabled` only: any other option, the old `default` included, is a `TypeError` when the entity is defined, so a misspelled option cannot leave a filter off. | surface review 7 | ready |
 | Filter params are typed: a wrong filter name or param does not compile in `withFilters` or a read's `filters`. The params are the parameter of the filter's `where` callback, so the guide's examples annotate it: `where: (params: { organizationId: string }) => ({ … })`. A filter with a fixed `where` takes `true` or `false` only. `database.withFilters` takes the filters of every entity of the service; a name two entities share takes params that fit both. A read's `filters` (`findOne`, `findOneOrFail`, `findMany`, `count`, `findNearest`) takes the filters of its own entity only: to set a filter of an entity loaded through `populate`, use `database.withFilters`. An entity or a service without filters refuses every name. The exported types are `EntityFilter<Entity>` and `FilterParams<Entity>`. | surface review 3 | ready |
 | What a filter does not reach: inserts, the insert and key match of `upsert`, `database.query` and the bulk methods. The query builder is filtered. | D1 | pending |
-| Which databases offer it. | D4 | pending |
+| Which databases offer it: all four, SQLite, Postgres, MySQL and MongoDB, with a relation load filtered on each. | D4, task 4.1 | ready |
 
 ### Read replicas guide
 
@@ -58,6 +58,7 @@ Status is `pending` until the code is merged, then `ready` with the final names.
 | An audit record holds `key`, the primary key of the row as a JSON object by field name: `{"id":123}`, `{"organizationId":"org_1","number":7}` for a composite key, and `{"id":"<24 hex characters>"}` on MongoDB. It is the primary key also when the write selects the row by another unique field, such as an email. A `bigint` and a date in a key are text. It holds no other value of the row. `key` is nullable: records of `0.13.1` have `null`. In SQL on MySQL the column needs backticks, because `key` is a reserved word there. An update or delete that matches no row writes no record, as before. | D3 | ready |
 | A release that changes the audit columns says so in its changelog, and the application's next generated migration carries it. `0.14.0` is the first: it renames the table and adds `key`. | D3 | ready |
 | What runs no hook and writes no audit record: `database.query` and the bulk methods. | D1 | pending |
+| Which databases offer it: all four, SQLite (Bun's and Node's driver), Postgres, MySQL and MongoDB. | D4, task 4.1 | ready |
 
 ### Models guide and API reference
 

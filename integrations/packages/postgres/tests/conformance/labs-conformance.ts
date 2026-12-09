@@ -7,6 +7,8 @@
  * changes only after `refresh`, and no view has a write method. Hooks and audit: the migration
  * creates `relkit_audit_records`; a throwing hook fails the write with `RELKIT_DB_HOOK_FAILED` and keeps no
  * row or record; an audited update records the actor and the field names, never a value.
+ * Filters: a tenant filter on reads, counts, pages, relation loads and writes, failing closed
+ * without its params.
  */
 import { strict as assert } from "node:assert";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -68,6 +70,31 @@ const Account = defineEntity(
   },
 );
 const accounts = defineDatabase({ entities: { accounts: Account } });
+const Organization = defineEntity("Organization", (t) => ({
+  id: t.id(),
+  name: t.string(),
+  projects: () => t.hasMany(Project, "organization"),
+}));
+const Project = defineEntity(
+  "Project",
+  (t) => ({
+    id: t.id(),
+    tenantId: t.string(),
+    name: t.string(),
+    archived: t.boolean().default(false),
+    organization: () => t.belongsTo(Organization),
+  }),
+  {
+    filters: {
+      tenant: {
+        where: (params: { tenantId: string }) => ({ tenantId: params.tenantId }),
+        enabled: true,
+      },
+      live: { where: { archived: false }, enabled: true },
+    },
+  },
+);
+const projects = defineDatabase({ entities: { organizations: Organization, projects: Project } });
 
 const database = await acquirePostgres();
 assert.ok(database, "Set RELKIT_TEST_POSTGRES_URL or RELKIT_TEST_DOCKER=1");
@@ -110,6 +137,42 @@ try {
     console.log(`views: pass on ${runtime}`);
   } finally {
     await active.close();
+  }
+  const filtered = await activateDatabaseService(projects, { connection, postgresDriver });
+  try {
+    await filtered.createSchema();
+    const all = filtered.context.withFilters({ tenant: false, live: false });
+    const org = await all.organizations.insert({ data: { name: "Acme" } });
+    await all.projects.insertMany({
+      data: [
+        { tenantId: "a", name: "a-live", organization: org.id },
+        { tenantId: "a", name: "a-archived", archived: true, organization: org.id },
+        { tenantId: "b", name: "b-live", organization: org.id },
+      ],
+    });
+    const tenant = filtered.context.withFilters({ tenant: { tenantId: "a" } });
+    assert.deepEqual(
+      (await tenant.projects.findMany()).map((row) => row.name),
+      ["a-live"],
+    );
+    assert.equal(await tenant.projects.count(), 1);
+    assert.equal((await tenant.projects.findMany({ page: 1 })).total, 1);
+    const loaded = await tenant.organizations.findOneOrFail({
+      where: { id: org.id },
+      populate: ["projects"],
+    });
+    assert.deepEqual(
+      loaded.projects.map((row) => row.name),
+      ["a-live"],
+    );
+    const other = await all.projects.findOneOrFail({ where: { name: "b-live" } });
+    const renamed = await tenant.projects.update({ where: { id: other.id }, data: { name: "x" } });
+    assert.equal(renamed, null);
+    assert.equal(await tenant.projects.deleteMany({ where: {} }), 1);
+    await assert.rejects(filtered.context.projects.findMany(), /RELKIT_DB_FILTER_PARAMS/u);
+    console.log(`filters: pass on ${runtime}`);
+  } finally {
+    await filtered.close();
   }
   const auditFolder = await mkdtemp(join(base, "audit-"));
   try {

@@ -81,10 +81,10 @@ The database module is Core on four databases, so a Core capability is either te
 
 | Capability | SQLite | Postgres | MySQL | MongoDB |
 | --- | --- | --- | --- | --- |
-| Filters | offered: passes | offered: no script runs it yet | offered: passes | offered: passes |
+| Filters | offered: passes | offered: passes | offered: passes | offered: passes |
 | Read replicas | type error (no replicas) | offered: passes | offered: passes, needs `gtid_mode=ON` | offered: passes, one secondary per URL |
 | Views | `virtual`, `view`: pass. `materialized`: not offered | all three kinds: pass | `virtual`, `view`: pass. `materialized`: not offered | not offered, any kind |
-| Hooks and audit | offered: passes on Node's driver, no script on Bun's yet | offered: passes | offered: passes | offered: passes |
+| Hooks and audit | offered: passes on Bun's and Node's driver | offered: passes | offered: passes | offered: passes |
 | Query builder (D13) | offered | offered | offered | type error (MikroORM has none) |
 
 No offered cell failed. Five cells are not offered, and none is refused today: a materialized view on SQLite or MySQL fails in `migrations.create` with MikroORM's "Not supported by given driver", and a view on a `mongo()` entry fails with an error about its key, or, for `view: true`, creates nothing and reads an empty collection without an error. `defineView` takes SQL text, which MongoDB does not run, so no kind can be offered there (`lead-decisions.md`, decision 5). Each of the five becomes a type error where types can express it, otherwise an error at start with a code, and a line in the guide.
