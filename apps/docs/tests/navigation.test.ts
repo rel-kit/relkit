@@ -31,6 +31,8 @@ test("sidebar links every documentation page exactly once", async () => {
     .filter(
       (path) => !apiPackageDefinitions.some(({ slug }) => path.startsWith(`docs/api/${slug}/`)),
     )
+    // Each CLI command page is reached from the CLI index.
+    .filter((path) => !path.startsWith("docs/api/cli/"))
     .map((path) => `/${path}`);
   const actual = routes(documentationSidebar);
   expect(new Set(actual).size).toBe(actual.length);

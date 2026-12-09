@@ -16,7 +16,7 @@ const content = resolve(import.meta.dir, "../content");
 test("publishes authored, CLI, and application-facing API documentation", async () => {
   const files = await markdownFiles(content);
   expect(files.length).toBeGreaterThanOrEqual(34);
-  expect(await readFile(resolve(content, "docs/api/cli.mdx"), "utf8")).toContain(
+  expect(await readFile(resolve(content, "docs/api/cli/graph.mdx"), "utf8")).toContain(
     "`relkit graph diff <before> <after>`",
   );
   expect(await readFile(resolve(content, "docs/api/jobs/definejob.mdx"), "utf8")).toContain(

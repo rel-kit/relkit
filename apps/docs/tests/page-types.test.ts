@@ -42,7 +42,8 @@ test("every committed page outside the blog declares an allowed type", async () 
   expect(await pageTypeProblems(content)).toEqual([]);
   const read = async (path: string) =>
     frontmatterValue(await Bun.file(resolve(content, path)).text(), "type");
-  expect(await read("docs/api/cli.mdx")).toBe("reference");
+  expect(await read("docs/api/cli.mdx")).toBe("index");
+  expect(await read("docs/api/cli/doctor.mdx")).toBe("reference");
   expect(await read("docs/api/jobs.mdx")).toBe("index");
   expect(await read("docs/api/jobs/definejob.mdx")).toBe("reference");
   expect(await read("docs/api/inspector-protocol.mdx")).toBe("reference");

@@ -9,9 +9,6 @@ import { contentFiles } from "../scripts/generation-files.js";
 import type { PublicImport } from "../scripts/public-api.types.js";
 
 const api = resolve(import.meta.dir, "../content/docs/api");
-/** Pages that are not split yet, with the task that splits them. */
-const unsplit: Readonly<Record<string, string>> = { "cli.mdx": "P3-04: one CLI page per command" };
-
 test("no file under content/docs/api exceeds 50,000 characters", async () => {
   const files = await contentFiles(api);
   expect(files.length).toBeGreaterThan(2000);
@@ -19,7 +16,7 @@ test("no file under content/docs/api exceeds 50,000 characters", async () => {
   for (const file of files) {
     const path = relative(api, file);
     const size = (await readFile(file, "utf8")).length;
-    if (size > 50_000 && !(path in unsplit)) large.push(`${path}: ${size}`);
+    if (size > 50_000) large.push(`${path}: ${size}`);
   }
   expect(large).toEqual([]);
 }, 30_000);
