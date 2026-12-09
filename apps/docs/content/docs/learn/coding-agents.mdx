@@ -1,0 +1,226 @@
+---
+title: Use RelKit with coding agents
+description: Turn on the bundled docs, the AGENTS.md block, the app skill, llms.txt, Markdown pages and relkit mcp so Claude Code, Cursor or Codex writes RelKit code from the docs of your version.
+type: how-to
+prerequisites:
+  - A RelKit app (see the Quickstart)
+  - Claude Code, Cursor or Codex
+related:
+  - /docs/operate/mcp
+  - /docs/errors
+  - /docs/learn/installation
+sidebar:
+  icon: bot
+---
+
+Set up your app so a coding agent reads the RelKit docs for the version you installed, follows
+the project's rules and can inspect your running app.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), and one
+  of Claude Code, Cursor or Codex. The bundled docs and the `AGENTS.md` block arrive with the
+  release after 0.13.1; the steps below say what to do when your app does not have them yet.
+</Callout>
+
+RelKit gives agents seven things. Each is built from the pages you read, or generated from your
+app, so none of them describes a different RelKit than the one you run.
+
+| What                   | Where it is                                                  | What it does                                                                                 |
+| ---------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Bundled docs           | `node_modules/relkit/docs`                                   | Markdown pages for the installed version, with an index at `docs/llms.txt`                   |
+| `AGENTS.md` block      | `AGENTS.md` in a created app                                 | Tells an agent to read the bundled docs, run `check` and follow error links                  |
+| App skill              | `.agents/skills/relkit`                                      | Walks an agent through adding a capability or auth, upgrading RelKit and deploying          |
+| `llms.txt`             | `https://relkit.dev/llms.txt`                                | Indexes the docs for agents; `https://relkit.dev/docs/api/llms.txt` indexes the API reference |
+| Markdown pages         | Add `.md` to any docs page URL                               | Returns the page as Markdown; each page also has a Copy as Markdown action                   |
+| `relkit mcp`           | An MCP server your agent starts                              | Gives the agent the graph, diagnostics and traces of your running `relkit dev` session       |
+| Error codes            | The output of `relkit` and of your app                       | Each `RELKIT_*` code ends with a link to a page that says what to do                         |
+
+The bundled docs leave out the API reference to keep the package small. Links to it point at
+`relkit.dev`.
+
+<Steps>
+<Step icon="file-text">
+
+## 1. Let the agent read the project rules [#project-rules]
+
+`bunx create-relkit@latest my-app` writes an `AGENTS.md` with one block between
+`<!-- relkit:start -->` and `<!-- relkit:end -->`. The block says the project uses the installed
+version of RelKit, points at `node_modules/relkit/docs`, asks for `bun run check` after each
+change and says to follow the docs URL of a `RELKIT_*` error. Pass `--no-agents` to leave the file
+out. In an app that already has an `AGENTS.md`, RelKit replaces only the marked block.
+
+Then check how your tool reads the file.
+
+<Tabs>
+<Tab title="Claude Code">
+
+Claude Code reads `AGENTS.md` when the project has no `CLAUDE.md` in the working directory or
+above it. This needs Claude Code 2.1.277 or later. If you have a `CLAUDE.md`, Claude reads only
+that file, so import `AGENTS.md` from it:
+
+```md title="CLAUDE.md"
+@AGENTS.md
+```
+
+</Tab>
+<Tab title="Cursor">
+
+Cursor reads `AGENTS.md` in the project root and in subdirectories. A file in a subdirectory
+applies to files in that directory, and a more specific file wins over its parents. You need no
+setting.
+
+</Tab>
+<Tab title="Codex">
+
+Codex reads `AGENTS.md` from the Git root down to your working directory and joins the files,
+with the ones nearest your directory last. It stops reading when the combined text reaches 32 KiB
+(`project_doc_max_bytes`). You need no setting.
+
+</Tab>
+</Tabs>
+
+An app that was created before the block existed has no `AGENTS.md` block. Add the same lines to
+your own `AGENTS.md` after you upgrade `relkit`.
+
+</Step>
+<Step icon="book-open">
+
+## 2. Point the agent at the bundled docs [#bundled-docs]
+
+After you install a release that ships them, the docs are in `node_modules/relkit/docs`.
+The agent opens `docs/llms.txt` first: it lists every bundled page with a one-line summary and a
+relative link. Every tool above can read files in your project, so the `AGENTS.md` block is all it
+needs.
+
+For a page that is not bundled, such as an API reference page, the agent reads the `.md` copy on
+the site, for example `https://relkit.dev/docs/learn/create-an-app.md`. The first line of each copy
+names the docs index. To give an agent one page by hand, use **Copy as Markdown** beside the page
+outline.
+
+</Step>
+<Step icon="wand-sparkles">
+
+## 3. Add the app skill [#app-skill]
+
+The `relkit` skill is a short guide to four workflows: add a capability, add auth, upgrade RelKit
+and deploy. For everything else it points the agent at the docs. New apps already include it in
+`.agents/skills/relkit`. To add it, and the deployment skill, to an existing app, run this in the
+repository:
+
+```sh title="Terminal"
+npx skills add rel-kit/relkit --skill relkit relkit-deploy
+```
+
+<Tabs>
+<Tab title="Claude Code">
+
+Claude Code loads project skills from `.claude/skills/`. Its skills documentation does not list
+`.agents/skills`, so Claude Code does not load the skill from there. Copy the folder into the
+location it reads, and copy it again after you update the skill:
+
+```sh title="Terminal"
+mkdir -p .claude/skills && cp -R .agents/skills/relkit .claude/skills/relkit
+```
+
+</Tab>
+<Tab title="Cursor">
+
+Cursor loads project skills from `.agents/skills/` and `.cursor/skills/`, so the skill in a new
+app works without a change.
+
+</Tab>
+<Tab title="Codex">
+
+Codex scans `.agents/skills` in each directory from your working directory up to the repository
+root, so the skill in a new app works without a change. Mention it with `$relkit`, or run
+`/skills` to list it. Codex also picks it when your request matches its description.
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step icon="plug">
+
+## 4. Connect `relkit mcp` [#relkit-mcp]
+
+`relkit mcp` is the only MCP server RelKit provides. It serves your running development session
+over stdio, so the agent can read the graph, diagnostics, requests and traces, run `relkit check`
+and run `relkit add`. It needs the Inspector bridge and a running `bun run dev`; the
+[connection page](/docs/operate/mcp) lists the tools and the setup. Your agent starts the server
+itself with this command:
+
+```sh title="Terminal"
+bun run relkit mcp
+```
+
+<Tabs>
+<Tab title="Claude Code">
+
+Add the server to the project. The command writes `.mcp.json`, which you can commit. Claude Code
+asks you to approve a project server the first time; run `/mcp` to see its status.
+
+```sh title="Terminal"
+claude mcp add relkit --scope project -- bun run relkit mcp
+```
+
+</Tab>
+<Tab title="Cursor">
+
+Create `.cursor/mcp.json` in the project. Cursor reads a project server from there.
+
+```json title=".cursor/mcp.json"
+{
+  "mcpServers": {
+    "relkit": { "command": "bun", "args": ["run", "relkit", "mcp"] }
+  }
+}
+```
+
+</Tab>
+<Tab title="Codex">
+
+Codex keeps servers in `~/.codex/config.toml`, and in `.codex/config.toml` for a trusted project.
+Add one from a terminal, with the directory of your app:
+
+```sh title="Terminal"
+codex mcp add relkit -- bun run --cwd /path/to/your-app relkit mcp
+```
+
+Run `codex mcp list` to see it, or `/mcp` inside Codex.
+
+</Tab>
+</Tabs>
+
+</Step>
+<Step icon="triangle-alert">
+
+## 5. Let the agent follow error codes [#error-codes]
+
+You do not set anything up for this step. Every error or warning from RelKit starts with a
+`RELKIT_*` code and ends with a link to its page in the [error catalog](/docs/errors). The
+`AGENTS.md` block tells the agent to follow that link, and `relkit mcp` returns the same codes in
+its diagnostics.
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+Create an app and check what an agent finds in it:
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app
+cd my-app
+grep -c "relkit:start" AGENTS.md
+ls node_modules/relkit/docs/llms.txt .agents/skills/relkit/SKILL.md
+```
+
+`grep` should print `1`, and `ls` should list both files. With `relkit` 0.13.1 or earlier, the
+app has the skill but no `AGENTS.md` and no `node_modules/relkit/docs`: the published package does
+not contain them yet.
+
+Then start the session and your agent's MCP server, and ask the agent to list the tools of the
+`relkit` server. It should name `graph`, `diagnostics`, `requests`, `request_trace`,
+`invoke_function`, `check` and `add`.
+
+<include>/_snippets/generated/related/docs-learn-coding-agents.mdx</include>

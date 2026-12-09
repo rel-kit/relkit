@@ -262,6 +262,7 @@
       "next": "docs/learn/create-an-app"
     },
     { "path": "docs/learn/next-steps", "api": ["app"], "examples": [] },
+    { "path": "docs/learn/coding-agents", "api": ["app"], "examples": [] },
     {
       "path": "docs/learn/installation",
       "api": ["app"],

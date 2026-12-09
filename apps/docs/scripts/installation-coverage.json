@@ -26,6 +26,7 @@
   "docs/concepts/providers-integrations-adapters": ["update", "concept", ""],
   "docs/concepts/schemas": ["update", "concept", ""],
   "docs/concepts/runtime-handle": ["update", "concept", ""],
+  "docs/learn/coding-agents": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/learn/create-an-app": ["update", "concept", ""],
   "docs/learn/first-route": ["retain", "continuation", "/docs/learn/create-an-app"],
   "docs/learn/index": ["update", "concept", ""],
