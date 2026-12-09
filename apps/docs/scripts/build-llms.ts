@@ -1,9 +1,10 @@
 /** Replaces the built `llms.txt` and `llms-full.txt` with curated files; run after `blume build`. */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { metaDescription } from "blume/core/manifest.ts";
 import { scanProject } from "blume/core/project-graph.ts";
 import type { NavNode, PageRecord } from "blume/core/types.ts";
+import { apiIndexRoute, renderApiIndex } from "./build-llms-api.js";
 
 const root = resolve(import.meta.dir, "..");
 
@@ -68,6 +69,13 @@ function pagesOf(source: LlmsSource, node: NavNode): PageRecord[] {
   return [...(own ? [own] : []), ...children];
 }
 
+/** Builds `/docs/api/llms.txt` from every page under the reference route.
+ * @param source - Sidebar and pages. @returns The file content. */
+export function renderApiLlms(source: LlmsSource): string {
+  const order = pagesOf(source, section(source, referenceSection)).map((page) => page.route);
+  return renderApiIndex(source, order);
+}
+
 const markdownUrl = (source: LlmsSource, route: string) => `${source.site}${route}.md`;
 
 /** Renders one page as an `llms.txt` list line that links its Markdown form.
@@ -109,7 +117,8 @@ export function renderLlmsIndex(source: LlmsSource): string {
     "## Error codes",
     `${line(source, errors)} Each \`RELKIT_*\` code has its own page: lowercase the code and replace ` +
       `underscores with hyphens, as in \`${source.site}${errorsRoute}/relkit-schema-unavailable.md\`.`,
-    ...renderGroup(source, section(source, referenceSection), 2),
+    "## Reference",
+    `- [API reference index](${source.site}${apiIndexRoute}.txt): every reference page with its summary, nested by subpath. It covers the public API of each \`relkit\` subpath and integration, one page per export, the CLI commands, the configuration file and the Inspector protocol.`,
   ];
   return `${blocks.join("\n\n")}\n`;
 }
@@ -151,9 +160,12 @@ if (import.meta.main) {
   const bundle = renderLlmsBundle(source, (route) =>
     readFileSync(resolve(dist, `.${route}.md`), "utf8"),
   );
+  const api = renderApiLlms(source);
+  mkdirSync(resolve(dist, "docs/api"), { recursive: true });
+  writeFileSync(resolve(dist, "docs/api/llms.txt"), api);
   writeFileSync(resolve(dist, "llms.txt"), index);
   writeFileSync(resolve(dist, "llms-full.txt"), bundle);
   console.log(
-    `Wrote llms.txt (${index.length} characters) and llms-full.txt (${bundle.length} characters).`,
+    `Wrote llms.txt (${index.length} characters), docs/api/llms.txt (${api.length} characters) and llms-full.txt (${bundle.length} characters).`,
   );
 }
