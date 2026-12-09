@@ -13,14 +13,15 @@ operations that need RelKit input validation, declared errors, and generated con
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need a RelKit app; finish [Routes setup](/docs/build/routes#pre-setup) first. Configure the
-  adapter's own limits, signature checks and session security: RelKit does not validate its payloads.
+  adapter's own limits, signature checks and session security: RelKit does not validate its
+  payloads.
 </Callout>
 
 <Callout type="tip" title="Create the route from the terminal" icon="terminal">
   Use [`relkit add route --mode route`](/docs/build/routes/define#scaffold-a-route) to create a raw
   `GET` handler, then replace its placeholder with your integration. For Better Auth, use [`relkit
-  add auth`](/docs/build/auth/better-auth#scaffold-the-auth-baseline), which creates the
-  specialized service and its `ALL` mount together.
+  add auth`](/docs/build/auth/better-auth#scaffold-the-auth-baseline), which creates the specialized
+  service and its `ALL` mount together.
 </Callout>
 
 ## Mount an HTTP integration

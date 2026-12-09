@@ -50,22 +50,22 @@ calls the same route through the [typed client](/docs/build/client); see
 
 ## What you can do [#what-you-can-do]
 
-| You want to change…                             | Edit…                                                         | Continue with…                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Business behavior, schemas, or declared errors  | `src/services/<domain>/functions/` and domain-local contracts | [Functions](/docs/learn/concepts/functions)                       |
-| Which functions other code may call             | `src/services/<domain>/service.ts`                            | [Define a service](/docs/build/services/define)                   |
-| Which function a method invokes                 | `src/routes/**/route.ts`                                      | [Define a route](/docs/build/routes/define)                       |
-| A URL or path parameter                         | Directories underneath `src/routes/`                          | [Route file conventions](/docs/build/routes/file-conventions)     |
-| Headers, cookies, query fields, or body mapping | The route's `request` descriptor                              | [Map request input](/docs/build/routes/requests)                  |
-| Multipart parsing and upload limits             | The route plus the domain's file schema                       | [Accept file uploads](/docs/build/routes/uploads)                 |
-| HTTP authentication, CORS, or response headers  | `src/routes/middleware/`                                      | [Add HTTP middleware](/docs/build/routes/middleware)              |
-| Request frequency limits                        | The function-backed route's `rateLimit`                       | [Rate limit a route](/docs/build/routes/rate-limits)              |
+| You want to change…                             | Edit…                                                         | Continue with…                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Business behavior, schemas, or declared errors  | `src/services/<domain>/functions/` and domain-local contracts | [Functions](/docs/learn/concepts/functions)                                  |
+| Which functions other code may call             | `src/services/<domain>/service.ts`                            | [Define a service](/docs/build/services/define)                              |
+| Which function a method invokes                 | `src/routes/**/route.ts`                                      | [Define a route](/docs/build/routes/define)                                  |
+| A URL or path parameter                         | Directories underneath `src/routes/`                          | [Route file conventions](/docs/build/routes/file-conventions)                |
+| Headers, cookies, query fields, or body mapping | The route's `request` descriptor                              | [Map request input](/docs/build/routes/requests)                             |
+| Multipart parsing and upload limits             | The route plus the domain's file schema                       | [Accept file uploads](/docs/build/routes/uploads)                            |
+| HTTP authentication, CORS, or response headers  | `src/routes/middleware/`                                      | [Add HTTP middleware](/docs/build/routes/middleware)                         |
+| Request frequency limits                        | The function-backed route's `rateLimit`                       | [Rate limit a route](/docs/build/routes/rate-limits)                         |
 | Success status, headers or cookies              | The route's `successStatus` or `response`                     | [Set response status and headers](/docs/build/routes/set-status-and-headers) |
-| Error-to-HTTP mapping                           | The route and declared domain errors                          | [HTTP status and error responses](/docs/build/routes/responses)   |
-| Incremental results                             | A function with `streamOf` output                             | [Stream a response](/docs/build/routes/streaming)                 |
-| A native HTTP adapter                           | A raw route                                                   | [Mount a raw handler](/docs/build/routes/raw-handlers)            |
-| Public API documentation                        | Checked artifacts, generated from source                      | [Generate OpenAPI and the API reference](/docs/build/routes/openapi) |
-| A typed caller                                  | The frontend or script that calls the API                     | [Client](/docs/build/client)                                      |
+| Error-to-HTTP mapping                           | The route and declared domain errors                          | [HTTP status and error responses](/docs/build/routes/responses)              |
+| Incremental results                             | A function with `streamOf` output                             | [Stream a response](/docs/build/routes/streaming)                            |
+| A native HTTP adapter                           | A raw route                                                   | [Mount a raw handler](/docs/build/routes/raw-handlers)                       |
+| Public API documentation                        | Checked artifacts, generated from source                      | [Generate OpenAPI and the API reference](/docs/build/routes/openapi)         |
+| A typed caller                                  | The frontend or script that calls the API                     | [Client](/docs/build/client)                                                 |
 
 Business rules that must apply to every caller belong in the function, not only in HTTP middleware.
 For agents, tools, jobs, events, caching, and storage, use the

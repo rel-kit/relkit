@@ -19,9 +19,9 @@ errors come from the target functions. A call sends the route's own REST request
 agents and jobs, which have no REST route, use RelKit's own endpoint at `/_relkit/v1/rpc`.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a running RelKit backend with at least one route, as in
-  [Define a route](/docs/build/routes/define), and a separate caller package. Run the install command
-  below in the caller package, not the backend.
+  You need a running RelKit backend with at least one route, as in [Define a
+  route](/docs/build/routes/define), and a separate caller package. Run the install command below in
+  the caller package, not the backend.
 </Callout>
 
 <Steps>
@@ -113,8 +113,8 @@ separate origins need [matching cookie and CORS configuration](/docs/build/auth/
 
 ## Add query utilities or server tracing
 
-| Entry point                            | API                                                                                                | Owner                                                                                   |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Entry point                            | API                                                                                                | Owner                                                                                 |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
 | `@relkit/client/tanstack-query`        | [`createTanstackQueryUtils`](/docs/api/client#all-exported-apis)                                   | [Query options and cache integration](/docs/build/client/routes#choose-query-helpers) |
 | `@relkit/client/server`                | [`createServerClient`](/docs/api/client#createserverclient)                                        | [Server calls and tracing](/docs/build/client/ssr)                                    |
 | `@relkit/client/server/tanstack-query` | [`createRelkitServerContext`](/docs/api/client#createrelkitservercontext)                          | [Request-scoped hydration](/docs/build/client/ssr)                                    |

@@ -64,18 +64,18 @@ contract check before a production build.
 
 ## What you can do [#what-you-can-do]
 
-| Task                                          | API                                                         | Guide                                                                          |
-| --------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Call without React                            | `createApi`, `createWebSocketClient`, `createAutoClient`    | [Call your API without React](/docs/build/client/transports)                   |
-| Provide clients and inspect connection status | `RelkitClientProvider`, `useRelkitClient`                   | The example above                                                              |
-| Read a route                                  | `useRoute`, `useSuspenseRoute`, `useInfiniteRoute`          | [Query routes from React](/docs/build/client/routes)                           |
-| Submit a change                               | `useRouteMutation`, `useRouteUtils`                         | [Submit changes from React](/docs/build/client/mutations)                      |
-| Observe a response stream                     | `useStream`                                                 | [Stream a response](/docs/build/routes/streaming#use-from-the-frontend)        |
-| Run or observe an agent                       | `useAgent`                                                  | [Agent streaming](/docs/modules/ai/streaming#use-from-the-frontend)            |
-| Trigger, observe, or control a job            | `useJobRun`, `useJobTrigger`, `useJobCancel`, `useJobRetry` | [Job clients](/docs/build/jobs/clients#use-from-react)                         |
-| Connect a signed-in session                   | `BetterAuthRelkitClientProvider`                            | [Connect the client to your auth session](/docs/build/client/authentication)   |
-| Render on the server                          | `createServerClient`, `createRelkitServerContext`           | [Fetch data during server rendering](/docs/build/client/ssr)                   |
-| Subscribe to channels                         | `useRealtime`, `useChannel`                                 | [Realtime React clients](/docs/modules/realtime/react)                         |
+| Task                                          | API                                                         | Guide                                                                                |
+| --------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Call without React                            | `createApi`, `createWebSocketClient`, `createAutoClient`    | [Call your API without React](/docs/build/client/transports)                         |
+| Provide clients and inspect connection status | `RelkitClientProvider`, `useRelkitClient`                   | The example above                                                                    |
+| Read a route                                  | `useRoute`, `useSuspenseRoute`, `useInfiniteRoute`          | [Query routes from React](/docs/build/client/routes)                                 |
+| Submit a change                               | `useRouteMutation`, `useRouteUtils`                         | [Submit changes from React](/docs/build/client/mutations)                            |
+| Observe a response stream                     | `useStream`                                                 | [Stream a response](/docs/build/routes/streaming#use-from-the-frontend)              |
+| Run or observe an agent                       | `useAgent`                                                  | [Agent streaming](/docs/modules/ai/streaming#use-from-the-frontend)                  |
+| Trigger, observe, or control a job            | `useJobRun`, `useJobTrigger`, `useJobCancel`, `useJobRetry` | [Job clients](/docs/build/jobs/clients#use-from-react)                               |
+| Connect a signed-in session                   | `BetterAuthRelkitClientProvider`                            | [Connect the client to your auth session](/docs/build/client/authentication)         |
+| Render on the server                          | `createServerClient`, `createRelkitServerContext`           | [Fetch data during server rendering](/docs/build/client/ssr)                         |
+| Subscribe to channels                         | `useRealtime`, `useChannel`                                 | [Realtime React clients](/docs/modules/realtime/react)                               |
 | Embed the public fingerprint                  | `withRelkit`, `relkit`                                      | [Add the client to your Vite or Next.js build](/docs/build/client/build-integration) |
 
 [`useRelkitClient`](/docs/api/client#userelkitclient) must run inside the provider. It exposes the
