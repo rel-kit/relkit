@@ -3,7 +3,7 @@ title: Routes API
 description: "Index of the public API of relkit/routes, one page per export."
 type: index
 search:
-  exclude: true
+  boost: 0.3
 sidebar:
   icon: braces
 ---
@@ -16,7 +16,7 @@ relkit/routes exports 100 public APIs, each on its own page.
 
 - `relkit/routes`: 100 exports
 
-For configuration and examples, read [Define a route](/docs/modules/http/define), [HTTP middleware](/docs/modules/http/middleware), [Expose a service through routes](/docs/modules/service/routes).
+For configuration and examples, read [Define a route](/docs/modules/http/define), [HTTP middleware](/docs/modules/http/middleware), [Routes](/docs/modules/http).
 
 For a complete workflow, follow [Migrate from Express or Hono](/guides/migrate/from-express-or-hono), [Migrate to RelKit 0.9](/guides/migrate/relkit-0-9), [Upload product images](/guides/storage/upload-product-images), [Call your API from React](/guides/frontend/connect-react), [Register users in a transaction](/guides/database/register-users-in-a-transaction), [Add email and password sign-in](/guides/auth/email-password-sign-in).
 

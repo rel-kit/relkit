@@ -1,4 +1,4 @@
-/** Checks Blume's expanded search documents, excluding references while retaining authored API usage. */
+/** Checks Blume's expanded search documents: guides stay findable and each listed API name reaches its reference page. */
 import { resolve } from "node:path";
 import { scanProject } from "blume/core/project-graph.ts";
 import { buildSearchDocuments } from "blume/search/documents.ts";
@@ -10,30 +10,38 @@ await Effect.runPromise(
     const project = await scanProject(resolve(import.meta.dir, ".."), { mode: "build" });
     const documents = await buildSearchDocuments(project);
     for (const document of documents) {
-      if (/^\/docs\/api(?:\/|$)/.test(document.route))
-        throw new Error(`Reference page must stay out of search: ${document.route}`);
       if (!document.title.trim() || !document.description.trim())
         throw new Error(`Search metadata is missing: ${document.route}`);
     }
     const corpus = documents
       .map(({ title, description, content }) => `${title}\n${description}\n${content}`)
       .join("\n");
-    for (const term of [
+    const isReference = (route: string) => /^\/docs\/api\//u.test(route);
+    // A reference page answers an API name when it is the symbol's own page, titled with the name.
+    for (const name of [
       "defineRoute",
       "defineEventFunction",
-      "relkit add route",
       "defineAgent",
       "defineBucket",
       "defineConstants",
       "definePrompt",
       "RelkitClientProvider",
-      "Call your API from React",
       "useJobTrigger",
       "useChannel",
       "useRelkitClient",
       "defineProviderAdapter",
       "createTestBucketFake",
       "normalizeCreateOptions",
+    ]) {
+      const page = documents.find(
+        ({ route, title }) =>
+          isReference(route) && (title === name || title.startsWith(`${name} (`)),
+      );
+      if (!page) throw new Error(`Search has no reference page for: ${name}`);
+    }
+    for (const term of [
+      "relkit add route",
+      "Call your API from React",
       "@relkit/client/server",
       "Scalar",
     ]) {
@@ -47,7 +55,7 @@ await Effect.runPromise(
       throw new Error("Native search must index code symbols and commands.");
     }
     console.log(
-      `Validated ${documents.length} searchable documents with all reference pages excluded.`,
+      `Validated ${documents.length} searchable documents, ${documents.filter(({ route }) => isReference(route)).length} of them reference pages.`,
     );
   }),
 );

@@ -3,7 +3,7 @@ title: Services API
 description: "Index of the public API of relkit/services, one page per export."
 type: index
 search:
-  exclude: true
+  boost: 0.3
 sidebar:
   icon: braces
 ---
@@ -16,13 +16,13 @@ relkit/services exports 45 public APIs, each on its own page.
 
 - `relkit/services`: 45 exports
 
-For configuration and examples, read [Define a service](/docs/modules/service/define), [Move a flat application to grouped services](/docs/modules/service/migration), [Services](/docs/modules/service).
+For configuration and examples, read [Define a service](/docs/build/services/define), [Move a flat application to grouped services](/docs/modules/service/migration), [Services](/docs/build/services).
 
 For a complete workflow, follow [Upload product images](/guides/storage/upload-product-images).
 
 ## Frontend usage
 
-[Call a public service operation](/docs/modules/service/routes#use-from-the-frontend) shows the client side of this capability.
+[Call a public service operation](/docs/modules/http/define#map-a-get-request-with-only-a-target) shows the client side of this capability.
 
 ## All exported APIs
 

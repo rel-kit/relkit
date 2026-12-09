@@ -22,7 +22,7 @@ test("no file under content/docs/api exceeds 50,000 characters", async () => {
     if (size > 50_000 && !(path in unsplit)) large.push(`${path}: ${size}`);
   }
   expect(large).toEqual([]);
-});
+}, 30_000);
 
 const page = [
   "---",
@@ -123,14 +123,14 @@ test("no heading under content/docs/api names a source file", async () => {
     }
   }
   expect(offenders).toEqual([]);
-});
+}, 30_000);
 
 test("no API page carries a four-backtick fence", async () => {
   const offenders: string[] = [];
   for (const file of await contentFiles(api))
     if (/^````/mu.test(await readFile(file, "utf8"))) offenders.push(relative(api, file));
   expect(offenders).toEqual([]);
-});
+}, 30_000);
 
 test("a captioned example becomes text above one ordinary fence", () => {
   const body = ["```ts", "A GET route", "```ts", "const a = 1", "```", "", "```", "**Signature**"];

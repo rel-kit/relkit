@@ -3,7 +3,7 @@ title: Functions API
 description: "Index of the public API of relkit/functions, one page per export."
 type: index
 search:
-  exclude: true
+  boost: 0.3
 sidebar:
   icon: braces
 ---
@@ -16,13 +16,13 @@ relkit/functions exports 137 public APIs, each on its own page.
 
 - `relkit/functions`: 137 exports
 
-For configuration and examples, read [Functions](/docs/learn/concepts/functions), [Declared errors](/docs/learn/concepts/errors), [Write functions with Effect](/docs/modules/service/effect).
+For configuration and examples, read [Functions](/docs/learn/concepts/functions), [Declared errors](/docs/learn/concepts/errors), [Write functions with Effect](/docs/build/services/effect).
 
 For a complete workflow, follow [Migrate from Express or Hono](/guides/migrate/from-express-or-hono), [Migrate to RelKit 0.9](/guides/migrate/relkit-0-9), [Upload product images](/guides/storage/upload-product-images), [Call your API from React](/guides/frontend/connect-react), [Cache product prices](/guides/caching/cache-product-prices), [React to order events](/guides/events/react-to-order-events), [Register users in a transaction](/guides/database/register-users-in-a-transaction).
 
 ## Frontend usage
 
-[Call a public service operation](/docs/modules/service/routes#use-from-the-frontend) shows the client side of this capability.
+[Call a public service operation](/docs/modules/http/define#map-a-get-request-with-only-a-target) shows the client side of this capability.
 
 ## All exported APIs
 
