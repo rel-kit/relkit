@@ -1,0 +1,164 @@
+---
+title: Test auth
+description: Verify auth storage, public and protected requests, sign-in failures, and session invalidation on a test database without touching development accounts.
+type: how-to
+related:
+  - /docs/api/testing
+  - /docs/modules/operations/testing
+sidebar:
+  icon: flask-conical
+---
+
+Test sign-in and protected requests with an isolated database and the real authentication handler. A mocked
+session is useful for a business permission test, but it does not prove sign-in, cookies, the auth
+tables, or route protection work together.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need Better Auth set up, as in [Set up Better Auth](/docs/build/auth/better-auth), and
+  `@relkit/testing` as a development dependency. Every template includes it; [Test a RelKit
+  app](/docs/modules/operations/testing#install-the-selected-test-tooling) shows how to add it to
+  another app.
+</Callout>
+
+<Steps>
+<Step icon="flask-conical">
+
+## 1. Test the complete local flow [#test-the-complete-local-flow]
+
+Import `createTestApplication` from `@relkit/testing/better-auth` for an application with an auth
+service, and use it in every HTTP test of that app, the tests of public routes included. The test
+starts the application on a test database: in-memory SQLite with every table of the database
+service's entities, the generated auth entities included. No migration runs and your local database
+is never opened. The test supplies both RelKit's parsed environment and Better Auth's process
+environment, then restores process values after closing the application:
+
+<include
+  source="examples/auth/tests/auth.test.ts"
+  lang="ts"
+  meta='title="tests/auth.test.ts"'
+>
+  /_snippets/source/examples/auth/tests/auth.test.ts
+</include>
+
+An application with a database and no auth uses the general `@relkit/testing` harness, which opens
+the same kind of test database and does not install the auth SDK. A `postgres()` entry gets an
+embedded Postgres instead of SQLite; see [Database testing](/docs/modules/database/testing).
+
+The assertions cover:
+
+- Anonymous access to public `/session` and rejection at protected `/account/profile`.
+- Email/password sign-up, the resulting cookie, and authenticated application/native session reads.
+- Sign-out followed by rejection of the old session cookie on a new request.
+- Rejection of a wrong password and successful subsequent sign-in.
+
+The HTTP harness does not store browser cookies automatically; the test forwards the returned cookie
+explicitly. It does not read the developer's cookie jar or open `./auth.sqlite`. The test database
+proves the entities, not the migrations: `relkit db migrate status --check` fails when a migration is
+pending or the entities differ from the last recorded schema.
+
+</Step>
+<Step icon="lock-keyhole">
+
+## 2. Test a protected route in process [#test-a-protected-route-in-process]
+
+The in-process HTTP client decides a function's `access` rule as the served application does. The
+caller is the request's session, and roles and permissions come from the Better Auth organization
+plugin. A caller without a session gets `401 unauthenticated` and a signed-in caller without the
+role or permission gets `403 access-denied`. Both happen before the request body is validated, so
+an invalid body from either caller never returns `422`. To act as a user, sign in through the
+application's own auth routes and send the returned cookie:
+
+```ts title="tests/integration/vehicles.route.test.ts"
+const signUp = await app.http.post("/api/auth/sign-up/email", {
+  json: { email: "owner@example.com", password: "correct-horse-battery", name: "Owner" },
+});
+const cookie = signUp.headers.get("set-cookie")?.split(";", 1)[0] ?? "";
+const created = await app.http.post<{ id: string }>("/api/auth/organization/create", {
+  json: { name: "Fleet", slug: "fleet" },
+  headers: { cookie },
+});
+await app.http.post("/api/auth/organization/set-active", {
+  json: { organizationId: (await created.json()).id },
+  headers: { cookie },
+});
+
+// access: { permissions: ["vehicle:create"] }
+expect((await app.http.post("/vehicles", { json: { plate: "AB-123" } })).status).toBe(401);
+const response = await app.http.post("/vehicles", {
+  json: { plate: "AB-123" },
+  headers: { cookie },
+});
+expect(response.ok).toBe(true);
+```
+
+Create other users the same way and give them a lesser role in the organization to check `403`.
+
+</Step>
+<Step icon="shield-check">
+
+## 3. Test business permissions separately [#test-business-permissions-separately]
+
+For a domain function, use [function testing](/docs/modules/operations/testing) with an explicit
+`context.auth.getSession` result. Test at least an anonymous caller, the resource owner, and another
+authenticated caller. Assert that denied requests do not read or change protected data.
+
+`invokeFunction` checks the function's `access` rule too. Without an HTTP request it has no session,
+so the call is anonymous. A session from `context.auth.getSession` carries the session's roles but no
+permissions. To test a rule with roles or permissions directly, pass the caller as `principal`. This
+test checks the access rule from [Protect routes](/docs/build/auth/protect-routes#add-an-access-rule-to-a-function):
+
+<include
+  source="apps/docs/examples/auth/refund-order.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/refund-order.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/auth/refund-order.function.test.ts
+</include>
+
+Do not let a fake “authenticated” result bypass ownership or membership checks. If the operation is
+reachable through jobs, tools, or direct invocation, test that transport's identity contract as well;
+HTTP route protection is not the only entry point.
+
+</Step>
+</Steps>
+
+## Keep test state isolated [#keep-test-state-isolated]
+
+Create the environment before loading the auth service: its `baseURL` option is evaluated when the
+module loads, while the omitted secret uses Better Auth's process-environment lookup at activation.
+Passing only `createTestApplication(..., { env: ... })` does not update that native process environment.
+
+The selected test harness acquires isolated database and auth owners for each application and closes
+them independently. It leaves the lazy descriptor's shared handler target untouched. Explicit
+`activateBetterAuthService` calls outside this harness share the first activation by default; use
+its isolated option when independently owning a borrowed database. Do not run process-environment
+mutations concurrently within the same process.
+
+The harness clock is not a promise that native Better Auth time or browser expiry is simulated. For
+expiry/refresh policy tests, use a controlled configuration and time strategy appropriate to the native
+library, then check the resulting HTTP behavior.
+
+## Check browser and deployment behavior [#verify-browser-and-deployment-behavior]
+
+The native library relaxes origin checks in its test environment, and this harness is not a browser.
+A passing Bun test does not prove production origin validation, HTTPS cookies, CORS, or OAuth redirects.
+Run the application and exercise sign-up, sign-in, sign-out, and protected access in a real browser.
+
+For your deployment, add checks for hostile origins, expired/revoked sessions, stable secrets across
+replicas, password-reset and verification links, rate limits, and any enabled providers/plugins.
+Run migration tests against the production dialect and an isolated database. Never point these tests
+at live customer accounts.
+
+## Verify [#verify]
+
+Run the app's tests from the application root:
+
+```sh title="Terminal"
+bun run test
+```
+
+Every test passes without your local database or a browser. When an auth test fails at setup, such
+as with `RELKIT_AUTH_ENTITIES_STALE` or a `401` after sign-in, see
+[Troubleshooting](/docs/modules/operations/troubleshooting#fix-authentication-failures).
+
+<include>/_snippets/generated/related/docs-build-auth-testing.mdx</include>

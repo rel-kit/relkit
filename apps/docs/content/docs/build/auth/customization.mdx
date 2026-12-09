@@ -2,6 +2,9 @@
 title: Customize authentication
 description: Configure Better Auth methods, email flows, plugins, data fields, and session security without moving business authorization into the auth adapter.
 type: how-to
+related:
+  - /docs/api/better-auth
+  - /docs/modules/database/migrations
 sidebar:
   icon: sliders-horizontal
 ---
@@ -10,12 +13,11 @@ Configure sign-in providers, plugins, and session policy on your existing authen
 the installed Better Auth API. When they set no `database`, RelKit adds the default database service.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before using this guide, complete [Better Auth installation and
-  configuration](/docs/modules/auth/better-auth) and apply the database migrations. The minimal app
-  does not include the optional auth SDK.
+  You need Better Auth set up and its migration applied, as in [Set up Better
+  Auth](/docs/build/auth/better-auth).
 </Callout>
 
-The executable example starts with email/password only:
+This Better Auth file starts with email and password only:
 
 <include
   source="examples/auth/src/services/auth/better-auth.ts"
@@ -25,9 +27,9 @@ The executable example starts with email/password only:
   /_snippets/source/examples/auth/src/services/auth/better-auth.ts
 </include>
 
-This page identifies the configuration points and work each change requires. The example does not
-pretend to configure an email provider, OAuth credentials, organization management, or an admin system.
-Typecheck against your installed Better Auth version and test each enabled flow before publishing it.
+Each section below names the options for one kind of change and the work it needs besides the
+option. The example configures no email provider, OAuth credentials, organization management or
+admin system.
 
 ## Configure sign-in and email delivery
 
@@ -51,7 +53,7 @@ using the provider's required endpoint. An email match alone should not become a
 account-linking rule in application code. Keep provider/client secrets on the server and test cancelled,
 denied, and failed callbacks as well as successful sign-in.
 
-## Customize the persisted data model
+## Customize the persisted data model [#customize-the-persisted-data-model]
 
 The example's auth tables are entities that `relkit auth generate` writes from the Better Auth file
 into the database service:
@@ -83,9 +85,14 @@ as roles must not be writable through public sign-up/profile input; use server-c
 and verify it with a negative test. A field type with no mapping rule fails with
 `RELKIT_AUTH_FIELD_UNSUPPORTED`, and nothing is written.
 
-Plugins work the same way. `relkit add auth <plugin>` adds the plugin to the Better Auth file,
-regenerates the entities and creates the migration in one step; `relkit remove auth <plugin>`
-reverses it. The migration that drops a removed plugin's tables is never applied for you:
+Plugins and other options change the tables too. Change the Better Auth file, never the generated
+one, and keep the two in step:
+
+| Change                         | Command                                                                       |
+| ------------------------------ | ----------------------------------------------------------------------------- |
+| Enable a plugin                | `relkit add auth <plugin>`: adds it, regenerates, creates the migration       |
+| Disable a plugin               | `relkit remove auth <plugin>`: its migration that drops tables is not applied |
+| Edit fields or options by hand | `relkit auth generate`                                                        |
 
 ```sh title="Terminal — application root"
 bun run relkit add auth organization
@@ -103,8 +110,21 @@ Review the generated migration, test it on isolated data, and apply it with `bun
 
 Application profiles can instead live in an entity of your own that relates to the auth user, such as
 `user: () => t.belongsTo(AuthUser)`. That keeps product-specific fields out of credential storage.
-To add query methods to a generated entity, use the `extend` option of `defineDatabase`, because the
-entity file itself is regenerated. See [Integrate Better Auth](/docs/modules/database/better-auth).
+An existing `users` entity of your app is not Better Auth's `AuthUser`: its ID and fields differ.
+Decide whether you are adding separate domain profiles related to the auth user or migrating an
+existing identity model, and do not silently repurpose existing user records or their keys.
+
+To add query methods to a generated entity, use the `extend` option of `defineDatabase`, keyed by
+repository name, because the entity file itself is regenerated:
+
+```ts title="src/services/database/service.ts — excerpt"
+export default defineDatabase({
+  entities: { ...authEntities, users: User },
+  extend: {
+    authUsers: (repo) => ({ byEmail: (email: string) => repo.findOne({ where: { email } }) }),
+  },
+});
+```
 
 ## Set session and revocation policy deliberately
 
@@ -139,7 +159,21 @@ Before serving real users:
 - Keep credentials, reset links, session tokens, and provider tokens out of logs and generic CRUD APIs.
   Do not bundle the server auth descriptor into a client application.
 
-See [Auth testing](/docs/modules/auth/testing) for the checks the repository actually runs and the deployment
-cases you must add for your own policies.
+## Verify [#verify]
 
-<include>/_snippets/generated/related/docs-modules-auth-customization.mdx</include>
+After each change to the Better Auth file, regenerate, then check the graph, the types and the
+migrations from the application root:
+
+```sh title="Terminal"
+bun run relkit auth generate
+bun run check
+bun run typecheck
+bun run relkit db migrate status
+```
+
+`bun run check` passes, and `relkit db migrate status` lists the new migration as pending until you
+apply it. Then test each enabled flow against your installed Better Auth version; [Test
+auth](/docs/build/auth/testing) shows the tests and the deployment cases to add for your own
+policies.
+
+<include>/_snippets/generated/related/docs-build-auth-customization.mdx</include>

@@ -21,7 +21,6 @@ export default defineMeta({
     "read-replicas",
     "views",
     "hooks-and-audit",
-    "better-auth",
     "testing",
   ],
   display: "page",

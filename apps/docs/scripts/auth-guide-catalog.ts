@@ -5,14 +5,14 @@ export const authFeature = feature(
   "auth",
   "Authentication",
   "Configure authentication, read request sessions, and protect application entry points.",
-  "docs/modules/auth/index",
+  "docs/build/auth/index",
   "better-auth",
   [["packages/better-auth/src/index.ts", "defineBetterAuthService"]],
   ["examples/auth/src/services/auth/service.ts"],
 );
 
 export const authGuideGroup = {
-  directory: "docs/modules/auth",
+  directory: "docs/build/auth",
   title: "Auth",
   icon: "ShieldCheck",
   pages: [
@@ -28,32 +28,38 @@ export const authGuideGroup = {
 
 export const authGuideRelations = [
   {
-    path: "docs/modules/auth/index",
+    path: "docs/build/auth/index",
     api: ["better-auth", "services"],
     examples: ["examples/auth/src/services/auth/service.ts"],
   },
   {
-    path: "docs/modules/auth/better-auth",
+    path: "docs/build/auth/better-auth",
     api: ["better-auth", "database", "config"],
-    examples: ["examples/auth/src/services/auth/service.ts"],
+    examples: [
+      "examples/auth/src/services/auth/service.ts",
+      "examples/auth/src/services/database/entities/auth.entities.ts",
+    ],
   },
   {
-    path: "docs/modules/auth/sessions",
+    path: "docs/build/auth/sessions",
     api: ["better-auth", "functions"],
     examples: ["examples/auth/src/services/account/functions/session.function.ts"],
   },
   {
-    path: "docs/modules/auth/protect-routes",
-    api: ["better-auth", "routes"],
-    examples: ["examples/auth/src/routes/account/profile/route.ts"],
+    path: "docs/build/auth/protect-routes",
+    api: ["better-auth", "routes", "functions"],
+    examples: [
+      "examples/auth/src/routes/account/profile/route.ts",
+      "apps/docs/examples/auth/refund-order.function.ts",
+    ],
   },
   {
-    path: "docs/modules/auth/clients",
+    path: "docs/build/auth/clients",
     api: ["better-auth", "client"],
     examples: ["examples/auth/src/platform/auth-client.ts", "examples/auth/public/index.html"],
   },
   {
-    path: "docs/modules/auth/customization",
+    path: "docs/build/auth/customization",
     api: ["better-auth", "database"],
     examples: [
       "examples/auth/src/services/auth/service.ts",
@@ -61,9 +67,12 @@ export const authGuideRelations = [
     ],
   },
   {
-    path: "docs/modules/auth/testing",
+    path: "docs/build/auth/testing",
     api: ["testing", "better-auth"],
-    examples: ["examples/auth/tests/auth.test.ts"],
+    examples: [
+      "examples/auth/tests/auth.test.ts",
+      "apps/docs/examples/auth/refund-order.function.test.ts",
+    ],
   },
   {
     path: "guides/auth/email-password-sign-in",

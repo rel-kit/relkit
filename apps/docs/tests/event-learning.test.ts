@@ -32,7 +32,7 @@ test("preserves navigation ordering and emits Blume-compatible section icons", a
     expect(icons[name as keyof typeof icons]).toBeDefined();
   }
   expect(output.get("docs/modules/storage/meta.ts")).toContain('"icon":"hard-drive"');
-  expect(output.get("docs/modules/auth/meta.ts")).toContain('"icon":"shield-check"');
+  expect(output.get("docs/build/auth/meta.ts")).toContain('"icon":"shield-check"');
   const meta = (await import("../content/docs/modules/events/meta.js")).default;
   expect(meta).toMatchObject({
     title: "Events",

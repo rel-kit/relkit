@@ -37,7 +37,6 @@ export const databaseGuideGroup = {
     "read-replicas",
     "views",
     "hooks-and-audit",
-    "better-auth",
     "testing",
   ],
 } as const;
@@ -127,14 +126,6 @@ export const databaseGuideRelations = [
     path: "docs/modules/database/migrations",
     api: ["database"],
     examples: ["examples/data-model/tests/migrations.test.ts"],
-  },
-  {
-    path: "docs/modules/database/better-auth",
-    api: ["database", "routes"],
-    examples: [
-      "examples/auth/src/services/auth/service.ts",
-      "examples/auth/src/services/database/entities/auth.entities.ts",
-    ],
   },
   {
     path: "docs/modules/database/testing",

@@ -88,6 +88,11 @@ export const guideGroups = [
   group("guides/auth", "Auth", "ShieldCheck", ["email-password-sign-in"]),
   group("guides/ai", "Agents and tools", "Bot", ["build-an-offline-agent"]),
 ] as const;
+/** Groups moved to Build, keyed by the Modules directory that still lists them. */
+export const movedGroups: Readonly<Record<string, string>> = {
+  [jobsInterimGroup.directory]: jobsGuideGroup.directory,
+  "docs/modules/auth": authGuideGroup.directory,
+};
 const relations = [
   relation("docs/index", ["app", "routes", "testing"], ["templates/default/v1/api/README.md"]),
   relation("docs/modules/index", ["app"], []),

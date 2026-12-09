@@ -15,7 +15,7 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
     "docs/modules/events",
     "docs/build/jobs",
     "docs/modules/database",
-    "docs/modules/auth",
+    "docs/build/auth",
     "docs/modules/storage",
   ]);
   expect((await import("../content/docs/modules/storage/meta.js")).default).toMatchObject({

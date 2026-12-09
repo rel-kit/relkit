@@ -32,6 +32,11 @@ still works when you want an explicit inner transaction.
 A handler that writes a row, such as a failed sign-in or a declined payment, and then returns a
 declared error loses that row. A function that must keep such a row sets `transaction: "per-call"`.
 
+Better Auth follows the same rules inside a function: `context.auth` uses the invocation's session,
+so its writes commit or roll back with the handler's. A request to the `/api/auth` mount is not a
+function invocation. It gets its own database session, and each of its writes commits on its own
+unless Better Auth opens a transaction.
+
 ## Use an explicit transaction
 
 Registering a new member creates two records: the user and their organization membership. Neither

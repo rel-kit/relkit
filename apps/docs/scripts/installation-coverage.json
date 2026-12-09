@@ -34,7 +34,7 @@
   ],
   "docs/learn/local-development": ["update", "concept", ""],
   "docs/learn/next-steps": ["retain", "concept", ""],
-  "docs/learn/protect-orders": ["update", "continuation", "/docs/modules/auth/better-auth"],
+  "docs/learn/protect-orders": ["update", "continuation", "/docs/build/auth/better-auth"],
   "docs/learn/save-orders": ["update", "continuation", "/docs/modules/database/define"],
   "docs/learn/test-orders": ["update", "continuation", "/docs/learn/protect-orders"],
   "docs/modules/ai/adapters": ["update", "continuation", "/docs/modules/ai/agents"],
@@ -78,21 +78,21 @@
     "/guides/ai/build-an-offline-agent"
   ],
   "docs/modules/ai/tools": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/auth/better-auth": [
+  "docs/build/auth/better-auth": [
     "update",
     "installation",
     "/_snippets/generated/installations/auth.mdx"
   ],
-  "docs/modules/auth/clients": [
+  "docs/build/auth/clients": [
     "update",
     "installation",
     "/_snippets/generated/installations/auth-client.mdx"
   ],
-  "docs/modules/auth/customization": ["update", "continuation", "/docs/modules/auth/better-auth"],
-  "docs/modules/auth/index": ["retain", "continuation", "/docs/modules/auth/better-auth"],
-  "docs/modules/auth/protect-routes": ["update", "continuation", "/docs/modules/auth/better-auth"],
-  "docs/modules/auth/sessions": ["update", "continuation", "/docs/modules/auth/better-auth"],
-  "docs/modules/auth/testing": ["update", "continuation", "/docs/modules/auth/better-auth"],
+  "docs/build/auth/customization": ["update", "continuation", "/docs/build/auth/better-auth"],
+  "docs/build/auth/index": ["retain", "continuation", "/docs/build/auth/better-auth"],
+  "docs/build/auth/protect-routes": ["update", "continuation", "/docs/build/auth/better-auth"],
+  "docs/build/auth/sessions": ["update", "continuation", "/docs/build/auth/better-auth"],
+  "docs/build/auth/testing": ["update", "continuation", "/docs/build/auth/better-auth"],
   "docs/modules/caching/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/modules/caching/expiration": [
     "update",
@@ -135,11 +135,6 @@
   "docs/modules/client/routes": ["update", "continuation", "/docs/modules/client"],
   "docs/modules/client/ssr": ["update", "continuation", "/docs/modules/client"],
   "docs/modules/client/streams": ["update", "continuation", "/docs/modules/client"],
-  "docs/modules/database/better-auth": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/auth.mdx"
-  ],
   "docs/modules/database/define": [
     "update",
     "installation",
@@ -195,7 +190,7 @@
     "/_snippets/generated/installations/scalar.mdx"
   ],
   "docs/modules/http/rate-limits": ["retain", "concept", ""],
-  "docs/modules/http/raw-handlers": ["update", "continuation", "/docs/modules/auth/better-auth"],
+  "docs/modules/http/raw-handlers": ["update", "continuation", "/docs/build/auth/better-auth"],
   "docs/modules/http/requests": ["retain", "concept", ""],
   "docs/modules/http/responses": ["retain", "concept", ""],
   "docs/modules/http/routes": ["retain", "concept", ""],
@@ -301,11 +296,7 @@
     "installation",
     "/_snippets/generated/installations/agent.mdx"
   ],
-  "guides/auth/email-password-sign-in": [
-    "update",
-    "continuation",
-    "/docs/modules/auth/better-auth"
-  ],
+  "guides/auth/email-password-sign-in": ["update", "continuation", "/docs/build/auth/better-auth"],
   "guides/caching/cache-product-prices": [
     "update",
     "installation",

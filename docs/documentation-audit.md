@@ -15,14 +15,14 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [ai/streaming.mdx](../apps/docs/content/docs/modules/ai/streaming.mdx)                                                 | Keep             |
 | [ai/threads-recovery.mdx](../apps/docs/content/docs/modules/ai/threads-recovery.mdx)                                   | Keep             |
 | [ai/tools.mdx](../apps/docs/content/docs/modules/ai/tools.mdx)                                                         | Refine complete  |
-| [auth/better-auth.mdx](../apps/docs/content/docs/modules/auth/better-auth.mdx)                                         | Keep             |
-| [auth/clients.mdx](../apps/docs/content/docs/modules/auth/clients.mdx)                                                 | Keep             |
-| [auth/customization.mdx](../apps/docs/content/docs/modules/auth/customization.mdx)                                     | Keep             |
+| [auth/better-auth.mdx](../apps/docs/content/docs/build/auth/better-auth.mdx)                                           | Keep             |
+| [auth/clients.mdx](../apps/docs/content/docs/build/auth/clients.mdx)                                                   | Keep             |
+| [auth/customization.mdx](../apps/docs/content/docs/build/auth/customization.mdx)                                       | Keep             |
 | [auth/first-auth.mdx](../apps/docs/content/guides/auth/email-password-sign-in.mdx)                                     | Refine complete  |
-| [auth/index.mdx](../apps/docs/content/docs/modules/auth/index.mdx)                                                     | Refine complete  |
-| [auth/protect-routes.mdx](../apps/docs/content/docs/modules/auth/protect-routes.mdx)                                   | Keep             |
-| [auth/sessions.mdx](../apps/docs/content/docs/modules/auth/sessions.mdx)                                               | Keep             |
-| [auth/testing.mdx](../apps/docs/content/docs/modules/auth/testing.mdx)                                                 | Refine complete  |
+| [auth/index.mdx](../apps/docs/content/docs/build/auth/index.mdx)                                                       | Refine complete  |
+| [auth/protect-routes.mdx](../apps/docs/content/docs/build/auth/protect-routes.mdx)                                     | Keep             |
+| [auth/sessions.mdx](../apps/docs/content/docs/build/auth/sessions.mdx)                                                 | Keep             |
+| [auth/testing.mdx](../apps/docs/content/docs/build/auth/testing.mdx)                                                   | Refine complete  |
 | [caching/define.mdx](../apps/docs/content/docs/modules/caching/define.mdx)                                             | Refine complete  |
 | [caching/expiration.mdx](../apps/docs/content/docs/modules/caching/expiration.mdx)                                     | Keep             |
 | [caching/first-cache.mdx](../apps/docs/content/guides/caching/cache-product-prices.mdx)                                | Refine complete  |
@@ -35,7 +35,6 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [client/routes.mdx](../apps/docs/content/docs/modules/client/routes.mdx)                                               | Keep             |
 | [client/ssr.mdx](../apps/docs/content/docs/modules/client/ssr.mdx)                                                     | Keep             |
 | [client/streams.mdx](../apps/docs/content/docs/modules/client/streams.mdx)                                             | Keep             |
-| [database/better-auth.mdx](../apps/docs/content/docs/modules/database/better-auth.mdx)                                 | Keep             |
 | [database/define.mdx](../apps/docs/content/docs/modules/database/define.mdx)                                           | Keep             |
 | [database/first-database.mdx](../apps/docs/content/guides/database/register-users-in-a-transaction.mdx)                | Refine complete  |
 | [database/generated-schemas.mdx](../apps/docs/content/docs/modules/database/generated-schemas.mdx)                     | Keep             |

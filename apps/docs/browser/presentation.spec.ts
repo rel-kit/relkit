@@ -139,7 +139,7 @@ test("native presentation fits mobile layouts in both themes", async ({ page }) 
 test("module walkthroughs preserve their outlines and related guide links", async ({ page }) => {
   for (const [route, heading, count] of [
     ["/docs/modules/storage/local-storage", "add-the-provider-profile", 3],
-    ["/docs/modules/auth/better-auth", "mount-the-native-handler", 3],
+    ["/docs/build/auth/better-auth", "reach-the-auth-endpoints", 5],
     ["/docs/modules/database/define", "generate-the-typed-application-context", 4],
     ["/docs/modules/client", "pull-the-public-contract", 4],
     ["/docs/modules/realtime", "publish-an-update", 3],

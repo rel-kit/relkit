@@ -65,7 +65,7 @@ test("every companion contains maintained frontend code and an inline generated 
     const rendered = withFrontendExample(`### ${example.symbol}\n\nContract.`, example.source);
     const includes = sourceIncludes(`${partial}\n${rendered}`);
     expect(includes.length, example.symbol).toBeGreaterThan(0);
-    expect(partial, example.symbol).toMatch(/\/guides\/frontend|\/docs\/modules\/auth\/clients/);
+    expect(partial, example.symbol).toMatch(/\/guides\/frontend|\/docs\/build\/auth\/clients/);
     for (const { source, output } of includes) {
       const [path, region] = source.split("#");
       const original = sourceRegion(readFileSync(resolve(root, path!), "utf8"), region);

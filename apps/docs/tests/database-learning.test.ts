@@ -28,7 +28,7 @@ test("connects Database guides and the generated relkit/database reference", asy
   ).toEqual([
     "docs/build/jobs",
     "docs/modules/database",
-    "docs/modules/auth",
+    "docs/build/auth",
     "docs/modules/storage",
   ]);
   expect((await import("../content/docs/modules/database/meta.js")).default).toMatchObject({
@@ -105,8 +105,9 @@ test("explains entity schemas and Better Auth's generated entities", async () =>
   expect(read("transactions")).toContain(
     "src/services/users/functions/register-member.function.ts",
   );
-  const auth = read("better-auth");
-  expect(auth).toContain("Do not set `database` or `basePath`");
-  expect(auth).toContain("relkit auth generate");
-  expect(auth).toContain("RELKIT_AUTH_ENTITIES_STALE");
+  const auth = (page: string) =>
+    readFileSync(resolve(content, `docs/build/auth/${page}.mdx`), "utf8");
+  expect(auth("index")).toMatch(/`database` and `basePath` options are\s+reserved/);
+  expect(auth("better-auth")).toContain("relkit auth generate");
+  expect(auth("customization")).toContain("RELKIT_AUTH_ENTITIES_STALE");
 });

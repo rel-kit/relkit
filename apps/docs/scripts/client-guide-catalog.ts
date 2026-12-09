@@ -78,7 +78,7 @@ export const frontendUsage = [
   {
     packages: ["better-auth"],
     title: "Sign in from the browser",
-    href: "/docs/modules/auth/clients",
+    href: "/docs/build/auth/clients",
   },
   {
     packages: ["client"],

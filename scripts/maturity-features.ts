@@ -66,7 +66,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core("MySQL database", ["@relkit/mysql"], ["/docs/modules/database/mysql"]),
   core("MongoDB database", ["@relkit/mongodb"], ["/docs/modules/database/mongodb"]),
   core("Vector search", ["relkit/database"], ["/docs/modules/database/vector-search"]),
-  core("Better Auth", ["@relkit/better-auth"], ["/docs/modules/auth/better-auth"]),
+  core("Better Auth", ["@relkit/better-auth"], ["/docs/build/auth/better-auth"]),
   core(
     "Built-in telemetry",
     ["relkit/observability", "@relkit/inspector"],

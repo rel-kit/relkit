@@ -96,22 +96,22 @@
   },
   {
     "from": "/docs/auth",
-    "to": "/docs/modules/auth",
+    "to": "/docs/build/auth",
     "status": 301
   },
   {
     "from": "/docs/auth/better-auth",
-    "to": "/docs/modules/auth/better-auth",
+    "to": "/docs/build/auth/better-auth",
     "status": 301
   },
   {
     "from": "/docs/auth/clients",
-    "to": "/docs/modules/auth/clients",
+    "to": "/docs/build/auth/clients",
     "status": 301
   },
   {
     "from": "/docs/auth/customization",
-    "to": "/docs/modules/auth/customization",
+    "to": "/docs/build/auth/customization",
     "status": 301
   },
   {
@@ -121,17 +121,17 @@
   },
   {
     "from": "/docs/auth/protect-routes",
-    "to": "/docs/modules/auth/protect-routes",
+    "to": "/docs/build/auth/protect-routes",
     "status": 301
   },
   {
     "from": "/docs/auth/sessions",
-    "to": "/docs/modules/auth/sessions",
+    "to": "/docs/build/auth/sessions",
     "status": 301
   },
   {
     "from": "/docs/auth/testing",
-    "to": "/docs/modules/auth/testing",
+    "to": "/docs/build/auth/testing",
     "status": 301
   },
   {
@@ -201,7 +201,7 @@
   },
   {
     "from": "/docs/database/better-auth",
-    "to": "/docs/modules/database/better-auth",
+    "to": "/docs/build/auth/better-auth",
     "status": 301
   },
   {
@@ -1007,6 +1007,46 @@
   {
     "from": "/docs/modules/jobs/inspector",
     "to": "/docs/modules/operations/inspector",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth",
+    "to": "/docs/build/auth",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/better-auth",
+    "to": "/docs/build/auth/better-auth",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/clients",
+    "to": "/docs/build/auth/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/customization",
+    "to": "/docs/build/auth/customization",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/protect-routes",
+    "to": "/docs/build/auth/protect-routes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/sessions",
+    "to": "/docs/build/auth/sessions",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/testing",
+    "to": "/docs/build/auth/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/better-auth",
+    "to": "/docs/build/auth/better-auth",
     "status": 301
   }
 ]

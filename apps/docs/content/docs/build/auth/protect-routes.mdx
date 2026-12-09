@@ -1,28 +1,29 @@
 ---
 title: Protect routes
-description: Mount Better Auth's public API, require sessions on selected routes, and decide who may call a function with access rules.
+description: Require a session on selected routes and decide who may call a function with access rules.
 type: how-to
+related:
+  - /docs/api/better-auth
+  - /docs/api/functions
 sidebar:
   icon: lock-keyhole
 ---
 
-Require a session on selected routes after mounting Better Auth. This HTTP access check answers
-“is the caller signed in?” It does not answer “may this caller access this order?”
+Require a signed-in caller on selected routes, then decide who may call each function. A route's
+session check answers “is the caller signed in?” It does not answer “may this caller access this
+order?”
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before using this guide, complete [Better Auth installation and
-  configuration](/docs/modules/auth/better-auth) and apply the database migrations. The minimal app
-  does not include the optional auth SDK.
+  You need Better Auth set up and its migration applied, as in [Set up Better
+  Auth](/docs/build/auth/better-auth). RelKit mounts its handler at `/api/auth`. Those are Better
+  Auth's native endpoints, not typed function routes, so they do not become RelKit OpenAPI or client
+  operations. Auth endpoints never require a session, so callers can always sign in.
 </Callout>
 
-## Mount the API
+<Steps>
+<Step icon="lock-keyhole">
 
-RelKit mounts the Better Auth service's handler at `/api/auth`, owning that path and the auth endpoints
-under it. They are Better Auth's native endpoints, not typed function routes, so they do not become
-RelKit OpenAPI or client operations. Auth endpoints never require a session, so callers can always sign in.
-See [Better Auth service](/docs/modules/auth/better-auth) to set it up.
-
-## Require a session on a route
+## 1. Require a session on a route [#require-a-session-on-a-route]
 
 Set `auth: "required"` on each function route that needs a signed-in caller:
 
@@ -49,7 +50,10 @@ import { defineApp, defineEnv } from "relkit/config";
 export default defineApp({ env: defineEnv({}), server: { mcp: { auth: "required" } } });
 ```
 
-## Handle an unauthenticated request
+</Step>
+<Step icon="circle-alert">
+
+## 2. Handle an unauthenticated request [#handle-an-unauthenticated-request]
 
 A request without a valid session receives a `401` [problem](/docs/modules/http/responses#read-an-error-response):
 
@@ -65,41 +69,24 @@ A request without a valid session receives a `401` [problem](/docs/modules/http/
 ```
 
 RelKit does not redirect the browser to a login page. Your frontend handles the response and offers a
-sign-in flow. Preserve a safe, validated return destination if you redirect after authentication;
+sign-in flow. Keep a safe, validated return destination if you redirect after authentication;
 do not turn arbitrary input into an open redirect.
 
-With the example running, verify the access check from another terminal:
+</Step>
+<Step icon="shield-check">
 
-```sh
-curl -i http://127.0.0.1:3000/account/profile
-curl -i http://127.0.0.1:3000/session
-```
-
-Expect `401` for the protected profile and `200` with `authenticated: false` for the public session
-operation. Then follow [Your first auth flow](/guides/auth/email-password-sign-in) to repeat the protected request
-with a valid cookie.
-
-## Add an access rule to a function
+## 3. Add an access rule to a function [#add-an-access-rule-to-a-function]
 
 Route protection applies to HTTP requests, not every direct invocation of its target. To decide who may
 call a function from anywhere, give the function an `access` rule:
 
-```ts title="src/services/orders/functions/refund-order.function.ts"
-import { defineFunction } from "relkit/functions";
-import { s } from "relkit/schema";
-
-export const refundOrder = defineFunction({
-  id: "orders.refund-order",
-  input: s.object({ orderId: s.string() }),
-  output: s.object({ refunded: s.boolean() }),
-  access: {
-    roles: ["admin", "support"],
-    permissions: ["orders:refund"],
-    allow: ({ session, input }) => session !== null && input.orderId !== "locked",
-  },
-  handler: async () => ({ refunded: true }),
-});
-```
+<include
+  source="apps/docs/examples/auth/refund-order.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/refund-order.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/auth/refund-order.function.ts
+</include>
 
 Every part you set must pass: the caller needs at least one of `roles`, every `resource:action` entry in
 `permissions`, and `allow` must return `true`. `allow` receives the session (or `null`), the validated input
@@ -123,8 +110,8 @@ With the organization plugin, `roles` and `permissions` accept only the names of
 the keys of the plugin's `roles` and each `resource:action` pair of its statements, or the plugin's
 defaults when you pass neither. Your editor suggests them, and a misspelled name is a type error
 instead of a `403` for every caller. The names reach the rule through
-`.relkit/generated/context-registry.d.ts`, which `relkit dev` and `relkit check` write; run
-`relkit check` after you change the access control. With `dynamicAccessControl`, roles are created
+`.relkit/generated/context-registry.d.ts`, which `bun run dev` and `bun run check` write; run
+`bun run check` after you change the access control. With `dynamicAccessControl`, roles are created
 at run time and `roles` accepts any string. For a name you build in code, use the types
 `AccessRoleName` and `AccessPermissionName` from `relkit/contracts`.
 
@@ -138,20 +125,40 @@ import { getRelkit } from "relkit/functions";
 await getRelkit().as(session).functions.orders.refundOrder({ orderId });
 ```
 
-## Check ownership in the function
+</Step>
+<Step icon="user-check">
+
+## 4. Check ownership in the function [#check-ownership-in-the-function]
 
 An access rule decides who may call the function. A request for another user's order still needs an
-ownership or membership check: read the verified identity with [session lookup](/docs/modules/auth/sessions),
+ownership or membership check: read the verified identity with [session lookup](/docs/build/auth/sessions),
 or use `allow`, and constrain the query to rows the caller owns. Derive the caller's identity from the
 session, not from an input such as `userId`, `organizationId`, or `role`. Keep privileged role assignment
 server-owned. A generated database client is not row-level authorization, and a service export is not an
 access-control rule.
 
-## See protection in OpenAPI and the Inspector
+</Step>
+</Steps>
+
+## See protection in OpenAPI and the Inspector [#see-protection-in-openapi-and-the-inspector]
 
 A route with `auth: "required"`, or one whose function has an access rule, declares the `session` cookie
 security requirement and `401` and `403` problem responses in OpenAPI, with the rule under `x-relkit.access`.
 The graph records the rule on the function node, and the Inspector shows it next to the route's auth
 requirement in its graph and route views.
 
-<include>/_snippets/generated/related/docs-modules-auth-protect-routes.mdx</include>
+## Verify [#verify]
+
+With the app running, call a protected route and a public one from another terminal:
+
+```sh title="Terminal"
+curl -i http://127.0.0.1:3000/account/profile
+curl -i http://127.0.0.1:3000/session
+```
+
+Expect `401` for the protected profile and `200` with `authenticated: false` for the public session
+operation. Then follow [Add email and password sign-in](/guides/auth/email-password-sign-in) to repeat
+the protected request with a valid cookie. To check an access rule without a server, see
+[Test business permissions](/docs/build/auth/testing#test-business-permissions-separately).
+
+<include>/_snippets/generated/related/docs-build-auth-protect-routes.mdx</include>

@@ -325,6 +325,17 @@ Every HTTP error response is now [RFC 9457 Problem Details](/docs/modules/http/r
 
 RelKit now installs Better Auth 1.7.7, which never writes the `issuer` column that Better Auth 1.7.1 required on the `account` table and refuses to start while the database declares it required. The `relkit migrate` rule that rewrote the old table declarations was removed together with them when the [database module](/docs/modules/database/define) replaced them: remove the column with a database migration instead.
 
+Better Auth 1.7.0 to 1.7.2 required the `issuer` column and a unique index on `issuer` and `accountId`, and projects created with Better Auth 1.7.1 declare both. From 1.7.3, Better Auth identifies an account by `providerId` and `accountId` again and checks the database schema when it starts. With the old column, authentication does not start and the server prints:
+
+```txt title="Terminal"
+RELKIT_AUTH_SCHEMA_MISMATCH: The database schema does not match the installed Better Auth release, so every sign-up and sign-in would fail.
+  Column account.issuer is required, but Better Auth 1.7.3 and later never write it: remove it and the index on issuer and accountId.
+  next: Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up`.
+  docs: https://relkit.dev/docs/errors/relkit-auth-schema-mismatch
+```
+
+No account, user or session is lost: Better Auth 1.7.3 and later never read `issuer`, and the other columns stay as they are. The entities that `relkit auth generate` writes have no `issuer` field.
+
 Before you migrate, check that no two accounts share a provider and account ID, which Better Auth 1.7.3 and later reject. On PostgreSQL:
 
 ```sql
@@ -338,12 +349,30 @@ DROP INDEX "account_issuer_account_id";
 ALTER TABLE "account" DROP COLUMN "issuer";
 ```
 
-[Remove the account issuer column](/docs/modules/auth/better-auth#remove-the-account-issuer-column) has the steps.
+To upgrade a project whose database still has the column:
+
+1. Install `better-auth@1.7.7` together with the RelKit packages that require it. RelKit checks the
+   installed version and names it when it differs.
+2. Check that no two accounts share a provider and account ID with the query above.
+3. Run `bun run relkit auth generate`. It writes the auth entities from the Better Auth file, without
+   `issuer`, and creates a migration for any other change.
+4. The entities never held `issuer`, so no generated migration drops it. Add a migration file to
+   `src/services/database/migrations` that drops the `account_issuer_account_id` index first and the
+   `issuer` column second, as above. Copy the shape of a generated file: a class that extends
+   `Migration` from `relkit/database/migrations`, with one `this.addSql(...)` call per statement in
+   `up`. Review it, then confirm `bun run relkit db migrate status` lists it as pending.
+5. Apply it with `bun run db:migrate` (`relkit db migrate up`) in every environment before the new
+   release serves requests, then sign up a new user and sign in with an existing one.
+
+To keep the column's values, make it nullable in that migration instead and keep the index:
+Better Auth accepts a nullable column it does not write. Setting
+`advanced.database.validateSchema: false` in the Better Auth file turns the startup check off;
+inserts into a table with a required `issuer` column still fail.
 
 ## Related tasks
 
 - [Runtime handle](/docs/learn/concepts/runtime-handle) for calls outside handlers.
-- [Better Auth](/docs/modules/auth/better-auth) for the Better Auth file and route sessions.
+- [Set up Better Auth](/docs/build/auth/better-auth) for the Better Auth file and route sessions.
 - [HTTP responses](/docs/modules/http/responses) for the Problem Details format.
 - [Agent adapters](/docs/modules/ai/adapters) for `runtime: langchain()` and the AI SDK.
 

@@ -8,7 +8,6 @@ export default defineMeta({
     "service",
     "http",
     "database",
-    "auth",
     "storage",
     "caching",
     "events",
