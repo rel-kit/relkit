@@ -24,8 +24,9 @@ win. Report the conflict instead of resolving it silently.
   catalogs and redirects under `apps/docs`.
 - Repository Markdown a user reads: `README.md`, package and template READMEs, `CHANGELOG.md`,
   `WRITING.md`, `CONTRIBUTING.md`, `apps/docs/CONTRIBUTING.md`.
-- Skill text: `.agents/skills/relkit-app`, `.agents/skills/relkit-deploy`, this skill, and the app
-  skill copied into every template under `templates/default/v1/*/.agents/skills/relkit`.
+- Skill text: `.agents/skills/relkit` (the app skill and its only hand-edited copy; `bun
+  scripts/sync-app-skill.ts` copies it into every template under
+  `templates/default/v1/*/.agents/skills/relkit`), `.agents/skills/relkit-deploy` and this skill.
 - CLI help and messages in `packages/cli/src` and `packages/create-relkit/src`, and the error
   catalog in `packages/relkit/src/diagnostics/codes`.
 

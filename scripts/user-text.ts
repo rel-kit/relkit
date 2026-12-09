@@ -49,7 +49,7 @@ const RULES = { spelling: SPELLING, "banned-term": BANNED, "filler-word": FILLER
 
 /** Skills whose text users and their coding agents read. */
 const SKILL_ROOTS = [
-  ".agents/skills/relkit-app/",
+  ".agents/skills/relkit/",
   ".agents/skills/relkit-deploy/",
   ".agents/skills/relkit-docs/",
 ];

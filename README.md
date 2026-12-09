@@ -84,15 +84,17 @@ leaves explicit install/check next steps. All RelKit packages share one version.
 
 ## AI agent skills
 
-Install the [application skill](.agents/skills/relkit-app/SKILL.md) and
+Install the [application skill](.agents/skills/relkit/SKILL.md) and
 [deployment skill](.agents/skills/relkit-deploy/SKILL.md) in an application
 repository with the [Skills CLI](https://github.com/vercel-labs/skills):
 
 ```sh
-npx skills add rel-kit/relkit --skill relkit-app relkit-deploy
+npx skills add rel-kit/relkit --skill relkit relkit-deploy
 ```
 
-The application skill covers RelKit code placement, public APIs, and verification.
+The application skill, `relkit`, guides adding a capability or auth, upgrading RelKit and
+deploying, and points to the docs for the rest. New projects already include it in
+`.agents/skills/relkit`.
 The deployment skill covers the container image of `relkit docker` and what its host must
 provide. Both skills are also available directly in this repository under
 `.agents/skills/`.

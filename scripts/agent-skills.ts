@@ -23,7 +23,7 @@ export const SKILL_USES: Readonly<Record<string, SkillUse>> = {
   "konsistent-fix-violations": { dependency: "konsistent" },
   "minimalist-ui": { dependency: "react" },
   opentelemetry: { dependency: "@opentelemetry/api" },
-  "relkit-app": { path: "templates/default/v1" },
+  relkit: { path: "templates/default/v1" },
   "relkit-deploy": { path: "packages/cli/src/commands/docker.ts" },
   "relkit-docs": { path: "apps/docs" },
   streamdown: { dependency: "streamdown" },
