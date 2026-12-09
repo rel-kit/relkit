@@ -67,7 +67,8 @@
 
 ## 8. Proof of the move
 
-- [ ] 8.1 Run `bun run prepush`, `bun run test:types`, `bun run test:packages`, `bun run test:integration` and `openspec validate --specs`; verify each passes.
+- [x] 8.1 Run `bun run prepush`, `bun run test:types`, `bun run test:packages`, `bun run test:integration` and `openspec validate --specs`; verify each passes.
+  Each passes on 2026-12-09 after the fixes `final-gate.md` names, except 8 tests of `test:integration`, which fail the same way on `b8213cbf7` (lead decision 38).
 - [ ] 8.2 Prove on a created `api` project and on the commerce example, installed from this branch's packed tarballs, on Bun and Node 24 with Postgres: a tenant filter hides another tenant's rows and fails closed without params, a hook that throws undoes its write, an audit record names the fields and holds no value, and a view is read after a generated migration.
 - [ ] 8.3 Prove on the same projects with a real Postgres replica: a read after a write in the next request returns the written row while replay is paused, and reads from the replica once it has caught up.
 - [ ] 8.4 Review the diff, verify every task above on the pull request, and hand the `0.14.0` release to the owner.
