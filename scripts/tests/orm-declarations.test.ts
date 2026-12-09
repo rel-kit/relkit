@@ -3,7 +3,8 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { dependencyOrder, scanOrmDeclarations } from "../orm-declarations.js";
+import { scanOrmDeclarations } from "../orm-declarations.js";
+import { dependencyOrder } from "../package-build-order.js";
 
 let root: string;
 beforeEach(() => {
