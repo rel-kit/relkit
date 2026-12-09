@@ -126,9 +126,9 @@ test("search excludes references and suggests authored API and CLI usage", async
   for (const [query, path] of [
     ["RelkitClientProvider", "/docs/build/client"],
     ["defineProviderAdapter", "/docs/modules/integrations/provider-authoring"],
-    ["createTestBucketFake", "/docs/modules/operations/testing"],
-    ["normalizeCreateOptions", "/docs/modules/cli/automation"],
-    ["CLI", "/docs/modules/cli"],
+    ["createTestBucketFake", "/docs/operate/testing"],
+    ["normalizeCreateOptions", "/docs/operate/cli#drive-the-cli-from-code"],
+    ["CLI", "/docs/operate/cli"],
   ]) {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("dialog").locator('a[href^="/docs/api"]')).toHaveCount(0);

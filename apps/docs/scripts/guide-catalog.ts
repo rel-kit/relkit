@@ -32,9 +32,12 @@ import { realtimeGuideGroup, realtimeGuideRelations } from "./realtime-guide-cat
 import { interimGuideGroups } from "./moved-groups.js";
 import { operationsGuideRelations } from "./operations-guide-catalog.js";
 import { projectPageRelations, projectPages } from "./project-pages-catalog.js";
-import { cliGuideGroup, cliGuideRelations } from "./cli-guide-catalog.js";
 import { learnGuideGroup, learnGuideRelations } from "./learn-guide-catalog.js";
-import { deploymentGuideGroup, deploymentGuideRelations } from "./deployment-guide-catalog.js";
+import {
+  operateCliGroup,
+  operateGuideGroup,
+  operateGuideRelations,
+} from "./operate-guide-catalog.js";
 /** Authored pages outside every guide group: the section overviews and the root Docs pages. */
 export const overviewPages = [
   "docs/index",
@@ -70,22 +73,12 @@ export const guideGroups = [
   realtimeGuideGroup,
   group("docs/modules/integrations", "Integrations", "Plug", [
     "index",
-    "local-docker",
     "provider-authoring",
     "provider-kit",
     "local-providers",
   ]),
-  deploymentGuideGroup,
-  group("docs/modules/operations", "Operations", "Wrench", [
-    "index",
-    "observability",
-    "inspector",
-    "mcp",
-    "realtime-agents-streaming",
-    "testing",
-    "troubleshooting",
-  ]),
-  cliGuideGroup,
+  operateGuideGroup,
+  operateCliGroup,
   databaseInterimGroup,
   jobsInterimGroup,
   serviceInterimGroup,
@@ -242,7 +235,6 @@ const relations = [
   ...clientGuideRelations,
   ...realtimeGuideRelations,
   ...operationsGuideRelations,
-  ...deploymentGuideRelations,
-  ...cliGuideRelations,
+  ...operateGuideRelations,
 ] as const;
 export const guideRelations = relations.map((item) => ({ ...item, next: nextGuide(item.path) }));

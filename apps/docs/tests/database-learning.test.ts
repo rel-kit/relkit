@@ -66,7 +66,7 @@ test("uses application workflows and relkit db migrate rather than SQL bootstrap
   expect(tutorial).toContain("bun test tests/registration.test.ts");
   expect(read("migrations")).toContain("relkit db migrate create");
   expect(read("migrations")).toContain("relkit db migrate up");
-  expect(read("migrations")).toContain("/docs/modules/deployment/docker#migrations");
+  expect(read("migrations")).toContain("/docs/operate/deploy-docker#migrations");
   expect(read("testing")).toContain("examples/data-model/tests/migrations.test.ts");
   for (const page of databaseGuideGroup.pages) {
     const source = read(page);

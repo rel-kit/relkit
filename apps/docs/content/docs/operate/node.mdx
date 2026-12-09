@@ -1,0 +1,84 @@
+---
+title: Run your app on Node
+description: Create and develop a RelKit app on Node, build its production server for Node, start it and ship it in a Node container image.
+type: how-to
+related:
+  - /docs/operate/runtimes
+  - /docs/api/cli/build
+sidebar:
+  icon: server
+---
+
+Build your app's production server for Node and run it, on your machine or in a container image.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need an app you can already build, such as the [`api` template](/docs/learn/create-an-app),
+  and Node 22.17 or later, or Node 24. Check the version with `node --version`. The generated `test`
+  script still runs `bun test`, so keep Bun on your machine or in CI.
+  [Runtimes](/docs/operate/runtimes) lists what differs on Node.
+</Callout>
+
+## Create and develop on Node [#create-and-develop-on-node]
+
+`create-relkit` installs with the package manager you choose, and the generated scripts call
+`relkit`, which runs on the same runtime:
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --package-manager npm
+cd my-app
+npm run dev
+```
+
+Without Bun, start it with `npx create-relkit@latest my-app`; with pnpm, run
+`pnpm dlx create-relkit@latest my-app`, then `pnpm run dev`. The project's `pnpm-workspace.yaml`
+lets esbuild run its install script. A project you run with `bun run` stays on Bun even when Node is
+installed. On Node, `relkit` runs your TypeScript sources through esbuild (types are removed, not
+checked; the parallel type-check still reports type errors), and `relkit build` bundles with
+esbuild and builds for Node unless you pass `--runtime bun`.
+
+## Build and run on Node [#build-and-run-on-node]
+
+<Steps>
+<Step title="Build the server for Node" icon="package">
+
+```sh title="Terminal — application root"
+bun run check
+bun run relkit build --runtime node
+```
+
+The server in `.relkit/build/server/index.js` now listens through Node's HTTP server, and
+`.relkit/build/manifest.json` records `"runtime": "node"`. Without `--runtime`, `relkit build`
+builds for the runtime `relkit` runs on: Bun under Bun, Node under Node.
+
+</Step>
+<Step title="Start it with Node" icon="play">
+
+```sh title="Terminal — application root"
+NODE_ENV=production PORT=3000 node .relkit/build/server/index.js
+```
+
+Node reads no `.env` files, so export the variables your app needs before you start it.
+
+</Step>
+</Steps>
+
+## Build a Node container image [#build-a-node-container-image]
+
+```sh title="Terminal — application root"
+bun run relkit docker --runtime node
+docker build -t my-app:node .
+docker run --rm -p 127.0.0.1:3000:3000 my-app:node
+```
+
+`relkit docker --runtime node` writes a `Dockerfile` that builds the server for Node inside the
+image, and its last stage, the pinned `node:24` image, runs `node server/start.js` as the `node`
+user. A Bun project still installs with Bun, which applies the dependency patches RelKit selects.
+[Deploy with Docker](/docs/operate/deploy-docker) explains every file `relkit docker` writes.
+
+## Verify [#verify]
+
+Open `http://127.0.0.1:3000/_relkit/v1/health/ready` and expect `"status":"ready"`. To run your
+route tests against this server, see [Run route tests against a running
+server](/docs/operate/testing#run-route-tests-against-a-running-server).
+
+<include>/_snippets/generated/related/docs-operate-node.mdx</include>

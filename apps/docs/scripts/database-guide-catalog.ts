@@ -39,21 +39,15 @@ export const databaseGuideGroup = {
 } as const;
 
 /** Database pages still under `docs/modules/database`, listed at the end of the Database sidebar
- * group until their own tasks move them: local Docker to Run and operate, MySQL and MongoDB to
- * Integrations. */
+ * group until their own task moves them: MySQL and MongoDB to Integrations. */
 export const databaseInterimGroup = {
   directory: "docs/modules/database",
   title: "Database",
   icon: "Database",
-  pages: ["local-docker", "mysql", "mongodb"],
+  pages: ["mysql", "mongodb"],
 } as const;
 
 export const databaseGuideRelations = [
-  {
-    path: "docs/modules/database/local-docker",
-    api: ["database", "config", "app"],
-    examples: ["apps/docs/examples/setup/postgresql.ts"],
-  },
   {
     path: "docs/build/database/vector-search",
     api: ["database", "functions"],

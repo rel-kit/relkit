@@ -1,0 +1,148 @@
+---
+title: Run local services with Docker
+description: Run the Postgres, Redis and MinIO your entries need from the compose.yaml that relkit docker writes, check them and stop them without losing data.
+type: how-to
+related:
+  - /docs/api/cli/docker
+sidebar:
+  icon: container
+---
+
+Run the stores your app's entries name in Docker on your machine, from a `compose.yaml` in your
+project.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app, Bun, and Docker with Compose running. Add the entries your features need
+  to `relkit.config.ts`, such as `database: { default: postgres() }`, `cache: { default: redis() }`
+  or `storage: { default: s3() }`; `relkit add` adds them with the feature that needs them (see
+  [Define the database service](/docs/build/database/define), [Cache setup](/docs/build/cache#pre-setup)
+  and [Buckets setup](/docs/build/buckets#pre-setup)). Application values still belong in
+  `defineEnv`. For an existing service, keep its dialect, tables, credentials and applied
+  migrations.
+</Callout>
+
+<Steps>
+<Step icon="file-code">
+
+## 1. Write and start the services [#write-and-start-the-services]
+
+```sh title="Terminal — application root"
+bun x relkit docker
+docker compose up -d --wait
+```
+
+`relkit docker` writes `compose.yaml` once from the entries of `defineApp`, with one service per
+kind of store, and puts their values in your untracked `.env.local`. The file is yours: edit it,
+commit it, and start it with `docker compose`. The command also writes the `Dockerfile` of [Deploy
+with Docker](/docs/operate/deploy-docker). Each service publishes its usual port on `127.0.0.1`
+and has a health check, so `docker compose up -d --wait` returns once the stores are usable.
+
+The services each entry gets:
+
+| Entry kind                   | Service                            | Values in `.env.local`                                                                                                          |
+| ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `database` with `postgres()` | `db`: Postgres 16 with pgvector    | `DATABASE_URL`                                                                                                                  |
+| `database` with `mysql()`    | `mysql`: MySQL 8.4                 | `MYSQL_URL`                                                                                                                     |
+| `database` with `mongo()`    | `mongo`: MongoDB 8.0 with `mongot` | `MONGO_URL`                                                                                                                     |
+| `cache` with `redis()`       | `redis`: Redis 7.4                 | `REDIS_URL`                                                                                                                     |
+| `storage` with `s3()`        | `s3`: MinIO, one folder per entry  | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `<KEY>_S3_BUCKET` for each other entry |
+
+A Postgres `database` entry also runs jobs, events and schedules; a Redis `cache` entry also serves
+realtime and agent state. Job services and models under `providers`, such as `inngest()`, have no
+service in the file: run their own development server and set their variables, such as
+`INNGEST_BASE_URL`. A config with no store gets no `compose.yaml`.
+
+For Postgres, `DATABASE_URL` is `postgres://postgres:dev@127.0.0.1:5432/app`. The password `dev` is
+for development only. If a port is taken on your machine, change it in `compose.yaml` and in
+`.env.local`.
+
+</Step>
+<Step icon="key-round">
+
+## 2. Check the environment [#check-the-environment]
+
+```sh title="Terminal — application root"
+bun run relkit env check
+```
+
+RelKit's commands load `.env.local`; `.env.example` is only a template. The migration commands and
+the app use the same `DATABASE_URL`. Keep production credentials out of this local file and out of
+browser bundles.
+
+</Step>
+<Step icon="play">
+
+## 3. Start the app [#start-the-app]
+
+```sh title="Terminal — application root"
+bun run dev
+```
+
+`relkit dev` reads `.env.local`. A variable that is missing stops the start with
+`RELKIT_PROVIDER_ENV_MISSING`, names it, and names the two commands of step 1.
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+Check that each service is healthy:
+
+```sh title="Terminal — application root"
+docker compose ps
+```
+
+Every service shows `healthy`. For Postgres, apply your migrations with [Create and apply
+migrations](/docs/build/database/migrations), then list the tables:
+
+```sh title="Terminal — application root"
+docker compose exec db psql -U postgres -d app -c '\dt'
+```
+
+Expect the tables of your entities.
+
+## Change the services [#change-the-services]
+
+Run `relkit docker` again after adding an entry. It never replaces a `compose.yaml` that differs from
+what it would write: it prints the service blocks and the variables the file lacks, for you to paste.
+It adds only missing names to `.env.local` and never changes a value you set.
+
+## Stop, resume and reset [#stop-and-reset]
+
+Stop the application with Ctrl+C, then stop the services:
+
+```sh title="Terminal — application root"
+docker compose down
+```
+
+`down` keeps the data in the named volumes; `docker compose up -d --wait` resumes with the same
+data. `docker compose down --volumes` deletes it. Keep your schema, migration history and volume;
+do not remove volumes to resolve a migration error.
+
+## Images [#images]
+
+The images are pinned by digest:
+
+| Service | Image                                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------------------- |
+| `db`    | `pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`          |
+| `mysql` | `mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5`                       |
+| `mongo` | `mongodb/mongodb-atlas-local:8.0@sha256:7320595f400f078dd2535732e4e046b5a32d84fdc66cd483e210e6fc02aeddaa` |
+| `redis` | `redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952`              |
+| `s3`    | `ghcr.io/teableio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e`          |
+
+The `mongo` service is MongoDB's Atlas local image: a single-node replica set with `mongot`, for
+evaluation only, not for production. The MinIO reference is a public mirror of
+`RELEASE.2025-04-22T22-12-26Z` with the original image's digest.
+
+## Tests and these services [#tests-and-these-services]
+
+Most tests need none of these services. `createTestApplication` from `@relkit/testing` opens each
+database service on a fresh test database: in-memory SQLite for a `sqlite()` entry and an embedded
+Postgres (PGlite) for a `postgres()` entry. A `mysql()` or `mongo()` entry needs a server, such as
+the `mysql` or `mongo` service above, through `MYSQL_URL` or `MONGO_URL`. With
+`resourceProviders: "fake"`, cache and bucket profiles get in-process fakes, and event, job,
+realtime and agent-state bindings get in-process providers. See [Test a RelKit
+app](/docs/operate/testing) and [Test database code](/docs/build/database/testing).
+
+<include>/_snippets/generated/related/docs-operate-local-services.mdx</include>

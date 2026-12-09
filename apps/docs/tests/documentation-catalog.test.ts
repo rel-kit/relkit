@@ -52,7 +52,7 @@ test("derives capability and related-guide content from the typed catalogs", asy
 test("keeps learning guides focused and actionable", async () => {
   const directories = new Set<string>(guideGroups.map(({ directory }) => directory));
   for (const { directory, pages } of guideGroups.filter(
-    ({ directory }) => directory !== "docs/modules/operations",
+    ({ directory }) => directory !== "docs/operate",
   )) {
     for (const page of pages) {
       if (directories.has(`${directory}/${page}`)) continue;

@@ -2,7 +2,6 @@
   "docs/modules/integrations/provider-authoring": ["update", "concept", ""],
   "docs/modules/integrations/provider-kit": ["update", "concept", ""],
   "docs/modules/integrations/local-providers": ["update", "concept", ""],
-  "docs/modules/cli/automation": ["update", "concept", ""],
   "docs/build/services/context-values": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/index": ["update", "concept", ""],
   "docs/why-relkit": ["update", "concept", ""],
@@ -37,8 +36,8 @@
   "docs/learn/protect-orders": ["update", "continuation", "/docs/build/auth/better-auth"],
   "docs/learn/save-orders": ["update", "continuation", "/docs/build/database/define"],
   "docs/learn/test-orders": ["update", "continuation", "/docs/learn/protect-orders"],
-  "docs/modules/ai/adapters": ["update", "continuation", "/docs/modules/ai/agents"],
-  "docs/modules/ai/agents": [
+  "docs/build/agents/adapters": ["update", "continuation", "/docs/build/agents/agents"],
+  "docs/build/agents/agents": [
     "update",
     "installation",
     "/_snippets/generated/installations/agent.mdx"
@@ -48,36 +47,35 @@
     "installation",
     "/_snippets/generated/installations/ai-sdk-agent.mdx"
   ],
-  "docs/modules/ai/approvals": ["update", "continuation", "/docs/modules/ai/tools"],
-  "docs/modules/ai/function-tools": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/ai/graphs-persistence": [
+  "docs/modules/ai/author-an-agent-adapter": [
     "update",
     "continuation",
-    "/guides/ai/build-an-offline-agent"
+    "/docs/build/agents/adapters"
   ],
-  "docs/modules/ai/deepagents": [
+  "docs/build/agents/approvals": ["update", "continuation", "/docs/build/agents/tools"],
+  "docs/build/agents/graphs": ["update", "continuation", "/guides/ai/build-an-offline-agent"],
+  "docs/build/agents/deepagents": [
     "update",
     "installation",
     "/_snippets/generated/installations/deep-agent.mdx"
   ],
-  "docs/modules/ai/index": [
+  "docs/build/agents/index": [
     "update",
     "installation",
-    "/_snippets/generated/installations/ag-ui.mdx"
+    "/_snippets/generated/installations/agent.mdx"
   ],
-  "docs/modules/ai/mcp": ["update", "installation", "/_snippets/generated/installations/mcp.mdx"],
+  "docs/build/agents/mcp": ["update", "installation", "/_snippets/generated/installations/mcp.mdx"],
   "docs/modules/ai/native-runtime": [
     "update",
     "installation",
     "/_snippets/generated/installations/agent.mdx"
   ],
-  "docs/modules/ai/streaming": ["update", "continuation", "/guides/ai/build-an-offline-agent"],
-  "docs/modules/ai/threads-recovery": [
+  "docs/build/agents/streaming": [
     "update",
-    "continuation",
-    "/guides/ai/build-an-offline-agent"
+    "installation",
+    "/_snippets/generated/installations/ag-ui.mdx"
   ],
-  "docs/modules/ai/tools": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/build/agents/tools": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/build/auth/better-auth": [
     "update",
     "installation",
@@ -170,11 +168,7 @@
     "installation",
     "/_snippets/generated/installations/redis.mdx"
   ],
-  "docs/modules/integrations/local-docker": [
-    "update",
-    "continuation",
-    "/docs/modules/deployment/docker"
-  ],
+  "docs/operate/local-services": ["update", "continuation", "/docs/operate/deploy-docker"],
   "docs/modules/jobs/providers/postgres": [
     "update",
     "continuation",
@@ -195,33 +189,29 @@
     "continuation",
     "/docs/modules/jobs/providers/inngest"
   ],
-  "docs/modules/database/local-docker": ["update", "continuation", "/docs/learn/save-orders"],
-  "docs/modules/deployment/index": ["update", "continuation", "/docs/build/database"],
-  "docs/modules/deployment/docker": ["update", "continuation", "/docs/build/database/migrations"],
-  "docs/modules/deployment/runtimes": ["update", "continuation", "/docs/learn/create-an-app"],
-  "docs/modules/operations/index": ["update", "concept", ""],
-  "docs/modules/operations/inspector": [
+  "docs/operate/deploy-docker": ["update", "continuation", "/docs/build/database/migrations"],
+  "docs/operate/runtimes": ["update", "concept", ""],
+  "docs/operate/node": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/operate/index": ["update", "concept", ""],
+  "docs/operate/local-development": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/operate/verify-config-change": ["update", "continuation", "/docs/learn/create-an-app"],
+  "docs/operate/inspector": [
     "update",
     "installation",
     "/_snippets/generated/installations/inspector.mdx"
   ],
-  "docs/modules/operations/mcp": ["update", "continuation", "/docs/modules/operations/inspector"],
-  "docs/modules/operations/observability": [
+  "docs/operate/mcp": ["update", "continuation", "/docs/operate/inspector"],
+  "docs/operate/observability": [
     "update",
     "installation",
     "/_snippets/generated/installations/otlp.mdx"
   ],
-  "docs/modules/operations/realtime-agents-streaming": [
-    "update",
-    "continuation",
-    "/docs/modules/realtime/providers"
-  ],
-  "docs/modules/operations/testing": [
+  "docs/operate/testing": [
     "update",
     "installation",
     "/_snippets/generated/installations/testing.mdx"
   ],
-  "docs/modules/operations/troubleshooting": ["update", "concept", ""],
+  "docs/operate/troubleshooting": ["update", "concept", ""],
   "docs/build/realtime/access": ["update", "continuation", "/docs/build/realtime/channels"],
   "docs/build/realtime/channels": ["update", "continuation", "/docs/build/realtime#pre-setup"],
   "docs/build/realtime/index": ["update", "concept", ""],
@@ -242,15 +232,10 @@
   "docs/build/services/naming-and-discovery": ["update", "concept", ""],
   "docs/build/buckets/define": ["update", "continuation", "/docs/learn/create-an-app"],
   "docs/build/buckets/index": ["update", "concept", ""],
-  "docs/modules/storage/local-storage": [
-    "update",
-    "installation",
-    "/_snippets/generated/installations/s3.mdx"
-  ],
   "docs/build/buckets/upload": ["update", "continuation", "/docs/build/buckets/define"],
-  "docs/modules/cli/add-artifacts": ["update", "concept", ""],
-  "docs/modules/cli/check": ["update", "concept", ""],
-  "docs/modules/cli/index": ["update", "concept", ""],
+  "docs/operate/cli/add": ["update", "concept", ""],
+  "docs/operate/cli/check": ["update", "concept", ""],
+  "docs/operate/cli/index": ["update", "concept", ""],
   "guides/ai/build-an-offline-agent": [
     "update",
     "installation",
@@ -289,5 +274,6 @@
     "update",
     "continuation",
     "/docs/modules/jobs/providers/inngest"
-  ]
+  ],
+  "docs/build/agents/persistence": ["update", "continuation", "/guides/ai/build-an-offline-agent"]
 }

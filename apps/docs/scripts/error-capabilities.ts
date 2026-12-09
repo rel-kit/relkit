@@ -14,9 +14,10 @@ export interface ErrorOverview {
 }
 
 const JOBS = "/docs/build/jobs";
-const CLI = "/docs/modules/cli";
-const OPERATIONS = "/docs/modules/operations";
-const DEPLOYMENT = "/docs/modules/deployment";
+const CLI = "/docs/operate/cli";
+const INSPECTOR = "/docs/operate/inspector";
+const OBSERVABILITY = "/docs/operate/observability";
+const DEPLOYMENT = "/docs/operate/deploy-docker";
 const BUILD = "/docs/build";
 
 /** Code slug prefixes, without `relkit-`, and the overview each one belongs to. The longest match wins. */
@@ -33,7 +34,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
   ["storage-", "/docs/build/buckets"],
   ["event-", "/docs/build/events"],
   ...["agent-", "model-", "tool-", "approval-"].map(
-    (prefix) => [prefix, "/docs/modules/ai"] as const,
+    (prefix) => [prefix, "/docs/build/agents"] as const,
   ),
   ["auth-", "/docs/build/auth"],
   ["deprecated-better-auth-", "/docs/build/auth"],
@@ -66,9 +67,12 @@ const PREFIXES: readonly (readonly [string, string])[] = [
     "mapping-",
     "normalization-",
   ].map((prefix) => [prefix, "/docs/build/services"] as const),
-  ...["inspector-", "inspection-", "observability-", "early-telemetry-", "telemetry-", "mcp-"].map(
-    (prefix) => [prefix, OPERATIONS] as const,
+  ...["inspector-", "inspection-"].map((prefix) => [prefix, INSPECTOR] as const),
+  ...["observability-", "early-telemetry-", "telemetry-"].map(
+    (prefix) => [prefix, OBSERVABILITY] as const,
   ),
+  ["mcp-", "/docs/operate/mcp"],
+  ["evaluator-", "/docs/operate/cli/check"],
   ...["docker-", "candidate-", "drain-", "application-"].map(
     (prefix) => [prefix, DEPLOYMENT] as const,
   ),
@@ -96,7 +100,6 @@ const PREFIXES: readonly (readonly [string, string])[] = [
     "convention-",
     "manifest-",
     "descriptor-",
-    "evaluator-",
     "app-",
     "deprecated-app-",
     "artifact-",

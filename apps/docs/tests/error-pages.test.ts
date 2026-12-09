@@ -53,10 +53,10 @@ test("each code links the overview of its capability through the inventory", () 
 test("a page states what happened, the next step and who reports it", () => {
   const entry = DIAGNOSTIC_CODES.find(({ code }) => code === "RELKIT_DEV_USAGE")!;
   const page = renderErrorPage(entry, new Map([[entry.code, ["@relkit/cli"]]]), {
-    href: "/docs/modules/cli",
+    href: "/docs/operate/cli",
     title: "CLI",
   });
-  expect(page).toContain("## See also\n\n- [CLI](/docs/modules/cli)\n- [All error codes]");
+  expect(page).toContain("## See also\n\n- [CLI](/docs/operate/cli)\n- [All error codes]");
   expect(page).not.toContain(`**${entry.title}.**`);
   expect(page).toContain("title: RELKIT_DEV_USAGE");
   expect(page).toContain(`## What happened\n\n${entry.happened}`);

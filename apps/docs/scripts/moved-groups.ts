@@ -1,4 +1,5 @@
 /** Capability groups moved to Build while some of their pages still sit under Modules. */
+import { aiGuideGroup, aiInterimGroup } from "./ai-guide-catalog.js";
 import { authGuideGroup } from "./auth-guide-catalog.js";
 import { cachingGuideGroup } from "./caching-guide-catalog.js";
 import { databaseGuideGroup, databaseInterimGroup } from "./database-guide-catalog.js";
@@ -8,7 +9,7 @@ import { httpGuideGroup } from "./http-guide-catalog.js";
 import { jobsGuideGroup, jobsInterimGroup } from "./jobs-guide-catalog.js";
 import { realtimeGuideGroup, realtimeInterimGroup } from "./realtime-guide-catalog.js";
 import { serviceGuideGroup, serviceInterimGroup } from "./service-guide-catalog.js";
-import { storageGuideGroup, storageInterimGroup } from "./storage-guide-catalog.js";
+import { storageGuideGroup } from "./storage-guide-catalog.js";
 
 /** A group's pages that have not moved yet, in the Modules directory that still holds them. */
 export interface InterimGroup {
@@ -17,15 +18,16 @@ export interface InterimGroup {
 }
 
 /** Interim groups that the guide catalog lists after the CLI group, for their meta and coverage. */
-export const interimGuideGroups = [storageInterimGroup, realtimeInterimGroup] as const;
+export const interimGuideGroups = [realtimeInterimGroup, aiInterimGroup] as const;
 
 /** Groups moved to Build, keyed by the Modules directory that still lists them. */
 export const movedGroups: Readonly<Record<string, string>> = {
   [databaseInterimGroup.directory]: databaseGuideGroup.directory,
   [jobsInterimGroup.directory]: jobsGuideGroup.directory,
   [serviceInterimGroup.directory]: serviceGuideGroup.directory,
-  [storageInterimGroup.directory]: storageGuideGroup.directory,
+  "docs/modules/storage": storageGuideGroup.directory,
   [realtimeInterimGroup.directory]: realtimeGuideGroup.directory,
+  [aiInterimGroup.directory]: aiGuideGroup.directory,
   "docs/modules/auth": authGuideGroup.directory,
   "docs/modules/http": httpGuideGroup.directory,
   "docs/modules/client": clientGuideGroup.directory,
@@ -38,6 +40,6 @@ export const interimGroups: Readonly<Record<string, InterimGroup>> = {
   [databaseGuideGroup.directory]: databaseInterimGroup,
   [jobsGuideGroup.directory]: jobsInterimGroup,
   [serviceGuideGroup.directory]: serviceInterimGroup,
-  [storageGuideGroup.directory]: storageInterimGroup,
   [realtimeGuideGroup.directory]: realtimeInterimGroup,
+  [aiGuideGroup.directory]: aiInterimGroup,
 };

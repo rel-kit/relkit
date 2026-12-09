@@ -9,20 +9,8 @@ export const storageGuideGroup = {
   pages: ["index", "define", "upload"],
 } as const;
 
-/** Buckets pages still under `docs/modules/storage`, listed at the end of the Buckets sidebar group
- * until their own task moves them: local storage to Run and operate. */
-export const storageInterimGroup = {
-  directory: "docs/modules/storage",
-  title: "Buckets",
-  icon: "HardDrive",
-  pages: ["local-storage"],
-} as const;
-
-export const storageGuideRelations = [
-  ...storageGuideGroup.pages.map((page) => `docs/build/buckets/${page}`),
-  ...storageInterimGroup.pages.map((page) => `docs/modules/storage/${page}`),
-].map((path) => ({
-  path,
+export const storageGuideRelations = storageGuideGroup.pages.map((page) => ({
+  path: `docs/build/buckets/${page}`,
   api: ["buckets", "functions"] satisfies readonly ApiPackage[],
   examples: [
     "examples/commerce/src/services/assets/buckets/assets.bucket.ts",

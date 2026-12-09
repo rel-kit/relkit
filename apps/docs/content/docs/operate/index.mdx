@@ -1,0 +1,64 @@
+---
+title: Run and operate
+description: Run your app locally, test it, inspect it, deploy it with Docker and fix what fails.
+type: index
+pagination: false
+sidebar:
+  icon: wrench
+---
+
+These pages cover a RelKit app once its code exists: run it and its stores on your machine, test
+it, watch what it does, ship it as a container and fix what goes wrong.
+
+## Develop and test [#develop-and-test]
+
+<CardGroup cols={2}>
+  <Card title="Run the development server" href="/docs/operate/local-development" icon="monitor">
+    Start the app, read what a save does and prepare a project without serving it.
+  </Card>
+  <Card title="Run local services with Docker" href="/docs/operate/local-services" icon="container">
+    Start the Postgres, Redis and MinIO your stores need from `compose.yaml`.
+  </Card>
+  <Card title="Test a RelKit app" href="/docs/operate/testing" icon="flask-conical">
+    Test one function, the app in process and a running server.
+  </Card>
+  <Card title="Use the CLI" href="/docs/operate/cli" icon="terminal">
+    Run commands in the right place and follow the application lifecycle.
+  </Card>
+  <Card title="Verify a config change" href="/docs/operate/verify-config-change" icon="settings">
+    Change one setting in `relkit.config.ts` and check it without starting the app.
+  </Card>
+</CardGroup>
+
+## Observe [#observe]
+
+<CardGroup cols={2}>
+  <Card title="Inspector" href="/docs/operate/inspector" icon="scan-search">
+    Follow requests through routes, functions, logs and traces.
+  </Card>
+  <Card title="Set up observability" href="/docs/operate/observability" icon="activity">
+    Configure redaction, local capture, sampling and exporters.
+  </Card>
+  <Card title="Connect a coding agent to your dev session" href="/docs/operate/mcp" icon="bot">
+    Give Claude Code, Cursor or Codex the graph, diagnostics and traces of `relkit dev`.
+  </Card>
+</CardGroup>
+
+## Deploy and fix [#deploy-and-fix]
+
+<CardGroup cols={2}>
+  <Card title="Deploy with Docker" href="/docs/operate/deploy-docker" icon="cloud-upload">
+    Write a `Dockerfile` with `relkit docker`, build one image and run it on any host.
+  </Card>
+  <Card title="Run your app on Node" href="/docs/operate/node" icon="server">
+    Build the production server for Node and run it in a Node image.
+  </Card>
+  <Card title="Runtimes" href="/docs/operate/runtimes" icon="cpu">
+    Look up supported runtimes, host requirements and TypeScript versions.
+  </Card>
+  <Card title="Troubleshooting" href="/docs/operate/troubleshooting" icon="bug">
+    Find the symptom you see and its fix.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/docs-operate-index.mdx</include>

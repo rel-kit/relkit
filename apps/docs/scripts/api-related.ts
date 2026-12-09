@@ -12,7 +12,7 @@ export function referenceExample(slug: string): string {
   if (feature) return `/${feature.guide.replace(/\/index$/, "")}`;
   const relation = guideRelations.find(
     ({ path, api, examples }) =>
-      /^docs\/(?:modules|build)\//u.test(path) &&
+      /^docs\/(?:modules|build|operate)\//u.test(path) &&
       examples.length > 0 &&
       api.some((name) => name === slug),
   );
@@ -33,7 +33,7 @@ export function referenceLinks(slug: string): string {
     .filter(({ apiPackage }) => apiPackage === slug)
     .map(({ guide }) => titledLink(`/${guide.replace(/\/index$/, "")}`));
   for (const { path, api } of guideRelations) {
-    if (/^docs\/(?:modules|build)\//u.test(path) && api.some((name) => name === slug))
+    if (/^docs\/(?:modules|build|operate)\//u.test(path) && api.some((name) => name === slug))
       modules.push(titledLink(`/${path.replace(/\/index$/, "")}`));
   }
   const guides = guideRelations

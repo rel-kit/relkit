@@ -1,7 +1,7 @@
 [
   {
     "from": "/docs/modules/tooling",
-    "to": "/docs/modules/cli",
+    "to": "/docs/operate/cli",
     "status": 301
   },
   {
@@ -11,27 +11,27 @@
   },
   {
     "from": "/docs/modules/tooling/add-artifacts",
-    "to": "/docs/modules/cli/add-artifacts",
+    "to": "/docs/operate/cli/add",
     "status": 301
   },
   {
     "from": "/docs/modules/tooling/automation",
-    "to": "/docs/modules/cli/automation",
+    "to": "/docs/operate/cli#drive-the-cli-from-code",
     "status": 301
   },
   {
     "from": "/docs/ai",
-    "to": "/docs/modules/ai",
+    "to": "/docs/build/agents",
     "status": 301
   },
   {
     "from": "/docs/ai/agents",
-    "to": "/docs/modules/ai/agents",
+    "to": "/docs/build/agents/agents",
     "status": 301
   },
   {
     "from": "/docs/ai/approvals",
-    "to": "/docs/modules/ai/approvals",
+    "to": "/docs/build/agents/approvals",
     "status": 301
   },
   {
@@ -41,17 +41,17 @@
   },
   {
     "from": "/docs/ai/function-tools",
-    "to": "/docs/modules/ai/function-tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
     "from": "/docs/ai/graphs-persistence",
-    "to": "/docs/modules/ai/graphs-persistence",
+    "to": "/docs/build/agents/graphs",
     "status": 301
   },
   {
     "from": "/docs/ai/mcp",
-    "to": "/docs/modules/ai/mcp",
+    "to": "/docs/build/agents/mcp",
     "status": 301
   },
   {
@@ -61,17 +61,17 @@
   },
   {
     "from": "/docs/ai/streaming",
-    "to": "/docs/modules/ai/streaming",
+    "to": "/docs/build/agents/streaming",
     "status": 301
   },
   {
     "from": "/docs/ai/threads-recovery",
-    "to": "/docs/modules/ai/threads-recovery",
+    "to": "/docs/build/agents/streaming",
     "status": 301
   },
   {
     "from": "/docs/ai/tools",
-    "to": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
@@ -426,7 +426,7 @@
   },
   {
     "from": "/docs/integrations/local-docker",
-    "to": "/docs/modules/integrations/local-docker",
+    "to": "/docs/operate/local-services",
     "status": 301
   },
   {
@@ -486,7 +486,7 @@
   },
   {
     "from": "/docs/jobs/inspector",
-    "to": "/docs/modules/operations/inspector",
+    "to": "/docs/operate/inspector#inspect-jobs",
     "status": 301
   },
   {
@@ -566,7 +566,7 @@
   },
   {
     "from": "/docs/operations",
-    "to": "/docs/modules/operations",
+    "to": "/docs/operate",
     "status": 301
   },
   {
@@ -576,37 +576,37 @@
   },
   {
     "from": "/docs/operations/deployment",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/operations/deployment",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/operations/inspector",
-    "to": "/docs/modules/operations/inspector",
+    "to": "/docs/operate/inspector",
     "status": 301
   },
   {
     "from": "/docs/operations/observability",
-    "to": "/docs/modules/operations/observability",
+    "to": "/docs/operate/observability",
     "status": 301
   },
   {
     "from": "/docs/operations/realtime-agents-streaming",
-    "to": "/docs/modules/operations/realtime-agents-streaming",
+    "to": "/docs/operate/deploy-docker#release-a-new-version",
     "status": 301
   },
   {
     "from": "/docs/operations/testing",
-    "to": "/docs/modules/operations/testing",
+    "to": "/docs/operate/testing",
     "status": 301
   },
   {
     "from": "/docs/operations/troubleshooting",
-    "to": "/docs/modules/operations/troubleshooting",
+    "to": "/docs/operate/troubleshooting",
     "status": 301
   },
   {
@@ -641,12 +641,12 @@
   },
   {
     "from": "/docs/resources-ai/agents",
-    "to": "/docs/modules/ai/agents",
+    "to": "/docs/build/agents/agents",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/approvals",
-    "to": "/docs/modules/ai/approvals",
+    "to": "/docs/build/agents/approvals",
     "status": 301
   },
   {
@@ -666,12 +666,12 @@
   },
   {
     "from": "/docs/resources-ai/tools",
-    "to": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/tools-agents",
-    "to": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
@@ -711,7 +711,7 @@
   },
   {
     "from": "/docs/start/add-artifacts",
-    "to": "/docs/modules/cli/add-artifacts",
+    "to": "/docs/operate/cli/add",
     "status": 301
   },
   {
@@ -826,62 +826,62 @@
   },
   {
     "from": "/docs/api/relkit",
-    "to": "/docs/modules/cli/automation",
+    "to": "/docs/operate/cli#drive-the-cli-from-code",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/local-docker",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/vercel",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/cloudflare",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/cloudflare",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/railway",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/aws",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/providers",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/aws",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/pulumi",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/docker",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/local",
-    "to": "/docs/modules/integrations/local-docker",
+    "to": "/docs/operate/local-services",
     "status": 301
   },
   {
@@ -1006,7 +1006,7 @@
   },
   {
     "from": "/docs/modules/jobs/inspector",
-    "to": "/docs/modules/operations/inspector",
+    "to": "/docs/operate/inspector#inspect-jobs",
     "status": 301
   },
   {
@@ -1342,6 +1342,146 @@
   {
     "from": "/docs/modules/realtime/recovery",
     "to": "/docs/build/realtime/recovery",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai",
+    "to": "/docs/build/agents",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/adapters",
+    "to": "/docs/build/agents/adapters",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/agents",
+    "to": "/docs/build/agents/agents",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/approvals",
+    "to": "/docs/build/agents/approvals",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/deepagents",
+    "to": "/docs/build/agents/deepagents",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/function-tools",
+    "to": "/docs/build/agents/tools",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/graphs-persistence",
+    "to": "/docs/build/agents/graphs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/mcp",
+    "to": "/docs/build/agents/mcp",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/streaming",
+    "to": "/docs/build/agents/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/threads-recovery",
+    "to": "/docs/build/agents/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations",
+    "to": "/docs/operate",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/observability",
+    "to": "/docs/operate/observability",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/inspector",
+    "to": "/docs/operate/inspector",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/mcp",
+    "to": "/docs/operate/mcp",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/realtime-agents-streaming",
+    "to": "/docs/operate/deploy-docker#release-a-new-version",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/testing",
+    "to": "/docs/operate/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/troubleshooting",
+    "to": "/docs/operate/troubleshooting",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment",
+    "to": "/docs/operate/deploy-docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/runtimes",
+    "to": "/docs/operate/runtimes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli",
+    "to": "/docs/operate/cli",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/add-artifacts",
+    "to": "/docs/operate/cli/add",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/check",
+    "to": "/docs/operate/cli/check",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/automation",
+    "to": "/docs/operate/cli#drive-the-cli-from-code",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/local-docker",
+    "to": "/docs/operate/local-services",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/local-docker",
+    "to": "/docs/operate/local-services",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/local-storage",
+    "to": "/docs/operate/local-services",
     "status": 301
   }
 ]

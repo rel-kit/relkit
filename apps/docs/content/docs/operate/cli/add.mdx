@@ -1,7 +1,9 @@
 ---
-title: Add application files
+title: Add files with relkit add
 description: Scaffold compile-ready RelKit services, functions, routes, providers, database, and auth interactively or from automation.
 type: how-to
+related:
+  - /docs/api/cli/add
 sidebar:
   icon: files
 ---
@@ -10,6 +12,13 @@ Use `relkit add` to create application files and connect them to an existing or 
 value to choose from discovered services, public members, events, tools, prompts, and compatible provider
 profiles. In CI or redirected execution, provide the documented flags; ambiguous input exits with usage code
 `2` instead of prompting.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need an installed RelKit app, such as the one from the
+  [Quickstart](/docs/learn/create-an-app), and Bun 1.3.10 or later. Run every command from the
+  application root. [Use the CLI](/docs/operate/cli#commands-by-artifact-type) lists each kind you
+  can add and the guide for it.
+</Callout>
 
 ## Run the installed CLI
 
@@ -27,42 +36,12 @@ Bare `relkit` prints help in CI, redirected execution, or JSON mode. Add `--help
 for its arguments and options. Start a new app with
 [`bunx create-relkit` or `relkit create`](/docs/learn/create-an-app) before adding artifacts.
 
-## Commands by artifact type
+## Choose what to install [#commands-by-artifact-type]
 
 The minimal app stays lean until you select a feature. An add plan includes the selected adapter,
-native SDKs/tooling, manifest sections and required repairs; it normally installs them and runs
-`relkit check`. A source-only/manual workflow must follow that capability's installation guide.
-With `--no-install`, complete the printed `bun install` and check steps before running the feature.
-Adding an agent or resource never installs or starts the separate [Inspector tool](/docs/modules/operations/inspector).
-
-Each linked guide explains a runnable command and the files it creates. The [command reference](/docs/api/cli) lists every option. For a first hands-on example, [add and call a raw route](/docs/build/routes/define#scaffold-a-route).
-
-| Command                            | Detailed guide                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------ |
-| `relkit add service [name]`        | [Services](/docs/build/services/define#scaffold-a-service)                     |
-| `relkit add function [name]`       | [Functions](/docs/learn/concepts/functions#scaffold-a-callable-function)       |
-| `relkit add error [name]`          | [Typed errors](/docs/learn/concepts/errors#scaffold-a-typed-error)             |
-| `relkit add event [name]`          | [Event contracts](/docs/build/events/define#scaffold-an-event-contract)        |
-| `relkit add event-function [name]` | [Event consumers](/docs/build/events/consume#scaffold-an-event-only-function)  |
-| `relkit add task [name]`           | [Define tasks and jobs](/docs/build/jobs/define#scaffold-a-task)               |
-| `relkit add job [name]`            | [Define tasks and jobs](/docs/build/jobs/define#expose-a-job)                  |
-| `relkit add cache [name]`          | [Caches and profiles](/docs/build/cache/define#scaffold-a-cache)               |
-| `relkit add bucket [name]`         | [Buckets and profiles](/docs/build/buckets/define#scaffold-a-bucket)           |
-| `relkit add tool [name]`           | [Tools](/docs/modules/ai/tools#scaffold-a-function-backed-tool)                |
-| `relkit add prompt [name]`         | [Prompts](/docs/modules/ai/agents#scaffold-a-reusable-prompt)                  |
-| `relkit add agent [name]`          | [Agents and models](/docs/modules/ai/agents#scaffold-an-agent)                 |
-| `relkit add constants [name]`      | [Domain constants](/docs/build/services/context-values#scaffold-shared-values) |
-| `relkit add route [path]`          | [Routes and method mappings](/docs/build/routes/define#scaffold-a-route)       |
-| `relkit add middleware [name]`     | [HTTP middleware](/docs/build/routes/middleware#scaffold-middleware)           |
-| `relkit add transform [name]`      | [Request transforms](/docs/build/routes/requests#scaffold-a-request-transform) |
-| `relkit add database`              | [Database service](/docs/build/database/define#scaffold-the-database-baseline) |
-| `relkit add auth`                  | [Better Auth](/docs/build/auth/better-auth#scaffold-the-auth-baseline)         |
-| `relkit add inspector`             | [Inspector](/docs/modules/operations/inspector#add-the-inspector)              |
-| `relkit add jobs`                  | [Postgres jobs](/docs/modules/jobs/providers/postgres#select-the-provider)     |
-| `relkit add events`                | [Postgres events](/docs/modules/jobs/providers/postgres#select-the-provider)   |
-
-Square brackets in usage mean the value can be prompted for, not that names are unnecessary in CI.
-Database, auth, inspector, jobs and events take no name argument.
+native SDKs and tooling, manifest sections and required repairs; it normally installs them and runs
+`relkit check`. With `--no-install`, complete the printed `bun install` and check steps before running the feature.
+Adding an agent or resource never installs or starts the separate [Inspector tool](/docs/operate/inspector).
 
 ## Add a domain
 
@@ -118,18 +97,7 @@ This creates `src/routes/users/[id]/details/route.ts`. `*parts` and `*parts?` be
 `GET` handler returning `{ ok: true }`; service routes support `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
 `HEAD`, and `OPTIONS`. Both appear in OpenAPI/Scalar; only function-backed routes infer function schemas.
 
-## Shared options and automation
-
-| Option                       | Behavior                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `--project-root <directory>` | Inspect and modify this app instead of the current directory.              |
-| `--service <domain>`         | Choose an existing generic service for a domain artifact or service route. |
-| `--create-service <domain>`  | Create the owning service instead; exclusive with `--service`.             |
-| `--no-install`               | Skip dependency installation; report any skipped verification.             |
-| `--json`                     | Disable prompts and emit one machine-readable result on stdout.            |
-| `--help`, `-h`               | Show command-specific usage without scaffolding.                           |
-| `--version`, `-v`            | Print the installed CLI version.                                           |
-| `--completions <shell>`      | Print a completion script for `bash`, `zsh`, `fish`, or `sh`.              |
+## Script add commands [#shared-options-and-automation]
 
 The service-selection flags do not relocate singleton database/auth services, standalone routes,
 middleware, or transforms. Headless domain selection uses the only generic service when unambiguous;
@@ -147,22 +115,9 @@ bun run relkit --json add route /receipts --mode service-route --service billing
   --map GET=sendReceipt
 ```
 
-JSON results include `createdFiles`, `updatedFiles`, `installedPackages`, structured `warnings`,
-`verification`, and `nextSteps`. Usage exits `2`, operational failures exit `1`, and interrupt
-cancellation exits `130`. Inspect verification and warnings even when scaffolding succeeds.
-
-## Start development services
-
-After adding a feature that needs a store, write and start its development services:
-
-```sh title="Terminal — application root, Docker running"
-bun x relkit docker
-docker compose up -d --wait
-```
-
-`relkit docker` adds the store's service to `compose.yaml` and its values to `.env.local`, and never
-changes a value already there. Never copy a new `.env.example` over an existing `.env`; merge only the
-required missing values.
+Each command writes one JSON result to standard output. Inspect its verification and warnings even
+when scaffolding succeeds. The [`relkit add` reference](/docs/api/cli/add) lists every option, the
+JSON fields and the exit codes.
 
 ## Review and apply safely
 
@@ -175,11 +130,21 @@ Use `--no-install` when another process owns installation. If a newly required p
 result skips validation and prints the exact install and check commands. `--json` disables prompts, color,
 spinners, and progress, and writes one result object to standard output.
 
-All supported kinds and headless flags are listed in the [CLI reference](/docs/api/cli).
+A feature that needs a store also needs its development service: see [Run local services with
+Docker](/docs/operate/local-services).
 
 Scaffolding understands canonical static service/app/env object literals, including imported env
 definitions. Collisions and ambiguous dynamic source forms are rejected without overwriting files.
 A passing `check` verifies the graph, not live credentials or business behavior. Run `bun run typecheck`
 and your own tests after specializing the generated examples; the CLI generates no test files.
 
-<include>/_snippets/generated/related/docs-modules-cli-add-artifacts.mdx</include>
+## Verify [#verify]
+
+```sh title="Terminal — application root"
+bun run check
+bun run typecheck
+```
+
+Both commands exit with status `0`.
+
+<include>/_snippets/generated/related/docs-operate-cli-add.mdx</include>

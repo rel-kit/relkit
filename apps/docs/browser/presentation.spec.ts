@@ -119,11 +119,11 @@ test("native presentation fits mobile layouts in both themes", async ({ page }) 
     await page.emulateMedia({ colorScheme });
     for (const route of [
       "/docs/build",
-      "/docs/modules/cli",
+      "/docs/operate/cli",
       "/docs/learn/installation",
       "/docs/modules/integrations",
       "/docs/build/database",
-      "/docs/modules/storage/local-storage",
+      "/docs/operate/local-services",
       "/docs/modules/realtime/providers",
       "/guides/storage/upload-product-images",
     ]) {
@@ -138,14 +138,14 @@ test("native presentation fits mobile layouts in both themes", async ({ page }) 
 
 test("module walkthroughs preserve their outlines and related guide links", async ({ page }) => {
   for (const [route, heading, count] of [
-    ["/docs/modules/storage/local-storage", "add-the-provider-profile", 3],
+    ["/docs/operate/local-services", "write-and-start-the-services", 3],
     ["/docs/build/auth/better-auth", "reach-the-auth-endpoints", 5],
     ["/docs/build/database/define", "generate-the-typed-application-context", 4],
     ["/docs/build/client/transports", "call-a-function-backed-route", 3],
     ["/docs/build/realtime/channels", "publish-an-update", 2],
-    ["/docs/modules/ai/function-tools", "turn-it-into-a-tool", 3],
+    ["/docs/build/agents/tools", "turn-it-into-a-tool", 4],
     ["/docs/modules/jobs/providers/inngest", "start-and-submit-a-run", 5],
-    ["/docs/modules/operations/inspector", "follow-a-request", 3],
+    ["/docs/operate/inspector", "follow-a-request", 3],
   ] as const) {
     await page.goto(`${route}#${heading}`);
     await expect(page.locator("[data-blume-step]")).toHaveCount(count);
@@ -155,7 +155,7 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
   await page.goto("/docs/build/database#find-the-guide-for-your-task");
   const transaction = page.locator('[data-blume-card] a[href="/docs/build/database/transactions"]');
   await transaction.press("Enter");
-  await expect(page).toHaveURL(/\/docs\/modules\/database\/transactions$/);
+  await expect(page).toHaveURL(/\/docs\/build\/database\/transactions$/);
   await expect(page.getByText("Before you begin", { exact: true })).toBeVisible();
   await page.goto("/guides/storage/upload-product-images#related-tasks");
   await page.locator('[data-blume-card] a[href="/docs/build/buckets/upload"]').press("Enter");

@@ -1,0 +1,75 @@
+---
+title: Verify a config change
+description: Change one setting in relkit.config.ts, check its environment and graph without starting the app, and restart when a listener changes.
+type: how-to
+related:
+  - /docs/learn/concepts/application
+  - /docs/api/cli/graph
+  - /docs/api/cli/env
+sidebar:
+  icon: settings
+---
+
+Change one setting in your app's configuration and confirm the result before the app serves it.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a generated RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app).
+  [Application configuration](/docs/learn/concepts/application) explains what `relkit.config.ts`
+  holds.
+</Callout>
+
+<Steps>
+<Step icon="pencil">
+
+## 1. Change one setting [#change-one-setting]
+
+Edit `server.maxBodyBytes`, a provider profile, or another configuration value. Keep credentials out
+of literals and pass named secret bindings to integrations.
+
+</Step>
+<Step icon="key-round">
+
+## 2. Check the environment [#check-the-environment]
+
+```sh title="Terminal — my-app"
+bun run relkit env check
+bun run relkit env list
+bun run relkit env explain LOG_LEVEL
+```
+
+`check` validates the active values, `list` reports each value's status without printing secret
+contents, and `explain` describes one declaration.
+
+</Step>
+<Step icon="shield-check">
+
+## 3. Validate without starting the app [#validate-without-starting-the-app]
+
+```sh title="Terminal — my-app"
+bun run check
+bun run relkit graph print
+```
+
+`check` evaluates configuration, discovers descriptors, validates graph relationships and refreshes
+generated contracts. `graph print` shows the resulting IDs and edges without starting the server or
+creating external resources.
+
+</Step>
+<Step icon="refresh-cw">
+
+## 4. Restart listener changes [#restart-listener-changes]
+
+Development activates descriptor changes without dropping the last valid version. Port and listener
+changes may require stopping and restarting `bun run dev`.
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+`bun run check` exits with status `0`, and `graph print` shows one application graph with the
+configured bindings and no external provisioning. A missing store variable stops the next start with
+`RELKIT_PROVIDER_ENV_MISSING` and names it. The `compose.yaml` services are for development; in
+production, your host supplies the stores.
+
+<include>/_snippets/generated/related/docs-operate-verify-config-change.mdx</include>

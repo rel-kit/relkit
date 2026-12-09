@@ -27,9 +27,9 @@ test("each job provider establishes its selected SDK recipe before configuration
 });
 
 test("observability assigns persistent history and its directory override to the standalone tool", async () => {
-  const source = guide("docs/modules/operations/observability");
-  expect(source).toContain("--history-directory");
-  expect(source).toContain("/docs/modules/operations/inspector");
+  const source = guide("docs/operate/observability");
+  expect(guide("docs/operate/inspector")).toContain("--history-directory");
+  expect(source).toContain("/docs/operate/inspector");
   expect(source).not.toContain("RELKIT_OBSERVABILITY_ROOT");
   expect(source).not.toContain("development CLI explicitly acquires");
   expect(source).toContain("/_snippets/generated/installations/sentry.mdx");
@@ -44,7 +44,7 @@ test("cache and upload tutorials select their adapter and establish separate Ins
     const source = guide(page);
     expect(source).toContain(`/_snippets/generated/installations/${recipe}.mdx`);
     expect(source).toContain("Docker");
-    expect(source).toContain("/docs/modules/operations/inspector");
+    expect(source).toContain("/docs/operate/inspector");
   }
   expect(guide("docs/build/cache/index")).not.toContain("without Redis");
 });

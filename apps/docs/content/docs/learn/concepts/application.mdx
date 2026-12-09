@@ -25,7 +25,7 @@ The environment declaration comes from
 </include>
 
 The tested minimal app starts local-only: one environment contract, bounded telemetry capture and
-an application listener. Inspection is disabled; the [standalone tool](/docs/modules/operations/inspector) has
+an application listener. Inspection is disabled; the [standalone tool](/docs/operate/inspector) has
 its own install/enable/run procedure. `relkit docker` writes the image files when you deploy. Add only explicitly [selected integration packages](/docs/modules/integrations)
 and their native SDKs before importing their constructors into this config.
 
@@ -94,40 +94,9 @@ Use each layer for one responsibility:
 | Durable task/job bindings and schedules                          | [Jobs](/docs/build/jobs#bindings)                            |
 | Adapter and infrastructure selection                             | [Integrations](/docs/modules/integrations)                   |
 
-## Verify a topology change
+## Verify a topology change [#verify-a-topology-change]
 
-<Steps>
-<Step>
-
-### Change one setting
-
-Edit `server.maxBodyBytes`, a provider profile, or another configuration value. Keep credentials out of
-literals and pass named secret bindings to integrations.
-
-</Step>
-<Step>
-
-### Validate without starting the app
-
-```sh title="Terminal — my-app"
-bun run check
-bun run relkit graph print
-```
-
-Expect one application graph with the configured bindings and no external provisioning.
-
-</Step>
-<Step>
-
-### Restart listener changes
-
-Development can activate descriptor changes without dropping the last valid generation. Port and listener
-changes may require stopping and restarting `bun run dev`.
-
-A missing store variable stops the start with `RELKIT_PROVIDER_ENV_MISSING` and names it. The
-`compose.yaml` services are for development; in production, your host supplies the stores.
-
-</Step>
-</Steps>
+To change one setting and check it without starting the app, follow [Verify a config
+change](/docs/operate/verify-config-change).
 
 <include>/_snippets/generated/related/docs-learn-concepts-application.mdx</include>

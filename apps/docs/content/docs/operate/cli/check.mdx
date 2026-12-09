@@ -1,7 +1,10 @@
 ---
-title: How relkit check works
+title: What relkit check runs and blocks
 description: relkit check imports your application modules and runs their top-level code; this page lists the side effects it blocks.
 type: reference
+related:
+  - /docs/api/cli/check
+  - /docs/errors/relkit-evaluator-side-effect
 search:
   keywords:
     [check, top-level code, side effects, RELKIT_EVALUATOR_SIDE_EFFECT, evaluator, relkit.config.ts]
@@ -30,7 +33,7 @@ starts a server when loaded. Run only code you trust.
 
 After the graph is known, check type-checks the project with the compiler installed in
 `node_modules`: `tsgo` when you install `@typescript/native-preview`, otherwise `tsc` from
-`typescript` (5.9 or 7, see [TypeScript versions](/docs/modules/cli#typescript-versions)). It
+`typescript` (5.9 or 7, see [TypeScript versions](/docs/operate/runtimes#typescript-versions)). It
 reports each compiler error with its file, line and message. If your `tsconfig.json` does not list
 `.relkit/generated/route-module-checks.ts`, check writes `.relkit/generated/tsconfig.check.json`,
 which extends yours and adds that file, and checks that configuration instead. A project that
@@ -70,7 +73,7 @@ state in memory are allowed.
   fails the check with a timeout.
 
 The allowlists and the deadline are options of the programmatic check API (`environmentAllowlist`,
-`networkAllowlist` and `timeoutMs`), described in the [CLI reference](/docs/api/cli#relkit-check);
+`networkAllowlist` and `timeoutMs`), described in the [CLI reference](/docs/api/cli/check);
 the `relkit check` command itself uses the defaults.
 
 ## Fix a blocked side effect
@@ -90,3 +93,5 @@ export async function syncInventory() {
 Use a [job schedule](/docs/build/jobs/schedule) for periodic work and a service resource for
 connections. See [`RELKIT_EVALUATOR_SIDE_EFFECT`](/docs/errors/relkit-evaluator-side-effect) for
 the diagnostic.
+
+<include>/_snippets/generated/related/docs-operate-cli-check.mdx</include>

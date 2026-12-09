@@ -2,11 +2,14 @@
 title: Inspector
 description: Follow an active request through routes, functions, graph relationships, diagnostics, logs, traces, and the HTTP API reference.
 type: how-to
+related:
+  - /docs/api/cli/inspector
+  - /docs/api/inspector-protocol
 sidebar:
   icon: scan-eye
 ---
 
-import inspectorShell from "../../../../../../tests/e2e/inspector-redesign.spec.ts-snapshots/shell-dark-darwin.png";
+import inspectorShell from "../../../../../tests/e2e/inspector-redesign.spec.ts-snapshots/shell-dark-darwin.png";
 
 The Inspector is an optional tool for browsing your running application's routes, resources, traces, and history. Inspection is optional and disabled by default.
 The separate `@relkit/inspector` package owns the UI and diagnostic history. `relkit add inspector`
@@ -23,11 +26,12 @@ Selected jobs retain their native authorization and operation IDs. If the backen
 sets `RELKIT_INTERNAL_ENDPOINT_TOKEN`, set that same admin token explicitly for
 the jobs CLI. Logs, request history and traces belong to the separate inspector.
 
-## Pre-setup
-
-Start from a running local backend. The steps below install the inspector package and enable its
-bridge through `defineApp`. No new `defineEnv` values or Docker service are required for the
-Inspector itself; retain the backend's environment and local provider configuration.
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app that runs locally with `bun run dev` (see [Run the development
+  server](/docs/operate/local-development)) and Node.js 20.9.0 or newer on `PATH`. The steps below
+  install the inspector package and enable its bridge through `defineApp`. The Inspector needs no
+  new `defineEnv` values or Docker service; keep the backend's environment and local services.
+</Callout>
 
 <Steps>
 <Step>
@@ -91,7 +95,8 @@ bun run inspector
 ```
 
 Open `http://127.0.0.1:3210`. The tool discovers and authenticates the
-running session without evaluating application configuration. Stopping it leaves the backend running.
+running session without evaluating application configuration. Stopping it leaves the backend running. With several
+sessions running, select one with `--connection-file`.
 
 ### Send an identifiable request
 
@@ -116,6 +121,12 @@ for older applications, follow the [OpenAPI guide](/docs/build/routes/openapi) t
 </Step>
 </Steps>
 
+## Verify [#verify]
+
+The `/hello` request appears in **Requests** with its status, logs and trace. If the header shows
+the Inspector disconnected, or history or the graph looks wrong, see
+[Troubleshooting](/docs/operate/troubleshooting#the-inspector-is-disconnected).
+
 ## Inspect runtime state
 
 The **Logs** workspace defaults to application and runtime logs at every level from the last 24 hours. Search
@@ -138,6 +149,12 @@ Before the tool connects, the bridge retains a bounded redacted buffer, initiall
 Overflow, producer delivery failures and interrupted flushing are reported as incomplete capture. The
 collector acknowledges a session/sequence only after committing it; replay does not duplicate history.
 Later span revisions remain distinct updates. Diagnostic history is separate from durable application data.
+
+The current store uses observability model v2. Incompatible development state is not reset
+automatically: RelKit reports `RELKIT_OBSERVABILITY_STATE_INCOMPATIBLE` and keeps the directory for
+diagnosis. If storage fails, application requests continue; the Logs workspace reports degraded
+storage and failed or dropped records. Restart the Inspector after fixing the cause; records that
+failed to commit are not saved.
 
 Search and detail views cover services, routes, functions, jobs, events, storage, cache, AI, middleware,
 integrations, environment contracts, diagnostics, requests, logs, traces, graph relationships, and API contracts.
@@ -186,34 +203,7 @@ connection never cancels accepted work. The `relkit jobs` commands work without 
 - **Failed requests.** A `500` request shows the redacted cause of the failure, which the response
   itself never carries.
 
-## Resolve common Inspector problems
-
-<Accordion>
-  <AccordionItem title="The Inspector is disconnected" icon="unplug">
-    Confirm that the backend is running and inspection is explicitly enabled. With no compatible
-    live session the tool keeps retrying. With multiple sessions, select a private descriptor
-    through `--connection-file`. A reload keeps its session; a full dev restart rotates its
-    credentials.
-  </AccordionItem>
-  <AccordionItem title="History is locked or unavailable" icon="lock-keyhole">
-    Stop the other inspector writing the same history directory. Never delete the database to clear
-    a lock. Resolve permission, disk or worker failures before restarting the tool; automatic
-    history opening stops after three failures. Existing application data remains outside this
-    history owner.
-  </AccordionItem>
-  <AccordionItem title="The graph looks stale" icon="workflow">
-    Read the rejected candidate diagnostic. The Inspector intentionally shows the last valid
-    generation until a replacement passes activation.
-  </AccordionItem>
-  <AccordionItem title="A store is not ready" icon="plug">
-    Start the development services with `docker compose up -d` from the project root, then check
-    `docker compose ps`. RelKit starts no containers; `relkit docker` writes the `compose.yaml`.
-  </AccordionItem>
-  <AccordionItem title="Sensitive content is absent" icon="shield-check">
-    That is expected. Secret values and protected content are removed before local persistence and
-    Inspector transport.
-  </AccordionItem>
-</Accordion>
+## Keep inspection private [#keep-inspection-private]
 
 Inspection is development-only. Production builds exclude rich inspection regardless of development
 configuration or legacy environment overrides. Private descriptors contain session credentials: keep
@@ -221,4 +211,4 @@ configuration or legacy environment overrides. Private descriptors contain sessi
 not accept connection paths or network targets from browser requests. Controls retain native application
 authorization/operation identity and reject stale generations without blindly retrying mutations.
 
-<include>/_snippets/generated/related/docs-modules-operations-inspector.mdx</include>
+<include>/_snippets/generated/related/docs-operate-inspector.mdx</include>

@@ -1,0 +1,93 @@
+---
+title: Run the development server
+description: Start your app with bun run dev, see what a save reloads or restarts, and prepare a project without starting a server.
+type: how-to
+related:
+  - /docs/api/cli/dev
+sidebar:
+  icon: monitor
+---
+
+Run your app on your machine and keep it serving while you edit its source.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), with its
+  dependencies installed. When the app names a store, start it first with [Run local services with
+  Docker](/docs/operate/local-services). To build the Orders API step by step, follow [Develop
+  locally](/docs/learn/local-development) in the tutorial instead.
+</Callout>
+
+<Steps>
+<Step icon="play">
+
+## 1. Start the server [#start-the-server]
+
+```sh title="Terminal — my-app"
+bun run dev
+```
+
+The backend serves on `http://localhost:3000`. Leave it running while you edit.
+
+</Step>
+<Step icon="refresh-cw">
+
+## 2. Save a change [#save-a-change]
+
+Edit a handler and save. The terminal reports whether the save reloaded in place, restarted the
+server or failed; [What a save does](#how-reloads-work) lists which changes do which.
+
+</Step>
+</Steps>
+
+## Prepare without serving [#prepare-without-serving]
+
+`bunx --no-install relkit dev --prepare` checks the project the way `bun run dev` would and exits
+without starting a server. You never need it before `bun run dev`; it is useful in CI or after
+installing dependencies separately.
+
+## What a save does [#how-reloads-work]
+
+`bun run dev` keeps one warm evaluator for the whole session. When you save, it evaluates again
+only the files you changed and the files that import them, rebuilds the graph, and compares it with
+the graph that is serving:
+
+- **Only handler code changed.** If configuration, provider bindings, environment contracts and the
+  shape of your routes are the same, the running server swaps its handler table in place. The next
+  request uses the new code in the same process: open connections, in-memory state and the
+  server's port survive. The terminal prints `Reloaded in …ms (same process)`.
+- **Something the server was started with changed.** Editing `relkit.config.ts`, anything under
+  `src/platform`, `package.json`, a lockfile, `tsconfig.json` or a `.env` file, adding or removing
+  a route, or changing a middleware, transform, agent, tool, job, task or channel restarts the
+  server: a new generation starts beside the old one, passes the same readiness checks, and only
+  then takes over the port. The terminal prints `Reloaded in …ms`.
+- **The save does not evaluate or the graph is invalid.** The previous handlers keep serving, and
+  the terminal prints `Reload failed; previous version is still serving` with the file and line.
+
+Type-checking runs beside the dev server in a `tsc --watch` process (`tsgo` when your project
+installs it). A type error never blocks a reload: the reload completes, and the error appears in the
+terminal and in the Inspector's logs as `dev.typecheck.failed` with its location. Set
+`RELKIT_DEV_TYPECHECK=0` to turn the watcher off. Development runs the generated server's
+TypeScript directly; it never runs the production bundler, so a save writes no bundle.
+
+[Benchmarks](/docs/benchmarks) lists the measured reload times for 10, 100 and 500 functions.
+
+## The Inspector and the backend [#the-inspector-and-the-backend]
+
+Backend readiness is independent of the Inspector. Explicit `inspector.enabled` starts only the
+private authenticated bridge on `127.0.0.1:0`; it installs or launches no UI or history store. The
+standalone tool owns port 3210 and persistent history. Stopping it leaves the backend serving,
+while bounded bridge capture may report gaps until a collector reconnects. See
+[Inspector](/docs/operate/inspector) to install and start it.
+
+## Verify [#verify]
+
+In a second terminal, check readiness:
+
+```sh title="Second terminal — my-app"
+curl -i http://localhost:3000/_relkit/v1/health/ready
+```
+
+You should receive HTTP `200`. If a save left the app on the previous version, run `bun run check`
+and fix its first diagnostic.
+
+<include>/_snippets/generated/related/docs-operate-local-development.mdx</include>

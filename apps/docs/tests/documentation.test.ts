@@ -78,25 +78,27 @@ test("keeps Concepts near Start and retires the duplicate Async section", async 
       "environment",
     ],
   });
-  expect(
-    guideGroups.find(({ directory }) => directory === "docs/modules/operations"),
-  ).toMatchObject({
-    title: "Operations",
+  expect(guideGroups.find(({ directory }) => directory === "docs/operate")).toMatchObject({
+    title: "Run and operate",
     pages: [
       "index",
-      "observability",
-      "inspector",
-      "mcp",
-      "realtime-agents-streaming",
+      "local-development",
+      "local-services",
       "testing",
+      "verify-config-change",
+      "inspector",
+      "observability",
+      "mcp",
+      "deploy-docker",
+      "node",
+      "runtimes",
+      "cli",
       "troubleshooting",
     ],
   });
-  expect(
-    guideGroups.find(({ directory }) => directory === "docs/modules/deployment"),
-  ).toMatchObject({
-    title: "Deployment",
-    pages: ["index", "docker", "runtimes"],
+  expect(guideGroups.find(({ directory }) => directory === "docs/operate/cli")).toMatchObject({
+    title: "Use the CLI",
+    pages: ["index", "add", "check"],
   });
   expect(guideGroups.some(({ directory }) => directory === "async")).toBe(false);
 
@@ -116,10 +118,7 @@ test("keeps Concepts near Start and retires the duplicate Async section", async 
 });
 
 test("documents the pinned images of the generated compose.yaml", async () => {
-  const guide = await readFile(
-    resolve(content, "docs/modules/integrations/local-docker.mdx"),
-    "utf8",
-  );
+  const guide = await readFile(resolve(content, "docs/operate/local-services.mdx"), "utf8");
   const compose = await readFile(
     resolve(import.meta.dir, "../../..", "packages/cli/src/commands/docker-compose-files.ts"),
     "utf8",

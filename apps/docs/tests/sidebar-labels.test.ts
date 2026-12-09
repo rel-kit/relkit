@@ -49,11 +49,12 @@ test("no sidebar label differs from the title of its page", () => {
   expect(different).toEqual([]);
 });
 
-test("the Docs tab runs Get started, Concepts, the capability groups, then Project", () => {
-  expect(groups.slice(0, 4).map((item) => item.label)).toEqual([
+test("the Docs tab runs Get started, Concepts, the capability groups, Run and operate, then Project", () => {
+  expect(groups.slice(0, 5).map((item) => item.label)).toEqual([
     "Get started",
     "Concepts",
     "Build",
+    "Run and operate",
     "Project",
   ]);
   const started = group("Get started").items ?? [];

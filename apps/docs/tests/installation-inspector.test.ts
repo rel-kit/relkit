@@ -18,21 +18,21 @@ function guide(page: string): string {
 test("minimal onboarding advertises a backend with explicitly optional inspection", async () => {
   const source = guide("docs/learn/installation");
   expect(source).toContain("disabled by default");
-  expect(source).toContain("/docs/modules/operations/inspector");
+  expect(source).toContain("/docs/operate/inspector");
   expect(source).not.toContain("the Inspector runs on");
   expect(source).not.toContain("server and Inspector defaults");
 });
 
 test("local development establishes standalone setup before the first UI action", async () => {
   const source = guide("docs/learn/local-development");
-  const setup = source.indexOf("/docs/modules/operations/inspector");
+  const setup = source.indexOf("/docs/operate/inspector");
   expect(setup).toBeGreaterThan(0);
   expect(setup).toBeLessThan(source.indexOf("Choose **Routes**"));
   expect(source).not.toContain("scoped background support path");
 });
 
 test("canonical Inspector setup installs the tool before configuring and launching it", async () => {
-  const source = guide("docs/modules/operations/inspector");
+  const source = guide("docs/operate/inspector");
   const install = source.indexOf("/_snippets/generated/installations/inspector.mdx");
   expect(install).toBeGreaterThan(0);
   expect(install).toBeLessThan(source.indexOf("apps/docs/examples/inspector/config.ts"));
@@ -51,7 +51,7 @@ test("event walkthrough installs Postgres before using optional Inspector views"
     "apps/docs/examples/events/profile.ts",
   );
   for (const page of ["guides/events/react-to-order-events", "docs/build/events/index"]) {
-    expect(guide(page)).toContain("/docs/modules/operations/inspector");
+    expect(guide(page)).toContain("/docs/operate/inspector");
   }
 });
 
