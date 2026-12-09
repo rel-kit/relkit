@@ -42,7 +42,9 @@ The command creates `src/services/orders/tasks/export-orders.task.ts` with the s
 
 Replace the placeholder input, output and handler with your operation. This task accepts order IDs,
 emits progress and returns CSV text. Its helper `exportOrderCsv` lives in the commerce example;
-replace it with your own business operation and keep the schemas explicit.
+replace it with your own business operation and keep the schemas explicit. The example's ID is
+`orders.export-orders`; keep the ID the command generated in your file, because running jobs refer
+to it.
 
 <include
   source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
