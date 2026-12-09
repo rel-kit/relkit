@@ -103,4 +103,105 @@ A domain is a source and application boundary, not an independently deployed mic
 several services does not create several servers, network hops, or isolated databases. Domain separation
 also does not provide authentication or authorization by itself.
 
+## Domain, service, and function [#domain-service-and-function]
+
+These three terms describe different things:
+
+| Term     | Meaning                                                                              | Example                                                                                     |
+| -------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| Domain   | A cohesive area of application responsibility, including its private implementation. | `src/services/orders/` owns order creation, pricing, order events, and order-support tools. |
+| Service  | The domain's public boundary, assembled in one `service.ts`.                         | `orders.createOrder` and `orders.orderCreated` are selected public members.                 |
+| Function | A validated operation that does the work.                                            | `create-order.function.ts` calculates a total and publishes an event.                       |
+
+When we say a service contains tools, agents, caches, tasks, or jobs, we mean they belong to its **domain**.
+`defineService` accepts public `functions`, `events`, `tasks`, and `jobs`; it is not a registry of every file
+or a container that injects resources. A function remains the immediate execution unit, while a task owns
+durable execution.
+
+## The application architecture [#the-application-architecture]
+
+```text
+relkit.config.ts              application settings and provider bindings
+src/
+├── platform/                 shared environment and infrastructure support
+├── services/
+│   ├── orders/               an application domain
+│   │   ├── service.ts        public functions, events, tasks, and jobs
+│   │   ├── functions/        business operations and event subscribers
+│   │   ├── events/           facts this domain publishes
+│   │   ├── tools/            model-callable operations
+│   │   ├── agents/           bounded model workflows
+│   │   └── cache/            domain-owned cached data
+│   └── receipts/             another domain, with its own service.ts
+│       ├── service.ts
+│       ├── functions/
+│       ├── tasks/
+│       └── jobs/
+└── routes/                   URL paths, HTTP methods, and request policy
+```
+
+This is an ownership map, not a checklist of folders to create. Start with a service and one useful
+function. Add the other directories only when the domain needs those capabilities. `routes` and
+`platform` are special layers, not application domains, and do not need a domain `service.ts`.
+
+The compiler discovers exported descriptors, checks their relationships, and produces an application
+graph and runtime manifest. The runtime, Inspector, and deployment tooling use that checked model.
+Application authors use ordinary TypeScript descriptors; no Effect imports are required. If you
+use Effect, a handler can return one; see [Write functions with Effect](/docs/build/services/effect).
+
+## Follow an operation through the layers [#follow-an-operation-through-the-layers]
+
+In the commerce example, an HTTP route selects `orders.createOrder`. The function validates domain input
+and reads the Orders price cache. The [event examples](/docs/modules/events) show how a producing service can
+publish a fact and a receiving service can own its reaction; [jobs](/docs/build/jobs) describe durable work.
+
+Each part has a different job:
+
+- The route handles HTTP input and response mapping.
+- The service makes selected domain operations available to callers.
+- The function owns business behavior and declares the resources it needs.
+- The event contract describes what happened; subscriber functions own the reactions.
+- Tools and agents reuse domain behavior without relocating it into an AI-specific application layer.
+
+## Assign each responsibility once [#assign-each-responsibility-once]
+
+| Concern                                                     | Owner                                      |
+| ----------------------------------------------------------- | ------------------------------------------ |
+| Business input, output, errors, and behavior                | The domain function.                       |
+| Which domain functions callers may use                      | The domain's `service.ts`.                 |
+| URL path and HTTP method                                    | The route file path and its named exports. |
+| Headers, cookies, query/body mapping, response status       | The route's transport configuration.       |
+| HTTP middleware and request authentication                  | The Routes layer.                          |
+| Rules that must also apply to jobs, tools, and direct calls | The function, not only HTTP middleware.    |
+
+Routes import `@app/services/orders/service.js`, never Orders' private function files. Domain functions do not
+import routes. That direction lets you add another transport without pulling HTTP concerns into the
+business operation.
+
+## Decide what stays internal [#decide-what-stays-internal]
+
+Leave a function out of the service if only its own domain uses it. It is still discovered, and other
+functions in that domain can call it after declaring it under `dependencies.functions`. A helper does
+not become public only because its module
+exports it in TypeScript.
+
+Do not put caches, buckets, tools, agents, or plain helper values into the member maps. A task/job member
+does not expose a browser client by itself; its explicit `client` policy still controls that boundary.
+`defineEventFunction` subscribers are event-only and cannot be public callable members either. Keep
+those artifacts in the domain; expose an ordinary function when another domain needs their behavior.
+
+For example, expose `askAssistant` as a function that calls a declared agent dependency, rather than
+trying to expose the agent descriptor itself. See [the agent placement example](/docs/modules/service/organization#tools-and-agents-stay-with-their-business-domain).
+
+This boundary is about application dependencies. It is not user authorization, an HTTP registration,
+or a switch controlling MCP tool visibility.
+
+## Keep runtime access explicit [#keep-runtime-access-explicit]
+
+Service membership does not provide a function, event, channel, cache, bucket, job, or agent client. Those
+remain explicit function dependencies. To publish an event, declare it under `dependencies.events` and call
+`context.events.orderCreated.publish(...)`. Exposing an event in `service.events` at definition time does not
+authorize a function to publish it. The [Services overview](/docs/build/services#limits) lists what a
+service does not provide.
+
 <include>/_snippets/generated/related/docs-modules-service-domains.mdx</include>

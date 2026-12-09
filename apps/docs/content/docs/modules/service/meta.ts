@@ -3,15 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Services",
   icon: "boxes",
-  pages: [
-    "index",
-    "domains",
-    "organization",
-    "define",
-    "context-values",
-    "effect",
-    "routes",
-    "migration",
-  ],
+  pages: ["domains", "organization", "migration"],
   display: "page",
 });

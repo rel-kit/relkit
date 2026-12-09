@@ -10,7 +10,7 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
   expect(guideGroups.map(({ directory }) => directory).slice(0, 10)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
-    "docs/modules/service",
+    "docs/build/services",
     "docs/modules/http",
     "docs/modules/events",
     "docs/build/jobs",

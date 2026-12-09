@@ -2,26 +2,29 @@
 import type { ApiPackage } from "./documentation-catalog.js";
 
 export const serviceGuideGroup = {
+  directory: "docs/build/services",
+  title: "Services",
+  icon: "Boxes",
+  pages: ["index", "define", "context-values", "effect", "naming-and-discovery"],
+} as const;
+
+/** Services pages still under `docs/modules/service`, listed at the end of the Services sidebar
+ * group until their own tasks move them: the concept pages to Concepts, the migration to Upgrade. */
+export const serviceInterimGroup = {
   directory: "docs/modules/service",
   title: "Services",
   icon: "Boxes",
-  pages: [
-    "index",
-    "domains",
-    "organization",
-    "define",
-    "context-values",
-    "effect",
-    "routes",
-    "migration",
-  ],
+  pages: ["domains", "organization", "migration"],
 } as const;
 
 export const serviceGuideRelations = [
   {
-    path: "docs/modules/service/effect",
-    api: ["effect", "functions"],
-    examples: ["apps/docs/examples/effect/get-order.function.ts"],
+    path: "docs/build/services/effect",
+    api: ["effect", "functions", "testing"],
+    examples: [
+      "apps/docs/examples/effect/get-order.function.ts",
+      "apps/docs/examples/effect/get-order.function.test.ts",
+    ],
   },
   {
     path: "docs/modules/service/migration",
@@ -29,7 +32,7 @@ export const serviceGuideRelations = [
     examples: ["packages/cli/tests/migration/layout.probe.ts"],
   },
   {
-    path: "docs/modules/service/index",
+    path: "docs/build/services/index",
     api: ["services", "functions"],
     examples: ["examples/commerce/src/services/orders/service.ts"],
   },
@@ -47,14 +50,14 @@ export const serviceGuideRelations = [
     ],
   },
   {
-    path: "docs/modules/service/define",
+    path: "docs/build/services/define",
     api: ["services", "functions"],
     examples: ["examples/commerce/src/services/orders/service.ts"],
   },
   {
-    path: "docs/modules/service/routes",
-    api: ["services", "routes"],
-    examples: ["examples/commerce/src/routes/orders/route.ts"],
+    path: "docs/build/services/naming-and-discovery",
+    api: ["services"],
+    examples: ["apps/docs/examples/events/order-confirmation.service.ts"],
   },
 ] satisfies readonly {
   path: string;

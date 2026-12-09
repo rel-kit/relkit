@@ -1,0 +1,72 @@
+---
+title: Service naming and discovery rules
+description: The naming, ID, member and import rules the compiler checks for every service.
+type: reference
+related:
+  - /docs/api/services
+sidebar:
+  icon: list-checks
+---
+
+These are the rules `bun run check` applies to a service and its domain. To create a service, follow
+[Define a service](/docs/build/services/define).
+
+## Naming and discovery rules [#naming-and-discovery-rules]
+
+Use a lowercase domain name beginning with a letter and containing only letters, digits, and hyphens,
+such as `orders` or `customer-support`. Technical layer names such as `functions`, `events`, and `tools`
+are reserved as legacy roots, not useful domain names.
+
+Each domain's `service.ts` must construct and export exactly one service runtime value. Follow the
+default-export form shown in [Define a service](/docs/build/services/define#select-public-members); do
+not use it as a general barrel of unrelated exports.
+
+The service ID is inferred from its domain directory. If you set it explicitly, it must equal that
+directory name. IDs of owned descriptors must start with the domain prefix, such as `orders.`.
+Capabilities that support inferred IDs can omit them; follow each capability's guide for its ID rules.
+
+Public member names must be nonempty, normalized, and distinct across both maps. Descriptor fields such
+as `id`, `ref`, `functions`, `events`, and `handler` are reserved member names. See the
+[Services API](/docs/api/services) for the full type and validation reference.
+
+The recognized flat-to-grouped move preserves explicit and inferred logical IDs: `src/orders` becomes
+`src/services/orders` without introducing a `services.` identity prefix. Diagnostics, source maps,
+manifests, and editor links retain the real physical path. Other file moves or renaming the domain can
+change inferred IDs and their required prefix; review those as contract migrations.
+
+## Import rules [#import-rules]
+
+| Importing layer    | Allowed application imports                                  |
+| ------------------ | ------------------------------------------------------------ |
+| A domain           | Its own modules, other domains' `service.ts`, and Platform.  |
+| Routes             | Route modules, domain `service.ts` boundaries, and Platform. |
+| Platform           | Other Platform modules, not domains or routes.               |
+| `relkit.config.ts` | Platform support, not domains or routes.                     |
+
+Generated projects map `@app/*` to `src/*`. Keep the `.js` extension in imports for emitted ESM.
+An import of another domain's service records a `depends-on-service` graph edge; there is no service
+`imports` option or service dependency container to configure.
+
+A service may expose only its **own** functions and events. To compose another service's behavior,
+write an operation in the consuming domain that calls it. Do not re-export another domain's descriptor
+as your own service member.
+
+## A service that exposes nothing [#can-a-service-expose-nothing]
+
+A service can expose no members. A domain consisting of internal event subscribers can use this
+boundary:
+
+<include
+  source="apps/docs/examples/events/order-confirmation.service.ts"
+  lang="ts"
+  meta='title="src/notifications/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/events/order-confirmation.service.ts
+</include>
+
+The receiving domain owns actual subscriber functions even though it exposes no public members. A
+normal domain containing only this empty service and no graph-visible artifacts fails compilation.
+Conversely, a domain that only publishes event contracts can expose `events` without exposing any
+functions.
+
+<include>/_snippets/generated/related/docs-build-services-naming-and-discovery.mdx</include>

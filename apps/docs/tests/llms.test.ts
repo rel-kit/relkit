@@ -21,7 +21,7 @@ test("llms.txt lists the sections in navigation order with one line for error co
   expect(headings).toEqual([
     "Get started",
     "Concepts",
-    "Modules",
+    "Build",
     "Guides",
     "Error codes",
     "Reference",

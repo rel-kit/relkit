@@ -9,7 +9,11 @@ import {
 } from "./storage-guide-catalog.js";
 import { cachingGuideGroup, cachingGuideRelations } from "./caching-guide-catalog.js";
 import { aiGuideGroup, aiGuideRelations } from "./ai-guide-catalog.js";
-import { serviceGuideGroup, serviceGuideRelations } from "./service-guide-catalog.js";
+import {
+  serviceGuideGroup,
+  serviceGuideRelations,
+  serviceInterimGroup,
+} from "./service-guide-catalog.js";
 import { httpGuideGroup, httpGuideRelations } from "./http-guide-catalog.js";
 import { jobsGuideGroup, jobsGuideRelations, jobsInterimGroup } from "./jobs-guide-catalog.js";
 import { databaseGuideGroup, databaseGuideRelations } from "./database-guide-catalog.js";
@@ -33,7 +37,7 @@ export const overviewPages = [
   "docs/faq",
   "docs/glossary",
   ...projectPages,
-  "docs/modules/index",
+  "docs/build/index",
   "guides/index",
 ] as const;
 export const guideGroups = [
@@ -78,6 +82,7 @@ export const guideGroups = [
   ]),
   cliGuideGroup,
   jobsInterimGroup,
+  serviceInterimGroup,
   group("docs/modules/jobs/providers", "Job providers", "Plug", ["inngest", "trigger", "postgres"]),
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
   frontendGuideGroup,
@@ -88,14 +93,10 @@ export const guideGroups = [
   group("guides/auth", "Auth", "ShieldCheck", ["email-password-sign-in"]),
   group("guides/ai", "Agents and tools", "Bot", ["build-an-offline-agent"]),
 ] as const;
-/** Groups moved to Build, keyed by the Modules directory that still lists them. */
-export const movedGroups: Readonly<Record<string, string>> = {
-  [jobsInterimGroup.directory]: jobsGuideGroup.directory,
-  "docs/modules/auth": authGuideGroup.directory,
-};
+export { interimGroups, movedGroups } from "./moved-groups.js";
 const relations = [
   relation("docs/index", ["app", "routes", "testing"], ["templates/default/v1/api/README.md"]),
-  relation("docs/modules/index", ["app"], []),
+  relation("docs/build/index", ["app"], []),
   ...learnGuideRelations,
   relation("docs/why-relkit", ["app"], []),
   ...projectPageRelations,

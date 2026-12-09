@@ -62,7 +62,7 @@ export const frontendUsage = [
   {
     packages: ["services", "functions"],
     title: "Call a public service operation",
-    href: "/docs/modules/service/routes#use-from-the-frontend",
+    href: "/docs/modules/http/define#map-a-get-request-with-only-a-target",
   },
   {
     packages: ["jobs"],

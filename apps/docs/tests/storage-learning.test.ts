@@ -10,7 +10,7 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
   expect(guideGroups.map(({ directory }) => directory).slice(0, 9)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
-    "docs/modules/service",
+    "docs/build/services",
     "docs/modules/http",
     "docs/modules/events",
     "docs/build/jobs",

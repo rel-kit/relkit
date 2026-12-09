@@ -70,7 +70,7 @@ export const features = [
     "services",
     "Services",
     "Organize capabilities by domain and expose a focused public service boundary.",
-    "docs/modules/service/define",
+    "docs/build/services/define",
     "services",
     [["packages/relkit/src/services/define-service.ts", "defineService"]],
     ["examples/commerce/src/services/orders/service.ts"],

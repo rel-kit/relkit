@@ -70,7 +70,7 @@ test("surfaces configuration symbols before readers enter the generated source s
 test("connects backend declarations to their frontend usage without inventing browser APIs", () => {
   for (const [slug, module] of [
     ["routes", "http/define#use-from-the-frontend"],
-    ["services", "service/routes#use-from-the-frontend"],
+    ["services", "http/define#map-a-get-request-with-only-a-target"],
     ["agents", "ai/streaming#use-from-the-frontend"],
     ["realtime", "realtime/react"],
   ] as const) {

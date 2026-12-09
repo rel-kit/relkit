@@ -1,0 +1,65 @@
+---
+title: Build
+description: Pick the capability to add to your app, from services and routes to data, background work, clients and agents.
+type: index
+pagination: false
+sidebar:
+  icon: boxes
+---
+
+Choose the capability you want to add or configure. Each group starts with an overview of its
+purpose, setup and limits, then lists the tasks you can do with it.
+
+## Application foundations
+
+<CardGroup cols={2}>
+  <Card title="Services" href="/docs/build/services" icon="boxes" arrow>
+    Organize application behavior
+  </Card>
+  <Card title="Routes" href="/docs/modules/http" icon="globe" arrow>
+    Accept HTTP requests
+  </Card>
+</CardGroup>
+
+## Data and background work
+
+<CardGroup cols={2}>
+  <Card title="Database" href="/docs/modules/database" icon="database" arrow>
+    Store and query application data
+  </Card>
+  <Card title="Auth" href="/docs/build/auth" icon="shield-check" arrow>
+    Sign in and protect requests
+  </Card>
+  <Card title="Buckets" href="/docs/modules/storage" icon="hard-drive" arrow>
+    Store files
+  </Card>
+  <Card title="Cache" href="/docs/modules/caching" icon="zap" arrow>
+    Reuse computed values
+  </Card>
+  <Card title="Events" href="/docs/modules/events" icon="radio" arrow>
+    React to application events
+  </Card>
+  <Card title="Jobs" href="/docs/build/jobs" icon="list-todo" arrow>
+    Run work in the background
+  </Card>
+</CardGroup>
+
+## Clients and agents
+
+<CardGroup cols={2}>
+  <Card title="Client" href="/docs/modules/client" icon="panels-top-left" arrow>
+    Call your API from a frontend
+  </Card>
+  <Card title="Realtime" href="/docs/modules/realtime" icon="radio" arrow>
+    Share live updates
+  </Card>
+  <Card title="Agents and tools" href="/docs/modules/ai" icon="bot" arrow>
+    Add tools and model workflows
+  </Card>
+</CardGroup>
+
+To complete an end-to-end task, choose a [guide](/guides). For exact signatures and command options, use [Reference](/docs/api).
+The [public API directory](/docs/api/public) also lists every supported package and import path,
+including companion types and advanced runtime helpers.
+
+<include>/_snippets/generated/related/docs-build-index.mdx</include>

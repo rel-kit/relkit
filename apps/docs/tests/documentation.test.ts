@@ -63,7 +63,7 @@ test("keeps Concepts near Start and retires the duplicate Async section", async 
   expect(guideGroups.map(({ directory }) => directory).slice(0, 3)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
-    "docs/modules/service",
+    "docs/build/services",
   ]);
   expect(guideGroups.find(({ directory }) => directory === "docs/learn/concepts")).toMatchObject({
     title: "Concepts",

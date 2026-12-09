@@ -99,6 +99,21 @@ subscriber, tool, or agent is not a route target. To expose agent behavior, use 
 
 <include>/_frontend/echo.mdx</include>
 
+### Map a GET request with only a target [#map-a-get-request-with-only-a-target]
+
+The smallest function route names only its `target`. This `GET /hello` route from the minimal
+template uses inferred request and response mapping:
+
+<include
+  source="templates/default/v1/minimal/src/routes/hello/route.ts"
+  lang="ts"
+  meta='title="src/routes/hello/route.ts"'
+>
+  /_snippets/source/templates/default/v1/minimal/src/routes/hello/route.ts
+</include>
+
+<include>/_frontend/hello.mdx</include>
+
 ## Group methods that use one service
 
 Use `defineServiceRoutes` to select public function members by name:
@@ -168,5 +183,13 @@ from the [Orders endpoint chapter](/docs/learn/first-route):
 Run `bun test tests/integration/orders.route.test.ts`. The test harness maps function-input
 validation to `422`, as the running server does, but it does not reproduce every middleware or
 transport behavior. Check security policy and alternate transports against the running server.
+
+For a running app containing the Hello route above:
+
+```sh title="Terminal"
+curl -i http://localhost:3000/hello\?name=RelKit
+```
+
+Expect HTTP `200` and `{ "message": "Hello, RelKit!" }`. Use your configured backend port if it differs.
 
 <include>/_snippets/generated/related/docs-modules-http-define.mdx</include>

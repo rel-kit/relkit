@@ -17,7 +17,7 @@ test("connects Services to Routes without changing existing HTTP guide URLs", as
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
-    "docs/modules/service",
+    "docs/build/services",
     "docs/modules/http",
     "docs/modules/events",
   ]);
@@ -26,10 +26,10 @@ test("connects Services to Routes without changing existing HTTP guide URLs", as
     pages: httpGuideGroup.pages,
   });
   expect(
-    guideRelations.find(({ path }) => path === "docs/modules/service/routes")?.next,
+    guideRelations.find(({ path }) => path === "docs/build/services/define")?.next,
   ).toBeUndefined();
-  const relation = guideRelations.find(({ path }) => path === "docs/modules/service/routes");
-  if (relation === undefined) throw new Error("The service routes guide relation is missing");
+  const relation = guideRelations.find(({ path }) => path === "docs/build/services/define");
+  if (relation === undefined) throw new Error("The Define a service guide relation is missing");
   expect(renderRelated(relation)).not.toContain("Next step");
   expect(features.find(({ id }) => id === "http")?.guide).toBe("docs/modules/http/define");
   for (const page of httpGuideGroup.pages) {

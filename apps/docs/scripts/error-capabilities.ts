@@ -17,7 +17,7 @@ const JOBS = "/docs/build/jobs";
 const CLI = "/docs/modules/cli";
 const OPERATIONS = "/docs/modules/operations";
 const DEPLOYMENT = "/docs/modules/deployment";
-const MODULES = "/docs/modules";
+const BUILD = "/docs/build";
 
 /** Code slug prefixes, without `relkit-`, and the overview each one belongs to. The longest match wins. */
 const PREFIXES: readonly (readonly [string, string])[] = [
@@ -65,7 +65,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
     "missing-target",
     "mapping-",
     "normalization-",
-  ].map((prefix) => [prefix, "/docs/modules/service"] as const),
+  ].map((prefix) => [prefix, "/docs/build/services"] as const),
   ...["inspector-", "inspection-", "observability-", "early-telemetry-", "telemetry-", "mcp-"].map(
     (prefix) => [prefix, OPERATIONS] as const,
   ),
@@ -109,7 +109,7 @@ const PREFIXES: readonly (readonly [string, string])[] = [
 /**
  * Finds the overview page a code belongs to, as it exists today.
  * @param code - Code such as `RELKIT_CACHE_KEY_INVALID`.
- * @returns Overview page path before inventory resolution; the Modules index when no prefix matches.
+ * @returns Overview page path before inventory resolution; the Build index when no prefix matches.
  */
 export function overviewFor(code: string): string {
   const slug = code
@@ -120,7 +120,7 @@ export function overviewFor(code: string): string {
   for (const entry of PREFIXES)
     if (slug.startsWith(entry[0]) && (best === undefined || entry[0].length > best[0].length))
       best = entry;
-  return best?.[1] ?? MODULES;
+  return best?.[1] ?? BUILD;
 }
 
 /**

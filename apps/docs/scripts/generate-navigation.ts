@@ -5,8 +5,7 @@ import { fileURLToPath } from "node:url";
 import type { SidebarDisplay, SidebarItemConfig } from "blume/schema";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
 import { changelogSlugs } from "./generate-changelog.js";
-import { guideGroups, movedGroups, startJourney } from "./guide-catalog.js";
-import { jobsGuideGroup, jobsInterimGroup } from "./jobs-guide-catalog.js";
+import { guideGroups, interimGroups, movedGroups, startJourney } from "./guide-catalog.js";
 import type { Emit } from "./generation.types.js";
 
 /** Pages of the Project group, in sidebar order, below the capability groups. */
@@ -40,10 +39,9 @@ const groups = [
   },
   {
     directory: "docs/modules",
-    title: "Modules",
+    title: "Build",
     icon: "blocks",
     pages: [
-      "index",
       "service",
       "http",
       "database",
@@ -141,7 +139,7 @@ function labsPage(route: string): { label: string; icon?: string } | undefined {
  * groups whose overview is a Labs page carry a "Labs" badge. */
 function sidebarItem(path: string): SidebarItemConfig {
   const directory = movedGroups[path] ?? path;
-  const interim = directory === jobsGuideGroup.directory ? jobsInterimGroup.pages : [];
+  const interim = interimGroups[directory];
   const group = groups.find((item) => item.directory === directory);
   if (!group) {
     const labs = labsPage(directory);
@@ -156,7 +154,7 @@ function sidebarItem(path: string): SidebarItemConfig {
     display: group.display as SidebarDisplay,
     items: [
       ...group.pages.filter((page) => page !== "index").map((page) => `${directory}/${page}`),
-      ...interim.map((page) => `${jobsInterimGroup.directory}/${page}`),
+      ...(interim?.pages ?? []).map((page) => `${interim?.directory}/${page}`),
     ].map(sidebarItem),
   };
 }
@@ -212,7 +210,7 @@ export const documentationSidebar: SidebarItemConfig[] = [
     ],
   },
   section("docs/learn/concepts"),
-  section("docs/modules"),
+  { ...section("docs/modules"), root: "/docs/build" },
   {
     label: "Project",
     icon: "info",

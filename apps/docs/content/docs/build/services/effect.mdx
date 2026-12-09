@@ -2,20 +2,26 @@
 title: Write functions with Effect
 description: Return an Effect from a handler and use the relkit/effect helpers when your application already uses Effect.
 type: how-to
+related:
+  - /docs/api/effect
 sidebar:
   icon: workflow
 ---
 
-RelKit's API is Promise-based, and a handler can be a plain `async` function. If your application
-already uses [Effect](https://effect.website), a handler can return an Effect instead. RelKit runs
-it with the same cancellation, timeout, tracing and error handling as an `async` handler.
+Write a function handler that returns an [Effect](https://effect.website) instead of a Promise.
+RelKit's API is Promise-based, and a handler can be a plain `async` function; if your application
+already uses Effect, RelKit runs the Effect with the same cancellation, timeout, tracing and error
+handling as an `async` handler.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   Start with an [existing application](/docs/learn/create-an-app) and add `effect` to its
   dependencies. New applications do not depend on `effect` until their own code imports it.
 </Callout>
 
-## Return an Effect from a handler
+<Steps>
+<Step icon="workflow">
+
+## 1. Return an Effect from a handler [#return-an-effect-from-a-handler]
 
 <include
   source="apps/docs/examples/effect/get-order.function.ts"
@@ -30,10 +36,12 @@ it with the same cancellation, timeout, tracing and error handling as an `async`
   caller receives exactly as if an `async` handler had returned `fail(orderNotFound, data)`. You
   can also fail with an instance: `Effect.fail(new orderNotFound({ orderId }))`.
 - The Effect must not need services that RelKit does not provide: its requirements type must be
-  `never`. Type checking reports an Effect that still needs a service, fails with an undeclared
-  error, or succeeds with a value that does not match the output schema.
+  `never`.
 
-## How RelKit runs the Effect
+</Step>
+</Steps>
+
+## How RelKit runs the Effect [#how-relkit-runs-the-effect]
 
 - **Cancellation and timeouts.** When the caller cancels the request or the function's
   `timeoutMs` passes, RelKit interrupts the Effect, so its finalizers run.
@@ -42,7 +50,7 @@ it with the same cancellation, timeout, tracing and error handling as an `async`
 - **Errors.** A declared error becomes the same response as from an `async` handler. Any other
   failure or defect becomes an internal error, and its details stay out of the response.
 
-## What is in `relkit/effect`
+## What is in `relkit/effect` [#what-is-in-relkiteffect]
 
 `relkit/effect` holds the Effect form of each `relkit` function, such as `defineFunctionEffect`,
 `defineRouteEffect`, `failEffect` and `streamOfEffect`. Each returns an Effect that builds the same
@@ -51,4 +59,21 @@ descriptor or failure as the Promise-based function. `callToolEffect(tool, input
 `relkit` entry point itself has no Effect types. See the [Effect API reference](/docs/api/effect)
 for the full list.
 
-<include>/_snippets/generated/related/docs-modules-service-effect.mdx</include>
+## Verify [#verify]
+
+Run `bun run typecheck` from the application root. Type checking reports an Effect that still needs
+a service, fails with an undeclared error, or succeeds with a value that does not match the output
+schema. This test calls the function through `@relkit/testing` and checks both the found order and
+the declared error:
+
+<include
+  source="apps/docs/examples/effect/get-order.function.test.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/get-order.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/effect/get-order.function.test.ts
+</include>
+
+Run `bun test src/services/orders/functions/get-order.function.test.ts`; both tests pass.
+
+<include>/_snippets/generated/related/docs-build-services-effect.mdx</include>

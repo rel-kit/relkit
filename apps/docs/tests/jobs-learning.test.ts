@@ -25,7 +25,7 @@ test("connects Jobs between Events and Database with source-backed guides", asyn
   expect(guideGroups.map(({ directory }) => directory).slice(0, 7)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
-    "docs/modules/service",
+    "docs/build/services",
     "docs/modules/http",
     "docs/modules/events",
     "docs/build/jobs",

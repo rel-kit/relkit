@@ -2,11 +2,11 @@
 import { Effect } from "effect";
 import { defineError, defineFunction } from "relkit";
 import { failEffect } from "relkit/effect";
-import { s } from "relkit/schema";
+import { z } from "zod";
 
 export const orderNotFound = defineError({
   id: "orders.order-not-found",
-  data: s.object({ orderId: s.string() }),
+  data: z.object({ orderId: z.string() }),
   message: ({ orderId }) => `Order ${orderId} was not found`,
   http: { status: 404 },
 });
@@ -15,8 +15,8 @@ const orders = new Map([["order-1", { id: "order-1", total: 42 }]]);
 
 export default defineFunction({
   id: "orders.get-order",
-  input: s.object({ orderId: s.string() }),
-  output: s.object({ id: s.string(), total: s.number() }),
+  input: z.object({ orderId: z.string() }),
+  output: z.object({ id: z.string(), total: z.number() }),
   errors: [orderNotFound],
   handler: ({ orderId }) =>
     Effect.gen(function* () {

@@ -97,11 +97,10 @@ This is the page-level editorial and structural audit for authored guides. Gener
 | [realtime/providers.mdx](../apps/docs/content/docs/modules/realtime/providers.mdx)                                     | Refine complete  |
 | [realtime/react.mdx](../apps/docs/content/docs/modules/realtime/react.mdx)                                             | Keep             |
 | [realtime/recovery.mdx](../apps/docs/content/docs/modules/realtime/recovery.mdx)                                       | Keep             |
-| [service/define.mdx](../apps/docs/content/docs/modules/service/define.mdx)                                             | Refine complete  |
+| [service/define.mdx](../apps/docs/content/docs/build/services/define.mdx)                                              | Refine complete  |
 | [service/domains.mdx](../apps/docs/content/docs/modules/service/domains.mdx)                                           | Keep             |
-| [service/index.mdx](../apps/docs/content/docs/modules/service/index.mdx)                                               | Refine complete  |
+| [service/index.mdx](../apps/docs/content/docs/build/services/index.mdx)                                                | Refine complete  |
 | [service/organization.mdx](../apps/docs/content/docs/modules/service/organization.mdx)                                 | Keep             |
-| [service/routes.mdx](../apps/docs/content/docs/modules/service/routes.mdx)                                             | Keep             |
 | [start/add-artifacts.mdx](../apps/docs/content/docs/modules/cli/add-artifacts.mdx)                                     | Keep             |
 | [start/build-and-run.mdx](../apps/docs/content/docs/learn/build-and-run.mdx)                                           | Rewrite complete |
 | [start/create-an-app.mdx](../apps/docs/content/docs/learn/create-an-app.mdx)                                           | Rewrite complete |

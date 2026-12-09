@@ -341,7 +341,7 @@
   },
   {
     "from": "/docs/fundamentals/services",
-    "to": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
     "status": 301
   },
   {
@@ -676,12 +676,12 @@
   },
   {
     "from": "/docs/service",
-    "to": "/docs/modules/service",
+    "to": "/docs/build/services",
     "status": 301
   },
   {
     "from": "/docs/service/define",
-    "to": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
     "status": 301
   },
   {
@@ -691,7 +691,7 @@
   },
   {
     "from": "/docs/service/first-service",
-    "to": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
     "status": 301
   },
   {
@@ -706,7 +706,7 @@
   },
   {
     "from": "/docs/service/routes",
-    "to": "/docs/modules/service/routes",
+    "to": "/docs/modules/http/define",
     "status": 301
   },
   {
@@ -911,7 +911,7 @@
   },
   {
     "from": "/docs/modules/service/first-service",
-    "to": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
     "status": 301
   },
   {
@@ -1047,6 +1047,36 @@
   {
     "from": "/docs/modules/database/better-auth",
     "to": "/docs/build/auth/better-auth",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules",
+    "to": "/docs/build",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service",
+    "to": "/docs/build/services",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/context-values",
+    "to": "/docs/build/services/context-values",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/effect",
+    "to": "/docs/build/services/effect",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/routes",
+    "to": "/docs/modules/http/define",
     "status": 301
   }
 ]

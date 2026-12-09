@@ -10,7 +10,7 @@ test("places AI beside Caching and keeps practical table-of-contents headings", 
   expect(guideGroups.map(({ directory }) => directory).slice(0, 11)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
-    "docs/modules/service",
+    "docs/build/services",
     "docs/modules/http",
     "docs/modules/events",
     "docs/build/jobs",

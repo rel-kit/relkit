@@ -1,0 +1,190 @@
+---
+title: Define a service
+description: Expose selected functions and events, keep implementation details private, and use another domain through its service.
+type: how-to
+related:
+  - /docs/api/services
+sidebar:
+  icon: box
+---
+
+Create a service whose `service.ts` lists the operations and event contracts other parts of your
+application may use, and call it from another domain. `defineService` is available from
+`relkit/services`.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Start with an [existing application](/docs/learn/create-an-app). Services use the app package
+  already installed by the template. The [Services overview](/docs/build/services#pre-setup) lists
+  what a service needs before you add databases, buckets, caches, jobs, events or agents to it.
+</Callout>
+
+<Steps>
+<Step icon="terminal">
+
+## 1. Scaffold a service [#scaffold-a-service]
+
+From an installed application's root, create a service with one example function:
+
+```sh title="Terminal — application root"
+bun run relkit add service Billing
+```
+
+If the terminal asks which contents to include, choose the simple service. This creates
+`src/services/billing/service.ts` and `functions/example.function.ts` beneath it.
+The service exposes the function as `example`. Replace the placeholder schemas and handler with
+your behavior, then choose the public members as explained below. If you already have the service,
+[add a function to it](/docs/learn/concepts/functions#scaffold-a-callable-function) instead.
+
+For a manual setup, create the service and its owned descriptors yourself. The CLI and manual
+paths use the same public APIs. See the [service command reference](/docs/api/cli#relkit-add-service-name)
+for all flags, or [scaffold constants and prompts](/docs/build/services/context-values#scaffold-shared-values).
+
+<Accordion>
+<AccordionItem title="Custom and full service bundles" icon="package-plus">
+
+Choose a custom or full bundle when you need more than the example function:
+
+```sh title="Terminal — application root"
+bun run relkit add service Receipts --include function --include error --include job
+bun run relkit add service Shipping --full
+```
+
+These create different domains; do not run all three if you only need one. Without a mode in
+headless execution, the default is `service.ts` plus `functions/example.function.ts`, exposed as
+`example`. `--include` is repeatable and cannot be combined with `--full`; dependent sample
+artifacts are added and wired automatically.
+
+Simple service creation adds no native model/provider stack. A selected custom/full bundle normally
+installs its required adapters, native SDKs and local tooling. With `--no-install`, finish the reported
+`bun install` and check steps. Manual source setup follows each capability's installation guide.
+
+The full bundle creates a service, callable function, event-only function, typed error, event,
+job, cache, bucket, tool, prompt, agent, constants, and `GET /shipping`. Auth, database, middleware,
+and transforms are excluded. See [full-bundle prerequisites](/docs/modules/cli/add-artifacts#add-a-domain)
+before starting the generated providers.
+
+For `Shipping --full`, the domain files are:
+
+<FileTree>
+
+- src/
+  - services/
+    - shipping/
+      - service.ts
+      - functions/
+        - example.function.ts
+        - on-example.function.ts
+      - errors/
+        - example.error.ts
+      - events/
+        - example.event.ts
+      - tasks/
+        - example.task.ts
+      - jobs/
+        - example.job.ts
+      - cache/
+        - example.cache.ts
+      - buckets/
+        - example.bucket.ts
+      - tools/
+        - example.tool.ts
+      - prompts/
+        - example.prompt.ts
+      - agents/
+        - example.agent.ts
+      - constants/
+        - example.constants.ts
+  - routes/
+    - shipping/
+      - route.ts
+
+</FileTree>
+
+The service exposes the example function, event, task, and job. The function declares its sample error
+and publishes the event; the event-only function consumes it. The job targets the task, the tool
+targets the callable function, the agent uses the tool and prompt, and the route maps `GET` to `example`
+member. Provider configuration, environment examples, and package dependencies are merged as needed.
+
+For every scaffolding flag, see the [CLI reference](/docs/api/cli).
+
+</AccordionItem>
+</Accordion>
+
+</Step>
+<Step icon="list-checks">
+
+## 2. Select public members [#select-public-members]
+
+List the members in the domain's `service.ts`:
+
+<include
+  source="examples/commerce/src/services/orders/service.ts"
+  lang="ts"
+  meta='title="examples/commerce/src/services/orders/service.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/service.ts
+</include>
+
+`functions` contains ordinary callable function descriptors. `events` contains handler-free event
+contracts. `tasks` and `jobs` contain the task/job descriptors owned by the service. All maps are optional.
+They are **definition options**, not namespaces on the resulting
+service: callers use `orders.createOrder` and `orders.orderCreated`, not
+`orders.functions.createOrder` or `orders.events.orderCreated`.
+
+Members are the original descriptors, not copies. A function exposed through a service retains its
+identity, input and output schemas, declared errors, and call behavior. Changing the local import
+name does not create a new operation. To decide which functions stay out of the service, read
+[Decide what stays internal](/docs/modules/service/domains#decide-what-stays-internal).
+
+To call these functions from the browser, give them a route first: see
+[Define a route](/docs/modules/http/define) and the [Client](/docs/modules/client) group.
+
+</Step>
+<Step icon="workflow">
+
+## 3. Use another domain's service [#use-another-domains-service]
+
+Import `@app/services/orders/service.js` and declare the member your function calls under
+`dependencies.functions`, such as `dependencies: { functions: { getOrder: orders.getOrder } }`. Then call
+`await context.functions.getOrder({ orderId: "order-1" })` from your function handler. A function can call
+another function only when it declares the call under `dependencies.functions`. Do not call `.handler()`
+directly; `context.functions` sends the call through the common validation and execution boundary.
+
+Raw routes and middleware are not function handlers. They reach application code through `getRelkit()`
+from `relkit`, which groups functions by service ID and member name:
+`await getRelkit().functions.orders.getOrder({ orderId: "order-1" })`.
+
+Within Orders, import other Orders modules directly rather than importing the service back into its
+own implementation. Across domains, import the service rather than a private function path. The
+[import rules](/docs/build/services/naming-and-discovery#import-rules) list what each layer may import.
+
+</Step>
+</Steps>
+
+## Verify [#verify-the-boundary]
+
+From your application's root, run:
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+```
+
+The compiler reports missing or duplicate services, invalid domain IDs, foreign service members, and
+disallowed imports. A function's input and output schemas apply on every invocation, so a unit test
+can call a service operation without starting a server. This test calls the Orders operations from
+the [Orders endpoint chapter](/docs/learn/first-route):
+
+<include
+  source="templates/default/v1/api/tests/unit/orders.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/orders.function.test.ts"'
+>
+  /_snippets/source/templates/default/v1/api/tests/unit/orders.function.test.ts
+</include>
+
+Run `bun test tests/unit/orders.function.test.ts`. Once the checks pass,
+[connect public functions to routes](/docs/modules/http/define) and test the route over HTTP as
+[Define a route](/docs/modules/http/define#check-the-new-operation) shows.
+
+<include>/_snippets/generated/related/docs-build-services-define.mdx</include>

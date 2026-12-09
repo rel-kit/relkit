@@ -41,7 +41,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/learn/concepts/application"],
   ),
   core("Functions", ["relkit/functions"], ["/docs/learn/concepts/functions"]),
-  core("Services", ["relkit/services"], ["/docs/modules/service"]),
+  core("Services", ["relkit/services"], ["/docs/build/services"]),
   core(
     "Routes",
     ["relkit/routes", "relkit/runtime-hono", "relkit/runtime"],

@@ -66,7 +66,7 @@ export const operationsGuideRelations = [
     ["apps/docs/examples/public-api/local.ts"],
   ),
   relation(
-    "docs/modules/service/context-values",
+    "docs/build/services/context-values",
     ["app", "config"],
     ["apps/docs/examples/public-api/context.ts"],
   ),

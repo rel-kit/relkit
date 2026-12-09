@@ -8,7 +8,7 @@ import type { NavNode, PageRecord } from "blume/core/types.ts";
 const root = resolve(import.meta.dir, "..");
 
 /** Sections listed in `llms.txt`, in navigation order: a sidebar group by the route of its overview, or by its label when it has none. */
-const indexSections = ["Get started", "/docs/learn/concepts", "/docs/modules", "/guides"];
+const indexSections = ["Get started", "/docs/learn/concepts", "/docs/build", "/guides"];
 /** Sections whose full pages make up `llms-full.txt`. */
 const bundleSections = ["Get started", "/docs/learn/concepts", "/guides"];
 const referenceSection = "/docs/api";

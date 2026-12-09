@@ -53,7 +53,7 @@ test("the Docs tab runs Get started, Concepts, the capability groups, then Proje
   expect(groups.slice(0, 4).map((item) => item.label)).toEqual([
     "Get started",
     "Concepts",
-    "Modules",
+    "Build",
     "Project",
   ]);
   const started = group("Get started").items ?? [];
@@ -72,7 +72,7 @@ test("the Docs tab runs Get started, Concepts, the capability groups, then Proje
 });
 
 test("capability groups carry their package noun, in the sitemap order", () => {
-  expect(labels(group("Modules").items).slice(0, 11)).toEqual([
+  expect(labels(group("Build").items).slice(0, 11)).toEqual([
     "Services",
     "Routes",
     "Database",

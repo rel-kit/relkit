@@ -69,7 +69,7 @@
       "id": "services",
       "title": "Services",
       "summary": "Organize capabilities by domain and expose a focused public service boundary.",
-      "guide": "docs/modules/service/define",
+      "guide": "docs/build/services/define",
       "apiPackage": "services",
       "entrypoints": [
         { "source": "packages/relkit/src/services/define-service.ts", "name": "defineService" }
@@ -254,7 +254,7 @@
       "examples": ["templates/default/v1/api/README.md"],
       "next": "docs/learn/create-an-app"
     },
-    { "path": "docs/modules/index", "api": ["app"], "examples": [] },
+    { "path": "docs/build/index", "api": ["app"], "examples": [] },
     {
       "path": "docs/learn/index",
       "api": ["app"],
@@ -437,9 +437,12 @@
       "examples": ["templates/default/v1/api/src/platform/env.ts"]
     },
     {
-      "path": "docs/modules/service/effect",
-      "api": ["effect", "functions"],
-      "examples": ["apps/docs/examples/effect/get-order.function.ts"]
+      "path": "docs/build/services/effect",
+      "api": ["effect", "functions", "testing"],
+      "examples": [
+        "apps/docs/examples/effect/get-order.function.ts",
+        "apps/docs/examples/effect/get-order.function.test.ts"
+      ]
     },
     {
       "path": "docs/modules/service/migration",
@@ -447,7 +450,7 @@
       "examples": ["packages/cli/tests/migration/layout.probe.ts"]
     },
     {
-      "path": "docs/modules/service/index",
+      "path": "docs/build/services/index",
       "api": ["services", "functions"],
       "examples": ["examples/commerce/src/services/orders/service.ts"]
     },
@@ -465,14 +468,14 @@
       ]
     },
     {
-      "path": "docs/modules/service/define",
+      "path": "docs/build/services/define",
       "api": ["services", "functions"],
       "examples": ["examples/commerce/src/services/orders/service.ts"]
     },
     {
-      "path": "docs/modules/service/routes",
-      "api": ["services", "routes"],
-      "examples": ["examples/commerce/src/routes/orders/route.ts"]
+      "path": "docs/build/services/naming-and-discovery",
+      "api": ["services"],
+      "examples": ["apps/docs/examples/events/order-confirmation.service.ts"]
     },
     {
       "path": "docs/modules/http/index",
@@ -1190,7 +1193,7 @@
       "examples": ["apps/docs/examples/public-api/local.ts"]
     },
     {
-      "path": "docs/modules/service/context-values",
+      "path": "docs/build/services/context-values",
       "api": ["app", "config"],
       "examples": ["apps/docs/examples/public-api/context.ts"]
     },

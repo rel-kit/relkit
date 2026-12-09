@@ -10,32 +10,32 @@ const content = resolve(import.meta.dir, "../content");
  * @param page - Service guide path selected by this suite.
  * @returns Original guide text; missing input fails the native test.
  */
-const read = (page: string) =>
-  readFileSync(resolve(content, `docs/modules/service/${page}.mdx`), "utf8");
+const read = (page: string, directory = "docs/build/services") =>
+  readFileSync(resolve(content, `${directory}/${page}.mdx`), "utf8");
 test("introduces Services after Concepts with source-backed, connected guides", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
     "docs/learn/concepts",
-    "docs/modules/service",
+    "docs/build/services",
     "docs/modules/http",
     "docs/modules/events",
   ]);
-  expect((await import("../content/docs/modules/service/meta.js")).default).toMatchObject({
+  expect((await import("../content/docs/build/services/meta.js")).default).toMatchObject({
     title: "Services",
     pages: serviceGuideGroup.pages,
   });
   expect(
     guideRelations.find(({ path }) => path === "docs/learn/concepts/environment")?.next,
   ).toBeUndefined();
-  expect(features.find(({ id }) => id === "services")?.guide).toBe("docs/modules/service/define");
+  expect(features.find(({ id }) => id === "services")?.guide).toBe("docs/build/services/define");
   for (const page of serviceGuideGroup.pages) {
     const source = read(page);
     expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).toContain(`/_snippets/generated/related/docs-modules-service-${page}.mdx`);
+    expect(source).toContain(`/_snippets/generated/related/docs-build-services-${page}.mdx`);
   }
 });
 test("routes code-placement questions into existing capability and HTTP guides", async () => {
-  const organization = read("organization");
+  const organization = read("organization", "docs/modules/service");
   for (const path of [
     "docs/learn/concepts/functions",
     "docs/modules/events",
@@ -57,11 +57,6 @@ test("routes code-placement questions into existing capability and HTTP guides",
   ]) {
     expect(organization).toContain(`](/${path})`);
   }
-  const routes = read("routes");
-  for (const path of ["routes", "requests", "uploads", "middleware", "responses", "openapi"]) {
-    expect(routes).toContain(`](/docs/modules/http/${path})`);
-  }
-  expect(routes).not.toContain("](/docs/routes");
 });
 test("verifies a service operation with the API starter's unit test", async () => {
   const tutorial = read("define");
