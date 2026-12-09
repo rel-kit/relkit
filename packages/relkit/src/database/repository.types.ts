@@ -73,7 +73,7 @@ export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly populate?: readonly P[];
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
-  /** Filters this call turns on or off, or gives params (Labs). */
+  /** Filters this call turns on or off, or gives params. */
   readonly filters?: FilterParams<E>;
 }
 
@@ -89,7 +89,7 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly perPage?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
-  /** Filters this call turns on or off, or gives params (Labs). */
+  /** Filters this call turns on or off, or gives params. */
   readonly filters?: FilterParams<E>;
 }
 
@@ -112,7 +112,7 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly offset?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
-  /** Filters this call turns on or off, or gives params (Labs). */
+  /** Filters this call turns on or off, or gives params. */
   readonly filters?: FilterParams<E>;
 }
 

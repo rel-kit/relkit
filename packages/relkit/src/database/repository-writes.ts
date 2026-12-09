@@ -21,7 +21,7 @@ import { mongoUpsert } from "./repository-mongo.js";
 import { withActiveFilters } from "./entity-filters.js";
 
 /**
- * The `filters` option of a write's statements: the params of `database.withFilters` (Labs).
+ * The `filters` option of a write's statements: the params of `database.withFilters`.
  * @param binding - The entity and its session.
  * @returns The option, empty when the context sets none.
  */

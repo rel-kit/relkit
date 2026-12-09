@@ -1,10 +1,9 @@
 /**
- * The keys that sign the causal token (Labs). The application's key comes from
+ * The keys that sign the causal token. The application's key comes from
  * `RELKIT_CAUSAL_SECRET`, and `RELKIT_CAUSAL_SECRET_PREVIOUS` holds the key before a rotation, so
  * tokens signed with it are still accepted. Without a key the process makes its own: enough for
  * development, where one process serves every request. In production an entry with replicas
  * refuses to open without a key, because servers that do not share one drop each other's tokens.
- * @experimental Labs: read replicas can change in any release.
  */
 import { databaseError } from "./database-errors.js";
 

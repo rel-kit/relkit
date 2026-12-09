@@ -1,6 +1,5 @@
 /**
- * Checks the `hooks` and `audit` options of an entity (Labs).
- * @experimental Labs: entity hooks and the audit trail can change in any release.
+ * Checks the `hooks` and `audit` options of an entity.
  */
 import type { EntityHooksRuntime } from "./entity-hooks.types.js";
 

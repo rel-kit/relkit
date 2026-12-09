@@ -239,10 +239,8 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     },
     paths: ["packages/cli/src/commands/docker", "tests/container/"],
   },
+  ...DATABASE_CAPABILITIES,
 };
 
-/**
- * Rows of Labs features that are moving to Core: checked as the Core rows are, and selected by their
- * paths on pull requests, but not required. The move adds them to `CORE_COVERAGE`.
- */
-export const LABS_COVERAGE: Readonly<Record<string, FeatureCoverage>> = DATABASE_CAPABILITIES;
+/** Rows of Labs features that are moving to Core: none today; a feature enters here before it moves. */
+export const LABS_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {};

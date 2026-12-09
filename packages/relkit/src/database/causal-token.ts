@@ -1,5 +1,5 @@
 /**
- * The causal token of read-your-writes across requests (Labs). After a request's write commits,
+ * The causal token of read-your-writes across requests. After a request's write commits,
  * the server returns the primary's replication position of each written entry in the
  * `relkit-causal-token` response header and the `relkit_causal` cookie. The generated client sends
  * the header back on its next requests, and a browser sends the cookie; a read function then reads
@@ -9,7 +9,6 @@
  * holds positions, never data. A token with a bad signature, another version or an unreadable
  * payload counts as no token, so the read follows the rules for a caller without one: without the
  * signature, anyone could send a position no replica reaches and move their reads to the primary.
- * @experimental Labs: read replicas can change in any release.
  */
 import type { CausalKeys } from "./causal-keys.js";
 

@@ -37,7 +37,7 @@ export interface SessionPort {
    * @returns The callback's result, after the commit.
    */
   transaction<Value>(run: (session: SessionPort) => Promise<Value>): Promise<Value>;
-  /** The signed-in user's id for the audit trail, from `context.auth` (Labs). */
+  /** The signed-in user's id for the audit trail, from `context.auth`. */
   readonly actor?: () => Promise<string | null>;
 }
 
@@ -49,8 +49,8 @@ export interface RepositoryBinding {
   readonly schema: import("@mikro-orm/core").EntitySchema;
   /** The session the repository runs on. */
   readonly session: SessionPort;
-  /** The audit trail's schema, for an entity with `audit: true` (Labs). */
+  /** The audit trail's schema, for an entity with `audit: true`. */
   readonly audit?: import("@mikro-orm/core").EntitySchema;
-  /** The filter params of `database.withFilters`, for every call of the repository (Labs). */
+  /** The filter params of `database.withFilters`, for every call of the repository. */
   readonly filters?: import("./entity-filters.types.js").FilterSettings;
 }

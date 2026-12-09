@@ -4,10 +4,7 @@ description: Add read replicas to a Postgres, MySQL or MongoDB entry, mark funct
 pagination: false
 sidebar:
   icon: copy
-labs: true
 ---
-
-<Badge variant="warning">Labs</Badge> Read replicas can change in any release.
 
 A read replica takes read traffic off the primary. A function marked `database: "read"` reads from a
 replica, never writes, and still sees every write its caller has made: RelKit routes it by

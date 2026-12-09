@@ -92,7 +92,7 @@ function transactionMode(
 }
 
 /**
- * The database access of a function (Labs): `databaseAccess: "read"` and its `consistency`.
+ * The database access of a function: `databaseAccess: "read"` and its `consistency`.
  * @param options - The authored options.
  * @returns The descriptor fields; empty for the default `"write"`.
  * @throws FunctionInputError for another value, or `consistency` without `databaseAccess: "read"`.

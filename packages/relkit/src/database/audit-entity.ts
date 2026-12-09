@@ -1,10 +1,9 @@
 /**
- * The audit trail's own entity (Labs): one `relkit_audit_records` row per audited key write, opened with a
+ * The audit trail's own entity: one `relkit_audit_records` row per audited key write, opened with a
  * service that registers an entity with `audit: true` and created by its migrations. It holds the
  * actor, the entity name, the action, the row's primary key, the field names, the function and
  * invocation, and the time; never another value. `key` is nullable, so records written before the
  * column existed stay readable. A `mongo()` entry gets an ObjectId key.
- * @experimental Labs: the audit trail can change in any release.
  */
 import { defineEntity } from "./define-entity.js";
 

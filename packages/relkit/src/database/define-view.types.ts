@@ -1,7 +1,6 @@
 /**
- * The types of `defineView` (Labs): a view is an entity with a `view` kind, and its repository has
+ * The types of `defineView`: a view is an entity with a `view` kind, and its repository has
  * the read methods only, with `refresh` for a materialized view.
- * @experimental Labs: views can change in any release.
  */
 import type { ViewKind } from "./define-entity.types.js";
 import type { Entity } from "./entity.types.js";
@@ -14,7 +13,6 @@ import type { SqlStatement } from "./sql.types.js";
  * @typeParam Name - The view name.
  * @typeParam Fields - The field map of its rows.
  * @typeParam Kind - How it is stored.
- * @experimental Labs: views can change in any release.
  */
 export type View<
   Name extends string = string,
@@ -25,7 +23,6 @@ export type View<
 /**
  * The options of `defineView`.
  * @typeParam Kind - How the view is stored.
- * @experimental Labs: views can change in any release.
  */
 export interface ViewOptions<Kind extends ViewKind = ViewKind> {
   /** The query whose rows the view holds: `sql\`select …\``, without bound values. */
@@ -46,7 +43,6 @@ export interface ViewOptions<Kind extends ViewKind = ViewKind> {
 /**
  * The repository of a view: reads only, and `refresh` on a materialized view.
  * @typeParam E - The view.
- * @experimental Labs: views can change in any release.
  */
 export type ViewRepository<E> = Pick<
   Repository<E>,

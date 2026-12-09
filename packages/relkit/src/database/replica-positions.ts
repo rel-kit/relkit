@@ -1,11 +1,10 @@
 /**
- * Replication positions for read-your-writes across requests (Labs). After a write commits, the
+ * Replication positions for read-your-writes across requests. After a write commits, the
  * primary's position is read: Postgres the WAL LSN, MySQL the executed GTID set, MongoDB the
  * cluster's operation time. A later read checks whether a replica has replayed past that position,
  * waiting at most the entry's bounded wait: Postgres compares `pg_last_wal_replay_lsn()`, MySQL runs
  * `WAIT_FOR_EXECUTED_GTID_SET`, and MongoDB compares the secondary's applied optime from `hello`. Every position is read from the server, never trusted from the token's text alone:
  * a malformed token position is treated as "not caught up", so the read goes to the primary.
- * @experimental Labs: read replicas can change in any release.
  */
 import type { MikroORM } from "@mikro-orm/core";
 import type { DatabaseDialect } from "./session.types.js";

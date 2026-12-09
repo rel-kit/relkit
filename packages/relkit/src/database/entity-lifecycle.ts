@@ -1,5 +1,5 @@
 /**
- * Entity hooks and the audit trail (Labs). The key writes of an entity with hooks or `audit: true`
+ * Entity hooks and the audit trail. The key writes of an entity with hooks or `audit: true`
  * run in one savepoint of their own (a transaction of their own outside an invocation): the
  * `before` hook, the write, the `after` hook and the audit record. A hook that throws fails the
  * write with `RELKIT_DB_HOOK_FAILED`, names the entity and the hook on the write's span, and the
@@ -7,7 +7,6 @@
  * with the entity and the hook name, so telemetry counts runs per entity and hook. An audit record
  * names the actor (from `context.auth`), the entity, the action, the row's primary key and the fields
  * the write set; it holds no other value.
- * @experimental Labs: entity hooks and the audit trail can change in any release.
  */
 import type { EntitySchema } from "@mikro-orm/core";
 import { currentExecutionContext } from "../invocation/dispatcher-scope.js";

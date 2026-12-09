@@ -147,5 +147,10 @@ Edits this change made in `apps/docs` because a check failed without them.
 | `apps/docs/content/docs/errors/relkit-db-audit-name.mdx` | New generated error page of `RELKIT_DB_AUDIT_NAME` (task 4.2). | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/errors/index.mdx` | Regenerated in task 4.2: the two new codes. | `bun --cwd=apps/docs run generate:check` |
 | `apps/docs/content/docs/api/database.mdx` | Regenerated in task 4.2: `EntitiesCheck` on the `entities` option of `defineDatabase`, `HasObjectId`, `assertDialectCapabilities` and the two codes of `DatabaseErrorCode`. | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/modules/database/filters.mdx` | Removed `labs: true` and the "Labs" badge line (task 7.1). The page prose is otherwise unchanged. | `bun scripts/maturity.ts` ("flagged Labs but documents Core feature") |
+| `apps/docs/content/docs/modules/database/read-replicas.mdx` | Removed `labs: true` and the "Labs" badge line (task 7.1). | `bun scripts/maturity.ts` |
+| `apps/docs/content/docs/modules/database/views.mdx` | Removed `labs: true` and the "Labs" badge line (task 7.1). | `bun scripts/maturity.ts` |
+| `apps/docs/content/docs/modules/database/hooks-and-audit.mdx` | Removed `labs: true` and the "Labs" badge line (task 7.1). | `bun scripts/maturity.ts` |
+| `apps/docs/browser/labs.spec.ts` | A test that the four database guides show no Labs badge, and the four rows in the Core table of the maturity page (task 7.1). | the docs browser test, which asserted the Labs state |
 
-Every file above is generated, written by `bun --cwd=apps/docs run generate` in phases 2, 3 and 4; no hand-written page was touched. The rewrite regenerates them with the same command. Task 6.4 (2026-12-09) compared this table with `git log --name-only b8213cbf7..HEAD -- apps/docs`: the change touched 22 files in `apps/docs`, and each is listed. Phase 6 made no edit there.
+Every file above except the four guides and `labs.spec.ts` of task 7.1 is generated, written by `bun --cwd=apps/docs run generate` in phases 2, 3 and 4; no hand-written page was touched. The rewrite regenerates them with the same command. Task 6.4 (2026-12-09) compared this table with `git log --name-only b8213cbf7..HEAD -- apps/docs`: the change touched 22 files in `apps/docs`, and each is listed. Phase 6 made no edit there.

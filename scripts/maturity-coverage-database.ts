@@ -1,9 +1,8 @@
 /**
  * Coverage rows of the four database capabilities (filters, read replicas, views, hooks and the audit
  * trail), with a test for each database a row is offered on, as the D4 table of
- * `stabilize-database-and-release-1-0` holds them. They are Labs until that change moves them to
- * Core, so `scripts/maturity-coverage-table.ts` exports them apart from the Core table; the check
- * holds them to the same rules already.
+ * `stabilize-database-and-release-1-0` holds them. They are Core rows: `scripts/maturity-coverage-table.ts`
+ * spreads them into `CORE_COVERAGE`.
  */
 import type { DatabaseTests, FeatureCoverage } from "./maturity-coverage.types.js";
 

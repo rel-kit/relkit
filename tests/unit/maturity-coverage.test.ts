@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { coverageProblems, coverageTotals } from "../../scripts/maturity-coverage.ts";
-import { CORE_COVERAGE, LABS_COVERAGE } from "../../scripts/maturity-coverage-table.ts";
+import { CORE_COVERAGE } from "../../scripts/maturity-coverage-table.ts";
 import type { FeatureCoverage, RuntimeTests } from "../../scripts/maturity-coverage.types.ts";
 import { MATURITY_FEATURES } from "../../scripts/maturity.ts";
 import { runsFile, runtimeJobs, suiteLines } from "../../scripts/maturity-workflows.ts";
@@ -159,16 +159,24 @@ test("a Labs row is checked as a Core row, and a row in the wrong table fails", 
   ]);
 });
 
+const DATABASE_ROWS = [
+  "Database filters",
+  "Read replicas",
+  "Database views",
+  "Entity hooks and audit trail",
+] as const;
+
 test("the repository's database capability rows name a test on each database D4 offers", () => {
-  for (const [name, coverage] of Object.entries(LABS_COVERAGE)) {
+  for (const name of DATABASE_ROWS) {
+    const coverage = CORE_COVERAGE[name]!;
     expect(coverage.databases).toBeDefined();
     const offered = Object.entries(coverage.databases!).filter(
       ([, tests]) => !("notOffered" in tests),
     );
     expect(offered.length, name).toBeGreaterThanOrEqual(3);
   }
-  expect(LABS_COVERAGE["Read replicas"]!.databases!.sqlite).toHaveProperty("notOffered");
-  expect(LABS_COVERAGE["Database views"]!.databases!.mongodb).toHaveProperty("notOffered");
+  expect(CORE_COVERAGE["Read replicas"]!.databases!.sqlite).toHaveProperty("notOffered");
+  expect(CORE_COVERAGE["Database views"]!.databases!.mongodb).toHaveProperty("notOffered");
 });
 
 test("a file counts as run when a command names it, a prefix of it or a configuration above it", () => {

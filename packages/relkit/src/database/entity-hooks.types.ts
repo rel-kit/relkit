@@ -12,7 +12,6 @@ type HookResult = void | Promise<void>;
  * `after` hook the row it wrote, or `null` when no row matched. A hook observes and may throw; it
  * does not change the write.
  * @typeParam E - The entity.
- * @experimental Labs: entity hooks can change in any release.
  */
 export interface EntityHooks<E> {
   readonly beforeInsert?: (args: { readonly data: Readonly<Insert<E>> }) => HookResult;

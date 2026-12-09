@@ -1,5 +1,5 @@
 /**
- * Read replicas and read-your-writes for one invocation (Labs). A function with `databaseAccess: "read"`
+ * Read replicas and read-your-writes for one invocation. A function with `databaseAccess: "read"`
  * cannot write: a write method, `transaction` or `query` fails with `RELKIT_DB_READ_ONLY` before
  * any statement runs. Its reads go to a replica only when that replica has replayed the caller's
  * last write, the position its causal token carries for the entry; otherwise they go to the
@@ -7,7 +7,6 @@
  * its span as `relkit.database.target` with `relkit.database.target_reason`. A write function reads
  * and writes on the primary, so every read after its first write sees it; when it commits a write,
  * the primary's position is recorded for the caller's next token.
- * @experimental Labs: read replicas can change in any release.
  */
 import type { MikroORM } from "@mikro-orm/core";
 import type { SqlEntityManager } from "@mikro-orm/sql";

@@ -1,11 +1,10 @@
 /**
- * Entity filters (Labs): the named `where` clauses an entity declares, checked when the entity is
+ * Entity filters: the named `where` clauses an entity declares, checked when the entity is
  * defined and handed to MikroORM as its filters, which apply them to every read, count and relation
  * load of the entity. A filter whose `where` is a callback needs params; a call that turns it on
  * without them fails with `RELKIT_DB_FILTER_PARAMS` rather than reading every row. The writes that
  * MikroORM's filters do not reach, an `update … returning` statement and `findNearest`, get the
  * same conditions from {@link activeFilterWhere}.
- * @experimental Labs: filters can change in any release.
  */
 import { databaseError } from "./database-errors.js";
 import type { EntityRuntime } from "./define-entity.types.js";

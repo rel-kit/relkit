@@ -66,7 +66,7 @@ export interface DatabaseState {
   readonly dialect: DatabaseDialect;
   /** The service's telemetry; repositories, `query` and `transaction` record spans with it. */
   readonly telemetry?: DatabaseTelemetry;
-  /** The audit trail's schema, when an entity has `audit: true` (Labs). */
+  /** The audit trail's schema, when an entity has `audit: true`. */
   readonly auditSchema?: EntitySchema;
 }
 
@@ -74,7 +74,7 @@ export interface DatabaseState {
  * The database context on a session: one repository per entity and `transaction`.
  * @param state - The activation's record and schemas.
  * @param session - The session the repositories run on.
- * @param filters - The filter params of `database.withFilters` (Labs).
+ * @param filters - The filter params of `database.withFilters`.
  * @returns The frozen context.
  */
 export function bindDatabase(
@@ -117,7 +117,7 @@ export function bindDatabase(
           { driverOnly: true },
         ),
       ),
-    // The same session with filter params on every repository call (Labs).
+    // The same session with filter params on every repository call.
     withFilters: (params: FilterSettings) => {
       if (typeof params !== "object" || params === null)
         throw new TypeError("database.withFilters takes filter params by name");

@@ -36,13 +36,11 @@ export interface PostgresOptions extends PostgresConnectionOptions {
    * Read replicas of this entry, each a connection string or an environment binding such as
    * `binding.secret("MAIN_REPLICA_URL")`. A function with `databaseAccess: "read"` reads from one
    * when it has caught up with the caller's last write.
-   * @experimental Labs: read replicas can change in any release.
    */
   readonly replicas?: readonly PostgresUrlInput[];
   /**
    * How long a read function waits for a replica to replay the caller's last write before it reads
    * from the primary, in milliseconds: 0, the default, checks once; at most 5000.
-   * @experimental Labs: read replicas can change in any release.
    */
   readonly replicaWaitMs?: number;
   /**

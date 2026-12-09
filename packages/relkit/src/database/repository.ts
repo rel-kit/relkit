@@ -34,7 +34,7 @@ export interface ReadArgs {
   readonly offset?: number;
   readonly page?: number;
   readonly perPage?: number;
-  /** Filters this call turns on, off or gives params (Labs). */
+  /** Filters this call turns on, off or gives params. */
   readonly filters?: FilterSettings;
 }
 
@@ -182,7 +182,7 @@ export function builtInRepository(binding: RepositoryBinding): RuntimeRepository
   const view = binding.record.view;
   if (view === undefined)
     return Object.freeze({ ...readMethods(binding), ...lifecycleWrites(binding, writeMethods) });
-  // A view (Labs) is read-only; a materialized view also recomputes its rows.
+  // A view is read-only; a materialized view also recomputes its rows.
   const { findOne, findOneOrFail, findMany, count } = readMethods(binding);
   const refresh = () =>
     binding.session.write(async (em) => {

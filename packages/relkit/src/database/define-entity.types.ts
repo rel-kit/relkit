@@ -45,7 +45,6 @@ export interface EntityOptions<
    * takes the params that `database.withFilters` or a read's `filters` supplies, typed by the
    * callback's parameter, and a call without them fails with `RELKIT_DB_FILTER_PARAMS` instead of
    * reading every row.
-   * @experimental Labs: filters can change in any release.
    */
   readonly filters?: Filters;
   /**
@@ -53,14 +52,12 @@ export interface EntityOptions<
    * write's savepoint: a hook that throws fails the write, which then writes nothing. Bulk methods
    * and `database.query` run no hook. Each run is counted per entity and hook name. The arguments
    * are typed from the entity.
-   * @experimental Labs: entity hooks can change in any release.
    */
   readonly hooks?: EntityHooks<Entity<Name, Fields, Keys>>;
   /**
    * Records each key write in the service's audit trail: who made it, from `context.auth`, the
    * entity, the action and the names of the fields it set, never their values. Bulk methods and
    * `database.query` write no audit record.
-   * @experimental Labs: the audit trail can change in any release.
    */
   readonly audit?: boolean;
   /**
@@ -89,7 +86,6 @@ export interface VectorIndex<Field extends string = string> {
 /**
  * How a view is stored: `"virtual"` runs its query as a subquery on each read, `"view"` is a database
  * view and `"materialized"` a Postgres materialized view.
- * @experimental Labs: views can change in any release.
  */
 export type ViewKind = "virtual" | "view" | "materialized";
 
@@ -121,13 +117,13 @@ export interface EntityRuntime {
   readonly indexes: readonly (readonly string[])[];
   /** Vector indexes. */
   readonly vectorIndexes: readonly VectorIndex[];
-  /** The view behind a `defineView` entity (Labs). */
+  /** The view behind a `defineView` entity. */
   readonly view?: ViewRuntime;
   /** The named filters. */
   readonly filters: Readonly<Record<string, EntityFilterRuntime>>;
-  /** The lifecycle hooks (Labs). */
+  /** The lifecycle hooks. */
   readonly hooks?: EntityHooksRuntime;
-  /** Whether key writes are recorded in the audit trail (Labs). */
+  /** Whether key writes are recorded in the audit trail. */
   readonly audit?: boolean;
   /** The `extend` callback. */
   readonly extend?: ExtendCallback;

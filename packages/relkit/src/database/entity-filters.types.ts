@@ -11,7 +11,6 @@ import type { Where } from "./repository.types.js";
  * the organization of a tenant filter. Annotate the callback's parameter; calls are checked
  * against it.
  * @typeParam E - The entity.
- * @experimental Labs: filters can change in any release.
  */
 export interface EntityFilter<E> {
   /** The rows the filter keeps. */
@@ -47,7 +46,6 @@ type Strict<Params> = [keyof Params] extends [never] ? { readonly [name: string]
  * The filters one call turns on, off, or gives params: `false` turns a filter off, `true` turns it
  * on, and an object turns it on with the params of its `where` callback.
  * @typeParam E - The entity.
- * @experimental Labs: filters can change in any release.
  */
 export type FilterParams<E> = Strict<Declared<FiltersOf<E>>>;
 

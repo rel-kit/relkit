@@ -150,7 +150,6 @@ type DatabaseWriteMethod =
 /**
  * A database context without its write methods, `transaction` and `query`: the context of a
  * function with `databaseAccess: "read"`.
- * @experimental Labs: read replicas can change in any release.
  */
 export type ReadOnlyDatabase<T> = {
   readonly [K in Exclude<keyof T, "transaction" | "query" | "withFilters">]: T[K] extends object

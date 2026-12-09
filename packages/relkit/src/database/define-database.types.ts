@@ -106,7 +106,7 @@ export interface DatabaseEntityNode {
   }[];
   /** The names of its `extend` methods. */
   readonly methods: readonly string[];
-  /** For a view (Labs): how it is stored and the entities its query reads, the view's edges. */
+  /** For a view: how it is stored and the entities its query reads, the view's edges. */
   readonly view?: { readonly kind: ViewKind; readonly reads: readonly string[] };
 }
 
@@ -158,7 +158,6 @@ export type Database<S> =
          * The same database, on the same session and transaction, with filter params on every
          * repository call: `false` turns a filter off, `true` on, an object on with its params.
          * The names and params are those the service's entities declare.
-         * @experimental Labs: filters can change in any release.
          */
         withFilters(params: ServiceFilterParams<Entities>): Database<S>;
         /** Removed: an entity's payload schemas are on the entity. */

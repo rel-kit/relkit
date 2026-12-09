@@ -44,7 +44,7 @@ export interface DatabaseActivationOptions {
   readonly telemetry?: DatabaseTelemetryOptions;
   /**
    * True when the server runs in production without `RELKIT_CAUSAL_SECRET`: an entry with replicas
-   * then fails to open with `RELKIT_DB_CAUSAL_SECRET` (Labs).
+   * then fails to open with `RELKIT_DB_CAUSAL_SECRET`.
    */
   readonly requireCausalSecret?: boolean;
 }
@@ -70,7 +70,7 @@ export interface DatabaseActivation<S> {
   readonly createSchema: () => Promise<void>;
   /** The run-time records of the service's entities. */
   readonly entities: readonly import("./define-entity.types.js").EntityRuntime[];
-  /** The entry's read replicas, each opened as its own MikroORM instance (Labs). */
+  /** The entry's read replicas, each opened as its own MikroORM instance. */
   readonly replicaSet?: import("./replica-session.js").ReplicaSet;
   /** The driver module the service opened with, for its own migrations. */
   readonly driverModule?: DriverModule;

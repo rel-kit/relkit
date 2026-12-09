@@ -21,9 +21,9 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly concurrency?: number;
   /** How the database writes of one call commit: together, or each on its own. */
   readonly transaction?: "per-call" | "invocation";
-  /** Whether the function only reads its databases, on a replica when it can (Labs). */
+  /** Whether the function only reads its databases, on a replica when it can. */
   readonly databaseAccess?: "read" | "write";
-  /** `"eventual"` lets a read function use a replica that has not caught up (Labs). */
+  /** `"eventual"` lets a read function use a replica that has not caught up. */
   readonly consistency?: "causal" | "eventual";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;

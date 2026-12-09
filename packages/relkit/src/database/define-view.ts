@@ -1,11 +1,10 @@
 /**
- * `defineView` (Labs): a read-only entity backed by a query. Its `kind` says how it is stored:
+ * `defineView`: a read-only entity backed by a query. Its `kind` says how it is stored:
  * `"virtual"`, the default, runs the query as a subquery on each read; `"view"` is a database view
  * and `"materialized"` a Postgres materialized view, which migrations create from the query.
  * A view is registered in `entities` like an entity, its repository has only `findOne`,
  * `findOneOrFail`, `findMany` and `count` (and `refresh` for a materialized view), and the graph
  * records the entities its query reads.
- * @experimental Labs: views can change in any release.
  */
 import { fieldBuilder } from "./fields.js";
 import { entityRuntimeOf, entityValue, tableName } from "./define-entity.js";
@@ -42,7 +41,6 @@ const OPTION_NAMES = new Set(["query", "kind", "reads", "table", "columns"]);
  * ```
  * @category Database
  * @since 0.14.0
- * @experimental Labs: views can change in any release.
  */
 export function defineView<
   const Name extends string,
@@ -130,7 +128,7 @@ function expressionOf(name: string, query: SqlStatement | string): string {
 }
 
 /**
- * The MikroORM options of a view (Labs): a virtual entity, a view or a materialized view.
+ * The MikroORM options of a view: a virtual entity, a view or a materialized view.
  * @param record - The entity.
  * @returns The options; empty for a table.
  */
