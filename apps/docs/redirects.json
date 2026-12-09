@@ -81,7 +81,7 @@
   },
   {
     "from": "/docs/async/jobs",
-    "to": "/docs/modules/jobs",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
@@ -91,7 +91,7 @@
   },
   {
     "from": "/docs/async/schedules",
-    "to": "/docs/modules/jobs/schedules",
+    "to": "/docs/build/jobs/schedule",
     "status": 301
   },
   {
@@ -431,17 +431,17 @@
   },
   {
     "from": "/docs/jobs",
-    "to": "/docs/modules/jobs",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/bindings",
-    "to": "/docs/modules/jobs/bindings",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/clients",
-    "to": "/docs/modules/jobs/clients",
+    "to": "/docs/build/jobs/clients",
     "status": 301
   },
   {
@@ -451,17 +451,17 @@
   },
   {
     "from": "/docs/jobs/deployment",
-    "to": "/docs/modules/jobs/deployment",
+    "to": "/docs/build/jobs/production",
     "status": 301
   },
   {
     "from": "/docs/jobs/docker",
-    "to": "/docs/modules/jobs/docker",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/durations-and-sleep",
-    "to": "/docs/modules/jobs/durations-and-sleep",
+    "to": "/docs/build/jobs/schedule",
     "status": 301
   },
   {
@@ -471,7 +471,7 @@
   },
   {
     "from": "/docs/jobs/execution-policy",
-    "to": "/docs/modules/jobs/execution-policy",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
@@ -481,32 +481,32 @@
   },
   {
     "from": "/docs/jobs/idempotency",
-    "to": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
     "from": "/docs/jobs/inspector",
-    "to": "/docs/modules/jobs/inspector",
+    "to": "/docs/modules/operations/inspector",
     "status": 301
   },
   {
     "from": "/docs/jobs/migration",
-    "to": "/docs/modules/jobs/migration",
+    "to": "/docs/build/jobs/production",
     "status": 301
   },
   {
     "from": "/docs/jobs/progress-and-streams",
-    "to": "/docs/modules/jobs/progress-and-streams",
+    "to": "/docs/build/jobs/clients",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers",
-    "to": "/docs/modules/jobs/providers",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers/comparison",
-    "to": "/docs/modules/jobs/providers/comparison",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
@@ -531,37 +531,37 @@
   },
   {
     "from": "/docs/jobs/retries",
-    "to": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
     "from": "/docs/jobs/retries-and-idempotency",
-    "to": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
     "from": "/docs/jobs/schedules",
-    "to": "/docs/modules/jobs/schedules",
+    "to": "/docs/build/jobs/schedule",
     "status": 301
   },
   {
     "from": "/docs/jobs/security",
-    "to": "/docs/modules/jobs/security",
+    "to": "/docs/build/jobs/clients",
     "status": 301
   },
   {
     "from": "/docs/jobs/tasks",
-    "to": "/docs/modules/jobs/tasks",
+    "to": "/docs/build/jobs/define",
     "status": 301
   },
   {
     "from": "/docs/jobs/testing",
-    "to": "/docs/modules/jobs/testing",
+    "to": "/docs/build/jobs/testing",
     "status": 301
   },
   {
     "from": "/docs/jobs/troubleshooting",
-    "to": "/docs/modules/jobs/troubleshooting",
+    "to": "/docs/build/jobs/troubleshooting",
     "status": 301
   },
   {
@@ -917,6 +917,96 @@
   {
     "from": "/guides/cli/create-and-build-an-api",
     "to": "/docs/learn/create-an-app",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/bindings",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/docker",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/comparison",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/tasks",
+    "to": "/docs/build/jobs/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/schedules",
+    "to": "/docs/build/jobs/schedule",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/durations-and-sleep",
+    "to": "/docs/build/jobs/schedule",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/execution-policy",
+    "to": "/docs/build/jobs/retry",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/clients",
+    "to": "/docs/build/jobs/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/progress-and-streams",
+    "to": "/docs/build/jobs/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/security",
+    "to": "/docs/build/jobs/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/deployment",
+    "to": "/docs/build/jobs/production",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/migration",
+    "to": "/docs/build/jobs/production",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/testing",
+    "to": "/docs/build/jobs/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/troubleshooting",
+    "to": "/docs/build/jobs/troubleshooting",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/inspector",
+    "to": "/docs/modules/operations/inspector",
     "status": 301
   }
 ]

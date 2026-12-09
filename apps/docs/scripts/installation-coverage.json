@@ -212,26 +212,6 @@
     "continuation",
     "/docs/modules/deployment/docker"
   ],
-  "docs/modules/jobs/bindings": ["update", "continuation", "/docs/modules/jobs/providers/inngest"],
-  "docs/modules/jobs/clients": ["update", "continuation", "/docs/modules/client"],
-  "docs/modules/jobs/deployment": ["update", "continuation", "/docs/modules/deployment/docker"],
-  "docs/modules/jobs/docker": ["retain", "concept", ""],
-  "docs/modules/jobs/durations-and-sleep": [
-    "update",
-    "continuation",
-    "/docs/modules/jobs/quickstart"
-  ],
-  "docs/modules/jobs/execution-policy": ["update", "continuation", "/docs/modules/jobs/quickstart"],
-  "docs/modules/jobs/index": ["retain", "concept", ""],
-  "docs/modules/jobs/inspector": ["update", "continuation", "/docs/modules/operations/inspector"],
-  "docs/modules/jobs/migration": ["update", "concept", ""],
-  "docs/modules/jobs/progress-and-streams": [
-    "update",
-    "continuation",
-    "/docs/modules/jobs/quickstart"
-  ],
-  "docs/modules/jobs/providers/comparison": ["retain", "concept", ""],
-  "docs/modules/jobs/providers/index": ["retain", "concept", ""],
   "docs/modules/jobs/providers/postgres": [
     "update",
     "continuation",
@@ -248,20 +228,6 @@
     "/_snippets/generated/installations/trigger.mdx"
   ],
   "docs/modules/jobs/quickstart": [
-    "update",
-    "continuation",
-    "/docs/modules/jobs/providers/inngest"
-  ],
-  "docs/modules/jobs/retries-and-idempotency": [
-    "update",
-    "continuation",
-    "/docs/modules/jobs/quickstart"
-  ],
-  "docs/modules/jobs/schedules": ["update", "continuation", "/docs/modules/jobs/quickstart"],
-  "docs/modules/jobs/security": ["update", "continuation", "/docs/modules/jobs/quickstart"],
-  "docs/modules/jobs/tasks": ["update", "continuation", "/docs/modules/jobs/quickstart"],
-  "docs/modules/jobs/testing": ["update", "continuation", "/docs/modules/jobs/providers"],
-  "docs/modules/jobs/troubleshooting": [
     "update",
     "continuation",
     "/docs/modules/jobs/providers/inngest"
@@ -360,5 +326,17 @@
     "update",
     "installation",
     "/_snippets/generated/installations/s3.mdx"
+  ],
+  "docs/build/jobs/index": ["update", "concept", ""],
+  "docs/build/jobs/define": ["update", "continuation", "/docs/build/jobs#pre-setup"],
+  "docs/build/jobs/schedule": ["update", "continuation", "/docs/build/jobs#pre-setup"],
+  "docs/build/jobs/retry": ["update", "continuation", "/docs/build/jobs#pre-setup"],
+  "docs/build/jobs/clients": ["update", "continuation", "/docs/modules/client"],
+  "docs/build/jobs/production": ["update", "continuation", "/docs/modules/deployment/docker"],
+  "docs/build/jobs/testing": ["update", "continuation", "/docs/modules/operations/testing"],
+  "docs/build/jobs/troubleshooting": [
+    "update",
+    "continuation",
+    "/docs/modules/jobs/providers/inngest"
   ]
 }

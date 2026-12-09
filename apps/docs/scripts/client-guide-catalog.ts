@@ -67,7 +67,7 @@ export const frontendUsage = [
   {
     packages: ["jobs"],
     title: "Trigger and observe a job",
-    href: "/docs/modules/jobs/clients#use-from-react",
+    href: "/docs/build/jobs/clients#use-from-react",
   },
   {
     packages: ["agents", "integrations/langchain"],

@@ -1,0 +1,148 @@
+---
+title: Jobs
+description: Durable task execution with typed inputs, progress, retries, and schedules.
+type: overview
+related:
+  - /docs/api/jobs
+sidebar:
+  icon: list-todo
+---
+
+A job runs work that continues after the request that started it has ended. You write the work as
+a typed task and expose it through a job; RelKit persists each run, retries transient failures and
+reports progress. A task is not a request handler: it may be resumed, retried, observed, or run
+after the original process exits. Use jobs for exports, emails, imports and any work a caller
+should not wait for.
+
+## Example [#example]
+
+A task owns the execution code, schemas, retry policy, limits and hooks:
+
+<include
+  source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
+  lang="ts"
+  meta='title="src/services/orders/tasks/export-orders.task.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/tasks/export-orders.task.ts
+</include>
+
+A job owns the public name, acceptance checks, schedules, service selection and what clients may
+do with a run:
+
+<include
+  source="examples/commerce/src/services/orders/jobs/export-orders.job.ts"
+  lang="ts"
+  meta='title="src/services/orders/jobs/export-orders.job.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/jobs/export-orders.job.ts
+</include>
+
+The task ID, version, input schema, output schema and policy are part of the durable identity of a
+run. A browser triggers this job through the generated client; see
+[Trigger and watch jobs from a client](/docs/build/jobs/clients).
+
+<include>/_setup/jobs.mdx</include>
+
+### Run jobs locally [#local-development]
+
+Jobs on a Postgres `database` entry need only the `db` service of the `compose.yaml` that
+`relkit docker` writes. The server runs the workers and the scheduler; jobs, schedules and durable
+events keep their state in that database, and `docker compose down` keeps it in the volume. The
+`tasks` template starts this way.
+
+A job service under `providers` brings its own development server, and `relkit docker` writes no
+service for it. Run [Inngest](/docs/modules/jobs/providers/inngest)'s or
+[Trigger.dev](/docs/modules/jobs/providers/trigger)'s development server, or add it to your
+`compose.yaml`, and set the variable its entry reads, such as `INNGEST_BASE_URL`. The commerce
+example adds an Inngest service to its `compose.yaml`. See
+[Development services](/docs/modules/integrations/local-docker) to change the services.
+
+### Bind jobs to a provider [#bindings]
+
+A job binding selects the provider that accepts and runs your tasks. With one job service under
+`providers`, that service runs the jobs that name no `connection`; `relkit check` prints which. A job
+that needs a different service names it with `connection`. The commerce example binds its jobs to
+Inngest:
+
+<include
+  source="examples/commerce/relkit.config.ts#jobs-profile"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/examples/commerce/relkit.config--jobs-profile.ts
+</include>
+
+The binding is part of the compiled deployment plan: it records the provider, its capabilities,
+execution limits and the worker identity used for publication. The compiler rejects a job whose
+execution mode its binding does not provide. Run `bun run relkit jobs capabilities` after the
+backend starts to see the selected provider's actual limits.
+
+### Job providers [#job-providers]
+
+Choose a provider for the execution and recovery behavior your app needs. "Provider-dependent"
+means: check `relkit jobs capabilities` for your deployment, not a promise.
+
+| Capability                         | Postgres (default)            | Inngest            | Trigger.dev        |
+| ---------------------------------- | ----------------------------- | ------------------ | ------------------ |
+| Durable task execution             | Supported, with worker leases | Native Docker path | Provider-dependent |
+| Retry and cancellation             | Supported                     | Supported path     | Provider-dependent |
+| Run reads, listing and observation | Supported; observation polls  | Native subset      | Provider-dependent |
+| Durable sleep                      | Not supported                 | Supported path     | Not claimed        |
+| Cron schedules                     | Supported, with a timezone    | UTC cron           | Provider-dependent |
+| Interval schedules                 | Supported                     | Not emulated       | Provider-dependent |
+| Worker publication                 | The app's own server          | Inngest SDK        | Trigger SDK        |
+| Managed cloud deployment           | Your own database             | Not tested         | Not tested         |
+
+Read the provider page before you depend on a capability:
+[Postgres](/docs/modules/jobs/providers/postgres),
+[Inngest](/docs/modules/jobs/providers/inngest) and
+[Trigger.dev](/docs/modules/jobs/providers/trigger).
+
+## What you can do [#what-you-can-do]
+
+<CardGroup cols={2}>
+  <Card title="Define tasks and jobs" href="/docs/build/jobs/define" icon="list-checks">
+    Scaffold a task, keep its identity stable and expose it through a job.
+  </Card>
+  <Card title="Schedule jobs and wait" href="/docs/build/jobs/schedule" icon="calendar-clock">
+    Start runs on a cron rule and pause a task with durable sleep.
+  </Card>
+  <Card title="Retry jobs safely" href="/docs/build/jobs/retry" icon="repeat-2">
+    Set the retry policy, time limits and idempotency keys.
+  </Card>
+  <Card
+    title="Trigger and watch jobs from a client"
+    href="/docs/build/jobs/clients"
+    icon="panels-top-left"
+  >
+    Trigger a run, follow its progress and authorize callers.
+  </Card>
+  <Card title="Run jobs in production" href="/docs/build/jobs/production" icon="cloud-upload">
+    Start workers, roll out a changed job and protect provider credentials.
+  </Card>
+  <Card title="Test jobs" href="/docs/build/jobs/testing" icon="flask-conical">
+    Test task identity and the functions that trigger jobs.
+  </Card>
+  <Card title="Troubleshoot jobs" href="/docs/build/jobs/troubleshooting" icon="bug">
+    Fix runs that do not start, progress or finish.
+  </Card>
+  <Card title="Your first durable job" href="/docs/modules/jobs/quickstart" icon="rocket">
+    Follow the commerce Orders export from task to accepted run.
+  </Card>
+</CardGroup>
+
+## Limits [#limits]
+
+- A run accepts at most 1 MiB of input and returns at most 1 MiB of output.
+- A progress or stream item is limited to 64 KiB.
+- The default retry policy is three attempts, a one-second initial delay, a 30-second maximum
+  delay, factor two and no jitter.
+- Run lists return 25 runs by default and at most 100.
+- Delivery is at least once: a handler can run again after a retry or a crash. See
+  [Retry jobs safely](/docs/build/jobs/retry).
+
+## Reference [#reference]
+
+See the [Jobs reference](/docs/api/jobs) for every task and job option.
+
+<include>/_snippets/generated/related/docs-build-jobs-index.mdx</include>

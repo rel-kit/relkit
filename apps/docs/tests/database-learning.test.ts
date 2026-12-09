@@ -24,9 +24,9 @@ const read = (page: string) =>
 test("connects Database guides and the generated relkit/database reference", async () => {
   const groups = guideGroups.map(({ directory }) => directory);
   expect(
-    groups.slice(groups.indexOf("docs/modules/jobs"), groups.indexOf("docs/modules/storage") + 1),
+    groups.slice(groups.indexOf("docs/build/jobs"), groups.indexOf("docs/modules/storage") + 1),
   ).toEqual([
-    "docs/modules/jobs",
+    "docs/build/jobs",
     "docs/modules/database",
     "docs/modules/auth",
     "docs/modules/storage",
@@ -38,7 +38,7 @@ test("connects Database guides and the generated relkit/database reference", asy
   expect(apiPackages).toContain("database");
   expect(features.find(({ id }) => id === "database")?.guide).toBe("docs/modules/database/index");
   expect(
-    guideRelations.find(({ path }) => path === "docs/modules/jobs/troubleshooting")?.next,
+    guideRelations.find(({ path }) => path === "docs/build/jobs/troubleshooting")?.next,
   ).toBeUndefined();
   expect(
     guideRelations.find(({ path }) => path === "guides/database/register-users-in-a-transaction")

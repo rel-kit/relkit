@@ -121,7 +121,7 @@ export const features = [
     "jobs",
     "Jobs",
     "Run typed tasks durably with bounded retry, progress, and provider-backed schedules.",
-    "docs/modules/jobs/quickstart",
+    "docs/build/jobs/index",
     "jobs",
     [
       ["packages/relkit/src/jobs/define-task.ts", "defineTask"],
@@ -133,7 +133,7 @@ export const features = [
     "schedules",
     "Schedules",
     "Trigger a job from explicit cron and timezone rules.",
-    "docs/modules/jobs/schedules",
+    "docs/build/jobs/schedule",
     "jobs",
     [["packages/relkit/src/jobs/define-job.ts", "defineJob"]],
     ["examples/commerce/src/services/orders/jobs/cleanup-orders.job.ts"],

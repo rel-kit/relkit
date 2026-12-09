@@ -1,0 +1,118 @@
+---
+title: Run jobs in production
+description: Build the image, set the job provider's secrets, start worker instances and roll out a changed job.
+type: how-to
+related:
+  - /docs/modules/deployment/docker
+  - /docs/api/jobs
+sidebar:
+  icon: cloud-upload
+---
+
+Ship an app with jobs as one container image, give it its provider's secrets and choose which
+instances run the workers.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need an app with a task and a job, as in [Define tasks and jobs](/docs/build/jobs/define),
+  that passes `bun run check`, and a host that runs a Linux container. Jobs on the default [Postgres
+  provider](/docs/modules/jobs/providers/postgres) need a Postgres database the host can reach. A
+  job service under `providers` needs its own setup: [Inngest](/docs/modules/jobs/providers/inngest)
+  or [Trigger.dev](/docs/modules/jobs/providers/trigger).
+</Callout>
+
+<Steps>
+<Step icon="package">
+
+## 1. Build the image [#build-the-image]
+
+`relkit docker` writes the `Dockerfile` once; the build runs `relkit build` inside the image and
+never reads your `.env` files:
+
+```sh title="Terminal — application root"
+bun x relkit docker
+docker build -t my-app .
+```
+
+[Deploy with Docker](/docs/modules/deployment/docker) covers the files it writes and what a host must
+provide. A job service's native SDK stays in the app's production dependencies.
+
+</Step>
+<Step icon="key-round">
+
+## 2. Set the secrets [#set-the-secrets]
+
+Each `defineApp` entry reads its variables from the host: `DATABASE_URL` for `database.default`,
+and the variable a job service's entry reads, such as `INNGEST_BASE_URL`. A missing one keeps
+`/healthz` at 503 and names the variable in the log.
+
+Keep provider tokens in your host's secret store; the image holds no `.env` values, and deployment
+plans name a secret without its value.
+
+</Step>
+<Step icon="server">
+
+## 3. Start the worker role [#worker-role]
+
+A single instance runs everything: it serves requests, executes jobs, runs the scheduler and
+delivers events. To scale work separately, start the same image twice with different roles:
+
+| `RELKIT_WORKER_ROLE` | Serves requests | Runs jobs, schedules and event consumers |
+| -------------------- | --------------- | ---------------------------------------- |
+| `worker` (default)   | yes             | yes                                      |
+| `api`                | yes             | no                                       |
+
+Run web instances with `RELKIT_WORKER_ROLE=api` and one or more instances with
+`RELKIT_WORKER_ROLE=worker`. On Postgres they coordinate only through the database: two or more
+instances share the work, and each job run and schedule occurrence runs once.
+
+</Step>
+</Steps>
+
+## Change a deployed job [#change-a-deployed-job]
+
+Keep a deployed job's public ID, task ID, version, input schema, output schema, dedupe scope,
+schedule identity and client fingerprint unless the change is intentional. Accepted runs stay
+pinned to the definition that accepted them.
+
+`diagnoseJobMigration` from `relkit/jobs` compares the deployed job with the one in source and
+reports identity, binding, schema, history, schedule, dedupe and client-fingerprint changes. Run it
+in a test before you ship:
+
+<include
+  source="apps/docs/examples/jobs/send-receipt.migration.test.ts"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/send-receipt.migration.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/send-receipt.migration.test.ts
+</include>
+
+Roll out in this order:
+
+1. Start a compatible worker build beside the old one.
+2. Register the changed definition and its schedules.
+3. Wait until the new build is ready; `/healthz` answers 200.
+4. Send new triggers to the new build.
+5. Keep the old definition and build until their accepted runs end.
+
+If the input or output contract is incompatible, use a new task version or a new public job ID.
+Rolling back activates the previous compatible build; it does not rewrite run history.
+
+## Protect the operator tools [#protect-operator-tools]
+
+Use the [Inspector](/docs/modules/operations/inspector) only on a protected local or operator
+network. Do not expose its local admin endpoint publicly without an authenticated proxy. Callers'
+access to runs is the job's `client` policy; see
+[Authorize callers](/docs/build/jobs/clients#authorize-callers).
+
+## Verify [#verify]
+
+```sh title="Terminal"
+curl -f http://127.0.0.1:3000/healthz
+bun run relkit jobs capabilities
+```
+
+The health check answers `{"status":"ready","live":true,"ready":true}` once the providers are
+ready, and `relkit jobs capabilities` names the provider that runs your jobs. Set `PORT` when the
+app does not listen on port `3000`.
+
+<include>/_snippets/generated/related/docs-build-jobs-production.mdx</include>

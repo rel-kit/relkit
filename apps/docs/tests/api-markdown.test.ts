@@ -71,13 +71,13 @@ test("connects backend declarations to their frontend usage without inventing br
   for (const [slug, module] of [
     ["routes", "http/define#use-from-the-frontend"],
     ["services", "service/routes#use-from-the-frontend"],
-    ["jobs", "jobs/clients#use-from-react"],
     ["agents", "ai/streaming#use-from-the-frontend"],
     ["realtime", "realtime/react"],
     ["better-auth", "auth/clients"],
   ] as const) {
     expect(referenceLinks(slug)).toContain(`](/docs/modules/${module})`);
   }
+  expect(referenceLinks("jobs")).toContain("](/docs/build/jobs/clients#use-from-react)");
   expect(referenceLinks("client")).toContain("](/guides/frontend/connect-react)");
   expect(referenceLinks("buckets")).not.toContain("## Frontend usage");
 });

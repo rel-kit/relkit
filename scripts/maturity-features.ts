@@ -53,7 +53,7 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   core(
     "Jobs and schedules with Postgres",
     ["relkit/jobs", "@relkit/postgres"],
-    ["/docs/modules/jobs"],
+    ["/docs/build/jobs"],
   ),
   core(
     "Postgres durable backend",

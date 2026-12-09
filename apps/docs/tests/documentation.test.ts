@@ -101,8 +101,8 @@ test("keeps Concepts near Start and retires the duplicate Async section", async 
   for (const [source, destination] of [
     ["events", "/docs/modules/events"],
     ["listeners", "/docs/modules/events/consume"],
-    ["jobs", "/docs/modules/jobs"],
-    ["schedules", "/docs/modules/jobs/schedules"],
+    ["jobs", "/docs/build/jobs"],
+    ["schedules", "/docs/build/jobs/schedule"],
   ] as const) {
     expect(redirects).toContainEqual({
       from: `/docs/async/${source}`,

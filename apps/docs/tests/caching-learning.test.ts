@@ -13,7 +13,7 @@ test("places Caching beside Storage and preserves useful TOC headings", async ()
     "docs/modules/service",
     "docs/modules/http",
     "docs/modules/events",
-    "docs/modules/jobs",
+    "docs/build/jobs",
     "docs/modules/database",
     "docs/modules/auth",
     "docs/modules/storage",

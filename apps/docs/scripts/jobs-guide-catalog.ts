@@ -2,36 +2,47 @@
 import type { ApiPackage } from "./documentation-catalog.js";
 
 export const jobsGuideGroup = {
-  directory: "docs/modules/jobs",
+  directory: "docs/build/jobs",
   title: "Jobs",
   icon: "ListTodo",
   pages: [
     "index",
-    "quickstart",
-    "tasks",
-    "bindings",
-    "durations-and-sleep",
-    "execution-policy",
-    "retries-and-idempotency",
+    "define",
+    "schedule",
+    "retry",
     "clients",
-    "progress-and-streams",
-    "security",
-    "schedules",
-    "inspector",
-    "docker",
-    "providers",
-    "deployment",
+    "production",
     "testing",
-    "migration",
     "troubleshooting",
   ],
 } as const;
 
+/** Jobs pages still under `docs/modules/jobs`, listed at the end of the Jobs sidebar group until
+ * their own tasks move them: the quickstart becomes a guide, the providers integration pages. */
+export const jobsInterimGroup = {
+  directory: "docs/modules/jobs",
+  title: "Jobs",
+  icon: "ListTodo",
+  pages: ["quickstart", "providers"],
+} as const;
+
 export const jobsGuideRelations = [
   {
-    path: "docs/modules/jobs/index",
-    api: ["jobs", "services", "client"],
-    examples: ["examples/commerce/src/services/orders/jobs/export-orders.job.ts"],
+    path: "docs/build/jobs/index",
+    api: [
+      "jobs",
+      "services",
+      "client",
+      "integrations/postgres",
+      "integrations/inngest",
+      "integrations/trigger",
+    ],
+    examples: [
+      "examples/commerce/src/services/orders/tasks/export-orders.task.ts",
+      "examples/commerce/src/services/orders/jobs/export-orders.job.ts",
+      "examples/commerce/relkit.config.ts",
+      "templates/default/v1/tasks/relkit.config.ts",
+    ],
   },
   {
     path: "docs/modules/jobs/quickstart",
@@ -43,54 +54,15 @@ export const jobsGuideRelations = [
     ],
   },
   {
-    path: "docs/modules/jobs/tasks",
+    path: "docs/build/jobs/define",
     api: ["jobs", "schema"],
-    examples: ["examples/commerce/src/services/orders/tasks/export-orders.task.ts"],
-  },
-  {
-    path: "docs/modules/jobs/bindings",
-    api: ["app", "jobs", "integrations/inngest"],
     examples: [
-      "examples/commerce/relkit.config.ts",
+      "examples/commerce/src/services/orders/tasks/export-orders.task.ts",
       "examples/commerce/src/services/orders/jobs/export-orders.job.ts",
     ],
   },
   {
-    path: "docs/modules/jobs/durations-and-sleep",
-    api: ["jobs"],
-    examples: ["examples/commerce/src/services/orders/tasks/export-orders.task.ts"],
-  },
-  {
-    path: "docs/modules/jobs/execution-policy",
-    api: ["jobs"],
-    examples: ["examples/commerce/src/services/orders/tasks/export-orders.task.ts"],
-  },
-  {
-    path: "docs/modules/jobs/retries-and-idempotency",
-    api: ["jobs", "testing"],
-    examples: [
-      "examples/commerce/src/services/orders/tasks/export-orders.task.ts",
-      "apps/docs/examples/postgres/charge-order.job.ts",
-      "packages/relkit/tests/jobs/task-policy.test.ts",
-    ],
-  },
-  {
-    path: "docs/modules/jobs/clients",
-    api: ["jobs", "client"],
-    examples: ["apps/docs/examples/jobs/watch-run.ts"],
-  },
-  {
-    path: "docs/modules/jobs/progress-and-streams",
-    api: ["jobs", "client"],
-    examples: ["examples/commerce/src/services/orders/tasks/export-orders.task.ts"],
-  },
-  {
-    path: "docs/modules/jobs/security",
-    api: ["jobs", "client"],
-    examples: ["examples/commerce/src/services/orders/jobs/export-orders.job.ts"],
-  },
-  {
-    path: "docs/modules/jobs/schedules",
+    path: "docs/build/jobs/schedule",
     api: ["jobs", "integrations/inngest"],
     examples: [
       "examples/commerce/src/services/orders/jobs/cleanup-orders.job.ts",
@@ -98,45 +70,39 @@ export const jobsGuideRelations = [
     ],
   },
   {
-    path: "docs/modules/jobs/inspector",
+    path: "docs/build/jobs/retry",
+    api: ["jobs", "testing"],
+    examples: [
+      "examples/commerce/src/services/orders/tasks/export-orders.task.ts",
+      "apps/docs/examples/jobs/charge-order.job.ts",
+      "apps/docs/examples/postgres/charge-order.job.ts",
+    ],
+  },
+  {
+    path: "docs/build/jobs/clients",
     api: ["jobs", "client"],
-    examples: ["tests/inspector/job-name-filters.test.ts"],
+    examples: [
+      "apps/docs/examples/frontend/export-orders.tsx",
+      "apps/docs/examples/jobs/watch-run.ts",
+    ],
   },
   {
-    path: "docs/modules/jobs/docker",
-    api: ["app", "jobs", "integrations/postgres", "integrations/inngest", "integrations/trigger"],
-    examples: ["templates/default/v1/tasks/relkit.config.ts"],
+    path: "docs/build/jobs/testing",
+    api: ["jobs", "testing"],
+    examples: [
+      "templates/default/v1/tasks/tests/unit/export-orders.task.test.ts",
+      "apps/docs/examples/jobs/queue-receipt.function.test.ts",
+    ],
   },
   {
-    path: "docs/modules/jobs/providers/index",
-    api: ["integrations/inngest", "integrations/trigger"],
-    examples: ["tests/jobs/compatibility/evidence/capability-matrix.json"],
+    path: "docs/build/jobs/production",
+    api: ["jobs", "integrations/postgres"],
+    examples: ["apps/docs/examples/jobs/send-receipt.migration.test.ts"],
   },
   {
-    path: "docs/modules/jobs/deployment",
+    path: "docs/build/jobs/troubleshooting",
     api: ["jobs"],
     examples: ["examples/commerce/relkit.config.ts"],
-  },
-  {
-    path: "docs/modules/jobs/testing",
-    api: ["jobs", "testing", "client"],
-    examples: [
-      "packages/relkit/tests/jobs/task-wire.test.ts",
-      "packages/client/tests/compatibility/jobs-watch.test.ts",
-    ],
-  },
-  {
-    path: "docs/modules/jobs/migration",
-    api: ["app", "jobs"],
-    examples: [
-      "packages/relkit/tests/jobs/migration.test.ts",
-      "apps/docs/examples/jobs/send-receipt.job.ts",
-    ],
-  },
-  {
-    path: "docs/modules/jobs/troubleshooting",
-    api: ["jobs"],
-    examples: ["templates/default/v1/tasks/package.json"],
   },
 ] satisfies readonly {
   path: string;

@@ -3,6 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Job providers",
   icon: "plug",
-  pages: ["index", "comparison", "inngest", "trigger", "postgres"],
+  pages: ["inngest", "trigger", "postgres"],
   display: "page",
 });

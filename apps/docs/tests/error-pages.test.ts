@@ -43,7 +43,7 @@ test("generation fails and names a code that has no entry", async () => {
 
 test("each code links the overview of its capability through the inventory", () => {
   expect(overviewFor("RELKIT_CACHE_KEY_INVALID")).toBe("/docs/modules/caching");
-  expect(overviewFor("RELKIT_JOBS_USAGE")).toBe("/docs/modules/jobs");
+  expect(overviewFor("RELKIT_JOBS_USAGE")).toBe("/docs/build/jobs");
   expect(overviewFor("RELKIT_TIMEOUT")).toBe("/docs/modules");
   const overview = overviewResolver(join(import.meta.dir, "../content"));
   for (const { code } of DIAGNOSTIC_CODES)

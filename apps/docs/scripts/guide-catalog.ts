@@ -11,7 +11,7 @@ import { cachingGuideGroup, cachingGuideRelations } from "./caching-guide-catalo
 import { aiGuideGroup, aiGuideRelations } from "./ai-guide-catalog.js";
 import { serviceGuideGroup, serviceGuideRelations } from "./service-guide-catalog.js";
 import { httpGuideGroup, httpGuideRelations } from "./http-guide-catalog.js";
-import { jobsGuideGroup, jobsGuideRelations } from "./jobs-guide-catalog.js";
+import { jobsGuideGroup, jobsGuideRelations, jobsInterimGroup } from "./jobs-guide-catalog.js";
 import { databaseGuideGroup, databaseGuideRelations } from "./database-guide-catalog.js";
 import { authGuideGroup, authGuideRelations } from "./auth-guide-catalog.js";
 import {
@@ -77,13 +77,8 @@ export const guideGroups = [
     "troubleshooting",
   ]),
   cliGuideGroup,
-  group("docs/modules/jobs/providers", "Job providers", "Plug", [
-    "index",
-    "comparison",
-    "inngest",
-    "trigger",
-    "postgres",
-  ]),
+  jobsInterimGroup,
+  group("docs/modules/jobs/providers", "Job providers", "Plug", ["inngest", "trigger", "postgres"]),
   group("guides/migrate", "Migrate", "ArrowRightLeft", ["from-express-or-hono", "relkit-0-9"]),
   frontendGuideGroup,
   group("guides/storage", "Buckets", "HardDrive", ["upload-product-images"]),
@@ -141,7 +136,7 @@ const relations = [
       "integrations/packages/postgres/tests/jobs-conformance.test.ts",
     ],
   ),
-  ...["comparison", "inngest", "trigger"].map((page) =>
+  ...["inngest", "trigger"].map((page) =>
     relation(
       `docs/modules/jobs/providers/${page}`,
       ["jobs"],

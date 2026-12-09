@@ -13,7 +13,7 @@ export interface ErrorOverview {
   readonly title: string;
 }
 
-const JOBS = "/docs/modules/jobs";
+const JOBS = "/docs/build/jobs";
 const CLI = "/docs/modules/cli";
 const OPERATIONS = "/docs/modules/operations";
 const DEPLOYMENT = "/docs/modules/deployment";

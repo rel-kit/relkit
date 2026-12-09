@@ -13,7 +13,7 @@ test("places Storage beside Auth with focused pages and right-side TOC headings"
     "docs/modules/service",
     "docs/modules/http",
     "docs/modules/events",
-    "docs/modules/jobs",
+    "docs/build/jobs",
     "docs/modules/database",
     "docs/modules/auth",
     "docs/modules/storage",

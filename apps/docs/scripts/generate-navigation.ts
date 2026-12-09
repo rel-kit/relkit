@@ -6,6 +6,7 @@ import type { SidebarDisplay, SidebarItemConfig } from "blume/schema";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
 import { changelogSlugs } from "./generate-changelog.js";
 import { guideGroups, startJourney } from "./guide-catalog.js";
+import { jobsGuideGroup, jobsInterimGroup } from "./jobs-guide-catalog.js";
 import type { Emit } from "./generation.types.js";
 
 /** Pages of the Project group, in sidebar order, below the capability groups. */
@@ -135,10 +136,13 @@ function labsPage(route: string): { label: string; icon?: string } | undefined {
 }
 
 /** Builds one catalog group, linking its overview once through the group heading.
- * @param directory - Content directory or leaf page slug.
+ * @param path - Content directory or leaf page slug.
  * @returns A native Blume group or page route, preserving catalog order; Labs pages and
  * groups whose overview is a Labs page carry a "Labs" badge. */
-function sidebarItem(directory: string): SidebarItemConfig {
+function sidebarItem(path: string): SidebarItemConfig {
+  // Jobs moved to Build; the Modules section lists it, with its pages that have not moved yet.
+  const directory = path === jobsInterimGroup.directory ? jobsGuideGroup.directory : path;
+  const interim = directory === jobsGuideGroup.directory ? jobsInterimGroup.pages : [];
   const group = groups.find((item) => item.directory === directory);
   if (!group) {
     const labs = labsPage(directory);
@@ -151,9 +155,10 @@ function sidebarItem(directory: string): SidebarItemConfig {
     ...(hasIndex ? { root: `/${directory}` } : {}),
     ...(hasIndex && labsPage(directory) ? { badge: "Labs" } : {}),
     display: group.display as SidebarDisplay,
-    items: group.pages
-      .filter((page) => page !== "index")
-      .map((page) => sidebarItem(`${directory}/${page}`)),
+    items: [
+      ...group.pages.filter((page) => page !== "index").map((page) => `${directory}/${page}`),
+      ...interim.map((page) => `${jobsInterimGroup.directory}/${page}`),
+    ].map(sidebarItem),
   };
 }
 

@@ -106,7 +106,7 @@ export const capabilityExamples = [
   {
     id: "background-job",
     title: "Jobs",
-    guide: "/docs/modules/jobs/clients",
+    guide: "/docs/build/jobs/clients",
     panels: [
       {
         label: "Backend",

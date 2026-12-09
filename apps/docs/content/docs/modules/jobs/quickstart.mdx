@@ -97,7 +97,7 @@ The generated job owns acceptance checks and client operations while
 the task remains the unit of execution and compatibility.
 
 For the browser side of this declaration, follow the
-[React trigger and run example](/docs/modules/jobs/clients#use-from-react). It uses this job's
+[React trigger and run example](/docs/build/jobs/clients#use-from-react). It uses this job's
 `exportOrders` name and the task's generated input/output types.
 
 </Step>
@@ -110,8 +110,8 @@ call `client.jobs.exportOrders.trigger({ input: { orderIds }, options: { operati
 `client.jobs.exportOrders.runs.get({ runId: accepted.runId })`. Keep the accepted `runId` and
 `operationId`; a handle confirms that the run was accepted; it is not the task output.
 
-Use [job clients](/docs/modules/jobs/clients) for the complete trigger/watch lifecycle and
-[progress and streams](/docs/modules/jobs/progress-and-streams) for live updates.
+Use [job clients](/docs/build/jobs/clients) for the complete trigger/watch lifecycle and
+[progress and streams](/docs/build/jobs/clients#report-progress) for live updates.
 
 </Step>
 <Step icon="terminal">

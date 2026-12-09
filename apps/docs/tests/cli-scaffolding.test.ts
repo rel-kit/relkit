@@ -24,7 +24,9 @@ test("every add command has a guide and complete CLI reference without inline op
     expect(index).toContain(`relkit add ${command.name}`);
     expect(reference).toContain(`relkit add ${command.name}`);
     const row = index.split("\n").find((line) => line.includes(`\`relkit add ${command.name}`));
-    const destination = row?.match(/\]\((\/docs\/(?:learn|modules)\/[^)#]+)(?:#[^)]+)?\)/)?.[1];
+    const destination = row?.match(
+      /\]\((\/docs\/(?:learn|modules|build)\/[^)#]+)(?:#[^)]+)?\)/,
+    )?.[1];
     expect(
       destination,
       `${command.name}: link to its Learn or Modules creation page`,

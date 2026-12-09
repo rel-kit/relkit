@@ -11,7 +11,9 @@ export function referenceExample(slug: string): string {
   if (feature) return `/${feature.guide.replace(/\/index$/, "")}`;
   const relation = guideRelations.find(
     ({ path, api, examples }) =>
-      path.startsWith("docs/modules/") && examples.length > 0 && api.some((name) => name === slug),
+      /^docs\/(?:modules|build)\//u.test(path) &&
+      examples.length > 0 &&
+      api.some((name) => name === slug),
   );
   if (!relation) throw new Error(`Public package has no module examples: ${slug}`);
   return `/${relation.path.replace(/\/index$/, "")}`;
@@ -25,7 +27,7 @@ export function referenceLinks(slug: string): string {
     .filter(({ apiPackage }) => apiPackage === slug)
     .map(({ title, guide }) => `[${title}](/${guide.replace(/\/index$/, "")})`);
   for (const { path, api } of guideRelations) {
-    if (path.startsWith("docs/modules/") && api.some((name) => name === slug))
+    if (/^docs\/(?:modules|build)\//u.test(path) && api.some((name) => name === slug))
       modules.push(
         `[${path
           .replace(/\/index$/, "")
@@ -86,9 +88,12 @@ export function authoringNames(slug: string): string[] {
 function authoringLinks(slug: string): string[] {
   const definition = apiPackageDefinitions.find((item) => item.slug === slug);
   if (!definition) return [];
+  // When two packages share a source folder, as `relkit` and `relkit/effect` do, the first owns it.
+  const owner = (source: string) =>
+    apiPackageDefinitions.find((item) => source.startsWith(`${sourceDirectory(item.directory)}/`));
   const names = features
     .flatMap(({ entrypoints }) => entrypoints)
-    .filter(({ source }) => source.startsWith(`${sourceDirectory(definition.directory)}/`))
+    .filter(({ source }) => owner(source) === definition)
     .map(({ name }) => name);
   return [...new Set(names)].map((name) => `[${name}](/docs/api/${slug}#${name.toLowerCase()})`);
 }

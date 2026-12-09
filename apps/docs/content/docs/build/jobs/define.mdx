@@ -1,0 +1,108 @@
+---
+title: Define tasks and jobs
+description: Scaffold a typed task, keep its identity stable and expose it through a job.
+type: how-to
+related:
+  - /docs/api/jobs
+  - /docs/build/jobs/clients
+sidebar:
+  icon: list-checks
+---
+
+Add an Orders export task to an existing service and expose it through a job that callers can
+trigger.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need a RelKit app with an `orders` service, such as the one from the
+  [Quickstart](/docs/learn/create-an-app). Finish [Jobs setup](/docs/build/jobs#pre-setup) first:
+  `relkit add task` checks the app, so it needs a Postgres `database` entry or a job service under
+  `providers`. The task command configures neither and installs no provider SDK.
+</Callout>
+
+<Steps>
+<Step icon="list-todo">
+
+## 1. Scaffold a task [#scaffold-a-task]
+
+From the application root:
+
+```sh title="Terminal"
+bun run relkit add task export-orders --service orders
+```
+
+The command creates `src/services/orders/tasks/export-orders.task.ts` with the stable ID
+`orders.export-orders-task`, version `1` and a durable execution model, and registers
+`exportOrdersTask` in the service's task map. The
+[task command reference](/docs/api/cli#relkit-add-task-name) lists the execution and version options.
+
+</Step>
+<Step icon="braces">
+
+## 2. Write the task [#define-the-task]
+
+Replace the placeholder input, output and handler with your operation. This task accepts order IDs,
+emits progress and returns CSV text. Its helper `exportOrderCsv` lives in the commerce example;
+replace it with your own business operation and keep the schemas explicit.
+
+<include
+  source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
+  lang="ts"
+  meta='title="src/services/orders/tasks/export-orders.task.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/tasks/export-orders.task.ts
+</include>
+
+A task can emit typed progress, return a bounded output, sleep when its provider supports durable
+sleep, and throw declared errors for a retry or a terminal failure. Keep business side effects
+idempotent, as [Retry jobs safely](/docs/build/jobs/retry) shows.
+
+</Step>
+<Step icon="workflow">
+
+## 3. Expose a job [#expose-a-job]
+
+Scaffold the job after the task. `--target` is the task's stable ID:
+
+```sh title="Terminal"
+bun run relkit add job export-orders --service orders --target orders.export-orders-task
+```
+
+The command creates `src/services/orders/jobs/export-orders.job.ts` and registers the job on the
+service. With more than one job service, its `connection` names the one that runs it. The
+[job command reference](/docs/api/cli#relkit-add-job-name) lists every flag. Review the job's client
+policy before you run it:
+
+<include
+  source="examples/commerce/src/services/orders/jobs/export-orders.job.ts"
+  lang="ts"
+  meta='title="src/services/orders/jobs/export-orders.job.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/jobs/export-orders.job.ts
+</include>
+
+A task does not become a browser endpoint by itself. The job's `client` policy decides which
+operations callers may use and which run fields they see; the task's schemas decide the input and
+output.
+
+</Step>
+</Steps>
+
+## Keep the identity stable [#identity-and-version]
+
+Use a stable task ID. The version identifies a compatible task definition, not a deployment build:
+change it only when the input or output contract changes incompatibly. Schema hashes and the client
+fingerprint are recorded with each job definition, so migration checks reject accidental contract
+changes. [Change a deployed job](/docs/build/jobs/production#change-a-deployed-job) covers a
+deliberate change.
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+```
+
+The check validates the graph and starts nothing. It fails when the job's binding does not provide
+the task's execution mode. After `bun run dev` starts, run `bun run relkit jobs capabilities` to see
+the provider that runs the job.
+
+<include>/_snippets/generated/related/docs-build-jobs-define.mdx</include>
