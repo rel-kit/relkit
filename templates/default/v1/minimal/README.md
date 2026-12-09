@@ -30,4 +30,4 @@ preserve their root, and `bun run relkit migrate layout` previews an optional mo
 ## Next steps
 
 - [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
-- [Your first HTTP route](https://relkit.dev/docs/modules/http/first-route) covers this project's main capability.
+- [Define a route](https://relkit.dev/docs/build/routes/define) covers this project's main capability.

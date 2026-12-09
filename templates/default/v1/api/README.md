@@ -32,4 +32,4 @@ flat application; additions otherwise preserve its detected root.
 ## Next steps
 
 - [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
-- [File-system routes](https://relkit.dev/docs/modules/http/routes) covers this project's main capability.
+- [Route file conventions](https://relkit.dev/docs/build/routes/file-conventions) covers this project's main capability.

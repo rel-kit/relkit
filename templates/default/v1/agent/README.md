@@ -33,4 +33,4 @@ Existing flat additions preserve their root; `relkit migrate layout` previews a 
 ## Next steps
 
 - [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
-- [Define an agent](https://relkit.dev/docs/modules/ai/agents) covers this project's main capability.
+- [Define an agent](https://relkit.dev/docs/build/agents/agents) covers this project's main capability.

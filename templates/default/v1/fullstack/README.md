@@ -38,4 +38,4 @@ preview through `relkit migrate layout`.
 ## Next steps
 
 - [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
-- [Generated clients](https://relkit.dev/docs/modules/http/generated-clients) covers this project's main capability.
+- [Client](https://relkit.dev/docs/build/client) covers this project's main capability.

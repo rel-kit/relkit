@@ -35,4 +35,4 @@ remain ordinary TypeScript. To run jobs on a job service instead, add one with
 ## Next steps
 
 - [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
-- [Your first durable job](https://relkit.dev/docs/modules/jobs/quickstart) covers this project's main capability.
+- [Export orders in the background](https://relkit.dev/guides/jobs/export-orders-in-the-background) covers this project's main capability.
