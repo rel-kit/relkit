@@ -146,7 +146,7 @@ The fullstack example uses that identity for every run, reconnect, stop, and res
 Skip this step if you only want the offline example. Install the LangChain model package for your
 provider, construct its compatible chat model in server code, and pass that instance or a lazy factory to
 `model`. Provider credentials remain server-only and live calls may cost money. For
-[MCP only](/docs/modules/ai/mcp), use the function-backed tool without adding an agent.
+[MCP only](/docs/build/agents/mcp), use the function-backed tool without adding an agent.
 
 Do not put a key in the agent's instructions or commit it to source control. Tests should continue to
 inject or declare deterministic native models explicitly; no environment name silently selects a paid
@@ -159,14 +159,14 @@ bun run check
 bun run dev
 ```
 
-Optionally follow the separate [Inspector installation and bridge setup](/docs/modules/operations/inspector).
+Optionally follow the separate [Inspector installation and bridge setup](/docs/operate/inspector).
 After starting that tool independently, open its UI, normally at `http://localhost:3210`. Under **Agents**, select
 `hello.assistant` to inspect its tools, middleware state, and execution. To let an external AI client call
-the greeting function directly, follow [Tools over MCP](/docs/modules/ai/mcp).
+the greeting function directly, follow [Expose tools over MCP](/docs/build/agents/mcp).
 
 ## Related tasks
 
 <Card icon="arrow-right">
-  [Expose a tool over MCP](/docs/modules/ai/mcp), or [require approval for sensitive
-  actions](/docs/modules/ai/approvals).
+  [Expose a tool over MCP](/docs/build/agents/mcp), or [require approval for sensitive
+  actions](/docs/build/agents/approvals).
 </Card>

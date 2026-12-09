@@ -123,7 +123,7 @@ export const capabilityExamples = [
   {
     id: "observability",
     title: "Observability",
-    guide: "/docs/modules/operations/observability",
+    guide: "/docs/operate/observability",
     panels: [
       {
         label: "Backend",

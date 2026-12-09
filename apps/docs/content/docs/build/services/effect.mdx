@@ -46,7 +46,7 @@ handling as an `async` handler.
 - **Cancellation and timeouts.** When the caller cancels the request or the function's
   `timeoutMs` passes, RelKit interrupts the Effect, so its finalizers run.
 - **Tracing.** The Effect runs inside the function's span. Spans it opens with `Effect.withSpan`
-  appear under that span in the trace and in the [Inspector](/docs/modules/operations/inspector).
+  appear under that span in the trace and in the [Inspector](/docs/operate/inspector).
 - **Errors.** A declared error becomes the same response as from an `async` handler. Any other
   failure or defect becomes an internal error, and its details stay out of the response.
 

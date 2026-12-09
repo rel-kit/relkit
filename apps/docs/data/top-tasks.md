@@ -33,9 +33,9 @@ the task from it; the gap is named.
 | 11  | Call the API from a React app                                  | `/guides/frontend/connect-react`                                              | Page    | Same guide                                                 |
 | 12  | Push live updates to the browser                               | `/docs/modules/realtime`                                                      | Partial | Realtime guide (P2-12), `/docs/build/realtime/channels`    |
 | 13  | Build an agent that calls your functions                       | `/guides/ai/build-an-offline-agent`                                           | Page    | Same guide                                                 |
-| 14  | Test the app                                                   | `/docs/learn/test-orders`, `/docs/modules/operations/testing`                 | Page    | `/docs/learn/test-orders`, `/docs/operate/testing`         |
-| 15  | Run Postgres, Redis and S3 storage locally                     | `/docs/modules/integrations/local-docker`                                     | Page    | `/docs/operate/local-services`                             |
-| 16  | Deploy to production                                           | `/docs/modules/deployment/docker`                                             | Partial | `/docs/operate/deploy-docker`, deploy guide (P2-12)        |
+| 14  | Test the app                                                   | `/docs/learn/test-orders`, `/docs/operate/testing`                 | Page    | `/docs/learn/test-orders`, `/docs/operate/testing`         |
+| 15  | Run Postgres, Redis and S3 storage locally                     | `/docs/operate/local-services`                                     | Page    | `/docs/operate/local-services`                             |
+| 16  | Deploy to production                                           | `/docs/operate/deploy-docker`                                             | Partial | `/docs/operate/deploy-docker`, deploy guide (P2-12)        |
 | 17  | Upgrade to a newer RelKit version                              | No page for 0.10 to 0.13; `/guides/migrate/relkit-0-9` covers 0.8 to 0.9 only | No page | `/guides/upgrade/*` (P2-13)                                |
 | 18  | Look up a `relkit.config.ts` option or an environment variable | No page                                                                       | No page | `/docs/api/configuration-file` (P1-10)                     |
 | 19  | Find out what an error code means and fix it                   | `/docs/errors`                                                                | Page    | `/docs/errors` (unchanged)                                 |
@@ -50,7 +50,7 @@ the task from it; the gap is named.
     works only inside the RelKit repository (`examples/commerce`, port 4000). No guide exists.
   - Task 12: no guide exists, and the only declare-and-publish steps sit inside the Realtime
     overview; one step runs a repository test that an app developer cannot run.
-  - Task 16: `/docs/modules/deployment/docker` has the steps, but no guide deploys the Orders API
+  - Task 16: `/docs/operate/deploy-docker` has the steps, but no guide deploys the Orders API
     from the tutorial, and the tutorial's last chapter has no Docker step.
 - Guides exist for none of jobs, realtime, deployment and testing; P2-12 adds them.
 - Four of the five template READMEs link a page that Phase 2 merges or moves

@@ -68,7 +68,7 @@ export const frontendUsage = [
   {
     packages: ["agents", "integrations/langchain"],
     title: "Observe an agent and send controls",
-    href: "/docs/modules/ai/streaming#use-from-the-frontend",
+    href: "/docs/build/agents/streaming#use-from-the-frontend",
   },
   { packages: ["realtime"], title: "Subscribe to a channel", href: "/docs/build/realtime/react" },
   {

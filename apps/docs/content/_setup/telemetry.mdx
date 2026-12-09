@@ -9,9 +9,9 @@ configuration, retaining its environment contract:
 </include>
 
 Run `bun run check` and `bun run dev`, then send a request to an existing route to produce
-correlated logs. For a UI, complete the separate [Inspector setup](/docs/modules/operations/inspector):
+correlated logs. For a UI, complete the separate [Inspector setup](/docs/operate/inspector):
 installation alone does not enable its bridge. Run your application's Postgres, Redis and MinIO from the
-[development services](/docs/modules/integrations/local-docker).
+[development services](/docs/operate/local-services).
 
 Remote Sentry/OTLP export is optional. Their integrations have no development service; configure a reachable service and supply its named endpoint/secret bindings only when
 selecting that exporter. Those binding references are distinct from application `context.env` fields.

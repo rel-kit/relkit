@@ -30,7 +30,7 @@ const guides = [
     label: "03 / Operations",
     title: "Follow the execution",
     description: "Test failure paths and trace a request end to end.",
-    href: "/docs/modules/operations/testing",
+    href: "/docs/operate/testing",
     icon: Activity,
     visual: "request → log → span",
   },

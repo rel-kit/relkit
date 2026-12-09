@@ -98,4 +98,4 @@ Rich Inspector registration is excluded from production; do not add `@relkit/ins
 image. After an authorized deploy, verify `/healthz` and a relevant request flow on the
 deployed URL. Report the image, the host, the variables set (names only), the commands run,
 and every step that was skipped or not verified. See the
-[deployment page](https://relkit.dev/docs/modules/deployment/docker) for the full reference.
+[deployment page](https://relkit.dev/docs/operate/deploy-docker) for the full reference.

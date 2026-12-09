@@ -36,7 +36,7 @@ export const exampleDefinitions = [
     title: "Observability",
     description: "Keep complete redacted local evidence before sampling Sentry and OTLP exports.",
     source: "apps/docs/examples/landing/telemetry.ts",
-    guide: "/docs/modules/operations/observability",
+    guide: "/docs/operate/observability",
   },
 ] as const satisfies readonly LandingExample[];
 
@@ -124,7 +124,7 @@ export const observabilityFeatures = [
     description:
       "Inspect the route, target function, response status, duration, and graph identity together.",
     points: ["Route and function identity", "Status and duration", "Correlated execution"],
-    href: "/docs/modules/operations/inspector",
+    href: "/docs/operate/inspector",
     action: "Inspect requests",
   },
   {
@@ -133,7 +133,7 @@ export const observabilityFeatures = [
     description:
       "Keep complete bounded local logs before minimum-level filtering sends records to exporters.",
     points: ["Structured fields", "Automatic correlation", "Redaction before persistence"],
-    href: "/docs/modules/operations/observability",
+    href: "/docs/operate/observability",
     action: "Explore logs",
   },
   {
@@ -142,7 +142,7 @@ export const observabilityFeatures = [
     description:
       "Follow complete local spans even when root-consistent sampling omits a remote trace.",
     points: ["Parent-child spans", "Exporter health", "Failure isolation"],
-    href: "/docs/modules/operations/observability",
+    href: "/docs/operate/observability",
     action: "Explore traces",
   },
 ] as const;

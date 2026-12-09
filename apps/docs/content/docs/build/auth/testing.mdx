@@ -4,7 +4,7 @@ description: Verify auth storage, public and protected requests, sign-in failure
 type: how-to
 related:
   - /docs/api/testing
-  - /docs/modules/operations/testing
+  - /docs/operate/testing
 sidebar:
   icon: flask-conical
 ---
@@ -16,7 +16,7 @@ tables, or route protection work together.
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need Better Auth set up, as in [Set up Better Auth](/docs/build/auth/better-auth), and
   `@relkit/testing` as a development dependency. Every template includes it; [Test a RelKit
-  app](/docs/modules/operations/testing#install-the-selected-test-tooling) shows how to add it to
+  app](/docs/operate/testing#install-the-selected-test-tooling) shows how to add it to
   another app.
 </Callout>
 
@@ -98,7 +98,7 @@ Create other users the same way and give them a lesser role in the organization 
 
 ## 3. Test business permissions separately [#test-business-permissions-separately]
 
-For a domain function, use [function testing](/docs/modules/operations/testing) with an explicit
+For a domain function, use [function testing](/docs/operate/testing) with an explicit
 `context.auth.getSession` result. Test at least an anonymous caller, the resource owner, and another
 authenticated caller. Assert that denied requests do not read or change protected data.
 
@@ -159,6 +159,6 @@ bun run test
 
 Every test passes without your local database or a browser. When an auth test fails at setup, such
 as with `RELKIT_AUTH_ENTITIES_STALE` or a `401` after sign-in, see
-[Troubleshooting](/docs/modules/operations/troubleshooting#fix-authentication-failures).
+[Troubleshooting](/docs/operate/troubleshooting#auth-registration-rejected).
 
 <include>/_snippets/generated/related/docs-build-auth-testing.mdx</include>

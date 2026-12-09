@@ -29,7 +29,7 @@ RelKit launches when a newcomer's path works end to end. The five launch items a
   language.
 - Contracts accept [Zod 4, ArkType, Effect Schema and Valibot](/docs/learn/concepts/schemas#choose-a-schema-library).
 - [Core and Labs](/docs/maturity) gives the tier of every feature.
-- A newcomer builds and runs the app's container image: [`relkit docker`](/docs/modules/deployment/docker)
+- A newcomer builds and runs the app's container image: [`relkit docker`](/docs/operate/deploy-docker)
   writes its files, and the image runs on any container host. The deploy targets are removed.
 
 ## Next quarter
@@ -40,9 +40,9 @@ when the plan does.
 
 | Area              | Where it stands                                                                                                                                                                                                          | Tier today |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Deployment        | [`relkit docker`](/docs/modules/deployment/docker) writes the files of one container image for any host. `relkit deploy` and the deploy targets are removed.                                                             | Core       |
+| Deployment        | [`relkit docker`](/docs/operate/deploy-docker) writes the files of one container image for any host. `relkit deploy` and the deploy targets are removed.                                                             | Core       |
 | Typed client      | [Route calls](/docs/build/client) go to their REST endpoints, the requests the OpenAPI document describes. Channels, agents and jobs still use RPC. Your call sites did not change.                                      | Core       |
-| Agents            | [LangChain and Vercel AI SDK adapters](/docs/modules/ai/adapters) run through `defineAgent({ runtime })`. The adapters, graph workflows and DeepAgents are Core, tested on Bun and Node against a range of SDK versions. | Core       |
+| Agents            | [LangChain and Vercel AI SDK adapters](/docs/build/agents/adapters) run through `defineAgent({ runtime })`. The adapters, graph workflows and DeepAgents are Core, tested on Bun and Node against a range of SDK versions. | Core       |
 | Provider kit      | The [guide](/docs/modules/integrations/provider-kit), the provider starter and the conformance suites in `@relkit/testing` are published.                                                                                | Core       |
 | Stability and 1.0 | The stability policy and the criteria for 1.0 are on the [versioning page](/docs/versioning).                                                                                                                            | Published  |
 

@@ -11,5 +11,5 @@ bun run dev
 `relkit docker` writes a `compose.yaml` with one service per kind of store in `defineApp` and puts
 their values in `.env.local`. `check` validates the graph and starts nothing. `dev` reads `.env.local`;
 a missing store variable stops it with `RELKIT_PROVIDER_ENV_MISSING`. `docker compose down` stops the
-services and keeps their volumes. [Development services](/docs/modules/integrations/local-docker)
+services and keeps their volumes. [Run local services with Docker](/docs/operate/local-services)
 covers changing them.

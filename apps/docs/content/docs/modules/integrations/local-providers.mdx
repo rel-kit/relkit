@@ -24,7 +24,7 @@ application. Pass a dedicated directory to this helper:
 The result decodes to `Hello, RelKit!`. The helper closes the provider after reading;
 closing does not delete the directory. The caller owns directory creation and removal.
 Local filesystem buckets do not create signed download or upload URLs. Use the
-[S3-compatible storage setup](/docs/modules/storage/local-storage) when you need those capabilities.
+[S3-compatible storage setup](/docs/operate/local-services) when you need those capabilities.
 
 ## Choose a capability
 
@@ -39,6 +39,6 @@ Local filesystem buckets do not create signed download or upload URLs. Use the
 
 See the [complete local provider API](/docs/api/providers-local#all-exported-apis) for
 options, errors, state protocols, and helper types. For ordinary function tests, prefer
-the smaller [testing fakes](/docs/modules/operations/testing#replace-provider-profiles-explicitly).
+the smaller [testing fakes](/docs/operate/testing#replace-provider-profiles-explicitly).
 
 <include>/_snippets/generated/related/docs-modules-integrations-local-providers.mdx</include>

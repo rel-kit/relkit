@@ -65,7 +65,7 @@ export function InspectorCarousel() {
           <span>
             <i /> 127.0.0.1:3210
           </span>
-          <Link href="/docs/modules/operations/inspector">
+          <Link href="/docs/operate/inspector">
             RelKit Inspector <ArrowUpRight size={14} aria-hidden="true" />
           </Link>
         </div>

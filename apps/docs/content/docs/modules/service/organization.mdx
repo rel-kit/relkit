@@ -21,8 +21,8 @@ The paths below are patterns, not files you must create in every domain. Replace
 | Event contract                     | `src/services/orders/events/order-created.event.ts`                                                                        | [Events: getting started](/docs/build/events)                                                             |
 | Event subscriber                   | `functions/*.function.ts` in the **receiving** domain, such as `src/services/receipts/functions/order-receipt.function.ts` | [Consume an event](/docs/build/events/consume)                                                            |
 | Task and its job                   | `src/services/receipts/tasks/send-receipt.task.ts` and `src/services/receipts/jobs/send-receipt.job.ts`                    | [Jobs: getting started](/docs/build/jobs) and [schedules](/docs/build/jobs/schedule)                      |
-| AI tool                            | `src/services/orders/tools/lookup-order.tool.ts`                                                                           | [AI: getting started](/docs/modules/ai), then [tools](/docs/modules/ai/tools)                             |
-| AI agent                           | `src/services/orders/agents/order-support.agent.ts`                                                                        | [AI: getting started](/docs/modules/ai), then [your first agent](/guides/ai/build-an-offline-agent)       |
+| AI tool                            | `src/services/orders/tools/lookup-order.tool.ts`                                                                           | [AI: getting started](/docs/build/agents), then [tools](/docs/build/agents/tools)                             |
+| AI agent                           | `src/services/orders/agents/order-support.agent.ts`                                                                        | [AI: getting started](/docs/build/agents), then [your first agent](/guides/ai/build-an-offline-agent)       |
 | Cache                              | `src/services/orders/cache/prices.cache.ts`                                                                                | [Caching: getting started](/docs/build/cache)                                                             |
 | Object bucket                      | `src/services/assets/buckets/assets.bucket.ts` in the domain that owns the files                                           | [Storage: getting started](/docs/build/buckets)                                                           |
 | Database service                   | `src/services/database/service.ts` using `defineDatabase`                                                                  | [Database: getting started](/docs/build/database)                                                         |
@@ -31,12 +31,12 @@ The paths below are patterns, not files you must create in every domain. Replace
 | Database migration                 | Tracked SQL/metadata under `src/services/database/migrations`; runner owned by installed tooling                           | [Migrations](/docs/build/database/migrations)                                                             |
 | Domain schema                      | Beside its sole consumer, or a domain module such as `src/services/orders/schemas.ts` when shared locally                  | [Schemas](/docs/learn/concepts/schemas)                                                                   |
 | Declared domain error              | `src/services/orders/errors/order-not-found.error.ts`                                                                      | [Errors](/docs/learn/concepts/errors)                                                                     |
-| Prompt, constant, or helper        | Beside its consumer or in a focused module within the same domain                                                          | [Agent instructions](/docs/modules/ai/agents), [domain boundaries](/docs/build/services/define)           |
+| Prompt, constant, or helper        | Beside its consumer or in a focused module within the same domain                                                          | [Agent instructions](/docs/build/agents/agents), [domain boundaries](/docs/build/services/define)           |
 | URL and HTTP method                | `src/routes/orders/route.ts`                                                                                               | [Services and routes](/docs/build/routes/define)                                                          |
 | HTTP middleware or input transform | `src/routes/middleware/*.middleware.ts` or `src/routes/transforms/`                                                        | [Middleware](/docs/build/routes/middleware), [request mapping](/docs/build/routes/requests)               |
 | Environment contract               | `src/platform/env.ts`                                                                                                      | [Environment](/docs/learn/concepts/environment)                                                           |
 | Provider and server configuration  | `relkit.config.ts`, importing infrastructure support from Platform                                                         | [Integrations](/docs/modules/integrations), [application configuration](/docs/learn/concepts/application) |
-| Function and application tests     | `tests/unit/` and `tests/integration/`                                                                                     | [Testing](/docs/modules/operations/testing)                                                               |
+| Function and application tests     | `tests/unit/` and `tests/integration/`                                                                                     | [Testing](/docs/operate/testing)                                                               |
 
 Default-export each ordinary descriptor from its own file, following its capability's guide. Route files
 are different: they export named HTTP methods. Plain helper modules are ordinary TypeScript; they do not
@@ -100,11 +100,11 @@ Use [functions](/docs/learn/concepts/functions) for the handler and validation m
 Put an order lookup tool in Orders, not in a separate application-wide AI domain only because a model
 calls it. A tool points at a function with `defineTool({ target: ... })` or adapts that function with
 `.asTool()`. The schemas and business behavior stay with the function. Start with
-[defining a tool](/docs/modules/ai/tools) or [turning a function into a tool](/docs/modules/ai/function-tools).
+[defining a tool](/docs/build/agents/tools) or [turning a function into a tool](/docs/build/agents/tools).
 
 An agent's `agents/` file owns its instructions, schemas, model, tool allowlist, and execution limits.
 Store long instructions in a local prompt module if that makes them easier to maintain. Plain text does
-not need a new service. See [defining an agent](/docs/modules/ai/agents).
+not need a new service. See [defining an agent](/docs/build/agents/agents).
 
 Native execution requires [installing `@relkit/langchain` and its selected SDKs](/guides/ai/build-an-offline-agent)
 and configuring the required runtime profiles. A folder or generic agent contract does not select that engine.
@@ -116,8 +116,8 @@ business thread ID. Agents and tools remain compiler-discovered domain files; do
 service; it should not import that domain's private tool file.
 
 “Internal to the domain” does not mean “hidden from MCP.” When the endpoint is explicitly enabled,
-tools are eligible by default unless disabled. Complete the separate [MCP SDK/setup](/docs/modules/ai/mcp)
-and review [tool approvals](/docs/modules/ai/approvals) before exposing them.
+tools are eligible by default unless disabled. Complete the separate [MCP SDK/setup](/docs/build/agents/mcp)
+and review [tool approvals](/docs/build/agents/approvals) before exposing them.
 
 ## Events and jobs belong to the work's owner
 

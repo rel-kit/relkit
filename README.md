@@ -28,7 +28,7 @@ curl http://localhost:3000/hello\?name=RelKit
 
 CI has tested creation of the default `minimal` template only; another template prints a
 `RELKIT_CREATE_UNTESTED` warning and continues; pass `--strict` to refuse untested combinations.
-Deployment is described on the [deployment page](https://relkit.dev/docs/modules/deployment):
+Deployment is described on the [deployment page](https://relkit.dev/docs/operate/deploy-docker):
 `relkit docker` writes the image files.
 
 Inspection is disabled unless the application selects `inspector: { enabled: true }`. That

@@ -115,7 +115,7 @@ bun run dev
 
 `relkit docker` writes a `compose.yaml` with one Redis and puts `REDIS_URL` in `.env.local`; RelKit
 starts no container itself. Without `REDIS_URL`, `bun run dev` stops and names the variable and the
-two commands above. See [Development services](/docs/modules/integrations/local-docker).
+two commands above. See [Run local services with Docker](/docs/operate/local-services).
 
 In a second terminal, send the same request twice:
 
@@ -137,7 +137,7 @@ Look for `price.loaded` with `sku=book-demo` in the app terminal. The second req
 
 ## 6. Inspect expiration [#inspect-expiration]
 
-Optionally complete [Inspector setup](/docs/modules/operations/inspector). Open **Cache**, select `orders.prices`, and find the key containing `book-demo`. Its remaining TTL is the time before the cached value expires. Click **View value** to see `1000`.
+Optionally complete [Inspector setup](/docs/operate/inspector). Open **Cache**, select `orders.prices`, and find the key containing `book-demo`. Its remaining TTL is the time before the cached value expires. Click **View value** to see `1000`.
 
 Once the minute has passed, repeat the curl request with the same SKU. A new `price.loaded` log confirms the price was loaded again. The next request performs the reload; nothing refreshes in the background.
 

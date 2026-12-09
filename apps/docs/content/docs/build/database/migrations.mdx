@@ -19,7 +19,7 @@ ready; apply migrations before starting code that depends on the new shape.
 <Callout type="note" title="Before you begin" icon="clipboard-check">
   You need the database service from [Define the database service](/docs/build/database/define#install-compatible-packages)
   and a reachable database: a SQLite file, or Postgres from [PostgreSQL in local
-  Docker](/docs/modules/database/local-docker). The commands come with `relkit`; there is no
+  Docker](/docs/operate/local-services). The commands come with `relkit`; there is no
   separate migration tool to install. They read the `database` entry's variables from the process
   environment and the app's `.env`, `.env.<mode>`, `.env.local` and `.env.<mode>.local` files; a
   value already in the process environment wins, and `.env.example` is never loaded. Use the same
@@ -116,7 +116,7 @@ make an existing database fit.
 A server whose database has a pending migration stays not ready: `/healthz` answers 503 and it logs
 `RELKIT_DB_MIGRATION_PENDING` with the service and the command. It applies nothing itself. Run the
 build's migrate entry before the new version takes traffic, as [Deploy with
-Docker](/docs/modules/deployment/docker#migrations) describes. A database that holds migrations
+Docker](/docs/operate/deploy-docker#migrations) describes. A database that holds migrations
 newer than the image, after a rolled-back deploy, still lets the server start, with the warning
 `RELKIT_DB_MIGRATION_UNKNOWN`. RelKit never runs `down` for you.
 

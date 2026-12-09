@@ -43,7 +43,7 @@ installation has not verified the project. The separate [manual setup](/docs/bui
 is for apps where you are creating the service yourself; it is not an extra prerequisite after this scaffold.
 
 SQLite is the headless default. It uses `bun:sqlite` on Bun and `node:sqlite` on Node, so the same
-service runs on both runtimes (see [Runtimes](/docs/modules/deployment/runtimes)). Database is a
+service runs on both runtimes (see [Runtimes](/docs/operate/runtimes)). Database is a
 singleton under the detected service root: `src/services/database` in grouped apps or `src/database`
 in existing flat apps. `--service` and `--create-service` do not select its location.
 
@@ -252,7 +252,7 @@ curl http://localhost:3000/users\?domain=example.com
 ```
 
 Use the actual backend port if different. An empty, migrated database returns HTTP `200`
-with `[]`. If you also complete the separate [Inspector setup](/docs/modules/operations/inspector),
+with `[]`. If you also complete the separate [Inspector setup](/docs/operate/inspector),
 you can invoke `registerMember` (function ID `users.register-member`) with
 `{ "email": "member@example.com", "organizationId": "demo" }`, then repeat the request. Expect a row
 containing that email, its generated numeric ID, and `active: true`. Use a different email for another

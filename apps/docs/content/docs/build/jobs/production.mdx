@@ -3,7 +3,7 @@ title: Run jobs in production
 description: Build the image, set the job provider's secrets, start worker instances and roll out a changed job.
 type: how-to
 related:
-  - /docs/modules/deployment/docker
+  - /docs/operate/deploy-docker
   - /docs/api/jobs
 sidebar:
   icon: cloud-upload
@@ -33,7 +33,7 @@ bun x relkit docker
 docker build -t my-app .
 ```
 
-[Deploy with Docker](/docs/modules/deployment/docker) covers the files it writes and what a host must
+[Deploy with Docker](/docs/operate/deploy-docker) covers the files it writes and what a host must
 provide. A job service's native SDK stays in the app's production dependencies.
 
 </Step>
@@ -99,7 +99,7 @@ Rolling back activates the previous compatible build; it does not rewrite run hi
 
 ## Protect the operator tools [#protect-operator-tools]
 
-Use the [Inspector](/docs/modules/operations/inspector) only on a protected local or operator
+Use the [Inspector](/docs/operate/inspector) only on a protected local or operator
 network. Do not expose its local admin endpoint publicly without an authenticated proxy. Callers'
 access to runs is the job's `client` policy; see
 [Authorize callers](/docs/build/jobs/clients#authorize-callers).
