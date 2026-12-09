@@ -112,7 +112,10 @@ const PREFIXES: readonly (readonly [string, string])[] = [
  * @returns Overview page path before inventory resolution; the Modules index when no prefix matches.
  */
 export function overviewFor(code: string): string {
-  const slug = code.toLowerCase().replaceAll("_", "-").replace(/^relkit-/u, "");
+  const slug = code
+    .toLowerCase()
+    .replaceAll("_", "-")
+    .replace(/^relkit-/u, "");
   let best: readonly [string, string] | undefined;
   for (const entry of PREFIXES)
     if (slug.startsWith(entry[0]) && (best === undefined || entry[0].length > best[0].length))
@@ -137,13 +140,16 @@ export function overviewResolver(content: string): (path: string) => ErrorOvervi
     ]),
   );
   const redirects = new Map(
-    (JSON.parse(readFileSync(join(app, "redirects.json"), "utf8")) as { from: string; to: string }[]).map(
-      ({ from, to }) => [from, to],
-    ),
+    (
+      JSON.parse(readFileSync(join(app, "redirects.json"), "utf8")) as {
+        from: string;
+        to: string;
+      }[]
+    ).map(({ from, to }) => [from, to]),
   );
   const file = (href: string) =>
-    [join(content, `${href.slice(1)}.mdx`), join(content, href.slice(1), "index.mdx")].find((path) =>
-      existsSync(path),
+    [join(content, `${href.slice(1)}.mdx`), join(content, href.slice(1), "index.mdx")].find(
+      (path) => existsSync(path),
     );
   return (path) => {
     const candidates = [targets.get(path), path, redirects.get(path)];
