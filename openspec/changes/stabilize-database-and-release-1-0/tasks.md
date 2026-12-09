@@ -57,7 +57,7 @@
 - [ ] 6.2 Bring `docs-notes.md` up to date for the four guides with what was built: what Core covers (D1), the per-database offer (D4) as the table of 1.4 ended, the limits, and the final names. Mark each line `ready`. Write nothing in `apps/docs`.
 - [ ] 6.3 Write the MikroORM section of `docs/dependencies.md` (D7); verify `bun run check` (dependency policy).
 - [ ] 6.4 Verify `bun scripts/user-text.ts` on the files this change wrote, and that `docs-notes.md` lists every forced edit made in `apps/docs` so far.
-- [ ] 6.5 Add one query to the commerce example that uses the query builder, covered by its tests. Do not write its guide: bring the "Query builder guide" line of `docs-notes.md` up to date with the approved method list and one example per method, taken from the contract tests, and mark it `ready`.
+- [x] 6.5 Add one query to the commerce example that uses the query builder, covered by its tests. Do not write its guide: bring the "Query builder guide" line of `docs-notes.md` up to date with the approved method list and one example per method, taken from the contract tests, and mark it `ready`.
 
 ## 7. The move to Core
 
