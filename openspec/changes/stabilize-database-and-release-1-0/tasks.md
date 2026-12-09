@@ -62,7 +62,7 @@
 ## 7. The move to Core
 
 - [x] 7.1 Verify first that every cell of D4 is tested in CI on the three runtimes or refused with a tested error, and that none is "to be decided"; do not start the move otherwise. Change the four rows in `scripts/maturity-features.ts`, remove their entries from `LABS_SOURCES_BY_FEATURE`, remove their `@experimental` tags and Labs notes, remove the Labs flag of the four guides only as far as `bun scripts/maturity.ts` requires and list it under "Forced edits", and update `tests/unit/maturity.test.ts`, `tests/unit/maturity-database-labs.test.ts` and `apps/docs/browser/labs.spec.ts` (a forced edit: list it too).
-- [ ] 7.2 Verify `bun scripts/maturity.ts`, `bun scripts/maturity-coverage.ts` and `generate:check`, and run the docs browser test on the development machine, because no workflow runs it.
+- [x] 7.2 Verify `bun scripts/maturity.ts`, `bun scripts/maturity-coverage.ts` and `generate:check`, and run the docs browser test on the development machine, because no workflow runs it.
 - [ ] 7.3 Add the changeset that states the move and what Core covers for each capability; verify `bun run changeset status`.
 
 ## 8. Proof of the move

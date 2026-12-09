@@ -152,5 +152,17 @@ Edits this change made in `apps/docs` because a check failed without them.
 | `apps/docs/content/docs/modules/database/views.mdx` | Removed `labs: true` and the "Labs" badge line (task 7.1). | `bun scripts/maturity.ts` |
 | `apps/docs/content/docs/modules/database/hooks-and-audit.mdx` | Removed `labs: true` and the "Labs" badge line (task 7.1). | `bun scripts/maturity.ts` |
 | `apps/docs/browser/labs.spec.ts` | A test that the four database guides show no Labs badge, and the four rows in the Core table of the maturity page (task 7.1). | the docs browser test, which asserted the Labs state |
+| `apps/docs/content/_snippets/generated/maturity.mdx` | The four rows move from the Labs table to the Core table. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/_snippets/generated/labs-routes.json` | The four database guides leave the Labs route list. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/_snippets/generated/criteria.mdx` | Regenerated after the move (the Labs and Core counts). (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/_snippets/generated/roadmap-status.mdx` | Regenerated after the move (the four rows are Core). (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/_snippets/generated/exports/database.mdx` | Regenerated: the `@experimental` tags of the four capabilities are gone. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/database.mdx` | Regenerated: the `@experimental` tags of the four capabilities are gone. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/functions.mdx` | Regenerated: the `@experimental` tags of `databaseAccess` and `consistency` are gone. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/client.mdx` | Regenerated: the tag of the causal fetch is gone. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/integrations/postgres.mdx` | Regenerated: the tag of `replicas` is gone. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/integrations/mysql.mdx` | Regenerated: the tag of `replicas` is gone. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/docs/api/integrations/mongodb.mdx` | Regenerated: the tag of `replicas` is gone. (task 7.2) | `bun --cwd=apps/docs run generate:check` |
+| `apps/docs/content/_snippets/source/examples/commerce/src/services/database/service.ts` | Copy of the commerce example's source, refreshed from it (phase 6 changed the example). (task 7.2) | `bun --cwd=apps/docs run generate:check` |
 
-Every file above except the four guides and `labs.spec.ts` of task 7.1 is generated, written by `bun --cwd=apps/docs run generate` in phases 2, 3 and 4; no hand-written page was touched. The rewrite regenerates them with the same command. Task 6.4 (2026-12-09) compared this table with `git log --name-only b8213cbf7..HEAD -- apps/docs`: the change touched 22 files in `apps/docs`, and each is listed. Phase 6 made no edit there.
+Every file above except the four guides and `labs.spec.ts` of task 7.1 is generated (task 7.2 ran the command once; the docs build and `labs.spec.ts` passed on this machine), written by `bun --cwd=apps/docs run generate` in phases 2, 3 and 4; no hand-written page was touched. The rewrite regenerates them with the same command. Task 6.4 (2026-12-09) compared this table with `git log --name-only b8213cbf7..HEAD -- apps/docs`: the change touched 22 files in `apps/docs`, and each is listed. Phase 6 made no edit there.

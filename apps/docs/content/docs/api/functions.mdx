@@ -2200,7 +2200,7 @@ type FunctionContext<
     : { readonly progress: import("../invocation/index.js").ProgressEmitter<Progress> });
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L175)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L174)
 
 ### FunctionDependencies
 
@@ -2952,7 +2952,7 @@ type FunctionContext<
     : { readonly progress: import("../invocation/index.js").ProgressEmitter<Progress> });
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L175)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L174)
 
 ### FunctionContextBase (interface)
 
@@ -3154,7 +3154,7 @@ type ReadOnlyDatabase<T> = {
   : {});
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L155)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-context.types.ts#L154)
 
 ### ResolvedApplicationEnv (type alias)
 
@@ -3273,9 +3273,9 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly concurrency?: number;
   /** How the database writes of one call commit: together, or each on its own. */
   readonly transaction?: "per-call" | "invocation";
-  /** Whether the function only reads its databases, on a replica when it can (Labs). */
+  /** Whether the function only reads its databases, on a replica when it can. */
   readonly databaseAccess?: "read" | "write";
-  /** `"eventual"` lets a read function use a replica that has not caught up (Labs). */
+  /** `"eventual"` lets a read function use a replica that has not caught up. */
   readonly consistency?: "causal" | "eventual";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;
@@ -3357,9 +3357,9 @@ export interface FunctionDescriptorFactoryOptions extends DescriptorMetadata {
   readonly concurrency?: number;
   /** How the database writes of one call commit: together, or each on its own. */
   readonly transaction?: "per-call" | "invocation";
-  /** Whether the function only reads its databases, on a replica when it can (Labs). */
+  /** Whether the function only reads its databases, on a replica when it can. */
   readonly databaseAccess?: "read" | "write";
-  /** `"eventual"` lets a read function use a replica that has not caught up (Labs). */
+  /** `"eventual"` lets a read function use a replica that has not caught up. */
   readonly consistency?: "causal" | "eventual";
   readonly tool?: FunctionToolMetadata;
   readonly onBefore?: (...args: any[]) => unknown;
@@ -3505,13 +3505,11 @@ export interface DefineFunctionOptions<
   /**
    * `"read"` for a function that only reads: it reads from a replica of its database entry when one
    * has caught up with the caller's last write, and its context has no write method.
-   * @experimental Labs: read replicas can change in any release.
    */
   readonly databaseAccess?: "read" | "write";
   /**
    * `"eventual"` lets a read function use a replica that has not caught up with the caller's last
    * write; `"causal"`, the default, reads from the primary then.
-   * @experimental Labs: read replicas can change in any release.
    */
   readonly consistency?: "causal" | "eventual";
   /** Tool description and policy that `.asTool()` uses when called without options. */
@@ -3618,7 +3616,7 @@ type FunctionHandler<
 ) => MaybePromise<FunctionHandlerResult<Output, Errors>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L139)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/functions/function-descriptor.types.ts#L137)
 
 ### FunctionLifecycleHook
 
