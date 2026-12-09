@@ -1,8 +1,14 @@
 name: Documentation
 description: Report missing, unclear, or incorrect documentation.
 title: "docs: "
-labels: [documentation]
+# The `docs` label must exist in the repository; GitHub skips a label it does not find.
+labels: [docs]
 body:
+  - type: markdown
+    attributes:
+      value: |
+        To fix a typo or a sentence yourself, use **Edit on GitHub** in the right-hand column of the page.
+        Use this form when you are not sure what the page should say, or when something is missing.
   - type: input
     id: location
     attributes:
@@ -20,6 +26,15 @@ body:
         - Unclear
         - Missing
         - Broken link or example
+        - Hard to find
+        - Wrong for a coding agent (llms.txt, a .md page, the app skill)
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do?
+      description: The task you came to the page for. It tells us which page should have answered it.
     validations:
       required: true
   - type: textarea
@@ -29,3 +44,9 @@ body:
       description: What is wrong, and what should it say instead?
     validations:
       required: true
+  - type: input
+    id: version
+    attributes:
+      label: RelKit version
+      description: Output of `relkit --version`, if the page's advice did not work for your version.
+      placeholder: 0.13.1
