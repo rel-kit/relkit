@@ -15,8 +15,13 @@ function guide(page: string): string {
   return readFileSync(resolve(import.meta.dir, `../content/${page}.mdx`), "utf8");
 }
 
+test("the agent overview includes the setup that installs the native owner", () => {
+  expect(guide("docs/build/agents/index")).toContain("/_setup/agents.mdx");
+  expect(guide("_setup/agents")).toContain("/_snippets/generated/installations/agent.mdx");
+});
+
 test("native agent entry points install the selected owner before native source", async () => {
-  for (const page of ["first-agent", "agents", "native-runtime"]) {
+  for (const page of ["first-agent", "native-runtime"]) {
     const source = guide(
       page === "first-agent" ? "guides/ai/build-an-offline-agent" : `docs/modules/ai/${page}`,
     );
@@ -34,7 +39,7 @@ test("first-agent extends explicit runtime bindings and keeps inspection separat
   expect(source).toContain("cache` entry");
   expect(source).toContain("agent threads");
   expect(source).toContain("@relkit/langchain");
-  expect(source).toContain("/docs/modules/operations/inspector");
+  expect(source).toContain("/docs/operate/inspector");
 });
 
 test("React onboarding installs frontend runtime peers and development CLI before pulling", async () => {
@@ -70,8 +75,10 @@ test("frontend continuations link their selected setup before examples", async (
 });
 
 test("optional protocols use shared selected-only installation recipes", async () => {
-  expect(guide("docs/modules/ai/mcp")).toContain("/_snippets/generated/installations/mcp.mdx");
-  expect(guide("docs/modules/ai/index")).toContain("/_snippets/generated/installations/ag-ui.mdx");
+  expect(guide("docs/build/agents/mcp")).toContain("/_snippets/generated/installations/mcp.mdx");
+  expect(guide("docs/build/agents/streaming")).toContain(
+    "/_snippets/generated/installations/ag-ui.mdx",
+  );
   expect(guide("docs/build/routes/openapi")).toContain(
     "/_snippets/generated/installations/scalar.mdx",
   );

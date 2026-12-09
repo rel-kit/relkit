@@ -8,7 +8,7 @@ sidebar:
 
 The LangChain adapter runs agents that declare `runtime: langchain({ ... })` and uses DeepAgents when
 the options select capabilities such as subagents, skills, or memory files. Native LangChain values go
-in the adapter's options; see [Agent adapters](/docs/modules/ai/adapters) for what RelKit owns under every adapter.
+in the adapter's options; see [Agent adapters](/docs/build/agents/adapters) for what RelKit owns under every adapter.
 
 ## Use the tested package versions
 
@@ -22,12 +22,36 @@ Import `langchain`, `langchainModel`, `defineGraph`, and persistence resources f
 `defineAgent` with the public event/state contracts from `relkit/agents`.
 Install the model-provider package used by the application separately. DeepAgents is required only
 when a declaration selects a deep capability; AG-UI has its own independent
-[transport installation](/docs/modules/ai#observe-durable-execution). Neither belongs in a tool-only MCP app.
+[transport installation](/docs/build/agents/streaming#observe-durable-execution). Neither belongs in a tool-only MCP app.
 
 If a deep capability is activated without that package, execution fails with
 `RELKIT_DEEPAGENTS_UNAVAILABLE` and names the required version. Optional model, saver, store, and backend
 packages remain application dependencies; a missing import fails before execution, while an incompatible
 checkpointer or store fails protocol validation instead of being cast to a supported driver.
+
+## Check the supported versions [#supported-and-tested-versions]
+
+Each adapter accepts a range of its SDK's versions. `relkit check`, `relkit build` and the server at
+start read the installed versions:
+
+| Package                | Supported        | Tested through |
+| ---------------------- | ---------------- | -------------- |
+| `langchain`            | 1.5.10 up to 2.0 | 1.6.8          |
+| `@langchain/core`      | 1.2.9 up to 2.0  | 1.5.1          |
+| `@langchain/langgraph` | 1.4.14 up to 2.0 | 1.7.5          |
+| `deepagents`           | 1.13.3 up to 2.0 | 1.17.1         |
+| `langsmith`            | 0.10.8 up to 1.0 | 0.14.0         |
+
+- A version from the lower bound through "tested through" is accepted.
+- A newer version below the upper bound runs, with the warning
+  [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested).
+- A version outside the range fails with
+  [`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
+
+CI runs the agent suites on Bun, Node 22 and Node 24 with the versions the installation snippet
+installs. A daily job runs them with the lower bound and with the newest version in the range. The
+LangGraph checkpointer and store drivers have ranges as well, but `relkit check` does not read their
+versions.
 
 ## Combine native and RelKit behavior
 
@@ -58,16 +82,40 @@ discriminator with `unknown` data instead of widening every known event or tool.
 ## Add DeepAgents capabilities
 
 The options `subagents`, `skills`, `memory`, `backend` and `interruptOn` run the agent with DeepAgents.
-See [DeepAgents](/docs/modules/ai/deepagents) for its installation, a filesystem on a bucket, how skills
+See [DeepAgents](/docs/build/agents/deepagents) for its installation, a filesystem on a bucket, how skills
 and memory files load, interrupts and an offline test.
 
-## Understand public event semantics
+For the public event sequence, reconnects and recovery, see
+[Stream an agent run to a client](/docs/build/agents/streaming#observe-without-blocking-execution).
 
-One authorized, redacted event sequence feeds HTTP iteration, AG-UI SSE, WebSocket, snapshots, replay,
-generated clients, and Inspector. The transports do not execute the agent independently. Disconnecting an
-observer does not cancel execution; reconnect restores a consistent snapshot and continues after its
-journal cursor. A cursor gap triggers explicit snapshot recovery rather than silent event loss.
+## Agent state on Redis
 
-Public events preserve root, node, task, attempt, subgraph, and subagent scope where metadata is known.
-Raw checkpoints, commands, private middleware state, provider payloads, system prompts, credentials,
-hidden reasoning, and unrestricted native state never enter browser contracts.
+Agent state has two providers, local and Redis, and runs on Bun and Node.
+
+The Redis agent-state provider stores each thread under a key of its own, with its runs, messages
+and journal. An update reads and writes only its thread, so runs on different threads never wait for
+each other, and idempotency records expire with their window. State written by an earlier RelKit
+version, which kept a profile in one value, is moved to this layout by the first instance that
+starts; stop the instances of the earlier version first, because they keep writing the old value.
+
+RelKit measures the provider with two application instances on one Redis 7, each update being one
+streamed event appended to a running agent's journal. The provider is tested to handle:
+
+| Load                            | Tested figure |
+| ------------------------------- | ------------- |
+| State updates per second, total | 200           |
+| Runs at once                    | 50            |
+| Updates per second of one run   | 4 on average  |
+| Threads                         | 500           |
+| Messages per thread             | 50            |
+| Update time, 95th percentile    | within 50 ms  |
+| Failed updates                  | under 0.1 %   |
+
+This is half the highest level measured: 400 updates per second from 100 runs at once, over 1 000
+threads of 100 messages each, with a 95th percentile of at most 44 ms on Bun and on Node. The number
+of threads and of runs at once does not slow an update: 10 000 threads and 100 runs kept it under
+20 ms. A thread's own history does, because an update rewrites its thread: at 1 000 messages the
+95th percentile was 78 ms. Redis memory is what the threads hold, about 1.7 KB per message.
+
+Every protected thread operation requires current resource authorization and verified ownership.
+Knowing a thread, run, checkpoint, or operation ID grants nothing.

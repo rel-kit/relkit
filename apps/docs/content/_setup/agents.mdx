@@ -1,4 +1,4 @@
-## Pre-setup
+## Set up [#pre-setup]
 
 Use Redis from the generated `compose.yaml` for agent checkpoints and live updates. Model execution is a separate
 choice: begin with the deterministic model in the [offline agent guide](/guides/ai/build-an-offline-agent).
@@ -26,7 +26,7 @@ configuration keeps checkpoints in Redis for the running application instead.
 With one `cache` entry, the agent needs no `state`; with more, `state: "default"` names it. The
 entry reads `REDIS_URL`, which `relkit docker` writes for development. The deterministic model needs no environment key. When selecting a hosted model,
 declare its required key as `env.secret()` in your existing `defineEnv`, supply it to the backend
-process, and follow that model's [native configuration](/docs/modules/ai/agents).
+process, and follow that model's [native configuration](/docs/build/agents/agents).
 The declaration validates the key; it does not configure the model automatically.
 
 Tools exposed only through MCP do not need checkpoint storage. Workspace files use a separate

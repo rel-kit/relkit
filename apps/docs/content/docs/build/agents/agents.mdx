@@ -1,0 +1,176 @@
+---
+title: Define an agent
+description: Give a model a clear task, the tools it needs, and limits on each run.
+type: how-to
+prerequisites:
+  - A RelKit app with agent setup finished
+related:
+  - /docs/api/agents
+  - /docs/build/agents/tools
+sidebar:
+  icon: bot
+---
+
+Add an agent that uses a language model to decide which tools answer a request, with limits on each
+run. For a fixed sequence of steps, use [a function](/docs/learn/concepts/functions) instead.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need an [existing minimal app](/docs/learn/create-an-app) and a tool for the agent to call;
+  see [Define a tool](/docs/build/agents/tools). Finish [agent setup](/docs/build/agents#pre-setup)
+  first: it installs `@relkit/langchain` with its tested SDK versions and adds the Redis `cache`
+  entry that keeps agent state. With more than one `cache` entry, the agent's `state` names the one
+  it uses. A hosted model also needs its own SDK package and a secret environment value; the
+  deterministic example needs no model key.
+</Callout>
+
+<Steps>
+<Step icon="terminal">
+
+## 1. Scaffold an agent [#scaffold-an-agent]
+
+Add an agent to an existing service with the installed CLI:
+
+```sh title="Terminal — application root"
+bun run relkit add agent Assistant --service hello \
+  --instructions "Answer greeting questions."
+```
+
+The command creates `src/services/hello/agents/assistant.agent.ts` with an offline model and no
+tools. Replace its schemas and instructions with your task, and add tools explicitly. The command
+does not expose an HTTP endpoint or enable an agent client. It plans and normally installs the
+`@relkit/langchain` integration and four SDK peers itself; with `--no-install`, run `bun install` and
+`bun run check` afterward. It does not select your realtime or agent-state profiles. For every flag,
+see the [agent command reference](/docs/api/cli#relkit-add-agent-name). To create the file by hand,
+skip the command and follow the next step.
+
+To reuse instruction text, create a prompt first:
+
+```sh title="Terminal"
+bun run relkit add prompt greeting-policy --service hello \
+  --text "Answer greeting questions." --text "Keep answers brief."
+```
+
+The prompt is saved as `src/services/hello/prompts/greeting-policy.prompt.ts`; repeated non-empty
+`--text` values keep separate prompt segments, and headless runs need at least one. A prompt is an
+internal descriptor, not a public service member. Pass it as the agent's `instructions`; when you
+create the agent, select it with `--prompt greeting-policy` instead of `--instructions`, and attach
+each existing tool with `--tool <tool>`. For an existing agent, edit its descriptor instead of
+running `add agent` again. See [constants and prompts](/docs/build/services/context-values) for the
+shared-value contract, and the [prompt command reference](/docs/api/cli#relkit-add-prompt-name) for
+every flag.
+
+</Step>
+<Step icon="bot">
+
+## 2. Define the task [#define-the-task]
+
+This agent answers greeting questions with one tool. Create it after
+[defining the lookup tool](/docs/build/agents/tools).
+
+<include
+  source="apps/docs/examples/agents/assistant.agent.ts"
+  lang="ts"
+  meta='title="src/services/hello/agents/assistant.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/assistant.agent.ts
+</include>
+
+`input` describes what your app sends and `output` what it expects back. RelKit validates both;
+output validation checks the shape, not whether the answer is correct. Write `instructions` that say
+when to use each tool and how to answer. The agent can call only the tools in its `tools` array:
+RelKit tools made with `.asTool()` or [`defineTool`](/docs/build/agents/tools). Start with the
+smallest set the task needs. `runtime` names the adapter that runs the agent; see
+[Choose an agent adapter](/docs/build/agents/adapters). `model: "default"` names a model profile
+bound in `relkit.config.ts`; see [Choose a model](#choose-a-model).
+
+### Add LangChain-native tools and middleware [#add-langchain-native-tools-and-middleware]
+
+Two kinds of tools reach an agent, and they go in different places:
+
+| Tool                                                  | Where it goes                   | What RelKit does with it                                                                                                     |
+| ----------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| A RelKit tool from `.asTool()` or `defineTool`        | `tools: [...]` on `defineAgent` | Validates its schemas, applies its side-effect and approval policy, exposes it to MCP, and keeps it portable across adapters |
+| A LangChain tool from LangChain's own `tool()` helper | `langchain({ tools: [...] })`   | Hands it to LangChain as is; it runs only with this adapter and stays out of MCP                                             |
+
+The scaffolded agent shows both, with LangChain middleware and the offline `FakeToolCallingModel`
+that its tests run on:
+
+<include
+  source="templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts"
+  lang="ts"
+  meta='title="src/services/hello/agents/assistant.agent.ts (scaffold)"'
+>
+  /_snippets/source/templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts
+</include>
+
+`uppercase` is a LangChain tool, so it belongs to the adapter's options; `lookup` is a RelKit tool,
+so it belongs to the agent. Prefer RelKit tools for anything that touches your application: they are
+typed end to end and governed by the same policies as the rest of the app.
+
+</Step>
+<Step icon="gauge">
+
+## 3. Set limits [#set-limits]
+
+All three `limits` are required positive integers:
+
+| Option         | What it limits                  |
+| -------------- | ------------------------------- |
+| `maxSteps`     | Model steps in a run.           |
+| `maxToolCalls` | Total tool calls in a run.      |
+| `timeoutMs`    | Total run time in milliseconds. |
+
+A run that exceeds a limit fails instead of continuing, so set limits that fit your task and handle
+the failure in the calling application. Keep authorization in your application functions; model
+instructions do not replace checking whether the current user may read or change data.
+
+</Step>
+<Step icon="cpu">
+
+## 4. Choose a model [#choose-a-model]
+
+`model` names a model profile bound in `relkit.config.ts`, so rebinding the profile changes the model
+without editing the agent; see
+[bind models through profiles](/docs/build/agents/adapters#bind-models-through-profiles). A native
+LangChain model instance or lazy model factory goes in `langchain({ model })` instead, as the offline
+example does. Install and configure the provider package in server code, and never put credentials,
+live instances or provider payloads in browser contracts. Subagents inherit the parent model unless
+they declare an override.
+
+</Step>
+<Step icon="panels-top-left">
+
+## 5. Run the typed client [#run-the-typed-client]
+
+Expose the agent through `client`, then select it with `useAgent`. Run, observe, stop and resume
+calls all need the caller's stable business thread ID.
+
+### Use this agent from the frontend
+
+<include>/_frontend/assistant.mdx</include>
+
+For this declaration, select `hello.assistant`. `send(message, { threadId })` accepts a string
+because `chat.input` maps it to `message`, and the final `output.answer` follows the output schema.
+`stop({ threadId })` exists because the agent declares `stop`. The generated selector narrows initial
+input, final output, selected middleware state, tools, custom events, waiting replies and controls. A
+resume uses the same thread with `{ resume: true }`; it does not start a replacement run.
+[Frontend setup](/guides/frontend/connect-react) establishes the provider and contract pull, and
+[Stream an agent run to a client](/docs/build/agents/streaming#use-from-the-frontend) shows a
+complete typed UI. Reference: [`useAgent`](/docs/api/client#useagent).
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+From the app root, run:
+
+```sh title="Terminal — application root"
+bun run check
+```
+
+The check passes when the agent's schemas, tools, limits and model profile are valid. To run the agent
+without a model key, test it with the offline model from
+[Build an offline agent](/guides/ai/build-an-offline-agent#test-without-a-model-key).
+
+<include>/_snippets/generated/related/docs-build-agents-agents.mdx</include>

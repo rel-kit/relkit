@@ -1,0 +1,69 @@
+---
+title: Author an agent adapter
+description: Write an adapter that runs RelKit agents on another SDK, and run the conformance suite against it.
+type: how-to
+prerequisites:
+  - An adapter package in the `@relkit` scope
+related:
+  - /docs/api/agent-adapters
+sidebar:
+  icon: plug
+---
+
+Write an adapter package that runs RelKit agents on another model SDK, then prove it with the shared
+conformance suite.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Read [Choose an agent adapter](/docs/build/agents/adapters) to see what an adapter owns and what
+  RelKit owns. Only adapter packages in the `@relkit` scope are loaded. The interface in
+  `relkit/agent-adapters` is Core at protocol version 1.
+</Callout>
+
+<Steps>
+<Step icon="package">
+
+## 1. Write an adapter [#write-an-adapter]
+
+`relkit/agent-adapters` holds the interface. An adapter package exports two halves:
+
+- its authoring value, built with `defineAgentRuntime`, which loads no SDK;
+- its runtime half, built with `createAgentAdapterRuntime({ adapterId, turn })`, where `turn` runs one
+  model call with the bridged tool definitions. It returns the turn's text and tool calls, or yields
+  them as `{ kind: "text", delta }` and `{ kind: "tool-call", call }` parts while the model produces
+  them, so the run streams its text.
+
+RelKit's shared loop calls `turn` and implements run, stream, resume and stop. Its tool bridge
+(`createAgentToolBridge`) runs approvals and the engine's access check before each tool reaches the
+engine, and `agUiEvents` maps every stream frame to AG-UI events.
+
+</Step>
+<Step icon="flask-conical">
+
+## 2. Run the conformance suite [#run-the-conformance-suite]
+
+`@relkit/testing/agents-conformance` runs the same cases against any adapter: tools, approvals,
+threads, streaming, text that streams within a turn, access rules, traces and model profiles. Both
+first-party adapters pass it.
+
+```ts title="tests/agent-conformance.test.ts"
+import { createAgentConformanceHarness } from "@relkit/testing/agents-conformance";
+import { test } from "vitest";
+import { myAdapter, myAdapterRuntime, scriptedModel } from "../src/index.js";
+
+const harness = createAgentConformanceHarness({
+  adapter: () => myAdapter(),
+  runtime: myAdapterRuntime,
+  scriptedModel,
+});
+for (const item of harness.cases) test(item.description, () => harness.run(item.id));
+```
+
+</Step>
+</Steps>
+
+## Verify [#verify]
+
+Run the test file with your package's test script. Every case in `harness.cases` should pass.
+Reference: [Agent adapters API](/docs/api/agent-adapters).
+
+<include>/_snippets/generated/related/docs-modules-ai-author-an-agent-adapter.mdx</include>

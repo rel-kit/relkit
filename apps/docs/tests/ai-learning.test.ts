@@ -18,15 +18,15 @@ test("places AI beside Caching and keeps practical table-of-contents headings", 
     "docs/build/auth",
     "docs/build/buckets",
     "docs/build/cache",
-    "docs/modules/ai",
+    "docs/build/agents",
   ]);
-  expect((await import("../content/docs/modules/ai/meta.js")).default).toMatchObject({
+  expect((await import("../content/docs/build/agents/meta.js")).default).toMatchObject({
     title: "Agents and tools",
     pages: aiGuideGroup.pages,
   });
 
   for (const page of aiGuideGroup.pages) {
-    const source = await Bun.file(resolve(content, `docs/modules/ai/${page}.mdx`)).text();
+    const source = await Bun.file(resolve(content, `docs/build/agents/${page}.mdx`)).text();
     expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
     expect(source).not.toContain("/_snippets/generated/related/");
   }
@@ -44,7 +44,7 @@ test("documents an existing-app tutorial and MCP's exposure and approval boundar
   expect(tutorial).toContain("web/app/agent-config.ts");
   expect(tutorial).toContain("caller-owned thread IDs");
 
-  const mcp = await Bun.file(resolve(content, "docs/modules/ai/mcp.mdx")).text();
+  const mcp = await Bun.file(resolve(content, "docs/build/agents/mcp.mdx")).text();
   expect(mcp).toContain("Streamable HTTP");
   expect(mcp).toContain("The endpoint is opt-in");
   expect(mcp).toContain("When the endpoint is enabled");
@@ -53,17 +53,17 @@ test("documents an existing-app tutorial and MCP's exposure and approval boundar
   expect(mcp).toContain("explicit `timeoutMs`");
   expect(mcp).toContain("--method tools/call");
   expect(mcp).toContain("does not limit which tools MCP clients");
-  expect(mcp).toMatch(/approval-required error without running\s+the function/);
+  expect(mcp).toMatch(/RELKIT_MCP_APPROVAL_REQUIRED[^)]*\)\s+without running the\s+function/);
 });
 
 test("explains native agent foundations, inherited schemas, callbacks, and streaming", async () => {
-  const read = (page: string) => Bun.file(resolve(content, `docs/modules/ai/${page}.mdx`)).text();
-  expect(await read("index")).toContain("native LangChain and LangGraph APIs");
+  const read = (page: string) => Bun.file(resolve(content, `docs/build/agents/${page}.mdx`)).text();
+  expect(await read("index")).toContain("`langchain()` from `@relkit/langchain`");
   expect(await read("index")).toContain("DeepAgents");
-  expect(await read("agents")).toContain("durable thread journal");
-  expect(await read("agents")).toContain("caller's stable business thread ID");
+  expect(await read("agents")).toContain("assistant.agent.ts");
+  expect(await read("agents")).toContain("stable business thread ID");
   expect(await read("tools")).toContain("hello/functions/hello.function.ts");
-  expect(await read("tools")).toContain("inherits both from `target`");
+  expect(await read("tools")).toMatch(/inherits both\s+from `target`/);
   const approvals = await read("approvals");
   expect(approvals).toContain("cancel-order-with-approval.ts#approval-callback");
   expect(approvals).toContain("tool-approvals.test.ts#sync-approvals");
@@ -76,10 +76,10 @@ test("explains native agent foundations, inherited schemas, callbacks, and strea
 test("documents native compatibility, typed state, graphs, persistence, and resume", async () => {
   const native = await Bun.file(resolve(content, "docs/modules/ai/native-runtime.mdx")).text();
   expect(native).toContain("/_snippets/generated/installations/agent.mdx");
-  expect(native).toContain("/docs/modules/ai/deepagents");
+  expect(native).toContain("/docs/build/agents/deepagents");
   expect(native).toContain("explicit dynamic");
   expect(native).toContain("order-support.agent.ts");
-  const deep = await Bun.file(resolve(content, "docs/modules/ai/deepagents.mdx")).text();
+  const deep = await Bun.file(resolve(content, "docs/build/agents/deepagents.mdx")).text();
   expect(deep).toContain("/_snippets/generated/installations/deep-agent.mdx");
   expect(deep).toContain("RELKIT_DEEPAGENTS_UNAVAILABLE");
   expect(deep).toContain("examples/agents/deepagents/research.agent.test.ts#interrupt");
@@ -91,11 +91,12 @@ test("documents native compatibility, typed state, graphs, persistence, and resu
   expect(installation).toContain("langsmith@");
   expect(native).not.toContain("runtime dependencies of `relkit/agents`");
 
-  const graph = await Bun.file(resolve(content, "docs/modules/ai/graphs-persistence.mdx")).text();
+  const graph = await Bun.file(resolve(content, "docs/build/agents/graphs.mdx")).text();
   expect(graph).toContain("order-review.agent.ts");
-  expect(graph).toContain("defineCheckpointerDb");
-  expect(graph).toContain("never calls driver `.setup()`");
-  expect(graph).toContain("borrowed by default");
   expect(graph).toContain("caller-owned `threadId`");
+  const persistence = await Bun.file(resolve(content, "docs/build/agents/persistence.mdx")).text();
+  expect(persistence).toContain("defineCheckpointerDb");
+  expect(persistence).toContain("never calls driver `.setup()`");
+  expect(persistence).toContain("borrowed by default");
   expect(graph).toContain("{ resume: true }");
 });

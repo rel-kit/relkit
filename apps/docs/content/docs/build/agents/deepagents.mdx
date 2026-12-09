@@ -1,7 +1,11 @@
 ---
-title: DeepAgents
+title: Add subagents, skills and memory with DeepAgents
 description: Give a LangChain agent subagents, skills, memory files and a filesystem on a bucket, ask before a tool runs, and test it offline.
 type: how-to
+prerequisites:
+  - A RelKit app with agent setup finished
+related:
+  - /docs/api/integrations/langchain
 sidebar:
   icon: layers
 ---
@@ -10,10 +14,17 @@ The LangChain adapter runs an agent with [DeepAgents](https://docs.langchain.com
 when its `langchain({ ... })` options select a deep capability: `subagents`, `skills`, `memory`,
 `backend` or `interruptOn`. RelKit then builds the agent with DeepAgents' `createDeepAgent`. Tools,
 access rules, the thread, streaming and traces stay with RelKit, as for every agent; see
-[Agent adapters](/docs/modules/ai/adapters) and [LangChain adapter](/docs/modules/ai/native-runtime).
+[Agent adapters](/docs/build/agents/adapters) and [LangChain adapter](/docs/modules/ai/native-runtime).
 
 The example on this page is a support agent. It asks a person before it delegates a stock check to a
 subagent, and keeps its notes, skills and memory file in a bucket.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Finish [agent setup](/docs/build/agents#pre-setup) and [Define an
+  agent](/docs/build/agents/agents), so you have an agent that runs on `langchain()`. Subagents, a
+  bucket backend and `interruptOn` use the buckets and persistence declarations linked in their
+  sections below.
+</Callout>
 
 ## Install DeepAgents
 
@@ -56,7 +67,7 @@ backend. Pass a RelKit bucket as `backend` and the files live in that bucket:
 - **Files are text.** A `.md` file is stored as `text/markdown`, any other as `text/plain`, so the
   bucket above allows those two types.
 - **Bind the bucket's profile to a provider** as for any bucket; see
-  [Storage](/docs/build/buckets).
+  [Buckets](/docs/build/buckets).
 
 To share files across threads, such as skills that every conversation uses, pass a native
 DeepAgents backend such as `FilesystemBackend` as `backend` instead of a bucket.
@@ -78,9 +89,8 @@ Before you choose a driver:
 
 - RelKit never calls a saver's or a store's `.setup()` and never runs its migrations. Initialize the
   driver yourself before the server starts.
-- The supported drivers are listed in [LangGraph, persistence, and resume](/docs/modules/ai/graphs-persistence#declare-checkpoint-and-memory-resources).
-  Redis works as a checkpointer. `RedisStore` does not satisfy `defineMemoryDb`'s types with the
-  tested versions, so a Redis memory store is not supported.
+- The supported drivers, and the Redis memory-store limit, are listed in
+  [Store agent checkpoints and memory](/docs/build/agents/persistence#declare-checkpoint-and-memory-resources).
 - Agents run on Bun and Node.
 
 ## Define the agent
@@ -116,15 +126,15 @@ delegation waits for `approve` or `reject`.
   names the tool and its arguments, and gives the schema of the reply:
   `{ decisions: [{ type: "approve" }] }`, or `{ type: "reject", message }`.
 - **Resume the same thread** with that reply and `resume: true`, as for a
-  [graph interrupt](/docs/modules/ai/graphs-persistence#resume-the-same-business-thread). The tool then
+  [graph interrupt](/docs/build/agents/graphs#resume-the-same-business-thread). The tool then
   runs once and the run continues.
 - **A resumed step starts from its beginning.** Work done before the interrupt in the same step runs
   again, so put an irreversible effect after the interrupt or make it idempotent.
 
 A RelKit tool asks for approval through its own `approval` policy; see
-[Approvals](/docs/modules/ai/approvals).
+[Approvals](/docs/build/agents/approvals).
 
-## Test it offline
+## Verify with an offline test [#test-it-offline]
 
 `createTestModel` from `@relkit/langchain/testing` answers with scripted turns. Return it from the
 model registry and the agent runs without a network or an API key. The subagent inherits the model,
@@ -154,3 +164,5 @@ The test then checks that both files are in the bucket, and that a third run on 
 lists the skill and reads the memory file back. A `final` turn is a call to `relkit_output`, the tool
 RelKit gives every model to return the agent's output. Reference:
 [LangChain API](/docs/api/integrations/langchain).
+
+<include>/_snippets/generated/related/docs-build-agents-deepagents.mdx</include>

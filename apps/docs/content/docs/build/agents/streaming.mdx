@@ -1,0 +1,142 @@
+---
+title: Stream an agent run to a client
+description: Observe durable content parts, tool progress, approvals and terminal outcomes, keep controls available, and recover a thread after a reconnect.
+type: how-to
+prerequisites:
+  - A client-exposed agent
+  - A frontend with the RelKit client set up
+related:
+  - /docs/api/agents
+  - /docs/api/client
+sidebar:
+  icon: radio
+---
+
+Stream an agent's updates to a client, keep cancellation and the other controls available, and
+restore the thread after a reconnect.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  Finish [agent setup](/docs/build/agents#pre-setup) and [Define an
+  agent](/docs/build/agents/agents) first, then [set up the client](/docs/build/client) in the
+  frontend package. The offline agent in [Build an offline agent](/guides/ai/build-an-offline-agent)
+  works for every step.
+</Callout>
+
+<Steps>
+<Step icon="sliders-horizontal">
+
+## 1. Expose the declared controls [#expose-the-declared-controls]
+
+A client-exposed agent needs an agent-state profile. `useAgent` exposes only the controls the agent
+declares: steer, follow-up, stop, and approve or deny. An agent with a reachable approval-requiring
+tool must declare the approve capability.
+
+<include
+  source="examples/commerce/src/services/orders/agents/order-support.agent.ts"
+  lang="ts"
+  meta='title="examples/commerce/src/services/orders/agents/order-support.agent.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/agents/order-support.agent.ts
+</include>
+
+</Step>
+<Step icon="panels-top-left">
+
+## 2. Use the agent from the frontend [#use-from-the-frontend]
+
+After [frontend setup and the contract pull](/guides/frontend/connect-react), use
+[`useAgent`](/docs/api/client#useagent) under `RelkitClientProvider`. This component selects
+`orders.order-support`, the agent above, and reads its typed `answer`:
+
+<include
+  source="apps/docs/examples/frontend/order-support.tsx"
+  lang="tsx"
+  meta='title="src/OrderSupport.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/order-support.tsx
+</include>
+
+Pass an application-owned thread ID, for example `<OrderSupport threadId="support:order-demo-1" />`,
+and keep it when the user reopens the same conversation. The hook does not create a thread on mount.
+The backend declaration decides which client operations exist:
+
+| Backend declaration                               | Typed frontend behavior                                                     |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| `chat` mapping                                    | `send(message, { threadId })`; other agents use `run(input, { threadId })`. |
+| Input and output schemas                          | Typed initial input and `output`.                                           |
+| `client.state`, tool contracts, and custom events | Selected `values`, `toolCalls`, `timeline`, and event payloads.             |
+| Declared controls                                 | Stop, steer, follow-up, approval, and denial methods only when supported.   |
+| A graph continuation schema                       | `run(reply, { threadId, resume: true })` for the same waiting thread.       |
+
+For approval flows, see [Require approval for a tool](/docs/build/agents/approvals). Generic HTTP
+streams use [`useStream`](/docs/build/routes/streaming#use-from-the-frontend) instead.
+
+</Step>
+<Step icon="radio-tower">
+
+## 3. Choose the transport [#observe-durable-execution]
+
+A client-exposed agent streams one canonical event history over HTTP iteration, AG-UI SSE or
+WebSocket. AG-UI is opt-in. Only when you select that protocol, install its SDK and set
+`server.agUi` to `true` in your existing application configuration:
+
+<include>/_snippets/generated/installations/ag-ui.mdx</include>
+
+The protocol is validated before readiness. Ordinary typed agent RPC and streaming do not select it.
+The typed client exposes messages, tools, progress, selected middleware state, waiting requests,
+nested execution and final output separately. Every run, observation, control and continuation
+supplies an application-owned `threadId`.
+
+</Step>
+</Steps>
+
+## Reconnect and recover a thread [#reconnect-and-recover-a-thread]
+
+`observe({ threadId })` reconnects to an existing authorized thread. Never replace an uncertain run
+by choosing a new thread ID.
+
+- **The client restores one consistent snapshot.** Loading a thread returns a snapshot and its
+  matching journal checkpoint. The browser installs the snapshot completely, then reads records
+  strictly after that checkpoint. Older history is finite, authenticated cursor pagination tied to
+  the pinned snapshot.
+- **Uncertain work stays visible.** Each execution segment has immutable run state. A settled
+  segment returns its thread to idle when no approval or follow-up remains; approval and worker
+  interruption stay visible. Lost responses are reconciled through scoped acceptance records, and
+  claim expiry, generation loss or an uncertain external effect never restarts a run automatically.
+- **Interrupted nodes must be safe to re-enter.** LangGraph starts an interrupted node again when its
+  thread resumes. RelKit binds the reply to the persisted waiting revision, admits it once and fences
+  competing workers, but it cannot make a database write, payment, email or third-party request
+  happen exactly once. Place the interrupt before an irreversible effect, or make the effect
+  idempotent with a durable business key or a transaction your application owns.
+
+Every protected thread operation requires current resource authorization and verified ownership.
+Knowing a thread, run, checkpoint or operation ID grants nothing.
+
+## Observe without blocking execution [#observe-without-blocking-execution]
+
+Persistent journal acceptance is separate from browser delivery. Slow observers detach with
+`SLOW_CONSUMER` and recover from the journal; they never apply backpressure to model or tool
+execution. Browser projections contain validated public messages, parts, progress, tool data and
+results, and never provider payloads, internal prompts, credentials, private context or private
+reasoning.
+
+One authorized, redacted event sequence feeds HTTP iteration, AG-UI SSE, WebSocket, snapshots,
+replay, generated clients and the Inspector; the transports do not execute the agent independently.
+Disconnecting an observer does not cancel execution. Reconnecting restores a consistent snapshot and
+continues after its journal cursor, and a cursor gap triggers an explicit snapshot recovery rather
+than a silent loss of events. Public events keep root, node, task, attempt, subgraph and subagent
+scope where RelKit knows it. Raw checkpoints, commands, private middleware state, provider payloads,
+system prompts, credentials, hidden reasoning and unrestricted native state never enter browser
+contracts.
+
+Agent content streams and task progress streams are separate contracts. For background work, use a
+task job's run ID and the generated job client; do not treat an agent's graph state or a realtime
+channel as a task run.
+
+## Verify [#verify]
+
+Run the component with a thread ID, send a message and watch the answer arrive. Reload the page with
+the same `threadId` and call `observe`: the conversation returns from the stored snapshot without
+starting a new run. Reference: [`useAgent`](/docs/api/client#useagent).
+
+<include>/_snippets/generated/related/docs-build-agents-streaming.mdx</include>

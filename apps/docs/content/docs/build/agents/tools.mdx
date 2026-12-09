@@ -1,0 +1,161 @@
+---
+title: Define a tool
+description: Let a model call an existing function with a clear description and execution policy.
+type: how-to
+prerequisites:
+  - A RelKit app with a function to expose
+related:
+  - /docs/api/tools
+sidebar:
+  icon: wrench
+---
+
+Turn an existing function into a tool, so an agent or an MCP client can call it. The business logic
+stays in the function; the tool adds a description and an execution policy for AI callers.
+
+<Callout type="note" title="Before you begin" icon="clipboard-check">
+  You need an existing app with a function to expose; [create one](/docs/learn/create-an-app) if you
+  do not have it. Function-backed tools use the `relkit` facades and need no model SDK. Install
+  [agent setup](/docs/build/agents#pre-setup) only to run a model, and [MCP
+  setup](/docs/build/agents/mcp) only to serve the tool over that protocol.
+</Callout>
+
+<Steps>
+<Step icon="terminal">
+
+## 1. Scaffold a function-backed tool [#scaffold-a-function-backed-tool]
+
+From an app with the `hello` service and its function, run:
+
+```sh title="Terminal"
+bun run relkit add tool greeting-lookup --service hello \
+  --target hello --side-effect read --approval never
+```
+
+The command creates `src/services/hello/tools/greeting-lookup.tool.ts` using the function's
+`.asTool()` method. Select a callable function in the same service; the CLI accepts its ID, binding
+or filename. The side-effect class defaults to `read` and approval to `never`. Choose accurate
+policies before you expose a real operation. The tool stays internal to the service, and adding it
+does not add it to an existing agent.
+
+To scaffold the function and the tool together, use `--create-function` instead of `--target`:
+
+```sh title="Terminal"
+bun run relkit add tool find-order --service hello --create-function find-order
+```
+
+This creates `src/services/hello/functions/find-order.function.ts` and
+`src/services/hello/tools/find-order.tool.ts`, and exposes the new function through the service.
+Without either option, the interactive prompt lists existing functions and offers **Create a new
+function**. When no functions exist, it asks for a new function name directly. For every flag, see
+the [tool command reference](/docs/api/cli#relkit-add-tool-name). To create the files by hand, follow
+the next two steps and skip the command.
+
+</Step>
+<Step icon="braces">
+
+## 2. Define the function [#define-the-function]
+
+Declare `input` and `output` on the function the tool calls. This small function returns a greeting;
+in a real app it might look up a product or fetch an order the current user may see.
+
+<include
+  source="templates/default/v1/agent/src/services/hello/functions/hello.function.ts"
+  lang="ts"
+  meta='title="src/services/hello/functions/hello.function.ts"'
+>
+  /_snippets/source/templates/default/v1/agent/src/services/hello/functions/hello.function.ts
+</include>
+
+The tool accepts `{ "name": "Ada" }` and returns `{ "message": "Hello, Ada!" }`. Use a normal
+`defineFunction`: an event-only function made with `defineEventFunction` cannot become a tool.
+
+</Step>
+<Step icon="wrench">
+
+## 3. Turn it into a tool [#turn-it-into-a-tool]
+
+Save the tool under the service's `tools` directory. Choose one form for each tool.
+
+<Tabs>
+<Tab title="Function .asTool()">
+
+<include
+  source="templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+  lang="ts"
+  meta='title="src/services/hello/tools/lookup.tool.ts"'
+>
+  /_snippets/source/templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts
+</include>
+
+</Tab>
+<Tab title="defineTool">
+
+<include
+  source="templates/default/v1/agent/tests/fixtures/lookup.tool.ts"
+  lang="ts"
+  meta='title="src/services/hello/tools/lookup.tool.ts"'
+>
+  /_snippets/source/templates/default/v1/agent/tests/fixtures/lookup.tool.ts
+</include>
+
+</Tab>
+</Tabs>
+
+The tool accepts the same input and returns the same output as `hello`, and the function stays
+callable by the rest of your app. `defineTool` has no `input` or `output` options: it inherits both
+from `target`. To expose a different input or output, define a function with those schemas and use
+it as the target.
+
+Give the tool a stable `id` and a specific `description` that says what it does, when to use it and
+what it returns. "Look up an order by ID" is more useful than "Handle orders."
+
+A LangChain tool made with LangChain's own `tool()` helper does not go through this page: pass it in
+`langchain({ tools })`, as [Define an agent](/docs/build/agents/agents#add-langchain-native-tools-and-middleware)
+shows. The agent's own `tools` field takes RelKit tools only, and the policy fields below apply to
+RelKit tools.
+
+</Step>
+<Step icon="shield-check">
+
+## 4. Describe the action accurately [#describe-the-action-accurately]
+
+| `sideEffect` | Use it for                                                 |
+| ------------ | ---------------------------------------------------------- |
+| `none`       | A calculation that does not read or change external state. |
+| `read`       | Reading data without changing it.                          |
+| `write`      | Changing application data.                                 |
+| `external`   | An external action, such as sending a message.             |
+
+`approval` is also required. Use `never` for an operation that may run without a separate decision,
+`on-write` to require approval for `write` and `external`, or `always` to require approval on every
+call. See [Require approval for a tool](/docs/build/agents/approvals) before you expose a sensitive
+action. The `approval` option is a policy string, not a function; for a custom decision, pass a
+callback to [`tool.invoke(input, { approval })`](/docs/build/agents/approvals#use-an-approval-callback).
+
+Set `timeoutMs` to limit how long the tool can run. The tool API treats it as optional, but the
+current [MCP runtime requires an explicit value](/docs/build/agents/mcp#choose-which-tools-to-expose).
+Check permissions inside the target function, even for read-only tools. For every policy field, see
+the [tool reference](/docs/api/tools#definetool).
+
+</Step>
+</Steps>
+
+## Make the tool available [#make-the-tool-available]
+
+Add the tool to an [agent's `tools` array](/docs/build/agents/agents) to let that agent call it.
+Tools are also available through [MCP](/docs/build/agents/mcp) by default. Set `mcp: false` in the
+tool options to keep a tool out of MCP; your RelKit agents can still use it.
+
+## Verify [#verify]
+
+From the app root, run:
+
+```sh title="Terminal"
+bun run check
+```
+
+The check passes when the tool targets a function in the same app. A target that cannot become a
+tool fails with [`RELKIT_TOOL_TARGET_INCOMPATIBLE`](/docs/errors/relkit-tool-target-incompatible).
+
+<include>/_snippets/generated/related/docs-build-agents-tools.mdx</include>

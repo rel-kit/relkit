@@ -3,20 +3,6 @@ import { defineMeta } from "blume";
 export default defineMeta({
   title: "Agents and tools",
   icon: "bot",
-  pages: [
-    "index",
-    "tools",
-    "function-tools",
-    "agents",
-    "adapters",
-    "native-runtime",
-    "deepagents",
-    "ai-sdk",
-    "graphs-persistence",
-    "streaming",
-    "threads-recovery",
-    "approvals",
-    "mcp",
-  ],
+  pages: ["native-runtime", "ai-sdk", "author-an-agent-adapter"],
   display: "page",
 });

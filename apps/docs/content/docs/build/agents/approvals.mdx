@@ -1,7 +1,11 @@
 ---
-title: Tool approvals
+title: Require approval for a tool
 description: Require a trusted decision before a tool performs a sensitive action.
 type: how-to
+prerequisites:
+  - A function-backed tool
+related:
+  - /docs/api/tools
 sidebar:
   icon: shield-check
 ---
@@ -12,8 +16,8 @@ Native LangChain middleware and tools may interrupt execution, but they do not r
 policy. Use the policies and trusted invocation decisions below for function-backed tools.
 
 <Callout type="note" title="Before you begin" icon="clipboard-check">
-  Start with an existing [function-backed tool](/docs/modules/ai/tools). These approval policies do
-  not require a model SDK; native agent execution and its [test
+  Start with an existing [function-backed tool](/docs/build/agents/tools). These approval policies
+  do not require a model SDK; native agent execution and its [test
   helpers](/guides/ai/build-an-offline-agent#test-without-a-model-key) require the explicit
   `@relkit/langchain` installation.
 </Callout>
@@ -113,4 +117,19 @@ durable thread. The typed hook exposes `approve(approvalId, { threadId })` and
 `deny(approvalId, { threadId })`; the caller must use the same authorized business thread. The
 [agent test helper](/docs/api/testing) can supply scripted approvals for deterministic tests.
 
-Over [MCP](/docs/modules/ai/mcp#protect-access), approval-required calls are currently rejected; there is no MCP approval-and-resume flow. Keep these tools out of MCP with `mcp: false` if clients cannot use them.
+Over [MCP](/docs/build/agents/mcp#protect-access), approval-required calls are currently rejected; there is no MCP approval-and-resume flow. Keep these tools out of MCP with `mcp: false` if clients cannot use them.
+
+## Verify [#verify]
+
+Run the app's tests, and call the tool without a callback:
+
+```sh title="Terminal"
+bun run test
+```
+
+A call to an approval-required tool without a decision fails with
+[`RELKIT_APPROVAL_REQUIRED`](/docs/errors/relkit-approval-required), and a denied decision fails with
+[`RELKIT_APPROVAL_DENIED`](/docs/errors/relkit-approval-denied). A call with an approving decision
+runs the function once.
+
+<include>/_snippets/generated/related/docs-build-agents-approvals.mdx</include>

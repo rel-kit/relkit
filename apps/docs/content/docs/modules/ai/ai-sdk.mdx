@@ -10,9 +10,11 @@ The AI SDK adapter runs agents that declare `runtime: aiSdk()`. Each model turn 
 call of the [Vercel AI SDK](https://ai-sdk.dev). RelKit runs everything around it, as it does for
 every adapter: tools go through the function engine and its access rules, approvals wait for a
 person, the thread is stored in the application's `agent-state` profile, and the run streams to
-clients as AG-UI events. See [Agent adapters](/docs/modules/ai/adapters) for what each adapter owns.
+clients as AG-UI events. See [Agent adapters](/docs/build/agents/adapters) for what each adapter owns.
 
-An application whose agents all use `aiSdk()` installs no LangChain package.
+An application whose agents all use `aiSdk()` installs no LangChain package. The adapter accepts `ai`
+7.0.153 up to 8.0 and is tested through 7.0.184; a version outside the range fails with
+[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
 
 ## Install the adapter
 
@@ -70,7 +72,7 @@ The agent selects the adapter with `runtime: aiSdk()`. Every other field is the 
   between one `TEXT_MESSAGE_START` and one `TEXT_MESSAGE_END`.
 - **An approval pauses the run.** The run's status becomes `approval-interrupted` and the tool's state
   `approval-required`. An `approve` control decides it; the tool then runs once and the agent
-  continues in the same run, as described in [Approvals](/docs/modules/ai/approvals).
+  continues in the same run, as described in [Approvals](/docs/build/agents/approvals).
 - **The thread continues after a restart.** Each run reads the thread's earlier messages from the
   `agent-state` profile, so a server that restarts between two runs loses nothing.
 - **A `stop` control ends the run** while its model turn streams; the run ends as `cancelled`.
