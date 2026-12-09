@@ -481,6 +481,10 @@ jobs:
         run: |
           bun run test:docs
           bun --cwd=apps/docs run build
+      - name: Check agent readiness of the built site
+        # Serves apps/docs/dist locally and fails on a regression from the P0-10 afdocs scorecard
+        # (apps/docs/data/afdocs-baseline.json). Fetches the pinned checker from the npm registry; the site is not contacted.
+        run: bun --cwd=apps/docs run check:agent-readiness
 
   contributor-quickstart:
     name: Contributor quickstart

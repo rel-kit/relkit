@@ -189,6 +189,37 @@
       },
       "command": "bun scripts/user-text.ts --vocabulary",
       "detail": "Measured after P1-07, P1-09 and P1-05 step 2, which removed two \"starter\" uses from the Quickstart. Counts the disallowed words of apps/docs/data/vocabulary.json in the prose of authored docs pages outside the blog and of README files: \"starter\" or \"boilerplate\" for template, lowercase \"inspector\" for Inspector, \"experimental\" for Labs. P2-14 made them errors: bun scripts/user-text.ts fails on any violation."
+    },
+    {
+      "id": "afdocs-score-built",
+      "name": "Agent-friendly docs score of the built site",
+      "value": "89 of 100 (B); 21 pass, 3 warn, 3 fail, 1 skip",
+      "numeric": 89,
+      "command": "bun --cwd=apps/docs run build && bun --cwd=apps/docs run check:agent-readiness",
+      "detail": "Measured 2026-12-09 on the P5-01 commit against apps/docs/dist served by blume preview. The check fails below the P0-10 score of 76 or when a check ends worse than its P0-10 status (apps/docs/data/afdocs-baseline.json). The three failures are llms-txt-directive-html, content-negotiation and content-start-position; they failed at P0-10 too."
+    },
+    {
+      "id": "question-set-score",
+      "name": "Question-set score (25 questions in apps/docs/evals/questions.yaml)",
+      "value": "not measured",
+      "command": "RELKIT_DOCS_EVAL=1 bun --cwd=apps/docs run eval:questions",
+      "detail": "Not measured on 2026-12-09: running the set through blume eval costs model usage, and plan decision D11 allows free local checks only until the owner approves a budget. When it is approved, record the date, the agent and model, the number of runs and the pass count here. The free check that every page still states each required fact is bun --cwd=apps/docs test tests/eval-questions.test.ts."
+    },
+    {
+      "id": "search-queries-without-results",
+      "name": "Search queries with no results",
+      "value": "not measured",
+      "command": "Not available: no analytics adapter is configured in apps/docs/blume.config.ts.",
+      "detail": "Blume records each settled search as a `search` event with `query`, `results` and `path`, and results: 0 marks a miss, but only through an analytics adapter (node_modules/blume/docs/configuration/search.mdx, Analytics section). The site has none. Adding one loads a third-party script and needs the owner to choose a provider and decide on consent."
+    },
+    {
+      "id": "cloudflare-request-counts",
+      "name": "Monthly requests for llms.txt, .md pages and self-identified agent user agents",
+      "value": "not measured",
+      "command": "Owner action: Cloudflare dashboard or GraphQL Analytics for the relkit.dev zone.",
+      "detail": "A session cannot read the Cloudflare request logs. The owner counts, for one calendar month, requests to /llms.txt, requests to paths ending in .md, and requests whose user agent names an AI agent, and records the three numbers here."
     }
-  ]
+  ],
+  "remeasure": "After each release, run the command of each measure, then append a row to `remeasurements`: { date, release, commit, values } where values maps a measure id to its new value (and unit). Leave `measures` as the P0-10 starting point. See apps/docs/CONTRIBUTING.md.",
+  "remeasurements": []
 }

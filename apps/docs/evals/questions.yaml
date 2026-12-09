@@ -1,0 +1,227 @@
+# The fixed question set for the documentation (P5-01).
+#
+# The format is `blume eval`'s own, so `bun run eval:questions` hands this file to it. Each
+# question has an id with an area prefix (cap, config, cli, error, upgrade), the question as a RelKit
+# user would ask it, the page or pages that answer it, and the facts a correct answer states.
+#
+# Every `expected` entry is a short phrase copied from the text of one of the question's `routes`,
+# so `tests/eval-questions.test.ts` can check that the page still says it (case, backticks, links
+# and line breaks do not matter). Rewording a page, or changing a behaviour the page describes,
+# fails that test until this file follows. Do not weaken a fact to make the test pass: change the
+# page or the fact for a reason, and say why in the commit.
+#
+# 25 questions: 17 capability, 2 configuration, 1 CLI, 3 error code, 2 upgrade.
+questions:
+  # Capabilities
+  - id: cap-providers
+    question: How do I connect my RelKit app to Redis, S3 or Postgres?
+    routes: /docs/integrations
+    expected:
+      - Add an integration by installing its package and adding its entry to defineApp in relkit.config.ts
+      - A package installation alone creates no entry or running service
+      - RelKit never starts a store for the running application
+
+  - id: cap-schemas
+    question: Which schema library should I use, and what happens when a request does not match the schema?
+    routes: /docs/concepts/schemas
+    expected:
+      - New projects list zod as a dependency
+      - RelKit reads each schema through the Standard Schema interface
+      - a POST /orders with a quantity of 0 receives HTTP 422, and the handler does not run
+
+  - id: cap-functions
+    question: What is a function in RelKit, who can call it, and how do I test one without a server?
+    routes: /docs/concepts/functions
+    expected:
+      - Routes, jobs, event consumers, tools, agents and direct calls all enter the same invocation engine
+      - A function calls another function only through a declaration like this one
+      - invokeFunction runs the function through an isolated engine, without a transport
+
+  - id: cap-errors
+    question: How do I declare an error that callers can handle, and does RelKit retry it?
+    routes: /docs/concepts/errors
+    expected:
+      - Every declared error needs an id. It becomes the public code in API responses
+      - HTTP and direct invocation do not automatically retry
+      - '"later" allows a durable transport to use its normal backoff'
+
+  - id: cap-services
+    question: How do I add a new service to my app, and which files does that create?
+    routes: /docs/build/services/define
+    expected:
+      - defineService is available from relkit/services
+      - bun run relkit add service Billing
+      - This creates src/services/billing/service.ts
+
+  - id: cap-database
+    question: Which databases does RelKit support, and does my app install an ORM?
+    routes: /docs/build/database
+    expected:
+      - RelKit runs MikroORM inside the module and manages it
+      - an application never installs or imports it
+      - A Postgres entry also runs jobs, events and schedules
+      - SQLite uses the runtime's own driver, bun:sqlite on Bun and node:sqlite on Node
+
+  - id: cap-auth
+    question: How do I add authentication, and how does a function know who is calling?
+    routes: /docs/build/auth
+    expected:
+      - Better Auth is the supported auth integration
+      - RelKit mounts its HTTP handler at /api/auth
+      - functions read the caller with context.auth.getSession()
+      - 'A route that sets auth: "required" answers 401 until the caller signs in'
+
+  - id: cap-routes
+    question: How do I add middleware, such as CORS or an early rejection, to a group of routes?
+    routes: /docs/build/routes/middleware
+    expected:
+      - Put it under src/routes/middleware/
+      - There is no service-middleware layer or middleware option on defineService
+      - getRelkit() works only inside the running application
+
+  - id: cap-clients
+    question: How does my frontend call my RelKit routes with types?
+    routes: /docs/build/client/transports
+    expected:
+      - orders.create-order becomes api.orders.createOrder
+      - bun run check writes .relkit/generated/contract.ts and .relkit/generated/client.ts
+      - Channels, agents and jobs, which have no REST route, use RelKit's own endpoint at /_relkit/v1/rpc
+
+  - id: cap-realtime
+    question: When should I use a realtime channel, and is it a replacement for my database?
+    routes: /docs/build/realtime
+    expected:
+      - A realtime channel sends live application updates to clients that are currently connected
+      - The channel is not your database
+      - load the current state from an ordinary route
+
+  - id: cap-events
+    question: What delivery guarantee do events have, and how do I write a handler that survives it?
+    routes: /docs/build/events
+    expected:
+      - Durable delivery is at least once
+      - There is no exactly-once guarantee and no ordering across events or by key
+      - Events have no generated browser API
+
+  - id: cap-jobs
+    question: How do I run a job on a cron schedule, and what does pausing the schedule do?
+    routes:
+      - /docs/build/jobs
+      - /docs/build/jobs/schedule
+    expected:
+      - A job runs work that continues after the request that started it has ended
+      - relkit jobs schedules list|get|upsert|pause|resume|delete
+      - Pausing a schedule prevents new runs from being accepted and does not cancel runs already accepted
+      - Do not use setTimeout in a worker process
+
+  - id: cap-buckets
+    question: How do I define a bucket for user uploads, and what limits can I set?
+    routes: /docs/build/buckets/define
+    expected:
+      - visibility is required. Start with "private" for user uploads
+      - maxObjectBytes sets the maximum size of one file
+      - Any S3-compatible store works with s3()
+
+  - id: cap-cache
+    question: How do I set how long a cached value lives, and what happens when a write asks for more than the maximum?
+    routes: /docs/build/cache/define
+    expected:
+      - defaultTtlMs is the lifetime in milliseconds when a write does not specify one
+      - maxTtlMs is the longest allowed lifetime
+      - Requests above this limit are rejected, not shortened
+
+  - id: cap-tools
+    question: How do I let an agent call my function as a tool, and how do I require approval first?
+    routes:
+      - /docs/build/agents/tools
+      - /docs/build/agents/approvals
+    expected:
+      - an event-only function made with defineEventFunction cannot become a tool
+      - accept exactly three policy strings
+      - on-write Require approval for write and external actions, but not none or read
+      - A missing callback on an approval-required call fails with RELKIT_APPROVAL_REQUIRED
+
+  - id: cap-agents
+    question: How do I add an agent to a service, and when should I use a function instead?
+    routes: /docs/build/agents/agents
+    expected:
+      - bun run relkit add agent Assistant --service hello
+      - creates src/services/hello/agents/assistant.agent.ts with an offline model and no tools
+      - For a fixed sequence of steps, use a function instead
+
+  - id: cap-testing
+    question: How do I test a function, and how do I test a route?
+    routes: /docs/operate/testing
+    expected:
+      - Use invokeFunction for input and output validation, declared errors, nested invocation, and handler behavior
+      - Use createTestApplication for discovered routes, mapped input, function invocation, and provider wiring
+      - the generated test script runs bun test
+
+  # Configuration
+  - id: config-application
+    question: Where do I set my application's identity, server settings and integrations?
+    routes: /docs/concepts/application
+    expected:
+      - relkit.config.ts
+      - defineApp from relkit/config
+      - Domain handlers do not import this file
+      - Set id to give the application a stable name in graphs and telemetry
+
+  - id: config-environment
+    question: How do I declare typed environment variables, mark a secret, and which names can I not use?
+    routes: /docs/concepts/environment
+    expected:
+      - env.secret() marks a value as sensitive
+      - PORT and RELKIT_ENV are reserved for RelKit; defineEnv rejects them as custom fields
+      - Declaring the contract does not read environment values; RelKit resolves them when starting the runtime
+
+  # CLI
+  - id: cli-check
+    question: What does relkit check do, and does it run my handlers?
+    routes: /docs/operate/cli/check
+    expected:
+      - relkit check reads your definitions by importing your application modules and running their top-level code
+      - Handlers and functions do not run
+      - check reports RELKIT_EVALUATOR_SIDE_EFFECT
+
+  # Error codes
+  - id: error-provider-env-missing
+    question: My server does not become ready and reports RELKIT_PROVIDER_ENV_MISSING. What do I do?
+    routes: /docs/errors/relkit-provider-env-missing
+    expected:
+      - connection variables are all unset or empty
+      - run relkit docker, then docker compose up -d; the values are in .env.local
+      - In production, set them on the host
+
+  - id: error-approval-required
+    question: An agent call stops with RELKIT_APPROVAL_REQUIRED. What does it mean and how do I continue?
+    routes: /docs/errors/relkit-approval-required
+    expected:
+      - The agent tried to call a tool that requires approval
+      - Approve or deny the pending call, for example from the Inspector
+      - Remove the approval requirement from the tool if it should run without review
+
+  - id: error-schema-unavailable
+    question: relkit check reports RELKIT_SCHEMA_UNAVAILABLE for one of my schemas. How do I fix it?
+    routes: /docs/errors/relkit-schema-unavailable
+    expected:
+      - RelKit needs JSON Schema to write the OpenAPI document, the typed client and the tool descriptions agents see
+      - For Valibot, install the converter
+      - describe the wire value instead (for example an ISO date string rather than a Date)
+
+  # Upgrades
+  - id: upgrade-0-13
+    question: What breaks when I upgrade from RelKit 0.12 to 0.13, and is there a migration command?
+    routes: /guides/upgrade/relkit-0-13
+    expected:
+      - There is no relkit migrate rule for this release
+      - relkit docker replaces every deploy target
+      - "@relkit/drizzle gives way to relkit/database"
+
+  - id: upgrade-policy
+    question: Before 1.0, how are breaking changes announced, and which release has relkit migrate rules?
+    routes: /docs/versioning
+    expected:
+      - Before 1.0, a breaking change ships with a changelog entry that shows the old and the new form
+      - only 0.9 has relkit migrate rules
+      - update the relkit and @relkit/* packages together

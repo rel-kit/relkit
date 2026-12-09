@@ -1,0 +1,65 @@
+{
+  "protocol": "relkit.afdocs-baseline",
+  "version": 1,
+  "note": "The P0-10 scorecard of https://relkit.dev as data, for `bun run check:agent-readiness`. The check fails when the overall score falls below `overall`, or when a check ends worse than its status in `checks` (pass and skip rank equal, then warn, then fail) and is not listed in `accepted`. Category scores are recorded and printed, not enforced: they move with the sampled pages.",
+  "source": {
+    "command": "bunx afdocs@0.24.0 check https://relkit.dev --sampling deterministic --format scorecard -q",
+    "scorecard": "apps/docs/data/afdocs-scorecard.txt",
+    "measuredAt": "2026-12-08",
+    "afdocsVersion": "0.24.0"
+  },
+  "overall": 76,
+  "categories": {
+    "content-discoverability": 46,
+    "markdown-availability": 64,
+    "page-size": 96,
+    "content-structure": 100,
+    "url-stability": 100,
+    "observability": 100,
+    "authentication": 100
+  },
+  "checks": {
+    "llms-txt-exists": "pass",
+    "llms-txt-valid": "pass",
+    "llms-txt-size": "fail",
+    "llms-txt-links-resolve": "pass",
+    "llms-txt-links-markdown": "warn",
+    "llms-txt-directive-html": "fail",
+    "llms-txt-directive-md": "fail",
+    "markdown-url-support": "pass",
+    "content-negotiation": "fail",
+    "rendering-strategy": "pass",
+    "page-size-markdown": "fail",
+    "page-size-html": "fail",
+    "page-size-transfer": "warn",
+    "content-start-position": "fail",
+    "single-fetch-completeness": "pass",
+    "tabbed-content-serialization": "pass",
+    "section-header-quality": "pass",
+    "markdown-code-fence-validity": "pass",
+    "markdown-link-portability": "warn",
+    "embedded-data-serialization": "pass",
+    "http-status-codes": "pass",
+    "redirect-behavior": "pass",
+    "llms-txt-coverage": "pass",
+    "markdown-content-parity": "pass",
+    "cache-header-hygiene": "pass",
+    "auth-gate-detection": "pass",
+    "auth-alternative-access": "skip",
+    "bot-protection-interference": "pass"
+  },
+  "accepted": [
+    {
+      "check": "llms-txt-coverage",
+      "status": "warn",
+      "since": "2026-12-09",
+      "reason": "The curated llms.txt links the guides, concepts and build pages and sends agents to /docs/api/llms.txt for the generated reference, so it lists a fraction of the sitemap on purpose. The P0-10 value measured the old llms.txt, which listed every page."
+    },
+    {
+      "check": "markdown-content-parity",
+      "status": "warn",
+      "since": "2026-12-09",
+      "reason": "afdocs reports 6 percent of the Introduction page (/docs) missing from its markdown twin on the built site. Recorded as found, not fixed, in P5-01; remove this entry when the page matches."
+    }
+  ]
+}

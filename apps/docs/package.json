@@ -6,6 +6,7 @@
   "scripts": {
     "build": "bun run generate && blume build --strict && bun run scripts/build-llms.ts && bun run scripts/build-markdown.ts && bun test tests/markdown-parity.test.ts",
     "check": "bun run generate:check && tsc --noEmit && bun run check:jsdoc && bun run check:types && bun run check:inventory && bun run check:components && bun run check:inline-code && bun run check:next-links && bun run check:links && bun run check:search",
+    "check:agent-readiness": "bun run scripts/check-agent-readiness.ts",
     "check:components": "bun run scripts/check-components.ts",
     "check:inline-code": "bun run scripts/check-inline-code.ts",
     "check:inventory": "bun run scripts/check-inventory.ts",
@@ -16,6 +17,7 @@
     "check:types": "bun run scripts/check-page-types.ts",
     "dev": "bun run generate && NODE_OPTIONS=--max-old-space-size=8192 blume dev --host=127.0.0.1 --port=3001",
     "docs:new": "bun run scripts/new-page.ts",
+    "eval:questions": "bun run scripts/run-question-eval.ts",
     "generate": "bun run scripts/generate.ts",
     "generate:check": "bun run scripts/generate.ts --check",
     "test": "bun test tests/*.test.ts ./examples/export-orders/tests/unit/start-export.function.test.ts ./examples/order-status/tests/unit/update-status.function.test.ts ./examples/orders-e2e/tests/integration/orders.e2e.test.ts ./examples/jobs/queue-receipt.function.test.ts ./examples/jobs/send-receipt.migration.test.ts ./examples/auth/refund-order.function.test.ts ./examples/migrate/tests/orders.route.test.ts ./examples/effect/get-order.function.test.ts ./examples/agents/ai-sdk/support.agent.test.ts ./examples/agents/deepagents/research.agent.test.ts",
