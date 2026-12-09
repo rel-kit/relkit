@@ -63,3 +63,20 @@ Verification that was skipped during the phases and runs once at the end (see th
 | 6.1, 6.5 | The commerce example's new tests and migration on Node and on Postgres: its tests are `bun:test` and its entry is SQLite; they passed on Bun (16 tests), with `relkit check`, `tsc --noEmit` and `relkit dev --prepare` on a fresh database. Task 8.2 proves the example on Postgres from packed tarballs | `bun --cwd=examples/commerce test`; task 8.2 | Pass on Bun (`test:examples`); on Postgres, Bun and Node 24 from packed tarballs: pass in task 8.2 (`evidence/report.md`), after the view fix `8c71a8653`. |
 | 7.1 | The GitHub run on Bun, Node 22 and Node 24 of every D4 cell's test (task 5.3 row): the move to Core (lead decision 37) rests on each test passing once on Bun locally and being wired into a workflow. `0.14.0` does not ship without this run. | the dispatched run of the branch, `features` and `database-replicas` jobs green | Owner's push. |
 | 7.1, 7.2 | The full `bun run check` (maturity, coverage, `@experimental` tag check on every Core package) and `bun run test:unit`: only `tests/unit/maturity*.test.ts` and the maturity scripts ran in phase 7. The docs browser suite other than `labs.spec.ts` was not run. | `bun run check`, `bun run test:docs` | Pass: `bun run check`, `bun run test:unit` (after the two `test:unit` fixes), `bun run test:docs`. |
+
+## Hand-over for `0.14.0` (task 8.4)
+
+Written on 2026-12-09 at the end of phase 8, before any push. Task 8.4 stays open: it needs the pull request.
+
+**What passed locally.** Every local entry of the tables above, as each row's result says: the cheap checks, `bun run prepush`, `test:types`, `test:packages`, `test:integration` (only the 8 failures it has at `b8213cbf7`, lead decision 38), `openspec validate --specs`, the Node 22 and Node 24 runs, the Postgres, MySQL and MongoDB container runs, the three replica harnesses, and `bun scripts/ci-local.ts`. Tasks 8.2 and 8.3 passed on an `api` project and on the commerce example, from packed tarballs, on Bun and Node 24, with a Postgres replica (`evidence/report.md`). They found one bug, fixed in `8c71a8653`: a view's integer field came back as a string on Postgres. After the fix, `bun run check` and `bun run test:packages` were run again. The 8.4 review of the diff since `b8213cbf7` found no MikroORM type in a Core declaration (the scan of `bun run check`), no breaking change without its `Before:` and `After:` (`bun scripts/breaking-migrations.ts`), a changeset for every touched package, and no implementation file over 250 lines that grew (`scripts/file-size.ts`).
+
+**What waits for GitHub.** The rows marked "Owner's push": the `features` job's four capability suites and the `database-replicas` job on Bun, Node 22 and Node 24 (5.1, 5.2, 7.1), the deliberately failing run and the leg times (5.3), and the nightly's coverage run (5.4). `0.14.0` does not ship without the first of these. Still open and not blocking `0.14.0`: the migration contract per database (the 3.3 row) and the database tests of `RELKIT_DB_LOCK_CONFLICT` and `RELKIT_DB_CONNECTION_FAILED` (the 4.3 row), both follow-ups for phase 10.
+
+**The owner's steps, in order.**
+
+1. Push the branch: `git push -u origin feat/stabilize-database-and-release-1-0`.
+2. Open the pull request into `main`, and let its `checks.yml` run pass.
+3. Dispatch the Core nightly on the branch, which calls `core-runtimes.yml` with every suite: `gh workflow run core-nightly.yml --ref feat/stabilize-database-and-release-1-0`. Check that the `features` and `database-replicas` jobs pass on the three runtimes, and record each leg's time in `evidence/report.md` (`gh run view <id> --json jobs --jq '.jobs[] | [.name, .startedAt, .completedAt]'`); split the replica job by database if a leg passes eight minutes (lead decision 33).
+4. Confirm 5.3's deliberately failing step: `gh workflow run core-nightly.yml --ref feat/stabilize-database-and-release-1-0 -f failing_fixture=true`. The run must be red.
+5. Check task 8.4 once every task above is verified on the pull request, then merge it.
+6. Let the version pull request that `ci.yml` opens on `main` publish `0.14.0`, then start task 8.5.
