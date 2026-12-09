@@ -12,9 +12,16 @@ test("CLI module connects discovery, a verified workflow, and command reference"
     .click();
   await expect(page).toHaveURL(/\/docs\/learn\/create-an-app$/);
   await expect(page.getByRole("main")).toContainText("bunx create-relkit@latest my-app");
+  // The old single-page anchor still lands on the command's row, which links to its own page.
   await page.goto("/docs/api/cli#relkit-build");
-  await expect(page.locator("#relkit-build")).toBeVisible();
-  await page.getByRole("link", { name: "Use the CLI", exact: true }).click();
+  await expect(page.locator("#relkit-build")).toHaveCount(1);
+  await page.getByRole("main").getByRole("link", { name: "relkit build", exact: true }).click();
+  await expect(page).toHaveURL(/\/docs\/api\/cli\/build$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("relkit build");
+  await expect(page.getByRole("main")).toContainText("relkit build --runtime node");
+  await page.getByRole("main").getByRole("link", { name: "CLI reference", exact: true }).click();
+  await expect(page).toHaveURL(/\/docs\/api\/cli$/);
+  await page.getByRole("main").getByRole("link", { name: "Use the CLI", exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/operate\/cli$/);
 });
 

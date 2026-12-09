@@ -57,26 +57,28 @@ test("search exposes authored sections and supports keyboard selection", async (
   await expect(page).toHaveURL(/\/docs\/learn\/create-an-app/);
 });
 
-test("modules have contextual navigation and guides have curated next actions", async ({
+test("build pages have contextual navigation and guides have curated next actions", async ({
   page,
 }) => {
   await page.goto("/docs/build/buckets/define");
+  // The sidebar opens on the page's own group: its overview, the current page and its siblings.
+  const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
+  await expect(sidebar.getByRole("link", { name: "Buckets", exact: true })).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Define a bucket", exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
   await expect(
-    page
-      .getByRole("complementary", { name: "Primary", exact: true })
-      .locator("details")
-      .filter({ has: page.locator('summary a[href="/docs/build/buckets"]') })
-      .last(),
-  ).toHaveAttribute("open");
-  await expect(
-    page.getByRole("link", { name: "Configure local storage", exact: true }).first(),
+    sidebar.getByRole("link", { name: "Upload, read and delete files", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("complementary", { name: "On this page", exact: true }),
   ).toBeVisible();
   await page.goto("/guides/storage/upload-product-images");
   await expect(page.getByRole("heading", { name: /^Related tasks/ })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Pagination", exact: true })).toHaveCount(0);
+  await expect(
+    page.locator('main [data-blume-card] a[href="/docs/build/buckets/upload"]'),
+  ).toBeVisible();
   await page.goto("/docs/learn/create-an-app");
   await expect(page.getByRole("link", { name: /Add an Orders endpoint/ }).first()).toBeVisible();
 });
@@ -87,9 +89,10 @@ test("configuration APIs are reachable directly from the reference overview", as
     ["defineEnv", "config"],
   ]) {
     await page.goto("/docs/api");
-    await page.getByRole("link", { name: name!, exact: true }).first().click();
-    await expect(page).toHaveURL(new RegExp(`/docs/api/${path}#${name!.toLowerCase()}$`));
-    await expect(page.locator(`#${name!.toLowerCase()}`)).toBeVisible();
+    await page.getByRole("main").getByRole("link", { name: name!, exact: true }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/docs/api/${path}/${name!.toLowerCase()}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name!);
+    await expect(page.locator("#signature")).toBeVisible();
   }
 });
 
@@ -104,15 +107,23 @@ test("public exports lead from package imports to React, provider, testing and t
     ["normalizeCreateOptions", "create-relkit"],
   ]) {
     await page.goto(`/docs/api/${slug}#all-exported-apis`);
+    // The package page leads to authored guidance as well as to each symbol's own page.
+    await expect(
+      page
+        .getByRole("main")
+        .locator('a[href^="/docs/"]:not([href^="/docs/api"]), a[href^="/guides/"]')
+        .first(),
+    ).toBeVisible();
     const link = page.getByRole("table").getByRole("link", { name: name!, exact: true }).first();
     await expect(link).toBeVisible();
-    const href = await link.getAttribute("href");
+    const href = `/docs/api/${slug}/${name!.toLowerCase()}`;
+    await expect(link).toHaveAttribute("href", href);
     await link.click();
-    await expect(page.locator(`[id="${href!.split("#")[1]}"]`)).toBeVisible();
-    await expect(page.locator('main a[href^="/docs/modules/"]').first()).toHaveAttribute(
-      "href",
-      /^\/docs\/modules\//,
-    );
+    await expect(page).toHaveURL(new RegExp(`${href}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(name!);
+    await expect(
+      page.getByRole("main").locator(`a[href="/docs/api/${slug}"]`).first(),
+    ).toBeVisible();
   }
   await page.goto("/docs/api/public");
   await expect(page.getByRole("heading", { level: 1, name: "All public APIs" })).toBeVisible();
@@ -121,22 +132,34 @@ test("public exports lead from package imports to React, provider, testing and t
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("search excludes references and suggests authored API and CLI usage", async ({ page }) => {
+// Search indexes the API reference at a lower weight than authored pages: an API name finds its
+// own reference page and the authored page that shows it in use.
+test("search finds API references and suggests authored API and CLI usage", async ({ page }) => {
   await page.goto("/docs");
-  for (const [query, path] of [
-    ["RelkitClientProvider", "/docs/build/client"],
-    ["defineProviderAdapter", "/docs/integrations/author-a-provider"],
-    ["createTestBucketFake", "/docs/operate/testing"],
-    ["normalizeCreateOptions", "/docs/operate/cli#drive-the-cli-from-code"],
-    ["CLI", "/docs/operate/cli"],
+  for (const [query, path, reference] of [
+    [
+      "RelkitClientProvider",
+      "/guides/frontend/connect-react",
+      "/docs/api/client/relkitclientprovider",
+    ],
+    [
+      "defineProviderAdapter",
+      "/docs/integrations/author-a-provider",
+      "/docs/api/provider/defineprovideradapter",
+    ],
+    ["createTestBucketFake", "/docs/operate/testing", "/docs/api/testing/createtestbucketfake"],
+    [
+      "normalizeCreateOptions",
+      "/docs/operate/cli",
+      "/docs/api/create-relkit/normalizecreateoptions",
+    ],
+    ["CLI", "/docs/operate/cli", undefined],
   ]) {
     await page.getByRole("button", { name: "Search", exact: true }).click();
-    await expect(page.getByRole("dialog").locator('a[href^="/docs/api"]')).toHaveCount(0);
     await page.getByRole("combobox").fill(query!);
-    await expect(
-      page.locator(`[data-blume-search-results] a[href="${path}"]`).first(),
-    ).toBeVisible();
-    await expect(page.getByRole("dialog").locator('a[href^="/docs/api"]')).toHaveCount(0);
+    const results = page.locator("[data-blume-search-results]");
+    await expect(results.locator(`a[href="${path}"]`).first()).toBeVisible();
+    if (reference) await expect(results.locator(`a[href="${reference}"]`).first()).toBeVisible();
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
   }
@@ -157,15 +180,15 @@ test("examples and page Markdown copy expanded source", async ({ page, context, 
   expect(await markdown.text()).toContain("uploadAssets");
 });
 
-test("mobile navigation reaches a module without horizontal overflow", async ({ page }) => {
+test("mobile navigation reaches a build page without horizontal overflow", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/docs/build/buckets");
   await page.getByRole("button", { name: "Toggle navigation", exact: true }).click();
   await page
     .getByRole("complementary", { name: "Primary", exact: true })
-    .getByRole("link", { name: "Configure local storage", exact: true })
+    .getByRole("link", { name: "Upload, read and delete files", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/docs\/modules\/storage\/local-storage/);
+  await expect(page).toHaveURL(/\/docs\/build\/buckets\/upload$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

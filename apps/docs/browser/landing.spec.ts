@@ -90,7 +90,9 @@ test("navigation between docs and the landing preserves hydration and styling", 
   await page.locator('header a[href="/docs"]').first().click();
   await expect(page).toHaveURL("http://127.0.0.1:3002/docs");
   await expect(
-    page.getByRole("heading", { name: /Build your first\s*TypeScript API/ }),
+    page
+      .getByRole("region", { name: "RelKit documentation", exact: true })
+      .getByRole("heading", { level: 1, name: "Introduction" }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

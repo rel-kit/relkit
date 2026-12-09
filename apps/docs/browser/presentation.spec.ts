@@ -5,8 +5,10 @@ test("section navigation and grouped capability cards render meaningful icons", 
   page,
 }) => {
   await page.goto("/docs/build");
-  for (const name of ["Concepts", "Build", "Guides", "Reference"]) {
-    const link = page.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
+  // Guides and Reference are header tabs now; the sidebar's section links carry the icons.
+  const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
+  for (const name of ["Concepts", "Build", "Run and operate", "Integrations"]) {
+    const link = sidebar.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
     await expect(link.locator("svg")).toBeVisible();
   }
   await expect(page.getByRole("heading", { name: "Data and background work" })).toBeVisible();
@@ -15,7 +17,9 @@ test("section navigation and grouped capability cards render meaningful icons", 
   await expect(bucket.locator("svg").first()).toBeVisible();
   await bucket.press("Enter");
   await expect(page).toHaveURL(/\/docs\/build\/buckets$/);
-  await expect(page.getByText("Start here", { exact: true })).toBeVisible();
+  // Overview pages lead with their tasks instead of a "Start here" callout.
+  // Blume's heading anchor adds "#" to each section heading's accessible name.
+  await expect(page.getByRole("heading", { level: 2, name: /^What you can do#?$/ })).toBeVisible();
 });
 
 test("walkthrough steps retain numbered headings and direct anchors", async ({ page }) => {
@@ -31,13 +35,15 @@ test("the next link and the related links are visible without opening anything",
   page,
   request,
 }) => {
+  // The Quickstart's next page in reading order is Installation; its Next section names the tutorial.
   await page.goto("/docs/learn/create-an-app");
   const next = page
     .getByRole("navigation", { name: "Pagination", exact: true })
-    .getByRole("link", { name: "Next Build the Orders API", exact: true });
-  await expect(next).toContainText("Build the Orders API");
+    .getByRole("link", { name: "Next Installation", exact: true });
+  await expect(next).toContainText("Installation");
   await expect(next.locator("svg").first()).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Related", exact: true })).toBeVisible();
+  await expect(page.locator('main a[href="/docs/learn/first-route"]').first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: /^Related#?$/ })).toBeVisible();
   await expect(page.locator('main a[href="/docs/api/app"]').first()).toBeVisible();
   const markdown = await (await request.get("/docs/learn/create-an-app.md")).text();
   expect(markdown).toContain("/docs/learn/first-route");
@@ -94,21 +100,24 @@ test("alternative setup tabs support keyboard selection and preserve both Markdo
   page,
   request,
 }) => {
-  await page.goto("/docs/integrations");
-  const redis = page.getByRole("tab", { name: "Docker Redis", exact: true });
-  const s3 = page.getByRole("tab", { name: "S3", exact: true });
-  await expect(redis).toHaveAttribute("aria-selected", "true");
-  await redis.press("ArrowRight");
-  await expect(s3).toBeFocused();
-  await expect(s3).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "S3", exact: true })).toContainText("@relkit/s3");
-  await s3.press("Home");
-  await expect(redis).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Docker Redis", exact: true })).toContainText(
-    "@relkit/redis",
+  // The Integrations overview lost its setup tabs; the client build page keeps two alternatives.
+  await page.goto("/docs/build/client/build-integration");
+  const vite = page.getByRole("tab", { name: "Vite", exact: true });
+  const next = page.getByRole("tab", { name: "Next.js", exact: true });
+  await expect(vite).toHaveAttribute("aria-selected", "true");
+  await vite.press("ArrowRight");
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Next.js", exact: true })).toContainText(
+    "@relkit/client/build/next",
   );
-  const markdown = await (await request.get("/docs/integrations.md")).text();
-  for (const text of ["Docker Redis", "S3", "@relkit/redis", "@relkit/s3"])
+  await next.press("Home");
+  await expect(vite).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: "Vite", exact: true })).toContainText(
+    "@relkit/client/build/vite",
+  );
+  const markdown = await (await request.get("/docs/build/client/build-integration.md")).text();
+  for (const text of ["Vite", "Next.js", "@relkit/client/build/vite", "@relkit/client/build/next"])
     expect(markdown).toContain(text);
   expect(markdown).not.toContain("<include");
 });
@@ -140,11 +149,11 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
   for (const [route, heading, count] of [
     ["/docs/operate/local-services", "write-and-start-the-services", 3],
     ["/docs/build/auth/better-auth", "reach-the-auth-endpoints", 5],
-    ["/docs/build/database/define", "generate-the-typed-application-context", 4],
+    ["/docs/build/database/define", "choose-and-size-the-entry", 3],
     ["/docs/build/client/transports", "call-a-function-backed-route", 3],
     ["/docs/build/realtime/channels", "publish-an-update", 2],
     ["/docs/build/agents/tools", "turn-it-into-a-tool", 4],
-    ["/docs/integrations/inngest", "start-and-submit-a-run", 5],
+    ["/docs/integrations/inngest", "submit-a-run", 2],
     ["/docs/operate/inspector", "follow-a-request", 3],
   ] as const) {
     await page.goto(`${route}#${heading}`);
@@ -152,8 +161,8 @@ test("module walkthroughs preserve their outlines and related guide links", asyn
     await expect(page.locator(`#${heading}`)).toBeInViewport();
     await expect(page.locator(`[data-blume-step] #${heading}`)).toBeVisible();
   }
-  await page.goto("/docs/build/database#find-the-guide-for-your-task");
-  const transaction = page.locator('[data-blume-card] a[href="/docs/build/database/transactions"]');
+  await page.goto("/docs/build/database#what-you-can-do");
+  const transaction = page.locator('a[data-blume-card][href="/docs/build/database/transactions"]');
   await transaction.press("Enter");
   await expect(page).toHaveURL(/\/docs\/build\/database\/transactions$/);
   await expect(page.getByText("Before you begin", { exact: true })).toBeVisible();
