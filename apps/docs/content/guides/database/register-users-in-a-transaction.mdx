@@ -3,80 +3,44 @@ title: Register users in a transaction
 description: Add SQLite entities and a relkit/database service to an existing RelKit app, customize the Users repository, and verify the database and public query path.
 type: how-to
 sidebar:
+  label: Register users
   icon: database
 ---
 
-Add a Users database to an existing RelKit app using the executable data-model example. You will define
-entities, create migrations, add a custom query and a replaced method, and use the repositories in a
-member-registration transaction. You will expose a read operation and verify the result.
+A SQLite Users database, a registration that writes two tables or none, and `GET /users`.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You'll need an existing RelKit application, Bun 1.3.10 or later, and a new local SQLite database.
-  The final test verifies that registration writes both records and rolls back on failure.
-</Callout>
-
-Use an installed app with the standard `@app/*` alias. If needed, follow [Create an app](/docs/learn/create-an-app).
-If a database service already exists, extend it instead of adding a second one. Preserve existing entities,
-environment fields, public service members, and routes.
-
-<Steps>
-<Step icon="database">
+Needs: an existing RelKit app with the `@app/*` alias ([Create an app](/docs/learn/create-an-app)),
+Bun 1.3.10 or later, a new SQLite file. Have a database service? Extend it.
 
 ## 1. Scaffold the database baseline [#scaffold-the-database-baseline]
 
-From an existing application root, the CLI can create the `database` entry, an example entity, the
-`relkit/database` service, ignore rules, and the database scripts:
+Creates the `database` entry, service, an example entity and `db:*` scripts. No migration.
 
-```sh
+```sh title="Terminal"
 bun run relkit add database --driver sqlite
 ```
 
-Use `--driver postgres` for Postgres; it also installs `@relkit/postgres`. SQLite installs nothing,
-because `relkit` carries it and the runtime has the driver. The command runs `relkit check`, but
-deliberately does not create or apply a migration. Run the reported `db:generate` and `db:migrate`
-next steps only after reviewing the entities. To follow the richer Users tutorial below, replace the
-generated `Item` entity with the Users and Memberships entities shown instead of adding a second
-database service.
-
-If you selected `--no-install`, run `bun install` and `bun run check` before continuing. A skipped
-installation has not verified the project. The separate [manual setup](/docs/build/database/define)
-is for apps where you are creating the service yourself; it is not an extra prerequisite after this scaffold.
-
-SQLite is the headless default. It uses `bun:sqlite` on Bun and `node:sqlite` on Node, so the same
-service runs on both runtimes (see [Runtimes](/docs/operate/runtimes)). Database is a
-singleton under the detected service root: `src/services/database` in grouped apps or `src/database`
-in existing flat apps. `--service` and `--create-service` do not select its location.
-
-For every scaffolding flag, see the [CLI reference](/docs/api/cli).
-
-</Step>
-<Step icon="settings">
+With `--no-install`, run `bun install` and `bun run check` next. Swap the `Item` entity for the two
+below. By hand: [Define the database service](/docs/build/database/define).
 
 ## 2. Prepare SQLite and the environment [#prepare-sqlite-and-the-environment]
 
-The service opens from the `database` entry of `relkit.config.ts`. For a manual installation,
-complete [Define the database service](/docs/build/database/define) instead. This tutorial uses
-the runtime's built-in SQLite driver and requires no external server.
+Merge into your config.
 
 <include source="examples/data-model/relkit.config.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/examples/data-model/relkit.config.ts
 </include>
 
-`sqlite()` with no `path` reads `DATABASE_PATH`. The scaffold pins `path` instead; keep either, but
-use the same file for the migration commands and the server. Do not overwrite an existing
-configuration with a new minimal one. Start with a new local file, not an existing database with
-unrelated tables or data:
+No `path`: reads `DATABASE_PATH`. Same file for migrations and server.
 
-```sh
+```sh title="Terminal"
 export DATABASE_PATH=./data-model.sqlite
 ```
 
-</Step>
-<Step icon="table-properties">
-
 ## 3. Define entities and a custom method [#define-tables-and-a-custom-model]
 
-Add `src/services/database/entities/user.entity.ts`:
+`extend` adds `byEmailDomain` and `findOneAndUpdate`; its `findOne` hides inactive users.
+More: [repository methods](/docs/build/database/models).
 
 <include
   source="examples/data-model/src/services/database/entities/user.entity.ts"
@@ -86,12 +50,7 @@ Add `src/services/database/entities/user.entity.ts`:
   /_snippets/source/examples/data-model/src/services/database/entities/user.entity.ts
 </include>
 
-Users has an integer identity, unique email, and active flag. `extend` adds `byEmailDomain` and
-`findOneAndUpdate`, and replaces `findOne` to hide inactive users. The replacement is not a global
-soft-delete policy. Read [Add repository methods](/docs/build/database/models) for the sample's
-pattern-matching, pagination, and atomicity limits before adapting it for public search.
-
-Add `src/services/database/entities/membership.entity.ts`:
+`userId` is a plain value; need a link? A [relation](/docs/build/database/schema).
 
 <include
   source="examples/data-model/src/services/database/entities/membership.entity.ts"
@@ -101,17 +60,9 @@ Add `src/services/database/entities/membership.entity.ts`:
   /_snippets/source/examples/data-model/src/services/database/entities/membership.entity.ts
 </include>
 
-Memberships has its own identity and a composite unique key. Its `userId` is a plain value in this
-demonstration; declare a [relation](/docs/build/database/schema) when your application needs one.
-`columns: "preserve"` keeps field names as column names, because this example's tables existed
-before its entities.
-
-</Step>
-<Step icon="boxes">
-
 ## 4. Register the database service [#register-the-database-service]
 
-Create or merge `src/services/database/service.ts`:
+`users` and `memberships` become `context.database.users` and `context.database.memberships`.
 
 <include
   source="examples/data-model/src/services/database/service.ts"
@@ -121,38 +72,19 @@ Create or merge `src/services/database/service.ts`:
   /_snippets/source/examples/data-model/src/services/database/service.ts
 </include>
 
-The keys `users` and `memberships` become `context.database.users` and `context.database.memberships`.
-RelKit opens and closes the connection. The service does not create tables.
-
-</Step>
-<Step icon="git-pull-request">
-
 ## 5. Generate and apply the initial migration [#generate-and-apply-the-initial-migration]
 
-From your application's root, create the migration from the entities and apply it:
+Review it before `up`. Commit it with its `.snapshot.json`.
 
-```sh
+```sh title="Terminal"
 bun run relkit db migrate create --name initial
 bun run relkit db migrate up
-```
-
-Review the generated migration before applying it. In the repository example, the initial migration
-already exists, so run `bun run db:migrate` instead of creating another one. Commit the migration and
-its `.snapshot.json` under `src/services/database/migrations` with the entities. Scaffolding and
-service startup do not apply migrations; a server with a pending one stays not ready.
-
-Run the compiler now so the database context is available to the next function:
-
-```sh
 bun run check
 ```
 
-</Step>
-<Step icon="user-plus">
-
 ## 6. Create a member with the repositories [#create-a-member-with-generated-crud]
 
-Add the registration workflow:
+One [transaction](/docs/build/database/transactions) writes both records.
 
 <include
   source="examples/data-model/src/services/users/functions/register-member.function.ts"
@@ -162,11 +94,7 @@ Add the registration workflow:
   /_snippets/source/examples/data-model/src/services/users/functions/register-member.function.ts
 </include>
 
-Every entity has `insert` without a custom method. The transaction commits both records together;
-the invocation's own transaction would too. See [Entity schemas](/docs/build/database/generated-schemas) and
-[Transactions](/docs/build/database/transactions) for their contracts.
-
-Add the email-change workflow, which updates one user by its key:
+Email change by key:
 
 <include
   source="examples/data-model/src/services/users/functions/update-user-email.function.ts"
@@ -176,15 +104,9 @@ Add the email-change workflow, which updates one user by its key:
   /_snippets/source/examples/data-model/src/services/users/functions/update-user-email.function.ts
 </include>
 
-These are trusted internal examples, not authorized public write APIs. Add ownership/organization
-checks before exposing them to callers. This tutorial mounts only a read route.
-
-</Step>
-<Step icon="route">
-
 ## 7. Expose a Users operation [#expose-a-users-operation]
 
-Add `src/services/users/functions/list-users.function.ts`:
+Read function, service, route.
 
 <include
   source="examples/data-model/src/services/users/functions/list-users.function.ts"
@@ -194,8 +116,6 @@ Add `src/services/users/functions/list-users.function.ts`:
   /_snippets/source/examples/data-model/src/services/users/functions/list-users.function.ts
 </include>
 
-Add it to the Users service:
-
 <include
   source="examples/data-model/src/services/users/service.ts"
   lang="ts"
@@ -203,8 +123,6 @@ Add it to the Users service:
 >
   /_snippets/source/examples/data-model/src/services/users/service.ts
 </include>
-
-Connect the public operation to HTTP if you want an endpoint:
 
 <include
   source="examples/data-model/src/routes/users/route.ts"
@@ -214,17 +132,10 @@ Connect the public operation to HTTP if you want an endpoint:
   /_snippets/source/examples/data-model/src/routes/users/route.ts
 </include>
 
-The route invokes the Users service, not the database repository. Function validation and output
-contracts remain the public boundary; the database service does not automatically expose CRUD routes.
-
-</Step>
-<Step icon="circle-check">
-
 ## 8. Verify database behavior [#verify-database-behavior]
 
-Create `tests/registration.test.ts`. It opens the entities on a fresh in-memory SQLite
-database with `createTestDatabase`, with every table created; no migration runs. The second case makes membership creation fail after its insert, then checks
-that the transaction removes both writes. Your application's database is untouched.
+`createTestDatabase` gives a fresh in-memory SQLite. Case two fails the membership insert: both
+writes roll back.
 
 <include
   source="examples/data-model/tests/registration.test.ts"
@@ -234,9 +145,7 @@ that the transaction removes both writes. Your application's database is untouch
   /_snippets/source/examples/data-model/tests/registration.test.ts
 </include>
 
-From your application root:
-
-```sh
+```sh title="Terminal"
 bun test tests/registration.test.ts
 bun run check
 bun run typecheck
@@ -244,32 +153,23 @@ export DATABASE_PATH=./data-model.sqlite
 bun run dev
 ```
 
-Tests use an independent in-memory database; they do not seed the running server. In a second
-terminal, query the migrated application:
+Second terminal:
 
-```sh
+```sh title="Terminal"
 curl http://localhost:3000/users\?domain=example.com
 ```
 
-Use the actual backend port if different. An empty, migrated database returns HTTP `200`
-with `[]`. If you also complete the separate [Inspector setup](/docs/operate/inspector),
-you can invoke `registerMember` (function ID `users.register-member`) with
-`{ "email": "member@example.com", "organizationId": "demo" }`, then repeat the request. Expect a row
-containing that email, its generated numeric ID, and `active: true`. Use a different email for another
-registration; email uniqueness is enforced by the database.
+`200` with `[]`. With the [Inspector](/docs/operate/inspector), call `users.register-member` with
+`{ "email": "member@example.com", "organizationId": "demo" }`, ask again: one row, `active: true`.
 
-Inspect the checked `database` service and Users function in the Inspector, normally at
-`http://localhost:3210`, and inspect `.relkit/generated/context-registry.d.ts` for the typed repository methods.
-The `listUsers` function is also directly invokable from the Inspector with `{ "domain": "example.com" }`.
+## Good to know
 
-Before deployment, add application-specific authorization, bounded queries, driver configuration,
-and tested backup and migration procedures. Continue with [Set up Better Auth](/docs/build/auth/better-auth)
-to plan authentication entities and session wiring.
-
-</Step>
-</Steps>
-
-<include>/_snippets/generated/related/guides-database-register-users-in-a-transaction.mdx</include>
+- `registerMember` and `updateUserEmail` have no auth checks. Add owner and organization checks
+  before any caller can reach them.
+- Start from a new SQLite file, not a database with other tables or data.
+- Scaffold and startup never apply migrations. A server with a pending one stays not ready.
+- The `findOne` swap is no soft-delete policy. Read its search limits before public use.
+- Before deploy: authorization, bounded queries, driver config, tested backups and migrations.
 
 ## Related tasks
 
@@ -277,3 +177,5 @@ to plan authentication entities and session wiring.
   Continue with [Add email and password sign-in](/guides/auth/email-password-sign-in). Review
   [transaction limits](/docs/build/database/transactions) when adapting the registration workflow.
 </Card>
+
+<include>/_snippets/generated/related/guides-database-register-users-in-a-transaction.mdx</include>

@@ -6,26 +6,19 @@ sidebar:
   icon: zap
 ---
 
-Add a product-price lookup to your application. You'll load a price, reuse it for one minute, and verify that it loads again after expiration. This example uses a fixed price, so it needs no database.
+Load a price once, reuse it for one minute from Redis. Fixed price, no database.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Continue from the [Orders endpoint](/docs/learn/first-route), so the Orders service already
-  exists. Create the two files below, or update them if they already exist. Run commands from your
-  app's root. This selected local profile requires a running Docker daemon and uses Redis.
-</Callout>
-
-<Steps>
-<Step icon="settings">
+Needs: the Orders service from the [Orders endpoint](/docs/learn/first-route), and a running Docker
+daemon. Run commands from the app root.
 
 ## 1. Configure caching [#configure-caching]
 
-Install the Redis integration from your app root:
+Install Redis:
 
 <include>/_snippets/generated/installations/redis.mdx</include>
 
-In `relkit.config.ts`, import `redis` from `@relkit/redis`. Create a `cache` object inside
-`defineApp()` if the app has none, then add this `requests` entry. It is the only cache entry
-needed here:
+In `relkit.config.ts`, import `redis` from `@relkit/redis` and add this `requests` entry to
+`cache` in `defineApp()`. Skip the example's `timeline` profile.
 
 <include
   source="examples/commerce/relkit.config.ts#cache-local-profile"
@@ -35,15 +28,11 @@ needed here:
   /_snippets/source/examples/commerce/relkit.config--cache-local-profile.ts
 </include>
 
-The excerpt is from the larger commerce example, which also has a `timeline` profile. Do not add
-that second profile here. `requests` connects to the Redis that `REDIS_URL` names;
-`orders.prices` selects it explicitly. Connected or cloud-owned profiles are covered in
-[Define a cache](/docs/build/cache/define).
-
-</Step>
-<Step icon="database">
+`requests` uses the Redis at `REDIS_URL`. Other profiles: [Define a cache](/docs/build/cache/define).
 
 ## 2. Define the prices cache [#define-the-prices-cache]
+
+One price per SKU, kept one minute.
 
 <include
   source="examples/commerce/src/services/orders/cache/prices.cache.ts"
@@ -53,12 +42,9 @@ that second profile here. `requests` connects to the Redis that `REDIS_URL` name
   /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
 </include>
 
-Each product code has its own cached price, which expires one minute after it is saved.
-
-</Step>
-<Step icon="braces">
-
 ## 3. Add the lookup function [#add-the-lookup-function]
+
+`price.loaded` logs only when the callback loads a price.
 
 <include
   source="examples/commerce/tests/fixtures/get-price.function.ts"
@@ -68,21 +54,13 @@ Each product code has its own cached price, which expires one minute after it is
   /_snippets/source/examples/commerce/tests/fixtures/get-price.function.ts
 </include>
 
-The `price.loaded` log runs only when the callback loads a price.
-
-</Step>
-<Step icon="route">
-
 ## 4. Expose a price endpoint [#expose-a-price-endpoint]
 
-In `src/services/orders/service.ts`, import the function and add `getPrice` to the existing
-`functions` object. Keep the service's other members:
+Import the function in `src/services/orders/service.ts` and add `getPrice` to `functions`:
 
 ```ts illustrative="true" title="src/services/orders/service.ts — new import"
 import getPrice from "./functions/get-price.function.js";
 ```
-
-Create `src/routes/prices/route.ts`:
 
 ```ts illustrative="true" title="src/routes/prices/route.ts"
 import { defineServiceRoutes } from "relkit/routes";
@@ -93,61 +71,46 @@ export default defineServiceRoutes(orders, {
 });
 ```
 
-</Step>
-<Step icon="repeat">
-
 ## 5. Try a miss and a hit [#try-a-miss-and-a-hit]
 
-Write the development services, start them, then check the app:
+`relkit docker` writes `compose.yaml` with one Redis and puts `REDIS_URL` in `.env.local`.
 
-```sh
+```sh title="Terminal"
 bun x relkit docker
 docker compose up -d
-```
-
-```sh
 bun run check
-```
-
-```sh
 bun run dev
 ```
 
-`relkit docker` writes a `compose.yaml` with one Redis and puts `REDIS_URL` in `.env.local`; RelKit
-starts no container itself. Without `REDIS_URL`, `bun run dev` stops and names the variable and the
-two commands above. See [Run local services with Docker](/docs/operate/local-services).
-
 In a second terminal, send the same request twice:
 
-```sh
+```sh title="Terminal"
 curl http://localhost:3000/prices\?sku=book-demo
 curl http://localhost:3000/prices\?sku=book-demo
 ```
 
-Expect this output:
-
-```json
+```json title="Output"
 { "sku": "book-demo", "unitPriceCents": 1000 }
 ```
 
-Look for `price.loaded` with `sku=book-demo` in the app terminal. The second request within one minute returns the same output without another `price.loaded` log. Use a new SKU if this key was already cached from an earlier run.
-
-</Step>
-<Step icon="timer">
+One `price.loaded` log with `sku=book-demo`. The second call within a minute logs nothing.
 
 ## 6. Inspect expiration [#inspect-expiration]
 
-Optionally complete [Inspector setup](/docs/operate/inspector). Open **Cache**, select `orders.prices`, and find the key containing `book-demo`. Its remaining TTL is the time before the cached value expires. Click **View value** to see `1000`.
+Optional: after [Inspector setup](/docs/operate/inspector), open **Cache**, pick `orders.prices`,
+find the `book-demo` key. It shows the TTL left; **View value** shows `1000`.
 
-Once the minute has passed, repeat the curl request with the same SKU. A new `price.loaded` log confirms the price was loaded again. The next request performs the reload; nothing refreshes in the background.
+After a minute, call again: a new `price.loaded` log. The reload happens on that request, not in
+the background.
 
-Tests must pass an explicit replacement for the `requests` profile; no test environment selects
-a fake for you. In your app, replace the fixed price with a database lookup and
-[invalidate the cached price after updates](/docs/build/cache/read-write). Before deploying, review which
-profiles are connected and which are infrastructure-owned in [Integrations](/docs/integrations).
+## Good to know
 
-</Step>
-</Steps>
+- Tests must pass an explicit replacement for the `requests` profile. No test env picks a fake.
+- No `REDIS_URL`? `bun run dev` stops and names it. RelKit starts no container:
+  [local services](/docs/operate/local-services).
+- Key already cached from an earlier run? Use a new SKU.
+- Before deploy, check which profiles are connected or infrastructure-owned:
+  [Integrations](/docs/integrations).
 
 ## Related tasks
 

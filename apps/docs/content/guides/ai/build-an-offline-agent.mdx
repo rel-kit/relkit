@@ -3,40 +3,25 @@ title: Build an offline agent
 description: Add a native LangChain agent and reusable tool, test offline, then observe a typed thread.
 type: how-to
 sidebar:
+  label: Offline agent
   icon: bot
 ---
 
-Add a greeting assistant to your existing RelKit app. It combines a native LangChain model, native
-middleware and tool, and a RelKit function-backed tool. The small example runs without a database,
-network request, or paid model call.
+A greeting assistant with a native LangChain model, middleware and tool, plus a RelKit
+function-backed tool. No database, no network, no paid model call.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You'll need an existing RelKit application and Bun 1.3.10 or later. The example uses an offline
-  model; no model API key is required.
-</Callout>
-
-Create the files below, or update them if they already exist. Run commands from your app's root.
-The minimal app does not include the optional native execution packages. Install `@relkit/langchain`
-and its selected SDK peers first.
-
-<Steps>
-<Step icon="package-plus">
+Needs: an existing RelKit application, Bun 1.3.10 or later. No model API key.
 
 ## 1. Install the native packages [#install-the-native-packages]
 
+Installs `@relkit/langchain` and its SDK peers. The offline test imports `invokeAgent` from it.
+
 <include>/_snippets/generated/installations/agent.mdx</include>
-
-The `minimal` template already has development-only `@relkit/testing`; its generic harness does not
-provide the native engine. The offline test below imports `invokeAgent` from `@relkit/langchain`.
-
-</Step>
-<Step icon="settings">
 
 ## 2. Configure the runtime [#configure-the-runtime]
 
-Extend the existing `relkit.config.ts` with a Redis `cache` entry: channels and agent threads use it.
-This small maintained example shows the entry. Preserve your existing environment, server settings
-and other entries when merging it:
+Merge a Redis `cache` entry into your `relkit.config.ts`: channels and agent threads use it. It
+reads `REDIS_URL`.
 
 <include
   source="templates/default/v1/agent/relkit.config.ts"
@@ -45,13 +30,6 @@ and other entries when merging it:
 >
   /_snippets/source/templates/default/v1/agent/relkit.config.ts
 </include>
-
-The entry reads `REDIS_URL`. In development, `bun x relkit docker` writes a `compose.yaml` with one
-Redis and puts `REDIS_URL` in `.env.local`; start it with `docker compose up -d` before `bun run dev`.
-The offline test below needs no Redis. The entry does not install or enable an Inspector.
-
-</Step>
-<Step icon="braces">
 
 ## 3. Add the greeting function [#add-the-greeting-function]
 
@@ -63,10 +41,10 @@ The offline test below needs no Redis. The entry does not install or enable an I
   /_snippets/source/templates/default/v1/agent/src/services/hello/functions/hello.function.ts
 </include>
 
-</Step>
-<Step icon="wrench">
-
 ## 4. Make it a tool [#make-it-a-tool]
+
+The tool tells the model what the function does. Input and output come from the function.
+More: [Tools](/docs/build/agents/tools).
 
 <include
   source="templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
@@ -76,12 +54,10 @@ The offline test below needs no Redis. The entry does not install or enable an I
   /_snippets/source/templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts
 </include>
 
-The tool tells the model what the function does. Its input and output come from the function.
-
-</Step>
-<Step icon="bot">
-
 ## 5. Add the agent [#add-the-agent]
+
+Tools: RelKit `hello.lookup` and native `uppercase`. `todoListMiddleware()` state goes to the typed
+client. Each run caps steps, calls and time. More: [Agents](/docs/build/agents/agents).
 
 <include
   source="templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts"
@@ -91,16 +67,9 @@ The tool tells the model what the function does. Its input and output come from 
   /_snippets/source/templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts
 </include>
 
-The agent can use the RelKit `hello.lookup` tool and native `uppercase` tool. Its real
-`todoListMiddleware()` state is selected for the typed client, and each run has limits on steps, calls,
-and time.
-
-</Step>
-<Step icon="flask-conical">
-
 ## 6. Test without a model key [#test-without-a-model-key]
 
-The test scripts a tool call and a final answer, while running the real greeting function:
+A scripted tool call and answer; the real greeting function runs. No Redis needed.
 
 <include
   source="templates/default/v1/agent/tests/unit/assistant.agent.test.ts"
@@ -110,24 +79,16 @@ The test scripts a tool call and a final answer, while running the real greeting
   /_snippets/source/templates/default/v1/agent/tests/unit/assistant.agent.test.ts
 </include>
 
-```sh
+```sh title="Terminal"
 bun test ./tests/unit/assistant.agent.test.ts
 ```
 
-Expect a passing test with the answer `Hello from the offline LangChain model.` This checks native model
-execution, todo middleware, and RelKit tool registration; it does not measure how a production model
-interprets questions.
-
-</Step>
-</Steps>
+Passes with `Hello from the offline LangChain model.` It does not show how a real model answers.
 
 ## Optional: call it from a typed client [#call-it-from-a-typed-client]
 
-This frontend is optional. Complete [React client installation](/docs/build/client) in a separate frontend
-package before copying its code. The fullstack sources are a maintained reference, not an offered
-creation combination; the backend tutorial continues to use your existing app.
-
-Keep caller-owned thread IDs separate from internal execution IDs:
+In a separate frontend package, after [React client installation](/docs/build/client). Keep
+caller-owned thread IDs apart from internal run IDs:
 
 <include
   source="templates/default/v1/fullstack/web/app/agent-config.ts"
@@ -137,32 +98,31 @@ Keep caller-owned thread IDs separate from internal execution IDs:
   /_snippets/source/templates/default/v1/fullstack/web/app/agent-config.ts
 </include>
 
-The fullstack example uses that identity for every run, reconnect, stop, and resume call:
-
-[Complete typed-agent UI](https://github.com/rel-kit/relkit/blob/main/templates/default/v1/fullstack/web/app/page.tsx)
+Every run, reconnect, stop and resume uses that ID:
+[full typed-agent UI](https://github.com/rel-kit/relkit/blob/main/templates/default/v1/fullstack/web/app/page.tsx).
 
 ## Optional: use a production model [#use-a-production-model]
 
-Skip this step if you only want the offline example. Install the LangChain model package for your
-provider, construct its compatible chat model in server code, and pass that instance or a lazy factory to
-`model`. Provider credentials remain server-only and live calls may cost money. For
-[MCP only](/docs/build/agents/mcp), use the function-backed tool without adding an agent.
+Install your provider's LangChain model package. Build its chat model in server code and pass it, or
+a lazy factory, to `model`. Then run with Redis:
 
-Do not put a key in the agent's instructions or commit it to source control. Tests should continue to
-inject or declare deterministic native models explicitly; no environment name silently selects a paid
-provider.
-
-```sh
+```sh title="Terminal"
 bun x relkit docker
 docker compose up -d
 bun run check
 bun run dev
 ```
 
-Optionally follow the separate [Inspector installation and bridge setup](/docs/operate/inspector).
-After starting that tool independently, open its UI, normally at `http://localhost:3210`. Under **Agents**, select
-`hello.assistant` to inspect its tools, middleware state, and execution. To let an external AI client call
-the greeting function directly, follow [Expose tools over MCP](/docs/build/agents/mcp).
+With the [Inspector](/docs/operate/inspector) at `http://localhost:3210`: **Agents**,
+`hello.assistant` shows tools, middleware state and runs.
+
+## Good to know
+
+- Never put a model key in instructions or source control. Keys stay server-only; live calls may
+  cost money.
+- Tests inject a deterministic model. No env name picks a paid provider for you.
+- The `cache` entry does not install or enable an Inspector.
+- Only want MCP? Use the function tool with no agent: [Expose tools over MCP](/docs/build/agents/mcp).
 
 ## Related tasks
 
