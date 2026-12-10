@@ -1,11 +1,10 @@
 /** Installs selected public entries through the existing isolated package manager and exact archive registry. */
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { consumerRegistry } from "./consumer-registry.js";
 import { consumerInstallCommand } from "./consumer-install-command.js";
 import { readManifests, readPackedManifest } from "./pack-and-smoke-create-relkit-pack.js";
-import { PackedTypeCatalog } from "./consumer-packed-type.schemas.js";
 import { exportNative } from "./pack-export-native.js";
 import type { ExportCommand } from "./pack-export.types.js";
 import { consumerInputFailure } from "./consumer-installation-native.js";
@@ -15,7 +14,7 @@ import { consumerInputFailure } from "./consumer-installation-native.js";
  * @param run - Existing finite child owner with joined output and shutdown.
  * @param temporary - Outer acceptance root owning the private registry and cache.
  * @param repository - Read-only workspace identities used to reject first-party registry fallback.
- * @param tarballs - Exact required archives, including creator-owned repair assets.
+ * @param tarballs - Exact required archives.
  * @returns An installation operation borrowing the registry until the enclosing Scope closes; a
  * production install selects only the named packages, without their peers or development dependencies.
  */
@@ -41,21 +40,10 @@ const exportInstallContext = Effect.fn("ExportSmoke.installContext")(function* (
   const manifests = new Map<string, Awaited<ReturnType<typeof readPackedManifest>>>();
   for (const [name, archive] of tarballs)
     manifests.set(name, yield* exportNative("packed.manifest", () => readPackedManifest(archive)));
-  const creator = tarballs.get("create-relkit");
-  if (creator === undefined)
-    return yield* consumerInputFailure(
-      "export.creator",
-      "Packed creator is required for selected SDK repairs",
-    );
-  const catalog = yield* Schema.decodeUnknownEffect(PackedTypeCatalog)(
-    manifests.get("create-relkit")?.relkit,
-  );
   return {
     registry: registry.url,
     cache: join(temporary, "install-cache"),
     manifests,
-    creator,
-    catalog,
   };
 });
 
