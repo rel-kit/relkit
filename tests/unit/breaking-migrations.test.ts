@@ -62,7 +62,7 @@ test("at 1.0.0 a breaking changeset needs a guide link and a rule, and passes wi
     version: "1.0.0",
   });
   expect(problems).toEqual([
-    "without-rule-and-guide.md: link the migration guide section of this change (/guides/migrate/<page>#<section>).",
+    "without-rule-and-guide.md: link the migration guide section of this change (/guides/upgrade/<page>#<section>).",
   ]);
 });
 
