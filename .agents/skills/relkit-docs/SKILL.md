@@ -8,12 +8,16 @@ description: Write and review RelKit user-facing text with the docs pipeline thi
 The docs site in `apps/docs` runs on Blume, a Markdown-first framework on Astro. It is not
 Next.js or Fumadocs; ignore guidance written for those.
 
-Read both of these before the first edit, every session. This skill does not repeat them:
+Read both of these before the first edit, every session:
 
-- [`WRITING.md`](../../../WRITING.md): product name, voice, banned terms, messages and changelog
-  format.
-- [`apps/docs/CONTRIBUTING.md`](../../../apps/docs/CONTRIBUTING.md): page sections, includes,
-  catalogs, components, public API coverage and verification.
+- [`apps/docs/CONTRIBUTING.md`](../../../apps/docs/CONTRIBUTING.md): the page shape and voice
+  ("Code first + Caveman"), page types, focused snippets, includes, catalogs, components, public
+  API coverage and verification. It is the one home of the docs style.
+- [`WRITING.md`](../../../WRITING.md): product name, banned terms, messages and changelog format,
+  and the voice for READMEs, CLI help and error messages.
+
+Then read [the style reference](references/style.md) before you write or review a docs page: the
+shape, the noise checklist, the never-list, the cut-fact rule and the approved before and after.
 
 When this skill, `WRITING.md` and `apps/docs/CONTRIBUTING.md` disagree, the two repository files
 win. Report the conflict instead of resolving it silently.
@@ -33,21 +37,27 @@ scripts/sync-app-skill.ts` copies it into every template under
 ## Workflow
 
 1. Identify the reader and the page type. Pick one type from
-   [page types](references/page-types.md); one page serves one reader goal.
+   [page types](references/page-types.md); one page serves one reader goal. Every docs page uses
+   the [style](references/style.md): line one, code, options table, result, Good to know.
 2. For a new page, run `bun run docs:new <type> <path>` from `apps/docs`, for example
    `bun run docs:new how-to docs/build/cache/purge-a-key`. It copies the template from
    `apps/docs/page-templates`, sets `type`, registers the page in its catalog, the inventory and
    the installation coverage, and runs `bun run generate`. Follow the template's sections in
    order, and replace the `TODO` title and description. Do not copy a template by hand.
 3. Find the tested example file that shows the code, or add one, and include it with
-   `<include source="...">`. Do not paste code that an include can supply.
+   `<include source="...">`. Show only the lines that matter: mark them with
+   `// #region <name>` and `// #endregion <name>` in the file and include `<file>#<name>`
+   (the "Focused snippets" section of `apps/docs/CONTRIBUTING.md`). Do not paste code that an
+   include can supply.
 4. Place the page through the catalogs in `apps/docs/scripts` (`guide-catalog.ts` and the
    `*-guide-catalog.ts` files), never by editing a `meta.ts` file. Record its installation
    disposition in `apps/docs/scripts/installation-coverage.json`.
 5. Add a redirect in `apps/docs/redirects.json` for any changed URL, pointing straight at the final
    URL. Update older entries so that no redirect chains.
-6. Run the checks in [pipeline](references/pipeline.md) and record their results.
-7. Fill in the [review checklist](references/review-checklist.md) and paste it into the pull
+6. Run the noise checklist from [style](references/style.md) on every page you touched, and log
+   each cut fact under "Cut facts" (page, one line).
+7. Run the checks in [pipeline](references/pipeline.md) and record their results.
+8. Fill in the [review checklist](references/review-checklist.md) and paste it into the pull
    request.
 
 ## Review mode
@@ -84,12 +94,18 @@ request. `tests/unit/docs-skill.test.ts` fails when the skill or the agent names
   block that cannot compile alone (a fragment, a signature, a before and after) carries
   `illustrative="true"` after its language; `bun run check:inline-code` fails on any other fence.
 - One name per concept; use the name the rest of the docs already use.
-- Every page states its prerequisites and the result the reader should see.
+- Line one says what the page does; the page shows the result the reader sees. A task that fails
+  without setup says so in a `Needs:` line that links the capability's setup.
+- Never invent or change a fact. Never drop a security or data-loss caveat, or a fact the tests or
+  `apps/docs/evals/questions.yaml` assert. Log every other cut fact.
 - Before 1.0, a breaking change needs a changelog entry with `Before:` and `After:` code spans.
 
 ## References
 
-- [Page types](references/page-types.md): the page types, frontmatter and skeletons.
+- [Style](references/style.md): Code first + Caveman, the noise checklist, the never-list and the
+  approved before and after. Gold examples: `apps/docs/content/docs/build/routes/rate-limits.mdx`
+  and `apps/docs/content/docs/build/cache/read-write.mdx`.
+- [Page types](references/page-types.md): the page types, frontmatter and shapes.
 - [Components](references/components.md): which component fits which content shape, and the rules
   for collapsed and tabbed content.
 - [Pipeline](references/pipeline.md): what is generated and from where, the checks to run, and how

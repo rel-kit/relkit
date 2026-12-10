@@ -33,7 +33,7 @@ entry point is `apps/docs/scripts/generate.ts`.
 | API and CLI reference in `apps/docs/content/docs/api` | `docgen.json`, `apps/docs/scripts/generate-api.ts`, `apps/docs/scripts/docgen-process.ts`, `apps/docs/scripts/api-curation.ts`, `apps/docs/scripts/public-api-pages.ts`, package JSDoc and the CLI help model |
 | One page per code in `apps/docs/content/docs/errors`  | `apps/docs/scripts/generate-error-pages.ts` from `packages/relkit/src/diagnostics/codes`                                                                                                                      |
 | `apps/docs/content/_snippets/generated`               | Installation catalog (`apps/docs/scripts/installation-catalog.ts`) and related-page lists                                                                                                                     |
-| `apps/docs/content/_snippets/source`                  | Copies of the repository files named by `<include source="...">`                                                                                                                                              |
+| `apps/docs/content/_snippets/source`                  | Copies of the repository files and regions named by `<include source="...">` (`apps/docs/scripts/source-snippets.ts`)                                                                                         |
 
 `apps/docs/scripts/check-search.ts` keeps `/docs/api` out of site search. The Orders tutorial order
 lives in `apps/docs/lib/start-journey.ts` and is checked at runtime by
@@ -56,8 +56,9 @@ bun run build
 ```
 
 `bun run check` runs `generate:check` (generated output is fresh), the TypeScript check,
-`check:jsdoc`, `check:types` (page types), `check:inventory` (the page inventory and the thin-page rule: under 50
-lines needs `type: index` or a `thin-ok: reason` note in the row),
+`check:jsdoc`, `check:types` (page types), `check:inventory` (the page inventory and the thin-page
+rule: under 20 lines needs `type: index` or a `thin-ok: reason` note in the row;
+`bun run scripts/check-inventory.ts --write-lines` refreshes the `lines` column),
 `check:components` (the component rules), `check:links` (`blume validate --strict` and repository
 links) and `check:search`.
 Stop a running dev server before `bun run build`, or build with `blume build --isolated`.
