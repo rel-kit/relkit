@@ -113,6 +113,12 @@ Taken from the contract tests (`packages/relkit/tests/database/contract/query-bu
 | Roadmap: remove "What RelKit will not do before 1.0"; a new feature area starts in Labs. | D9 | pending |
 | Telemetry reference: `relkit.database.entity` (the entity of a repository call or a hook run), `relkit.database.target` (`primary` or `replica`), `relkit.database.target_reason` (`write-function`, `no-replica`, `eventual`, `no-token`, `caught-up`, `replica-behind`), `relkit.database.replica` (`<entry>.replicas[<index>]`) and `relkit.database.hook` (the hook name on a `relkit.database.hook` span; `<Entity>.<hook>` on the span of a write whose hook failed). The source is the header of `packages/relkit/src/database/database-telemetry.ts`, which the API reference of `relkit/database` is generated from. | D3 | ready |
 
+### Development loop
+
+| What it must say | From | Status |
+| --- | --- | --- |
+| `relkit dev` picks up a change to the project root's `tsconfig*.json`, `jsconfig.json`, `package.json` or `bunfig.toml` on the next save, such as a new path alias in a file `tsconfig.json` extends; no restart is needed. | `release-1-0` task 3.4 | ready |
+
 ## Forced edits
 
 Edits this change made in `apps/docs` because a check failed without them.

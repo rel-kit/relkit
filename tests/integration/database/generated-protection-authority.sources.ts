@@ -47,12 +47,13 @@ import { z } from "relkit/schema";
 export default defineChannel({ id: "ownership.internal", params: z.object({}), events: { changed: z.string() } });
 `,
   "src/services/ownership/agents/assistant.agent.ts": `/** Protected offline native agent keeps browser thread state scoped to its actual authenticated identity. */
-import { defineAgent } from "@relkit/langchain";
+import { defineAgent } from "relkit/agents";
+import { langchain } from "@relkit/langchain";
 import { z } from "relkit/schema";
 import { FakeToolCallingModel } from "langchain";
 import { nativeSession } from "@app/platform/ownership.js";
 export default defineAgent({ id: "ownership.assistant", input: z.object({ message: z.string().min(1) }), output: z.object({ answer: z.string() }),
-  model: new FakeToolCallingModel({ toolCalls: [[{ name: "relkit_output", args: { value: { answer: "Offline owned response" } }, id: "owned-output" }]] }),
+  runtime: langchain({ model: new FakeToolCallingModel({ toolCalls: [[{ name: "relkit_output", args: { value: { answer: "Offline owned response" } }, id: "owned-output" }]] }) }),
   instructions: "Return only the controlled offline response", tools: [], state: "default", chat: { input: "message", output: "answer" },
   client: { authorize: async (_request, context) => typeof context === "object" && context !== null && await nativeSession(context) !== null },
   limits: { maxSteps: 2, maxToolCalls: 1, timeoutMs: 5000 },

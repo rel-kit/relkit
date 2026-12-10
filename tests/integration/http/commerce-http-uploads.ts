@@ -65,5 +65,6 @@ export const verifyInvalidUploads = Effect.fn("test.commerce.http.invalidUpload"
   const oversized = yield* Effect.tryPromise(() =>
     client.post("/uploads", { body: oversizedUpload }),
   );
-  expect(oversized.status).toBe(422);
+  // The 11 MiB file puts the body over the route's 10 MiB maxBodyBytes: 413 before any field is read.
+  expect(oversized.status).toBe(413);
 });

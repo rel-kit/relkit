@@ -44,19 +44,25 @@ test("route platform and singleton additions compile in every starter", async ()
 }, 30_000);
 
 test("database and auth-chained schemas compile for all Bun-native dialects", async () => {
-  const requests = [
-    ...(["sqlite", "postgres"] as const).map((driver) => ["database", "--driver", driver]),
-    ...(["sqlite", "postgresql", "mysql"] as const).map((dialect) => [
-      "auth",
-      "--database-dialect",
-      dialect,
+  const requests: readonly (readonly string[])[][] = [
+    ...(["sqlite", "postgres"] as const).map((driver) => [["database", "--driver", driver]]),
+    ...(["sqlite", "postgresql"] as const).map((dialect) => [
+      ["auth", "--database-dialect", dialect],
     ]),
+    // add auth creates a sqlite or postgresql database only; on MySQL the database comes first.
+    [
+      ["database", "--driver", "mysql"],
+      ["auth", "--database-dialect", "mysql"],
+    ],
   ];
-  for (const args of requests) {
+  for (const steps of requests) {
     const root = await project("minimal");
-    await add(root, [...args, "--no-install"]);
+    for (const args of steps) await add(root, [...args, "--no-install"]);
     await linkDependencies(root);
-    expect((await checkProject({ projectRoot: root })).diagnostics, args.join(" ")).toEqual([]);
+    expect(
+      (await checkProject({ projectRoot: root })).diagnostics,
+      steps.map((args) => args.join(" ")).join(", "),
+    ).toEqual([]);
   }
 }, 30_000);
 

@@ -16,7 +16,11 @@
       }
     }
   },
-  "info": { "title": "commerce", "version": "7" },
+  "info": {
+    "description": "### Answers every route gives\n\nEvery `GET` route also answers `HEAD`, with the headers of the `GET` answer and no body. `OPTIONS` on a path that has routes answers `204` with an `Allow` header that lists the path's methods. Neither is listed as an operation unless a route declares it.\n\nA request whose headers are larger than the HTTP server accepts is answered `431` before a route is chosen, so no operation lists it.",
+    "title": "commerce",
+    "version": "7"
+  },
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "openapi": "3.1.0",
   "paths": {

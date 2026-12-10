@@ -22,7 +22,7 @@ export default defineFunction({ id: "orders.layout-nested", input: publisher.inp
 `,
   "examples/commerce/src/services/receipts/functions/layout-delivery.function.ts": `/** Keeps delivery ownership with the receiver instead of the event publisher. */
 import { defineEventFunction } from "relkit/events";
-export default defineEventFunction({ id: "receipts.layout-delivery", event: "orders.layout-created", concurrency: 2, timeoutMs: 3000,
+export default defineEventFunction({ id: "receipts.layout-delivery", event: "orders.layout-created", delivery: "ephemeral", concurrency: 2, timeoutMs: 3000,
   handler: (input, context) => { context.log.info("layout.delivery", { orderId: input.orderId }); },
 });
 `,

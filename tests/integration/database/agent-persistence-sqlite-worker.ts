@@ -11,8 +11,8 @@ import {
   defineGraph,
   defineGraphNode,
   invokeAgent,
-  releaseAgentPersistence,
 } from "../../../integrations/packages/langchain/src/index.ts";
+import { releaseAgentPersistence } from "../../../integrations/packages/langchain/src/runtime.ts";
 import { z } from "relkit/schema";
 
 const [borrowedPath, ownedPath] = process.argv.slice(2);

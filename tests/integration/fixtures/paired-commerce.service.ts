@@ -59,13 +59,18 @@ const runCommerce = Effect.fn("PairedCommerce.run")(
     yield* scaffoldNative("commerce.pair.copy", () => copyCommerce(root));
     if (!grouped) yield* scaffoldNative("commerce.pair.flatten", () => flattenCommerce(root));
     const process = yield* ScaffoldProcess;
+    const project = join(root, "examples/commerce");
     const checked = yield* process.run({
-      cwd: join(root, "examples/commerce"),
+      cwd: project,
       args: [join(repository, "packages/cli/dist/bin.js"), "check", "--json"],
       env: { TMPDIR: join(root, "native-tmp") },
     });
     const output = yield* runCommerceTests(root);
-    return { layout: grouped ? "grouped" : "flat", output, ...commerceGraphContract(checked) };
+    return {
+      layout: grouped ? "grouped" : "flat",
+      output,
+      ...commerceGraphContract(checked, project),
+    };
   },
   (effect) => observeExecution("testing", "commerce.pair.run", effect),
 );
@@ -79,7 +84,8 @@ const runCommerceTests = Effect.fn("PairedCommerce.tests")(
   function* (root: string) {
     const child = yield* scaffoldChild({
       cwd: root,
-      env: { TMPDIR: join(root, "native-tmp") },
+      // Bun prints only failing tests under an AI agent (CLAUDECODE); the names are asserted.
+      env: { TMPDIR: join(root, "native-tmp"), CLAUDECODE: "" },
       args: [
         "test",
         "./examples/commerce/tests",
