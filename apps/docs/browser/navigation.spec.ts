@@ -1,4 +1,4 @@
-/** Exercises the shared header, the drill-down sidebar and the landing brand at desktop and mobile breakpoints. */
+/** Exercises the shared header, the in-place sidebar groups and the landing brand at desktop and mobile breakpoints. */
 import { expect, test } from "@playwright/test";
 
 test("common links and section sublinks remain available without duplicate destinations", async ({
@@ -54,3 +54,62 @@ test("mobile readers can open a different section with the keyboard and follow i
   ).toHaveAttribute("aria-expanded", "false");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+for (const [width, height] of [
+  [1280, 800],
+  [375, 812],
+] as const) {
+  test(`at ${width}px the sidebar remembers the groups a reader opened and where the list was`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    const toggle = page.getByRole("button", { name: "Toggle navigation", exact: true });
+    const openDrawer = async () => {
+      if (width < 1024) await toggle.click();
+    };
+    const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
+    const group = (label: string) =>
+      sidebar.locator("details").filter({
+        has: page.locator(":scope > summary", { hasText: new RegExp(`^${label}$`, "u") }),
+      });
+    const chevron = (label: string) => group(label).locator(":scope > summary > span:last-child");
+    const list = page.locator("[data-blume-nav-drawer]").first();
+
+    const scroll = () => list.evaluate((element) => element.scrollTop);
+    // The chevron toggles a group; a group's label links its own page.
+    const toggleGroup = (label: string) => chevron(label).click();
+
+    await page.goto("/docs");
+    await openDrawer();
+    // A closed group's chevron points down; an open one points up. Never sideways.
+    await expect(chevron("Routes")).toHaveCSS("rotate", "90deg");
+    for (const label of ["Routes", "Database", "About"]) await toggleGroup(label);
+    await expect(chevron("Routes")).toHaveCSS("rotate", "-90deg");
+    const faq = sidebar.getByRole("link", { name: "FAQ", exact: true });
+    await faq.scrollIntoViewIfNeeded();
+    const scrolled = await scroll();
+    expect(scrolled).toBeGreaterThan(0);
+    await faq.click();
+    await expect(page).toHaveURL(/\/docs\/faq$/u);
+    await openDrawer();
+    for (const label of ["Routes", "Database", "About"])
+      await expect(group(label)).toHaveAttribute("open", "");
+    expect(Math.abs((await scroll()) - scrolled)).toBeLessThan(40);
+
+    // Back keeps the list where the reader left it, with the same groups open.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/docs$/u);
+    await openDrawer();
+    for (const label of ["Routes", "Database", "About"])
+      await expect(group(label)).toHaveAttribute("open", "");
+    expect(Math.abs((await scroll()) - scrolled)).toBeLessThan(40);
+
+    // A group closed by hand stays closed on the next page load.
+    await toggleGroup("Routes");
+    await expect(group("Routes")).not.toHaveAttribute("open", "");
+    await page.goto("/docs/learn/installation");
+    await openDrawer();
+    await expect(group("Routes")).not.toHaveAttribute("open", "");
+    await expect(group("Database")).toHaveAttribute("open", "");
+  });
+}

@@ -36,6 +36,23 @@ API reference, Blog and Changelog; the API reference and the changelog keep thei
 - **WHEN** an authored page appears in the sidebar twice or not at all
 - **THEN** the docs tests fail and name the page
 
+### Requirement: Sidebar groups open in place and are remembered
+
+Every group SHALL open in place, in the same list, never as a separate sub-menu; its chevron SHALL point
+down while closed and up while open. The sidebar SHALL remember, per browser tab, the groups a reader
+opened or closed and its scroll position, and restore both before it paints; the current page's group
+SHALL always be open.
+
+#### Scenario: A reader opens a group and moves on
+
+- **WHEN** a reader opens Routes by hand on `/docs`, opens a page in another group and goes back
+- **THEN** Routes is still open, the list is where the reader left it, and a group the reader closed by hand stays closed unless it holds the current page
+
+#### Scenario: A reader has JavaScript off
+
+- **WHEN** a page loads without JavaScript
+- **THEN** every group's rows are in the page, Getting started and the current page's group are open, and the others can be opened in place
+
 ### Requirement: Every page declares one page type
 
 Every routed page outside the blog SHALL declare one `type` from the list `quickstart`, `tutorial`,

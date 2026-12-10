@@ -1,0 +1,101 @@
+---
+/**
+ * Blume's sidebar with two changes. Every group's rows are in the page (no
+ * deferred fragments), so the groups a reader opened can be reopened before the
+ * list paints. The script after the tree remembers, per browser tab, which
+ * groups the reader opened or closed by hand and where the list was scrolled,
+ * and restores both on every page load and client-router swap. The current
+ * page's group is always open; opening a new page also scrolls its row into
+ * view, while back and forward keep the list where it was. With nothing
+ * stored, or JavaScript off, the server-rendered default holds.
+ */
+import NavTree from "blume/components/layout/NavTree.astro";
+
+const props = Astro.props;
+---
+
+<NavTree {...props} fragmentBase={undefined} />
+<script is:inline data-relkit-sidebar-state>
+  (() => {
+    const key = "relkit-docs:sidebar";
+    const read = () => {
+      try {
+        return JSON.parse(sessionStorage.getItem(key) || "{}");
+      } catch {
+        return {};
+      }
+    };
+    const write = (state) => {
+      try {
+        sessionStorage.setItem(key, JSON.stringify(state));
+      } catch {}
+    };
+    const scroller = () => document.querySelector("[data-blume-nav-drawer]");
+    const tree = () => document.querySelector("[data-blume-nav-tree]");
+    const label = (details) => {
+      const summary = details.querySelector(":scope > summary");
+      const link = summary && summary.querySelector("a[href]");
+      return link ? new URL(link.href).pathname : (summary ? summary.textContent : "").trim();
+    };
+    const idOf = (details) => {
+      const parts = [];
+      for (let group = details; group; group = group.parentElement && group.parentElement.closest("details")) {
+        parts.unshift(label(group));
+      }
+      return parts.join(" > ");
+    };
+    const restore = () => {
+      const root = tree();
+      if (!root) return;
+      const state = read();
+      const groups = state.groups || {};
+      for (const details of root.querySelectorAll("details")) {
+        const open = groups[idOf(details)];
+        if (open === true) details.open = true;
+        if (open === false && !details.querySelector('a[aria-current="page"]')) details.open = false;
+      }
+      const list = scroller();
+      if (list && typeof state.scroll === "number") list.scrollTop = state.scroll;
+    };
+    const saveScroll = () => {
+      const list = scroller();
+      if (list) write({ ...read(), scroll: list.scrollTop });
+    };
+    const byHand = new WeakSet();
+    document.addEventListener("click", (event) => {
+      const target = event.target instanceof Element ? event.target : null;
+      const summary = target && target.closest("summary");
+      if (!summary || target.closest("a[href]") || !summary.closest("[data-blume-nav-tree]")) return;
+      byHand.add(summary.parentElement);
+    });
+    document.addEventListener(
+      "toggle",
+      (event) => {
+        const details = event.target;
+        if (!(details instanceof HTMLDetailsElement) || !byHand.has(details)) return;
+        byHand.delete(details);
+        const state = read();
+        write({ ...state, groups: { ...state.groups, [idOf(details)]: details.open } });
+      },
+      true,
+    );
+    // Blume scrolls the current page's row into view after a swap. Back and forward keep
+    // the list exactly where the reader left it instead: that runs in the frame before paint.
+    let traverse = false;
+    document.addEventListener("astro:before-swap", (event) => {
+      saveScroll();
+      traverse = event.navigationType === "traverse";
+    });
+    document.addEventListener("astro:after-swap", () => {
+      restore();
+      const top = read().scroll;
+      if (!traverse || typeof top !== "number") return;
+      requestAnimationFrame(() => {
+        const list = scroller();
+        if (list) list.scrollTop = top;
+      });
+    });
+    addEventListener("pagehide", saveScroll);
+    restore();
+  })();
+</script>

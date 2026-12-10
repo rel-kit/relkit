@@ -46,3 +46,18 @@
 body {
   overflow-x: clip;
 }
+
+/* Sidebar groups: the chevron points down while a group is closed and up while it is open. */
+.blume-nav-summary > span:last-child {
+  rotate: 90deg;
+}
+
+details[open] > .blume-nav-summary > span:last-child {
+  rotate: -90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blume-nav-summary > span:last-child {
+    transition: none;
+  }
+}

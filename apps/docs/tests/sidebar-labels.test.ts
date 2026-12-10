@@ -204,3 +204,35 @@ test("every sidebar row shows its page's own label or its title, and an own labe
   }
   expect(different).toEqual([]);
 });
+
+test("every group opens in place: no group drills into its own sub-menu", () => {
+  const sidebar = config.navigation?.sidebar;
+  expect(sidebar !== undefined && "display" in sidebar ? sidebar.display : undefined).not.toBe(
+    "page",
+  );
+  const drills = rows(documentationSidebar).filter(
+    (row) => typeof row !== "string" && row.display === "page",
+  );
+  expect(drills).toEqual([]);
+});
+
+test("the sidebar remembers open groups and its scroll per tab, before it paints", () => {
+  const components = readFileSync(resolve(import.meta.dir, "../components.ts"), "utf8");
+  expect(components).toContain('Sidebar: "./components/sidebar.astro"');
+  const sidebar = readFileSync(resolve(import.meta.dir, "../components/sidebar.astro"), "utf8");
+  // Every group's rows are in the page, so a remembered group reopens without a fetch.
+  expect(sidebar).toContain("fragmentBase={undefined}");
+  // An inline script, not a module: it runs right after the tree, before the list paints.
+  expect(sidebar).toMatch(/<script is:inline data-relkit-sidebar-state>/u);
+  for (const part of ["sessionStorage", "astro:after-swap", "scrollTop", 'aria-current="page"'])
+    expect(sidebar).toContain(part);
+});
+
+test("a group's chevron points down while closed and up while open", () => {
+  const theme = readFileSync(resolve(import.meta.dir, "../theme.css"), "utf8");
+  expect(theme).toMatch(/\.blume-nav-summary > span:last-child \{\n {2}rotate: 90deg;/u);
+  expect(theme).toMatch(
+    /details\[open\] > \.blume-nav-summary > span:last-child \{\n {2}rotate: -90deg;/u,
+  );
+  expect(theme).toMatch(/prefers-reduced-motion: reduce/u);
+});
