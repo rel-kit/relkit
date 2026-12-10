@@ -5,9 +5,9 @@ test("section navigation and grouped capability cards render meaningful icons", 
   page,
 }) => {
   await page.goto("/docs/build");
-  // Guides and Reference are header tabs now; the sidebar's section links carry the icons.
+  // Section headings and group rows are plain text; the open Getting started pages carry icons.
   const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
-  for (const name of ["Concepts", "Build", "Run and operate", "Integrations"]) {
+  for (const name of ["Introduction", "Quickstart", "Installation", "Project structure"]) {
     const link = sidebar.getByRole("link", { name, exact: true }).filter({ visible: true }).first();
     await expect(link.locator("svg")).toBeVisible();
   }

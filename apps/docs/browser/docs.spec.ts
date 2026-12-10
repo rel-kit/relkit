@@ -22,13 +22,13 @@ test("legacy URLs resolve directly, including their target anchors", async ({ re
 test("search exposes authored sections and supports keyboard selection", async ({ page }) => {
   await page.goto("/docs");
   for (const [query, path, section] of [
-    ["create app", "/docs/learn/create-an-app", "Get started"],
-    ["bucket configuration", "/docs/build/buckets", "Build"],
+    ["create app", "/docs/learn/create-an-app", "Getting started"],
+    ["bucket configuration", "/docs/build/buckets", "Storage and cache"],
     ["upload file", "/guides/storage/upload-product-images", "Guides"],
-    ["defineBucket", "/docs/build/buckets/define", "Build"],
-    ["defineApp", "/docs/concepts/application", "Concepts"],
-    ["defineEnv", "/docs/concepts/environment", "Concepts"],
-    ["defineConfig", "/docs/concepts/application", "Concepts"],
+    ["defineBucket", "/docs/build/buckets/define", "Storage and cache"],
+    ["defineApp", "/docs/concepts/application", "Core concepts"],
+    ["defineEnv", "/docs/concepts/environment", "Core concepts"],
+    ["defineConfig", "/docs/concepts/application", "Core concepts"],
   ]) {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByRole("combobox").fill(query!);
@@ -68,9 +68,7 @@ test("build pages have contextual navigation and guides have curated next action
     "aria-current",
     "page",
   );
-  await expect(
-    sidebar.getByRole("link", { name: "Upload, read and delete files", exact: true }),
-  ).toBeVisible();
+  await expect(sidebar.getByRole("link", { name: "Uploads", exact: true })).toBeVisible();
   await expect(
     page.getByRole("complementary", { name: "On this page", exact: true }),
   ).toBeVisible();
@@ -186,7 +184,7 @@ test("mobile navigation reaches a build page without horizontal overflow", async
   await page.getByRole("button", { name: "Toggle navigation", exact: true }).click();
   await page
     .getByRole("complementary", { name: "Primary", exact: true })
-    .getByRole("link", { name: "Upload, read and delete files", exact: true })
+    .getByRole("link", { name: "Uploads", exact: true })
     .click();
   await expect(page).toHaveURL(/\/docs\/build\/buckets\/upload$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

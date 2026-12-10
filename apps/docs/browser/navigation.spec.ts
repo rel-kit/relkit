@@ -7,14 +7,14 @@ test("common links and section sublinks remain available without duplicate desti
   // The banner carries the common destinations; the sidebar shows the current section's links.
   for (const [route, sublink] of [
     ["/docs", "Quickstart"],
-    ["/docs/learn/create-an-app", "Concepts"],
-    ["/docs/build/buckets/define", "Upload, read and delete files"],
-    ["/guides/storage/upload-product-images", "Call your API from React"],
+    ["/docs/learn/create-an-app", "Core concepts"],
+    ["/docs/build/buckets/define", "Uploads"],
+    ["/guides/storage/upload-product-images", "Connect React"],
     ["/docs/api/buckets", "CLI reference"],
   ] as const) {
     await page.goto(route);
     const banner = page.getByRole("banner");
-    for (const name of ["Docs", "Guides", "Reference", "GitHub"]) {
+    for (const name of ["Docs", "API reference", "Blog", "Changelog", "GitHub"]) {
       await expect(banner.getByRole("link", { name, exact: true }).first()).toBeVisible();
     }
     const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
@@ -42,11 +42,12 @@ test("mobile readers can open a different section with the keyboard and follow i
   await page.goto("/docs/learn/create-an-app");
   await page.getByRole("button", { name: "Toggle navigation", exact: true }).click();
   const sidebar = page.getByRole("complementary", { name: "Primary", exact: true });
-  const buckets = sidebar.getByRole("button", { name: "Buckets", exact: true });
-  await buckets.focus();
-  await buckets.press("Enter");
-  await expect(buckets).toHaveAttribute("aria-expanded", "true");
-  await sidebar.getByRole("link", { name: "Upload, read and delete files", exact: true }).click();
+  // Buckets sit in the collapsed Storage and cache group, a native disclosure.
+  const storage = sidebar.locator("details > summary").filter({ hasText: "Storage and cache" });
+  await storage.focus();
+  await storage.press("Enter");
+  await expect(storage.locator("xpath=..")).toHaveAttribute("open", "");
+  await sidebar.getByRole("link", { name: "Uploads", exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/build\/buckets\/upload$/);
   await expect(
     page.getByRole("button", { name: "Toggle navigation", exact: true }),

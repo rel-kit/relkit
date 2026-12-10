@@ -31,13 +31,13 @@ test("CLI search and mobile navigation expose authored instructions", async ({ p
   await page.getByRole("combobox").fill("CLI");
   const result = page.locator('[data-blume-search-results] a[href="/docs/operate/cli"]').first();
   await expect(result).toBeVisible();
-  await expect(result).toContainText("Run and operate");
+  await expect(result).toContainText("Development");
   await result.click();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Toggle navigation", exact: true }).click();
   await page
     .getByRole("complementary", { name: "Primary", exact: true })
-    .getByRole("link", { name: "Add files with relkit add", exact: true })
+    .getByRole("link", { name: "relkit add", exact: true })
     .click();
   await expect(page).toHaveURL(/\/docs\/operate\/cli\/add$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Add files with relkit add");
