@@ -69,7 +69,7 @@ export const defineAgentEffect = Effect.fn("Agents.definition.define")(
  * ```ts
  * import { defineAgentRuntime } from "relkit/agent-adapters";
  * import { defineAgent } from "relkit/agents";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  *
  * // Applications use an adapter package, such as `langchain()` from `@relkit/langchain`.
  * const runtime = defineAgentRuntime({ adapterId: "echo", integrationId: "echo", options: {} });
@@ -77,8 +77,8 @@ export const defineAgentEffect = Effect.fn("Agents.definition.define")(
  *   id: "support",
  *   runtime,
  *   model: "default",
- *   input: z.object({ message: z.string() }),
- *   output: z.object({ answer: z.string() }),
+ *   input: s.object({ message: s.string() }),
+ *   output: s.object({ answer: s.string() }),
  *   instructions: "Reply briefly.",
  *   tools: [],
  *   limits: { maxSteps: 4, maxToolCalls: 2, timeoutMs: 30_000 },

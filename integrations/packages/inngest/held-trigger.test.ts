@@ -15,7 +15,7 @@ import {
 } from "relkit/database/server";
 import { createJobsRuntime, runInJobsRuntime } from "relkit/jobs";
 import { defineTask } from "relkit/tasks";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { sqliteDialect } from "relkit/runtime/bun/sqlite";
 import { createInngestRuntime } from "./src/runtime/index.ts";
 
@@ -24,8 +24,8 @@ const Order = defineEntity("Order", (t) => ({ id: t.id(), number: t.string().uni
 const task = defineTask({
   id: "orders.export",
   version: "1",
-  input: z.object({ number: z.string() }),
-  output: z.object({}),
+  input: s.object({ number: s.string() }),
+  output: s.object({}),
   handler: async () => ({}),
 });
 

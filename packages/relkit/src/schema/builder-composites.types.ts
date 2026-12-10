@@ -2,12 +2,12 @@ import type { InferInput, InferOutput, StandardSchemaV1 } from "./standard-schem
 
 /**
  * Any compatible validator accepted by a composite builder.
- * @example const child: AnySchema = z.string();
+ * @example const child: AnySchema = s.string();
  */
 export type AnySchema = StandardSchemaV1;
 /**
  * Named child validators for an object schema.
- * @example const shape: Shape = { id: z.string() };
+ * @example const shape: Shape = { id: s.string() };
  */
 export type Shape = Record<string, AnySchema>;
 /**
@@ -48,6 +48,6 @@ export type ObjectOutput<S extends Shape> = {
 };
 /**
  * Nonempty tuple of union members, preserving declaration order.
- * @example const members: SchemaTuple = [z.string(), z.number()];
+ * @example const members: SchemaTuple = [s.string(), s.number()];
  */
 export type SchemaTuple = readonly [AnySchema, ...AnySchema[]];

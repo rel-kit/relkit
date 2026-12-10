@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit } from "effect";
 import {
   assertErrorSchema,
@@ -29,7 +29,7 @@ test("schema and message validation reject malformed runtime values", () => {
   );
   const BrokenMessage = defineError({
     id: "orders.broken",
-    data: z.object({ id: z.string() }),
+    data: s.object({ id: s.string() }),
     message: (() => 1) as never,
   });
   expect(() => BrokenMessage.create({ id: "one" })).toThrow("must be a string");
@@ -38,8 +38,8 @@ test("schema and message validation reject malformed runtime values", () => {
 test("receiver selection enforces callable targets and preserves a fallback", () => {
   const fn = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: ({ id }) => ({ id }),
   });
   expect(functionTargetForReceiver(null, fn)).toBe(fn);
@@ -52,13 +52,13 @@ test("receiver selection enforces callable targets and preserves a fallback", ()
 test("tool guards reject malformed callable and error shapes", () => {
   const NotFound = defineError({
     id: "orders.not-found",
-    data: z.object({ id: z.string() }),
+    data: s.object({ id: s.string() }),
     message: "Missing",
   });
   const fn = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     errors: [NotFound],
     handler: ({ id }) => ({ id }),
   });

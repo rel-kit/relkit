@@ -1,23 +1,22 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineTask, memoryBytes, retryDelayMillis, TASK_MAX_TAGS } from "../../src/jobs/index.ts";
 
 const base = {
   id: "policy.task",
   version: "1",
-  input: z.object({ tenantId: z.string() }),
-  output: z.void(),
+  input: s.object({ tenantId: s.string() }),
+  output: s.void(),
   handler: () => undefined,
 } as const;
 
 test("freezes task policy defaults and applies retry-after lower bounds", () => {
   const task = defineTask({
     ...base,
-    progress: z.object({ done: z.number() }),
-    streams: { text: z.string() },
+    progress: s.object({ done: s.number() }),
+    streams: { text: s.string() },
     resources: { cpu: 2, memory: "1.5 GiB" },
     concurrency: { limit: 2, key: "tenantId" },
-    logging: { level: "info", redact: ["input.secret"] },
   });
 
   expect(task.retry).toEqual({
@@ -48,13 +47,13 @@ test("rejects unsupported task policy combinations and unsafe bounds", () => {
 });
 
 test("requires an identity-preserving wire schema for transformed input", () => {
-  const input = z.string().transform(Number);
+  const input = s.string().transform(Number);
   expect(() =>
     defineTask({
       id: "transformed.task",
       version: "1",
       input,
-      output: z.number(),
+      output: s.number(),
       handler: (value) => value,
     }),
   ).toThrow("inputWire");
@@ -63,15 +62,15 @@ test("requires an identity-preserving wire schema for transformed input", () => 
       id: "transformed.task",
       version: "1",
       input,
-      inputWire: z.number(),
-      output: z.number(),
+      inputWire: s.number(),
+      output: s.number(),
       handler: (value) => value,
     }).inputWire,
   ).toBeDefined();
 });
 
 test("rejects declarations without executable canonical validators", () => {
-  const transformed = z.string().transform(Number);
+  const transformed = s.string().transform(Number);
   expect(() => defineTask({ ...base, output: transformed, handler: (value) => value })).toThrow(
     "canonical",
   );
@@ -84,8 +83,8 @@ test("rejects declarations without executable canonical validators", () => {
   expect(() =>
     defineTask({
       ...base,
-      input: z.string().transform(Number),
-      inputWire: z.number().transform((value) => value + 1),
+      input: s.string().transform(Number),
+      inputWire: s.number().transform((value) => value + 1),
       handler: (value) => value,
     }),
   ).toThrow("canonical");

@@ -1,4 +1,4 @@
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { Effect, Layer } from "effect";
 import { expect, test } from "vitest";
 import {

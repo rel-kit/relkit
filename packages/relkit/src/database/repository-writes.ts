@@ -208,7 +208,7 @@ export function writeMethods(binding: RepositoryBinding): RuntimeRepository {
       return session.write((em) => updateOne(binding, em, where, data));
     },
     updateMany: async ({ where, data }: { where: FilterRecord; data: DataRecord }) => {
-      const filter = readFilter(bulkFilter(record, where));
+      const filter = readFilter(bulkFilter(record, where), record.name);
       return bulk((em) =>
         em.nativeUpdate(schema, filter, withUpdatedAt(record, data), filtered(binding)),
       );
@@ -230,7 +230,7 @@ export function writeMethods(binding: RepositoryBinding): RuntimeRepository {
       });
     },
     deleteMany: async ({ where }: { where: FilterRecord }) => {
-      const filter = readFilter(bulkFilter(record, where));
+      const filter = readFilter(bulkFilter(record, where), record.name);
       return bulk((em) => em.nativeDelete(schema, filter, filtered(binding)));
     },
   } as RuntimeRepository;

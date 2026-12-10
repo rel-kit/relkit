@@ -15,6 +15,7 @@ interface StoreScoped {
  * @param minimumCents - Leaves out customers who spent less.
  * @returns One row per customer.
  */
+// #region report
 export function customerRevenue(database: StoreScoped, storeId: string, minimumCents = 0) {
   return queryBuilder(database.withFilters({ store: { storeId } }), Order)
     .join("customer")
@@ -25,3 +26,4 @@ export function customerRevenue(database: StoreScoped, storeId: string, minimumC
     .orderBy([{ revenueCents: "desc" }, { email: "asc" }])
     .all();
 }
+// #endregion report

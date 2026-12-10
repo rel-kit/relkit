@@ -21,6 +21,13 @@ Needs: the [database service](/docs/build/database/define).
   /_snippets/source/apps/docs/examples/inline/project.entity.ts
 </include>
 
+| Filter option | Does                                                              |
+| ------------- | ----------------------------------------------------------------- |
+| `where`       | A condition, or a callback that takes the params and returns one. |
+| `enabled`     | `true`: on for every read until turned off. Default: off.         |
+
+Any other option is a `TypeError` when the entity is defined.
+
 Give the params once, at the top of the handler:
 
 ```ts illustrative="true"
@@ -36,8 +43,14 @@ const projects = await db.projects.findMany({ orderBy: { name: "asc" } });
 | `withFilters({ tenant: false })`         | Filter off for every call of the result.   |
 | `findMany({ filters: { live: false } })` | Filter off for this call only.             |
 
-Covers `findOne`, `findMany`, `count`, `findNearest`, `update`, `delete`, `updateMany`,
-`deleteMany` and `populate` loads. Also on `mongo()`.
+Covers `findOne`, `findOneOrFail`, `findMany`, `count`, `findNearest`, pages, `update`, `delete`,
+`updateMany`, `deleteMany`, `populate` loads and the [query builder](/docs/build/database/query-builder),
+joined entities too. On every driver: SQLite, Postgres, MySQL and `mongo()`.
+
+Params are typed from the `where` callback: a wrong filter name or param does not compile. A fixed
+`where` takes `true` or `false`. `withFilters` takes the filters of every entity of the service, so
+one call scopes them all; a read's `filters` takes its own entity's only. Types: `EntityFilter<Entity>`,
+`FilterParams<Entity>`.
 
 No params while `tenant` is on: `RELKIT_DB_FILTER_PARAMS`, before any statement.
 

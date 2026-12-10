@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/index.ts";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 import { type AgentRuntimeOptions } from "../src/index.ts";
 import { createTestModel, type TestModelTurn } from "./test-model.ts";
@@ -31,8 +31,8 @@ export function setup(
   const invocations: unknown[] = [];
   const lookup = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ state: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ state: s.string() }),
     handler: async (input) => ({ state: input.id === "known" ? "ready" : "missing" }),
   });
   const tool = defineTool({
@@ -45,8 +45,8 @@ export function setup(
   const agent = defineAgent({
     id: "support.order",
     runtime: langchain(),
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     model: "default",
     instructions: "Answer order questions.",
     tools: [tool],

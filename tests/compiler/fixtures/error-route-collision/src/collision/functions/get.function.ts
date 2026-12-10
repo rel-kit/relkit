@@ -1,10 +1,10 @@
 import { defineFunction } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const getOrder = defineFunction({
   id: "collision.get",
-  input: z.object({ id: z.string() }),
-  output: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ id: s.string() }),
   handler: async (input) => input,
 });
 

@@ -22,7 +22,7 @@ export class JsonSchemaUnavailableError extends Data.TaggedError("JsonSchemaUnav
 
 /**
  * Injectable JSON Schema projection boundary.
- * @example Effect.provide(getJsonSchemaEffect(z.string()), SchemaProjectorLive);
+ * @example Effect.provide(getJsonSchemaEffect(s.string()), SchemaProjectorLive);
  */
 export class SchemaProjector extends Context.Service<SchemaProjector, SchemaProjectorService>()(
   "relkit/schema/SchemaProjector",
@@ -30,7 +30,7 @@ export class SchemaProjector extends Context.Service<SchemaProjector, SchemaProj
 
 /**
  * Live JSON Schema projector using registered schema metadata and hooks.
- * @example Effect.runSync(Effect.provide(getJsonSchemaEffect(z.string()), SchemaProjectorLive));
+ * @example Effect.runSync(Effect.provide(getJsonSchemaEffect(s.string()), SchemaProjectorLive));
  */
 export const SchemaProjectorLive = Layer.succeed(SchemaProjector, {
   projection: getSchemaProjection,
@@ -41,7 +41,7 @@ export const SchemaProjectorLive = Layer.succeed(SchemaProjector, {
  * @param schema - Validator with a deterministic projection hook.
  * @param options - Input or output direction, when needed.
  * @returns Canonical JSON Schema, or JsonSchemaUnavailableError.
- * @example Effect.runSync(Effect.provide(getJsonSchemaEffect(z.string()), SchemaProjectorLive));
+ * @example Effect.runSync(Effect.provide(getJsonSchemaEffect(s.string()), SchemaProjectorLive));
  */
 export function getJsonSchemaEffect(
   schema: StandardSchemaV1,

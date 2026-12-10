@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   InvocationTelemetry,
   baseExecutionContext,
@@ -17,8 +17,8 @@ describe("invocation lifecycle Effect", () => {
     const context = { signal: new AbortController().signal, env: { mode: "test" } };
     const target = {
       id: "tasks.run",
-      input: z.number(),
-      output: z.number(),
+      input: s.number(),
+      output: s.number(),
       onBefore: (input: number) => {
         calls.push("before");
         return input + 1;
@@ -57,7 +57,7 @@ describe("invocation lifecycle Effect", () => {
         invokeValueHook({
           hook: (value: number) => value + 1,
           value: 2,
-          schema: z.number(),
+          schema: s.number(),
           context,
         }),
       ),
@@ -75,8 +75,8 @@ describe("invocation lifecycle Effect", () => {
           target: {
             id: "events.posted",
             invocationMode: "event-only",
-            input: z.number(),
-            output: z.number(),
+            input: s.number(),
+            output: s.number(),
             handler: () => 1,
           },
           input: 1,

@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+RelKit 1.0.0 is the first stable release. From here Core follows semantic versioning: a breaking change of Core waits for a major release; a deprecated Core API keeps working for one minor release and warns with a coded `RELKIT_DEPRECATED_*` warning; and every breaking change ships with a `relkit migrate` rule and a section of a migration guide. Labs features, marked `@experimental`, can still change in any release. [Core and Labs](https://relkit.dev/docs/maturity) lists which is which, and [Versioning and upgrades](https://relkit.dev/docs/versioning) holds the policy and the 1.0 criteria as they were measured.
+
+Moved to Core since 0.9.0:
+
+| Release | What became Core                                                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.10.0  | Realtime (`relkit/realtime`, `relkit/realtime/provider`, `relkit/realtime/operation-id`) and the Postgres durable backend of `@relkit/postgres` |
+| 0.11.0  | Agent adapters and graph workflows: `relkit/agent-adapters`, `@relkit/langchain` (with DeepAgents) and `@relkit/ai-sdk`                         |
+| 0.13.0  | `relkit/database` on MikroORM, with the new packages `@relkit/mysql` and `@relkit/mongodb`                                                      |
+| 0.14.0  | Database filters, read replicas, views, and entity hooks with the audit trail                                                                   |
+
+Renamed in 0.14.0, before the promise started:
+
+| Before                                                                                             | After                                                                                             |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `database: "read"` on a function                                                                   | `databaseAccess: "read"`                                                                          |
+| `view: true`, `view: { materialized: true }` on `defineView`                                       | `kind: "view"`, `kind: "materialized"` (`"virtual"` when left out)                                |
+| A filter's `where` callback with `params: never`; `withFilters(Record<string, boolean \| object>)` | Params typed from the callback; `withFilters` and a read's `filters` check names and param shapes |
+| Hook arguments as `Record<string, unknown>`                                                        | `data`, `row` and `where` typed from the entity (`EntityHooks<Entity>`)                           |
+| Audit table `audit_records`                                                                        | `relkit_audit_records`, with a `key` column                                                       |
+| Span attribute `relkit.database.target.reason`                                                     | `relkit.database.target_reason`                                                                   |
+| `default: true` on a filter                                                                        | `enabled: true`                                                                                   |
+
+Removed in 1.0.0, each deprecated since 0.9:
+
+| Before                                                                                                       | After                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `@relkit/app` and its subpaths (`RELKIT_DEPRECATED_APP_PACKAGE`)                                             | `relkit` and its subpaths; `relkit migrate` rewrites the imports                                                   |
+| `defineBetterAuthService({ emailAndPassword: { enabled: true } })` (`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`) | `defineBetterAuthService({ auth })` with `export const auth = betterAuth({ … })`; `relkit migrate` writes the file |
+| `logging` of `defineTask` (`RELKIT_DEPRECATED_TASK_LOGGING`)                                                 | Nothing: it never had an effect. Keep a key out of telemetry with `telemetry.redaction.redactKeys` of `defineApp`  |
+| `import { z } from "relkit/schema"`                                                                          | `import { s } from "relkit/schema"`; `relkit migrate` rewrites it                                                  |
+| `dropped` and `producerDropped` of `/_relkit/v1/storage`                                                     | `recordsLostBeforeHistory.byInspectionBuffer` and `recordsLostBeforeHistory.byApplicationProducer`                 |
+
+The error pages of the three `RELKIT_DEPRECATED_*` codes stay and say how to move. An undeclared `$` operator in `where` is now refused with `RELKIT_DB_WHERE_OPERATOR`. To upgrade from 0.14, run `relkit migrate` and then `relkit check`.
+
 ## 0.14.1
 
 ### Fixed
@@ -114,15 +149,15 @@ extensions, schemas and the service are declared. `database` below is `context.d
 
 **Queries**
 
-| Method                                         | Call site                                                              | What changes                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `findOne({ where })`                           | unchanged                                                              | `where` takes MikroORM's operators and related fields; `populate` loads relations   |
-| `findMany({ where, orderBy, limit, offset })`  | unchanged; the default limit stays 100                                 | ordering by several fields, and pages with `page` and `perPage`                     |
-| `insert({ data })`                             | unchanged                                                              | can insert related rows in one call                                                 |
-| `update({ where, data })`, `delete({ where })` | unchanged                                                              | `where` must still be one complete primary or unique key, see below                 |
-| `upsert({ where, create, update })`            | unchanged                                                              | atomic, one `insert … on conflict` on the `where` key, instead of select-then-write |
-| `transaction(async (tx) => …)`                 | unchanged                                                              | optional in most functions: the invocation is already one transaction               |
-| a loop of single writes                        | `insertMany`, `updateMany`, `deleteMany`, and `count`, `findOneOrFail` | new on every repository                                                             |
+| Method                                         | Call site                                                                                                                            | What changes                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `findOne({ where })`                           | unchanged                                                                                                                            | `where` takes MikroORM's operators and related fields; `populate` loads relations   |
+| `findMany({ where, orderBy, limit, offset })`  | unchanged except `orderBy`: `{ field: "createdAt", direction: "desc" }` becomes `{ createdAt: "desc" }`; the default limit stays 100 | ordering by several fields, and pages with `page` and `perPage`                     |
+| `insert({ data })`                             | unchanged                                                                                                                            | can insert related rows in one call                                                 |
+| `update({ where, data })`, `delete({ where })` | unchanged                                                                                                                            | `where` must still be one complete primary or unique key, see below                 |
+| `upsert({ where, create, update })`            | unchanged                                                                                                                            | atomic, one `insert … on conflict` on the `where` key, instead of select-then-write |
+| `transaction(async (tx) => …)`                 | unchanged                                                                                                                            | optional in most functions: the invocation is already one transaction               |
+| a loop of single writes                        | `insertMany`, `updateMany`, `deleteMany`, and `count`, `findOneOrFail`                                                               | new on every repository                                                             |
 
 **Tooling and dependent packages**
 
@@ -133,6 +168,8 @@ extensions, schemas and the service are declared. `database` below is `context.d
 | `RELKIT_DB_CONFIG`, `RELKIT_DB_DEPENDENCY`, `RELKIT_DB_HISTORY`, `RELKIT_DB_MIGRATE_FAILED`   | the same codes, with messages that name the new commands                                                                |
 | `@relkit/better-auth` on the Drizzle runtime, Better Auth's tables written by hand            | RelKit's Better Auth adapter on `relkit/database`, with the auth entities generated by `relkit auth generate`           |
 | `@relkit/better-auth/drizzle`                                                                 | `@relkit/better-auth`                                                                                                   |
+| the `user`, `session`, `account` and `verification` repositories of Better Auth's tables      | `authUsers`, `authSessions`, `authAccounts` and `authVerifications`, the keys of the generated `authEntities`           |
+| an `account.issuer` column that is `not null`, from a Better Auth database made before 0.9    | a migration you write that drops it; until then sign-up fails and `relkit dev` reports `RELKIT_AUTH_SCHEMA_MISMATCH`    |
 | `outbox(tx).publish(event, payload)` from `@relkit/postgres/drizzle` on a Drizzle transaction | `outbox(database)` from `@relkit/postgres`                                                                              |
 | `createTestApplication` from `@relkit/testing/drizzle`, the Drizzle test services             | `createTestApplication` from `@relkit/testing`: tables created from the entities in a test database of the entry's kind |
 | the graph capability `drizzle`, with a dialect                                                | the capability `database`, with a driver                                                                                |

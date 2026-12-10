@@ -11,13 +11,13 @@ test("reports source-located event function option, result, capability, and targ
     import { defineError } from "relkit/functions";
     import { Effect } from "../../packages/relkit/node_modules/effect/dist/index.js";
     import { defineTool } from "relkit/tools";
-    import { z } from "relkit/schema";
+    import { s } from "relkit/schema";
     const consumer = reaction({ id: "consumer", event: "created" as never, handler: () => {} });
     consumer.invoke({});
     (consumer as any).asTool();
     reaction({ id: "bad_result", event: "created" as never, handler: async () => 123 });
-    reaction({ id: "bad_options", event: "created", input: z.unknown(), output: z.void(), tool: {}, trigger: {}, handler: () => {} } as any);
-    const failed = defineError({ id: "failed", data: z.unknown(), message: "failed" });
+    reaction({ id: "bad_options", event: "created", input: s.unknown(), output: s.void(), tool: {}, trigger: {}, handler: () => {} } as any);
+    const failed = defineError({ id: "failed", data: s.unknown(), message: "failed" });
     reaction({ id: "effect_void", event: "created" as never, handler: () => Effect.void });
     reaction({ id: "effect_error", event: "created" as never, errors: [failed], handler: () => Effect.fail(failed.create(null)) });
     reaction({ id: "declared_error", event: "created" as never, errors: [failed], handler: () => failed.create(null) });

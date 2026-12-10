@@ -34,8 +34,8 @@ TypeError for invalid options and IDs.
 
 ```ts
 import { defineCache } from "relkit/cache";
-import { z } from "relkit/schema";
-const prices = defineCache({ id: "prices", key: z.string(), value: z.number() });
+import { s } from "relkit/schema";
+const prices = defineCache({ id: "prices", key: s.string(), value: s.number() });
 ```
 
 ## Since

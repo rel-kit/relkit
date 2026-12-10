@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { ManagedStreamIO, managedValidatedStreamEffect } from "../../src/invocation/index.js";
 import type { ManagedStreamOptions } from "../../src/invocation/managed-stream.types.js";
 
@@ -10,7 +10,7 @@ function options(
 ): ManagedStreamOptions {
   return {
     source,
-    schema: z.unknown(),
+    schema: s.unknown(),
     maxItemBytes: 100,
     idleMs: 1000,
     abort: () => undefined,

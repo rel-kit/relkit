@@ -1,11 +1,11 @@
 /** Preserves single and discriminated event-envelope inference plus the original public event descriptor exports. */
 import { defineEvent, type EventEnvelope } from "relkit/events";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { output } from "./descriptor-schemas.fixture.js";
-const createdPayload = z.object({ orderId: z.string() });
+const createdPayload = s.object({ orderId: s.string() });
 
-const changedPayload = z.object({ orderId: z.string(), state: z.string() });
+const changedPayload = s.object({ orderId: s.string(), state: s.string() });
 
 export const eventCreated = defineEvent({
   id: "types.created",
@@ -19,29 +19,29 @@ export const eventChanged = defineEvent({
   input: changedPayload,
 });
 
-const createdEnvelope = z.object({
-  instanceId: z.string(),
-  eventId: z.literal("types.created"),
-  version: z.literal(1),
+const createdEnvelope = s.object({
+  instanceId: s.string(),
+  eventId: s.literal("types.created"),
+  version: s.literal(1),
   payload: createdPayload,
-  occurredAt: z.string(),
-  publishedAt: z.string(),
-  traceId: z.string(),
-  attributes: z.object({}),
+  occurredAt: s.string(),
+  publishedAt: s.string(),
+  traceId: s.string(),
+  attributes: s.object({}),
 });
 
-const changedEnvelope = z.object({
-  instanceId: z.string(),
-  eventId: z.literal("types.changed"),
-  version: z.literal(2),
+const changedEnvelope = s.object({
+  instanceId: s.string(),
+  eventId: s.literal("types.changed"),
+  version: s.literal(2),
   payload: changedPayload,
-  occurredAt: z.string(),
-  publishedAt: z.string(),
-  traceId: z.string(),
-  attributes: z.object({}),
+  occurredAt: s.string(),
+  publishedAt: s.string(),
+  traceId: s.string(),
+  attributes: s.object({}),
 });
 
-const anyEnvelope = z.union([createdEnvelope, changedEnvelope]);
+const anyEnvelope = s.union([createdEnvelope, changedEnvelope]);
 
 const singleEnvelopeTarget = defineFunction({
   id: "types.single-envelope",

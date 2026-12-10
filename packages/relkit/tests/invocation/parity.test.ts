@@ -10,7 +10,7 @@ import {
   type InvocationRecord,
   type InvocationTarget,
 } from "../../src/invocation/index.ts";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 
 const record: InvocationRecord = {
   id: "invocation-1",
@@ -24,10 +24,10 @@ const record: InvocationRecord = {
 
 describe("shared invocation parity", () => {
   test("keeps Standard Schema validation and its error shape", async () => {
-    await expect(validated(z.number(), "wrong", "input")).rejects.toBeInstanceOf(
+    await expect(validated(s.number(), "wrong", "input")).rejects.toBeInstanceOf(
       InvocationValidationError,
     );
-    await expect(validated(z.number(), 4, "output")).resolves.toBe(4);
+    await expect(validated(s.number(), 4, "output")).resolves.toBe(4);
   });
 
   test("creates the same frozen default public context", async () => {
@@ -86,8 +86,8 @@ describe("shared invocation parity", () => {
   test("retains structural invocation targets", () => {
     const target: InvocationTarget<number, string> = {
       id: "orders.get",
-      input: z.number(),
-      output: z.string(),
+      input: s.number(),
+      output: s.string(),
       handler: (value) => String(value),
     };
 

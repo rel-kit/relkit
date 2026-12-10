@@ -167,6 +167,7 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DB_VECTOR_FIELD`](/docs/errors/relkit-db-vector-field)                                                           | findNearest needs a vector field                                     |
 | [`RELKIT_DB_VECTOR_VERSION`](/docs/errors/relkit-db-vector-version)                                                       | pgvector is too old for a filtered search                            |
 | [`RELKIT_DB_VIEW_DIALECT`](/docs/errors/relkit-db-view-dialect)                                                           | The database cannot hold this view                                   |
+| [`RELKIT_DB_WHERE_OPERATOR`](/docs/errors/relkit-db-where-operator)                                                       | A where uses an operator RelKit does not declare                     |
 | [`RELKIT_DB_WRITE_KEY`](/docs/errors/relkit-db-write-key)                                                                 | Update and delete need a unique key                                  |
 | [`RELKIT_DEPENDENCY_ADAPTER_MISSING`](/docs/errors/relkit-dependency-adapter-missing)                                     | Integration package is not installed                                 |
 | [`RELKIT_DEPENDENCY_INITIALIZATION_FAILED`](/docs/errors/relkit-dependency-initialization-failed)                         | Integration package failed to start                                  |
@@ -174,9 +175,9 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_DEPENDENCY_NOT_CONFIGURED`](/docs/errors/relkit-dependency-not-configured)                                       | Dependency is not configured                                         |
 | [`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported)                             | Installed package version is not supported                           |
 | [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested)                                   | Installed package version has not been tested                        |
-| [`RELKIT_DEPRECATED_APP_PACKAGE`](/docs/errors/relkit-deprecated-app-package)                                             | @relkit/app is deprecated                                            |
-| [`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`](/docs/errors/relkit-deprecated-better-auth-options)                             | Better Auth options are deprecated                                   |
-| [`RELKIT_DEPRECATED_TASK_LOGGING`](/docs/errors/relkit-deprecated-task-logging)                                           | logging of a task is deprecated                                      |
+| [`RELKIT_DEPRECATED_APP_PACKAGE`](/docs/errors/relkit-deprecated-app-package)                                             | @relkit/app was removed                                              |
+| [`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`](/docs/errors/relkit-deprecated-better-auth-options)                             | Better Auth options were removed                                     |
+| [`RELKIT_DEPRECATED_TASK_LOGGING`](/docs/errors/relkit-deprecated-task-logging)                                           | logging of a task was removed                                        |
 | [`RELKIT_DESCRIPTOR_IDENTITY_CONFLICT`](/docs/errors/relkit-descriptor-identity-conflict)                                 | Definition has conflicting IDs                                       |
 | [`RELKIT_DESCRIPTOR_INVALID`](/docs/errors/relkit-descriptor-invalid)                                                     | Definition is invalid                                                |
 | [`RELKIT_DEV_COMPILE_FAILED`](/docs/errors/relkit-dev-compile-failed)                                                     | Project has errors at dev startup                                    |

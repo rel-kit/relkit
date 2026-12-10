@@ -11,7 +11,7 @@ import { defineDatabase, defineEntity, sqlite } from "relkit/database";
 import { defineEvent, defineEventFunction } from "relkit/events";
 import { defineJob, defineTask } from "relkit/jobs";
 import { defineChannel } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
 import { inngest } from "../../integrations/packages/inngest/src/index.ts";
@@ -26,11 +26,11 @@ const bare = defineApp({ id: "no-stores", env });
 const task = defineTask({
   id: "orders.export",
   version: "1",
-  input: z.object({}),
-  output: z.object({}),
+  input: s.object({}),
+  output: s.object({}),
   handler: async () => ({}),
 });
-const event = defineEvent({ id: "orders.placed", input: z.object({ orderId: z.string() }) });
+const event = defineEvent({ id: "orders.placed", input: s.object({ orderId: s.string() }) });
 const consumer = (delivery: "durable" | "ephemeral") =>
   defineEventFunction({
     id: "orders.notify",
@@ -39,8 +39,8 @@ const consumer = (delivery: "durable" | "ephemeral") =>
     handler: async () => {},
   });
 const agentOptions = {
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   instructions: "Answer.",
   tools: [],
   limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },
@@ -97,11 +97,11 @@ describe("a feature without its store fails the check", () => {
   });
 
   test("caches, realtime and agent state: need cache", () => {
-    const cache = defineCache({ id: "orders.prices", key: z.string(), value: z.string() });
+    const cache = defineCache({ id: "orders.prices", key: s.string(), value: s.string() });
     const channel = defineChannel({
       id: "announcements",
-      params: z.object({}),
-      events: { posted: z.string() },
+      params: s.object({}),
+      events: { posted: s.string() },
     });
     const clientAgent = defineAgent({
       id: "assistant",

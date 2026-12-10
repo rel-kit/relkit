@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Result } from "effect";
 import {
   copyDependencies,
@@ -38,7 +38,7 @@ test("task error and stream declarations keep validation in the Effect path", ()
   expect(copyStreams(undefined)).toBeUndefined();
   expect(copyErrors([])).toEqual([]);
   expect(Object.isFrozen(copyErrors([]))).toBe(true);
-  const streams = copyStreams({ updates: z.string() });
+  const streams = copyStreams({ updates: s.string() });
   expect(Object.keys(streams ?? {})).toEqual(["updates"]);
   expect(Object.isFrozen(streams)).toBe(true);
 
@@ -47,7 +47,7 @@ test("task error and stream declarations keep validation in the Effect path", ()
     expect(Result.isFailure(result)).toBe(true);
     expect(() => copyErrors(value)).toThrow(TypeError);
   }
-  for (const value of [null, { "bad name": z.string() }, { updates: {} }]) {
+  for (const value of [null, { "bad name": s.string() }, { updates: {} }]) {
     const result = Effect.runSync(Effect.result(copyStreamsEffect(value)));
     expect(Result.isFailure(result)).toBe(true);
     expect(() => copyStreams(value)).toThrow(TypeError);

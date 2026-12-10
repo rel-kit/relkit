@@ -69,12 +69,12 @@ export function defineRouteEffect(
  * ```ts
  * import { defineFunction } from "relkit/functions"
  * import { defineRoute } from "relkit/routes"
- * import { z } from "relkit/schema"
+ * import { s } from "relkit/schema"
  *
  * const listOrders = defineFunction({
  *   id: "orders.list",
- *   input: z.object({ status: z.string().optional() }),
- *   output: z.object({ count: z.number().int() }),
+ *   input: s.object({ status: s.string().optional() }),
+ *   output: s.object({ count: s.number().int() }),
  *   handler: async () => ({ count: 0 })
  * })
  *

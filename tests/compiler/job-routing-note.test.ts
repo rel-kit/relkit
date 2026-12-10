@@ -6,7 +6,7 @@ import { expect, test } from "bun:test";
 import { defineApp } from "../../packages/relkit/src/app/define-app.ts";
 import { defineEnv } from "relkit/config";
 import { defineJob, defineTask } from "relkit/jobs";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { jobRoutingNote } from "../../packages/cli/src/commands/job-routing-note.ts";
 import { inngest } from "../../integrations/packages/inngest/src/index.ts";
@@ -15,8 +15,8 @@ import { postgres } from "../../integrations/packages/postgres/src/index.ts";
 const task = defineTask({
   id: "orders.export",
   version: "1",
-  input: z.object({}),
-  output: z.object({}),
+  input: s.object({}),
+  output: s.object({}),
   handler: async () => ({}),
 });
 const job = defineJob({ name: "exportOrders", task });

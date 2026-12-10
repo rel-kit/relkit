@@ -13,7 +13,7 @@ import {
   InvocationValidationError,
   type ApplicationFailure,
 } from "relkit/invocation";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { installInspectorEndpoints } from "../../../src/inspector-api/index.ts";
 import { responseJson } from "../fixtures/json.ts";
 import { identity, post } from "./actions-fixtures.ts";

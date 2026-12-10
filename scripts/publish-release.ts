@@ -209,7 +209,7 @@ async function main(): Promise<void> {
     console.log(
       `verified all ${manifest.packages.length} published packages for ${manifest.version}`,
     );
-    // The final @relkit/app re-exports relkit; npm shows its message on every install.
+    // npm shows a deprecation message on every install of the deprecated package.
     // Trusted publishing authorizes only `npm publish`, so CI may not be allowed to deprecate.
     // A missing deprecation must not withhold the GitHub release of an already published batch.
     for (const command of deprecationCommands(manifest.packages)) {

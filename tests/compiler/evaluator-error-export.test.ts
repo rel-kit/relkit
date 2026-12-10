@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
 import { defineError } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { snapshotModule } from "../../packages/cli/src/compiler/discovery/evaluator-child-utils.ts";
 
 test("exported error constructors survive evaluator discovery", () => {
   const Issue = defineError({
     id: "demo.example-error",
-    data: z.object({ message: z.string() }),
+    data: s.object({ message: s.string() }),
     message: ({ message }) => message,
   });
   const result = snapshotModule(

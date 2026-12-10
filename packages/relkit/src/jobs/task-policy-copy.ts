@@ -1,11 +1,10 @@
 import type { StandardSchemaV1 } from "../schema/index.js";
 import { Effect } from "effect";
-import type { TaskConcurrency, TaskLogging, TaskResources } from "./task-types.js";
+import type { TaskConcurrency, TaskResources } from "./task-types.js";
 import {
   copyTaskTags as copyTaskTagsValue,
   copyResources as copyResourcesValue,
   copyConcurrency as copyConcurrencyValue,
-  copyLogging as copyLoggingValue,
 } from "./task-policy-value.js";
 import { runTaskValidation, taskValidationEffect } from "./task-validation-run.js";
 /** Copies bounded unique task tags in Effect.
@@ -66,21 +65,4 @@ export function copyConcurrency(
   canonicalSchema?: StandardSchemaV1,
 ): TaskConcurrency | undefined {
   return runTaskValidation(copyConcurrencyEffect(value, canonicalSchema));
-}
-/** Copies bounded logging settings in Effect.
- * @param value - Candidate logging policy.
- * @returns Frozen logging settings or TaskValidationFailure.
- * @example Effect.runSync(copyLoggingEffect({ level: "info" }));
- */
-export const copyLoggingEffect = Effect.fn("Jobs.copyTaskLogging")((value: unknown) =>
-  taskValidationEffect("taskPolicy.logging", () => copyLoggingValue(value)),
-);
-/** Synchronous logging policy copier.
- * @param value - Candidate logging policy.
- * @returns Frozen logging settings when provided.
- * @throws TypeError for invalid logging policy.
- * @example copyLogging({ level: "info" });
- */
-export function copyLogging(value: unknown): TaskLogging | undefined {
-  return runTaskValidation(copyLoggingEffect(value));
 }

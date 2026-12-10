@@ -3,11 +3,11 @@ import { defineEvent, defineEventFunction } from "relkit/events";
 import { defineFunction } from "relkit/functions";
 import { defineService } from "relkit/services";
 import { defineRoute, defineTransform, http } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ ok: z.boolean() });
+const input = s.object({ id: s.string() });
+const output = s.object({ ok: s.boolean() });
 
 describe("compiler graph construction", () => {
   test("projects triggers, ordered middleware/transforms, and declared edges", () => {
@@ -41,7 +41,7 @@ describe("compiler graph construction", () => {
       key: input,
       value: output,
     };
-    const transform = defineTransform({ id: "orders.normalize", schema: z.string() });
+    const transform = defineTransform({ id: "orders.normalize", schema: s.string() });
     const middleware = {
       kind: "middleware",
       id: "orders.middleware",

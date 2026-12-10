@@ -3,9 +3,9 @@
 /** Native function source with a deliberately non-path-shaped input contract. */
 export const routeReviewFunction = `
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
-export default defineFunction({ id: "users.example", input: z.object({ value: z.string() }),
-  output: z.object({ value: z.string() }), handler: async ({ value }) => ({ value }) });`;
+import { s } from "relkit/schema";
+export default defineFunction({ id: "users.example", input: s.object({ value: s.string() }),
+  output: s.object({ value: s.string() }), handler: async ({ value }) => ({ value }) });`;
 
 /** One public service boundary exposing the original native function descriptor. */
 export const routeReviewService = `

@@ -23,7 +23,7 @@ import {
   mapValueEffect,
   successEffect,
 } from "../../src/schema/schema-result.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 
 describe("direct Effect helpers", () => {
   test("maps synchronous and asynchronous validation results", async () => {
@@ -50,12 +50,12 @@ describe("direct Effect helpers", () => {
   });
 
   test("inspects projections and optionality through Effect", () => {
-    const schema = z.string().optional();
+    const schema = s.string().optional();
     expect(Effect.runSync(getSchemaProjectionEffect(schema, "input"))?.()).toEqual({
       type: "string",
     });
     expect(Effect.runSync(isSchemaOptionalEffect(schema, "output"))).toBe(true);
-    expect(Effect.runSync(isSchemaOptionalEffect(z.string(), "output"))).toBe(false);
+    expect(Effect.runSync(isSchemaOptionalEffect(s.string(), "output"))).toBe(false);
   });
 
   test("prefixes third-party issue paths without changing promise shape", async () => {

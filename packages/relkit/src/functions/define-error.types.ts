@@ -43,7 +43,7 @@ export interface ErrorDescriptor<
 export type ErrorDescriptorAny = ErrorDescriptor<string, any, StandardSchemaV1<any, any>>;
 
 /** Options for constructing a declared error descriptor.
- * @example defineError({ id: "orders.not-found", data: z.object({ id: z.string() }), message: "Missing" });
+ * @example defineError({ id: "orders.not-found", data: s.object({ id: s.string() }), message: "Missing" });
  */
 export interface DefineErrorOptions<
   Id extends string,

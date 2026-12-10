@@ -5,7 +5,7 @@
  */
 import { expect, test } from "bun:test";
 import { Database } from "bun:sqlite";
-import { readdir, readFile, symlink } from "node:fs/promises";
+import { mkdir, readdir, readFile, symlink } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { databaseApp, run, write } from "../database/database-migrate.fixture.js";
 
@@ -124,3 +124,19 @@ test("check and dev fail with RELKIT_AUTH_ENTITIES_STALE when the config enables
     expect(message).toContain("Run: relkit auth generate");
   }
 }, 120_000);
+
+test("auth generate on tables made before RelKit's migrations asks to adopt them first and writes no migration", async () => {
+  const { root, env } = await authApp();
+  await mkdir(join(root, "data"), { recursive: true });
+  const db = new Database(env.DATABASE_PATH);
+  db.run("create table items (id integer primary key, title text not null)");
+  db.close();
+  const generated = await run(root, ["auth", "generate"], env);
+  expect(generated).toMatchObject({
+    code: 1,
+    json: { error: { code: "RELKIT_DB_MIGRATE_FAILED" } },
+  });
+  expect(generated.json.error.message).toContain("(items)");
+  expect(generated.json.error.message).toContain("relkit db migrate create --initial");
+  expect(await migrations(root).catch(() => [])).toEqual([]);
+}, 60_000);

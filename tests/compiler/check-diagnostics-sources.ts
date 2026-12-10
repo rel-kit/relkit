@@ -5,16 +5,16 @@ import { defineRoute, defineServiceRoutes } from "relkit/routes";
 `;
 
 const EVENTS = `import { defineEventFunction as reaction } from "relkit/events";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 `;
 
 /** Authored files by project path. */
 export const CHECK_DIAGNOSTIC_SOURCES: Readonly<Record<string, string>> = {
   "src/users/service.ts": `import { defineFunction } from "relkit/functions";
 import { defineService } from "relkit/services";
-import { z } from "relkit/schema";
-const example = defineFunction({ id: "users.example", input: z.object({ value: z.string() }),
-  output: z.object({ value: z.string() }), handler: async ({ value }) => ({ value }) });
+import { s } from "relkit/schema";
+const example = defineFunction({ id: "users.example", input: s.object({ value: s.string() }),
+  output: s.object({ value: s.string() }), handler: async ({ value }) => ({ value }) });
 export default defineService({ functions: { example } });
 `,
   // Route modules: valid.
@@ -109,13 +109,13 @@ export async function run(maybe: typeof consumer | undefined) {
   [1].map((item) => (consumer satisfies object as any).asTool(item));
 }
 `,
-  "src/events/options.ts": `${EVENTS}reaction({ id: "bad_options", event: "created", input: z.unknown(), output: z.void(), tool: {}, trigger: {}, handler: () => {} } as any);
-const input = z.unknown();
+  "src/events/options.ts": `${EVENTS}reaction({ id: "bad_options", event: "created", input: s.unknown(), output: s.void(), tool: {}, trigger: {}, handler: () => {} } as any);
+const input = s.unknown();
 reaction({ input, event: "created", handler: () => {} } as any);
 `,
   "src/events/results.ts": `${EVENTS}import { Effect } from "effect";
 import { defineError } from "relkit/functions";
-const failed = defineError({ id: "failed", data: z.unknown(), message: "failed" });
+const failed = defineError({ id: "failed", data: s.unknown(), message: "failed" });
 reaction({ id: "bad_async", event: "created" as never, handler: async () => 123 });
 reaction({ id: "bad_effect", event: "created" as never, handler: () => Effect.succeed(1) });
 const named = (value: { readonly total: number }) => value.total;
@@ -134,8 +134,8 @@ reaction({ id: "ok_throw", event: "created" as never, handler: () => { throw new
 `,
   // A registered event gives a handler its payload type.
   "src/events/registry.ts": `import { defineEvent, defineEventFunction } from "relkit/events";
-import { z } from "relkit/schema";
-export const created = defineEvent({ id: "orders.created", input: z.object({ total: z.number() }) });
+import { s } from "relkit/schema";
+export const created = defineEvent({ id: "orders.created", input: s.object({ total: s.number() }) });
 declare global {
   namespace Relkit {
     interface EventRegistry { readonly "orders.created": typeof created }

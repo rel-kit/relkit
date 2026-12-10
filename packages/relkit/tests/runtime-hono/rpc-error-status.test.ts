@@ -5,7 +5,7 @@ import { errorStatusInterceptor } from "../../src/runtime-hono/rpc-handler-optio
 import { createRpcRouter } from "../../src/runtime-hono/rpc.js";
 import { createApp } from "../../src/runtime-hono/index.ts";
 import { defineChannel } from "../../src/realtime/internal.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { channelPlan, manifest } from "./fixtures/channel-plan.ts";
 
 test.each([

@@ -49,8 +49,8 @@ export default defineApp({id:"reload-recovery",inspector:{enabled:true},env:defi
   await writeFile(
     join(root, "src/hello/functions/hello.function.ts"),
     `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
-export default defineFunction({id:"hello.say-hello",input:z.object({name:z.string()}),output:z.object({message:z.string()}),handler:async (_input,context)=>({message:typeof context.env.DAYS+":"+context.env.DAYS})});`,
+import { s } from "relkit/schema";
+export default defineFunction({id:"hello.say-hello",input:s.object({name:s.string()}),output:s.object({message:s.string()}),handler:async (_input,context)=>({message:typeof context.env.DAYS+":"+context.env.DAYS})});`,
   );
   await writeFile(join(root, ".env"), "DAYS=7\n");
 }

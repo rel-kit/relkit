@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { type FunctionContext, defineError, defineFunction, fail } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 type EmptyContext = FunctionContext;
 declare const emptyContext: EmptyContext;
@@ -20,8 +20,8 @@ emptyContext.agents.missing;
 // @ts-expect-error progress exists only when the function declares a progress schema
 emptyContext.progress;
 
-const output = z.object({ ok: z.literal(true) });
-const input = z.object({});
+const output = s.object({ ok: s.literal(true) });
+const input = s.object({});
 
 defineFunction({
   id: "types.context",
@@ -50,7 +50,7 @@ defineFunction({
   id: "types.progress",
   input,
   output,
-  progress: z.object({ completed: z.number() }),
+  progress: s.object({ completed: s.number() }),
   handler: async (_value, context) => {
     await context.progress.emit({ completed: 1 });
     // @ts-expect-error progress values are inferred from the declared schema
@@ -61,7 +61,7 @@ defineFunction({
 
 const expectedFailure = defineError({
   id: "types.context-failure",
-  data: z.object({ reason: z.string() }),
+  data: s.object({ reason: s.string() }),
   message: ({ reason }) => reason,
   retry: "never",
 });
@@ -107,7 +107,7 @@ defineFunction({
 
 const alternateFailure = defineError({
   id: "types.context-alternate-failure",
-  data: z.object({ code: z.number() }),
+  data: s.object({ code: s.number() }),
   message: ({ code }) => `failure ${code}`,
   retry: "never",
 });
@@ -125,7 +125,7 @@ defineFunction({
 
 const undeclaredFailure = defineError({
   id: "types.context-undeclared",
-  data: z.object({}),
+  data: s.object({}),
   message: "undeclared",
   retry: "never",
 });

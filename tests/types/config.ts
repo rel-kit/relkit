@@ -185,7 +185,7 @@ void appExports.defineConfig;
 void appExports.external;
 // @ts-expect-error ownership wrappers were removed
 void appExports.managed;
-// @ts-expect-error integration constructors are not forwarded by @relkit/app
+// @ts-expect-error integration constructors are not forwarded by relkit
 void appExports.redis;
 // @ts-expect-error speculative source aliases do not exist
 void appExports.connect;

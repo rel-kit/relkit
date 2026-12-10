@@ -7,7 +7,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { defineDatabase, defineEntity } from "relkit/database";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { defineEvent } from "relkit/events";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { outbox } from "../src/index.js";
 import { createPostgresEventProvider } from "../src/runtime/index.js";
 import { acquirePostgres, postgresAvailable } from "./postgres-harness.js";

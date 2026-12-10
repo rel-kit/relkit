@@ -29,7 +29,9 @@ happened.
 | `relkit.config.ts`, `src/platform`, `package.json`, a lockfile, `tsconfig.json`, a `.env` file; a route added or removed; a middleware, transform, agent, tool, job, task or channel | Restart. The new server takes the port once it is ready. | `Reloaded in …ms`                                  |
 | Code that fails to evaluate, or a bad graph                                                                                                                                          | Old handlers keep serving.                               | `Reload failed; previous version is still serving` |
 
-Only the saved files and the files that import them are evaluated again.
+Only the saved files and the files that import them are evaluated again. A root `tsconfig*.json`,
+`jsconfig.json`, `package.json` or `bunfig.toml`, such as a new path alias in a file `tsconfig.json`
+extends, is picked up on the next save.
 
 ## Check it [#verify]
 

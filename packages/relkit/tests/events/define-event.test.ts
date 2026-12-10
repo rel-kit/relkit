@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   assertEventDescriptor,
   assertEventDescriptorEffect,
@@ -11,7 +11,7 @@ import {
 } from "../../src/events/define-event.js";
 import { EventDefinitionError } from "../../src/events/event-errors.js";
 
-const input = z.object({ orderId: z.string() });
+const input = s.object({ orderId: s.string() });
 
 describe("event contracts", () => {
   test("defines immutable versioned contracts with normalized sensitive fields", () => {

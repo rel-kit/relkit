@@ -14,7 +14,7 @@ import {
  * @param input - Authored input.
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Validated value and wire envelope or TaskWireFailure.
- * @example Effect.runPromise(validateTaskInputEffect(z.string(), "value"));
+ * @example Effect.runPromise(validateTaskInputEffect(s.string(), "value"));
  */
 export const validateTaskInputEffect = Effect.fn("Jobs.validateTaskInput")(
   <S extends StandardSchemaV1>(schema: S, input: InferInput<S>, maxBytes = TASK_INPUT_MAX_BYTES) =>
@@ -26,7 +26,7 @@ export const validateTaskInputEffect = Effect.fn("Jobs.validateTaskInput")(
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Validated value and wire envelope.
  * @throws TaskWireValidationError or TypeError for invalid input.
- * @example await validateTaskInput(z.string(), "value");
+ * @example await validateTaskInput(s.string(), "value");
  */
 export function validateTaskInput<S extends StandardSchemaV1>(
   schema: S,
@@ -41,7 +41,7 @@ export function validateTaskInput<S extends StandardSchemaV1>(
  * @param inputWire - Optional identity validator for canonical input.
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Canonical value or TaskWireFailure.
- * @example Effect.runPromise(validateCanonicalInputEffect(z.number(), 7));
+ * @example Effect.runPromise(validateCanonicalInputEffect(s.number(), 7));
  */
 export const validateCanonicalInputEffect = Effect.fn("Jobs.validateCanonicalInput")(
   <S extends StandardSchemaV1>(
@@ -61,7 +61,7 @@ export const validateCanonicalInputEffect = Effect.fn("Jobs.validateCanonicalInp
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Canonical input.
  * @throws TaskWireValidationError or TypeError for invalid input.
- * @example await validateCanonicalInput(z.number(), 7);
+ * @example await validateCanonicalInput(s.number(), 7);
  */
 export function validateCanonicalInput<S extends StandardSchemaV1>(
   schema: S,
@@ -76,7 +76,7 @@ export function validateCanonicalInput<S extends StandardSchemaV1>(
  * @param output - Handler output.
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Validated value and envelope or TaskWireFailure.
- * @example Effect.runPromise(validateTaskOutputEffect(z.string(), "done"));
+ * @example Effect.runPromise(validateTaskOutputEffect(s.string(), "done"));
  */
 export const validateTaskOutputEffect = Effect.fn("Jobs.validateTaskOutput")(
   <S extends StandardSchemaV1>(
@@ -92,7 +92,7 @@ export const validateTaskOutputEffect = Effect.fn("Jobs.validateTaskOutput")(
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Validated value and envelope.
  * @throws TaskWireValidationError or TypeError for invalid output.
- * @example await validateTaskOutput(z.string(), "done");
+ * @example await validateTaskOutput(s.string(), "done");
  */
 export function validateTaskOutput<S extends StandardSchemaV1>(
   schema: S,
@@ -106,7 +106,7 @@ export function validateTaskOutput<S extends StandardSchemaV1>(
  * @param canonical - Retained canonical value.
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Canonical output or TaskWireFailure.
- * @example Effect.runPromise(validateCanonicalOutputEffect(z.string(), "done"));
+ * @example Effect.runPromise(validateCanonicalOutputEffect(s.string(), "done"));
  */
 export const validateCanonicalOutputEffect = Effect.fn("Jobs.validateCanonicalOutput")(
   <S extends StandardSchemaV1>(schema: S, canonical: unknown, maxBytes = TASK_OUTPUT_MAX_BYTES) =>
@@ -120,7 +120,7 @@ export const validateCanonicalOutputEffect = Effect.fn("Jobs.validateCanonicalOu
  * @param maxBytes - Maximum canonical encoded bytes.
  * @returns Canonical output.
  * @throws TaskWireValidationError or TypeError for invalid output.
- * @example await validateCanonicalOutput(z.string(), "done");
+ * @example await validateCanonicalOutput(s.string(), "done");
  */
 export function validateCanonicalOutput<S extends StandardSchemaV1>(
   schema: S,

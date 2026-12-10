@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, test } from "vitest";
 import { defineFunction } from "../../src/app/index.js";
 import { defineEvent } from "../../src/events/index.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { defineService } from "../../src/services/index.js";
 import { createRelkit } from "../../src/functions/create-relkit.js";
 import {

@@ -1,7 +1,7 @@
 /** Exercises native graph runtime effect behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
 import { END, MemorySaver, START, StateSchema } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Layer } from "effect";
 import { expect, test } from "vitest";
 import { defineGraph } from "../src/define-graph.js";
@@ -61,15 +61,15 @@ function lateGraphFixture() {
   });
   const node = defineGraphNode({
     id: "respond",
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     handler: ({ question }) => ({ answer: question }),
   });
   const graph = defineGraph({
     id: "graph.interrupted",
-    state: new StateSchema({ question: z.string(), answer: z.string().optional() }),
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    state: new StateSchema({ question: s.string(), answer: s.string().optional() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     nodes: [node],
     edges: (edge) => edge.addEdge(START, "respond").addEdge("respond", END),
     checkpointer,

@@ -29,12 +29,12 @@ import { createTestStateRoot } from "./state-root.js";
  * @example
  * ```ts
  * import { defineFunction } from "relkit/functions";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * import { invokeFunction } from "@relkit/testing";
  *
  * export async function greetingExample(): Promise<string> {
  *   const greet = defineFunction({
- *     id: "greet", input: z.string(), output: z.string(),
+ *     id: "greet", input: s.string(), output: s.string(),
  *     handler: async (name) => `Hello ${name}`,
  *   });
  *   return invokeFunction(greet, "Ada");

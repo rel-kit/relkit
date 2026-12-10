@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { getJsonSchema, z } from "../../src/schema/index.js";
+import { getJsonSchema, s } from "../../src/schema/index.js";
 import {
   getMetadataProjectionEffect,
   getSchemaMetadataEffect,
@@ -22,7 +22,7 @@ import type { StandardSchemaV1 } from "../../src/schema/standard-schema.types.js
 
 describe("Effect schema metadata", () => {
   test("reads and composes metadata without evaluating lazy defaults", () => {
-    const schema = z.string();
+    const schema = s.string();
     expect(Effect.runSync(getSchemaMetadataEffect(schema))?.jsonSchema?.()).toEqual({
       type: "string",
     });
@@ -37,7 +37,7 @@ describe("Effect schema metadata", () => {
       Effect.runSync(isMetadataOptionalEffect({ inputOptional: false, optional: true }, "input")),
     ).toBe(false);
     expect(Effect.runSync(isSchemaTransformedEffect(schema))).toBe(false);
-    expect(isSchemaTransformed(z.string().transform(Number))).toBe(true);
+    expect(isSchemaTransformed(s.string().transform(Number))).toBe(true);
     expect(Effect.runSync(withRefinementMetadataEffect(schema)).refined).toBe(true);
     expect(Effect.runSync(withOptionalMetadataEffect(schema)).outputOptional).toBe(true);
     expect(Effect.runSync(withNullableMetadataEffect(schema)).jsonSchema?.()).toEqual({
@@ -74,7 +74,7 @@ describe("Effect schema metadata", () => {
   });
 
   test("reports a projection hook that returns a non-object value", () => {
-    const defaulted = z.string();
+    const defaulted = s.string();
     setSchemaMetadata(defaulted, { jsonSchema: () => null });
     expect(getJsonSchema(defaulted.default("ready"))).toMatchObject({
       ok: false,

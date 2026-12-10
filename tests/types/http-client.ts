@@ -1,11 +1,11 @@
 import { oc } from "@orpc/contract";
 import { createClient } from "@relkit/client";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const contract = {
   ordersGet: oc
-    .input(z.object({ note: z.string(), orderId: z.string() }))
-    .output(z.object({ orderId: z.string(), totalCents: z.number() })),
+    .input(s.object({ note: s.string(), orderId: s.string() }))
+    .output(s.object({ orderId: s.string(), totalCents: s.number() })),
 } as const;
 
 const headers = new Headers();

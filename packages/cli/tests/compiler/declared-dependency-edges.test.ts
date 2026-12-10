@@ -3,10 +3,10 @@ import { expect, it } from "vitest";
 import { defineEvent } from "relkit/events";
 import { defineFunction } from "relkit/functions";
 import { defineChannel } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { normalizeCompilation } from "../../src/compiler/normalize.js";
 
-const empty = z.object({});
+const empty = s.object({});
 const priceOrder = defineFunction({
   id: "orders.price-order",
   input: empty,

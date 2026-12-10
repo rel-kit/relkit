@@ -10,7 +10,7 @@ import { createAccessControl } from "better-auth/plugins/access";
 import { defaultStatements, memberAc, ownerAc } from "better-auth/plugins/organization/access";
 import { defineFunction } from "relkit/functions";
 import { defineRoute } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const ac = createAccessControl({ ...defaultStatements, vehicle: ["create", "read"] } as const);
 const roles = {

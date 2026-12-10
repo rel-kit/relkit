@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   defaultRunner,
   unknownSchema,
@@ -42,7 +42,7 @@ describe("Effect validation boundaries", () => {
     await expect(defaultRunner.run(Effect.succeed(2))).resolves.toBe(2);
   });
   test("returns parsed values and tags validation failures", async () => {
-    const schema = z.object({ count: z.number() });
+    const schema = s.object({ count: s.number() });
     expect(await Effect.runPromise(validatedEffect(schema, { count: 2 }, "input"))).toEqual({
       count: 2,
     });
@@ -95,7 +95,7 @@ describe("Effect validation boundaries", () => {
       message: "Duplicate",
       data: { key: 1 },
     });
-    const definitions = [{ id: "errors.duplicate", data: z.object({ key: z.number() }) }];
+    const definitions = [{ id: "errors.duplicate", data: s.object({ key: s.number() }) }];
     expect(await Effect.runPromise(validateDeclaredErrorEffect(definitions, error))).toBe(error);
     expect(await validateDeclaredError(definitions, error)).toBe(error);
     const invalid = await Effect.runPromise(validateDeclaredErrorEffect([], error));

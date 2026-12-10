@@ -68,7 +68,7 @@ defineDatabase({ entities: { notes: Note }, overrides: {} });
 
 // context.databases.<name> is the service's database, typed from its entities.
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 export const listOpen = defineFunction({
   input: z.object({}),
   output: z.array(z.object({ id: z.number(), number: z.string() })),

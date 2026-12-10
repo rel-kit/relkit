@@ -2,12 +2,12 @@
 export const generatedProtectionFunctionSources = {
   "src/services/ownership/errors/denied.error.ts": `/** Native declared denial retains its HTTP mapping and precise subject data. */
 import { defineError } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 export default defineError({ id: "ownership.denied", data: z.object({ ownerId: z.string() }), message: "Subject access denied", http: { status: 403 }, retry: "never" });
 `,
   "src/services/ownership/functions/read.function.ts": `/** Native function validates ownership even when called directly or through a tool. */
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { owns } from "@app/platform/ownership.js";
 import denied from "../errors/denied.error.js";
 export default defineFunction({ id: "ownership.read", input: z.object({ ownerId: z.string(), tenant: z.string() }), output: z.object({ allowed: z.boolean() }), errors: [denied],
@@ -31,7 +31,7 @@ export default read.asTool({ id: "ownership.read-tool", description: "Read an ow
   ),
   "src/services/ownership/functions/publish.function.ts": `/** Native publication keeps the original channel descriptor and current request authorization. */
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { owns } from "@app/platform/ownership.js";
 import feed from "../channels/feed.channel.js";
 import denied from "../errors/denied.error.js";
@@ -46,7 +46,7 @@ export default defineFunction({ id: "ownership.publish", input: z.object({ owner
 `,
   "src/services/ownership/functions/presence.function.ts": `/** Native presence inspection uses the same guarded subject and real provider as live channel streams. */
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { owns } from "@app/platform/ownership.js";
 import feed from "../channels/feed.channel.js";
 import denied from "../errors/denied.error.js";
@@ -62,7 +62,7 @@ export default defineFunction({ id: "ownership.presence", input: z.object({ owne
 `,
   "src/services/ownership/functions/stream.function.ts": `/** Finite native SSE target validates its original subject and completes under the real request middleware. */
 import { defineFunction, streamOf } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { owns } from "@app/platform/ownership.js";
 import read from "./read.function.js";
 export default defineFunction({ id: "ownership.stream", input: read.input, output: streamOf(z.object({ phase: z.string() })), handler: async function* (input, context) {

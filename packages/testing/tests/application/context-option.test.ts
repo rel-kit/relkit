@@ -7,7 +7,7 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineEnv } from "relkit/config";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { createTestApplication, type TestApplication } from "../../src/application.js";
 import { createTestRuntime } from "../../src/runtime.js";
 

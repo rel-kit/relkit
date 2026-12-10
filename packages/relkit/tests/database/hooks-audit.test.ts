@@ -3,7 +3,7 @@
  * each run is a `relkit.database.hook` span with the entity and hook name; a throwing hook fails the
  * write with `RELKIT_DB_HOOK_FAILED`, names the hook on the write's span, and leaves no row; an
  * audited update writes one record naming the actor, the entity and the fields, without a value;
- * bulk methods write no record.
+ * bulk methods write no record; a write inside `database.transaction` names the actor too.
  */
 import { NodeSqliteDialect } from "@mikro-orm/sql";
 import { expect, test } from "vitest";
@@ -121,6 +121,35 @@ test("an audited update records the actor, the entity and the fields, never a va
     expect(JSON.parse(String(update.fields))).toEqual(["plan", "seats"]);
     const text = JSON.stringify(records);
     for (const value of ["b@acme.com", "pro", '"free"']) expect(text).not.toContain(value);
+  } finally {
+    await active.close();
+  }
+});
+
+test("a write inside database.transaction, nested or not, records the actor", async () => {
+  const active = await open();
+  try {
+    const services = new Map([["main", active]]);
+    await runDatabaseInvocation(
+      services as never,
+      { routing: { access: "write", actor: async () => "user_42" } },
+      async (invocation) => {
+        const db = invocation.database("main") as typeof active.context;
+        await db.transaction(async (tx) => {
+          const inner = tx as typeof active.context;
+          await inner.accounts.insert({ data: { email: "c@acme.com", plan: "free", seats: 1 } });
+          await inner.transaction(async (nested) => {
+            const deeper = nested as typeof active.context;
+            await deeper.accounts.update({ where: { email: "c@acme.com" }, data: { seats: 2 } });
+          });
+        });
+      },
+    );
+    const records = await audits(active);
+    expect(records.map((record) => [record.action, record.actor])).toEqual([
+      ["insert", "user_42"],
+      ["update", "user_42"],
+    ]);
   } finally {
     await active.close();
   }

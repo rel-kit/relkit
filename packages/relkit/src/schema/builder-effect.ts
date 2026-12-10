@@ -20,7 +20,7 @@ export class SchemaBuilderError extends Data.TaggedError("SchemaBuilderError")<{
  * @param operation - Fixed builder operation name.
  * @param build - Pure schema construction callback.
  * @returns Constructed schema, or SchemaBuilderError in the error channel.
- * @example Effect.runSync(buildSchemaEffect("builder.string", () => z.string()));
+ * @example Effect.runSync(buildSchemaEffect("builder.string", () => s.string()));
  */
 export function buildSchemaEffect<A>(
   operation: SchemaOperation,
@@ -41,7 +41,7 @@ export function buildSchemaEffect<A>(
  * @param build - Pure schema construction callback.
  * @returns Constructed schema value.
  * @throws The original construction error.
- * @example buildSchema("builder.string", () => z.string());
+ * @example buildSchema("builder.string", () => s.string());
  */
 export function buildSchema<A>(operation: SchemaOperation, build: () => A): A {
   try {

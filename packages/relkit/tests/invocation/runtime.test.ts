@@ -7,9 +7,9 @@ import {
   type InvocationRecord,
   type InvocationTarget,
 } from "../../src/invocation/index.ts";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 
-const empty = z.object({});
+const empty = s.object({});
 
 function ids(prefix: string) {
   let sequence = 0;
@@ -30,8 +30,8 @@ describe("standalone descriptor runtime", () => {
     let inputCalled = false;
     const invalidInput: InvocationTarget = {
       id: "orders.invalid-input",
-      input: z.object({ id: z.string() }),
-      output: z.boolean(),
+      input: s.object({ id: s.string() }),
+      output: s.boolean(),
       handler: () => {
         inputCalled = true;
         return true;
@@ -46,7 +46,7 @@ describe("standalone descriptor runtime", () => {
     const invalidOutput: InvocationTarget = {
       id: "orders.invalid-output",
       input: empty,
-      output: z.boolean(),
+      output: s.boolean(),
       handler: () => "wrong",
     };
     await expect(dispatcher.dispatch({ target: invalidOutput, input: {} })).rejects.toMatchObject({
@@ -54,11 +54,11 @@ describe("standalone descriptor runtime", () => {
       kind: "defect",
     });
 
-    const errorData = z.object({ reason: z.string() });
+    const errorData = s.object({ reason: s.string() });
     const declaredTarget: InvocationTarget = {
       id: "orders.declared-error",
       input: empty,
-      output: z.object({ ok: z.literal(true) }),
+      output: s.object({ ok: s.literal(true) }),
       errors: [{ id: "orders.invalid", data: errorData }],
       handler: () => {
         throw Object.assign(new Error("Order is unavailable"), {
@@ -111,7 +111,7 @@ describe("standalone descriptor runtime", () => {
     const child: InvocationTarget = {
       id: "orders.child",
       input: empty,
-      output: z.object({ ok: z.literal(true) }),
+      output: s.object({ ok: s.literal(true) }),
       timeoutMs: 10_000,
       handler: (_input, context) => {
         childSignal = context.signal;
@@ -121,7 +121,7 @@ describe("standalone descriptor runtime", () => {
     const parent: InvocationTarget = {
       id: "orders.parent",
       input: empty,
-      output: z.object({ ok: z.literal(true) }),
+      output: s.object({ ok: s.literal(true) }),
       handler: () => dispatchInvocation({ target: child, input: {} }),
     };
     const dispatcher = createStandaloneDispatcher({

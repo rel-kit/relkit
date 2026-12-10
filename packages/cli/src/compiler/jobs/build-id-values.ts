@@ -28,7 +28,6 @@ export function selectFields(value: Record<string, unknown>): Record<string, unk
     "concurrency",
     "maxDuration",
     "maxElapsed",
-    "logging",
     "handler",
     "onStart",
     "onSuccess",

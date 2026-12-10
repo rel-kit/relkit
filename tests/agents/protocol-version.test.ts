@@ -7,7 +7,7 @@ import { expect, test } from "bun:test";
 import { defineAgentRuntime } from "relkit/agent-adapters";
 import { defineAgent } from "relkit/agents";
 import { GRAPH_VERSION } from "relkit/contracts";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import {
   generateRuntimeIntegrationPlan,
   RuntimeIntegrationPlanError,

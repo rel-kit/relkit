@@ -2,7 +2,6 @@
 import { POSITIONING } from "./positioning.js";
 
 export const descriptions: Record<string, string> = {
-  "@relkit/app": "Deprecated: RelKit is now the relkit package. This release re-exports relkit.",
   "@relkit/better-auth": "Better Auth integration for RelKit routes.",
   "@relkit/cli":
     "The RelKit CLI: compiler, development server, client generator, build and inspection.",

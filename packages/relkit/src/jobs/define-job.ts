@@ -35,9 +35,9 @@ export const defineJobEffect = Effect.fn("Jobs.defineJob")(
  * @example
  * ```ts
  * import { defineJob, defineTask } from "relkit/jobs";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * const echo = defineTask({
- *   id: "echo", version: "1", input: z.string(), output: z.string(),
+ *   id: "echo", version: "1", input: s.string(), output: s.string(),
  *   execution: "retryable", handler: async (input) => input,
  * });
  * const echoJob = defineJob({ name: "echoJob", task: echo });

@@ -1,15 +1,15 @@
 /** Exercises native define agent effect behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 import { defineAgent, defineAgentEffect } from "relkit/agents";
 import { IdentityStore } from "relkit/invocation";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import { langchain } from "../src/adapter.js";
 
 const options = {
   runtime: langchain(),
-  input: z.object({ question: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ question: s.string() }),
+  output: s.object({ answer: s.string() }),
   instructions: "Answer.",
   tools: [],
   limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1000 },

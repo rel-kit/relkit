@@ -7,6 +7,7 @@
  * same conditions from {@link activeFilterWhere}.
  */
 import { databaseError } from "./database-errors.js";
+import { checkWhereOperators } from "./where-operators.js";
 import type { EntityRuntime } from "./define-entity.types.js";
 import type { EntityFilterRuntime, FilterSettings } from "./entity-filters.types.js";
 
@@ -49,6 +50,7 @@ export function entityFilters(
       );
     if (typeof enabled !== "boolean")
       throw new TypeError(`Entity ${name} filter "${key}" enabled must be true or false`);
+    if (typeof where === "object") checkWhereOperators(where, name, `filter "${key}"`);
     result[key] = Object.freeze({
       where: where as EntityFilterRuntime["where"],
       enabled,
@@ -155,5 +157,7 @@ function resolveWhere(
       `${record.name} filter "${name}" is on and needs params; pass them with database.withFilters({ ${name}: { … } }) or turn it off with filters: { ${name}: false }`,
       record.name,
     );
-  return (filter.where as (params: object) => object)(params);
+  const where = (filter.where as (params: object) => object)(params);
+  checkWhereOperators(where, record.name, `filter "${name}"`);
+  return where;
 }

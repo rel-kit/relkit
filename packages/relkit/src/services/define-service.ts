@@ -101,10 +101,10 @@ export const defineServiceEffect = Effect.fn("Services.define")(
  * @example
  * ```ts
  * import { defineFunction } from "relkit/functions";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * import { defineService } from "relkit/services";
  * const lookup = defineFunction({
- *   input: z.string(), output: z.string(), handler: (id) => id,
+ *   input: s.string(), output: s.string(), handler: (id) => id,
  * });
  * const orders = defineService({ id: "orders", functions: { lookup } });
  * ```

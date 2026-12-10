@@ -39,7 +39,6 @@ export interface TaskDescriptor<
   readonly concurrency?: TaskConcurrency<CanonicalInputKey<InputSchema>>;
   readonly maxDuration?: DurationInput;
   readonly maxElapsed?: DurationInput;
-  readonly logging?: TaskLogging;
   readonly onStart?: TaskStartHook<InputSchema, Dependencies>;
   readonly onSuccess?: TaskSuccessHook<OutputSchema, Dependencies>;
   readonly onFailure?: TaskFailureHook<Dependencies>;
@@ -59,4 +58,4 @@ export interface TaskDescriptor<
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-definition.types.ts#L170)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/jobs/task-definition.types.ts#L162)

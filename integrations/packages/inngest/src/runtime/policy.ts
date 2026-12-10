@@ -6,11 +6,8 @@ export interface InngestPolicyMapping {
   readonly concurrency?: number;
 }
 
-/**
- * Task options this backend does not act on and `relkit check` reports: `maxElapsed`, a limit it
- * does not enforce, and `logging`, which is deprecated and has no effect on any backend.
- */
-const REPORTED_LIMITS: ReadonlySet<string> = new Set(["maxElapsed", "logging"]);
+/** Task options this backend does not act on and `relkit check` reports: `maxElapsed`, a limit it does not enforce. */
+const REPORTED_LIMITS: ReadonlySet<string> = new Set(["maxElapsed"]);
 
 /** Maps the task options Inngest has an equivalent for and refuses the ones it cannot map. */
 export function mapInngestPolicy(value: unknown): InngestPolicyMapping {

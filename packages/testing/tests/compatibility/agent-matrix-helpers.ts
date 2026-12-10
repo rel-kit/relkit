@@ -4,7 +4,7 @@ import { langchain } from "@relkit/langchain";
 import type { JsonValue } from "relkit/contracts";
 import { invokeFunction, type InvocationParent, type InvocationTarget } from "relkit/engine";
 import { defineError, defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import {
   defineTool,
   type ToolDescriptor,

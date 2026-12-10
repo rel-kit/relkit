@@ -59,7 +59,7 @@ export class SchemaAsyncError extends Data.TaggedError("SchemaAsyncError")<{}> {
 
 /**
  * Injectable boundary for external Standard Schema validators.
- * @example Effect.provide(validateEffect(z.string(), "ok"), SchemaValidatorLive);
+ * @example Effect.provide(validateEffect(s.string(), "ok"), SchemaValidatorLive);
  */
 export class SchemaValidator extends Context.Service<SchemaValidator, SchemaValidatorService>()(
   "relkit/schema/SchemaValidator",
@@ -67,7 +67,7 @@ export class SchemaValidator extends Context.Service<SchemaValidator, SchemaVali
 
 /**
  * Live validator Layer that delegates to the Standard Schema hook.
- * @example Effect.runPromise(Effect.provide(validateEffect(z.string(), "ok"), SchemaValidatorLive));
+ * @example Effect.runPromise(Effect.provide(validateEffect(s.string(), "ok"), SchemaValidatorLive));
  */
 export const SchemaValidatorLive = Layer.succeed(SchemaValidator, {
   validate: (schema, value) => schema["~standard"].validate(value),
@@ -78,7 +78,7 @@ export const SchemaValidatorLive = Layer.succeed(SchemaValidator, {
  * @param schema - Standard Schema v1 validator.
  * @param value - Input to validate.
  * @returns An Effect containing a result or a promise of one; invalid schemas and thrown hooks are typed failures.
- * @example Effect.runSync(Effect.provide(validateMaybeEffect(z.string(), "ok"), SchemaValidatorLive));
+ * @example Effect.runSync(Effect.provide(validateMaybeEffect(s.string(), "ok"), SchemaValidatorLive));
  */
 export function validateMaybeEffect<S extends StandardSchemaV1>(
   schema: S,
@@ -110,7 +110,7 @@ export function validateMaybeEffect<S extends StandardSchemaV1>(
  * @param schema - Standard Schema v1 validator.
  * @param value - Input to validate.
  * @returns The validated output; errors include SchemaIssuesError, SchemaInvalidError, and SchemaExecutionError.
- * @example Effect.runPromise(Effect.provide(validateEffect(z.string(), "ok"), SchemaValidatorLive));
+ * @example Effect.runPromise(Effect.provide(validateEffect(s.string(), "ok"), SchemaValidatorLive));
  */
 export function validateEffect<S extends StandardSchemaV1>(
   schema: S,
@@ -141,7 +141,7 @@ export function validateEffect<S extends StandardSchemaV1>(
  * @param schema - Standard Schema v1 validator.
  * @param value - Input to validate.
  * @returns The validated output; errors include SchemaAsyncError and other schema errors.
- * @example Effect.runSync(Effect.provide(validateSyncEffect(z.number(), 2), SchemaValidatorLive));
+ * @example Effect.runSync(Effect.provide(validateSyncEffect(s.number(), 2), SchemaValidatorLive));
  */
 export function validateSyncEffect<S extends StandardSchemaV1>(
   schema: S,

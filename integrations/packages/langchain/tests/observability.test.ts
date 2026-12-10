@@ -10,7 +10,7 @@ import {
   startRootSpan,
   type SpanLifecycle,
 } from "relkit/invocation";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 import { invokeAgent } from "../src/index.ts";
 import { type AgentCapturePolicy, type AgentRuntimeHooks } from "relkit/agents";
@@ -19,8 +19,8 @@ import { createTestModel, type TestModelTurn } from "./test-model.ts";
 function setup(hooks?: AgentRuntimeHooks, capture?: AgentCapturePolicy) {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ state: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ state: s.string() }),
     handler: async (input) => ({ state: input.id }),
   });
   const tool = defineTool({
@@ -33,8 +33,8 @@ function setup(hooks?: AgentRuntimeHooks, capture?: AgentCapturePolicy) {
   const agent = defineAgent({
     id: "support.order",
     runtime: langchain(),
-    input: z.object({ question: z.string(), token: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ question: s.string(), token: s.string() }),
+    output: s.object({ answer: s.string() }),
     model: "default",
     instructions: "Use token=password=TOP-SECRET only for the request.",
     tools: [tool],

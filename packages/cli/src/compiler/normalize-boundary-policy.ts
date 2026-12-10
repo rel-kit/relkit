@@ -40,7 +40,8 @@ export function allowedSourceDependency(
  * a database service, whose `Entity.schema` and row types other services and routes read.
  * @param service - The target service's root and boundary.
  * @param targetFile - The imported file.
- * @returns True for the boundary or an `entities/*.entity.ts` file directly under the root.
+ * @returns True for the boundary or an `entities/*.entity.ts` or `entities/*.entities.ts` file
+ *   directly under the root, the second the name `relkit auth generate` writes.
  */
 function isPublicFile(
   service: { readonly root: string; readonly boundary: string },
@@ -50,6 +51,6 @@ function isPublicFile(
   const root = service.root.endsWith("/") ? service.root : `${service.root}/`;
   return (
     targetFile.startsWith(`${root}entities/`) &&
-    /^[^/]+\.entity\.ts$/.test(targetFile.slice(root.length + 9))
+    /^[^/]+\.entit(y|ies)\.ts$/.test(targetFile.slice(root.length + 9))
   );
 }

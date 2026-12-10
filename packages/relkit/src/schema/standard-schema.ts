@@ -45,9 +45,9 @@ export { isPromiseLike } from "./schema-result.js";
  * @throws TypeError when the validator does not implement Standard Schema v1.
  * @example
  * ```ts
- * import { validate, z } from "relkit/schema";
+ * import { validate, s } from "relkit/schema";
  *
- * const result = await validate(z.string(), "ready");
+ * const result = await validate(s.string(), "ready");
  * if (!("value" in result)) throw new Error("validation failed");
  * ```
  * @category Validation
@@ -91,7 +91,7 @@ export function validate<S extends StandardSchemaV1>(
  * @param value - Input accepted by the validator.
  * @returns The synchronous validation result.
  * @throws TypeError when the validator is invalid or asynchronous.
- * @example const result = validateSync(z.number(), 3);
+ * @example const result = validateSync(s.number(), 3);
  */
 export function validateSync<S extends StandardSchemaV1>(
   schema: S,

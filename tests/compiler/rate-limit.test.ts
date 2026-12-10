@@ -3,12 +3,12 @@ import { defineCache } from "relkit/cache";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineFunction } from "relkit/functions";
 import { defineRoute, http } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const target = defineFunction({
   id: "orders.list",
-  input: z.object({}),
-  output: z.object({ ok: z.boolean() }),
+  input: s.object({}),
+  output: s.object({ ok: s.boolean() }),
   handler: async () => ({ ok: true }),
 });
 
@@ -17,8 +17,8 @@ describe("rate-limit compilation", () => {
     // #region shared-rate-limit
     const store = defineCache({
       id: "api-rate-limits",
-      key: z.string(),
-      value: z.number(),
+      key: s.string(),
+      value: s.number(),
     });
     const route = defineRoute({
       id: "orders.list.http",

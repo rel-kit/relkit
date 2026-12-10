@@ -30,6 +30,8 @@ void functions.defineFunction;
 void jobs.defineJob;
 void tasks.defineTask;
 void routes.defineRoute;
+void schema.s;
+// @ts-expect-error `z` was removed in 1.0.0; `s` is the builder.
 void schema.z;
 void services.defineService;
 void tools.defineTool;

@@ -9,7 +9,7 @@ import {
   type InvocationTarget,
 } from "../../src/engine/index.js";
 import type { RegistrationPlan } from "../../src/graph/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { createHttpAuthRuntime } from "../../src/runtime-hono/auth.ts";
 import { materializeRoutes, type RuntimeManifest } from "../../src/runtime-hono/materialize-routes";
 import { runtimeCohort } from "./test-cohort.ts";
@@ -19,8 +19,8 @@ const source = { file: "src/routes/fleet/route.ts", line: 1, column: 1 } as cons
 function target(access: AccessRule<{ plate: string }, unknown>) {
   return defineFunction({
     id: "fleet.register",
-    input: z.object({ plate: z.string() }),
-    output: z.object({ plate: z.string() }),
+    input: s.object({ plate: s.string() }),
+    output: s.object({ plate: s.string() }),
     access,
     handler: async (input) => ({ plate: input.plate }),
   });

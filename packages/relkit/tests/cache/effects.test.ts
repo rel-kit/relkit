@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer, Metric } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   CacheCapabilityError,
   CacheDependencyError,
@@ -36,8 +36,8 @@ describe("Effect cache client", () => {
         increment: (_key: unknown, delta: number) => delta,
         capabilities: ["increment"],
       },
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
     });
     const result = await Effect.runPromise(
       Effect.gen(function* () {
@@ -56,8 +56,8 @@ describe("Effect cache client", () => {
       ownerId: "orders",
       cacheId: "prices",
       source: {},
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
     };
     const layer = cacheRuntimeLayer(options);
     expect(
@@ -85,8 +85,8 @@ describe("Effect cache client", () => {
     const base = {
       ownerId: "orders",
       cacheId: "prices",
-      keySchema: z.string(),
-      valueSchema: z.number(),
+      keySchema: s.string(),
+      valueSchema: s.number(),
     };
     const undeclared = cacheRuntimeLayer({ ...base, source: {}, declared: false });
     expect(
@@ -103,7 +103,7 @@ describe("Effect cache client", () => {
     ).toBeInstanceOf(CacheCapabilityError);
     const text = cacheRuntimeLayer({
       ...base,
-      valueSchema: z.string(),
+      valueSchema: s.string(),
       source: { increment: () => 2 },
     });
     expect(

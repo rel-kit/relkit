@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { createLocalAgentStateProvider } from "../../../src/providers-local/index.js";
-import { z } from "../../../src/schema/index.js";
+import { s } from "../../../src/schema/index.js";
 import { upgradeWebSocket, websocket } from "hono/bun";
 import type { RegistrationPlan } from "../../../src/graph/index.js";
 import { createApp, type RuntimeManifest } from "../../../src/runtime-hono/index.ts";
@@ -14,8 +14,8 @@ const authorizedOperations: string[] = [];
 const agent = defineAgent({
   id: "support.echo",
   runtime: langchain(),
-  input: z.object({ message: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ message: s.string() }),
+  output: s.object({ answer: s.string() }),
   instructions: "Echo the authorized user message.",
   tools: [],
   limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },

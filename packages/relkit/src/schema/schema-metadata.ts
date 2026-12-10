@@ -35,7 +35,7 @@ export class SchemaMetadataError extends Data.TaggedError("SchemaMetadataError")
  * Reads attached metadata inside Effect.
  * @param schema - Schema to inspect.
  * @returns Optional metadata in the Effect success channel.
- * @example Effect.runSync(getSchemaMetadataEffect(z.string()));
+ * @example Effect.runSync(getSchemaMetadataEffect(s.string()));
  */
 export function getSchemaMetadataEffect(
   schema: StandardSchemaV1,
@@ -49,7 +49,7 @@ export function getSchemaMetadataEffect(
  * Reads metadata attached to a schema.
  * @param schema - Schema to inspect.
  * @returns Attached metadata, if present.
- * @example getSchemaMetadata(z.string());
+ * @example getSchemaMetadata(s.string());
  */
 export function getSchemaMetadata(schema: StandardSchemaV1): SchemaMetadata | undefined {
   return runSchemaSync(getSchemaMetadataEffect(schema));
@@ -60,7 +60,7 @@ export function getSchemaMetadata(schema: StandardSchemaV1): SchemaMetadata | un
  * @param schema - Schema to annotate.
  * @param metadata - Projection and refinement metadata.
  * @returns An Effect that completes after metadata is attached, or SchemaMetadataError.
- * @example Effect.runSync(setSchemaMetadataEffect(z.string(), {}));
+ * @example Effect.runSync(setSchemaMetadataEffect(s.string(), {}));
  */
 export function setSchemaMetadataEffect(
   schema: StandardSchemaV1,
@@ -80,7 +80,7 @@ export function setSchemaMetadataEffect(
  * @param metadata - Projection and refinement metadata.
  * @returns Nothing after metadata is attached.
  * @throws The original property-definition error.
- * @example setSchemaMetadata(z.string(), { optional: true });
+ * @example setSchemaMetadata(s.string(), { optional: true });
  */
 export function setSchemaMetadata(schema: StandardSchemaV1, metadata: SchemaMetadata): void {
   try {
@@ -161,7 +161,7 @@ export function isMetadataOptional(
  * Checks whether a schema has been transformed inside Effect.
  * @param schema - Schema to inspect.
  * @returns Whether transform metadata is set.
- * @example Effect.runSync(isSchemaTransformedEffect(z.string()));
+ * @example Effect.runSync(isSchemaTransformedEffect(s.string()));
  */
 export function isSchemaTransformedEffect(schema: StandardSchemaV1): Effect.Effect<boolean> {
   return Effect.map(getSchemaMetadataEffect(schema), (metadata) => metadata?.transformed === true);
@@ -171,7 +171,7 @@ export function isSchemaTransformedEffect(schema: StandardSchemaV1): Effect.Effe
  * Checks whether a schema has a value transform.
  * @param schema - Schema to inspect.
  * @returns Whether transform metadata is set.
- * @example isSchemaTransformed(z.string().transform(Number));
+ * @example isSchemaTransformed(s.string().transform(Number));
  */
 export function isSchemaTransformed(schema: StandardSchemaV1): boolean {
   return runSchemaSync(isSchemaTransformedEffect(schema));

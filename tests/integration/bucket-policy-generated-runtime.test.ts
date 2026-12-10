@@ -14,7 +14,7 @@ import { SERVER_INVOCATION_SOURCE } from "../../packages/cli/src/commands/build-
 import { SERVER_RUNTIME_SOURCE } from "../../packages/cli/src/commands/build-server-runtime.ts";
 import * as engine from "../../packages/relkit/src/engine/index.ts";
 import { readFailureDetail } from "../../packages/relkit/src/invocation/index.ts";
-import { z } from "../../packages/relkit/src/schema/index.ts";
+import { s as z } from "../../packages/relkit/src/schema/index.ts";
 
 const LIMITED = "media.uploads";
 const OPEN = "media.archive";

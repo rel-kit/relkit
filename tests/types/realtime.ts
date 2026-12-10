@@ -1,17 +1,17 @@
 import { defineFunction } from "relkit/functions";
 import { defineChannel } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const eventsOnly = defineChannel({
   id: "types.events-only",
-  params: z.object({ id: z.string() }),
-  events: { changed: z.object({ value: z.number() }) },
+  params: s.object({ id: s.string() }),
+  events: { changed: s.object({ value: s.number() }) },
   client: { public: true },
 });
 
 const count = defineChannel({
   id: "types.count-presence",
-  params: z.object({ id: z.string() }),
+  params: s.object({ id: s.string() }),
   events: {},
   client: { public: true },
   presence: "count",
@@ -19,8 +19,8 @@ const count = defineChannel({
 
 defineFunction({
   id: "types.channel-caller",
-  input: z.object({}),
-  output: z.number(),
+  input: s.object({}),
+  output: s.number(),
   dependencies: { channels: { eventsOnly, count } },
   handler: async (_input, context) => {
     // @ts-expect-error getPresence is absent without a presence declaration

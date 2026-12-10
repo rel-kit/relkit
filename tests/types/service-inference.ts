@@ -1,10 +1,10 @@
 import { defineFunction, defineService } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const getOrder = defineFunction({
   id: "orders.get",
-  input: z.object({ id: z.string() }),
-  output: z.object({ ok: z.boolean() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ ok: s.boolean() }),
   handler: async () => ({ ok: true }),
 });
 
@@ -15,8 +15,8 @@ const orderService = defineService({
 
 const caller = defineFunction({
   id: "orders.caller",
-  input: z.object({ id: z.string() }),
-  output: z.object({ ok: z.boolean() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ ok: s.boolean() }),
   dependencies: { functions: { getOrder: orderService.getOrder } },
   handler: async ({ id }, context) => {
     const input: Parameters<typeof context.functions.getOrder>[0] = { id };

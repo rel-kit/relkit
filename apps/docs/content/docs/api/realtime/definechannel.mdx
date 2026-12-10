@@ -36,11 +36,11 @@ TypeError for invalid channel options.
 
 ```ts
 import { defineChannel } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 const alerts = defineChannel({
   id: "alerts",
-  params: z.object({}),
-  events: { posted: z.string() },
+  params: s.object({}),
+  events: { posted: s.string() },
 });
 ```
 

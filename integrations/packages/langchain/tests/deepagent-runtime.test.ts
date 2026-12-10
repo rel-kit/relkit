@@ -4,7 +4,7 @@ import { langchain } from "../src/index.ts";
 import { describe, expect, test } from "vitest";
 import { InMemoryStore, MemorySaver } from "@langchain/langgraph";
 import { createBucketClient, defineBucket, type BucketProvider } from "relkit/buckets";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineCheckpointerDb, defineMemoryDb, invokeAgent } from "../src/index.ts";
 import { hasDeepAgentCapabilities } from "../src/define-agent-deep.ts";
 import { createTestModel } from "./test-model.ts";
@@ -124,8 +124,8 @@ async function caseBindsARELKITBucketAsAThread() {
       model: model.model,
       backend: defineBucket({ id: "workspace", visibility: "private" }),
     }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Save the note.",
     tools: [],
     limits,
@@ -153,8 +153,8 @@ function caseRecognizesAndValidatesEveryDeepCapability() {
   const child = specialist();
   const base = {
     id: "deep.capability",
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Use native DeepAgents.",
     tools: [],
     limits,

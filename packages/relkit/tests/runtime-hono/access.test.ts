@@ -8,7 +8,7 @@ import {
   type InvocationTarget,
 } from "../../src/engine/index.js";
 import type { RegistrationPlan } from "../../src/graph/index.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { createHttpAuthRuntime } from "../../src/runtime-hono/auth.ts";
 import { materializeRoutes, type RuntimeManifest } from "../../src/runtime-hono/materialize-routes";
 import { runtimeCohort } from "./test-cohort.ts";

@@ -10,19 +10,19 @@ import {
 } from "../../integrations/packages/langchain/node_modules/@langchain/langgraph/dist/index.js";
 import type { SqliteSaver } from "../../integrations/packages/langchain/node_modules/@langchain/langgraph-checkpoint-sqlite/dist/index.js";
 import { defineGraph, defineGraphNode } from "../../integrations/packages/langchain/src/index.ts";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 export function createRestartGraph(root: string, saver: SqliteSaver) {
   const state = new StateSchema({
-    orderId: z.string(),
-    approved: z.boolean().optional(),
-    result: z.string().optional(),
+    orderId: s.string(),
+    approved: s.boolean().optional(),
+    result: s.string().optional(),
   });
   const review = defineGraphNode({
     id: "review",
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ approved: z.boolean() }),
-    resume: z.boolean(),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ approved: s.boolean() }),
+    resume: s.boolean(),
     ends: ["finish"] as const,
     handler: async () => {
       await record(root, "review");
@@ -34,8 +34,8 @@ export function createRestartGraph(root: string, saver: SqliteSaver) {
   });
   const finish = defineGraphNode({
     id: "finish",
-    input: z.object({ approved: z.boolean() }),
-    output: z.object({ result: z.string() }),
+    input: s.object({ approved: s.boolean() }),
+    output: s.object({ result: s.string() }),
     handler: async ({ approved }) => {
       await record(root, "finish");
       return { result: approved ? "approved" : "rejected" };
@@ -44,8 +44,8 @@ export function createRestartGraph(root: string, saver: SqliteSaver) {
   return defineGraph({
     id: "orders.restart",
     state,
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ result: z.string() }),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ result: s.string() }),
     nodes: [review, finish],
     edges: (edge) => edge.addEdge(START, "review").addEdge("finish", END),
     checkpointer: saver,

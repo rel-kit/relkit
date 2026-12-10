@@ -1,7 +1,6 @@
 /**
- * Checks the release deprecates the final `@relkit/app` with a message that points to `relkit`
- * and the migration guide, that only packages in the published batch are deprecated, and that
- * the beta rehearsal runs on pull requests.
+ * Checks that a release deprecates only the packages in its published batch that have a
+ * deprecation message, and that the beta rehearsal runs on pull requests.
  */
 import { expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
@@ -10,17 +9,19 @@ import { deprecationCommands, releaseDeprecations } from "../../scripts/release-
 
 const root = resolve(import.meta.dir, "../..");
 
-test("the release deprecates the final @relkit/app toward relkit and the migration guide", () => {
-  expect(releaseDeprecations["@relkit/app"]).toContain("relkit migrate");
-  expect(releaseDeprecations["@relkit/app"]).toContain(
-    "https://relkit.dev/guides/migrate/relkit-0-9",
-  );
+test("only deprecated packages in the published batch are deprecated", () => {
+  const deprecations = { "@relkit/legacy": "Use relkit instead." };
   expect(
-    deprecationCommands([
-      { name: "relkit", version: "0.9.0" },
-      { name: "@relkit/app", version: "0.9.0" },
-    ]),
-  ).toEqual([["deprecate", "@relkit/app@0.9.0", releaseDeprecations["@relkit/app"]!]]);
+    deprecationCommands(
+      [
+        { name: "relkit", version: "1.0.0" },
+        { name: "@relkit/legacy", version: "1.0.0" },
+      ],
+      deprecations,
+    ),
+  ).toEqual([["deprecate", "@relkit/legacy@1.0.0", "Use relkit instead."]]);
+  expect(deprecationCommands([{ name: "relkit", version: "1.0.0" }])).toEqual([]);
+  expect(releaseDeprecations).toEqual({});
 });
 
 test("publishing runs the deprecations and pull requests rehearse the beta", async () => {
@@ -31,9 +32,4 @@ test("publishing runs the deprecations and pull requests rehearse the beta", asy
     "utf8",
   );
   expect(readiness).toContain("bun scripts/rehearse-beta.ts");
-  const app = JSON.parse(await readFile(resolve(root, "packages/app/package.json"), "utf8"));
-  expect(app.dependencies).toEqual({ relkit: "workspace:*" });
-  expect(await readFile(resolve(root, "packages/app/src/index.ts"), "utf8")).toContain(
-    'export * from "relkit/app";',
-  );
 });

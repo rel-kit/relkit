@@ -1,7 +1,7 @@
 /** Exercises native deepagent acceptance fixtures behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/index.ts";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createTestModel } from "./test-model.ts";
 import { createNativeStringTool } from "./test-native-tool.ts";
 
@@ -65,8 +65,8 @@ function agent(
     id,
     runtime: langchain({ model, tools, ...(subagents === undefined ? {} : { subagents }) }),
     description: id,
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: `You are ${id}.`,
     tools: [],
     limits,

@@ -12,7 +12,7 @@ const repository = join(import.meta.dir, "../..");
 /** The orders function in one transaction mode. */
 function placeFunction(id: string, mode: "invocation" | "per-call"): string {
   return `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import orderPlaced from "../events/order-placed.event.js";
 import exportOrders from "../jobs/export.job.js";
 
@@ -60,7 +60,7 @@ import { Order } from "./entities/order.entity.js";
 export default defineDatabase({ entities: { orders: Order } });
 `,
     "src/orders/events/order-placed.event.ts": `import { defineEvent } from "relkit/events";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const orderPlaced = defineEvent({ id: "orders.placed", input: z.object({ number: z.string() }) });
 
@@ -84,7 +84,7 @@ export default defineEventFunction({
 });
 `,
     "src/orders/tasks/export.task.ts": `import { defineTask } from "relkit/tasks";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 export default defineTask({ id: "orders.export", version: "1", input: z.object({}), output: z.object({}), handler: async () => ({}) });
 `,

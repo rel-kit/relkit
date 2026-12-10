@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { createFunctionTool } from "../../src/functions/function-tool.js";
 
@@ -24,8 +24,8 @@ test("a synchronous abort during listener registration releases it without start
   } as unknown as AbortSignal;
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: ({ id }) => {
       started += 1;
       return { id };

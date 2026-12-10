@@ -185,11 +185,7 @@ function backendStatus(
         },
         // Invalidations the tool's stream dropped for a slow interface; no record is lost.
         missedLiveUpdates: stream.counters().subscriberDropped,
-        /** @deprecated Same as `recordsLostBeforeHistory.byInspectionBuffer`. */
-        dropped: current.droppedRecords,
         producerFailed: current.producerFailed ?? 0,
-        /** @deprecated Same as `recordsLostBeforeHistory.byApplicationProducer`. */
-        producerDropped: current.producerDropped ?? 0,
       },
       { headers: { "x-relkit-api-version": "1" } },
     );

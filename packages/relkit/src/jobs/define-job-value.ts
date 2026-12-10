@@ -29,7 +29,6 @@ const forbiddenJobFields = [
   "concurrency",
   "maxDuration",
   "maxElapsed",
-  "logging",
   "onStart",
   "onSuccess",
   "onFailure",
@@ -41,12 +40,12 @@ const forbiddenJobFields = [
  * ```ts
  * import { defineJob } from "relkit/jobs";
  * import { defineTask } from "relkit/tasks";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * const task = defineTask({
  *   id: "receipts.send",
  *   version: "1",
- *   input: z.object({ orderId: z.string() }),
- *   output: z.object({ sent: z.boolean() }),
+ *   input: s.object({ orderId: s.string() }),
+ *   output: s.object({ sent: s.boolean() }),
  *   handler: async () => ({ sent: true }),
  * });
  * const job = defineJob({ name: "sendReceipt", task });

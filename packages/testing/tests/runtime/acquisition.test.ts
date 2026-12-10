@@ -4,7 +4,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { BucketClient } from "relkit/buckets";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { TestRuntimeExecution, testRuntimeLayer } from "../../src/runtime-execution.js";
 import { testingLoggerLayer } from "../../src/testing-owner.js";
 import { invokeFunction } from "../../src/invoke-function.js";

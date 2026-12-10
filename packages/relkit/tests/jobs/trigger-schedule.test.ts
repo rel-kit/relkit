@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { copyAdmission } from "../../src/jobs/job-validation.ts";
 import { copySchedules } from "../../src/jobs/schedule-validation.ts";
 import {
@@ -56,13 +56,13 @@ test("checks real RFC 3339 calendar and offset values", () => {
 });
 
 test("canonicalizes authored schedule inputs through the task input schema", () => {
-  const input = z.string().transform(Number);
+  const input = s.string().transform(Number);
   const task = defineTask({
     id: "scheduled-input-task",
     version: "1",
     input,
-    inputWire: z.number(),
-    output: z.number(),
+    inputWire: s.number(),
+    output: s.number(),
     handler: async () => 1,
   });
   const job = defineJob({

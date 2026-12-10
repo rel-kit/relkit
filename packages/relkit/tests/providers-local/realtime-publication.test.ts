@@ -15,7 +15,7 @@ import {
   type ChannelDescriptorData,
   type RealtimeProvider,
 } from "../../src/realtime/internal.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -24,8 +24,8 @@ afterEach(async () => {
 
 const channel = defineChannel({
   id: "orders.updates",
-  params: z.object({ id: z.string() }),
-  events: { changed: z.object({ value: z.number() }) },
+  params: s.object({ id: s.string() }),
+  events: { changed: s.object({ value: s.number() }) },
   replay: { retentionMs: 300_000, maxEvents: 100 },
 }) as unknown as ChannelDescriptorData;
 

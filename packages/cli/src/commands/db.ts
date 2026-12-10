@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Cause, Effect, Schema } from "effect";
-import { cliValidation } from "../cli-errors.js";
+import { CliFailureError, cliValidation } from "../cli-errors.js";
 import { CLI_EXIT_CODES, fail, type CliCommandContext } from "../main-support.js";
 import { CliFileSystem } from "../services/filesystem.service.js";
 import { CliProcess } from "../services/process.service.js";
@@ -73,7 +73,14 @@ export const runDbEffect = Effect.fn("Cli.db.migrate")(
     effect.pipe(
       Effect.catchCause((cause) => {
         if (Cause.hasInterruptsOnly(cause)) return Effect.failCause(cause);
+        const error = Cause.squash(cause);
         return Effect.sync(() => {
+          // A usage or product failure keeps its own code, such as RELKIT_DB_CONFIG for a bare
+          // `relkit db migrate`.
+          if (error instanceof CliFailureError) {
+            context.reporter.error(error.code, error.message);
+            return error.exitCode;
+          }
           context.reporter.error(
             "RELKIT_DB_MIGRATE_FAILED",
             "Migration worker failed. Check configuration, installed tooling and SQL; no automatic retry or rollback was performed.",

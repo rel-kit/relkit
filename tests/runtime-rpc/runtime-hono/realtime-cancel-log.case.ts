@@ -10,7 +10,7 @@ import { join } from "node:path";
 import { Effect, Logger } from "effect";
 import { createLocalRealtimeProvider } from "relkit/providers-local";
 import { defineChannel } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { withNativeEffectContext } from "../../../packages/relkit/src/runtime-effect/index.ts";
 import type { RouteMaterializationOptions } from "../../../packages/relkit/src/runtime-hono/materialize-routes.ts";
 import { observeRealtime } from "../../../packages/relkit/src/runtime-hono/realtime-observation.ts";

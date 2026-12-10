@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import type { RegistrationPlan } from "../../src/graph/index.js";
 import { defineTask, encodeJobWire } from "../../src/jobs/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer } from "effect";
 import {
   EventMaterializationLive,
@@ -64,8 +64,8 @@ it.effect("executes a verified native envelope through the task service", () =>
     const task = defineTask({
       id: "orders.echo",
       version: "1",
-      input: z.number(),
-      output: z.number(),
+      input: s.number(),
+      output: s.number(),
       handler: async (input) => input + 1,
     });
     const envelope = {

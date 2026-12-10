@@ -18,7 +18,7 @@ import {
   defineTransform,
   http,
 } from "relkit";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const input = z.object({ id: z.string() });
 const output = z.object({ ok: z.boolean() });

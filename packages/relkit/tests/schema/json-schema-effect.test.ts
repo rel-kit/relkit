@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer, Metric } from "effect";
-import { getJsonSchema, z } from "../../src/schema/index.js";
+import { getJsonSchema, s } from "../../src/schema/index.js";
 import {
   getJsonSchemaEffect,
   JsonSchemaUnavailableError,
@@ -25,7 +25,7 @@ describe("Effect JSON Schema projection", () => {
         direction === "input" ? () => ({ type: "string", required: ["z", "a"] }) : undefined,
     });
     const program = Effect.gen(function* () {
-      const schema = z.string();
+      const schema = s.string();
       const success = yield* Effect.provide(
         getJsonSchemaEffect(schema, { direction: "input" }),
         projector,
@@ -53,7 +53,7 @@ describe("Effect JSON Schema projection", () => {
   test("returns tagged failures for invalid inputs and projection hooks", () => {
     const cases: readonly [StandardSchemaV1, unknown, string][] = [
       [{} as StandardSchemaV1, undefined, "Schema is not a Standard Schema v1 validator"],
-      [z.string(), { direction: "sideways" }, 'Unsupported schema projection direction "sideways"'],
+      [s.string(), { direction: "sideways" }, 'Unsupported schema projection direction "sideways"'],
     ];
     for (const [schema, options, reason] of cases) {
       const error = Effect.runSync(
@@ -72,7 +72,7 @@ describe("Effect JSON Schema projection", () => {
       },
     });
     const error = Effect.runSync(
-      getJsonSchemaEffect(z.string()).pipe(
+      getJsonSchemaEffect(s.string()).pipe(
         Effect.provide(throwing),
         Effect.catchTag("JsonSchemaUnavailableError", (failure) => Effect.succeed(failure)),
       ),
@@ -84,7 +84,7 @@ describe("Effect JSON Schema projection", () => {
       },
     });
     const selectionError = Effect.runSync(
-      getJsonSchemaEffect(z.string()).pipe(
+      getJsonSchemaEffect(s.string()).pipe(
         Effect.provide(selecting),
         Effect.catchTag("JsonSchemaUnavailableError", (failure) => Effect.succeed(failure)),
       ),
@@ -105,7 +105,7 @@ describe("Effect JSON Schema projection", () => {
       [["value"], "JSON object"],
     ];
     for (const [value, reason] of cases) {
-      const schema = z.string();
+      const schema = s.string();
       const projector = Layer.succeed(SchemaProjector, { projection: () => () => value as never });
       const error = Effect.runSync(
         getJsonSchemaEffect(schema).pipe(
@@ -115,7 +115,7 @@ describe("Effect JSON Schema projection", () => {
       );
       expect(error.reason).toContain(reason);
     }
-    const custom = z.string();
+    const custom = s.string();
     expect(getJsonSchema(custom)).toEqual({ ok: true, schema: { type: "string" } });
   });
 });

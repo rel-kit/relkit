@@ -22,7 +22,7 @@ export type {
  * @param schema - Schema for each emitted item.
  * @param options - Delivery and retention settings.
  * @returns An Effect emitter or TaskEmissionFailure.
- * @example Effect.runSync(createTaskProgressEmitterEffect(z.string()));
+ * @example Effect.runSync(createTaskProgressEmitterEffect(s.string()));
  */
 export const createTaskProgressEmitterEffect = Effect.fn("Jobs.createTaskProgressEmitter")(
   <S extends StandardSchemaV1>(schema: S, options: TaskEmitterOptions = {}) =>
@@ -39,7 +39,7 @@ export const createTaskProgressEmitterEffect = Effect.fn("Jobs.createTaskProgres
  * @param options - Delivery and retention settings.
  * @returns An emitter with Promise and Effect operations.
  * @throws TypeError if the configured byte limit is invalid.
- * @example createTaskProgressEmitter(z.string());
+ * @example createTaskProgressEmitter(s.string());
  */
 export function createTaskProgressEmitter<S extends StandardSchemaV1>(
   schema: S,
@@ -53,7 +53,7 @@ export function createTaskProgressEmitter<S extends StandardSchemaV1>(
  * @param schema - Schema for each emitted item.
  * @param options - Stream name and delivery settings.
  * @returns An Effect emitter or TaskEmissionFailure.
- * @example Effect.runSync(createTaskStreamEmitterEffect(z.string(), { name: "events" }));
+ * @example Effect.runSync(createTaskStreamEmitterEffect(s.string(), { name: "events" }));
  */
 export const createTaskStreamEmitterEffect = Effect.fn("Jobs.createTaskStreamEmitter")(
   <S extends StandardSchemaV1>(schema: S, options: TaskStreamEmitterOptions) =>
@@ -95,7 +95,7 @@ export const createTaskStreamEmitterEffect = Effect.fn("Jobs.createTaskStreamEmi
  * @param options - Stream name and delivery settings.
  * @returns An emitter with Promise and Effect operations.
  * @throws TypeError for invalid names or byte limits.
- * @example createTaskStreamEmitter(z.string(), { name: "events" });
+ * @example createTaskStreamEmitter(s.string(), { name: "events" });
  */
 export function createTaskStreamEmitter<S extends StandardSchemaV1>(
   schema: S,

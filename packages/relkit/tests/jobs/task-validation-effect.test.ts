@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import {
   assertSchemaEffect,
@@ -21,7 +21,7 @@ test("task validation Effect paths preserve typed errors and telemetry", () => {
       },
     }),
   );
-  Effect.runSync(Effect.provide(assertSchemaEffect(z.string(), "input"), layer));
+  Effect.runSync(Effect.provide(assertSchemaEffect(s.string(), "input"), layer));
   expect(Effect.runSync(Effect.provide(copyErrorsEffect([]), layer))).toEqual([]);
   expect(
     Effect.runSync(Effect.provide(taskDurationEffect("1 second", "maxDuration", true), layer)),
@@ -30,7 +30,7 @@ test("task validation Effect paths preserve typed errors and telemetry", () => {
     Effect.result(Effect.provide(normalizeRetryEffect({ maxAttempts: 0 }), layer)),
   );
   const invalidStream = Effect.runSync(
-    Effect.result(Effect.provide(copyStreamsEffect({ "bad-name": z.string() }), layer)),
+    Effect.result(Effect.provide(copyStreamsEffect({ "bad-name": s.string() }), layer)),
   );
   expect(Result.isFailure(invalidRetry)).toBe(true);
   expect(Result.isFailure(invalidStream)).toBe(true);

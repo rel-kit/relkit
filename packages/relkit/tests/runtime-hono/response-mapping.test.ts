@@ -9,7 +9,7 @@ import {
   timeoutFailure,
   unexpectedDefect,
 } from "../../src/runtime-effect/index.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { createApp } from "../../src/runtime-hono/create-app.js";
 import {
   mapFailureResponse,

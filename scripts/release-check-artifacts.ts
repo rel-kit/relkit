@@ -69,7 +69,7 @@ async function stagePackages(items: PackageInfo[]): Promise<string> {
       } catch {
         await writeFile(
           join(target, "README.md"),
-          `# ${item.name}\n\n${item.manifest.description}\n\nSee [@relkit/app](https://github.com/rel-kit/relkit) for supported application APIs.\n`,
+          `# ${item.name}\n\n${item.manifest.description}\n\nSee [relkit](https://github.com/rel-kit/relkit) for supported application APIs.\n`,
         );
       }
     }

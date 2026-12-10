@@ -9,14 +9,14 @@ import { defineEvent, defineEventFunction, type EventEnvelope } from "relkit/eve
 import { defineError, defineFunction } from "relkit/functions";
 import { defineJob, defineTask } from "relkit/jobs";
 import { defineRoute, http } from "relkit/routes";
-import { z, type InferInput, type InferOutput } from "relkit/schema";
+import { s, type InferInput, type InferOutput } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 
-const input = z.object({ id: z.string() });
+const input = s.object({ id: s.string() });
 import { output } from "./descriptor-schemas.fixture.js";
 const declared = defineError({
   id: "types.invalid-order",
-  data: z.object({ reason: z.string() }),
+  data: s.object({ reason: s.string() }),
   message: ({ reason }) => reason,
   retry: "never",
 });
@@ -39,13 +39,13 @@ const job = defineJob({ id: "types.job", name: "typesJob", task: childTask });
 const bucket = defineBucket({ id: "types.bucket", visibility: "private" });
 const cache = defineCache({
   id: "types.cache",
-  key: z.object({ sku: z.string() }),
-  value: z.object({ price: z.number() }),
+  key: s.object({ sku: s.string() }),
+  value: s.object({ price: s.number() }),
 });
 const numericCache = defineCache({
   id: "types.numeric-cache",
-  key: z.string(),
-  value: z.number(),
+  key: s.string(),
+  value: s.number(),
 });
 const tool = defineTool({
   id: "types.tool",
@@ -57,8 +57,8 @@ const tool = defineTool({
 const agent = defineAgent({
   id: "types.agent",
   runtime: langchain(),
-  input: z.object({ prompt: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ prompt: s.string() }),
+  output: s.object({ answer: s.string() }),
   model: "default",
   instructions: "Answer",
   tools: [tool],

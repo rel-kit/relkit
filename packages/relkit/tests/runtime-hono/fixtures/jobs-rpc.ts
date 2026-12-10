@@ -1,6 +1,6 @@
 import { defineJob, defineTask, createJobsRuntime } from "../../../src/jobs/index.js";
 
-import { z } from "../../../src/schema/index.js";
+import { s } from "../../../src/schema/index.js";
 import { createApp } from "../../../src/runtime-hono/index.ts";
 
 import { upgradeWebSocket, websocket } from "hono/bun";
@@ -9,10 +9,10 @@ import { fakeAdapter, jobPlan, manifest } from "./jobs-setup.ts";
 const task = defineTask({
   id: "orders.export",
   version: "1",
-  input: z.string().transform(Number),
-  inputWire: z.number(),
-  output: z.object({ url: z.string() }),
-  progress: z.object({ completed: z.number() }),
+  input: s.string().transform(Number),
+  inputWire: s.number(),
+  output: s.object({ url: s.string() }),
+  progress: s.object({ completed: s.number() }),
   handler: async () => ({ url: "https://example.test/export.csv" }),
 });
 const job = defineJob({

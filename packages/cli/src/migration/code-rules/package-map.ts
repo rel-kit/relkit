@@ -5,6 +5,7 @@
  * removed, the deployment packages among them. `internal/` segments were dropped from every subpath. A unit test
  * keeps this table equal to the packed export maps.
  */
+import { REMOVED_PACKAGES } from "../../compiler/discovery/removed-packages.js";
 import type { PackageTarget } from "../code-migration.types.js";
 
 /** Former packages that are now `relkit/<area>`. */
@@ -85,7 +86,8 @@ export function packageTarget(specifier: string): PackageTarget | undefined {
     const packageName = tool.split("/").slice(0, 2).join("/");
     return moved(subpath ? `${tool}/${subpath}` : tool, packageName);
   }
-  const reason = removed[name];
+  // Packages removed after 0.9, such as @relkit/drizzle and @relkit/local, as `relkit check` names them.
+  const reason = removed[name] ?? REMOVED_PACKAGES[`@relkit/${name}`];
   return reason === undefined ? undefined : { kind: "removed", reason };
 }
 

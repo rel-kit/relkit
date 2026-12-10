@@ -11,10 +11,10 @@ import { defineMiddleware, defineRoute, defineTransform, http } from "relkit/rou
 import { defineService } from "relkit/services";
 import { defineTool } from "relkit/tools";
 import { defineAgent } from "relkit/agents";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ ok: z.boolean() });
+const input = s.object({ id: s.string() });
+const output = s.object({ ok: s.boolean() });
 
 describe("optional authoring IDs", () => {
   test("uses process-local unbound identities for eligible factories", () => {
@@ -26,7 +26,7 @@ describe("optional authoring IDs", () => {
     const error = defineError({ data: input, message: "Invalid", retry: "never" });
     const route = defineRoute({ target });
     const middleware = defineMiddleware("/orders/*", async (_context, next) => next());
-    const transform = defineTransform({ schema: z.string() });
+    const transform = defineTransform({ schema: s.string() });
     const service = defineService({ functions: { get: target } });
     const tool = defineTool({
       target,

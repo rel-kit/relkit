@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/index.ts";
 import { type BucketProvider } from "relkit/buckets";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { invokeAgent } from "../src/index.ts";
 import { createTestModel } from "./test-model.ts";
 
@@ -13,8 +13,8 @@ export function specialist(model?: ReturnType<typeof createTestModel>["model"]) 
     id: "researcher",
     runtime: langchain(model === undefined ? {} : { model }),
     description: "Research delegated questions.",
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "You are the child specialist.",
     tools: [],
     limits,
@@ -29,8 +29,8 @@ export function deepAgent(
   return defineAgent({
     id: "assistant",
     runtime: langchain({ model, subagents: [child], ...persistence }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "You are the parent assistant.",
     tools: [],
     limits,

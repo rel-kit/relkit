@@ -1,10 +1,10 @@
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-export const emptyInput = z.object({});
-export const orderInput = z.object({ orderId: z.string() });
-export const orderOutput = z.object({ orderId: z.string(), ok: z.boolean() });
-export const filesInput = z.object({ parts: z.array(z.string()) });
-export const filesOutput = z.object({ count: z.number() });
-export const authInput = z.object({ authorization: z.string() });
-export const authOutput = z.object({ allowed: z.boolean() });
-export const errorData = z.object({ orderId: z.string() });
+export const emptyInput = s.object({});
+export const orderInput = s.object({ orderId: s.string() });
+export const orderOutput = s.object({ orderId: s.string(), ok: s.boolean() });
+export const filesInput = s.object({ parts: s.array(s.string()) });
+export const filesOutput = s.object({ count: s.number() });
+export const authInput = s.object({ authorization: s.string() });
+export const authOutput = s.object({ allowed: s.boolean() });
+export const errorData = s.object({ orderId: s.string() });

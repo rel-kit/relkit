@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { createRequire } from "node:module";
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import ts from "./src/typescript-parser.js";
 
@@ -14,13 +14,10 @@ test("the packaged plugin uses the editor's TypeScript for dynamic route inputs 
   try {
     await mkdir(join(root, "src/routes/users/[id]"), { recursive: true });
     await mkdir(join(root, "src/users"), { recursive: true });
-    // Fresh workspace installs do not hoist the generated app's @relkit/app dependency.
-    await mkdir(join(root, "node_modules/@relkit"), { recursive: true });
-    await symlink(join(repository, "packages/app"), join(root, "node_modules/@relkit/app"));
     const functionFile = join(root, "src/users/example.function.ts");
     const routeFile = join(root, "src/routes/users/[id]/route.ts");
     const valid = `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 export default defineFunction({ input: z.object({ value: z.string(), id: z.string() }),
 output: z.object({ value: z.string() }), handler: async ({ value }) => ({ value }) });`;
     await writeFile(functionFile, valid);

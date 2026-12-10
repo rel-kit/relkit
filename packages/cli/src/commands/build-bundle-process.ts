@@ -45,8 +45,6 @@ export const runBundleProcess = Effect.fn("Project.bundleProcess")(function* (
     ...external,
     ...HTTP_TRANSPORT_REQUIREMENTS.map((entry) => entry.package),
     "@relkit/langchain",
-    // The deprecated @relkit/app only re-exports relkit, so it stays external with it.
-    ...(external.includes("relkit") ? ["@relkit/app"] : []),
   ]);
   const optionalLeaves = [
     "relkit/runtime-hono/mcp",

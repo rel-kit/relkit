@@ -9,7 +9,7 @@ import {
 } from "relkit/contracts";
 import { defineCache } from "relkit/cache";
 import { hashGraph } from "relkit/graph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { redis } from "../../integrations/packages/redis/src/index.ts";
 import {
   generateManifest,
@@ -120,7 +120,7 @@ describe("runtime manifest generation", () => {
       cache: { default: redis({ url: env.secret("CACHE_URL") }) },
     });
     // A binding exists only for a feature that uses it.
-    const prices = defineCache({ id: "orders.prices", key: z.string(), value: z.number() });
+    const prices = defineCache({ id: "orders.prices", key: s.string(), value: s.number() });
     const result = normalizeCompilation({
       descriptors: [app, prices],
       runtimeIntegrationPackages: [

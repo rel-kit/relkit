@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { createFunctionGraphNode } from "../../src/functions/function-graph-node.js";
 import { createFunctionToolInvoker } from "../../src/functions/function-tool-runtime.js";
@@ -7,8 +7,8 @@ import { createFunctionToolInvoker } from "../../src/functions/function-tool-run
 test("direct Promise invoker and graph node adapters use the default runtime", async () => {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ id: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ id: s.string() }),
     handler: ({ id }) => ({ id: `handler:${id}` }),
   });
   const invoke = createFunctionToolInvoker(target, {

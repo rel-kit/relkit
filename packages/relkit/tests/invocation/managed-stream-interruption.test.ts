@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Fiber, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { ManagedStreamIO, managedValidatedStreamEffect } from "../../src/invocation/index.js";
 
 describe("managed stream interruption", () => {
@@ -35,7 +35,7 @@ describe("managed stream interruption", () => {
       Effect.provide(
         managedValidatedStreamEffect<number>({
           source,
-          schema: z.number(),
+          schema: s.number(),
           maxItemBytes: 100,
           idleMs: 1_000,
           abort: (reason) => {

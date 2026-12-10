@@ -7,7 +7,7 @@ export const REMOVED_PACKAGES: Readonly<Record<string, string>> = {
   "@relkit/effect-mq":
     "@relkit/effect-mq and effectMq() are removed. Jobs run on Postgres: database: { default: postgres() }.",
   "@relkit/local":
-    "@relkit/local is removed. Jobs and events use database: { default: postgres() }; run `relkit docker` for development services.",
+    "@relkit/local is removed. Jobs and events use database: { default: postgres() }, channels and agent state cache: { default: redis() } from @relkit/redis; run `relkit docker` for development services.",
   "@relkit/docker":
     "@relkit/docker and docker() are removed. Write the adapter, such as cache: { default: redis() }, then run `relkit docker` and `docker compose up -d`.",
   "@relkit/aws":

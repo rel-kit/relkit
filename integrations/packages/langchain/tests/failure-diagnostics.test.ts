@@ -3,7 +3,7 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/adapter.js";
 import { Effect, Logger } from "effect";
 import { expect, test } from "vitest";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { agentInvocationFailure } from "../src/runtime-effect-error.js";
 import { logAgentFailure } from "../src/runtime-failure-diagnostics.js";
 import { modelFailure } from "../src/runtime-utils.js";
@@ -14,8 +14,8 @@ const options = {
   agent: defineAgent({
     id: "diagnostics.test",
     runtime: langchain(),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "test",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 4, timeoutMs: 5000 },

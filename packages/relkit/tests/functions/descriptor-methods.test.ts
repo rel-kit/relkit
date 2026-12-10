@@ -7,7 +7,7 @@ import {
   type InvocationDispatchRequest,
   type InvocationDispatcher,
 } from "../../src/invocation/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { defineFunction } from "../../src/functions/define-function.js";
 import {
@@ -16,8 +16,8 @@ import {
 } from "../../src/functions/function-descriptor-methods.js";
 import { FunctionOperationError } from "../../src/functions/function-observability.js";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ id: z.string() });
+const input = s.object({ id: s.string() });
+const output = s.object({ id: s.string() });
 
 describe("callable descriptor Effect methods", () => {
   test("dispatches a function descriptor through a supplied dispatcher boundary", async () => {

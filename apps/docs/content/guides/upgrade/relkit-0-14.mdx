@@ -1,0 +1,80 @@
+---
+title: Upgrade to RelKit 0.14
+description: Upgrade an app from RelKit 0.13 to 0.14, which renames the options of filters, read replicas and views, types hooks and filter params, and renames the audit table.
+type: upgrade
+since: 0.14.0
+sidebar:
+  label: "0.14"
+  icon: arrow-up-circle
+---
+
+Filters, read replicas, views, and hooks with the audit trail became Core in 0.14, with new names.
+No `relkit migrate` rule: rewrite each use by hand from the table below.
+
+## Who must act [#who-must-act]
+
+Your app, on 0.13, uses `database: "read"`, `defineView`, a filter of `defineEntity`, entity hooks,
+`audit: true`, read replicas, or the span attribute `relkit.database.target.reason`. Else: nothing
+to do.
+
+## Upgrade [#upgrade]
+
+Commit first, and back up the database.
+
+```sh title="Terminal"
+bun add relkit@0.14
+bun add -d @relkit/cli@0.14
+bun run check
+```
+
+`bun run check` names each old spelling. Rewrite it:
+
+| Before                                                       | After                                                              |
+| ------------------------------------------------------------ | ------------------------------------------------------------------ |
+| `database: "read"` on a function                             | `databaseAccess: "read"`                                           |
+| `view: true`, `view: { materialized: true }` on `defineView` | `kind: "view"`, `kind: "materialized"` (`"virtual"` when left out) |
+| `default: true` on a filter                                  | `enabled: true`                                                    |
+| A filter callback with untyped params                        | Annotate them: `where: (params: { organizationId: string }) => …`  |
+| Hook arguments as `Record<string, unknown>`                  | Typed from the entity: `EntityHooks<Entity>`                       |
+| Span attribute `relkit.database.target.reason`               | `relkit.database.target_reason`                                    |
+| Table `audit_records`                                        | `relkit_audit_records`, with a `key` column                        |
+
+A filter option other than `where` and `enabled`, the old `default` too, is a `TypeError` when the
+entity is defined.
+
+## Keep the audit records [#audit-table]
+
+The next `relkit db migrate create` adds `relkit_audit_records` and **drops `audit_records` with its
+rows**. To keep them, replace its two statements with:
+
+```sql title="migration"
+alter table audit_records rename to relkit_audit_records;
+alter table relkit_audit_records add column key json null;
+```
+
+Old records have `key` `null`.
+
+## Set the causal secret [#causal-secret]
+
+Causal tokens are signed now. In production an entry with `replicas` needs `RELKIT_CAUSAL_SECRET`,
+or it does not open: `RELKIT_DB_CAUSAL_SECRET`. Use a long random value, the same on every server.
+Tokens from 0.13 are unsigned and ignored, so the first read after the upgrade may miss a write made
+before the upgrade.
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run relkit db migrate status --check
+bun run test
+```
+
+Each exits with code `0`.
+
+## Related tasks
+
+- [Tenant filters](/docs/build/database/filters), [Read replicas](/docs/build/database/read-replicas), [Views](/docs/build/database/views), [Hooks and audit](/docs/build/database/hooks-and-audit).
+- [0.13](/guides/upgrade/relkit-0-13) and [1.0](/guides/upgrade/relkit-1-0): the releases on each side.
+
+<include>/_snippets/generated/related/guides-upgrade-relkit-0-14.mdx</include>

@@ -51,11 +51,29 @@ Exit 0: all applied, entities match. Else `RELKIT_DB_MIGRATION_PENDING` or `RELK
 Pending migration: server not ready, `/healthz` 503, logs `RELKIT_DB_MIGRATION_PENDING`. Run the
 build's migrate entry before traffic: [Deploy with Docker](/docs/operate/deploy-docker#migrations).
 
+## Edit a migration file [#migration-class]
+
+A migration extends `Migration` from `relkit/database/migrations`. No constructor.
+
+| Member                        | Does                                                                                  |
+| ----------------------------- | ------------------------------------------------------------------------------------- |
+| `up()`, `down()`              | Apply, revert. `down` throws `This migration cannot be reverted` unless you write it. |
+| `addSql(statement)`           | Queues SQL text or a `sql` statement. Runs after `up` or `down` returns.              |
+| `execute(statement, params?)` | Runs now, in the migration's transaction. Returns the rows.                           |
+| `isTransactional()`           | `true`. Return `false` for a statement the database refuses in one.                   |
+| `name`                        | The file name.                                                                        |
+
+MongoDB: `Migration` from `@relkit/mongodb/migrations`, with `getDb()`, `getCollection(name)`,
+`createSearchIndex(index)` and `dropSearchIndex(collection, name)`; never transactional.
+
 ## Adopt existing tables [#adopt-a-database-whose-tables-exist]
 
 Tables from another tool: `columns: "preserve"` or `.column(name)`, then
-`relkit db migrate create --initial`. Marks it applied when all its tables exist; refuses when only some do. Never a plain initial
-migration or a reset.
+`relkit db migrate create --initial` and `relkit db migrate up`. Marks it applied when all its tables
+exist; refuses and names the missing ones when only some do: adopt without those entities (or
+`audit: true`), then add them back and `relkit db migrate create`. Never a plain initial migration
+or a reset. Until adopted, `relkit db migrate create` and `relkit auth generate` refuse: "Adopt it
+first with relkit db migrate create --initial".
 
 ## Good to know
 

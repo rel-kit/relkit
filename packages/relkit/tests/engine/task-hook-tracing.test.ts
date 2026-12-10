@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Exit, Tracer } from "effect";
 import { runConfiguredLifecycle, runTaskHook } from "../../src/engine/invoke-lifecycle.js";
 
@@ -47,7 +47,7 @@ it.effect("does not create task hook spans for absent observers on success or fa
   Effect.gen(function* () {
     const capture = captureHooks([]);
     const context = { signal: new AbortController().signal };
-    const target = { id: "hook.echo", input: z.number(), output: z.number(), handler: () => 7 };
+    const target = { id: "hook.echo", input: s.number(), output: s.number(), handler: () => 7 };
     const options = { target, input: 1, context, onSignal: () => undefined };
     expect(yield* runConfiguredLifecycle(options).pipe(Effect.withTracer(capture.tracer))).toBe(7);
     const exit = yield* runConfiguredLifecycle({
@@ -75,8 +75,8 @@ it.effect("retains named hook spans, context and start-handler-success order", (
     const result = yield* runConfiguredLifecycle({
       target: {
         id: "hook.echo",
-        input: z.number(),
-        output: z.number(),
+        input: s.number(),
+        output: s.number(),
         handler: () => {
           events.push("handler");
           return 7;
@@ -121,8 +121,8 @@ it.effect("keeps failing observers diagnostic-only and preserves the handler fai
     const exit = yield* runConfiguredLifecycle({
       target: {
         id: "hook.failure",
-        input: z.number(),
-        output: z.number(),
+        input: s.number(),
+        output: s.number(),
         handler: () => {
           events.push("handler");
           throw new Error("handler failed");

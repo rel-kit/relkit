@@ -72,7 +72,7 @@ export function validateErrorHttp(http: ErrorHttpMapping | undefined): void {
 /** Validates a Standard Schema through Effect.
  * @param value - Candidate schema.
  * @returns The schema or a tagged validation error.
- * @example Effect.runSync(assertErrorSchemaEffect(z.string()));
+ * @example Effect.runSync(assertErrorSchemaEffect(s.string()));
  */
 export const assertErrorSchemaEffect = Effect.fn("functions.error.assert-schema")(
   (value: unknown) =>
@@ -95,7 +95,7 @@ export const assertErrorSchemaEffect = Effect.fn("functions.error.assert-schema"
  * @param value - Candidate schema.
  * @returns Nothing when valid.
  * @throws TypeError for a nonstandard schema.
- * @example assertErrorSchema(z.string());
+ * @example assertErrorSchema(s.string());
  */
 export function assertErrorSchema(value: unknown): asserts value is StandardSchemaV1 {
   runFunctionSync(assertErrorSchemaEffect(value));

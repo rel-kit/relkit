@@ -10,7 +10,7 @@ test("reports declared errors the handler neither throws nor returns", () => {
   const file = resolve(import.meta.dir, "unused-error-fixture.ts");
   const source = `
     import { defineError, defineFunction } from "relkit/functions";
-    import { z } from "relkit/schema";
+    import { s as z } from "relkit/schema";
     const missing = defineError({ id: "missing", data: z.object({}), message: "missing" });
     const busy = defineError({ id: "busy", data: z.object({}), message: "busy" });
     const gone = defineError({ id: "gone", data: z.object({}), message: "gone" });

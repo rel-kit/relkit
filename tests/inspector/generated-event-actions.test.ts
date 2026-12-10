@@ -17,7 +17,7 @@ import * as inspectorApi from "../../packages/relkit/src/inspector-api/index.ts"
 import { materializeEvents } from "../../packages/relkit/src/engine/materialize-events.ts";
 import { defineEvent } from "../../packages/relkit/src/events/define-event.ts";
 import { createLocalEventProvider } from "../../packages/relkit/src/providers-local/events/provider.ts";
-import { z } from "../../packages/relkit/src/schema/index.ts";
+import { s as z } from "../../packages/relkit/src/schema/index.ts";
 import { applicationFailure } from "../../packages/relkit/src/runtime-effect/index.ts";
 import { inspectorEndpointsSource } from "../../packages/cli/src/commands/build-server-http-inspector.ts";
 import { SERVER_RUNTIME_SUPPORT_SOURCE } from "../../packages/cli/src/commands/build-server-runtime-support.ts";

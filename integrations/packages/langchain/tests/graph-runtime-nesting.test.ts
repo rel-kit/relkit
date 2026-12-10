@@ -11,7 +11,7 @@ import {
   StateSchema,
 } from "@langchain/langgraph";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineGraph, defineGraphNode, invokeAgent } from "../src/index.js";
 
 const limits = { maxSteps: 20, maxToolCalls: 5, timeoutMs: 10_000 };
@@ -32,24 +32,24 @@ describe("native graph runtime", () => {
  */
 async function caseSupportsSendFanOutWithNativeReducers() {
   const state = new StateSchema({
-    items: z.array(z.number()),
-    item: z.number().optional(),
-    results: new ReducedValue(z.array(z.number()).default([]), {
-      inputSchema: z.number(),
+    items: s.array(s.number()),
+    item: s.number().optional(),
+    results: new ReducedValue(s.array(s.number()).default([]), {
+      inputSchema: s.number(),
       reducer: (current = [], next) => [...current, next],
     }),
   });
   const worker = defineGraphNode({
     id: "worker",
-    input: z.object({ item: z.number() }),
-    output: z.object({ results: z.number() }),
+    input: s.object({ item: s.number() }),
+    output: s.object({ results: s.number() }),
     handler: ({ item }) => ({ results: item * 2 }),
   });
   const graph = defineGraph({
     id: "send",
     state,
-    input: z.object({ items: z.array(z.number()) }),
-    output: z.object({ results: z.array(z.number()) }),
+    input: s.object({ items: s.array(s.number()) }),
+    output: s.object({ results: s.array(s.number()) }),
     nodes: [worker],
     edges: (edge) =>
       edge
@@ -72,35 +72,35 @@ async function caseSupportsSendFanOutWithNativeReducers() {
  * @returns Completion after fixture assertions and owned cleanup settle.
  */
 async function caseSupportsNestedGraphsAndCommandPARENT() {
-  const state = new StateSchema({ value: z.number(), answer: z.number().optional() });
+  const state = new StateSchema({ value: s.number(), answer: s.number().optional() });
   const exit = defineGraphNode({
     id: "child-exit",
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     handler: ({ value }) =>
       new Command({ graph: Command.PARENT, update: { answer: value + 1 }, goto: "after" }),
   });
   const child = defineGraph({
     id: "child",
     state,
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     nodes: [exit],
     edges: (edge) => edge.addEdge(START, "child-exit").addEdge("child-exit", END),
     limits,
   });
   const after = defineGraphNode({
     id: "after",
-    input: z.object({ answer: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ answer: s.number() }),
+    output: s.object({ answer: s.number() }),
     handler: ({ answer }) => ({ answer: answer * 2 }),
   });
   const childNode = child.asGraphNode({ id: "nested", ends: ["after"] });
   const parent = defineGraph({
     id: "parent",
     state,
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     nodes: [childNode, after],
     edges: (edge) => edge.addEdge(START, "nested").addEdge("after", END),
     limits,
@@ -117,18 +117,18 @@ async function caseSupportsNestedGraphsAndCommandPARENT() {
  * @returns Completion after fixture assertions and owned cleanup settle.
  */
 async function caseMatchesDirectNativeSequentialExecution() {
-  const state = new StateSchema({ value: z.number(), answer: z.number().optional() });
+  const state = new StateSchema({ value: s.number(), answer: s.number().optional() });
   const node = defineGraphNode({
     id: "run",
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     handler: ({ value }) => ({ answer: value + 1 }),
   });
   const graph = defineGraph({
     id: "parity",
     state,
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     nodes: [node],
     edges: (edge) => edge.addEdge(START, "run").addEdge("run", END),
     limits,

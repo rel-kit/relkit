@@ -1,7 +1,7 @@
 /**
  * Receives warnings that application code reports through `relkit/diagnostics` while a candidate
- * is imported, such as the final `@relkit/app` deprecation notice. Without a reporter that notice
- * is written to the terminal, which the side-effect detector counts as direct output.
+ * is imported, such as a `RELKIT_DEPRECATED_*` notice. Without a reporter that notice is written
+ * to the terminal, which the side-effect detector counts as direct output.
  */
 import { Effect } from "effect";
 import type { EvaluatorWarning } from "./evaluator-protocol.types.js";

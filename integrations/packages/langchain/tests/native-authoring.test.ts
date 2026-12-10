@@ -4,7 +4,7 @@ import { langchain } from "../src/index.ts";
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { createMiddleware, FakeToolCallingModel, todoListMiddleware, tool } from "langchain";
 import { Annotation } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   type AgentClientStateKey,
   type AgentMiddleware,
@@ -34,14 +34,14 @@ function caseKeepsNativeValuesIntactAndSelectsMiddleware() {
   const nativeTool = tool(async ({ value }) => value, {
     name: "echo",
     description: "Echo text",
-    schema: z.object({ value: z.string() }),
+    schema: s.object({ value: s.string() }),
   });
   const todos = todoListMiddleware();
   const agent = defineAgent({
     id: "native.todos",
     runtime: langchain({ model, middleware: [todos], tools: [nativeTool] }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Track the work.",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 4, timeoutMs: 1000 },
@@ -83,8 +83,8 @@ function caseRejectsUndeclaredPublicStateAndDuplicateNative() {
   const todos = todoListMiddleware();
   const base = {
     id: "native.invalid",
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Answer.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1000 },
@@ -122,8 +122,8 @@ function caseClientStateKeys() {
   const empty = defineAgent({
     id: "native.empty",
     runtime: langchain(),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Reply.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1000 },

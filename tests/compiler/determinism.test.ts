@@ -13,10 +13,10 @@ import {
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineFunction } from "relkit/functions";
 import { defineRoute, http } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const WATCH_ROOT = "/tmp/relkit-determinism-watch";
-const input = z.object({ id: z.string() });
+const input = s.object({ id: s.string() });
 
 describe.serial("compiler determinism", () => {
   test("keeps compiler and Phase 6 artifact bytes stable across roots, orders, identities, and insertion order", async () => {
@@ -184,8 +184,8 @@ function compileWatchCycle(
 function functionDescriptor(id: string, source: string, version: string) {
   const outputSchema =
     version === "v1"
-      ? z.object({ message: z.literal("v1") })
-      : z.object({ message: z.literal("v2") });
+      ? s.object({ message: s.literal("v1") })
+      : s.object({ message: s.literal("v2") });
   const descriptor = defineFunction({
     id,
     input,

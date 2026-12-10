@@ -11,7 +11,7 @@ import type { JobsAdapterRuntime, NativeSubmission } from "../../src/jobs/adapte
 import { JOBS_ADAPTER_PROTOCOL_VERSION } from "../../src/jobs/adapter.ts";
 import { defineTask } from "../../src/jobs/define-task.ts";
 import { createJobsRuntime, runInJobsRuntime } from "../../src/jobs/runtime.ts";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 
 const task = defineTask({
   id: "orders.export",

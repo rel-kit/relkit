@@ -118,7 +118,6 @@ test("create --initial refuses a database with some tables or applied migrations
   await plain.close();
   const first = await open(database, path);
   try {
-    await first.create({ name: "initial" });
     await first.create({ name: "initial", initial: true });
     const again = await first.create({ initial: true }).catch((error: Error) => error);
     expect(again).toMatchObject({ name: "MigrationAdoptionRefused" });
@@ -139,5 +138,61 @@ test("create --initial refuses a database with some tables or applied migrations
     expect((await second.status()).executed).toEqual([]);
   } finally {
     await second.close();
+  }
+});
+
+test("a first migration on a database without entity tables leaves the Drizzle log and RelKit's tables alone", async () => {
+  const path = join(root, "drizzle.sqlite");
+  const sqlite = new DatabaseSync(path);
+  sqlite.exec("create table __drizzle_migrations (id integer primary key, hash text not null)");
+  sqlite.exec("create table relkit_job_runs (run_id text primary key)");
+  sqlite.close();
+  const migrations = await open(database, path);
+  try {
+    const created = await migrations.create({ name: "initial" });
+    const source = await readFile(join(root, "migrations", created.file!), "utf8");
+    expect(source).toMatch(/create table \\`users\\`/);
+    expect(source).not.toContain("__drizzle_migrations");
+    expect(source).not.toContain("relkit_job_runs");
+  } finally {
+    await migrations.close();
+  }
+});
+
+test("a first migration on tables made before RelKit's migrations is refused until --initial adopts them", async () => {
+  const path = join(root, "adopt.sqlite");
+  const plain = await activateDatabaseService(database, {
+    connection: { entry: "default", adapterId: "sqlite", path },
+    sqliteDialect: (file) => new NodeSqliteDialect(file),
+  });
+  await plain.createSchema();
+  await plain.close();
+  const migrations = await open(database, path);
+  try {
+    const refused = await migrations.create({ name: "auth" }).catch((error: Error) => error);
+    expect(refused).toMatchObject({ name: "MigrationAdoptionRefused" });
+    expect((refused as Error).message).toContain("(users, memberships)");
+    expect((refused as Error).message).toContain("relkit db migrate create --initial");
+    expect(await readdir(join(root, "migrations")).catch(() => [])).toEqual([]);
+    expect(await migrations.create({ initial: true })).toMatchObject({ recorded: true });
+    expect(await migrations.create({ name: "auth" })).toEqual({ statements: 0 });
+  } finally {
+    await migrations.close();
+  }
+});
+
+test("create --initial without a migration file refuses only some tables and names the missing", async () => {
+  const path = join(root, "partial-first.sqlite");
+  const sqlite = new DatabaseSync(path);
+  sqlite.exec("create table users (id integer primary key, email text not null)");
+  sqlite.close();
+  const migrations = await open(database, path);
+  try {
+    const refused = await migrations.create({ initial: true }).catch((error: Error) => error);
+    expect(refused).toMatchObject({ name: "MigrationAdoptionRefused" });
+    expect((refused as Error).message).toContain("memberships do not exist");
+    expect(await readdir(join(root, "migrations")).catch(() => [])).toEqual([]);
+  } finally {
+    await migrations.close();
   }
 });

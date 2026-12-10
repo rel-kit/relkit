@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { Effect, Exit, Layer, Metric, Tracer } from "effect";
 import { IdentityStore } from "../../src/invocation/index.js";
 import { defineFunction } from "../../src/functions/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineMiddlewareEffect } from "../../src/routes/define-middleware.js";
 import { defineRouteEffect } from "../../src/routes/define-route.js";
 import { defineTransformEffect } from "../../src/routes/http-dsl.js";
@@ -93,8 +93,8 @@ test("nested route and mapping validation stays in the parent Effect runtime", (
   Effect.runSync(httpEffects.input({ id: { kind: "path", name: "id" } }));
   const target = defineFunction({
     id: "test.observed-route-target",
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ ok: s.boolean() }),
     handler: async () => ({ ok: true }),
   });
   Effect.runSync(
@@ -125,14 +125,14 @@ test("unbound identities use a deterministic caller-provided Layer", () => {
   };
   const target = defineFunction({
     id: "test.route-target",
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ ok: s.boolean() }),
     handler: async () => ({ ok: true }),
   });
   const program = Effect.gen(function* () {
     const middleware = yield* defineMiddlewareEffect("/orders", async () => undefined);
     const route = yield* defineRouteEffect({ target });
-    const transform = yield* defineTransformEffect({ schema: z.string() });
+    const transform = yield* defineTransformEffect({ schema: s.string() });
     expect([middleware.id, route.id, transform.id]).toEqual([
       "unbound.1",
       "unbound.2",

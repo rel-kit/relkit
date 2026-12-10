@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineFunction } from "relkit/functions";
 import { invoke, type InvocationTarget } from "../../packages/relkit/src/engine/invoke.ts";
 import { bindFunctionEvents, defineEvent, defineEventFunction } from "relkit/events";
 
 const event = defineEvent({
   id: "order_created",
-  input: z.object({ orderId: z.string().transform((value) => value.toUpperCase()) }),
+  input: s.object({ orderId: s.string().transform((value) => value.toUpperCase()) }),
 });
 
 describe("event functions", () => {
@@ -62,8 +62,8 @@ describe("event functions", () => {
     const published: unknown[] = [];
     const publisher = defineFunction({
       id: "create_order",
-      input: z.unknown(),
-      output: z.void(),
+      input: s.unknown(),
+      output: s.void(),
       dependencies: { events: { orderCreated: event } },
       handler: async (input, context) => {
         expect(() => Reflect.get(context.events, "other_event")).toThrow("not declared");
@@ -91,8 +91,8 @@ describe("event functions", () => {
     expect(() =>
       defineFunction({
         id: "legacy_publisher",
-        input: z.unknown(),
-        output: z.void(),
+        input: s.unknown(),
+        output: s.void(),
         publishes: ["order_created"],
         handler: () => {},
       } as never),
@@ -102,7 +102,7 @@ describe("event functions", () => {
   test("consumers publish follow-up events and can explicitly republish their consumed event", async () => {
     const receipt = defineEvent({
       id: "receipt_requested",
-      input: z.object({ orderId: z.string() }),
+      input: s.object({ orderId: s.string() }),
     });
     const published: string[] = [];
     const consumer = defineEventFunction({

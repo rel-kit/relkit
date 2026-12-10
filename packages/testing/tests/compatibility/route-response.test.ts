@@ -2,7 +2,7 @@
 import { expect, test } from "bun:test";
 import { defineFunction } from "relkit/functions";
 import { defineRoute } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { handleTestRequest } from "../../src/application-http.ts";
 import type { TestRoute } from "../../src/application-routes.ts";
 import { invokeFunction } from "../../src/index.ts";

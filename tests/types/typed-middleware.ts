@@ -1,9 +1,9 @@
 /** Checks that `http.from` reads only fields a typed middleware provides, with their types. */
 import { defineMiddleware, http, type HttpMappingOutput } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const tenant = defineMiddleware("/orders/*", {
-  provides: z.object({ tenantId: z.string(), plan: z.number() }),
+  provides: s.object({ tenantId: s.string(), plan: s.number() }),
   handler: async (_context, next, relkit) => {
     await relkit.provide({ tenantId: "acme", plan: 2 });
     // @ts-expect-error provided data must match the provides schema

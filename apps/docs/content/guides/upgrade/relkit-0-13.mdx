@@ -211,6 +211,11 @@ docker compose up -d`}
 | `import { localRecipe } from "@relkit/redis/local-recipe"`                                                                                                       | removed; run `relkit docker`, then `docker compose up -d`            |
 | `relkit add cache` or `relkit add bucket` with `--source`                                                                                                        | `relkit add`, then `relkit docker`                                   |
 
+On SQLite, a feature that ran on `@relkit/local` needs a store: each event function
+`delivery: "ephemeral"` or a Postgres `database` entry, and channels and agent state
+`cache: { default: redis() }` from `@relkit/redis`. Missing one: `RELKIT_APP_STORE_REQUIRED`, naming
+the entry.
+
 `relkit add jobs` and `relkit add events` take only `--provider postgres`. Gone: `relkit build`'s
 warning about jobs or events on the local filesystem provider, the server's refusal to start with
 them in the image, and `RELKIT_DURABLE_STATE` in the image.
@@ -400,6 +405,12 @@ the service are declared differently. `database` below is `context.database`. Th
 | `transaction(async (tx) => …)`                 | unchanged                                                          | optional in most functions: the invocation is already one transaction             |
 | a loop of single writes                        | `insertMany`, `updateMany`, `deleteMany`, `count`, `findOneOrFail` | new on every repository                                                           |
 
+`orderBy` takes `{ createdAt: "desc" }`, not `{ field: "createdAt", direction: "desc" }`. Better
+Auth's repositories are `authUsers`, `authSessions`, `authAccounts` and `authVerifications` (the keys
+of `authEntities`), not `user`, `session`, `account` and `verification`. A database service may keep
+several entities in one `entities/<name>.entities.ts` file, as `auth.entities.ts`; others import it
+like an `.entity.ts` file.
+
 Rules per method: [Query data](/docs/build/database/queries).
 
 ### Tooling and dependent packages [#drizzle-tooling]
@@ -438,10 +449,13 @@ the invocation's transaction.
 
 ### Keep an existing database and its history [#keep-database]
 
-Never run the new first migration on tables that exist. Run once:
+Never run the new first migration on tables that exist. Adopt first, before `relkit auth generate`
+or any `relkit db migrate create`; until then both refuse with "Adopt it first with relkit db
+migrate create --initial":
 
 ```sh title="Terminal"
 bunx relkit db migrate create --initial
+bunx relkit db migrate up
 ```
 
 Marks the folder's first migration applied when every entity table exists; refuses, naming the
@@ -451,6 +465,11 @@ Drizzle migration folders stay as history, no longer run. Drizzle columns named 
 `columns: "preserve"` on the entity. Two cases need your own migration:
 
 - SQLite timestamps: Drizzle's `integer({ mode: "timestamp" })` stored seconds; `relkit/database` uses milliseconds. Multiply those columns by 1000, or old dates read as 1970 and Better Auth removes every old session as expired. Example: `Migration20261206120000_drizzle_timestamps.ts` in the repository's `examples/auth`.
+- Better Auth's `account.issuer`: a database from before 0.9 can keep it `not null`. Sign-up fails
+  and `relkit dev` reports `RELKIT_AUTH_SCHEMA_MISMATCH`, yet `relkit db migrate create` sees no
+  change and `status --check` passes: neither compares columns the entities do not declare. Write a
+  migration that drops the index `account_issuer_account_id`, then the column, as
+  [the 0.9 guide](/guides/upgrade/relkit-0-9#better-auth-account-issuer) shows.
 - Index and constraint names: an adopted database keeps Drizzle's names; the migration snapshot uses MikroORM's rule. A later migration that drops one by name must use the adopted name.
 
 Commands: [Create and apply migrations](/docs/build/database/migrations).

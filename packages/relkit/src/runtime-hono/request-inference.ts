@@ -15,8 +15,8 @@ const TEXT_SOURCES: readonly string[] = ["path", "path-segments", "query", "head
  *   query, headers and cookies are decoded, and JSON body values are kept as sent.
  * @returns Converted numbers/booleans, while explicit request mappings remain unchanged.
  * @example
- * import { z } from "relkit/schema";
- * const target = { input: z.object({ page: z.number(), active: z.boolean() }) };
+ * import { s } from "relkit/schema";
+ * const target = { input: s.object({ page: s.number(), active: s.boolean() }) };
  * const input = decodeInferredInput({ page: "2", active: "true" }, {}, target);
  * // input is { page: 2, active: true }.
  */

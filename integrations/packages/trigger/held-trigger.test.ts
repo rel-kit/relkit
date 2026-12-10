@@ -18,7 +18,7 @@ import {
 import { createJobsRuntime, runInJobsRuntime } from "relkit/jobs";
 import type { RunHandle } from "relkit/contracts/jobs";
 import { defineTask } from "relkit/tasks";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { sqliteDialect } from "relkit/runtime/bun/sqlite";
 import { createTriggerRuntime } from "./src/runtime/index.ts";
 

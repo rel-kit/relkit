@@ -12,7 +12,7 @@ import {
   runDatabaseInvocation,
   transactionModeOf,
 } from "../../src/database/database-invocation.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import type { Database } from "../../src/database/index.js";
 import { database, openMemory } from "./fixtures.js";
 

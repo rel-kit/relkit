@@ -12,7 +12,7 @@ export async function eventProject(delivery: "ephemeral" | "durable" | "none"): 
   const root = await copyProject();
   const files: Record<string, string> = {
     "src/orders/events/order-placed.event.ts": `import { defineEvent } from "relkit/events";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const orderPlaced = defineEvent({ id: "orders.placed", input: z.object({ orderId: z.string() }) });
 
@@ -27,7 +27,7 @@ declare global {
 export default orderPlaced;
 `,
     "src/orders/functions/place-order.function.ts": `import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import orderPlaced from "../events/order-placed.event.js";
 
 export default defineFunction({

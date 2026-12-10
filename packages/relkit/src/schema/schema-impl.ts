@@ -64,7 +64,7 @@ export function createSchema<TInput, TOutput>(
  * @param value - Input value.
  * @param path - Prefix for nested issue paths.
  * @returns A result or promise of a result, with typed execution failure.
- * @example Effect.runSync(runSchemaEffect(z.string(), "ok"));
+ * @example Effect.runSync(runSchemaEffect(s.string(), "ok"));
  */
 export function runSchemaEffect<TOutput>(
   schema: StandardSchemaV1<unknown, TOutput>,
@@ -91,7 +91,7 @@ export function runSchemaEffect<TOutput>(
  * @param path - Prefix for nested issue paths.
  * @returns A result or promise of a result.
  * @throws The original validator error if evaluation fails.
- * @example runSchema(z.string(), "ok", ["name"]);
+ * @example runSchema(s.string(), "ok", ["name"]);
  */
 export function runSchema<TOutput>(
   schema: StandardSchemaV1<unknown, TOutput>,

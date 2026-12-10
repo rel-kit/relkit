@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { defineError } from "relkit/functions";
 import { bindDescriptorIdentity, normalizeFailure, toPublicEnvelope } from "relkit/invocation";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-const data = z.object({ reason: z.string() });
+const data = s.object({ reason: s.string() });
 
 describe("declared error retry metadata", () => {
   test("normalizes omission and legacy strings while retaining delay hints", () => {

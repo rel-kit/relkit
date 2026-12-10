@@ -1,13 +1,13 @@
 import { expect, test } from "vitest";
 import { invokeFunction, type InvocationTarget } from "../../src/engine/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { createApp, type RuntimeManifest } from "../../src/runtime-hono/index.js";
 import type { HttpInvocationOptions } from "../../src/runtime-hono/materialize-routes.js";
 import type { RegistrationPlan } from "../../src/graph/index.js";
 import { runtimeCohort } from "./test-cohort.ts";
 
-const input = z.object({});
-const output = z.object({ ok: z.literal(true) });
+const input = s.object({});
+const output = s.object({ ok: s.literal(true) });
 const source = { file: "src/app.ts", line: 1, column: 1 } as const;
 const traceId = "10000000000000000000000000000001";
 

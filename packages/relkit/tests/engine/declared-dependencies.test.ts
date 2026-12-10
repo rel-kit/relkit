@@ -5,34 +5,34 @@ import { defineFunction } from "../../src/app/index.js";
 import { defineEvent } from "../../src/events/index.js";
 import { dispatchInvocation } from "../../src/invocation/index.js";
 import { defineChannel } from "../../src/realtime/internal.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { describe, expect, test } from "vitest";
 import { DependencyAccessError } from "../../src/engine/dependencies.js";
 import { invokeFunction } from "../../src/engine/index.js";
 
 const priceOrder = defineFunction({
   id: "orders.price-order",
-  input: z.object({ quantity: z.number() }),
-  output: z.object({ totalCents: z.number() }),
+  input: s.object({ quantity: s.number() }),
+  output: s.object({ totalCents: s.number() }),
   handler: async ({ quantity }) => ({ totalCents: quantity * 100 }),
 });
 const orderCreated = defineEvent({
   id: "orders.created",
   version: 1,
-  input: z.object({ orderId: z.string() }),
+  input: s.object({ orderId: s.string() }),
 });
 const orderUpdates = defineChannel({
   id: "orders.updates",
-  params: z.object({ orderId: z.string() }),
-  events: { changed: z.object({ status: z.string() }) },
+  params: s.object({ orderId: s.string() }),
+  events: { changed: s.object({ status: s.string() }) },
   client: { public: true },
 });
 const analytics = { ref: { kind: "service", id: "analytics" } } as const;
 
 const createOrder = defineFunction({
   id: "orders.create-order",
-  input: z.object({ orderId: z.string(), quantity: z.number() }),
-  output: z.object({ totalCents: z.number(), rows: z.number() }),
+  input: s.object({ orderId: s.string(), quantity: s.number() }),
+  output: s.object({ totalCents: s.number(), rows: s.number() }),
   dependencies: {
     functions: { priceOrder },
     events: { orderCreated },
@@ -120,8 +120,8 @@ describe("declared call dependencies", () => {
     const result = await dispatchInvocation({
       target: defineFunction({
         id: "orders.quote",
-        input: z.object({ quantity: z.number() }),
-        output: z.object({ totalCents: z.number() }),
+        input: s.object({ quantity: s.number() }),
+        output: s.object({ totalCents: s.number() }),
         dependencies: { functions: { priceOrder } },
         handler: async ({ quantity }, ctx) => ctx.functions.priceOrder({ quantity }),
       }) as never,
@@ -135,8 +135,8 @@ describe("declared call dependencies", () => {
     expect(() =>
       defineFunction({
         id: "orders.bad",
-        input: z.object({}),
-        output: z.object({}),
+        input: s.object({}),
+        output: s.object({}),
         dependencies: { functions: { eventOnly } } as never,
         handler: async () => ({}),
       }),

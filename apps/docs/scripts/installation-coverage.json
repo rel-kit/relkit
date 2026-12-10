@@ -117,6 +117,7 @@
   "docs/build/database/filters": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/views": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/hooks-and-audit": ["update", "continuation", "/docs/build/database/define"],
+  "docs/build/database/query-builder": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/database/read-replicas": ["update", "continuation", "/docs/build/database/define"],
   "docs/build/events/consume": ["update", "continuation", "/docs/build/events/define"],
   "docs/build/events/define": ["update", "continuation", "/docs/learn/create-an-app"],
@@ -280,5 +281,7 @@
     "continuation",
     "/docs/build/agents/adapters"
   ],
-  "docs/learn/project-structure": ["update", "concept", ""]
+  "docs/learn/project-structure": ["update", "concept", ""],
+  "guides/upgrade/relkit-1-0": ["update", "concept", ""],
+  "guides/upgrade/relkit-0-14": ["update", "concept", ""]
 }

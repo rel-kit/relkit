@@ -34,9 +34,9 @@ TypeError when the contract is malformed.
 
 ```ts
 import { defineEvent } from "relkit/events";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-const created = defineEvent({ id: "orders.created", input: z.object({ orderId: z.string() }) });
+const created = defineEvent({ id: "orders.created", input: s.object({ orderId: s.string() }) });
 void created;
 ```
 

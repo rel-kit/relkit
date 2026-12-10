@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/index.ts";
 import { describe, expect, test } from "vitest";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { invokeAgent } from "../src/index.ts";
 import {
   parseModelProviderConfiguration,
@@ -45,8 +45,8 @@ describe("offline native model matrix", () => {
       const agent = defineAgent({
         id: `matrix.${entry.name.toLowerCase().replaceAll(" ", ".")}`,
         runtime: langchain(),
-        input: z.object({ question: z.string() }),
-        output: z.object({ answer: z.string() }),
+        input: s.object({ question: s.string() }),
+        output: s.object({ answer: s.string() }),
         ...(entry.selector === undefined ? {} : { model: entry.selector }),
         instructions: "Return the selected model ID.",
         tools: [],

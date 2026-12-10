@@ -2,22 +2,22 @@
 import { Command, END, MemorySaver, START, StateSchema, interrupt } from "@langchain/langgraph";
 import { defineGraph, defineGraphNode } from "@relkit/langchain";
 import { type RegistrationPlan } from "../../src/graph/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 
 export function reviewGraph(
   checkpointer: MemorySaver,
   entries: { review: number; finish: number },
 ) {
   const state = new StateSchema({
-    orderId: z.string(),
-    approved: z.boolean().optional(),
-    result: z.string().optional(),
+    orderId: s.string(),
+    approved: s.boolean().optional(),
+    result: s.string().optional(),
   });
   const review = defineGraphNode({
     id: "review",
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ approved: z.boolean() }),
-    resume: z.boolean(),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ approved: s.boolean() }),
+    resume: s.boolean(),
     ends: ["finish"] as const,
     handler: () => {
       entries.review += 1;
@@ -30,8 +30,8 @@ export function reviewGraph(
   });
   const finish = defineGraphNode({
     id: "finish",
-    input: z.object({ approved: z.boolean() }),
-    output: z.object({ result: z.string() }),
+    input: s.object({ approved: s.boolean() }),
+    output: s.object({ result: s.string() }),
     handler: ({ approved }) => {
       entries.finish += 1;
       return { result: approved ? "approved" : "rejected" };
@@ -40,8 +40,8 @@ export function reviewGraph(
   return defineGraph({
     id: "orders.restart",
     state,
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ result: z.string() }),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ result: s.string() }),
     nodes: [review, finish],
     edges: (edge) => edge.addEdge(START, "review").addEdge("finish", END),
     checkpointer,

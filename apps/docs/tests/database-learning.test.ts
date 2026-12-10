@@ -83,7 +83,7 @@ test("states validation, override, transaction, and lifecycle boundaries", async
   expect(read("define")).toContain("pool: { max }");
   expect(read("queries")).toContain("RELKIT_DB_WRITE_KEY");
   expect(read("queries")).toContain("RELKIT_DB_FILTER_UNDEFINED");
-  expect(read("queries")).toContain("MikroORM's own query formats");
+  expect(read("queries")).toContain("RELKIT_DB_WHERE_OPERATOR");
   expect(read("overrides")).toContain("not a complete soft-delete or access-control policy");
   expect(read("transactions")).toContain("returns a declared error");
   expect(read("transactions")).toContain("at most once");

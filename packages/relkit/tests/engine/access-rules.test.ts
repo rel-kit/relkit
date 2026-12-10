@@ -4,7 +4,7 @@ import { defineFunction } from "../../src/app/index.js";
 import { sessionPrincipalSource } from "../../src/contracts/index.js";
 import { defineEventFunction } from "../../src/events/index.js";
 import { createFunctionTool } from "../../src/functions/function-tool.js";
-import { z } from "../../src/schema/index.js";
+import { s as z } from "../../src/schema/index.js";
 import { defineService } from "../../src/services/index.js";
 import {
   createRuntimeHandle,

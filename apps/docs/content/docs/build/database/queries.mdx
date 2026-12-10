@@ -20,8 +20,10 @@ Needs: the [database service](/docs/build/database/define).
   /_snippets/source/examples/data-model/src/services/users/functions/update-user-email.function.ts
 </include>
 
-`where`, `orderBy` and `populate` take MikroORM's own query formats, such as
-`{ email: { $like: "%@acme.com" } }`.
+`where` takes a field's value or one of these operators: `$eq`, `$ne`, `$in`, `$nin`, `$gt`,
+`$gte`, `$lt`, `$lte`, `$like`, `$ilike`, `$exists`; and `$and`, `$or`, `$not` around conditions.
+Another `$` key: `RELKIT_DB_WHERE_OPERATOR`, before any statement. `orderBy` takes
+`{ createdAt: "desc" }` or a list of them.
 
 ## Choose an operation [#choose-an-operation]
 
@@ -80,6 +82,37 @@ const rows = await database.query<{ status: string; n: number }>(
 
 `sql` from `relkit/database`: each `${value}` is a bound parameter. `raw(text)` inserts trusted
 text, such as a table name. Runs in the invocation's transaction.
+
+## Handle database errors [#handle-database-errors]
+
+A failure reaches the handler as a `DatabaseError` of `relkit/database`, with a code:
+
+```ts illustrative="true"
+import { DatabaseError } from "relkit/database";
+
+try {
+  await database.users.insert({ data: { email } });
+} catch (error) {
+  if (error instanceof DatabaseError && error.code === "RELKIT_DB_UNIQUE_VIOLATION")
+    return { registered: false }; // email already registered
+  throw error;
+}
+```
+
+| Code                              | When                                                          |
+| --------------------------------- | ------------------------------------------------------------- |
+| `RELKIT_DB_UNIQUE_VIOLATION`      | A unique key is taken.                                        |
+| `RELKIT_DB_FOREIGN_KEY_VIOLATION` | A related row is missing or still referenced.                 |
+| `RELKIT_DB_NOT_NULL_VIOLATION`    | A required column got no value.                               |
+| `RELKIT_DB_CHECK_VIOLATION`       | A check constraint refused the value.                         |
+| `RELKIT_DB_LOCK_CONFLICT`         | A deadlock or a lock wait timeout. Run the function again.    |
+| `RELKIT_DB_CONNECTION_FAILED`     | The server refused, dropped or did not answer.                |
+| `RELKIT_DB_STATEMENT_FAILED`      | Anything else: a missing table, bad SQL, a value not allowed. |
+
+`error.entity` names the entity. The message names the entity and the method, never a row's
+values. `error.cause` is a `DatabaseDriverError` with the driver's message and `code`. Repository
+methods, `query`, `transaction` and the query builder all throw it; a `transaction` callback's own
+error passes through.
 
 ## Good to know
 

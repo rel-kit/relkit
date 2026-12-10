@@ -1,5 +1,5 @@
 import { getJsonSchema, type StandardSchemaV1 } from "../schema/index.js";
-import type { TaskConcurrency, TaskLogging, TaskResources } from "./task-types.js";
+import type { TaskConcurrency, TaskResources } from "./task-types.js";
 import {
   TASK_MAX_TAGS,
   assertBoundedString,
@@ -103,36 +103,6 @@ export function assertCanonicalScalarKey(
   ) {
     throw new TypeError(`${name} must identify a canonical string or number field`);
   }
-}
-/** Copies logging level and unique redaction keys.
- * @param value - Candidate logging policy.
- * @returns Frozen policy or undefined when absent.
- * @throws TypeError for invalid levels or redaction names.
- * @example copyLogging({ level: "info", redact: ["secret"] });
- */
-export function copyLogging(value: unknown): TaskLogging | undefined {
-  if (value === undefined) return undefined;
-  if (!isRecord(value)) throw new TypeError("Task logging must be an object");
-  if (
-    value.level !== undefined &&
-    !["trace", "debug", "info", "warn", "error"].includes(value.level as string)
-  ) {
-    throw new TypeError("logging.level is invalid");
-  }
-  if (value.redact !== undefined && !Array.isArray(value.redact)) {
-    throw new TypeError("logging.redact must be an array of strings");
-  }
-  const redact = value.redact?.map((entry) => {
-    assertBoundedString(entry, "logging.redact entry");
-    return entry;
-  });
-  if (redact !== undefined && new Set(redact).size !== redact.length) {
-    throw new TypeError("logging.redact entries must be unique");
-  }
-  return Object.freeze({
-    ...(value.level === undefined ? {} : { level: value.level }),
-    ...(redact === undefined ? {} : { redact: Object.freeze(redact) }),
-  }) as TaskLogging;
 }
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);

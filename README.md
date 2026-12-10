@@ -104,10 +104,10 @@ Coding agents can read the [documentation index](https://relkit.dev/llms.txt) or
 
 ## Stability and versions
 
-RelKit is pre-1.0. Every feature is Core or Labs: [Core and Labs](https://relkit.dev/docs/maturity)
-lists which, and Labs can change in any release. From 1.0, Core follows semantic versioning.
+RelKit is at 1.0. Every feature is Core or Labs: [Core and Labs](https://relkit.dev/docs/maturity)
+lists which. Core follows semantic versioning, and Labs can change in any release.
 [Versioning and upgrades](https://relkit.dev/docs/versioning) states the deprecation window, how
-`relkit migrate` carries you across breaking changes, the 1.0 criteria and the target date.
+`relkit migrate` carries you across breaking changes, and the 1.0 criteria as they were measured.
 
 ## Develop the repository
 

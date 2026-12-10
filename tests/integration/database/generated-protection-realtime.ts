@@ -2,7 +2,11 @@
 import { expect } from "bun:test";
 import { Effect, Schema } from "effect";
 import { scaffoldNative } from "../../../scripts/scaffold-native.js";
-import { protectedIterator, protectedFrame } from "./generated-protection-client.js";
+import {
+  protectedFrame,
+  protectedIterator,
+  protectionClient,
+} from "./generated-protection-client.js";
 import { ProtectedEventFrame, ProtectedPresenceFrame } from "./generated-protection.schemas.js";
 import { requestProtectedSubject } from "./generated-protection-user.js";
 import type { GeneratedHostSession } from "./generated-host.types.js";
@@ -135,14 +139,14 @@ const verifyRevokedChannel = Effect.fn("GeneratedProtection.revoke")(function* (
   });
   yield* scaffoldNative("protection.signout.body", () => response.arrayBuffer());
   expect(response.status).toBe(200);
-  yield* Effect.scoped(
-    Effect.gen(function* () {
-      const iterator = yield* protectedIterator(host, owner, owner);
-      yield* scaffoldNative("protection.stream.revoked", async () => {
-        await expect(iterator.next()).rejects.toMatchObject({
-          code: "IDENTITY_PRECONDITION_FAILED",
-        });
-      });
-    }),
-  );
+  // The subscription itself is refused: the old identity never opens a stream.
+  const client = yield* protectionClient(host, owner);
+  yield* scaffoldNative("protection.stream.revoked", async () => {
+    await expect(
+      client["relkit.realtime.subscribe"](
+        { channel: "ownership.feed", params: { ownerId: owner.ownerId, tenant: owner.tenant } },
+        { signal: AbortSignal.timeout(10_000) },
+      ),
+    ).rejects.toMatchObject({ code: "IDENTITY_PRECONDITION_FAILED" });
+  });
 });

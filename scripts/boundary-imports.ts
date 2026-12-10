@@ -13,7 +13,6 @@ import type {
 export type { PackageManifest, Scope, ImportReference } from "./boundary-imports.types.js";
 
 export const publicApplicationPackages = new Set([
-  "@relkit/app",
   "relkit/agents",
   "relkit",
   "@relkit/better-auth",
@@ -197,7 +196,6 @@ export function isFrameworkRuntime(dependency: string): boolean {
 }
 
 export function isFixtureForbidden(dependency: string): boolean {
-  if (dependency.startsWith("@relkit/app/")) return false;
   return (
     (dependency.startsWith("@relkit/") && !publicApplicationPackages.has(dependency)) ||
     dependency === "create-relkit" ||

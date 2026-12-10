@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
 import { defineFunction } from "../../src/functions/index.js";
 import { bindDescriptorIdentity, getDescriptorIdentity } from "../../src/invocation/index.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineEvent } from "../../src/events/define-event.js";
 import { defineEventFunction } from "../../src/events/define-event-function.js";
 import {
@@ -11,7 +11,7 @@ import {
 } from "../../src/events/event-function-target.js";
 import { EventBindingError } from "../../src/events/event-errors.js";
 
-const event = defineEvent({ id: "orders.created", input: z.object({ orderId: z.string() }) });
+const event = defineEvent({ id: "orders.created", input: s.object({ orderId: s.string() }) });
 const consumer = () =>
   defineEventFunction({
     id: "receipt.send",
@@ -23,7 +23,7 @@ describe("event contract binding", () => {
   test("a bound function carries the sensitive fields of its event for the engine", () => {
     const sensitive = defineEvent({
       id: "orders.created",
-      input: z.object({ orderId: z.string(), cardNumber: z.string() }),
+      input: s.object({ orderId: s.string(), cardNumber: s.string() }),
       sensitiveFields: ["cardNumber"],
     });
     const bound = bindFunctionEvents(consumer(), sensitive) as { sensitiveInputFields?: unknown };
@@ -39,8 +39,8 @@ describe("event contract binding", () => {
     expect(Object.isFrozen(bound)).toBe(true);
     const callable = defineFunction({
       id: "orders.create",
-      input: z.unknown(),
-      output: z.void(),
+      input: s.unknown(),
+      output: s.void(),
       handler: () => {},
     });
     const unchanged = Effect.runSync(bindFunctionEventsEffect(callable, undefined));
@@ -51,7 +51,7 @@ describe("event contract binding", () => {
   test.each([
     [() => bindFunctionEvents(consumer(), undefined), "no matching event contract"],
     [
-      () => bindFunctionEvents(consumer(), defineEvent({ id: "other", input: z.unknown() })),
+      () => bindFunctionEvents(consumer(), defineEvent({ id: "other", input: s.unknown() })),
       "no matching event contract",
     ],
     [() => bindFunctionEvents(consumer(), { ...event, version: 0 }), "Invalid event descriptor"],
@@ -67,8 +67,8 @@ describe("event contract binding", () => {
 
   test("preserves a bound function identity", () => {
     const publisher = defineFunction({
-      input: z.unknown(),
-      output: z.void(),
+      input: s.unknown(),
+      output: s.void(),
       handler: () => {},
     });
     bindDescriptorIdentity(publisher, "orders.create");

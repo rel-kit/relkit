@@ -121,10 +121,10 @@ export const defineToolEffect = Effect.fn("tools.define")(
  * @example
  * ```ts
  * import { defineFunction } from "relkit/functions";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  * import { defineTool } from "relkit/tools";
  * const lookup = defineFunction({
- *   id: "orders.lookup", input: z.string(), output: z.string(), handler: (id) => id,
+ *   id: "orders.lookup", input: s.string(), output: s.string(), handler: (id) => id,
  * });
  * const tool = defineTool({
  *   id: "orders.lookup-tool", target: lookup, description: "Read order",

@@ -1,10 +1,10 @@
 import { defineEvent } from "relkit";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const orderCreated = defineEvent({
   id: "orders.created",
   version: 1,
-  input: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
 });
 
 export default orderCreated;

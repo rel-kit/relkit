@@ -24,7 +24,7 @@ export function isSchema(value: unknown): value is StandardSchemaV1 {
 /** Checks the Standard Schema shape inside a parent operation.
  * @param value - Candidate schema.
  * @returns Whether it implements Standard Schema v1.
- * @example isSchemaValue(z.string());
+ * @example isSchemaValue(s.string());
  */
 export function isSchemaValue(value: unknown): value is StandardSchemaV1 {
   return (

@@ -1,5 +1,5 @@
 import { expect, it } from "@effect/vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Deferred, Effect, Fiber, Ref } from "effect";
 import { ConcurrencyAdmission } from "../../src/engine/concurrency.js";
 import { runEnginePromise, runEngineSync } from "../../src/engine/engine-runtime.js";
@@ -16,8 +16,8 @@ it.effect("waits for native invocation cleanup before interruption completes", (
     const fiber = yield* invokeEffect({
       target: {
         id: "wait.cleanup",
-        input: z.unknown(),
-        output: z.unknown(),
+        input: s.unknown(),
+        output: s.unknown(),
         handler: (_input, context) =>
           new Promise((_resolve, reject) => {
             runEngineSync(Deferred.succeed(started, undefined));

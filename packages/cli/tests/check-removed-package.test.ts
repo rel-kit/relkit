@@ -91,6 +91,10 @@ test("the hint follows the Bun and Node messages and leaves other failures alone
     expect(withRemovedPackageHint(`Cannot find module '${name}/runtime' from 'x'`)).toContain(
       `${name} `,
     );
+  // An application on @relkit/local learns where its channels and agent state go, not only jobs.
+  expect(withRemovedPackageHint("Cannot find module '@relkit/local'\nRequire stack:")).toContain(
+    "channels and agent state cache: { default: redis() } from @relkit/redis",
+  );
   const unrelated = "Cannot find module '@relkit/redis' from '<project>'";
   expect(withRemovedPackageHint(unrelated)).toBe(unrelated);
   expect(withRemovedPackageHint("Unexpected =")).toBe("Unexpected =");

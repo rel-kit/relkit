@@ -32,9 +32,9 @@ export type {
  * @example
  * ```ts
  * import { defineEvent } from "relkit/events"
- * import { z } from "relkit/schema"
+ * import { s } from "relkit/schema"
  *
- * const created = defineEvent({ id: "orders.created", input: z.object({ orderId: z.string() }) })
+ * const created = defineEvent({ id: "orders.created", input: s.object({ orderId: s.string() }) })
  * void created
  * ```
  * @category Events
@@ -61,7 +61,7 @@ export function defineEvent<
 /** Defines an event contract in Effect with typed validation failure.
  * @param options - Versioned contract input.
  * @returns An Effect succeeding with a frozen descriptor or failing with EventDefinitionError.
- * @example Effect.runSync(defineEventEffect({ id: "orders.created", input: z.object({}) }))
+ * @example Effect.runSync(defineEventEffect({ id: "orders.created", input: s.object({}) }))
  */
 export function defineEventEffect<
   const Id extends string,

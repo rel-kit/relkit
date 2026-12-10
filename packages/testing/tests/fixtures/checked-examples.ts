@@ -1,7 +1,7 @@
 /** Typechecks documented testing patterns with explicit reverse-order resource cleanup. */
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { defineEnv } from "relkit/config";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createTestRuntime } from "../../src/runtime.js";
 import { createTestBucketFake } from "../../src/buckets.js";
 import { createTestCacheFake } from "../../src/cache.js";
@@ -23,8 +23,8 @@ export async function ownedHelpersExample(): Promise<void> {
     const bucket = createTestBucketFake({ clock: runtime.clock.currentTimeMs });
     releases.push(() => bucket.close());
     const cache = createTestCacheFake({
-      keySchema: z.string(),
-      valueSchema: z.object({ count: z.number() }),
+      keySchema: s.string(),
+      valueSchema: s.object({ count: s.number() }),
       clock: runtime.clock.currentTimeMs,
     });
     releases.push(() => cache.close());
@@ -35,8 +35,8 @@ export async function ownedHelpersExample(): Promise<void> {
     const value = await runtime.invoke(
       {
         id: "test.example",
-        input: z.string(),
-        output: z.number(),
+        input: s.string(),
+        output: s.number(),
         handler: (input: string) => input.length,
       },
       "owned",

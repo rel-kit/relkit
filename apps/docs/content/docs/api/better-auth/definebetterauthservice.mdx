@@ -15,21 +15,16 @@ Import from `@relkit/better-auth`. The [subpath index](/docs/api/better-auth) li
 ## Signature
 
 ```ts
-declare const defineBetterAuthService: {
-  <const Instance extends BetterAuthInstance>(
-    options: BetterAuthInstanceServiceOptions<Instance>,
-  ): BetterAuthServiceDescriptor<
-    BetterAuthServiceOptions,
-    Instance["$Infer"]["Session"],
-    BetterAuthAccessOf<Instance["options"]>
-  >;
-  <const Options extends BetterAuthServiceOptions>(
-    options: Options,
-  ): BetterAuthServiceDescriptor<Options>;
-};
+declare const defineBetterAuthService: <const Instance extends BetterAuthInstance>(
+  options: BetterAuthInstanceServiceOptions<Instance>,
+) => BetterAuthServiceDescriptor<
+  BetterAuthServiceOptions,
+  Instance["$Infer"]["Session"],
+  BetterAuthAccessOf<Instance["options"]>
+>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L87)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/better-auth/src/index.ts#L73)
 
 ## Example
 

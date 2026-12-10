@@ -43,7 +43,7 @@ export const features = [
     "docs/concepts/schemas",
     "schema",
     [
-      ["packages/relkit/src/schema/builder.ts", "z"],
+      ["packages/relkit/src/schema/builder.ts", "s"],
       ["packages/relkit/src/schema/standard-schema.ts", "validate"],
     ],
     ["examples/commerce/src/platform/schemas.ts"],

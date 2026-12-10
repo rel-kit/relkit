@@ -13,8 +13,8 @@ export type AgentControl = "steer" | "follow-up" | "stop" | "approve";
  * Names must be nonempty before the policy is published.
  *
  * @example
- * import { z } from "relkit/schema";
- * const events: AgentClientEvents = { completed: z.string() };
+ * import { s } from "relkit/schema";
+ * const events: AgentClientEvents = { completed: s.string() };
  */
 export type AgentClientEvents = Readonly<Record<string, StandardSchemaV1>>;
 

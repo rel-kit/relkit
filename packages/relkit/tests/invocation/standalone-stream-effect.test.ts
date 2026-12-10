@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   createInvocationCallStack,
   createStandaloneDispatcher,
@@ -13,7 +13,7 @@ import {
 function options(source: AsyncIterable<unknown>, finish: (outcome: string) => Promise<void>) {
   return {
     source,
-    schema: z.number(),
+    schema: s.number(),
     controller: new AbortController(),
     dispatcher: createStandaloneDispatcher(),
     parent: { id: "invocation-1", traceId: "trace-1" },

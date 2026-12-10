@@ -1,6 +1,6 @@
 ---
 title: RELKIT_DEPRECATED_TASK_LOGGING
-description: "logging of a task is deprecated."
+description: "logging of a task was removed."
 type: reference
 pagination: false
 search:
@@ -13,13 +13,13 @@ sidebar:
 
 ## What happened
 
-A task sets `logging` in `defineTask`. The option never had an effect: no jobs backend reads its `level` or its `redact` list. It is still accepted, and `relkit check` warns for each task that sets it; the check still passes.
+A task sets `logging` in `defineTask`. The option never had an effect: no jobs backend read its `level` or its `redact` list. It was deprecated in 0.9.2 and removed in 1.0.0, so `defineTask` now refuses it.
 
 ## What to do
 
 Remove `logging` from the task. To keep a value out of recorded telemetry, list its key in `telemetry.redaction.redactKeys` of `defineApp`; to log less, set the application's log level.
 
-Reported by `@relkit/cli`, `relkit/diagnostics`, `relkit/jobs`.
+Reported by `relkit/diagnostics`.
 
 ## See also
 

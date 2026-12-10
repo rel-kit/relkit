@@ -1,13 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineError } from "../../src/functions/define-error.js";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { createFunctionDescriptor } from "../../src/functions/function-descriptor-factory.js";
 import { copyDependencies } from "../../src/functions/define-function-validation.js";
 import { streamOf } from "../../src/functions/stream.js";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ id: z.string() });
+const input = s.object({ id: s.string() });
+const output = s.object({ id: s.string() });
 const handler = ({ id }: { id: string }) => ({ id });
 
 describe("callable function views", () => {
@@ -39,7 +39,7 @@ describe("callable function views", () => {
     const streamed = defineFunction({
       id: "orders.stream",
       input,
-      output: streamOf(z.string()),
+      output: streamOf(s.string()),
       handler: async function* () {
         yield "one";
       },

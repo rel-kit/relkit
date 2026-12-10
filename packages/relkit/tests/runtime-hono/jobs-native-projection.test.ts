@@ -12,7 +12,7 @@ import {
   submitJob,
 } from "../../src/jobs/index.js";
 import type { RunSnapshot } from "../../src/contracts/jobs.js";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { validateCanonicalRun } from "../../src/runtime-hono/jobs/handlers-validation.js";
 import { projectSnapshot, projectWatchFrame } from "../../src/runtime-hono/jobs/projection.js";
 import { assertSafeRun } from "../../src/runtime-hono/jobs/projection-validation.js";
@@ -45,8 +45,8 @@ it.effect("projects actual native admission identities through get and watch val
     const task = defineTask({
       id: "acceptance.held-task",
       version: "1",
-      input: z.string(),
-      output: z.string(),
+      input: s.string(),
+      output: s.string(),
       handler: async (input) => input,
     });
     const job = defineJob({

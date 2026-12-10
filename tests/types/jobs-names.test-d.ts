@@ -16,16 +16,16 @@ import type {
 import type { JobsAdapterRuntime } from "relkit/jobs/adapter";
 import type { TaskRef } from "relkit/contracts/jobs";
 import type { RunWithJobsConfig, TriggerOptions } from "relkit/jobs/server";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
-const input = z.object({ id: z.string(), tenantId: z.string() });
-const output = z.object({ accepted: z.literal(true) });
+const input = s.object({ id: s.string(), tenantId: s.string() });
+const output = s.object({ accepted: s.literal(true) });
 const task = defineTask({
   id: "types.jobs-task",
   version: "1",
   input,
   output,
-  streams: { text: z.string() },
+  streams: { text: s.string() },
   handler: async () => ({ accepted: true as const }),
 });
 const job = defineJob({
@@ -50,8 +50,8 @@ const taskAccepted = task.trigger(
 void accepted;
 void taskAccepted;
 
-const transformedInput = z.string().transform(Number);
-const transformedOutput = z.string().transform(Number);
+const transformedInput = s.string().transform(Number);
+const transformedOutput = s.string().transform(Number);
 type TransformedRef = TaskRef<
   "types.transformed-ref",
   typeof transformedInput,
@@ -61,8 +61,8 @@ const directionalTask = defineTask({
   id: "types.directional-task",
   version: "1",
   input: transformedInput,
-  inputWire: z.number(),
-  output: z.number(),
+  inputWire: s.number(),
+  output: s.number(),
   handler: async (value) => {
     const canonical: number = value;
     return canonical;
@@ -115,7 +115,7 @@ void (undefined as DirectionalHandler | undefined);
 
 const declaredFailure = defineError({
   id: "types.jobs-failure",
-  data: z.object({ reason: z.string() }),
+  data: s.object({ reason: s.string() }),
   message: ({ reason }) => reason,
   retry: "never",
 });
@@ -123,7 +123,7 @@ const failureTask = defineTask({
   id: "types.failure-task",
   version: "1",
   input,
-  output: z.number(),
+  output: s.number(),
   errors: [declaredFailure],
   handler: async () => new declaredFailure({ reason: "no" }),
 });

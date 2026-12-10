@@ -5,8 +5,8 @@ import type { Files } from "./phase0-harness.types.js";
 export const allowedPackages: readonly [Files, Files] = [
   packageFiles([
     {
-      path: "packages/app",
-      name: "@relkit/app",
+      path: "packages/testing",
+      name: "@relkit/testing",
       source: 'import "relkit/config";',
       dependencies: { relkit: "workspace:*" },
     },

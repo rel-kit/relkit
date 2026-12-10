@@ -162,26 +162,18 @@ test("the generated server logs each unenforced limit as a warning when it start
   });
 });
 
-test("check warns that logging of a task is deprecated, names the task, and passes", async () => {
+test("check fails on a task that still sets the removed logging option", async () => {
   const result = await check(
     await projectWithLimits(
       { from: "@relkit/postgres", call: "postgres()", store: "database" },
       'logging: { level: "info" },',
     ),
   );
-  expect(result.ok, JSON.stringify(result.diagnostics)).toBe(true);
-  const reported = result.diagnostics.filter(
-    ({ code }) => code === "RELKIT_DEPRECATED_TASK_LOGGING",
+  expect(result.ok).toBe(false);
+  expect(JSON.stringify(result.diagnostics)).toContain("`logging` was removed in 1.0.0");
+  expect(result.diagnostics.some(({ code }) => code === "RELKIT_DEPRECATED_TASK_LOGGING")).toBe(
+    false,
   );
-  expect(reported).toHaveLength(1);
-  expect(reported[0]).toMatchObject({
-    severity: "warning",
-    file: "src/hello/tasks/export.task.ts",
-    message:
-      'Task "hello.export" sets logging, which is deprecated: the option has no effect and will be removed.',
-  });
-  expect(reported[0]!.suggestion).toContain("Remove logging");
-  expect(result.diagnostics.filter(({ severity }) => severity === "error")).toEqual([]);
 });
 
 test("the worker definition the server registers carries no task policy, so Inngest sets no finish timeout", async () => {
@@ -192,12 +184,12 @@ test("the worker definition the server registers carries no task policy, so Inng
   const { SERVER_NATIVE_WORKER_SOURCE } =
     await import("../src/commands/build-server-native-worker.js");
   const { defineTask } = await import("relkit/tasks");
-  const { z } = await import("relkit/schema");
+  const { s } = await import("relkit/schema");
   const task = defineTask({
     id: "hello.export",
     version: "1",
-    input: z.object({}),
-    output: z.object({ done: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ done: s.boolean() }),
     maxDuration: "30 seconds",
     handler: async () => ({ done: true }),
   });

@@ -1,4 +1,4 @@
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import { expect, test } from "vitest";
 import type { JobsAdapterRuntime } from "../../src/jobs/adapter.ts";
@@ -24,8 +24,8 @@ import {
 const task = defineTask({
   id: "orders.submit",
   version: "1",
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   handler: async (input) => input,
 });
 function fixture(submit: JobsAdapterRuntime["submit"]): JobsAdapterRuntime {
@@ -192,33 +192,15 @@ test("canonical Effect submission uses the injected digest through native accept
   expect(inputHash).toBe(`sha256:${"0".repeat(64)}`);
 });
 
-test("the deprecated logging option of a task is not sent to the backend", async () => {
-  let nativeRequest: Parameters<JobsAdapterRuntime["submit"]>[0] | undefined;
-  const adapter = fixture(async (request) => {
-    nativeRequest = request;
-    return {
-      accepted: true,
-      runId: "run-1",
-      jobId: request.jobId,
-      taskId: request.taskId,
-      taskVersion: request.taskVersion,
-      acceptedAt: "2026-01-01T00:00:00.000Z",
-    };
-  });
-  const logged = defineTask({
-    id: "orders.logged",
-    version: "1",
-    input: z.string(),
-    output: z.string(),
-    maxDuration: "30 seconds",
-    logging: { level: "info", redact: ["input.token"] },
-    handler: async (input) => input,
-  });
-  // The descriptor keeps what the task declares; the graph and the Inspector read it there.
-  expect(logged.logging).toEqual({ level: "info", redact: ["input.token"] });
-  const job = defineJob({ name: "loggedOrders", task: logged });
-  const runtime = createJobsRuntime({ adapter, jobs: [job] });
-  await Effect.runPromise(submitJobEffect(job, "hello", { operationId: "op-1" }, runtime));
-  expect(nativeRequest?.policy).toMatchObject({ maxDuration: "30 seconds" });
-  expect(nativeRequest?.policy).not.toHaveProperty("logging");
+test("the removed logging option of a task is refused with its replacement", () => {
+  expect(() =>
+    defineTask({
+      id: "orders.logged",
+      version: "1",
+      input: s.string(),
+      output: s.string(),
+      ...({ logging: { level: "info" } } as object),
+      handler: async (input: string) => input,
+    }),
+  ).toThrow("`logging` was removed in 1.0.0");
 });

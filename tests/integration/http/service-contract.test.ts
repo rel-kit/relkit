@@ -13,7 +13,7 @@ import {
   createApp,
   type RuntimeManifest,
 } from "relkit/runtime-hono";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { runtimeCohort } from "../runtime-cohort.ts";
 import { scalarReference } from "../../../packages/relkit/src/runtime-hono/scalar.ts";
 
@@ -67,17 +67,17 @@ test("keeps nested HTTP transport, domain attribution, docs, and client contract
 function orderService(events: string[]) {
   const target = defineFunction({
     id: "orders.get",
-    input: z.object({
-      orderId: z.string(),
-      productId: z.string(),
-      note: z.string(),
-      tag: z.string(),
+    input: s.object({
+      orderId: s.string(),
+      productId: s.string(),
+      note: s.string(),
+      tag: s.string(),
     }),
-    output: z.object({
-      orderId: z.string(),
-      productId: z.string(),
-      tags: z.array(z.string()),
-      tenant: z.string(),
+    output: s.object({
+      orderId: s.string(),
+      productId: s.string(),
+      tags: s.array(s.string()),
+      tenant: s.string(),
     }),
     handler: (input) => {
       events.push("handler");

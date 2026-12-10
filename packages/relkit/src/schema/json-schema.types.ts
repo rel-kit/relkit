@@ -26,7 +26,7 @@ export interface JsonSchemaUnavailable {
 }
 /**
  * The result of a JSON Schema projection.
- * @example const result: JsonSchemaResult = getJsonSchema(z.string());
+ * @example const result: JsonSchemaResult = getJsonSchema(s.string());
  */
 export type JsonSchemaResult = JsonSchemaAvailable | JsonSchemaUnavailable;
 /**

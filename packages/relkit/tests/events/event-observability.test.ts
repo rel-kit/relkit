@@ -1,6 +1,6 @@
 import { Effect, Metric } from "effect";
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { defineEventEffect } from "../../src/events/define-event.js";
 
 describe("live event telemetry", () => {
@@ -25,7 +25,7 @@ describe("live event telemetry", () => {
         const beforeCalls = yield* Metric.value(calls);
         const beforeFailures = yield* Metric.value(failures);
         const beforeDuration = yield* Metric.value(duration);
-        yield* defineEventEffect({ id: "orders.created", input: z.object({}) });
+        yield* defineEventEffect({ id: "orders.created", input: s.object({}) });
         yield* Effect.flip(defineEventEffect({ id: "orders.created", input: {} as never }));
         return {
           calls: (yield* Metric.value(calls)).count - beforeCalls.count,

@@ -4,7 +4,7 @@
  */
 import { defineDatabase, defineEntity, type Database } from "relkit/database";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const Order = defineEntity("Order", (t) => ({ id: t.string().primary(), totalCents: t.integer() }));
 const PageView = defineEntity("PageView", (t) => ({ id: t.string().primary(), path: t.string() }));

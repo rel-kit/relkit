@@ -12,6 +12,7 @@ import { renderCliPages } from "./cli-pages.js";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
 import { renderApi } from "./generate-api.js";
 import { generateChangelog } from "./generate-changelog.js";
+import { releaseDateSnippet } from "./release-date.js";
 import { renderConfigurationReference } from "./generate-configuration.js";
 import { generateDerivedOutputs } from "./derived-outputs.js";
 import { generateErrorPages } from "./generate-error-pages.js";
@@ -71,6 +72,7 @@ async function main(): Promise<void> {
   );
   await emit("_snippets/generated/metrics.mdx", metricsPage(resolve(import.meta.dir, "..")));
   await emit("_snippets/generated/criteria.mdx", criteriaPage(resolve(import.meta.dir, "..")));
+  await emit("_snippets/generated/release-date.mdx", releaseDateSnippet());
   await emit("docs/api/configuration-file.mdx", renderConfigurationReference(root));
   await emit("docs/api/inspector-protocol.mdx", await renderInspectorApiReference());
   await generateErrorPages(root, content, emit);

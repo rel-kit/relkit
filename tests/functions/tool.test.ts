@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   isToolDescriptor,
   ToolApprovalDeniedError,
@@ -9,8 +9,8 @@ import {
 } from "relkit/tools";
 import { defineError, defineFunction } from "relkit/functions";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ ok: z.boolean() });
+const input = s.object({ id: s.string() });
+const output = s.object({ ok: s.boolean() });
 
 describe("function tool views", () => {
   test("requires metadata for zero-argument views and infers or accepts identity", () => {
@@ -96,7 +96,7 @@ describe("function tool views", () => {
   test("does not retry retryable failures for direct or tool invocation", async () => {
     const retryable = defineError({
       id: "orders.retryable",
-      data: z.object({}),
+      data: s.object({}),
       message: "Try again",
       retry: { kind: "later", afterMs: 100 },
     });

@@ -13,18 +13,12 @@ describe("records lost before history (IN-17)", () => {
     expect(
       recordsLost({
         recordsLostBeforeHistory: { byApplicationProducer: 42, byInspectionBuffer: 3 },
-        dropped: 99,
-        producerDropped: 99,
       }),
     ).toEqual({ total: 45, byApplicationProducer: 42, byInspectionBuffer: 3 });
   });
 
-  test("falls back to the deprecated counters of an older Inspector", () => {
-    expect(recordsLost({ dropped: 2, producerDropped: 4, producerFailed: 7 })).toEqual({
-      total: 6,
-      byApplicationProducer: 4,
-      byInspectionBuffer: 2,
-    });
+  test("ignores the counters removed in 1.0.0", () => {
+    expect(recordsLost({ dropped: 2, producerDropped: 4, producerFailed: 7 })).toBeUndefined();
     expect(recordsLost(undefined)).toBeUndefined();
   });
 

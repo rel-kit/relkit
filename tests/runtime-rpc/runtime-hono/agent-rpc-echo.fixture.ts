@@ -3,7 +3,7 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { createLocalAgentStateProvider } from "relkit/providers-local";
 import { createOperationId } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { AGENT_CAPABILITY_HEADER } from "relkit/contracts";
 import { createApp } from "relkit/runtime-hono";
 import {
@@ -28,8 +28,8 @@ function echoAgent(authorizedOperations: string[]) {
   const agent = defineAgent({
     id: "support.echo",
     runtime: langchain(),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Echo the authorized user message.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },

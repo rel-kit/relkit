@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { createFunctionTool, copyFunctionToolMetadata } from "../../src/functions/function-tool.js";
@@ -21,8 +21,8 @@ import { copyFunctionToolMetadataEffect } from "../../src/functions/function-too
 
 const target = defineFunction({
   id: "orders.lookup",
-  input: z.object({ id: z.string() }),
-  output: z.object({ id: z.string() }),
+  input: s.object({ id: s.string() }),
+  output: s.object({ id: s.string() }),
   handler: ({ id }) => ({ id }),
 });
 

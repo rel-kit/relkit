@@ -2,7 +2,7 @@
  * keys, `defaults`, the `service` and `profile` props of `defineJob`, and `@relkit/effect-mq`. */
 import { defineApp, defineEnv } from "relkit/config";
 import { defineJob, defineTask } from "relkit/jobs";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { postgres } from "@relkit/postgres";
 // @ts-expect-error `@relkit/effect-mq` was removed; jobs run on Postgres: database: { default: postgres() }
 import { effectMq } from "@relkit/effect-mq";

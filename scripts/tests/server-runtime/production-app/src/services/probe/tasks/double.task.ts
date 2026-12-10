@@ -1,12 +1,12 @@
 /** Defines the immutable retryable task whose doubled output proves selected production worker execution. */
 import { defineTask } from "relkit/tasks";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 export default defineTask({
   id: "probe.double",
   version: "1",
   execution: "retryable",
-  input: z.object({ value: z.number() }),
-  output: z.object({ doubled: z.number() }),
+  input: s.object({ value: s.number() }),
+  output: s.object({ doubled: s.number() }),
   handler: async ({ value }) => ({ doubled: value * 2 }),
 });

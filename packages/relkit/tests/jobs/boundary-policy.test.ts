@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   copyConcurrency,
   copyResources,
@@ -66,11 +66,11 @@ test("enforces exact memory, attempt, factor, and ordering boundaries", () => {
 });
 
 test("requires canonical scalar key fields without expressions", () => {
-  const schema = z.object({
-    tenantId: z.string(),
-    count: z.number(),
-    optional: z.string().optional(),
-    nested: z.object({ id: z.string() }),
+  const schema = s.object({
+    tenantId: s.string(),
+    count: s.number(),
+    optional: s.string().optional(),
+    nested: s.object({ id: s.string() }),
   });
   expect(copyConcurrency({ limit: 1, key: "tenantId" }, schema)).toMatchObject({ key: "tenantId" });
   expect(copyAdmission({ idempotency: { key: "count" } }, schema)).toMatchObject({
@@ -97,7 +97,7 @@ test("checks calendar instants and positive observer/schedule durations", () => 
   expect(() => validateResultOptions({ timeout: "0 milliseconds" })).toThrow();
   expect(
     copySchedules([{ id: "repeat", every: "1 millisecond", input: { tenantId: "t" } }], {
-      canonicalSchema: z.object({ tenantId: z.string() }),
+      canonicalSchema: s.object({ tenantId: s.string() }),
     }),
   ).toHaveLength(1);
   expect(() =>
@@ -125,8 +125,8 @@ test("requires client projections to match task declarations", () => {
   const task = defineTask({
     id: "client-projection-task",
     version: "1",
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ ok: s.boolean() }),
     handler: async () => ({ ok: true }),
   });
   expect(() =>
@@ -146,8 +146,8 @@ test("requires client projections to match task declarations", () => {
   const emptyStreamsTask = defineTask({
     id: "client-empty-stream-task",
     version: "1",
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ ok: s.boolean() }),
     streams: {},
     handler: async () => ({ ok: true }),
   });
@@ -162,9 +162,9 @@ test("requires client projections to match task declarations", () => {
   const streamedTask = defineTask({
     id: "client-stream-task",
     version: "1",
-    input: z.object({}),
-    output: z.object({ ok: z.boolean() }),
-    streams: { updates: z.string() },
+    input: s.object({}),
+    output: s.object({ ok: s.boolean() }),
+    streams: { updates: s.string() },
     handler: async () => ({ ok: true }),
   });
   expect(() =>

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { Effect, Layer, Result } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   assertAuthorizedOperationEffect,
   assertJobGrantEffect,
@@ -16,8 +16,8 @@ import { JobsTelemetry } from "../../src/jobs/jobs-observability.ts";
 const task = defineTask({
   id: "auth.effect",
   version: "1",
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   handler: async (input) => input,
 });
 const trusted = { application: "app", environment: "test", scope: "tenant:a" };

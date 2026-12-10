@@ -3,7 +3,7 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/adapter.js";
 import { Effect, Layer } from "effect";
 import { expect, test } from "vitest";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { END, START, StateSchema } from "@langchain/langgraph";
 import { defineGraph } from "../src/define-graph.js";
 import { defineGraphNode } from "../src/define-graph-node.js";
@@ -115,8 +115,8 @@ function modelInterruptionFixture() {
   const agent = defineAgent({
     id: "test.interrupt",
     runtime: langchain(),
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     model: "test",
     instructions: "Answer questions.",
     tools: [],
@@ -131,15 +131,15 @@ function modelInterruptionFixture() {
 function graphInterruptionFixture() {
   const node = defineGraphNode({
     id: "respond",
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     handler: ({ question }) => ({ answer: question }),
   });
   const graph = defineGraph({
     id: "interrupt.graph",
-    state: new StateSchema({ question: z.string(), answer: z.string().optional() }),
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    state: new StateSchema({ question: s.string(), answer: s.string().optional() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     nodes: [node],
     edges: (edge) => edge.addEdge(START, "respond").addEdge("respond", END),
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 10_000 },

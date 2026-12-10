@@ -1,4 +1,4 @@
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { expect, test } from "vitest";
 import {
   encodeAgentCursor,
@@ -40,7 +40,7 @@ test("documented tool replay emits only the new input suffix", () => {
 });
 
 test("documented inferred scalars preserve explicit request mapping", () => {
-  const target = { input: z.object({ page: z.number(), active: z.boolean() }) };
+  const target = { input: s.object({ page: s.number(), active: s.boolean() }) };
   const raw = { page: "2", active: "true" };
   expect(decodeInferredInput(raw, {}, target)).toEqual({ page: 2, active: true });
   expect(decodeInferredInput(raw, { request: {} }, target)).toBe(raw);

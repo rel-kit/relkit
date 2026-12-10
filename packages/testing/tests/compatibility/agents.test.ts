@@ -3,7 +3,7 @@ import { defineAgent } from "relkit/agents";
 import { langchain } from "@relkit/langchain";
 import { describe, expect, test } from "bun:test";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineTool } from "relkit/tools";
 import { createTestAgent } from "../fixtures/owned-compatibility.ts";
 
@@ -15,8 +15,8 @@ import { createTestAgent } from "../fixtures/owned-compatibility.ts";
 function setup(approval?: "approved" | "pending") {
   const target = defineFunction({
     id: "orders.lookup",
-    input: z.object({ id: z.string() }),
-    output: z.object({ state: z.string() }),
+    input: s.object({ id: s.string() }),
+    output: s.object({ state: s.string() }),
     handler: async () => ({ state: "ready" }),
   });
   const tool = defineTool({
@@ -29,8 +29,8 @@ function setup(approval?: "approved" | "pending") {
   const agent = defineAgent({
     id: "support.order",
     runtime: langchain(),
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     model: "default",
     instructions: "Answer order questions",
     tools: [tool],

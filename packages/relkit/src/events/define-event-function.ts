@@ -1,6 +1,6 @@
 import { isDescriptor, normalizeId, type RejectUnknownOptions } from "../contracts/index.js";
 import { createFunctionDescriptor } from "../functions/descriptor-factory.js";
-import { z } from "../schema/index.js";
+import { s } from "../schema/index.js";
 import { Effect, Option } from "effect";
 import type {
   ErrorDescriptorAny,
@@ -28,11 +28,11 @@ import {
  * @example
  * ```ts
  * import { defineEvent, defineEventFunction } from "relkit/events";
- * import { z } from "relkit/schema";
+ * import { s } from "relkit/schema";
  *
  * const orderCreated = defineEvent({
  *   id: "orders.created",
- *   input: z.object({ orderId: z.string() }),
+ *   input: s.object({ orderId: s.string() }),
  * });
  *
  * // The application normally generates this declaration with `relkit check`.
@@ -125,8 +125,8 @@ export function defineEventFunctionEffect<
             ...options,
             id: options.id,
             invocationMode: "event-only",
-            input: z.unknown(),
-            output: z.void(),
+            input: s.unknown(),
+            output: s.void(),
             descriptorFields: {
               event,
               delivery,

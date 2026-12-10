@@ -14,26 +14,26 @@ import {
 } from "../../integrations/packages/langchain/src/index.ts";
 import type { RegistrationPlan } from "relkit/graph";
 import { createLocalAgentStateProvider } from "relkit/providers-local";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { createApp, type RuntimeManifest } from "relkit/runtime-hono";
 import { runtimeCohort } from "../../packages/relkit/tests/runtime-hono/test-cohort.ts";
 
-const todo = z.object({
-  content: z.string(),
-  status: z.union([z.literal("pending"), z.literal("in_progress"), z.literal("completed")]),
+const todo = s.object({
+  content: s.string(),
+  status: s.union([s.literal("pending"), s.literal("in_progress"), s.literal("completed")]),
 });
 const state = new StateSchema({
-  message: z.string(),
-  todos: z.array(todo).optional(),
-  approved: z.boolean().optional(),
-  answer: z.string().optional(),
+  message: s.string(),
+  todos: s.array(todo).optional(),
+  approved: s.boolean().optional(),
+  answer: s.string().optional(),
 });
 const plan = defineGraphNode({
   id: "plan",
-  input: z.object({ message: z.string() }),
-  output: z.object({ todos: z.array(todo) }),
+  input: s.object({ message: s.string() }),
+  output: s.object({ todos: s.array(todo) }),
   handler: () => ({
     todos: [
       { content: "Look up the order", status: "completed" },
@@ -43,15 +43,15 @@ const plan = defineGraphNode({
 });
 const review = defineGraphNode({
   id: "review",
-  input: z.object({ message: z.string() }),
-  output: z.object({ approved: z.boolean() }),
-  resume: z.boolean(),
+  input: s.object({ message: s.string() }),
+  output: s.object({ approved: s.boolean() }),
+  resume: s.boolean(),
   handler: () => ({ approved: interrupt({ question: "Approve this order?" }) as boolean }),
 });
 const complete = defineGraphNode({
   id: "complete",
-  input: z.object({ approved: z.boolean() }),
-  output: z.object({ answer: z.string(), todos: z.array(todo) }),
+  input: s.object({ approved: s.boolean() }),
+  output: s.object({ answer: s.string(), todos: s.array(todo) }),
   handler: ({ approved }) => ({
     answer: approved ? "The order was approved." : "The order was rejected.",
     todos: [
@@ -63,8 +63,8 @@ const complete = defineGraphNode({
 const graph = defineGraph({
   id: "support.order",
   state,
-  input: z.object({ message: z.string() }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ message: s.string() }),
+  output: s.object({ answer: s.string() }),
   nodes: [plan, review, complete],
   edges: (edge) =>
     edge

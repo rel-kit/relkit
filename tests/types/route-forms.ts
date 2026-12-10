@@ -6,7 +6,7 @@ import {
   type RawHttpHandler,
   type RawRouteDescriptor,
 } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 
 const getOrder = defineFunction({
   id: "types.route-forms.get-order",

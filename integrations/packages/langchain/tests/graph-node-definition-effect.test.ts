@@ -1,7 +1,7 @@
 /** Exercises native graph node definition effect behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
 import { END, START, StateSchema } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import { defineGraph } from "../src/define-graph.js";
@@ -18,8 +18,8 @@ import {
   subgraphForNodeEffect,
 } from "../src/graph-subgraph.js";
 
-const input = z.object({ value: z.string() });
-const output = z.object({ result: z.string() });
+const input = s.object({ value: s.string() });
+const output = s.object({ result: s.string() });
 const options = {
   id: "step",
   input,
@@ -54,7 +54,7 @@ test("subgraph Effects preserve hidden graph identity and tag invalid destinatio
   const node = defineGraphNode(options);
   const graph = defineGraph({
     id: "flow",
-    state: new StateSchema({ value: z.string(), result: z.string().optional() }),
+    state: new StateSchema({ value: s.string(), result: s.string().optional() }),
     input,
     output,
     nodes: [node],

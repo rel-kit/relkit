@@ -1,7 +1,7 @@
 /** Acquires the real receipt function and event fixtures under one test-owned Effect scope. */
 import { Effect } from "effect";
 import { defineEvent, defineEventFunction } from "../../../packages/relkit/src/app/events.js";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import {
   createTestBucketFake,
   createTestEvent,

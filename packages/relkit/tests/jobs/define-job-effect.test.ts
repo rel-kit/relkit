@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import {
   assertJobDescriptorEffect,
@@ -13,8 +13,8 @@ test("Effect job definition validates descriptors and records operations", async
   const task = defineTask({
     id: "send",
     version: "1",
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     handler: async (input) => input,
   });
   const seen: string[] = [];

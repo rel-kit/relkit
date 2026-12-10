@@ -15,7 +15,7 @@ export type { StreamOutputSchema } from "./stream.types.js";
 /** Creates a stream output schema in the Effect error channel.
  * @param item - Standard Schema validator for each item.
  * @returns The stream schema or a tagged validation failure.
- * @example Effect.runSync(streamOfEffect(z.string()));
+ * @example Effect.runSync(streamOfEffect(s.string()));
  */
 export const streamOfEffect = Effect.fn("functions.stream.create")(
   <const ItemSchema extends StandardSchemaV1>(
@@ -63,7 +63,7 @@ export const streamOfEffect = Effect.fn("functions.stream.create")(
  * @param item - Standard Schema validator for each item.
  * @returns A frozen stream output schema.
  * @throws TypeError when the item is not a Standard Schema validator.
- * @example const output = streamOf(z.string());
+ * @example const output = streamOf(s.string());
  */
 export function streamOf<const ItemSchema extends StandardSchemaV1>(
   item: ItemSchema,

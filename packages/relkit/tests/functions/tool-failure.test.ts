@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { DispatcherBoundary } from "../../src/invocation/index.js";
-import { SchemaValidatorLive, z } from "../../src/schema/index.js";
+import { SchemaValidatorLive, s as z } from "../../src/schema/index.js";
 import { Cause, Effect, Exit, Layer } from "effect";
 import { defineFunction } from "../../src/functions/define-function.js";
 import { FunctionOperationError } from "../../src/functions/function-observability.js";

@@ -1,6 +1,6 @@
 ---
 title: RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS
-description: "Better Auth options are deprecated."
+description: "Better Auth options were removed."
 type: reference
 pagination: false
 search:
@@ -13,13 +13,13 @@ sidebar:
 
 ## What happened
 
-`defineBetterAuthService` received Better Auth options. RelKit still builds the Better Auth instance from them, but the options form is kept only as a transition.
+`defineBetterAuthService` received Better Auth options. That form was deprecated in 0.9.0 and removed in 1.0.0: the service takes the instance `betterAuth()` returns, as `{ auth }`.
 
 ## What to do
 
 Write a Better Auth file with `betterAuth({ … })` and pass its instance as `defineBetterAuthService({ auth })`. Run `relkit migrate` to move the options into that file.
 
-Reported by `@relkit/better-auth`, `relkit/diagnostics`.
+Reported by `relkit/diagnostics`.
 
 ## See also
 

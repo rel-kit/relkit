@@ -10,7 +10,7 @@ import {
 
 export async function measureInstrumentation(modules: PerformanceRecord) {
   const { contracts, schema, engine, runtime, observability } = modules;
-  const io = schema.z.object({ value: schema.z.string() });
+  const io = schema.s.object({ value: schema.s.string() });
   const invokeFunction = engine.invokeFunction as (
     target: PerformanceRecord,
     input: unknown,

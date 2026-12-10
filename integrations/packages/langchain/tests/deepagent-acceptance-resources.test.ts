@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FilesystemBackend } from "deepagents";
 import { createBucketClient, defineBucket, type BucketProvider } from "relkit/buckets";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createThreadBucketBackend } from "../src/deepagent-bucket-scope.ts";
 import { invokeAgent } from "../src/index.ts";
 import { createTestModel } from "./test-model.ts";
@@ -64,8 +64,8 @@ async function runResourceAgent(
     agent: defineAgent({
       id,
       runtime: langchain({ model, backend, memory: ["/AGENTS.md"], skills: ["/skills/"] }),
-      input: z.object({ message: z.string() }),
-      output: z.object({ answer: z.string() }),
+      input: s.object({ message: s.string() }),
+      output: s.object({ answer: s.string() }),
       instructions: "Use loaded resources.",
       tools: [],
       limits,

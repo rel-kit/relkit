@@ -6,7 +6,7 @@ import {
   SchemaValidationError,
   validate,
   validateSync,
-  z,
+  s,
 } from "../../src/schema/index.js";
 import { createSchemaEffect, runSchemaEffect } from "../../src/schema/schema-impl.js";
 import { projectJsonSchema } from "../../src/schema/schema-impl-helpers.js";
@@ -16,14 +16,14 @@ import type { StandardSchemaV1 } from "../../src/schema/standard-schema.types.js
 
 describe("schema edge behavior", () => {
   test("checks file options, media type normalization, and wildcard matching", () => {
-    expect(() => z.file({ maxBytes: 0 })).toThrow("file.maxBytes must be a positive integer");
-    expect(() => z.file({ maxBytes: 1.5 })).toThrow("file.maxBytes must be a positive integer");
-    expect(() => z.file({ mediaTypes: [] })).toThrow("file.mediaTypes must be a non-empty array");
-    expect(() => z.file({ mediaTypes: ["wrong"] })).toThrow(
+    expect(() => s.file({ maxBytes: 0 })).toThrow("file.maxBytes must be a positive integer");
+    expect(() => s.file({ maxBytes: 1.5 })).toThrow("file.maxBytes must be a positive integer");
+    expect(() => s.file({ mediaTypes: [] })).toThrow("file.mediaTypes must be a non-empty array");
+    expect(() => s.file({ mediaTypes: ["wrong"] })).toThrow(
       "file.mediaTypes contains an invalid media type",
     );
-    const schema = z.file({ maxBytes: 8, mediaTypes: ["IMAGE/*", "image/*"] });
-    expect(z.file().safeParse("not a file")).toMatchObject({
+    const schema = s.file({ maxBytes: 8, mediaTypes: ["IMAGE/*", "image/*"] });
+    expect(s.file().safeParse("not a file")).toMatchObject({
       issues: [{ message: "Expected a file" }],
     });
     const accepted = new File(["ok"], "photo.png", { type: "image/png" });
@@ -40,14 +40,14 @@ describe("schema edge behavior", () => {
   });
 
   test("preserves parse errors and handles a rejected async validator", async () => {
-    expect(validate(z.string(), "ready")).toEqual({ value: "ready" });
-    expect(validate(z.string(), 1 as never)).toMatchObject({
+    expect(validate(s.string(), "ready")).toEqual({ value: "ready" });
+    expect(validate(s.string(), 1 as never)).toMatchObject({
       issues: [{ message: "Expected a string" }],
     });
     expect(() => validate({} as StandardSchemaV1, "value")).toThrow(
       "Value is not a Standard Schema v1 validator",
     );
-    const failed = z
+    const failed = s
       .string()
       .parseAsync(1)
       .catch((error: unknown) => error);
@@ -60,7 +60,7 @@ describe("schema edge behavior", () => {
       },
     };
     await expect(validate(rejected, "x")).rejects.toThrow("rejected");
-    await expect(validate(z.array(rejected), ["x"])).rejects.toThrow("rejected");
+    await expect(validate(s.array(rejected), ["x"])).rejects.toThrow("rejected");
     const throwing: StandardSchemaV1 = {
       "~standard": {
         version: 1,
@@ -87,7 +87,7 @@ describe("schema edge behavior", () => {
   });
 
   test("validates Standard JSON Schema targets and metadata fallbacks", () => {
-    const schema = z.string();
+    const schema = s.string();
     expect(schema["~standard"].jsonSchema.input({ target: "draft-07" })).toEqual({
       type: "string",
     });
@@ -103,7 +103,7 @@ describe("schema edge behavior", () => {
     expect(isMetadataOptional({ optional: true }, "output")).toBe(true);
     expect(isMetadataOptional(undefined, "input")).toBe(false);
     expect(isJsonSchemaAvailable(getJsonSchema(schema))).toBe(true);
-    expect(isJsonSchemaAvailable(getJsonSchema(z.string().transform(Number)))).toBe(false);
+    expect(isJsonSchemaAvailable(getJsonSchema(s.string().transform(Number)))).toBe(false);
   });
 
   test("composes synchronous and asynchronous result helpers", async () => {

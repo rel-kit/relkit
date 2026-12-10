@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Effect, Exit, Fiber } from "effect";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { typecheckProject } from "../../packages/cli/src/compiler/project-typecheck.js";
 import {
@@ -49,8 +49,6 @@ async function prepareFixture(parent: string, rootDir: string, generatedDirector
   const root = join(parent, "app");
   await mkdir(join(root, "src/routes"), { recursive: true });
   await mkdir(join(root, generatedDirectory), { recursive: true });
-  await mkdir(join(root, "node_modules/@relkit"), { recursive: true });
-  await symlink(join(repository, "packages/app"), join(root, "node_modules/@relkit/app"));
   await writeFile(join(root, "src/example.ts"), "export const example = 1;\n");
   await writeFile(
     join(root, "tsconfig.json"),

@@ -2,7 +2,7 @@
 import { defineAgent } from "relkit/agents";
 import { langchain } from "../src/adapter.js";
 import { AIMessage } from "@langchain/core/messages";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect } from "effect";
 import { expect, test, vi } from "vitest";
 import { ProviderStrategy, ToolStrategy } from "langchain";
@@ -39,8 +39,8 @@ function fixture(final: string | Error) {
   const agent = defineAgent({
     id: "responses.test",
     runtime: langchain({ model: responseModel, tools: [tool] }),
-    input: z.object({ question: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ question: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Write once, then answer.",
     tools: [],
     limits: { maxSteps: 4, maxToolCalls: 4, timeoutMs: 5000 },
@@ -74,7 +74,7 @@ test("invalid native output stays a validation failure and never replays a write
 });
 
 test("non-Responses models retain the tool strategy and disabled validation retries", () => {
-  const schema = z.object({ answer: z.string() });
+  const schema = s.object({ answer: s.string() });
   const ordinary = Effect.runSync(responseFormatEffect(schema));
   if (!Array.isArray(ordinary)) throw new Error("Expected tool strategy");
   expect(ordinary[0]).toBeInstanceOf(ToolStrategy);

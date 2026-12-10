@@ -7,14 +7,14 @@ same declaration.
 
 ```ts
 import { defineAgent } from "@relkit/langchain";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { FakeToolCallingModel, todoListMiddleware } from "langchain";
 import lookupOrder from "./lookup-order.tool.js";
 
 export default defineAgent({
   id: "orders.support-agent",
-  input: z.object({ question: z.string().min(1) }),
-  output: z.object({ answer: z.string() }),
+  input: s.object({ question: s.string().min(1) }),
+  output: s.object({ answer: s.string() }),
   model: new FakeToolCallingModel(),
   instructions: "Answer order questions with the read-only lookup tool.",
   tools: [lookupOrder],

@@ -20,27 +20,27 @@ export interface Schema<TInput = unknown, TOutput = TInput> extends RelkitSchema
   /**
    * Accepts undefined as input and output.
    * @returns A schema with optional value types.
-   * @example z.string().optional();
+   * @example s.string().optional();
    */
   optional(): Schema<TInput | undefined, TOutput | undefined>;
   /**
    * Accepts null as input and output.
    * @returns A nullable schema.
-   * @example z.string().nullable();
+   * @example s.string().nullable();
    */
   nullable(): Schema<TInput | null, TOutput | null>;
   /**
    * Supplies a value for undefined input.
    * @param value - Constant or lazy default.
    * @returns A schema with optional input and required output.
-   * @example z.string().default("ready");
+   * @example s.string().default("ready");
    */
   default(value: TInput | (() => TInput)): Schema<TInput | undefined, TOutput>;
   /**
    * Maps a valid output to a new value.
    * @param transform - Synchronous or asynchronous mapper.
    * @returns A schema with the mapped output type.
-   * @example z.string().transform(Number);
+   * @example s.string().transform(Number);
    */
   transform<TNext>(transform: (value: TOutput) => TNext | Promise<TNext>): Schema<TInput, TNext>;
   /**
@@ -48,7 +48,7 @@ export interface Schema<TInput = unknown, TOutput = TInput> extends RelkitSchema
    * @param check - Predicate for valid output.
    * @param message - Failure message.
    * @returns A refined schema.
-   * @example z.number().refine((value) => value > 0);
+   * @example s.number().refine((value) => value > 0);
    */
   refine(
     check: (value: TOutput) => boolean | Promise<boolean>,
@@ -59,7 +59,7 @@ export interface Schema<TInput = unknown, TOutput = TInput> extends RelkitSchema
    * @param value - Input to parse.
    * @returns Validated output.
    * @throws SchemaValidationError or TypeError for invalid or asynchronous input.
-   * @example z.string().parse("ready");
+   * @example s.string().parse("ready");
    */
   parse(value: unknown): TOutput;
   /**
@@ -67,14 +67,14 @@ export interface Schema<TInput = unknown, TOutput = TInput> extends RelkitSchema
    * @param value - Input to parse.
    * @returns A promise of validated output.
    * @throws SchemaValidationError for invalid input.
-   * @example await z.string().parseAsync("ready");
+   * @example await s.string().parseAsync("ready");
    */
   parseAsync(value: unknown): Promise<TOutput>;
   /**
    * Returns a result for sync or async validation.
    * @param value - Input to validate.
    * @returns A result or promise with value or issues.
-   * @example z.string().safeParse("ready");
+   * @example s.string().safeParse("ready");
    */
   safeParse(value: unknown): StandardResult<TOutput> | Promise<StandardResult<TOutput>>;
 }
@@ -85,5 +85,5 @@ export interface Schema<TInput = unknown, TOutput = TInput> extends RelkitSchema
 ## Example
 
 ```ts
-const schema: Schema<string, number> = z.string().transform(Number);
+const schema: Schema<string, number> = s.string().transform(Number);
 ```

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { http } from "../../src/routes/http-dsl.js";
 import {
   assertMapping,
@@ -76,7 +76,7 @@ describe("HTTP DSL validation", () => {
     expect(Effect.runSync(assertRequestMappingEffect(input))).toBeUndefined();
     expect(() => assertRequestMapping(http.path("id"))).toThrow("Route request");
 
-    const response = http.success(200, z.object({ ok: z.boolean() }));
+    const response = http.success(200, s.object({ ok: s.boolean() }));
     expect(Effect.runSync(isHttpResponseMappingEffect(response))).toBe(true);
     expect(isHttpResponseMapping({ ...response, status: 700 })).toBe(false);
     expect(isHttpResponseMapping({ ...response, id: "bad id" })).toBe(false);
@@ -99,7 +99,7 @@ describe("HTTP DSL validation", () => {
   });
 
   test("validates Standard Schema, status, and ordinary records", () => {
-    const schema = z.string();
+    const schema = s.string();
     expect(Effect.runSync(isSchemaEffect(schema))).toBe(true);
     expect(isSchema({ "~standard": { version: 2, validate: () => {} } })).toBe(false);
     expect(Effect.runSync(assertSchemaEffect(schema, "output"))).toBeUndefined();

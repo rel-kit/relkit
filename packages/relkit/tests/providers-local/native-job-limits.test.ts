@@ -13,7 +13,7 @@ import {
 } from "../../src/jobs/index.ts";
 import type { JobsAdapterRuntime } from "../../src/jobs/adapter.js";
 import { createLocalNativeJobProvider } from "../../src/providers-local/jobs/native-adapter.ts";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 
 let root: string;
 let adapter: JobsAdapterRuntime;
@@ -41,8 +41,8 @@ function job(
   const task = defineTask({
     id: "limits.work",
     version: "1",
-    input: z.object({}),
-    output: z.object({ done: z.boolean() }),
+    input: s.object({}),
+    output: s.object({ done: s.boolean() }),
     retry: {
       maxAttempts: limits.maxAttempts ?? 1,
       initialDelay: "1 millisecond",

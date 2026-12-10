@@ -1,4 +1,4 @@
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import type {
   RealtimeProvider,
   TriggerReceipt,
@@ -11,8 +11,8 @@ import { defineChannel } from "../../src/realtime/internal.js";
 export function fixtureChannel() {
   return defineChannel({
     id: "news",
-    params: z.object({ id: z.string() }),
-    events: { posted: z.string() },
+    params: s.object({ id: s.string() }),
+    events: { posted: s.string() },
     client: { public: true },
     presence: "count",
   });

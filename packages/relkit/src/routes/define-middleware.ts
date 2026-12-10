@@ -95,7 +95,7 @@ export function defineMiddleware(
  * @param options - `provides` schema and the handler that calls `relkit.provide(data)`.
  * @returns Frozen descriptor carrying the provided data type.
  * @throws TypeError for an invalid path, handler or schema.
- * @example defineMiddleware("/orders/*", { provides: z.object({ tenantId: z.string() }), handler });
+ * @example defineMiddleware("/orders/*", { provides: s.object({ tenantId: s.string() }), handler });
  */
 export function defineMiddleware<const Schema extends StandardSchemaV1>(
   path: string,

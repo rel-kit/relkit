@@ -248,6 +248,19 @@ changed. Changesets includes required dependents; unrelated packages keep their
 versions. For example, a generator-only change releases `create-relkit`,
 `@relkit/cli`, and `relkit`, rather than the entire workspace.
 
+## Gate a major release
+
+A major release has a gate. On one candidate commit, the criteria table shows every criterion
+met, the Core nightly and the creation canary (dispatched on the branch) passed, the quiet
+reference machine measured the reload and memory budgets, and `metrics.yml` passed in strict mode.
+Then one commit adds only `.changeset/release-gate.json`: the candidate, the run links, the
+measurement report and the `sourceHash` that `bun scripts/release-gate.ts --hash` prints.
+
+`bun run check` runs `scripts/release-gate.ts`: it refuses a pending major changeset without that
+record, or once a source file of a published package changed after it. The version pull request
+consumes the major changeset, so the gate does not block it. The version script also writes the
+release date into the changelog heading, `## 1.0.0 (2026-12-11)`, which the versioning page reads.
+
 ## Register new npm packages
 
 Every new public package, including `relkit`, requires one authenticated

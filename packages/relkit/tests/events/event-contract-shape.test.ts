@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { Effect } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   isRecord as isClientRecord,
   isRecordEffect as isClientRecordEffect,
@@ -20,7 +20,7 @@ import {
 import { EventDefinitionError } from "../../src/events/event-errors.js";
 
 test("runs descriptor shape predicates through Effect and synchronous adapters", () => {
-  const schema = z.object({ id: z.string() });
+  const schema = s.object({ id: s.string() });
   expect(isSchema(schema)).toBe(true);
   expect(Effect.runSync(isSchemaEffect({}))).toBe(false);
   expect(isRecord({ id: "one" })).toBe(true);

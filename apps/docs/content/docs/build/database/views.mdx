@@ -31,6 +31,16 @@ and `count`. No writes.
 
 `reads` lists the entities the query reads. Each must be in the same service.
 
+| Database | Kinds                                   |
+| -------- | --------------------------------------- |
+| SQLite   | `"virtual"`, `"view"`                   |
+| MySQL    | `"virtual"`, `"view"`                   |
+| Postgres | `"virtual"`, `"view"`, `"materialized"` |
+| MongoDB  | None                                    |
+
+`kind` with `"virtual"` by default; the value reads it back as `CustomerTotal.view`. The name is the
+snake-case plural, as for an entity: `StoreSales` becomes `store_saleses`, so set `table`.
+
 ```ts illustrative="true"
 await context.database.dailyCounts.refresh();
 ```
@@ -39,8 +49,9 @@ await context.database.dailyCounts.refresh();
 
 - `refresh()` is a write in the call's transaction. A `databaseAccess: "read"` function cannot call it.
 - The query cannot bind values. Write constants into the SQL.
-- No views on `mongo()`, and `"materialized"` only on Postgres: the service does not open,
-  `RELKIT_DB_VIEW_DIALECT`.
+- A kind the database lacks: the service and its migrations do not run, `RELKIT_DB_VIEW_DIALECT`.
+  The types cannot tell SQLite or MySQL from Postgres, so a materialized view there fails at open.
+- A view takes no `filters`: it reads every tenant's rows. Pass the tenant in `where`.
 - After adding or changing a database or materialized view, run `relkit db migrate create` and review it.
 
 <include>/_snippets/generated/related/docs-build-database-views.mdx</include>

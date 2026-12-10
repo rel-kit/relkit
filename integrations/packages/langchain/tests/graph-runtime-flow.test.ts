@@ -11,7 +11,7 @@ import {
   StateSchema,
 } from "@langchain/langgraph";
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineGraph, defineGraphNode, invokeAgent } from "../src/index.js";
 import { limits, parallelLoopFixture, parallelLoopNodes } from "./graph-runtime-flow.fixture.js";
 const unusedEngine = {
@@ -40,28 +40,28 @@ describe("native graph runtime", () => {
  */
 async function caseRunsSequentialNodesAndExposesOnlySelected() {
   const state = new StateSchema({
-    value: z.number(),
-    doubled: z.number().optional(),
-    answer: z.number().optional(),
-    private: z.string().optional(),
+    value: s.number(),
+    doubled: s.number().optional(),
+    answer: s.number().optional(),
+    private: s.string().optional(),
   });
   const double = defineGraphNode({
     id: "double",
-    input: z.object({ value: z.number() }),
-    output: z.object({ doubled: z.number(), private: z.string() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ doubled: s.number(), private: s.string() }),
     handler: ({ value }) => ({ doubled: value * 2, private: "hidden" }),
   });
   const finish = defineGraphNode({
     id: "finish",
-    input: z.object({ doubled: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ doubled: s.number() }),
+    output: s.object({ answer: s.number() }),
     handler: ({ doubled }) => ({ answer: doubled + 1 }),
   });
   const graph = defineGraph({
     id: "sequential",
     state,
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     nodes: [double, finish],
     edges: (edge) =>
       edge
@@ -94,16 +94,16 @@ async function caseSupportsParallelJoinsConditionalLoopsAndUpdate() {
 async function caseRoutesFunctionNodesThroughTheRELKITEngine() {
   const lookup = defineFunction({
     id: "lookup",
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     handler: ({ value }) => ({ answer: value + 100 }),
   }).asGraphNode();
-  const state = new StateSchema({ value: z.number(), answer: z.number().optional() });
+  const state = new StateSchema({ value: s.number(), answer: s.number().optional() });
   const graph = defineGraph({
     id: "function-boundary",
     state,
-    input: z.object({ value: z.number() }),
-    output: z.object({ answer: z.number() }),
+    input: s.object({ value: s.number() }),
+    output: s.object({ answer: s.number() }),
     nodes: [lookup],
     edges: (edge) => edge.addEdge(START, "lookup").addEdge("lookup", END),
     limits,

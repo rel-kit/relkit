@@ -1,6 +1,5 @@
 ---
 "@relkit/ai-sdk": patch
-"@relkit/app": patch
 "@relkit/inspector": patch
 "@relkit/langchain": patch
 ---

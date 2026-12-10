@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { defineJob, defineTask, submitCanonicalTask, submitTask } from "relkit/jobs";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import {
   createDeterministicJobsAdapter,
   createJobsRuntime,
@@ -11,12 +11,12 @@ test("replays canonical task input without applying the public transform twice",
   const task = defineTask({
     id: "tasks.canonical",
     version: "1",
-    input: z.string().transform((value) => {
+    input: s.string().transform((value) => {
       transforms += 1;
       return Number(value);
     }),
-    inputWire: z.number(),
-    output: z.number(),
+    inputWire: s.number(),
+    output: s.number(),
     handler: async (value) => value,
   });
   const adapter = createDeterministicJobsAdapter({ startTimeMs: 0 });
@@ -64,8 +64,8 @@ test("uses the default configured job admission policy for task triggers", async
   const task = defineTask({
     id: "tasks.admitted",
     version: "1",
-    input: z.object({ id: z.string() }),
-    output: z.boolean(),
+    input: s.object({ id: s.string() }),
+    output: s.boolean(),
     handler: async () => true,
   });
   const job = defineJob({

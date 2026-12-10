@@ -13,7 +13,7 @@ import { runTaskValidation, taskValidationEffect } from "./task-validation-run.j
  * @param value - Candidate schema.
  * @param name - Diagnostic field name.
  * @returns Void or TaskValidationFailure.
- * @example Effect.runSync(assertSchemaEffect(z.string(), "Task input"));
+ * @example Effect.runSync(assertSchemaEffect(s.string(), "Task input"));
  */
 export const assertSchemaEffect = Effect.fn("Jobs.assertTaskSchema")(
   (value: unknown, name: string) =>
@@ -24,7 +24,7 @@ export const assertSchemaEffect = Effect.fn("Jobs.assertTaskSchema")(
  * @param name - Diagnostic field name.
  * @returns Nothing when valid.
  * @throws TypeError for invalid schema.
- * @example assertSchema(z.string(), "Task input");
+ * @example assertSchema(s.string(), "Task input");
  */
 export function assertSchema(value: unknown, name: string): asserts value is StandardSchemaV1 {
   runTaskValidation(assertSchemaEffect(value, name));
@@ -50,7 +50,7 @@ export function normalizeVersion(value: unknown): string {
  * @param input - Caller input schema.
  * @param inputWire - Optional canonical identity schema.
  * @returns Void or TaskValidationFailure.
- * @example Effect.runSync(assertInputWireSupportEffect(z.string(), undefined));
+ * @example Effect.runSync(assertInputWireSupportEffect(s.string(), undefined));
  */
 export const assertInputWireSupportEffect = Effect.fn("Jobs.assertTaskInputWire")(
   (input: StandardSchemaV1, inputWire: unknown) =>
@@ -61,7 +61,7 @@ export const assertInputWireSupportEffect = Effect.fn("Jobs.assertTaskInputWire"
  * @param inputWire - Optional canonical identity schema.
  * @returns Nothing when valid.
  * @throws TypeError for noncanonical input support.
- * @example assertInputWireSupport(z.string(), undefined);
+ * @example assertInputWireSupport(s.string(), undefined);
  */
 export function assertInputWireSupport(input: StandardSchemaV1, inputWire: unknown): void {
   runTaskValidation(assertInputWireSupportEffect(input, inputWire));
@@ -71,7 +71,7 @@ export function assertInputWireSupport(input: StandardSchemaV1, inputWire: unkno
  * @param name - Diagnostic field name.
  * @param allowVoid - Whether void is valid.
  * @returns Void or TaskValidationFailure.
- * @example Effect.runSync(assertCanonicalSchemaSupportEffect(z.string(), "output"));
+ * @example Effect.runSync(assertCanonicalSchemaSupportEffect(s.string(), "output"));
  */
 export const assertCanonicalSchemaSupportEffect = Effect.fn("Jobs.assertTaskCanonicalSchema")(
   (schema: StandardSchemaV1, name: string, allowVoid = false) =>
@@ -85,7 +85,7 @@ export const assertCanonicalSchemaSupportEffect = Effect.fn("Jobs.assertTaskCano
  * @param allowVoid - Whether void is valid.
  * @returns Nothing when valid.
  * @throws TypeError for unsupported schema projections.
- * @example assertCanonicalSchemaSupport(z.string(), "output");
+ * @example assertCanonicalSchemaSupport(s.string(), "output");
  */
 export function assertCanonicalSchemaSupport(
   schema: StandardSchemaV1,
@@ -97,7 +97,7 @@ export function assertCanonicalSchemaSupport(
 /** Checks each named stream schema in Effect.
  * @param streams - Optional stream schema map.
  * @returns Void or TaskValidationFailure.
- * @example Effect.runSync(assertCanonicalStreamSupportEffect({ text: z.string() }));
+ * @example Effect.runSync(assertCanonicalStreamSupportEffect({ text: s.string() }));
  */
 export const assertCanonicalStreamSupportEffect = Effect.fn("Jobs.assertTaskStreams")(
   (streams: TaskStreamSchemas | undefined) =>
@@ -109,7 +109,7 @@ export const assertCanonicalStreamSupportEffect = Effect.fn("Jobs.assertTaskStre
  * @param streams - Optional stream schema map.
  * @returns Nothing when valid.
  * @throws TypeError for noncanonical stream schemas.
- * @example assertCanonicalStreamSupport({ text: z.string() });
+ * @example assertCanonicalStreamSupport({ text: s.string() });
  */
 export function assertCanonicalStreamSupport(streams: TaskStreamSchemas | undefined): void {
   runTaskValidation(assertCanonicalStreamSupportEffect(streams));

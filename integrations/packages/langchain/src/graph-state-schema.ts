@@ -23,7 +23,7 @@ export class GraphStateSelectionError extends Schema.TaggedError<GraphStateSelec
  * @returns An Effect with the selected StateSchema or GraphStateSelectionError.
  * @throws A defect if LangGraph rejects an otherwise valid StateSchema construction.
  * @example
- * const projected = Effect.runSync(selectGraphStateEffect(state, z.object({ answer: z.string() })));
+ * const projected = Effect.runSync(selectGraphStateEffect(state, s.object({ answer: s.string() })));
  */
 export const selectGraphStateEffect = Effect.fn("Agents.graphState.select")(
   function* (state: AnyStateSchema, selection: StandardSchemaV1) {
@@ -66,7 +66,7 @@ export const selectGraphStateEffect = Effect.fn("Agents.graphState.select")(
  * @returns A new StateSchema with only those fields.
  * @throws AgentRuntimeError when the selection or one of its fields is unavailable.
  * @example
- * const projected = selectGraphState(state, z.object({ answer: z.string() }));
+ * const projected = selectGraphState(state, s.object({ answer: s.string() }));
  */
 export function selectGraphState(
   state: AnyStateSchema,

@@ -1,21 +1,21 @@
 import { describe, expect, test } from "vitest";
-import { getJsonSchema, validate, validateSync, z } from "../../src/schema/index.js";
+import { getJsonSchema, validate, validateSync, s } from "../../src/schema/index.js";
 
 describe("composite schema builders", () => {
   test("validates arrays, objects, and unions at their boundaries", () => {
-    expect(z.object({ name: z.string() }).safeParse([])).toMatchObject({
+    expect(s.object({ name: s.string() }).safeParse([])).toMatchObject({
       issues: [{ message: "Expected an object" }],
     });
-    expect(z.array(z.number()).safeParse({})).toMatchObject({
+    expect(s.array(s.number()).safeParse({})).toMatchObject({
       issues: [{ message: "Expected an array" }],
     });
-    expect(z.array(z.number()).parse([1, 2])).toEqual([1, 2]);
-    expect(z.union([z.literal("one"), z.number()]).parse(2)).toBe(2);
-    expect(z.union([z.literal("one"), z.number()]).safeParse(false)).toMatchObject({
+    expect(s.array(s.number()).parse([1, 2])).toEqual([1, 2]);
+    expect(s.union([s.literal("one"), s.number()]).parse(2)).toBe(2);
+    expect(s.union([s.literal("one"), s.number()]).safeParse(false)).toMatchObject({
       issues: [{ message: "Value did not match any union member" }],
     });
     expect(
-      z.union([z.literal("on"), z.literal(1), z.literal(null)]).safeParse("off"),
+      s.union([s.literal("on"), s.literal(1), s.literal(null)]).safeParse("off"),
     ).toMatchObject({
       issues: [{ message: 'Expected one of: "on", 1, null' }],
     });
@@ -33,19 +33,19 @@ describe("composite schema builders", () => {
         },
       },
     } as const;
-    expect(z.union([z.literal("now"), unprojectable as never]).safeParse(1)).toMatchObject({
+    expect(s.union([s.literal("now"), unprojectable as never]).safeParse(1)).toMatchObject({
       issues: [{ message: "Value did not match any union member" }],
     });
-    expect(z.object({ optional: z.string().optional() }).parse({})).toEqual({});
-    expect(z.object({ optional: z.string().optional() }).parse({ optional: undefined })).toEqual({
+    expect(s.object({ optional: s.string().optional() }).parse({})).toEqual({});
+    expect(s.object({ optional: s.string().optional() }).parse({ optional: undefined })).toEqual({
       optional: undefined,
     });
   });
 
   test("preserves ordered asynchronous child issues and outputs", async () => {
-    const schema = z.object({
-      first: z.string().refine(async (value) => value === "yes", "first invalid"),
-      second: z.string().refine(async (value) => value === "yes", "second invalid"),
+    const schema = s.object({
+      first: s.string().refine(async (value) => value === "yes", "first invalid"),
+      second: s.string().refine(async (value) => value === "yes", "second invalid"),
     });
     expect(await validate(schema, { first: "no", second: "no" })).toEqual({
       issues: [
@@ -57,15 +57,15 @@ describe("composite schema builders", () => {
       value: { first: "yes", second: "yes" },
     });
     expect(
-      await validate(z.array(z.number().transform(async (value) => value * 2)), [1, 2]),
+      await validate(s.array(s.number().transform(async (value) => value * 2)), [1, 2]),
     ).toEqual({
       value: [2, 4],
     });
     expect(
       await validate(
-        z.union([
-          z.string().refine(async () => false),
-          z.number().transform(async (value) => value + 1),
+        s.union([
+          s.string().refine(async () => false),
+          s.number().transform(async (value) => value + 1),
         ]),
         1,
       ),
@@ -73,10 +73,10 @@ describe("composite schema builders", () => {
   });
 
   test("projects complete compositions and reports missing directions", () => {
-    const schema = z.object({
-      names: z.array(z.string().min(1)),
-      choice: z.union([z.literal("a"), z.literal("b")]),
-      maybe: z.number().optional(),
+    const schema = s.object({
+      names: s.array(s.string().min(1)),
+      choice: s.union([s.literal("a"), s.literal("b")]),
+      maybe: s.number().optional(),
     });
     expect(getJsonSchema(schema)).toEqual({
       ok: true,
@@ -90,11 +90,11 @@ describe("composite schema builders", () => {
         type: "object",
       },
     });
-    expect(getJsonSchema(z.array(z.string().transform(Number)))).toMatchObject({ ok: false });
-    expect(getJsonSchema(z.union([z.string(), z.string().transform(Number)]))).toMatchObject({
+    expect(getJsonSchema(s.array(s.string().transform(Number)))).toMatchObject({ ok: false });
+    expect(getJsonSchema(s.union([s.string(), s.string().transform(Number)]))).toMatchObject({
       ok: false,
     });
-    expect(getJsonSchema(z.object({ transformed: z.string().transform(Number) }))).toMatchObject({
+    expect(getJsonSchema(s.object({ transformed: s.string().transform(Number) }))).toMatchObject({
       ok: false,
     });
     expect(validateSync(schema, { names: [""], choice: "c" as never })).toEqual({
@@ -106,7 +106,7 @@ describe("composite schema builders", () => {
   });
 
   test("projects array and union members in both directions", () => {
-    const array = z.array(z.string().default("ready"));
+    const array = s.array(s.string().default("ready"));
     expect(getJsonSchema(array, { direction: "input" })).toEqual({
       ok: true,
       schema: { type: "array", items: { type: "string" } },
@@ -115,7 +115,7 @@ describe("composite schema builders", () => {
       ok: true,
       schema: { type: "array", items: { default: "ready", type: "string" } },
     });
-    const union = z.union([z.string(), z.number()]);
+    const union = s.union([s.string(), s.number()]);
     expect(getJsonSchema(union, { direction: "input" })).toEqual({
       ok: true,
       schema: { anyOf: [{ type: "string" }, { type: "number" }] },

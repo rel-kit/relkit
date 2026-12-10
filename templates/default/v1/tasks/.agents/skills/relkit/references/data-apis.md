@@ -19,6 +19,7 @@ Keep records, such as users and orders, after the request ends. One entity = one
 on `context.database`.
 
 RelKit runs MikroORM inside the module and manages it: an application never installs or imports it.
+A new MikroORM version, a major one too, comes in an ordinary RelKit release.
 
 ```ts title="src/services/database/entities/user.entity.ts"
 export const User = defineEntity(

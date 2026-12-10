@@ -11,9 +11,9 @@ import {
   defineGraph,
   defineGraphNode,
   invokeAgent,
-  releaseAgentPersistence,
 } from "../../../integrations/packages/langchain/src/index.ts";
-import { z } from "relkit/schema";
+import { releaseAgentPersistence } from "../../../integrations/packages/langchain/src/runtime.ts";
+import { s } from "relkit/schema";
 
 const [borrowedPath, ownedPath] = process.argv.slice(2);
 if (borrowedPath === undefined || ownedPath === undefined) {
@@ -63,18 +63,18 @@ process.stdout.write(
 );
 
 function graph(id: string, checkpointer: ReturnType<typeof defineCheckpointerDb<SqliteSaver>>) {
-  const state = new StateSchema({ value: z.string(), result: z.string().optional() });
+  const state = new StateSchema({ value: s.string(), result: s.string().optional() });
   const finish = defineGraphNode({
     id: "finish",
-    input: z.object({ value: z.string() }),
-    output: z.object({ result: z.string() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ result: s.string() }),
     handler: ({ value }) => ({ result: value }),
   });
   return defineGraph({
     id,
     state,
-    input: z.object({ value: z.string() }),
-    output: z.object({ result: z.string() }),
+    input: s.object({ value: s.string() }),
+    output: s.object({ result: s.string() }),
     nodes: [finish],
     edges: (edge) => edge.addEdge(START, "finish").addEdge("finish", END),
     checkpointer,

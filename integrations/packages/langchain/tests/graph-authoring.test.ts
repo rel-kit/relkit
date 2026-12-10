@@ -2,27 +2,27 @@
 
 import { describe, expect, expectTypeOf, test } from "vitest";
 import { END, START, StateSchema } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineGraph, defineGraphNode } from "../src/index.js";
 import { isAgentDescriptor } from "../src/define-agent-validation.js";
 import { validateGraphRoute } from "../src/graph-edge-destinations.js";
 
 const state = new StateSchema({
-  orderId: z.string(),
-  summary: z.string().optional(),
-  approved: z.boolean().optional(),
-  secret: z.string().optional(),
+  orderId: s.string(),
+  summary: s.string().optional(),
+  approved: s.boolean().optional(),
+  secret: s.string().optional(),
 });
 const lookup = defineGraphNode({
   id: "lookup",
-  input: z.object({ orderId: z.string() }),
-  output: z.object({ summary: z.string() }),
+  input: s.object({ orderId: s.string() }),
+  output: s.object({ summary: s.string() }),
   handler: ({ orderId }) => ({ summary: `Order ${orderId}` }),
 });
 const review = defineGraphNode({
   id: "review",
-  input: z.object({ summary: z.string() }),
-  output: z.object({ approved: z.boolean() }),
+  input: s.object({ summary: s.string() }),
+  output: s.object({ approved: s.boolean() }),
   ends: [END] as const,
   handler: () => ({ approved: true }),
 });
@@ -45,8 +45,8 @@ describe("defineGraph", () => {
 if (false) {
   defineGraph({
     state,
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ approved: z.boolean() }),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ approved: s.boolean() }),
     nodes: [lookup, review],
     // @ts-expect-error Edge endpoints are inferred exclusively from nodes.
     edges: (edge) => edge.addEdge(START, "missing"),
@@ -54,8 +54,8 @@ if (false) {
   });
   defineGraph({
     state,
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ approved: z.boolean() }),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ approved: s.boolean() }),
     // @ts-expect-error Duplicate literal node ids are rejected.
     nodes: [lookup, lookup],
     edges: (edge) => edge,
@@ -67,12 +67,12 @@ if (false) {
  * @returns Completion after fixture assertions and owned cleanup settle.
  */
 function caseRecordsADeterministicInspectableTopology() {
-  const input = z.object({ orderId: z.string() });
+  const input = s.object({ orderId: s.string() });
   const graph = defineGraph({
     id: "order-review",
     state,
     input,
-    output: z.object({ approved: z.boolean() }),
+    output: s.object({ approved: s.boolean() }),
     nodes: [lookup, review],
     edges: (edge) =>
       edge.addEdge(START, "lookup").addEdge("lookup", "review").addEdge("review", END),
@@ -108,8 +108,8 @@ function casePreservesJoinsAndConditionalRouteLabels() {
   const graph = defineGraph({
     id: "parallel",
     state,
-    input: z.object({ orderId: z.string() }),
-    output: z.object({ approved: z.boolean() }),
+    input: s.object({ orderId: s.string() }),
+    output: s.object({ approved: s.boolean() }),
     nodes: [lookup, review],
     edges: (edge) =>
       edge
@@ -149,8 +149,8 @@ function caseRejectsInvalidNodesRoutesSelectionsAndDuplicate() {
     defineGraph({
       id: "invalid",
       state,
-      input: z.object({ orderId: z.string() }),
-      output: z.object({ approved: z.boolean() }),
+      input: s.object({ orderId: s.string() }),
+      output: s.object({ approved: s.boolean() }),
       nodes,
       edges,
       limits,
@@ -169,8 +169,8 @@ function caseRejectsInvalidNodesRoutesSelectionsAndDuplicate() {
     defineGraph({
       id: "bad-output",
       state,
-      input: z.object({ orderId: z.string() }),
-      output: z.object({ missing: z.string() }),
+      input: s.object({ orderId: s.string() }),
+      output: s.object({ missing: s.string() }),
       nodes: [lookup],
       edges: (edge) => edge.addEdge(START, "lookup"),
       limits,

@@ -27,6 +27,39 @@ const DRIVER_FAILURES: readonly (readonly [string, DatabaseErrorCode, string])[]
   ["DriverException", "RELKIT_DB_STATEMENT_FAILED", "failed in the database"],
 ];
 
+/** The connection failure, by the codes below. */
+const UNREACHABLE = ["RELKIT_DB_CONNECTION_FAILED", "could not reach the database"] as const;
+
+/**
+ * Driver codes the ORM leaves as a plain `DriverException`, and their code: Postgres's
+ * `lock_not_available` (a statement waited past `lock_timeout`, or `NOWAIT` found a lock), the
+ * socket errors of Node and Bun when the server does not answer, and Postgres's connection
+ * failures (class `08`) and server shutdowns.
+ */
+const DRIVER_CODES: Readonly<Record<string, readonly [DatabaseErrorCode, string]>> = {
+  "55P03": ["RELKIT_DB_LOCK_CONFLICT", "waited too long for a lock"],
+  ...Object.fromEntries(
+    [
+      "ECONNREFUSED",
+      "ECONNRESET",
+      "ENOTFOUND",
+      "ETIMEDOUT",
+      "EHOSTUNREACH",
+      "ENETUNREACH",
+      "EPIPE",
+      "PROTOCOL_CONNECTION_LOST",
+      "08000",
+      "08001",
+      "08003",
+      "08004",
+      "08006",
+      "57P01",
+      "57P02",
+      "57P03",
+    ].map((code) => [code, UNREACHABLE]),
+  ),
+};
+
 /** The ORM's own failures, such as a query it refuses to build. */
 const ORM_FAILURES: readonly string[] = ["ValidationError"];
 
@@ -75,7 +108,17 @@ export function codedFailure(
 ): unknown {
   if (!(failure instanceof Error) || failure instanceof DatabaseError) return failure;
   const names = classNames(failure);
-  const driver = DRIVER_FAILURES.find(([name]) => names.includes(name));
+  const driverCode = String((failure as { code?: unknown }).code);
+  const coded =
+    names.includes("DriverException") && Object.hasOwn(DRIVER_CODES, driverCode)
+      ? DRIVER_CODES[driverCode]
+      : undefined;
+  const driver =
+    DRIVER_FAILURES.find(
+      ([name, code]) => names.includes(name) && code !== "RELKIT_DB_STATEMENT_FAILED",
+    ) ??
+    (coded === undefined ? undefined : (["", ...coded] as const)) ??
+    DRIVER_FAILURES.find(([name]) => names.includes(name));
   const known =
     driver ??
     (options.driverOnly !== true && ORM_FAILURES.some((name) => names.includes(name))

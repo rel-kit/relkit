@@ -7,29 +7,29 @@ import { defineTask } from "relkit/jobs";
 import { defineChannel } from "relkit/realtime";
 import * as routes from "relkit/routes";
 import * as schema from "relkit/schema";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const priceOrder = defineFunction({
   id: "types.removed.price-order",
-  input: z.object({ quantity: z.number() }),
-  output: z.object({ totalCents: z.number() }),
+  input: s.object({ quantity: s.number() }),
+  output: s.object({ totalCents: s.number() }),
   handler: async ({ quantity }) => ({ totalCents: quantity * 100 }),
 });
 const orderCreated = defineEvent({
   id: "types.removed.order-created",
   version: 1,
-  input: z.object({ orderId: z.string() }),
+  input: s.object({ orderId: s.string() }),
 });
 const orderUpdates = defineChannel({
   id: "types.removed.order-updates",
-  params: z.object({ orderId: z.string() }),
-  events: { changed: z.object({ status: z.string() }) },
+  params: s.object({ orderId: s.string() }),
+  events: { changed: s.object({ status: s.string() }) },
   client: { public: true },
   presence: "count",
 });
 
 // @ts-expect-error the schema builder keeps void() for "no result"
-void z.undefined();
+void s.undefined();
 // @ts-expect-error getJsonSchema is the one JSON Schema projection
 void schema.toJsonSchema;
 // @ts-expect-error defineTransform is the one transform constructor
@@ -43,8 +43,8 @@ void orderUpdates.getPresence({ orderId: "o1" });
 
 defineFunction({
   id: "types.removed.publisher",
-  input: z.object({ orderId: z.string() }),
-  output: z.object({}),
+  input: s.object({ orderId: s.string() }),
+  output: s.object({}),
   // @ts-expect-error events are declared under dependencies.events
   publishes: ["types.removed.order-created"],
   handler: async () => ({}),
@@ -52,8 +52,8 @@ defineFunction({
 
 defineTask({
   id: "types.removed.task",
-  input: z.object({ orderId: z.string() }),
-  output: z.object({}),
+  input: s.object({ orderId: s.string() }),
+  output: s.object({}),
   // @ts-expect-error events are declared under dependencies.events
   publishes: ["types.removed.order-created"],
   handler: async () => ({}),
@@ -61,8 +61,8 @@ defineTask({
 
 defineFunction({
   id: "types.removed.replacement",
-  input: z.object({ orderId: z.string(), quantity: z.number() }),
-  output: z.object({ totalCents: z.number() }),
+  input: s.object({ orderId: s.string(), quantity: s.number() }),
+  output: s.object({ totalCents: s.number() }),
   dependencies: {
     functions: { priceOrder },
     events: { orderCreated },

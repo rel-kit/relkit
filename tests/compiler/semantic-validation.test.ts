@@ -14,7 +14,7 @@ import {
   defineProviderCapability,
 } from "relkit/provider";
 import { defineRoute, defineTransform, http } from "relkit/routes";
-import { z, type StandardSchemaV1 } from "relkit/schema";
+import { s, type StandardSchemaV1 } from "relkit/schema";
 import {
   NORMALIZE_CODES,
   normalizeCompilation as normalize,
@@ -22,8 +22,8 @@ import {
 import { redis } from "../../integrations/packages/redis/src/index.ts";
 import { s3 } from "../../integrations/packages/s3/src/index.ts";
 
-const input = z.object({ id: z.string() });
-const output = z.object({ ok: z.boolean() });
+const input = s.object({ id: s.string() });
+const output = s.object({ ok: s.boolean() });
 
 function normalizeCompilation(input: Parameters<typeof normalize>[0] = {}) {
   return normalize({
@@ -54,8 +54,8 @@ describe("compiler semantic validation", () => {
       defineAgent({
         id: "support.agent",
         runtime: langchain(),
-        input: z.string(),
-        output: z.string(),
+        input: s.string(),
+        output: s.string(),
         ...(model === undefined ? {} : { model }),
         instructions: "Answer safely.",
         tools: [],
@@ -82,7 +82,7 @@ describe("compiler semantic validation", () => {
       output,
       handler: async () => ({ ok: true }),
     });
-    const transform = defineTransform({ id: "orders.id", schema: z.string() });
+    const transform = defineTransform({ id: "orders.id", schema: s.string() });
     const middleware = {
       kind: "middleware",
       id: "orders.auth",
@@ -136,13 +136,13 @@ describe("compiler semantic validation", () => {
       path: "/orders",
       target,
       request: http.input({ id: http.query("id") }),
-      responses: [http.success(200, z.string())],
+      responses: [http.success(200, s.string())],
     });
     const incompatible = normalizeCompilation({ descriptors: [target, badRoute] });
     expect(codes(incompatible)).toContain(NORMALIZE_CODES.response);
 
-    const first = defineTransform({ id: "orders.same", schema: z.string() });
-    const second = defineTransform({ id: "orders.same", schema: z.number() });
+    const first = defineTransform({ id: "orders.same", schema: s.string() });
+    const second = defineTransform({ id: "orders.same", schema: s.number() });
     expect(codes(normalizeCompilation({ descriptors: [first, second] }))).toContain(
       NORMALIZE_CODES.transformCollision,
     );
@@ -165,8 +165,8 @@ describe("compiler semantic validation", () => {
       id: "orders.cache",
       ref: { kind: "cache", id: "orders.cache" },
       profile: "archive",
-      key: z.string(),
-      value: z.string(),
+      key: s.string(),
+      value: s.string(),
     };
     const result = normalizeCompilation({
       descriptors: [app, cache, target],
@@ -190,7 +190,7 @@ describe("compiler semantic validation", () => {
       cache: { requests: redis({ url: env.secret("CACHE_URL") }) },
     });
     const bucket = defineBucket({ id: "assets", connection: "assets", visibility: "private" });
-    const requests = defineCache({ id: "requests", key: z.string(), value: z.string() });
+    const requests = defineCache({ id: "requests", key: s.string(), value: s.string() });
     const result = normalizeCompilation({ descriptors: [app, bucket, requests] });
 
     expect(result.diagnostics).toEqual([]);

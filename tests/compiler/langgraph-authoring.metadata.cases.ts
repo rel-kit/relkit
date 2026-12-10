@@ -10,7 +10,7 @@ import {
 } from "../../integrations/packages/langchain/node_modules/langchain/dist/index.js";
 import { defineFunction } from "relkit/functions";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 export function case4Metadata() {
   const agent = nativeClientFixture();
 
@@ -54,8 +54,8 @@ export function case5Metadata() {
   const child = defineAgent({
     id: "researcher",
     runtime: langchain({ model: new FakeToolCallingModel() }),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Research.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },
@@ -70,8 +70,8 @@ export function case5Metadata() {
       checkpointer: {} as never,
       store: {} as never,
     }),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Coordinate.",
     tools: [],
     limits: { maxSteps: 2, maxToolCalls: 1, timeoutMs: 1_000 },
@@ -99,16 +99,16 @@ export function case6Metadata() {
   const agent = defineAgent({
     id: "assistant",
     runtime: langchain({ model: new FakeToolCallingModel() }),
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     instructions: "Answer.",
     tools: [],
     limits: { maxSteps: 1, maxToolCalls: 1, timeoutMs: 1_000 },
   });
   const dependent = defineFunction({
     id: "invoke",
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     dependencies: { agents: { assistant: agent } },
     handler: (value) => value,
   });
@@ -130,13 +130,13 @@ function nativeClientFixture() {
   const echo = tool(async ({ text }) => text, {
     name: "echo",
     description: "Echo text",
-    schema: z.object({ text: z.string() }),
+    schema: s.object({ text: s.string() }),
   });
   const agent = defineAgent({
     id: "native-client",
     runtime: langchain({ model: new FakeToolCallingModel(), middleware: [todos], tools: [echo] }),
-    input: z.object({ message: z.string() }),
-    output: z.object({ answer: z.string() }),
+    input: s.object({ message: s.string() }),
+    output: s.object({ answer: s.string() }),
     instructions: "Answer.",
     tools: [],
     limits: { maxSteps: 2, maxToolCalls: 2, timeoutMs: 1_000 },
@@ -144,7 +144,7 @@ function nativeClientFixture() {
     client: {
       public: true,
       state: ["todos"],
-      events: { notice: z.object({ message: z.string() }) },
+      events: { notice: s.object({ message: s.string() }) },
     },
   });
   return agent;

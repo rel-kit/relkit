@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import { Effect, Layer, Result } from "effect";
 import {
   assertTaskDescriptorEffect,
@@ -22,8 +22,8 @@ test("Effect task definition validates descriptors and records operations", asyn
   const options = {
     id: "send",
     version: "1",
-    input: z.string(),
-    output: z.string(),
+    input: s.string(),
+    output: s.string(),
     handler: async (input: string) => input,
   };
   const task = Effect.runSync(Effect.provide(defineTaskEffect(options), layer));

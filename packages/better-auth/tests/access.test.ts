@@ -5,7 +5,7 @@ import { betterAuth } from "better-auth";
 import { getMigrations } from "better-auth/db/migration";
 import { admin, organization } from "better-auth/plugins";
 import { defineFunction } from "relkit";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { invokeFunction, sessionPrincipalSource, type InvocationTarget } from "relkit/engine";
 import { resolveBetterAuthAccess } from "../src/index.ts";
 

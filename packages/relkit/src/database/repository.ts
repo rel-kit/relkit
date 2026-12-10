@@ -108,13 +108,13 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
   const nearestWhere = (args: NearestArgs) =>
     withActiveFilters(
       record,
-      readFilter(args.where as FilterRecord | undefined),
+      readFilter(args.where as FilterRecord | undefined, record.name),
       filterOption(binding.filters, (args as { filters?: FilterSettings }).filters),
     ) as FilterRecord;
-  const findOne = (args: ReadArgs) =>
-    session.read(async (em) =>
-      toRow(await em.findOne(schema, readFilter(args.where), readOptions(args))),
-    );
+  const findOne = async (args: ReadArgs) => {
+    const where = readFilter(args.where, record.name);
+    return session.read(async (em) => toRow(await em.findOne(schema, where, readOptions(args))));
+  };
   return {
     findOne,
     findOneOrFail: async (args: ReadArgs) => {
@@ -127,25 +127,26 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
         );
       return row;
     },
-    findMany: (args: ReadArgs = {}) =>
-      args.page !== undefined || args.perPage !== undefined
-        ? findPage(binding, args)
-        : session.read(async (em) => {
-            const options = {
-              ...readOptions(args),
-              limit: rowLimit(binding, args.limit),
-              ...(args.offset === undefined ? {} : { offset: args.offset }),
-            };
-            return (await em.find(schema, readFilter(args.where), options)).map((row) =>
-              toRow(row),
-            );
-          }),
-    count: (args: ReadArgs = {}) =>
-      session.read((em) =>
-        em.count(schema, readFilter(args.where), {
+    findMany: async (args: ReadArgs = {}) => {
+      if (args.page !== undefined || args.perPage !== undefined) return findPage(binding, args);
+      const where = readFilter(args.where, record.name);
+      return session.read(async (em) => {
+        const options = {
+          ...readOptions(args),
+          limit: rowLimit(binding, args.limit),
+          ...(args.offset === undefined ? {} : { offset: args.offset }),
+        };
+        return (await em.find(schema, where, options)).map((row) => toRow(row));
+      });
+    },
+    count: async (args: ReadArgs = {}) => {
+      const where = readFilter(args.where, record.name);
+      return session.read((em) =>
+        em.count(schema, where, {
           filters: (filterOption(binding.filters, args.filters) ?? {}) as never,
         }),
-      ),
+      );
+    },
     findNearest: async (args: NearestArgs) => {
       if (session.dialect === "mongo") {
         const { findNearestMongo } = await import("./vector-mongo.js");

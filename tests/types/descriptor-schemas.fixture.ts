@@ -1,3 +1,3 @@
 /** Shares the exact original output schema instance across descriptor type cohorts. */
-import { z } from "relkit/schema";
-export const output = z.object({ ok: z.boolean() });
+import { s } from "relkit/schema";
+export const output = s.object({ ok: s.boolean() });

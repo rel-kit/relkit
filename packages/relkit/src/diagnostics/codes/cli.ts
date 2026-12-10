@@ -309,7 +309,7 @@ export const cliCodes = [
     code: "RELKIT_CREATE_TEMPLATE_INVALID",
     title: "Project template is invalid",
     happened:
-      "The selected project template is missing a file, has no `@relkit/app` dependency or contains an entry RelKit cannot copy.",
+      "The selected project template is missing a file, lacks a placeholder RelKit fills in or contains an entry RelKit cannot copy.",
     fix: "Reinstall `create-relkit` with the latest version and try again. If it persists, report this on the RelKit issue tracker with the full output.",
   },
   {

@@ -1,6 +1,6 @@
 /**
  * The surface the `relkit` root had before it became a curated list. The curated root picks its
- * names from here, and the deprecated `@relkit/app` re-exports all of it as `relkit/app`.
+ * names from here, and `relkit/app` exports all of it.
  */
 export * from "./config.js";
 export * from "./context-resolver.js";

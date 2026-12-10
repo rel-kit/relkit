@@ -1,7 +1,7 @@
 /** Exercises native graph node validation effect behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
 import { END } from "@langchain/langgraph";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { Effect, Result } from "effect";
 import { expect, test } from "vitest";
 import {
@@ -28,10 +28,10 @@ test("graph node validation Effects normalize destinations and validate schemas"
       assertGraphNodeDestinationsEffect({ id: "node", ends: ["next", END] }, new Set(["next"])),
     ),
   ).toBeUndefined();
-  expect(await Effect.runPromise(validatedGraphNodeInputEffect(z.string(), "hello"))).toBe("hello");
+  expect(await Effect.runPromise(validatedGraphNodeInputEffect(s.string(), "hello"))).toBe("hello");
   expect(
     await Effect.runPromise(
-      validateGraphNodeResultEffect(z.object({ answer: z.string() }), [], { answer: "yes" }),
+      validateGraphNodeResultEffect(s.object({ answer: s.string() }), [], { answer: "yes" }),
     ),
   ).toEqual({ answer: "yes" });
 });
@@ -48,7 +48,7 @@ test("graph node value Effects convert updates and tag invalid schema values", a
   expect(Effect.runSync(commandUpdateEffect([["answer", "yes"]]))).toEqual({ answer: "yes" });
   expect(Effect.runSync(validateDestinationsEffect(["next"], "next"))).toBeUndefined();
   const failure = await Effect.runPromise(
-    Effect.result(validatedValueEffect(z.string(), 42, "input")),
+    Effect.result(validatedValueEffect(s.string(), 42, "input")),
   );
   expect(Result.isFailure(failure)).toBe(true);
   if (Result.isFailure(failure)) expect(failure.failure._tag).toBe("GraphNodeValidationFailure");
@@ -64,7 +64,7 @@ test("graph node value Effects validate object destinations and update records",
   const invalidUpdate = Effect.runSync(Effect.flip(commandUpdateEffect([["answer"]])));
   expect(invalidUpdate).toMatchObject({ _tag: "GraphNodeValidationFailure" });
   expect(() => commandUpdate([["answer"]])).toThrow("invalid update");
-  const schema = z.any();
+  const schema = s.any();
   const invalidOutput = await Effect.runPromise(Effect.flip(validatedUpdateEffect(schema, "text")));
   expect(invalidOutput).toMatchObject({ _tag: "GraphNodeValidationFailure" });
   await expect(validatedUpdate(schema, "text")).rejects.toThrow("output must be an object");

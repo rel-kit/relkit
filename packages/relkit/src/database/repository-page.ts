@@ -56,7 +56,7 @@ function pageProps(
  */
 export async function findPage(binding: RepositoryBinding, args: ReadArgs): Promise<PageRecord> {
   const { page, perPage } = pageProps(binding, args);
-  const where = readFilter(args.where);
+  const where = readFilter(args.where, binding.record.name);
   const [entities, total] = await binding.session.read((em) =>
     em.findAndCount(binding.schema, where, {
       ...findOptions(args, binding.filters),

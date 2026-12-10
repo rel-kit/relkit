@@ -6,7 +6,7 @@
 import { expect, test } from "bun:test";
 import { defineEvent, defineEventFunction } from "relkit/events";
 import { createObservabilityCollector } from "relkit/observability";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { defineFunction } from "relkit/functions";
 import { createTestEvent, invokeFunction } from "../../../packages/testing/src/index.ts";
 

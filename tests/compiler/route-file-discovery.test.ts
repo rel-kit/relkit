@@ -2,12 +2,12 @@ import { describe, expect, test } from "bun:test";
 import { defineFunction } from "relkit/functions";
 import { normalizeCompilation } from "../../packages/cli/src/compiler/index.ts";
 import { defineRoute, http } from "relkit/routes";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const target = defineFunction({
   id: "orders.read",
-  input: z.object({ orderId: z.string() }),
-  output: z.object({ ok: z.boolean() }),
+  input: s.object({ orderId: s.string() }),
+  output: s.object({ ok: s.boolean() }),
   handler: async () => ({ ok: true }),
 });
 
@@ -69,8 +69,8 @@ describe("route-file discovery", () => {
   test("checks collisions across optional catch-all runtime variants", () => {
     const docs = defineFunction({
       id: "docs.read",
-      input: z.object({ parts: z.array(z.string()).optional() }),
-      output: z.object({ ok: z.boolean() }),
+      input: s.object({ parts: s.array(s.string()).optional() }),
+      output: s.object({ ok: s.boolean() }),
       handler: async () => ({ ok: true }),
     });
     const base = defineRoute({ id: "docs.base", target: docs });

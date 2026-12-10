@@ -1,4 +1,4 @@
-export { s, z } from "./builder.js";
+export { s } from "./builder.js";
 export { buildSchemaEffect, SchemaBuilderError } from "./builder-effect.js";
 export type { NumberSchema, StringSchema, ZBuilder } from "./builder.types.js";
 export type { FileSchema, FileSchemaOptions } from "./file.types.js";

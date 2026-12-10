@@ -1,15 +1,15 @@
 import { upgradeWebSocket, websocket } from "hono/bun";
 import { createLocalRealtimeProvider } from "../../../src/providers-local/index.js";
 import { defineChannel } from "../../../src/realtime/internal.js";
-import { z } from "../../../src/schema/index.js";
+import { s } from "../../../src/schema/index.js";
 import { createApp } from "../../../src/runtime-hono/index.ts";
 import { channelPlan, manifest } from "./channel-plan.ts";
 const { root }: { root: string } = JSON.parse(process.env.RELKIT_FIXTURE_CONFIG ?? "{}");
 const provider = createLocalRealtimeProvider(root, { pollingMs: 50 });
 const channel = defineChannel({
   id: "orders.updates",
-  params: z.object({ id: z.string() }),
-  events: { changed: z.object({ value: z.number() }) },
+  params: s.object({ id: s.string() }),
+  events: { changed: s.object({ value: s.number() }) },
   client: { authorize: () => true },
   replay: { retentionMs: 300_000, maxEvents: 100 },
 });

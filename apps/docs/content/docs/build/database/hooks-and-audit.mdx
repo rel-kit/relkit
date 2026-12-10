@@ -26,7 +26,9 @@ Needs: the [database service](/docs/build/database/define).
 | `beforeInsert`, `beforeUpdate`, `beforeUpsert`, `beforeDelete` | The call's arguments |
 | `afterInsert`, `afterUpdate`, `afterUpsert`, `afterDelete`     | The returned row     |
 
-Arguments are typed from the entity: a hook that reads a field the entity lacks does not compile.
+Arguments are typed from the entity and read-only: `data`, `create` and `update` its insert or
+update shape, `row` its row (or `null` when nothing matched), `where` its key. Type:
+`EntityHooks<Entity>`. A hook observes and may throw; it does not change the write.
 
 A hook that throws: `RELKIT_DB_HOOK_FAILED`. The write and its audit record are undone. Each run is
 a `relkit.database.hook` span.
@@ -47,7 +49,10 @@ One record per key write, in the same transaction:
 | `invocation_id` | The call, to find its trace                |
 | `at`            | When                                       |
 
-Read it with `database.query`.
+`key` is the primary key by field name: `{"id":123}`, `{"organizationId":"org_1","number":7}`, on
+MongoDB `{"id":"<24 hex>"}`. Even when the write found the row by another unique field. A `bigint` or
+a date in it is text. Records from 0.13.1 have `null`. A write in `database.transaction(...)` names
+the signed-in user too. Read it with `database.query`; on MySQL write `` `key` `` with backticks.
 
 ## Good to know [#know-what-runs-no-hook-and-writes-no-record]
 

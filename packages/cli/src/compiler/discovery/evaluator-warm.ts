@@ -3,12 +3,14 @@
  * the request's allowlisted environment and the project root as working directory, sends
  * one request at a time over IPC and keeps the child for the next save. A child that
  * exceeds the evaluator deadline, exits, or is asked for a different root or environment
- * is stopped and replaced; the timed-out request answers with the one-shot evaluator's
+ * is stopped and replaced, as it is when a root `tsconfig*.json`, `jsconfig.json`, `package.json` or
+ * `bunfig.toml` changes: Bun reads those once per process, so a new path alias would not resolve.
+ * The timed-out request answers with the one-shot evaluator's
  * timeout failure, so check diagnostics stay the same. A runtime without an evictable module
  * registry (Node) cannot keep modules between saves, so there every evaluation is one-shot.
  */
-import { existsSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Effect } from "effect";
 import { observeCompiler } from "../observability.js";
@@ -48,7 +50,7 @@ export function createWarmEvaluator(): WarmEvaluator {
   const evaluate = Effect.fn("Discovery.evaluateWarmCandidates")(
     function* (options: EvaluatorOptions, invalidate: readonly string[]) {
       const request = yield* createEvaluatorRequestEffect(options).pipe(Effect.orDie);
-      const key = `${request.projectRoot}\0${request.environmentAllowlist.join(",")}`;
+      const key = `${request.projectRoot}\0${request.environmentAllowlist.join(",")}\0${resolutionStamp(request.projectRoot)}`;
       const full = child === undefined || child.key !== key || child.process.exitCode !== null;
       if (full) {
         close();
@@ -81,6 +83,29 @@ export function createWarmEvaluator(): WarmEvaluator {
       })),
   );
   return { evaluate, close };
+}
+
+/** The root files a Bun process reads once to resolve imports. */
+const RESOLUTION_FILE = /^(tsconfig.*\.json|jsconfig\.json|package\.json|bunfig\.toml)$/;
+
+/**
+ * Stamps the project's resolution files, so a changed alias or package entry starts a new child.
+ * @param projectRoot - Project root.
+ * @returns Each file's name, modification time and size.
+ */
+function resolutionStamp(projectRoot: string): string {
+  try {
+    return readdirSync(projectRoot)
+      .filter((name) => RESOLUTION_FILE.test(name))
+      .sort()
+      .map((name) => {
+        const stats = statSync(join(projectRoot, name));
+        return `${name}:${stats.mtimeMs}:${stats.size}`;
+      })
+      .join("|");
+  } catch {
+    return "";
+  }
 }
 
 /**

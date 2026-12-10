@@ -5,7 +5,7 @@ import { defineCache } from "relkit/cache";
 import { defineEvent } from "relkit/events";
 import { defineFunction } from "relkit/functions";
 import { defineChannel } from "relkit/realtime";
-import { z } from "relkit/schema";
+import { s as z } from "relkit/schema";
 import { defineDatabase, defineEntity } from "relkit/database";
 
 const priceOrder = defineFunction({

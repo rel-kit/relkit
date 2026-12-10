@@ -404,13 +404,6 @@
         "@trigger.dev/sdk",
       ],
     },
-    "packages/app": {
-      "name": "@relkit/app",
-      "version": "0.14.1",
-      "dependencies": {
-        "relkit": "workspace:*",
-      },
-    },
     "packages/better-auth": {
       "name": "@relkit/better-auth",
       "version": "0.14.1",
@@ -1790,8 +1783,6 @@
     "@redis/time-series": ["@redis/time-series@1.1.0", "", { "peerDependencies": { "@redis/client": "^1.0.0" } }, "sha512-c1Q99M5ljsIuc4YdaCwfUEXsofakb9c8+Zse2qxTadu8TalLXuAESzLvFAvNVbkmSlvlzIQOLpBCmWI9wTOt+g=="],
 
     "@relkit/ai-sdk": ["@relkit/ai-sdk@workspace:integrations/packages/ai-sdk"],
-
-    "@relkit/app": ["@relkit/app@workspace:packages/app"],
 
     "@relkit/better-auth": ["@relkit/better-auth@workspace:packages/better-auth"],
 

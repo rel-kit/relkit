@@ -1,7 +1,7 @@
 /** Exercises native deep events scopes behavior through the integration owner, preserving the original assertions and scoped test fixtures. */
 
 import { expect, test } from "vitest";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { createDeepAgent } from "deepagents";
 import { FakeToolCallingModel } from "langchain";
 import type { AgentExecutionEvent } from "relkit/agents";
@@ -83,7 +83,7 @@ test("keeps scoped public state isolated and sanitizes failure and human input",
     new Set(),
     new AbortController().signal,
     { maxSteps: 2, maxToolCalls: 2 },
-    new Map([["todos", z.array(z.string())]]),
+    new Map([["todos", s.array(s.string())]]),
     () => undefined,
     undefined,
     () => undefined,

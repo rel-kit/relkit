@@ -116,6 +116,8 @@ Both pass. `--check` fails on a pending migration or changed entities.
   `process.env`: a test `env` override alone does not set it.
 - The service exposes only `handler`: no `auth.api` through `context.services`. Before
   activation it answers `503`.
-- `mount: false` on `defineBetterAuthService`: mount it yourself with a raw `ALL` route.
+- `defineBetterAuthService` takes `{ auth }` and `mount: false` only. Better Auth options there
+  throw a `TypeError` that names `relkit migrate`. `mount: false`: mount it yourself with a raw `ALL`
+  route.
 
 <include>/_snippets/generated/related/docs-build-auth-better-auth.mdx</include>

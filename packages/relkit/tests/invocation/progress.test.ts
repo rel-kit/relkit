@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { Effect, Layer } from "effect";
-import { z } from "../../src/schema/index.js";
+import { s } from "../../src/schema/index.js";
 import {
   MAX_PROGRESS_RECORD_BYTES,
   ProgressEmissionError,
@@ -22,7 +22,7 @@ describe("invocation progress", () => {
         seen.push(value);
       },
     };
-    const handle = Effect.runSync(createProgressEmitterEffect(z.string(), signal, sink));
+    const handle = Effect.runSync(createProgressEmitterEffect(s.string(), signal, sink));
     await Effect.runPromise(handle.emitEffect("loading"));
     await handle.emitter.emit("ready");
     expect(seen).toEqual(["loading", "ready"]);
@@ -41,7 +41,7 @@ describe("invocation progress", () => {
   });
 
   test("preserves public validation and size errors", async () => {
-    const { emitter, settle } = createProgressEmitter(z.string(), new AbortController().signal);
+    const { emitter, settle } = createProgressEmitter(s.string(), new AbortController().signal);
     await expect(emitter.emit("ready")).resolves.toBeUndefined();
     await expect(emitter.emit(1)).rejects.toMatchObject({
       code: "RELKIT_PROGRESS_VALIDATION",
@@ -56,7 +56,7 @@ describe("invocation progress", () => {
   test("models sink failure by tag and keeps the original public rejection", async () => {
     const failure = new Error("sink offline");
     const handle = Effect.runSync(
-      createProgressEmitterEffect(z.string(), new AbortController().signal, {
+      createProgressEmitterEffect(s.string(), new AbortController().signal, {
         emit: () => Promise.reject(failure),
       }),
     );
@@ -73,7 +73,7 @@ describe("invocation progress", () => {
   test("substitutes schema and sink IO through a Layer", async () => {
     const signal = new AbortController().signal;
     const seen: unknown[] = [];
-    const handle = Effect.runSync(createProgressEmitterEffect(z.string(), signal));
+    const handle = Effect.runSync(createProgressEmitterEffect(s.string(), signal));
     const layer = Layer.succeed(ProgressIO, {
       validate: async (_schema, value) => ({ value: `validated:${String(value)}` }),
       emit: async (_sink, value, received) => {
@@ -88,7 +88,7 @@ describe("invocation progress", () => {
   test("keeps a rejecting validator in the typed Effect error channel", async () => {
     const failure = new Error("validator offline");
     const handle = Effect.runSync(
-      createProgressEmitterEffect(z.number(), new AbortController().signal),
+      createProgressEmitterEffect(s.number(), new AbortController().signal),
     );
     const layer = Layer.succeed(ProgressIO, {
       validate: async () => {

@@ -130,7 +130,7 @@ export namespace StandardSchemaV1 {
 
 /**
  * RelKit schema boundary with optional legacy and directional projections.
- * @example const schema: RelkitSchema = z.string();
+ * @example const schema: RelkitSchema = s.string();
  */
 export interface RelkitSchema<TInput = unknown, TOutput = TInput> extends StandardSchemaV1<
   TInput,

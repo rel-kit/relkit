@@ -79,12 +79,14 @@ export function classifyChange(changeset: ChangesetStatus["changesets"][number])
  * @param source - Current CHANGELOG.md.
  * @param version - Release version.
  * @param changes - Changes from this release's changesets.
+ * @param date - The release date, `YYYY-MM-DD`; the heading carries it, and the docs read it there.
  * @returns The new changelog.
  */
 export function renderChangelog(
   source: string,
   version: string,
   changes: readonly ChangelogChange[],
+  date?: string,
 ): string {
   const heading = /^## Unreleased([^\n]*)\n/m.exec(source);
   if (heading?.index === undefined) throw new Error("CHANGELOG.md has no Unreleased section");
@@ -103,7 +105,7 @@ export function renderChangelog(
   const sections = [
     source.slice(0, heading.index).trimEnd(),
     "## Unreleased",
-    `## ${version}${heading[1] ?? ""}`,
+    `## ${version}${date === undefined ? "" : ` (${date})`}${heading[1] ?? ""}`,
     body,
     ...groups,
     rest,
@@ -167,7 +169,8 @@ async function main(): Promise<void> {
     });
   const version = sharedReleaseVersion(packages);
   const plan: ReleasePlan = { protocol: "relkit.release-plan.v1", version, packages };
-  const changelog = renderChangelog(source, version, status.changesets.map(classifyChange));
+  const date = new Date().toISOString().slice(0, 10);
+  const changelog = renderChangelog(source, version, status.changesets.map(classifyChange), date);
   if (process.argv.includes("--check")) {
     console.log(JSON.stringify(plan));
     return;

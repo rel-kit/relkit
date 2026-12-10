@@ -102,19 +102,42 @@ function serverDatabase(): ServerDatabase | undefined {
   };
 }
 
+/** The database the contract tests run on: `sqlite`, or the server `RELKIT_CONTRACT_DATABASE` names. */
+export function contractDialect(): "sqlite" | "postgres" | "mysql" {
+  return serverDatabase()?.name ?? "sqlite";
+}
+
 /**
- * Opens the migrations of a service on a SQLite file.
- * @param service - The declaration. @param folder - Its migration folder. @param path - The file.
+ * Opens the migrations of a service: on a SQLite file, or on a fresh database of the server
+ * `RELKIT_CONTRACT_DATABASE` names, which `close` drops.
+ * @param service - The declaration. @param folder - Its migration folder. @param path - The SQLite file.
  * @returns The migrations; the caller closes them.
  */
-export function openContractMigrations(
+export async function openContractMigrations(
   service: DatabaseService<any, any>,
   folder: string,
   path: string,
 ): Promise<Migrations> {
-  return openMigrations(service, {
-    connection: { entry: "default", adapterId: "sqlite", path },
-    sqliteDialect,
+  const server = serverDatabase();
+  if (server === undefined)
+    return openMigrations(service, {
+      connection: { entry: "default", adapterId: "sqlite", path },
+      sqliteDialect,
+      folder,
+    });
+  const fresh = await server.acquire();
+  const migrations = await openMigrations(service, {
+    connection: { entry: "default", adapterId: server.name, url: fresh.url },
+    ...(server.name === "postgres"
+      ? { postgresDriver: server.driver }
+      : { mysqlDriver: server.driver }),
     folder,
   });
+  return {
+    ...migrations,
+    close: async () => {
+      await migrations.close();
+      await fresh.close();
+    },
+  };
 }

@@ -8,7 +8,7 @@ import type { JsonValue, StandardSchemaV1 } from "./standard-schema.types.js";
  * Builds refinement metadata in Effect.
  * @param schema - Schema being refined.
  * @returns Metadata preserving projections and marking refinement.
- * @example Effect.runSync(withRefinementMetadataEffect(z.string()));
+ * @example Effect.runSync(withRefinementMetadataEffect(s.string()));
  */
 export function withRefinementMetadataEffect(
   schema: StandardSchemaV1,
@@ -20,7 +20,7 @@ export function withRefinementMetadataEffect(
  * Preserves projection metadata while marking a schema refined.
  * @param schema - Schema being refined.
  * @returns Updated metadata.
- * @example withRefinementMetadata(z.string());
+ * @example withRefinementMetadata(s.string());
  */
 export function withRefinementMetadata(schema: StandardSchemaV1): SchemaMetadata {
   return runSchemaSync(withRefinementMetadataEffect(schema));
@@ -30,7 +30,7 @@ export function withRefinementMetadata(schema: StandardSchemaV1): SchemaMetadata
  * Builds transform metadata in Effect.
  * @param schema - Schema being transformed.
  * @returns Metadata retaining the input projection.
- * @example Effect.runSync(withTransformMetadataEffect(z.string()));
+ * @example Effect.runSync(withTransformMetadataEffect(s.string()));
  */
 export function withTransformMetadataEffect(
   schema: StandardSchemaV1,
@@ -51,7 +51,7 @@ export function withTransformMetadataEffect(
  * Keeps only input projection metadata after a transform.
  * @param schema - Schema being transformed.
  * @returns Updated metadata.
- * @example withTransformMetadata(z.string());
+ * @example withTransformMetadata(s.string());
  */
 export function withTransformMetadata(schema: StandardSchemaV1): SchemaMetadata {
   return runSchemaSync(withTransformMetadataEffect(schema));
@@ -61,7 +61,7 @@ export function withTransformMetadata(schema: StandardSchemaV1): SchemaMetadata 
  * Builds optional metadata in Effect.
  * @param schema - Schema made optional.
  * @returns Metadata marking both directions optional.
- * @example Effect.runSync(withOptionalMetadataEffect(z.string()));
+ * @example Effect.runSync(withOptionalMetadataEffect(s.string()));
  */
 export function withOptionalMetadataEffect(
   schema: StandardSchemaV1,
@@ -78,7 +78,7 @@ export function withOptionalMetadataEffect(
  * Marks a schema optional in both projection directions.
  * @param schema - Schema made optional.
  * @returns Updated metadata.
- * @example withOptionalMetadata(z.string());
+ * @example withOptionalMetadata(s.string());
  */
 export function withOptionalMetadata(schema: StandardSchemaV1): SchemaMetadata {
   return runSchemaSync(withOptionalMetadataEffect(schema));
@@ -88,7 +88,7 @@ export function withOptionalMetadata(schema: StandardSchemaV1): SchemaMetadata {
  * Builds nullable metadata in Effect.
  * @param schema - Schema made nullable.
  * @returns Metadata with nullable projections.
- * @example Effect.runSync(withNullableMetadataEffect(z.string()));
+ * @example Effect.runSync(withNullableMetadataEffect(s.string()));
  */
 export function withNullableMetadataEffect(
   schema: StandardSchemaV1,
@@ -113,7 +113,7 @@ export function withNullableMetadataEffect(
  * Wraps each available projection in a nullable union.
  * @param schema - Schema made nullable.
  * @returns Updated metadata.
- * @example withNullableMetadata(z.string());
+ * @example withNullableMetadata(s.string());
  */
 export function withNullableMetadata(schema: StandardSchemaV1): SchemaMetadata {
   return runSchemaSync(withNullableMetadataEffect(schema));
@@ -124,7 +124,7 @@ export function withNullableMetadata(schema: StandardSchemaV1): SchemaMetadata {
  * @param schema - Schema given a default.
  * @param value - Constant or lazy default.
  * @returns Metadata with output and legacy defaults when static.
- * @example Effect.runSync(withDefaultMetadataEffect(z.string(), "ready"));
+ * @example Effect.runSync(withDefaultMetadataEffect(s.string(), "ready"));
  */
 export function withDefaultMetadataEffect<T>(
   schema: StandardSchemaV1,
@@ -160,7 +160,7 @@ export function withDefaultMetadataEffect<T>(
  * @param schema - Schema given a default.
  * @param value - Constant or lazy default.
  * @returns Updated metadata.
- * @example withDefaultMetadata(z.string(), "ready");
+ * @example withDefaultMetadata(s.string(), "ready");
  */
 export function withDefaultMetadata<T>(
   schema: StandardSchemaV1,

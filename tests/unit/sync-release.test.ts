@@ -56,7 +56,7 @@ async function prepareProducers(fixture: string) {
 
 /** Produces independent package versions and every supported template manifest. */
 async function prepareManifests(fixture: string) {
-  for (const name of ["cli", "app"]) {
+  for (const name of ["cli"]) {
     const directory = join(fixture, "packages", name);
     await mkdir(directory, { recursive: true });
     await copyFile(join(root, "packages", name, "package.json"), join(directory, "package.json"));
@@ -82,9 +82,7 @@ async function prepareManifests(fixture: string) {
 /** Checks package assets, wrapper ownership and catalog pins. */
 async function assertReleaseMetadata(fixture: string) {
   const cli = JSON.parse(await readFile(join(fixture, "packages/cli/package.json"), "utf8"));
-  const app = JSON.parse(await readFile(join(fixture, "packages/app/package.json"), "utf8"));
   expect(cli.files).toEqual(["dist", "editor"]);
-  expect(app.files).toEqual(["dist"]);
   const wrapper = JSON.parse(await readFile(join(fixture, "packages/relkit/package.json"), "utf8"));
   expect(wrapper.files).toEqual(["dist", "docs"]);
   expect(wrapper.dependencies["create-relkit"]).toBeUndefined();
