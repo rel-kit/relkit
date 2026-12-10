@@ -56,8 +56,13 @@ test("the agent guides show no Labs badge on the page or in the sidebar", async 
 test("the maturity page lists Core and Labs features", async ({ page }) => {
   await page.goto("/docs/maturity");
   await expect(page.getByRole("heading", { level: 1, name: "Core and Labs" })).toBeVisible();
-  const core = page.locator("table").first();
-  const labs = page.locator("table").nth(1);
+  // The feature tables sit under the Core and Labs headings, after the tier summary.
+  const tableUnder = (name: string) =>
+    page
+      .getByRole("heading", { level: 2, name: new RegExp(`^${name}#?$`, "u") })
+      .locator("xpath=following::table[1]");
+  const core = tableUnder("Core");
+  const labs = tableUnder("Labs");
   await expect(core).toContainText("Built-in telemetry");
   await expect(core).toContainText("Realtime");
   await expect(core).toContainText("Agent adapters (LangChain, DeepAgents and AI SDK)");

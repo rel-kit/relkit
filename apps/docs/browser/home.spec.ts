@@ -32,7 +32,7 @@ test("docs hero animates, pauses with the keyboard and respects reduced motion",
   await expect(page).toHaveURL(/\/docs\/learn\/create-an-app$/);
 });
 
-test("docs use landing colors for backgrounds, card icons and step markers", async ({
+test("docs use landing colors for backgrounds, capability links and step headings", async ({
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -48,13 +48,15 @@ test("docs use landing colors for backgrounds, card icons and step markers", asy
       path: testInfo.outputPath(`docs-home-${colorScheme}.png`),
       animations: "disabled",
     });
-    // The docs home has no cards since the revamp; the Build overview is the card index.
+    // The Build overview is a capability table; walkthroughs number their step headings.
     await page.goto("/docs/build");
-    const card = page.locator('[data-blume-card][href="/docs/build/buckets"]');
-    await expect(card.locator("svg").first()).toHaveCSS("color", foreground);
+    await expect(page.locator('main table a[href="/docs/build/buckets"]')).toHaveCSS(
+      "color",
+      foreground,
+    );
     await page.goto("/docs/learn/create-an-app");
-    await expect(page.locator("[data-blume-step] .bg-accent").first()).toHaveCSS(
-      "background-color",
+    await expect(page.locator("main h2").filter({ hasText: /^1\. / })).toHaveCSS(
+      "color",
       foreground,
     );
   }

@@ -13,6 +13,8 @@ sidebar:
 [defineApp](/docs/api/app/defineapp) from `relkit/config` declares it. Domain handlers do not import
 this file.
 
+## Configure the app with defineApp [#read-the-generated-configuration]
+
 <include
   source="templates/default/v1/minimal/relkit.config.ts"
   lang="ts"
@@ -74,5 +76,6 @@ TypeScript descriptors → relkit check → application graph
 - Inspection is off. The [Inspector](/docs/operate/inspector) has its own setup.
 - `relkit docker` writes the image files and a `compose.yaml` with a local service per kind of
   store.
+- `defineApp` replaced `defineConfig`, which is no longer exported.
 
 <include>/_snippets/generated/related/docs-concepts-application.mdx</include>

@@ -78,7 +78,7 @@ test("build pages have contextual navigation and guides have curated next action
     page.locator('main [data-blume-card] a[href="/docs/build/buckets/upload"]'),
   ).toBeVisible();
   await page.goto("/docs/learn/create-an-app");
-  await expect(page.getByRole("link", { name: /Add an Orders endpoint/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /add an Orders endpoint/iu }).first()).toBeVisible();
 });
 
 test("configuration APIs are reachable directly from the reference overview", async ({ page }) => {
