@@ -6,51 +6,29 @@ sidebar:
   icon: rocket
 ---
 
-{/* Quickstart: the shortest path from nothing to a running app. */}
-{/* Rules: one command form; the default template with no prompts; nothing optional on the page. */}
+{/* Quickstart: the shortest path from nothing to a running app. Shape: line one, three */}
+{/* numbered steps with the command first, expected output, next link. About 120 words of */}
+{/* prose. Rules: `apps/docs/CONTRIBUTING.md`, "Shape and voice". */}
+{/* One command form; the default template with no prompts; nothing optional on the page. */}
 {/* Start the app with `bun run dev`. Write `relkit dev` only where a flag is needed. */}
-{/* Components: use the one `components.md` lists for each content shape, and no other. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
-{/* Outcome sentence: what the reader has when they finish, in one sentence. */}
+{/* Line one: what the reader has at the end. The one requirement follows on the next line. */}
 
-Create a RelKit app and send it an HTTP request.
+Create an app and send it a request.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Install **Bun 1.3.10 or later**.
-</Callout>
+Needs: Bun 1.3.10 or later.
 
-{/* Exactly three steps. Keep the numbered heading and its anchor inside each step. */}
-
-<Steps>
-<Step icon="folder-plus">
+{/* Exactly three steps. Each: the numbered heading with its anchor, the command, then one line */}
+{/* on what the reader sees. */}
 
 ## 1. Create the app [#create-the-app]
-
-Run this in the directory where you want the project:
 
 ```sh title="Terminal"
 bunx create-relkit@latest relkit-orders --template minimal
 ```
 
-{/* Say what the reader sees after the command. */}
-
-The command creates `relkit-orders` and installs its dependencies.
-
-{/* Show the files the reader meets as a `FileTree`, not as a list of paths. */}
-
-<FileTree>
-
-- relkit-orders/
-  - src/
-    - routes/
-    - services/
-  - relkit.config.ts
-
-</FileTree>
-
-</Step>
-<Step icon="terminal">
+Creates `relkit-orders` and installs its dependencies.
 
 ## 2. Start the server [#start-the-server]
 
@@ -58,19 +36,13 @@ The command creates `relkit-orders` and installs its dependencies.
 bun run dev
 ```
 
-The server listens on `http://localhost:3000`. Keep this terminal running.
-
-</Step>
-<Step icon="send">
+Listens on `http://localhost:3000`. Keep it running.
 
 ## 3. Send a request [#send-a-request]
 
 ```sh title="Second terminal"
 curl -i http://localhost:3000/hello
 ```
-
-</Step>
-</Steps>
 
 ## Expected output [#expected-output]
 
@@ -80,15 +52,6 @@ curl -i http://localhost:3000/hello
 { "message": "Hello, RelKit!" }
 ```
 
-## Next [#next]
+{/* Next: one line that links the first tutorial chapter. The page's next link follows it. */}
 
-{/* Two links: the tutorial, and What to build next. */}
-
-<CardGroup cols={2}>
-  <Card title="Add an Orders endpoint" href="/docs/learn/first-route" icon="route">
-    Continue with the tutorial.
-  </Card>
-  <Card title="What to build next" href="/docs/learn/next-steps" icon="compass">
-    Pick the capability your app needs.
-  </Card>
-</CardGroup>
+Next: [add an Orders endpoint](/docs/learn/first-route).

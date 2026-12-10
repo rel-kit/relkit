@@ -7,24 +7,23 @@ sidebar:
   icon: book-open
 ---
 
-{/* Index: a page that routes the reader to other pages and holds no content of its own. */}
-{/* Rules: `pagination: false`, the only page type that sets it; one card per destination; every */}
-{/* card has an icon and one line that says what the reader gets there. */}
+{/* Index: routes the reader to other pages and holds no content of its own. Shape: line one, */}
+{/* cards. About 40 words of prose. Rules: `apps/docs/CONTRIBUTING.md`, "Shape and voice". */}
+{/* `pagination: false`, the only page type that sets it. One card per destination; each card */}
+{/* has an icon and one short line on what the reader gets there. */}
 {/* A generated index page is written by its generator, not from this file. */}
-{/* Components: use the one `components.md` lists for each content shape, and no other. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
-{/* One or two sentences: what this section holds and how to choose. */}
+{/* Line one: what this section holds. */}
 
-Pick the task you want to finish. Each guide lists what you need and ends with a check.
+One task per guide, start to finish.
 
-## Data [#data]
-
-{/* Group the cards under headings when there are more than six. Do not nest a link inside a linked card. */}
+{/* Group the cards under headings only when there are more than six. Do not nest a link */}
+{/* inside a linked card. */}
 
 <CardGroup cols={2}>
   <Card title="Cache product prices" href="/guides/caching/cache-product-prices" icon="zap">
-    Reuse a looked-up price for one minute.
+    Reuse a price for one minute.
   </Card>
   <Card
     title="Register users in a transaction"

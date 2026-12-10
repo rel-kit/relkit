@@ -1,93 +1,65 @@
 ---
-title: Cache product prices
-description: Load a product price once, reuse it from Redis and check that it loads again after it expires.
+title: Rate limit a route
+description: Cap the requests one caller can send to a route in a time window, and answer extra requests with 429.
 type: how-to
-prerequisites:
-  - A RelKit app (see the Quickstart)
-  - A running Docker daemon
 related:
-  - /docs/api/cache
+  - /docs/api/routes
 sidebar:
-  icon: zap
+  label: Rate limiting
+  icon: gauge
 ---
 
-{/* How-to: one task in an existing app. */}
-{/* Rules: one task per page; the title starts with a verb; no explanation longer than two sentences, */}
-{/* link to the concept page instead. The page holds everything needed to finish the task: */}
-{/* installation, files, configuration and commands. */}
-{/* Do not set `pagination: false`: a page in a capability group keeps its next link, and a page */}
-{/* outside a sequence ends with Related. */}
-{/* Components: use the one `components.md` lists for each content shape, and no other. */}
+{/* How-to: one task in an existing app. Shape: line one, optional Needs line, code, options */}
+{/* table, result, Good to know. About 150 words of prose. Rules: `apps/docs/CONTRIBUTING.md`, */}
+{/* "Shape and voice". Gold examples: `content/docs/build/routes/rate-limits.mdx` and */}
+{/* `content/docs/build/cache/read-write.mdx`. */}
+{/* Title: starts with a verb. `sidebar.label`: a short noun, when the title has more than three words. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
-{/* Goal sentence: what the reader's app does when they finish. */}
+{/* Line one: what the page does. One line. No heading before it. */}
 
-Add a product-price lookup that reuses a price for one minute.
+Cap requests per key on one route.
 
-{/* One "Before you begin" block. It lists what the reader needs and links to the capability's */}
-{/* setup. Do not add a second setup section to the page. */}
+{/* Optional Needs line, when the task fails without setup. Link the overview's Set up section. */}
+{/* No "Before you begin" block, no second setup section. */}
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), and a
-  running Docker daemon. Finish [Cache setup](/docs/build/cache#pre-setup) first: it installs the
-  Redis integration and adds the `cache` entry to `relkit.config.ts`.
-</Callout>
-
-<Steps>
-<Step icon="database">
-
-## 1. Define the cache [#define-the-cache]
-
-{/* When `relkit add` supports the file, show its command first, with explicit flags, before the */}
-{/* source. Say which paths it creates, what it registers, which placeholder code to replace and */}
-{/* what still needs configuration by hand. Keep the path without the command available and link */}
-{/* the command's reference. Do not make the reader run both paths or run the command again on */}
-{/* existing files. */}
-{/* Write commands without quotation marks the shell does not need, as in */}
-{/* `relkit add route /status --mode route`. Use kebab-case names such as `send-receipt`. */}
-{/* Escape a literal wildcard with a backslash. Check that the command keeps its arguments in */}
-{/* Bash and zsh. */}
-
-```sh title="Terminal"
-bun run relkit add cache prices --service orders
-```
-
-The command creates `src/services/orders/cache/prices.cache.ts` and registers it in the service.
-Replace the placeholder with this source. To create the file by hand, add the same path and
-contents and skip the command.
+{/* Code: only the lines that matter, from a tested file. Mark them with `// #region <name>` in */}
+{/* the source and include `<file>#<name>` (CONTRIBUTING.md, "Focused snippets"). When */}
+{/* `relkit add` creates the file, show its command first, in one `sh` block. */}
 
 <include
-  source="examples/commerce/src/services/orders/cache/prices.cache.ts"
+  source="examples/commerce/src/routes/orders/route.ts#rate-limit"
   lang="ts"
-  meta='title="src/services/orders/cache/prices.cache.ts"'
+  meta='title="src/routes/orders/route.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
+  /_snippets/source/examples/commerce/src/routes/orders/route--rate-limit.ts
 </include>
 
-{/* Show a backend file and the frontend code that calls it in one `CodeGroup`. */}
-{/* Use `Tabs` only where the reader picks one of several alternatives, such as a provider. */}
+{/* Options: a table, never prose. Two columns: the option and what it does, in a few words. */}
+{/* A table with type and default columns is a `TypeTable` (`page-templates/components.md`). */}
 
-</Step>
-<Step icon="braces">
+| Option     | Does                                         |
+| ---------- | -------------------------------------------- |
+| `limit`    | Requests per window.                         |
+| `windowMs` | Window in milliseconds.                      |
+| `key`      | Who is counted.                              |
+| `store`    | Cache for counters. Must have in production. |
 
-## 2. Use the cache in a function [#use-the-cache]
+{/* More steps: a second code block with one line before it. A task with steps in a fixed order */}
+{/* uses `## 1. Short step [#anchor]` headings, each one line and code. No `Steps` component */}
+{/* for two blocks. */}
 
-{/* One action per step. Name the file before asking the reader to change it. Define a new term */}
-{/* beside its first use. */}
+{/* Result: what the reader sees. Status, output or file. One line, or a terminal block. */}
 
-</Step>
-</Steps>
+Over limit: `429`, `code: "rate-limited"`, `Retry-After` header.
 
-## Verify [#verify]
+## Good to know
 
-{/* The command to run and the exact result, for success and for the rejection path that applies. */}
+{/* At most five bullets. A caveat about data loss, an auth bypass or a leaked secret goes */}
+{/* first. Everything else leaves the page; log a cut fact under "Cut facts". */}
 
-```sh title="Terminal"
-curl -i http://localhost:3000/prices/sku-1
-```
+- No `store` = memory counters. Dev only.
+- Caller can fake a header. Check it in middleware.
 
-You should receive HTTP `200` and the same price for one minute.
-
-## Related [#related]
-
-{/* The generator renders `related` from the frontmatter and the catalog here. Add nothing by hand. */}
+{/* Last line: an include of this page's generated related links, */}
+{/* `/_snippets/generated/related/<page path with dashes>.mdx`, as on the gold examples. */}

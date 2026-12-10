@@ -15,6 +15,11 @@ template READMEs, CLI help and output, error messages, the error-code catalog an
 
 ## Voice
 
+Docs pages and partials under `apps/docs/content` follow the page shape and voice in
+[`apps/docs/CONTRIBUTING.md`](apps/docs/CONTRIBUTING.md#shape-and-voice): code first, small words,
+short lines. That section wins there. The rules below cover the README, package and template
+READMEs, CLI help and output, error messages, the error-code catalog and the changelog.
+
 - Write for an application developer who has not read RelKit's source.
 - Use short sentences, the active voice and the present tense. Say "you".
 - Lead with what the reader can do, then the details.

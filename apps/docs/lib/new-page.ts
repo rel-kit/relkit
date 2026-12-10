@@ -122,6 +122,6 @@ export async function scaffoldPage(app: string, type: string, input: string): Pr
   return {
     page,
     changed: [file, catalog.file, inventory, coverage].map((path) => resolve(path)),
-    todo: `Replace the TODO title and description in content/${page}.mdx, follow the ${type} template and delete its comments, then set the title and lines columns of its row in data/docs-inventory.csv.`,
+    todo: `Replace the TODO title and description in content/${page}.mdx, follow the ${type} template and delete its comments, then set the title column of its row in data/docs-inventory.csv and run bun run scripts/check-inventory.ts --write-lines.`,
   };
 }

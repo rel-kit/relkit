@@ -1,8 +1,86 @@
 # Writing RelKit documentation
 
-Read [`WRITING.md`](../../WRITING.md) first: it sets the product name, the voice and the terms
-user-facing text does not use. This guide covers where a page goes, which type it has, the rules a
-check enforces and how to verify a change.
+This guide is the one home of the page shape and voice rules for the docs site: every page and
+partial under `apps/docs/content`. It also covers where a page goes, which type it has, the rules a
+check enforces and how to verify a change. [`WRITING.md`](../../WRITING.md) sets the product name
+and the terms no user-facing text uses.
+
+The voice below is for docs pages and partials only. Error messages, CLI help, READMEs and the
+changelog keep the rules in `WRITING.md`.
+
+## Shape and voice
+
+The style is called "Code first + Caveman". A reader comes for one answer; give it in the first
+screen and stop.
+
+### Shape: code first
+
+1. **Line one:** what the page does. One line.
+2. **Code:** only the lines that matter, taken from a tested file with a
+   [focused snippet](#focused-snippets).
+3. **Options in a table.** Never in prose.
+4. **The result:** what the reader sees. Status, output or file.
+5. **Good to know:** at most five bullets under `## Good to know`. Everything else leaves the page.
+
+### Voice: caveman
+
+- Small words. Short lines. Fragments are fine: "No `store` = memory counters. Dev only."
+- No filler. No "is not X" lines: say what it is, or give the instruction.
+- Never repeat in prose what the code shows. No "`limit: 20` permits twenty requests".
+- Exact, never simplified: code, API names, error codes, CLI commands, file paths and numbers.
+- Second person, present tense. No "simply", "just", "easy", "obviously" and no exclamation marks.
+- Concept and tutorial pages keep some prose, in the same voice. A table cannot teach an idea.
+
+### Never
+
+- Never invent a fact. Never change a fact. Check a doubtful one against the source.
+- Never drop a caveat about data loss, an auth bypass or a leaked secret. It stays as a "Good to
+  know" bullet, and it goes first.
+- Never drop a fact silently. A fact cut from a page goes in the change's notes or pull request
+  under "Cut facts" (page, one line), so a reviewer can restore it or move it to reference.
+- Never drop a fact that `evals/questions.yaml` or a test under `tests` asserts. It stays on the
+  page, in the new voice.
+
+### Noise checklist
+
+Read the page once for each habit. Each one is a line to cut or rewrite.
+
+| Habit                      | Looks like                                          | Do instead                                         |
+| -------------------------- | --------------------------------------------------- | -------------------------------------------------- |
+| Says what a thing is not   | "Transport policy, not authentication."             | Say what it is, or the instruction.                |
+| Edge case in the main path | A paragraph on replicas before the basic example    | Basic answer first. Edge case to Good to know.     |
+| Whole file as the example  | A 33-line route file where 13 lines matter          | A focused snippet of the lines that matter.        |
+| Prose repeats the code     | "`limit: 20` permits twenty requests."              | Cut it. Explain only what the code cannot say.     |
+| Big words                  | "provenance", "deployment-wide quota", "invocation" | Small words: "who sent it", "all servers", "call". |
+
+### Before and after
+
+The approved sample. The old page had about 600 words of prose; this one has about 100.
+
+Before:
+
+```md
+Set a route's `rateLimit` to bound requests for a particular key during a time window. Matching
+HTTP middleware runs first; the route limiter then runs before input mapping and function
+invocation. Rate limiting is transport policy, not authentication or a guarantee that a business
+operation executes once.
+
+`limit: 20` permits twenty requests per `windowMs: 60_000` for each `x-customer-email` value.
+```
+
+After: [`content/docs/build/routes/rate-limits.mdx`](content/docs/build/routes/rate-limits.mdx).
+[`content/docs/build/cache/read-write.mdx`](content/docs/build/cache/read-write.mdx) is the second
+gold example, with several steps.
+
+### Headings, titles and labels
+
+- The page title (`title`) keeps its form: sentence case, a how-to starts with a verb.
+- `sidebar.label` is a short noun for the sidebar, such as `Rate limiting`. Set it when the title
+  is longer than three words.
+- `description` stays one full plain sentence: search, `llms.txt` and link previews show it.
+- A page needs no heading before its first code block. Use `##` headings only where the reader
+  scans: numbered steps, `Set up`, `What you can do`, `Good to know`, one per symptom.
+- Keep an existing anchor when you rename or drop a heading: `## Good to know [#limits]`.
 
 ## Which section a page belongs in
 
@@ -30,39 +108,49 @@ content type and not a page type.
 
 Every routed page outside the blog declares one `type` in its frontmatter. The allowed values live
 in `lib/page-types.ts`, and `bun run check:types` fails on any other value. Copy the template for
-the type, keep its sections in order and delete its comments.
+the type, keep its shape and delete its comments. Word targets count prose only, not code or
+tables. They guide; a page may run longer when every line earns its place.
 
-| Type              | Template                                                                   | Sections, in order                                                                                   |
-| ----------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `quickstart`      | [`page-templates/quickstart.mdx`](page-templates/quickstart.mdx)           | Outcome sentence; Before you begin; three numbered steps; Expected output; Next                      |
-| `tutorial`        | [`page-templates/tutorial.mdx`](page-templates/tutorial.mdx)               | What you build; Starting state; numbered steps with the expected result; Recap; next chapter         |
-| `how-to`          | [`page-templates/how-to.mdx`](page-templates/how-to.mdx)                   | Goal sentence; Before you begin; steps; Verify; Related                                              |
-| `concept`         | [`page-templates/concept.mdx`](page-templates/concept.mdx)                 | What it is; Why it works this way; How it relates to its neighbours; Related tasks                   |
-| `overview`        | [`page-templates/overview.mdx`](page-templates/overview.mdx)               | Definition; Example; Set up; What you can do; Limits; Reference                                      |
-| `reference`       | [`page-templates/reference.mdx`](page-templates/reference.mdx)             | Generated. The template records the section order for an API symbol, a CLI command and an error code |
-| `troubleshooting` | [`page-templates/troubleshooting.mdx`](page-templates/troubleshooting.mdx) | One heading per symptom; Cause; Fix                                                                  |
-| `upgrade`         | [`page-templates/upgrade.mdx`](page-templates/upgrade.mdx)                 | Who must act; Run the migration; Breaking changes with before and after; Verify                      |
-| `index`           | [`page-templates/index.mdx`](page-templates/index.mdx)                     | One or two sentences; cards for each destination                                                     |
-| `project`         | [`page-templates/project.mdx`](page-templates/project.mdx)                 | Opening paragraph; one heading per question; Related                                                 |
+| Type                    | Template                                                                   | Shape                                                                                                      | Prose      |
+| ----------------------- | -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------- |
+| `how-to`                | [`page-templates/how-to.mdx`](page-templates/how-to.mdx)                   | Line one; optional `Needs:` line; code; options table; result; Good to know                                | about 150  |
+| `overview`              | [`page-templates/overview.mdx`](page-templates/overview.mdx)               | Line one; smallest working example; Set up; What you can do (link table); Good to know                     | about 200  |
+| `overview`, integration | [`page-templates/overview.mdx`](page-templates/overview.mdx), last block   | Line one; install; config code; options table; result; Good to know                                        | about 200  |
+| `quickstart`            | [`page-templates/quickstart.mdx`](page-templates/quickstart.mdx)           | Line one; three numbered steps, commands first; expected output; next link                                 | about 120  |
+| `tutorial`              | [`page-templates/tutorial.mdx`](page-templates/tutorial.mdx)               | Line one with the starting point; numbered steps, each one line why, code, what you see; next chapter line | about 250  |
+| `concept`               | [`page-templates/concept.mdx`](page-templates/concept.mdx)                 | Definition in one or two lines; small code, table or tree; how it ties to its neighbours                   | about 300  |
+| `troubleshooting`       | [`page-templates/troubleshooting.mdx`](page-templates/troubleshooting.mdx) | One heading per symptom; `Cause:` one line; `Fix:` one line and the command                                | none       |
+| `upgrade`               | [`page-templates/upgrade.mdx`](page-templates/upgrade.mdx)                 | Who must act; run the migration; each change before and after; verify                                      | none       |
+| `index`                 | [`page-templates/index.mdx`](page-templates/index.mdx)                     | Line one; cards                                                                                            | about 40   |
+| `project`               | [`page-templates/project.mdx`](page-templates/project.mdx)                 | Line one; one heading per question; tables over prose                                                      | half today |
+| `reference`             | [`page-templates/reference.mdx`](page-templates/reference.mdx)             | Generated. The template records the section order for an API symbol, a CLI command and an error code       | none       |
+
+A page for an integration package, such as `@relkit/redis`, is an `overview` and follows the
+integration block at the end of the overview template. Blog posts keep `type: blog`, a content
+type and not a page type; blog posts and the changelog are not rewritten in this style.
+
+A page has no "Before you begin" block and no second setup section. When a task cannot work without
+setup, the line after line one says so and links the setup, which lives in the `Set up` section of
+the capability's overview:
+
+```md
+Needs: a `cache` entry in `relkit.config.ts`. See [Cache setup](/docs/build/cache#pre-setup).
+```
 
 Frontmatter fields:
 
-| Field           | Required | Use                                                                   |
-| --------------- | -------- | --------------------------------------------------------------------- |
-| `title`         | Yes      | Sentence case. A how-to title starts with a verb                      |
-| `description`   | Yes      | One sentence. Search and `llms.txt` show it                           |
-| `type`          | Yes      | One page type from the table above                                    |
-| `prerequisites` | No       | A list of what "Before you begin" needs                               |
-| `related`       | No       | Site paths shown under "Related"                                      |
-| `since`         | No       | The first version with the feature, as `0.11.0`                       |
-| `labs`          | No       | `true` on a Labs feature page. It shows the Labs badge                |
-| `sidebar.icon`  | No       | A lowercase Lucide icon name, such as `hard-drive`                    |
-| `pagination`    | No       | `false` on an `index` page only. Every other page keeps its next link |
-
-A page has one "Before you begin" block. It lists what the reader needs and links to the
-capability's setup, which lives in the "Set up" section of that capability's overview. Do not
-follow it with a second setup section. Pages written before this rule keep their **Pre-setup**
-section until the task that moves them rewrites it.
+| Field           | Required | Use                                                                          |
+| --------------- | -------- | ---------------------------------------------------------------------------- |
+| `title`         | Yes      | Sentence case. A how-to title starts with a verb                             |
+| `description`   | Yes      | One full plain sentence. Search, `llms.txt` and link previews show it        |
+| `type`          | Yes      | One page type from the table above                                           |
+| `sidebar.label` | No       | A short noun for the sidebar, such as `Rate limiting`                        |
+| `sidebar.icon`  | No       | A lowercase Lucide icon name, such as `hard-drive`                           |
+| `related`       | No       | Site paths shown under "Related"                                             |
+| `since`         | No       | The first version with the feature, as `0.11.0`                              |
+| `labs`          | No       | `true` on a Labs feature page. It shows the Labs badge                       |
+| `pagination`    | No       | `false` on an `index` page only. Every other page keeps its next link        |
+| `prerequisites` | No       | Not shown on the page. Older pages carry it; write the `Needs:` line instead |
 
 ## Add a page
 
@@ -85,9 +173,10 @@ Build, Run and operate, Integrations or Guides directory that already has a grou
 - runs `bun run generate`, so the `meta.ts` files and related-page lists are current.
 
 `bun run check` passes right after the command. It prints the one thing left for you: replace the
-`TODO` title and description, follow the template, delete its comments, and set the `title` and
-`lines` columns of the page's inventory row (`check:inventory` compares `lines` with the file, so
-update it after each edit). The catalog lists the page last; move it to its place in the order.
+`TODO` title and description, follow the template, delete its comments, and set the `title` column
+of the page's inventory row. `check:inventory` compares the `lines` column with the file; after an
+edit, `bun run scripts/check-inventory.ts --write-lines` sets it for every row. The catalog lists
+the page last; move it to its place in the order.
 A page directly under `content/docs` is listed by hand in `scripts/project-pages-catalog.ts`.
 
 ## Authoring rules
@@ -103,13 +192,14 @@ Pages and navigation:
 - Record the page's installation disposition in `scripts/installation-coverage.json`.
   [`tests/installation-coverage.test.ts`]
 - Add the page's row to `data/docs-inventory.csv`. [`check:inventory`]
-- Write at least 50 lines unless the page is `type: index`. A short page that must stay short
-  starts its inventory `notes` with `thin-ok: ` and the reason. [`check:inventory`]
+- Write at least 20 lines, frontmatter included, unless the page is `type: index`. A shorter page
+  that must stay short starts its inventory `notes` with `thin-ok: ` and the reason.
+  [`check:inventory`, `tests/thin-pages.test.ts`]
 - Keep an old public URL in `redirects.json` as one permanent redirect to the final destination.
   [`tests/start-learning.test.ts` and `tests/documentation.test.ts`, for the retired URLs they
   list]
-- Keep an existing anchor when you rename a heading. Links and anchors are validated.
-  [`check:links`]
+- Keep an existing anchor when you rename or drop a heading: put it on the heading that now holds
+  the content. Links and anchors are validated. [`check:links`]
 
   ```md
   ## 2. Start the server [#start-the-server]
@@ -125,16 +215,13 @@ Text:
 Code:
 
 - Take code from a maintained example file with a source include. The `source` attribute names a
-  repository file and, optionally, one unique named region. The include body names its generated
-  copy inside the content root. [`generate:check`, `tests/source-snippets.test.ts`]
+  repository file and, optionally, one named region. The include body names its generated copy
+  inside the content root. Show only the lines that matter: use a
+  [focused snippet](#focused-snippets). [`generate:check`, `tests/source-snippets.test.ts`]
 
   ```md
   <include source="examples/commerce/src/services/assets/buckets/assets.bucket.ts" lang="ts" meta='title="src/services/assets/buckets/assets.bucket.ts"'>/_snippets/source/examples/commerce/src/services/assets/buckets/assets.bucket.ts</include>
   ```
-
-  For `source="file.ts#region-name"`, use `file--region-name.ts` for the copy. Region markers are
-  `// #region region-name` and `// #endregion region-name`. A missing, duplicate, incomplete or
-  conflicting include fails generation.
 
 - A fenced `ts` or `tsx` block in an authored page must either be an include of a tested example or
   carry `illustrative="true"` after its language, as in
@@ -177,6 +264,52 @@ Two decisions apply to every page and have no check yet; reviewers check them:
   deprecated `z` export of `relkit/schema` does not appear in authored pages.
 - Start a generated app with `bun run dev`. Write `relkit dev` only where a flag is needed and on
   the CLI reference.
+
+### Focused snippets
+
+A focused snippet is the lines of a tested file that matter, cut out by region markers. The copy
+is regenerated from the file, so it cannot drift.
+
+1. Mark the lines in the source file. A marker is a whole line: `// #region <name>` and
+   `// #endregion <name>`. Name it for what it shows, in kebab-case: `rate-limit`, `get-or-set`.
+2. To skip lines inside, close the region and open it again with the same name. The parts join in
+   file order.
+3. Include it with `source="<file>#<name>"`. The copy is `<file without extension>--<name>.<ext>`
+   under `/_snippets/source/`.
+4. Run `bun run generate` (or the part-session command that writes only source snippets).
+
+```ts title="examples/commerce/src/routes/orders/route.ts"
+export default defineServiceRoutes(orders, {
+  GET: "searchOrders",
+  // #region rate-limit
+  POST: {
+    member: "createOrder",
+    // #endregion rate-limit
+    request: http.input({ ... }),
+    // #region rate-limit
+    rateLimit: { ... },
+  },
+  // #endregion rate-limit
+});
+```
+
+```md
+<include
+source="examples/commerce/src/routes/orders/route.ts#rate-limit"
+lang="ts"
+meta='title="src/routes/orders/route.ts"'
+
+>
+
+/_snippets/source/examples/commerce/src/routes/orders/route--rate-limit.ts
+</include>
+```
+
+The snippet shows `POST`, `member` and `rateLimit`, and drops `request` and the other routes. It
+is dedented to its least indented line. A full-file include of the same file never shows the
+markers. Markers work in TypeScript and JavaScript files (`//` comments) only. A missing or
+unbalanced marker, an output path outside `/_snippets/source/`, or two pages naming one copy for
+different sources fails generation.
 
 ### Presentation
 

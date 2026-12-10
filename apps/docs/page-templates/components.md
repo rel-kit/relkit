@@ -28,7 +28,9 @@ No component in this list is "Not available" in Blume 2.2.5.
 - A comparison across items stays a pipe table. Do not convert a table because a richer component
   exists.
 - A table of options with a type and a default is a `TypeTable`.
-- Add a component only where the page has the content shape that calls for it.
+- Add a component only where the page has the content shape that calls for it. The page shape in
+  `apps/docs/CONTRIBUTING.md` ("Shape and voice") needs few: plain `##` numbered headings, code,
+  pipe tables and bullets carry most pages.
 - `Visibility` is for navigation aids and decoration. A fact appears in both outputs.
 - Give navigation groups, overview cards and every page's sidebar entry a meaningful Lucide icon.
   Blume expects lowercase names such as `hard-drive` and `shield-check`; the navigation generator
@@ -101,9 +103,10 @@ Two more limits found in the output:
 
 ### Steps
 
-Keep the numbered heading and its anchor inside each step, and use an icon marker so the number
-does not appear twice. For headings without numbers, let Blume number the steps. Keep reference
-sections outside `Steps`.
+Use `Steps` only for a long procedure where the reader must not lose their place, such as a
+setup partial. A how-to with two or three steps uses plain `## 1. Step [#anchor]` headings. Keep
+the numbered heading and its anchor inside each step, and use an icon marker so the number does
+not appear twice. Keep reference sections outside `Steps`.
 
 ```mdx
 <Steps>
@@ -119,11 +122,14 @@ Run `bun run dev` in the app directory.
 
 ### Callout
 
-One "Before you begin" callout per page, visible, with the prerequisites and the starting links.
+Rare. A page has no "Before you begin" callout: a `Needs:` line after line one says what the task
+needs. A caveat about data loss, an auth bypass or a leaked secret is the first "Good to know"
+bullet. Keep a callout for a warning that must interrupt a long procedure, and say "Warning" in
+its title.
 
 ```mdx
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app and a running Docker daemon.
+<Callout type="warning" title="Warning: deletes data" icon="triangle-alert">
+  `relkit db reset` drops every table in the local database.
 </Callout>
 ```
 

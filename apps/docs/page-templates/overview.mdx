@@ -8,20 +8,21 @@ sidebar:
   icon: zap
 ---
 
-{/* Overview: the entry page of one capability. */}
-{/* Rules: one per capability; the title is the package noun (Cache, Buckets, Routes); set */}
-{/* `labs: true` for a Labs feature, which shows the Labs badge. */}
-{/* The first working example and the exact reference are visible on this page. */}
-{/* Components: use the one `components.md` lists for each content shape, and no other. */}
+{/* Overview: the entry page of one capability. Shape: line one, smallest working example, Set */}
+{/* up, What you can do, Good to know. About 200 words of prose. Rules: */}
+{/* `apps/docs/CONTRIBUTING.md`, "Shape and voice". */}
+{/* Title: the package noun (Cache, Buckets, Routes). `labs: true` on a Labs feature. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
-{/* One-paragraph definition: what it is and when to use it. */}
+{/* Line one: what it is and when to use it. One line. */}
 
-A cache stores a value for a set time so later requests reuse it without repeating the work.
+Keep a loaded value for a set time. Later calls reuse it.
 
-## Example [#example]
-
-{/* A minimal complete example with imports, from a tested file. Schemas import `z` from `zod`. */}
+{/* Smallest working example, from a tested file, with no heading before it. A focused snippet */}
+{/* when the file holds more than the example needs. Schemas import `z` from `zod`. When the */}
+{/* declaration generates a client API, put the backend include and its frontend companion from */}
+{/* `content/_frontend` in one `CodeGroup`, with the same ID, input and output. When it has none, */}
+{/* say so in one Good to know bullet. */}
 
 <include
   source="examples/commerce/src/services/orders/cache/prices.cache.ts"
@@ -31,55 +32,39 @@ A cache stores a value for a set time so later requests reuse it without repeati
   /_snippets/source/examples/commerce/src/services/orders/cache/prices.cache.ts
 </include>
 
-{/* When the declaration generates a client API, put the backend include and its frontend */}
-{/* companion from `content/_frontend` in one `CodeGroup`, so the pair reads as one example. */}
-{/* When the declaration generates a client API, show the frontend usage beside the backend */}
-{/* example, with the same ID, input and output. State it when the capability has no browser API. */}
-
 ## Set up [#pre-setup]
 
-{/* Installation, the entries to merge into `defineApp` in `relkit.config.ts`, any `defineEnv` */}
-{/* fields with safe local values, then the start command and the expected result. Shared setup */}
-{/* prose lives in `content/_setup` and is included here. Local Docker is the default when a */}
-{/* service is needed. Name each recipe that is not supported; do not show `docker(...)` support */}
-{/* that does not exist, and do not replace an existing app's data, dialect or migration history. */}
-{/* Keep a provider's connection settings apart from the app's environment fields. */}
-{/* How-to pages link to this heading from "Before you begin". */}
+{/* Keep the heading and its `#pre-setup` anchor: how-to pages link here from their Needs line. */}
+{/* The shared setup partial from `content/_setup` holds the install command, the config entry */}
+{/* and the start command. Add nothing the partial already says. */}
 
 <include>/_setup/caching.mdx</include>
 
-{/* List configuration options in a `TypeTable`, not in a pipe table with type and default columns. */}
+## What you can do
 
-## What you can do [#what-you-can-do]
+{/* A link table: one row per how-to page of this capability. Task in a few words, then the link. */}
 
-{/* Links to the how-to pages of this capability. */}
+| Task                           | Page                                                |
+| ------------------------------ | --------------------------------------------------- |
+| Choose keys, values and expiry | [Define a cache](/docs/build/cache/define)          |
+| Load on a miss, write, expire  | [Reading and writing](/docs/build/cache/read-write) |
 
-<CardGroup cols={2}>
-  <Card title="Define a cache" href="/docs/build/cache/define" icon="database">
-    Choose keys, values and expiry.
-  </Card>
-  <Card title="Cache product prices" href="/guides/caching/cache-product-prices" icon="zap">
-    Follow a complete example.
-  </Card>
-</CardGroup>
+## Good to know [#limits]
 
-## Limits [#limits]
+{/* At most five bullets: limits, what is not supported and its replacement. A caveat about */}
+{/* data loss, an auth bypass or a leaked secret goes first. Keep the `#limits` anchor when the */}
+{/* page had a Limits section. The API reference link is the last bullet. */}
 
-{/* What is not supported, in plain words, with the replacement where there is one. */}
+- Values must match the schemas. A wrong shape fails the call.
+- Reference: [Cache API](/docs/api/cache).
 
-## Reference [#reference]
-
-{/* One visible link to the exact API reference. */}
-
-See the [Cache reference](/docs/api/cache).
-
-{/* Integration variant. An integration page (a package such as `@relkit/redis`) is an overview */}
-{/* with these sections in place of the ones above: */}
-{/* 1. What it provides: the capability it serves and what it connects to. */}
+{/* Integration variant. A page for an integration package, such as `@relkit/redis`, is an */}
+{/* overview with this shape instead: */}
+{/* 1. Line one: what it connects to and which capability it serves. */}
 {/* 2. Install: the generated installation include. */}
-{/* 3. Configure: the entry in `relkit.config.ts`, from a tested file under `examples/setup`. */}
-{/* 4. Verify: the command to run and the result to expect. */}
-{/* 5. Limits: what the integration does not support. Keep application hosts, deployment */}
-{/* engines, resource adapters and job-provider publication apart: an adapter package is not */}
-{/* evidence of hosting support. */}
-{/* 6. Reference: a link to the package's API reference. */}
+{/* 3. Config code: the entry in `relkit.config.ts`, from a tested file under `examples/setup`. */}
+{/* 4. Options table, or a `TypeTable` when options have a type and a default. */}
+{/* 5. Result: the command to run and what the reader sees, one line. */}
+{/* 6. Good to know: at most five bullets, ending with the API reference link. Keep application */}
+{/* hosts, deployment engines, resource adapters and job providers apart: an adapter package */}
+{/* is not hosting support. */}

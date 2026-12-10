@@ -6,45 +6,31 @@ sidebar:
   icon: route
 ---
 
-{/* Tutorial chapter: the reader builds one part of the Orders app. */}
-{/* Rules: no forward references; every step is covered by the tutorial runtime check */}
-{/* (`scripts/check-orders-tutorial.ts`); chapter order lives in `lib/start-journey.ts`. */}
-{/* Leave pagination on: the next link at the foot of the page is the way to the next chapter. */}
-{/* Components: use the one `components.md` lists for each content shape, and no other. */}
+{/* Tutorial chapter: the reader builds one part of the Orders app. Shape: line one with the */}
+{/* starting point, numbered steps (each: one line why, code, what you see), next chapter line. */}
+{/* About 250 words of prose. Rules: `apps/docs/CONTRIBUTING.md`, "Shape and voice". */}
+{/* No forward references. Every step stays covered by `scripts/check-orders-tutorial.ts`; keep */}
+{/* every tested include. Chapter order lives in `lib/start-journey.ts`. */}
+{/* Some prose is fine here: teach the idea in one or two short lines where the step needs it. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
 
-## What you build [#what-you-build]
+{/* Line one: what this chapter builds. Line two: where it starts and what must run. */}
 
-{/* One or two sentences on the result of this chapter. */}
+Add `POST /orders`. It prices an order and rejects a bad quantity.
 
-You add `POST /orders`, which prices an order and rejects invalid quantities.
-
-## Starting state [#starting-state]
-
-{/* The chapter this one continues from, and what must be running. One block; no second setup section. */}
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Start from the app you created in the [Quickstart](/docs/learn/create-an-app). Keep `bun run dev`
-  running in `relkit-orders` and use a second terminal for the commands below.
-</Callout>
-
-{/* Each step: one action, a code block labelled with its file path or terminal, and the expected result. */}
-
-<Steps>
-<Step icon="boxes">
+Start from the [Quickstart](/docs/learn/create-an-app) app, with `bun run dev` running.
 
 ## 1. Add the Orders service [#add-the-orders-service]
 
-{/* When `relkit add` creates the file, show its command first, then the source. */}
+{/* One line why. When `relkit add` creates the file, the command comes first. */}
+
+A function holds the logic. Create it:
 
 ```sh title="Second terminal — relkit-orders"
 bun run relkit add function create-order --create-service orders
 ```
 
-The command creates `src/services/orders/service.ts` and
-`src/services/orders/functions/create-order.function.ts`.
-
-{/* Code comes from a tested example file. Schemas in app code import `z` from `zod`. */}
+Replace the generated function with this:
 
 <include
   source="templates/default/v1/api/src/services/orders/functions/create-order.function.ts"
@@ -54,11 +40,8 @@ The command creates `src/services/orders/service.ts` and
   /_snippets/source/templates/default/v1/api/src/services/orders/functions/create-order.function.ts
 </include>
 
-{/* When a step changes a file from an earlier step, show the change as a `Diff` with `old` */}
-{/* and `new`, then the whole file from its include. */}
-
-</Step>
-<Step icon="send">
+{/* When a step changes a file from an earlier step, show the change as a `Diff` with `old` and */}
+{/* `new`, or a focused snippet of the changed lines. */}
 
 ## 2. Create an order [#create-an-order]
 
@@ -66,18 +49,8 @@ The command creates `src/services/orders/service.ts` and
 curl -i -X POST http://localhost:3000/orders -H 'content-type: application/json' -d '{"quantity":2}'
 ```
 
-You should receive HTTP `201` and the priced order.
+You get `201` and the priced order.
 
-</Step>
-</Steps>
+{/* Next chapter: one line that names it. No recap section; the steps already said it. */}
 
-## Recap [#recap]
-
-{/* What the reader built and the terms they met, each defined where it first appeared. */}
-
-- A function holds the behavior and its input and output schemas.
-- A route connects `POST /orders` to that function.
-
-{/* Next chapter: the page's next link. Add one sentence that names it. */}
-
-Next, you [save orders in a database](/docs/learn/save-orders).
+Next: [save orders in a database](/docs/learn/save-orders).

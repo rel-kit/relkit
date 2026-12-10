@@ -8,35 +8,32 @@ sidebar:
   icon: life-buoy
 ---
 
-{/* Troubleshooting: one heading per symptom. */}
-{/* Rules: phrase each heading as the reader sees the problem, with the exact message or error code */}
-{/* where there is one; no headings that name internals. */}
-{/* Components: use the one `components.md` lists for each content shape, and no other. */}
+{/* Troubleshooting: one heading per symptom. Shape per symptom: the heading, `Cause:` one line, */}
+{/* `Fix:` one line and the command. No word target. Rules: `apps/docs/CONTRIBUTING.md`, */}
+{/* "Shape and voice". */}
+{/* The heading is the problem as the reader sees it, with the exact message or error code. No */}
+{/* heading that names internals. Keep every cause and fix visible: no `Accordion`. */}
 {/* Replace every example value below. Delete these comments before you commit the page. */}
+
+{/* Line one: which problems this page fixes. */}
+
+Fixes for a cache that fails to connect or returns old values.
 
 ## The server stops with `RELKIT_CACHE_PROVIDER_UNAVAILABLE` [#connection-failed]
 
-### Cause [#connection-failed-cause]
+**Cause:** the app cannot reach the Redis that `REDIS_URL` names.
 
-{/* One or two sentences. Keep every cause and fix visible: no `Accordion` or `Expandable`. */}
-
-The app cannot reach the Redis that `REDIS_URL` names.
-
-### Fix [#connection-failed-fix]
-
-{/* The command to run or the file to change, then what the reader sees when it works. */}
-
-Start the local services, then start the app again:
+**Fix:** start the local services, then the app.
 
 ```sh title="Terminal"
 docker compose up -d
 bun run dev
 ```
 
-The server starts and logs the address it listens on.
+{/* When the fix needs it, one line on what the reader sees when it works. */}
 
 ## A changed value still returns the old result [#stale-value]
 
-### Cause [#stale-value-cause]
+**Cause:** the cached copy lives until its TTL ends.
 
-### Fix [#stale-value-fix]
+**Fix:** delete the key after you save the new value: `await context.cache.prices.delete({ sku })`.
