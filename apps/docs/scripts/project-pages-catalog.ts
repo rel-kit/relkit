@@ -10,6 +10,18 @@ export const projectPages = [
   "docs/roadmap",
 ] as const;
 
+/** Pages of the About RelKit sidebar group, in sidebar order, below the capability groups. */
+export const aboutPages = [
+  "why-relkit",
+  "faq",
+  "maturity",
+  "versioning",
+  "roadmap",
+  "benchmarks",
+  "metrics",
+  "changelog",
+];
+
 /** Reference and source relations of those pages. */
 export const projectPageRelations = [
   relation("docs/maturity", ["app"], []),

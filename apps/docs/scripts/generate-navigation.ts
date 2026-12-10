@@ -5,20 +5,16 @@ import { fileURLToPath } from "node:url";
 import type { SidebarDisplay, SidebarItemConfig } from "blume/schema";
 import { apiPackageDefinitions } from "./documentation-catalog.js";
 import { changelogSlugs } from "./generate-changelog.js";
-import { guideGroups, interimGroups, movedGroups, startJourney } from "./guide-catalog.js";
+import {
+  guideGroups,
+  interimGroups,
+  movedGroups,
+  operateGroups,
+  startJourney,
+} from "./guide-catalog.js";
 import type { Emit } from "./generation.types.js";
+import { aboutPages as projectPages } from "./project-pages-catalog.js";
 
-/** Pages of the Project group, in sidebar order, below the capability groups. */
-const projectPages = [
-  "why-relkit",
-  "faq",
-  "maturity",
-  "versioning",
-  "roadmap",
-  "benchmarks",
-  "metrics",
-  "changelog",
-];
 /** The Quickstart is chapter one of the journey; the tutorial's own chapters follow it. */
 const tutorialChapters = startJourney.slice(1);
 
@@ -184,6 +180,18 @@ function pageRoute(item: SidebarItemConfig): string | undefined {
 const referencePages = groupItems("docs/api").filter(isPage);
 const isCoreReference = (item: SidebarItemConfig) => coreReference.has(pageRoute(item) ?? "");
 
+const learnPages = groupItems("docs/learn").filter(isPage);
+const isChapter = (item: SidebarItemConfig) =>
+  item === "/docs/learn/next-steps" ||
+  tutorialChapters.some((chapter) => pageRoute(item) === `/${chapter}`);
+
+// Run and operate pages, grouped by task; a page no group lists stays at the end.
+const grouped = new Set(operateGroups.flatMap(({ items }) => items));
+const operateItems: SidebarItemConfig[] = [
+  ...operateGroups,
+  ...groupItems("docs/operate").filter((item) => !grouped.has(pageRoute(item) ?? "")),
+];
+
 /**
  * Header tabs scope this tree: the root "Docs" tab shows the groups no other tab owns, while
  * the Guides and Reference tabs match their section's `root` and show only its rows.
@@ -193,20 +201,16 @@ export const documentationSidebar: SidebarItemConfig[] = [
     label: "Get started",
     icon: "rocket",
     display: "flat",
-    // Catalog order, with the tutorial's own page ahead of its first chapter.
-    items: [
-      "/docs",
-      ...groupItems("docs/learn")
-        .filter(isPage)
-        .flatMap((row) => (row === `/${tutorialChapters[0]}` ? ["/docs/learn", row] : [row])),
-    ],
+    // The Quickstart, installation and agent setup; the tutorial has its own section below.
+    items: ["/docs", ...learnPages.filter((item) => !isChapter(item))],
   },
+  { ...section("docs/learn", learnPages.filter(isChapter)), icon: "graduation-cap" },
   section("docs/concepts"),
   { ...section("docs/modules"), root: "/docs/build" },
-  section("docs/operate"),
+  section("docs/operate", operateItems),
   section("docs/integrations"),
   {
-    label: "Project",
+    label: "About RelKit",
     icon: "info",
     display: "flat",
     items: projectPages.map((page) => sidebarItem(`docs/${page}`)),
@@ -215,6 +219,7 @@ export const documentationSidebar: SidebarItemConfig[] = [
   section("docs/api", [
     ...referencePages.filter((page) => !isCoreReference(page)),
     "/docs/glossary",
+    "/docs/errors",
     {
       label: "Core packages",
       icon: "package",
@@ -223,7 +228,6 @@ export const documentationSidebar: SidebarItemConfig[] = [
     },
     section("docs/api/integrations"),
   ]),
-  "/docs/errors",
 ];
 
 /** Emits ordered navigation without a second tree; a moved group's gone folder gets no row.

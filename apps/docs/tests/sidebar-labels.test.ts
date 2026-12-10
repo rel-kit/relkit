@@ -49,27 +49,42 @@ test("no sidebar label differs from the title of its page", () => {
   expect(different).toEqual([]);
 });
 
-test("the Docs tab runs Get started, Concepts, the capability groups, Run and operate, Integrations, then Project", () => {
-  expect(groups.slice(0, 6).map((item) => item.label)).toEqual([
+test("the Docs tab runs Get started, the tutorial, Concepts, Build, Run and operate, Integrations, then About RelKit", () => {
+  expect(groups.slice(0, 7).map((item) => item.label)).toEqual([
     "Get started",
+    "Build the Orders API",
     "Concepts",
     "Build",
     "Run and operate",
     "Integrations",
-    "Project",
+    "About RelKit",
   ]);
-  const started = group("Get started").items ?? [];
-  expect(started[0]).toBe("/docs");
-  expect(started[1]).toBe("/docs/learn/create-an-app");
-  expect(started.at(-1)).toBe("/docs/learn/next-steps");
-  expect(started.slice(-8, -1)).toEqual([
-    "/docs/learn",
+  expect(group("Get started").items).toEqual([
+    "/docs",
+    "/docs/learn/create-an-app",
+    "/docs/learn/installation",
+    "/docs/learn/coding-agents",
+  ]);
+  const tutorial = group("Build the Orders API");
+  expect(tutorial.root).toBe("/docs/learn");
+  expect(tutorial.items).toEqual([
     "/docs/learn/first-route",
     "/docs/learn/save-orders",
     "/docs/learn/protect-orders",
     "/docs/learn/test-orders",
     "/docs/learn/local-development",
     "/docs/learn/build-and-run",
+    "/docs/learn/next-steps",
+  ]);
+});
+
+test("Run and operate groups its pages by task, then the CLI and troubleshooting", () => {
+  expect(labels(group("Run and operate").items)).toEqual([
+    "Develop",
+    "Observe",
+    "Deploy",
+    "Use the CLI",
+    "Troubleshooting",
   ]);
 });
 
@@ -89,8 +104,8 @@ test("capability groups carry their package noun, in the sitemap order", () => {
   ]);
 });
 
-test("the eight Project pages sit below the capability groups", () => {
-  expect(labels(group("Project").items)).toEqual([
+test("the eight About RelKit pages sit below the capability groups", () => {
+  expect(labels(group("About RelKit").items)).toEqual([
     "Why RelKit",
     "FAQ",
     "Core and Labs",

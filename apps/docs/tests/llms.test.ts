@@ -30,6 +30,7 @@ test("llms.txt lists the sections in navigation order with one line for error co
   const headings = [...index.matchAll(/^## (.+)$/gmu)].map((match) => match[1]);
   expect(headings).toEqual([
     "Get started",
+    "Build the Orders API",
     "Concepts",
     "Build",
     "Guides",

@@ -23,6 +23,7 @@ const root = resolve(import.meta.dir, "..");
 /** Sidebar sections that ship in the package: a group's overview route, or its label. */
 const sections = [
   "Get started",
+  "/docs/learn",
   "/docs/concepts",
   "/docs/build",
   "/docs/operate",

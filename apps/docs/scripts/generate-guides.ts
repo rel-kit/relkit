@@ -153,7 +153,7 @@ function title(path: string): string {
     "docs/learn/save-orders": "Save and retrieve orders",
     "docs/learn/protect-orders": "Protect your orders",
     "docs/learn/test-orders": "Test the Orders API",
-    "docs/learn/local-development": "Develop locally",
+    "docs/learn/local-development": "Inspect the running API",
     "docs/learn/build-and-run": "Build and run for production",
   };
   if (chapterTitles[path] !== undefined) return chapterTitles[path];
