@@ -1,5 +1,5 @@
 ---
-/** The RelKit mark from the landing: an ink square split into four by page-coloured lines. */
+/** The RelKit mark: the cube from `public/logo.svg`, drawn in the blog's ink colour. */
 interface Props {
   readonly size?: number;
 }
@@ -7,6 +7,6 @@ interface Props {
 const { size = 28 } = Astro.props;
 ---
 
-<svg class="blog-logo" width={size} height={size} viewBox="3 3 18 18" fill="none" stroke-width="2" aria-hidden="true">
-  <path d="M12 3v18M3 12h18"></path>
+<svg class="blog-logo" width={size} height={size} aria-hidden="true">
+  <use href="/logo.svg#relkit-mark"></use>
 </svg>
