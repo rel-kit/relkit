@@ -1,6 +1,6 @@
 {
   "name": "@relkit/postgres",
-  "version": "0.13.1",
+  "version": "0.14.0",
   "description": "Durable Postgres jobs, events and schedules for RelKit.",
   "license": "MIT",
   "repository": {
