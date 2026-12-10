@@ -5,28 +5,16 @@ type: how-to
 related:
   - /docs/api/database
 sidebar:
+  label: Read replicas
   icon: copy
 labs: true
 ---
 
 <Badge variant="warning">Labs</Badge> Read replicas can change in any release.
 
-A read replica takes read traffic off the primary. A function marked `database: "read"` reads from a
-replica, never writes, and still sees every write its caller has made: RelKit routes it by
-causal consistency, not by a time window.
+Move reads off the primary, and still see your own writes.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before using these examples, complete [database installation and
-  configuration](/docs/build/database/define), including the `database` entry.
-</Callout>
-
-<Steps>
-<Step icon="copy">
-
-## 1. Add a replica to the entry [#add-a-replica-to-the-entry]
-
-`replicas` takes connection strings or environment bindings. They are resolved when the
-application starts, like the entry's own URL:
+Needs: the [database service](/docs/build/database/define).
 
 <include
   source="apps/docs/examples/inline/read-replicas.config.ts"
@@ -36,20 +24,7 @@ application starts, like the entry's own URL:
   /_snippets/source/apps/docs/examples/inline/read-replicas.config.ts
 </include>
 
-`mysql()` and `mongo()` take the same options. A MySQL source and its replicas need
-`gtid_mode=ON`. A MongoDB replica URL names one secondary of the replica set, with
-`directConnection=true&readPreference=secondary`. `sqlite()` has no replicas, so `replicas` on it
-fails to type-check.
-
-</Step>
-<Step icon="eye">
-
-## 2. Mark a function that only reads [#mark-a-function-that-only-reads]
-
-```ts illustrative="true" title="src/orders/functions/list-orders.function.ts"
-import { defineFunction } from "relkit/functions";
-import { z } from "zod";
-
+```ts illustrative="true" title="src/services/orders/functions/list-orders.function.ts"
 export default defineFunction({
   database: "read",
   input: z.object({}),
@@ -58,62 +33,29 @@ export default defineFunction({
 });
 ```
 
-The context of a read function has no `insert`, `update`, `upsert`, `delete`, bulk write,
-`transaction` or `query`. A write that reaches it anyway, through a cast or an `extend` method,
-fails with `RELKIT_DB_READ_ONLY` before any statement runs.
+| Option                    | Does                                                     |
+| ------------------------- | -------------------------------------------------------- |
+| `replicas`                | URLs or env bindings. Same on `mysql()` and `mongo()`.   |
+| `replicaWaitMs`           | Wait for a replica to catch up. Default 0, at most 5000. |
+| `database: "read"`        | No writes, `transaction` or `query`.                     |
+| `consistency: "eventual"` | Always a replica, may be a little behind.                |
 
-</Step>
-<Step icon="timer-off">
+A write commits → the response carries a causal token (`relkit-causal-token` header, HTTP-only
+`relkit_causal` cookie). The generated client sends it back. A read uses a replica only once it has
+passed that point; else the primary.
 
-## 3. Read without waiting for your own writes [#read-without-waiting-for-your-own-writes]
+Result: each read's span has `relkit.database.target` (`primary` or `replica`) and
+`relkit.database.target.reason`: `write-function`, `no-replica`, `eventual`, `no-token`,
+`caught-up` or `replica-behind`.
 
-A read that can show slightly old rows, such as a dashboard count, sets `consistency: "eventual"`
-and always reads from a replica:
+## Good to know [#know-the-limits]
 
-```ts illustrative="true"
-export default defineFunction({
-  database: "read",
-  consistency: "eventual",
-  input: z.object({}),
-  output: z.number(),
-  handler: async (_input, context) => context.database.orders.count(),
-});
-```
-
-</Step>
-</Steps>
-
-## Know how a read finds its replica [#know-how-a-read-finds-its-replica]
-
-1. Within one invocation, a function that writes reads and writes on the primary, so every read
-   after its first write sees it.
-2. When a request's write commits, RelKit records the primary's position: the WAL LSN on Postgres,
-   the executed GTID set on MySQL, the operation time on MongoDB. The response carries it as a
-   causal token, in the `relkit-causal-token` header and the HTTP-only `relkit_causal` cookie.
-3. The generated client keeps the latest token and sends it on its next requests; a browser also
-   sends the cookie.
-4. A read function reads from a replica only when that replica has replayed past the token's
-   position, checked with `pg_last_wal_replay_lsn()`, `WAIT_FOR_EXECUTED_GTID_SET` or the
-   secondary's applied optime. Otherwise it reads from the primary. `replicaWaitMs`, 0 by default
-   and at most 5000, is how long it waits for a replica to catch up first.
-5. A caller without a token, such as a job or an event function, reads from a replica.
-
-The choice is made once per invocation. Every read records it on its span as
-`relkit.database.target` (`primary` or `replica`) with `relkit.database.target.reason`:
-`write-function`, `no-replica`, `eventual`, `no-token`, `caught-up` or `replica-behind`.
-
-## Know the limits [#know-the-limits]
-
-- A function called by a read function joins its session, so it cannot write either.
-- A read function with a streaming output, or `transaction: "per-call"`, reads from the primary.
-- A cross-origin browser client gets the token from the cookie only when the cookie is sent with
-  the request; expose the `relkit-causal-token` header in your CORS settings to use the header.
-
-## Verify [#verify]
-
-Every read records its choice on its span as `relkit.database.target` (`primary` or `replica`) with
-`relkit.database.target.reason`. In your telemetry, a read function called right after a write shows
-`primary` with the reason `replica-behind` until the replica catches up, then `replica` with
-`caught-up`.
+- A write in a read function, through a cast or `extend`, fails with `RELKIT_DB_READ_ONLY`.
+- Cross-origin browser: expose the `relkit-causal-token` header in CORS, or the cookie must be
+  sent. Else reads can miss the caller's last write.
+- MySQL needs `gtid_mode=ON`. A MongoDB replica URL names one secondary, with
+  `directConnection=true&readPreference=secondary`. `sqlite()` has no replicas.
+- Streaming output or `transaction: "per-call"`: reads the primary. Called functions cannot write.
+- No token (jobs, event functions): reads a replica.
 
 <include>/_snippets/generated/related/docs-build-database-read-replicas.mdx</include>

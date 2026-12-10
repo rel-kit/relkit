@@ -6,60 +6,13 @@ related:
   - /docs/api/database
   - /docs/concepts/schemas
 sidebar:
+  label: Entity schemas
   icon: braces
 ---
 
-Every entity carries `Entity.schema`, a set of Standard Schema values built from its fields. Use them
-as a function's `input` and `output`, with any schema library beside them. Every registered entity
-has them; no extra file is needed.
+Use an entity's own schemas as a function's `input` and `output`.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before using these examples, complete [database installation and
-  configuration](/docs/build/database/define), including the `database` entry.
-</Callout>
-
-<Steps>
-<Step icon="braces">
-
-## 1. One entity, several schemas [#one-entity-several-schemas]
-
-The example's User entity is the source:
-
-<include
-  source="examples/data-model/src/services/database/entities/user.entity.ts#users-entity"
-  lang="ts"
-  meta='title="src/services/database/entities/user.entity.ts"'
->
-  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--users-entity.ts
-</include>
-
-Each schema has a type of the same name from `relkit/database`:
-
-| Schema                        | Type                     | Shape for this entity                                                                           |
-| ----------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------- |
-| `User.schema.row`             | `Row<typeof User>`       | What a query returns: `{ id: number, email: string, active: boolean }`                          |
-| `User.schema.insert`          | `Insert<typeof User>`    | What `insert({ data })` takes: required `email`; optional `id` and `active`                     |
-| `User.schema.update`          | `Update<typeof User>`    | What `update({ data })` takes: every field optional, without the primary key                    |
-| `User.schema.id`              |                          | The primary key alone, for a function that takes one row's key                                  |
-| `User.schema.page`            | `Page<typeof User>`      | What `findMany` returns with `page`: `rows`, `total`, `page`, `perPage`, `lastPage`, `nextPage` |
-| `User.schema.page(rowSchema)` | `Page<typeof User, Row>` | The same page, whose `rows` hold another row shape                                              |
-
-The schemas describe row data, not the complete argument wrapper. Pass the data as `{ data }`; do not
-validate `{ where, data }` with an update schema.
-
-A default makes a field optional on insert; it does not make the row field optional. Validating an
-insert does not allocate an ID or insert a row, and a unique field is not checked for duplicates.
-
-JSON has no date type: `insert` and `update` take an ISO 8601 string for a date or datetime field and
-give the handler a `Date`. `row` takes a `Date`, and the response carries an ISO 8601 string.
-
-</Step>
-<Step icon="shapes">
-
-## 2. Shape a contract from an entity [#shape-a-contract-from-an-entity]
-
-RelKit adds five helpers: `pick`, `omit`, `partial`, `extend`, and `with` on `row`. A function that
-lists users returns a narrowed row:
+Needs: the [database service](/docs/build/database/define).
 
 <include
   source="examples/data-model/src/services/users/functions/list-users.function.ts"
@@ -69,63 +22,46 @@ lists users returns a narrowed row:
   /_snippets/source/examples/data-model/src/services/users/functions/list-users.function.ts
 </include>
 
-`extend` adds fields of any Standard Schema library, so an application on Valibot or ArkType needs no
-Zod. `with("memberships")` adds a populated relation, one level deep, to match a query that uses
-`populate`. A page of another row shape calls `page` with that row schema:
+## One entity, several schemas [#one-entity-several-schemas]
+
+Standard Schema values. Each has a type of the same name in `relkit/database`.
+
+| Schema                        | Type                     | Shape for `User`                                                                   |
+| ----------------------------- | ------------------------ | ---------------------------------------------------------------------------------- |
+| `User.schema.row`             | `Row<typeof User>`       | What a query returns: `{ id, email, active }`                                      |
+| `User.schema.insert`          | `Insert<typeof User>`    | `insert`'s `data`: `email` required, `id` and `active` optional                    |
+| `User.schema.update`          | `Update<typeof User>`    | `update`'s `data`: all optional, no primary key                                    |
+| `User.schema.id`              |                          | The primary key alone                                                              |
+| `User.schema.page`            | `Page<typeof User>`      | `findMany` with `page`: `rows`, `total`, `page`, `perPage`, `lastPage`, `nextPage` |
+| `User.schema.page(rowSchema)` | `Page<typeof User, Row>` | A page of another row shape                                                        |
+
+They describe row data, not the complete argument wrapper. Never validate `{ where, data }` with an
+update schema.
+
+## Shape a contract [#shape-a-contract-from-an-entity]
 
 ```ts illustrative="true"
 input: User.schema.insert.pick("email").extend({ organizationId: z.string().min(1) }),
 output: User.schema.page(User.schema.row.pick("id", "email")),
 ```
 
-Each schema converts to JSON Schema, so the OpenAPI document, request inference and tool schemas
-read it. A field added with `extend` converts through its own library.
+| Helper             | Does                                                |
+| ------------------ | --------------------------------------------------- |
+| `pick`, `omit`     | Keep or drop fields.                                |
+| `partial`          | All fields optional.                                |
+| `extend`           | Add fields from any Standard Schema library.        |
+| `with("relation")` | On `row`: add a populated relation, one level deep. |
 
-Import the entity file from routes and other services: it is public beside the service's `service.ts`.
+## Good to know [#limits]
 
-</Step>
-<Step icon="shield-check">
-
-## 3. Validate updates and returned rows [#validate-updates-and-returned-rows]
-
-<include
-  source="examples/data-model/src/services/users/functions/update-user-email.function.ts"
-  lang="ts"
-  meta='title="src/services/users/functions/update-user-email.function.ts"'
->
-  /_snippets/source/examples/data-model/src/services/users/functions/update-user-email.function.ts
-</include>
-
-The key stays in `where`, and the operation returns `null` for a missing user. Its public output
-deliberately returns only the identifier and email.
-
-An update schema is not an allowlist for editable fields and does not enforce a nonempty patch.
-Build data from approved fields, require the desired fields in the public input, and check
-authorization independently. These example write functions are registered on the service but are
-not mounted as public write routes.
-
-</Step>
-</Steps>
-
-## Know the limits [#limits]
-
-- Entity schemas capture field types, nullability and defaults; they do not infer product rules from
-  field names. A string field called `email` accepts strings, not necessarily email addresses, so
-  the examples add `z.string().email()` to the function input. Add rules with `extend` or a schema of
-  your own beside the entity schema.
-- Keep public function contracts explicit rather than returning every stored field. See
-  [Schemas](/docs/concepts/schemas) for declaring them.
-- The repository does not run these schemas around every read or write: untrusted runtime input
-  still needs a function `input` schema.
-- They do not enforce row ownership, tenant access, referential integrity, database uniqueness or
-  transaction isolation. Keep durable constraints in the database and business rules in functions.
-  Added and replaced methods must keep the checks their behavior requires.
-
-## Verify [#verify]
-
-Run `bun run check` and `bun run typecheck` after changing an entity or a contract; both succeed
-when the contract and the entity agree. Test both an accepted and a rejected input, and create and
-apply a migration when an entity changed: none of these steps replaces the others. Follow [Test
-database code](/docs/build/database/testing).
+- The repository does not run these schemas on reads or writes. Untrusted input still needs a
+  function `input` schema.
+- An insert schema accepts server-owned fields such as IDs and roles. An update schema is no
+  allowlist. Pick the fields a caller may set, and check who may change the row.
+- No product rules from names: a string `email` accepts any string. Add `z.string().email()`.
+- No checks for uniqueness, ownership, tenants or foreign keys. Keep those in the database and
+  functions.
+- Dates: `insert` and `update` take an ISO 8601 string and give the handler a `Date`; responses
+  carry the string.
 
 <include>/_snippets/generated/related/docs-build-database-generated-schemas.mdx</include>

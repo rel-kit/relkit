@@ -5,24 +5,16 @@ type: how-to
 related:
   - /docs/api/database
 sidebar:
+  label: Hooks and audit
   icon: history
 labs: true
 ---
 
 <Badge variant="warning">Labs</Badge> Entity hooks and the audit trail can change in any release.
 
-Entity hooks run your code around an entity's key writes. The audit trail records who changed
-which fields of an entity, and when. Both apply to `insert`, `update`, `upsert` and `delete`.
+Run code around `insert`, `update`, `upsert` and `delete`, and record who changed which fields.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before using these examples, complete [database installation and
-  configuration](/docs/build/database/define), including the `database` entry.
-</Callout>
-
-<Steps>
-<Step icon="webhook">
-
-## 1. Add hooks to an entity [#add-hooks-to-an-entity]
+Needs: the [database service](/docs/build/database/define).
 
 <include
   source="apps/docs/examples/inline/account.entity.ts"
@@ -32,61 +24,36 @@ which fields of an entity, and when. Both apply to `insert`, `update`, `upsert` 
   /_snippets/source/apps/docs/examples/inline/account.entity.ts
 </include>
 
-The hooks are `beforeInsert`, `afterInsert`, `beforeUpdate`, `afterUpdate`, `beforeUpsert`,
-`afterUpsert`, `beforeDelete` and `afterDelete`. A `before` hook receives the call's arguments and an
-`after` hook the row the write returned.
+| Hook                                                           | Gets                 |
+| -------------------------------------------------------------- | -------------------- |
+| `beforeInsert`, `beforeUpdate`, `beforeUpsert`, `beforeDelete` | The call's arguments |
+| `afterInsert`, `afterUpdate`, `afterUpsert`, `afterDelete`     | The returned row     |
 
-The write, its hooks and its audit record run in one savepoint of their own. A hook that throws
-fails the call with `RELKIT_DB_HOOK_FAILED`: the write and its audit record are undone, and when the
-handler does not catch it, the invocation's transaction rolls back. The write's span names the
-entity and the hook in `relkit.database.hook`. Each hook run is a `relkit.database.hook` span with
-`relkit.database.entity` and `relkit.database.hook`, so the Inspector and your telemetry count runs
-per entity and hook.
+A hook that throws: `RELKIT_DB_HOOK_FAILED`. The write and its audit record are undone. Each run is
+a `relkit.database.hook` span.
 
-</Step>
-<Step icon="history">
+## Audit trail [#turn-on-the-audit-trail]
 
-## 2. Turn on the audit trail [#turn-on-the-audit-trail]
+Set `{ audit: true }` in the entity options, then `relkit db migrate create` adds `audit_records`.
+One record per key write, in the same transaction:
 
-```ts illustrative="true"
-export const Account = defineEntity(
-  "Account",
-  (t) => ({ id: t.id(), email: t.string().unique(), plan: t.string() }),
-  { audit: true },
-);
-```
+| Column          | Holds                                      |
+| --------------- | ------------------------------------------ |
+| `actor`         | The user id from `context.auth`, or null   |
+| `entity`        | The entity name                            |
+| `action`        | `insert`, `update`, `upsert` or `delete`   |
+| `fields`        | Names of the fields set; none for a delete |
+| `function_id`   | The function that wrote                    |
+| `invocation_id` | The call, to find its trace                |
+| `at`            | When                                       |
 
-A service with an audited entity gets an `audit_records` table; run `relkit db migrate create` to
-add it. Each key write adds one record in the same transaction:
+Read it with `database.query`.
 
-| Column          | Holds                                                    |
-| --------------- | -------------------------------------------------------- |
-| `actor`         | The signed-in user's id from `context.auth`, or null     |
-| `entity`        | The entity name, such as `Account`                       |
-| `action`        | `insert`, `update`, `upsert` or `delete`                 |
-| `fields`        | The names of the fields the write set; none for a delete |
-| `function_id`   | The function that wrote                                  |
-| `invocation_id` | The invocation, to find its trace                        |
-| `at`            | When the record was written                              |
+## Good to know [#know-what-runs-no-hook-and-writes-no-record]
 
-The audit trail never holds a field's value, not even the row's key. Read it with `database.query`
-or your database's own tools.
-
-</Step>
-</Steps>
-
-## Know what runs no hook and writes no record [#know-what-runs-no-hook-and-writes-no-record]
-
-- The bulk methods `insertMany`, `updateMany` and `deleteMany` run no hook and write no audit
-  record.
-- `database.query` runs your SQL as it is: no hook, no audit record.
-- A write that changes no row, such as an `update` whose key matches nothing, writes no record.
-
-## Verify [#verify]
-
-Run `relkit db migrate create` and apply the migration. After a key write on an audited entity,
-read `audit_records` with `database.query`: one record names the actor, the entity, the action and the
-fields the write set, and holds no value. A `before` hook that throws fails the write with
-`RELKIT_DB_HOOK_FAILED` and leaves no record.
+- Bulk writes (`insertMany`, `updateMany`, `deleteMany`) and `database.query` run no hook and write
+  no record. The audit trail misses them.
+- No values are stored, not even the row's key.
+- A write that changes no row writes no record.
 
 <include>/_snippets/generated/related/docs-build-database-hooks-and-audit.mdx</include>

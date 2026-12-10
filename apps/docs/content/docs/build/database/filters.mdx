@@ -5,29 +5,16 @@ type: how-to
 related:
   - /docs/api/database
 sidebar:
+  label: Tenant filters
   icon: filter
 labs: true
 ---
 
 <Badge variant="warning">Labs</Badge> Filters can change in any release.
 
-A filter is a named `where` on an entity. Once it is on, it applies to every query of that entity:
-`findOne`, `findMany` and its pages, `count`, `findNearest`, the key writes `update` and `delete`,
-the bulk writes `updateMany` and `deleteMany`, and every relation load that reaches the entity with
-`populate`. A replaced method in `extend` is not a filter: it hides rows from that one method only.
+Keep every query of an entity to one tenant's rows.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before using these examples, complete [database installation and
-  configuration](/docs/build/database/define), including the `database` entry.
-</Callout>
-
-<Steps>
-<Step icon="filter">
-
-## 1. Add a tenant filter [#add-a-tenant-filter]
-
-A multi-tenant table keeps the tenant in a column. Declare the filter with a `where` callback that
-takes its params, and turn it on by `default`:
+Needs: the [database service](/docs/build/database/define).
 
 <include
   source="apps/docs/examples/inline/project.entity.ts"
@@ -37,13 +24,7 @@ takes its params, and turn it on by `default`:
   /_snippets/source/apps/docs/examples/inline/project.entity.ts
 </include>
 
-</Step>
-<Step icon="key-round">
-
-## 2. Give the filter its params [#give-the-filter-its-params]
-
-`database.withFilters` returns the same database, on the same session and transaction, with the
-params on every repository call. Set it once at the top of the handler, from the signed-in user:
+Give the params once, at the top of the handler:
 
 ```ts illustrative="true"
 const db = context.database.withFilters({
@@ -52,43 +33,22 @@ const db = context.database.withFilters({
 const projects = await db.projects.findMany({ orderBy: { name: "asc" } });
 ```
 
-A tenant filter fails closed. A call that reaches `Project` while `tenant` is on and has no params
-fails with `RELKIT_DB_FILTER_PARAMS` before any statement runs, so a handler that forgot
-`withFilters` reads no other tenant's rows.
+| Call                                     | Does                                       |
+| ---------------------------------------- | ------------------------------------------ |
+| `withFilters({ tenant: { … } })`         | Same session and transaction, with params. |
+| `withFilters({ tenant: false })`         | Filter off for every call of the result.   |
+| `findMany({ filters: { live: false } })` | Filter off for this call only.             |
 
-</Step>
-<Step icon="toggle-left">
+Covers `findOne`, `findMany`, `count`, `findNearest`, `update`, `delete`, `updateMany`,
+`deleteMany` and `populate` loads. Also on `mongo()`.
 
-## 3. Turn a filter off for one call [#turn-a-filter-off-for-one-call]
+No params while `tenant` is on: `RELKIT_DB_FILTER_PARAMS`, before any statement.
 
-A read's `filters` turns a filter on or off, or gives it params, for that call only:
+## Good to know [#know-what-filters-do-not-cover]
 
-```ts illustrative="true"
-// Archived projects of the same tenant.
-const all = await db.projects.findMany({ filters: { live: false } });
-
-// An administration task that reads every tenant.
-const total = await context.database.projects.count({ filters: { tenant: false } });
-```
-
-`withFilters({ tenant: false })` does the same for every call of the returned database.
-
-</Step>
-</Steps>
-
-## Know what filters do not cover [#know-what-filters-do-not-cover]
-
-- `insert`, `insertMany` and the insert of `upsert` write the row you pass; set the tenant column
-  yourself.
-- `upsert` matches its key without the filters.
-- `database.query` runs your SQL as it is.
-- On a `mongo()` entry the filters apply the same way, through MikroORM's MongoDB driver.
-
-## Verify [#verify]
-
-Call a repository of `Project` without `withFilters`: the call fails with `RELKIT_DB_FILTER_PARAMS`
-before any statement runs. Call it on the database that `withFilters({ tenant: { organizationId } })`
-returns, and it reads only that tenant's rows. Test both on a real test database; follow [Test
-database code](/docs/build/database/testing).
+- Inserts are not filtered: `insert`, `insertMany` and `upsert`'s insert write what you pass. Set the
+  tenant column yourself.
+- `upsert` matches its key without filters. `database.query` runs your SQL as it is.
+- A replaced `extend` method hides rows from that one method only. It is no filter.
 
 <include>/_snippets/generated/related/docs-build-database-filters.mdx</include>

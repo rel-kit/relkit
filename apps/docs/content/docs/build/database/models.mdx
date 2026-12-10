@@ -5,69 +5,32 @@ type: how-to
 related:
   - /docs/api/database
 sidebar:
+  label: Repository methods
   icon: box
 ---
 
-Add a method when an entity needs a named operation beyond the built-in ones. `extend` in the
-entity's options returns the methods; it does not create a new table, require a class, or replace
-the owning business service. If the built-in methods are sufficient, leave `extend` out.
+Add a named query to an entity's repository.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Complete [database installation](/docs/build/database/define) and [define the
-  entity](/docs/build/database/schema) before adding methods.
-</Callout>
-
-<Steps>
-<Step>
-
-## Define an extension in the entity
+Needs: the [database service](/docs/build/database/define) and an [entity](/docs/build/database/schema).
 
 <include
-  source="examples/data-model/src/services/database/entities/user.entity.ts"
+  source="examples/data-model/src/services/database/entities/user.entity.ts#users-entity"
   lang="ts"
   meta='title="src/services/database/entities/user.entity.ts"'
 >
-  /_snippets/source/examples/data-model/src/services/database/entities/user.entity.ts
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--users-entity.ts
 </include>
 
-`extend` is a callback that receives `repo`, the entity's built-in repository, and returns an object
-of methods. A new name, such as `byEmailDomain` or `findOneAndUpdate`, adds a method. The name of a
-built-in method, such as `findOne`, replaces it; see [Replace built-in methods](/docs/build/database/overrides).
+`extend` gets `repo`, the built-in repository, and returns methods. A new name adds one. A built-in
+name, such as `findOne`, [replaces it](/docs/build/database/overrides). Call it as
+`context.database.users.byEmailDomain(domain)` after `bun run check`.
 
-`repo` is always the built-in repository. An added method that calls `repo.update` gets the built-in
-`update`, not a replacement. An added method sees its own repository only: logic across entities
-belongs in a function.
+## Entities you do not own
 
-</Step>
-<Step>
-
-## Register and call the method
-
-Register the entity in `defineDatabase({ entities: { users: User } })`. After `bun run check`
-refreshes context types, functions call the method on the repository:
-
-<include
-  source="examples/data-model/src/services/users/functions/list-users.function.ts"
-  lang="ts"
-  meta='title="src/services/users/functions/list-users.function.ts"'
->
-  /_snippets/source/examples/data-model/src/services/users/functions/list-users.function.ts
-</include>
-
-Keep business entry points in their owning domains and expose them through [Service](/docs/build/services).
-
-</Step>
-</Steps>
-
-## Extend entities you do not own
-
-The service-level `extend` of `defineDatabase` takes the same callbacks, keyed by repository name.
-Use it for the [generated auth entities](/docs/build/auth/better-auth#add-the-authentication-tables), whose file is regenerated:
+`defineDatabase`'s `extend` takes the same callbacks, by repository name. Use it for the regenerated
+[auth entities](/docs/build/auth/better-auth#add-the-authentication-tables):
 
 ```ts illustrative="true" title="src/services/database/service.ts"
-import { defineDatabase } from "relkit/database";
-import { authEntities } from "./entities/auth.entities.js";
-
 export default defineDatabase({
   entities: { ...authEntities },
   extend: {
@@ -76,42 +39,20 @@ export default defineDatabase({
 });
 ```
 
-Inside a relation cycle, an entity's own `extend` cannot read its row fields, because TypeScript
-infers the methods while the entity's type is still being inferred. Put such methods in the
-service-level `extend`, which is typed once every entity exists.
+A list method takes `Pagination` and passes it on:
+`open: (pagination: Pagination) => repo.findMany({ where: { status: "open" }, ...pagination })`.
 
-A method added in `extend` that lists rows takes the `Pagination` type and passes it on:
+## Good to know
 
-```ts illustrative="true"
-extend: (repo) => ({
-  open: (pagination: Pagination) => repo.findMany({ where: { status: "open" }, ...pagination }),
-}),
-```
-
-## Make custom behavior explicit
-
-An added method runs the built-in methods it calls, in the invocation's transaction. Add the
-validation, tenant restrictions, limits, and result checks the query needs.
-
-The sample `byEmailDomain` uses a `$like` filter: values are parameterized, but `%` and `_` in the
-supplied domain still act as pattern wildcards. It also relies on the default limit of 100. Validate
-or escape patterns and add an explicit limit before using it as a public search feature.
-
-Likewise, `findOneAndUpdate` performs a read followed by an update; its name does not make the
-sequence atomic. Protect concurrent state changes with a unique key, `upsert`, or a conditional
-write, and test it. For MikroORM's query builder, `entityManager(database)` from
-`relkit/database/advanced` returns the invocation's session; it is a Labs API. The
-[data-model test](/docs/build/database/testing) verifies the demonstration behavior without
-implying stronger guarantees.
-
-## Verify [#verify]
-
-```sh title="Terminal — application root"
-bun run check
-bun run typecheck
-```
-
-Both succeed, and the new method appears on `context.database.<repository>` in editor types.
-Then test the method on a real test database; follow [Test database code](/docs/build/database/testing).
+- A read then a write, as in `findOneAndUpdate`, is not atomic. Two calls can race. Use a unique
+  key, `upsert` or a conditional write.
+- `$like` values are bound, but `%` and `_` in them are still wildcards. Escape them and set a
+  `limit` (default 100) before a public search.
+- `repo` is always the built-in: `repo.update` skips your replacement. It sees only its own entity;
+  logic across entities goes in a function.
+- In a relation cycle, an entity's own `extend` cannot read its row fields. Use the service-level
+  `extend`.
+- Methods run in the call's transaction. MikroORM's query builder: `entityManager(database)` from
+  `relkit/database/advanced` (Labs).
 
 <include>/_snippets/generated/related/docs-build-database-models.mdx</include>

@@ -8,43 +8,9 @@ sidebar:
   icon: search
 ---
 
-Read and change records from a function through `context.database.<repository>`, one repository per
-registered entity. RelKit owns the method names. The contents of `where`, `orderBy` and `populate`
-are MikroORM's own query formats, passed through unchanged, such as `{ email: { $like: "%@acme.com" } }`.
-For a named query you call often, [add a repository method](/docs/build/database/models).
+Read and change rows through `context.database.<repository>`.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before using these examples, complete [database installation and
-  configuration](/docs/build/database/define), including the `database` entry.
-</Callout>
-
-<Steps>
-<Step icon="search">
-
-## 1. Choose an operation [#choose-an-operation]
-
-| Method                                                  | Result                              |
-| ------------------------------------------------------- | ----------------------------------- |
-| `findOne({ where, populate })`                          | The first matching row, or `null`   |
-| `findOneOrFail({ where, populate })`                    | The first matching row, or an error |
-| `findMany({ where, orderBy, limit, offset, populate })` | Rows; `limit` defaults to 100       |
-| `findMany({ where, orderBy, populate, page, perPage })` | A page: the rows and the total      |
-| `count({ where })`                                      | The number of matching rows         |
-| `insert({ data })`                                      | The inserted row with its id        |
-| `update({ where, data })`                               | The updated row, or `null`          |
-| `upsert({ where, create, update })`                     | The inserted or updated row; atomic |
-| `delete({ where })`                                     | The deleted row, or `null`          |
-| `insertMany`, `updateMany`, `deleteMany`                | Bulk writes; see below              |
-
-The [database reference](/docs/api/database) lists every method's exact signature.
-
-Rows are plain results: assigning to a field of one saves nothing. Change rows through `update`.
-Handle a missing row explicitly in your business function; the database operation does not turn
-`null` into an HTTP `404`. Use a [declared error](/docs/concepts/errors) when that is part of
-your public contract.
-
-For example, this Users operation changes an email address, handles a missing row, and returns an
-explicit public shape:
+Needs: the [database service](/docs/build/database/define).
 
 <include
   source="examples/data-model/src/services/users/functions/update-user-email.function.ts"
@@ -54,110 +20,55 @@ explicit public shape:
   /_snippets/source/examples/data-model/src/services/users/functions/update-user-email.function.ts
 </include>
 
-This internal example is not mounted as an HTTP write endpoint. Check the caller's permission to edit
-the selected user before exposing it. See [Entity schemas](/docs/build/database/generated-schemas)
-for the shapes that validate data.
+`where`, `orderBy` and `populate` take MikroORM's own query formats, such as
+`{ email: { $like: "%@acme.com" } }`.
 
-</Step>
-<Step icon="key-round">
+## Choose an operation [#choose-an-operation]
 
-## 2. Use a key for single-row writes [#use-a-key-for-single-row-writes]
+| Method                                                  | Returns                       |
+| ------------------------------------------------------- | ----------------------------- |
+| `findOne({ where, populate })`                          | First match, or `null`        |
+| `findOneOrFail({ where, populate })`                    | First match, or an error      |
+| `findMany({ where, orderBy, limit, offset, populate })` | Rows. `limit` default 100     |
+| `findMany({ where, orderBy, populate, page, perPage })` | A page: rows and total        |
+| `count({ where })`                                      | Number of matches             |
+| `insert({ data })`                                      | The row, with its id          |
+| `update({ where, data })`                               | The row, or `null`            |
+| `upsert({ where, create, update })`                     | The row. One atomic statement |
+| `delete({ where })`                                     | The deleted row, or `null`    |
+| `insertMany`, `updateMany`, `deleteMany`                | One statement each            |
+| `query(statement)`                                      | Rows of your SQL              |
 
-`update`, `delete` and `upsert` change one known row, so their `where` must be the primary key or one
-unique key of the entity. Any other `where` is a type error, and fails at run time with
-`RELKIT_DB_WRITE_KEY` on `update` and `delete` and `RELKIT_DB_UPSERT_KEY` on `upsert`, naming the
-entity and the fields. Without the rule, `update({ where: { status: "open" } })` would change
-whichever row the database returns first. Change many rows with `updateMany` and `deleteMany`.
+Signatures: [Database API](/docs/api/database).
 
-`upsert` is one atomic `insert … on conflict` statement on the `where` key, so concurrent callers
-cannot create two rows. `findOne` takes any `where` and returns the first match.
+## Write one row by key [#use-a-key-for-single-row-writes]
 
-For the example's membership entity, `memberships.update({ where: { organizationId, userId }, data })`
-works: both fields form a unique key. An organization-only `where` fails instead of changing an
-arbitrary member.
+`update`, `delete` and `upsert` need the primary key or one unique key in `where`. Else: type error,
+and at run time `RELKIT_DB_WRITE_KEY` (`update`, `delete`) or `RELKIT_DB_UPSERT_KEY` (`upsert`).
+Many rows: `updateMany`, `deleteMany`.
 
-</Step>
-<Step icon="list-filter">
+## Pages [#filter-and-paginate-lists]
 
-## 3. Filter and paginate lists [#filter-and-paginate-lists]
+`page` and `perPage` in place of `limit` and `offset`:
 
-In the `where` of `findOne`, `findMany` and `count`, a key whose value is `undefined` is dropped,
-and `null` means `is null`. So `where: { status }` with an optional `status` returns rows of every
-status when the caller sends none. An omitted or empty `where` matches all rows, subject to the limit.
-
-In the `where` of a write, `undefined` is an error before any statement runs: the key error on
-`update`, `delete` and `upsert`, and `RELKIT_DB_FILTER_UNDEFINED` on `updateMany` and `deleteMany`.
-Dropping the key there would turn `deleteMany({ where: { organizationId } })` into a delete of every row.
-
-`findMany` defaults to `limit: 100`. `orderBy` takes one or several fields, such as
-`{ createdAt: "desc", id: "asc" }`. Specify a stable order for pagination rather than relying on the
-database's incidental row order.
-
-### Return a page
-
-With `page` and `perPage` in place of `limit` and `offset`, `findMany` returns a page with the total:
-
-```ts illustrative="true" title="src/services/orders/functions/list-orders.function.ts"
-import { defineFunction } from "relkit/functions";
-import { z } from "zod";
-import { Order } from "@app/services/database/entities/order.entity.js";
-
-export default defineFunction({
-  input: z.object({
-    status: z.enum(["open", "shipped"]).optional(),
-    page: z.number().int().min(1).default(1),
-    perPage: z.number().int().min(1).max(100).optional(),
-  }),
-  output: Order.schema.page,
-  handler: ({ status, page, perPage }, { database }) =>
-    database.orders.findMany({ where: { status }, orderBy: { createdAt: "desc" }, page, perPage }),
+```ts illustrative="true"
+database.orders.findMany({
+  where: { status },
+  orderBy: { createdAt: "desc", id: "asc" },
+  page,
+  perPage,
 });
 // { rows, total, page, perPage, lastPage, nextPage }
 ```
 
-- `page` starts at 1. `perPage` defaults to 20 and cannot exceed 100. A function that fixes the
-  page size leaves `perPage` out of its input and passes `perPage: 20` itself.
-- `total` counts every row the `where` selects. `nextPage` is `null` on the last page. A page past
-  the end returns no rows and the real `total`.
-- `page` together with `limit` or `offset`, and `perPage` without `page`, are type errors.
-- When the input's `page` is optional with no default, the result is typed as a page or rows, so the
-  `output` does not type-check until the input has a default.
+| Field      | Rule                                                    |
+| ---------- | ------------------------------------------------------- |
+| `page`     | From 1. Past the end: no rows, real `total`.            |
+| `perPage`  | Default 20, at most 100.                                |
+| `nextPage` | `null` on the last page.                                |
+| `output`   | `Order.schema.page`. Give the input's `page` a default. |
 
-The client needs nothing new: `page` and `perPage` are ordinary input, and the page is ordinary
-output. A GET route reads `?page=3` as a number from the input schema:
-
-```tsx illustrative="true"
-import { useInfiniteRoute, useRoute } from "@relkit/client/react";
-
-const { data } = useRoute(api.orders.listOrders, {
-  input: { status: "open", page: 3, perPage: 20 },
-});
-// data.rows, data.total, data.lastPage
-
-const feed = useInfiniteRoute(api.orders.listOrders, {
-  initialPageParam: 1,
-  input: (page) => ({ status: "open", page }),
-  getNextPageParam: (last) => last.nextPage ?? undefined,
-});
-```
-
-</Step>
-<Step icon="layers">
-
-## 4. Write many rows at once [#write-many-rows-at-once]
-
-`insertMany`, `updateMany` and `deleteMany` each run one statement directly. They skip change
-tracking: they fire no per-row events or entity hooks, record no change counts per entity, and do
-not call replacements you wrote in `extend` for the single-row methods. Their trace records the
-statement and the number of rows the database reports. A later read in the same invocation returns
-the database's current values.
-
-</Step>
-<Step icon="terminal">
-
-## 5. Run raw SQL [#run-raw-sql]
-
-`database.query` takes a statement built with `sql` from `relkit/database`:
+## Raw SQL [#run-raw-sql]
 
 ```ts illustrative="true"
 import { sql } from "relkit/database";
@@ -167,26 +78,19 @@ const rows = await database.query<{ status: string; n: number }>(
 );
 ```
 
-Each `${value}` is sent as a bound parameter and never joined into the text. `raw(text)` inserts
-trusted text, such as a table name. The statement runs in the invocation's transaction, and as
-`tx.query` inside `transaction`. Like the bulk methods, it skips change tracking.
+`sql` from `relkit/database`: each `${value}` is a bound parameter. `raw(text)` inserts trusted
+text, such as a table name. Runs in the invocation's transaction.
 
-Repository calls are not function invocations of their own. They do not receive function retry
-policy or declared-error normalization. Translate expected database failures at the business
-boundary without exposing database internals or credentials.
+## Good to know
 
-</Step>
-</Steps>
-
-## Verify [#verify]
-
-```sh title="Terminal — application root"
-bun run check
-bun run typecheck
-```
-
-Both succeed, and a `where` that is not a key of the entity on `update`, `delete` or `upsert` is a
-type error. Test the function on a real test database, including a missing row and a key that
-matches nothing; follow [Test database code](/docs/build/database/testing).
+- In a read's `where`, an `undefined` key is dropped. `where: { status }` with no `status` returns
+  every row. `null` means `is null`.
+- In a write's `where`, `undefined` fails before any statement: the key error, or
+  `RELKIT_DB_FILTER_UNDEFINED` on `updateMany` and `deleteMany`. So no delete of every row.
+- Bulk writes and `query` skip change tracking: no hooks, no audit, no `extend` replacements.
+- Rows are plain data: assigning a field saves nothing. A missing row is `null`, not a `404`;
+  return a [declared error](/docs/concepts/errors) yourself.
+- Repository calls get no function retry or error mapping. Do not leak database errors or
+  credentials to callers.
 
 <include>/_snippets/generated/related/docs-build-database-queries.mdx</include>

@@ -5,136 +5,68 @@ type: how-to
 related:
   - /docs/api/cli/db
 sidebar:
+  label: Migrations
   icon: git-branch
 ---
 
-A migration applies a reviewed schema change to a database. `relkit db migrate create` compares your
-entities with the last recorded schema and writes one migration. You do not write table-creation
-statements in the service or keep a second copy of your schema.
+Turn an entity change into a schema change, then apply it.
 
-Nothing applies migrations implicitly: `relkit check`, `build`, `dev`, `relkit add` and
-`relkit auth generate` never change your database. A server with a pending migration does not report
-ready; apply migrations before starting code that depends on the new shape.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need the database service from [Define the database service](/docs/build/database/define#install-compatible-packages)
-  and a reachable database: a SQLite file, or Postgres from [PostgreSQL in local
-  Docker](/docs/operate/local-services). The commands come with `relkit`; there is no
-  separate migration tool to install. They read the `database` entry's variables from the process
-  environment and the app's `.env`, `.env.<mode>`, `.env.local` and `.env.<mode>.local` files; a
-  value already in the process environment wins, and `.env.example` is never loaded. Use the same
-  values for the migration commands and the running server. For the commands and their options, see
-  the [`relkit db` reference](/docs/api/cli/db).
-</Callout>
-
-<Steps>
-<Step icon="file-plus">
+Needs: the [database service](/docs/build/database/define) and a reachable database.
 
 ## 1. Create and review the first migration [#create-the-first-migration]
-
-Replace the `Item` entity that `relkit add database` created with your own, or keep it to try the
-setup. Then, from the application root:
 
 ```sh title="Terminal — application root"
 bun run relkit db migrate create --name initial
 ```
 
-Generated applications also run `create` as `bun run db:generate`. `create` writes TypeScript under
-`src/services/database/migrations`, beside a schema snapshot, `.snapshot.json`, and does not touch
-your database. Commit both. Review the generated statements before applying them, and do not
-hand-edit the snapshot or rewrite migrations already applied to shared environments.
-
-One database service has one ordered history, auth entities included; do not split histories by
-business service. Migration files import `Migration` from `relkit/database/migrations`, so they need
-no other package. RelKit's own tables, such as those of Postgres jobs and events, are never part of
-the diff.
-
-</Step>
-<Step icon="play">
+`relkit db migrate create` (`bun run db:generate`) diffs the entities with the last snapshot. Writes
+a migration and `.snapshot.json` to `src/services/database/migrations`. Review, commit both.
 
 ## 2. Apply the migration [#apply-the-migration]
 
 ```sh title="Terminal — application root"
 bun run db:migrate
-bun run check
-bun run typecheck
-bun run dev
 ```
 
-`db:migrate` runs `relkit db migrate up`: it applies pending migrations, each once, and records them
-in the `mikro_orm_migrations` table. Expect a successful migration, passing checks and server
-readiness. Until the migration is applied, the server stays not ready and logs
-`RELKIT_DB_MIGRATION_PENDING`. `check`, `build` and `dev` never apply migrations for you.
-
-On the Docker Postgres of the generated `compose.yaml`, check from a second terminal that the table
-exists:
-
-```sh title="Second terminal — application root"
-docker compose exec db psql -U postgres -d app -c '\dt'
-```
-
-Expect `items` in the table list. If you renamed the entity, check its new table name instead.
-
-</Step>
-<Step icon="pencil">
+Runs `relkit db migrate up`: each pending migration once, logged in `mikro_orm_migrations`.
 
 ## 3. Change an existing model [#change-an-existing-model]
-
-Edit the entity, then create a new named migration:
 
 ```sh title="Terminal — application root"
 bun run relkit db migrate create --name users-change
 ```
 
-Review the diff and test it on an isolated copy of the old schema with representative data. After
-verification, apply the pending migrations to the intended target with `bun run db:migrate`.
+Test it on a copy of the old schema with data. Then `bun run db:migrate`.
 
-Keep entity changes, the migration, and affected application contracts in the same change. Renames
-need particular attention so they are not mistaken for deleting and recreating data.
-
-For changes used by running versions, prefer an additive field or table, a controlled backfill,
-a compatible application rollout, and only then removal of the old shape. Non-null fields may need
-defaults or a backfill; unique constraints may fail on existing duplicates. Before destructive
-changes, verify backups, restoration, the exact database target, and lock and downtime
-expectations. A rollback cannot necessarily recover discarded data. Keep seeding separate from
-migrations and normal server startup.
-
-### Adopt a database whose tables exist [#adopt-a-database-whose-tables-exist]
-
-A database created by another tool has no matching migration history. Do not apply an initial
-migration to it. Set `columns: "preserve"` or a pinned `column(name)` on entities whose columns keep
-their field names, then run `relkit db migrate create --initial`. It records the current schema as the
-first migration and marks it applied when the tables exist. `relkit db migrate status --check` then
-fails with `RELKIT_DB_SCHEMA_DRIFT` when the entities and that schema differ. Do not use a reset to
-make an existing database fit.
-
-</Step>
-</Steps>
-
-## Deploy a migration [#deploy-without-racing-application-replicas]
-
-A server whose database has a pending migration stays not ready: `/healthz` answers 503 and it logs
-`RELKIT_DB_MIGRATION_PENDING` with the service and the command. It applies nothing itself. Run the
-build's migrate entry before the new version takes traffic, as [Deploy with
-Docker](/docs/operate/deploy-docker#migrations) describes. A database that holds migrations
-newer than the image, after a rolled-back deploy, still lets the server start, with the warning
-`RELKIT_DB_MIGRATION_UNKNOWN`. RelKit never runs `down` for you.
-
-Each migration runs in its own transaction, and a non-transactional one, such as a concurrent vector
-index build, outside any. A failed migration stops the run, with the migrations before it applied.
-
-## Verify [#verify]
+## Check [#verify]
 
 ```sh title="Terminal — application root"
 bun run relkit db migrate status --check
 ```
 
-The command exits 0 when every migration is applied and the entities match the last recorded schema.
-In CI it fails with `RELKIT_DB_MIGRATION_PENDING` or `RELKIT_DB_SCHEMA_DRIFT` when they differ. Each
-command emits one secret-safe JSON result with `--json`. Failed SQL is not retried automatically;
-review the failure before another run. As history grows, add upgrade tests from deployed versions,
-not only tests of an empty database; follow [Test database code](/docs/build/database/testing#test-migrations-separately).
+Exit 0: all applied, entities match. Else `RELKIT_DB_MIGRATION_PENDING` or `RELKIT_DB_SCHEMA_DRIFT`.
 
-Continue with [Set up Better Auth](/docs/build/auth/better-auth) before adding authentication entities.
+## Deploy [#deploy-without-racing-application-replicas]
+
+Pending migration: server not ready, `/healthz` 503, logs `RELKIT_DB_MIGRATION_PENDING`. Run the
+build's migrate entry before traffic: [Deploy with Docker](/docs/operate/deploy-docker#migrations).
+
+## Adopt existing tables [#adopt-a-database-whose-tables-exist]
+
+Tables from another tool: `columns: "preserve"` or `.column(name)`, then
+`relkit db migrate create --initial`. Marks the current schema applied. Never a plain initial
+migration or a reset.
+
+## Good to know
+
+- A dropped column or table loses its data; a rollback cannot bring it back. First check backups,
+  restore, the target, locks and downtime. RelKit never runs `down`.
+- A rename can read as drop + create. Check the diff.
+- One transaction per migration. A failure stops the run; earlier ones stay applied.
+  Non-transactional ones (a concurrent vector index) run outside any. No retry.
+- Live data: add, backfill, roll out, then remove. Non-null needs a default or backfill; a new
+  unique key fails on duplicates.
+- `check`, `build`, `dev`, `relkit add` and `relkit auth generate` never migrate. Never hand-edit
+  the snapshot or an applied migration.
 
 <include>/_snippets/generated/related/docs-build-database-migrations.mdx</include>
