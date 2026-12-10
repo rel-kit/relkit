@@ -77,7 +77,7 @@ scheduler; every server on the same database shares the work. A job service such
 1. **Install Postgres jobs**
 
    ```sh
-   bun add @relkit/postgres@0.14.1
+   bun add @relkit/postgres@1.0.0
    ```
 
 2. **Add the database entry**

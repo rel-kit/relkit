@@ -1,6 +1,6 @@
 {
   "name": "@relkit/redis",
-  "version": "0.14.1",
+  "version": "1.0.0",
   "description": "Redis integration for RelKit.",
   "license": "MIT",
   "repository": {
