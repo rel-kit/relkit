@@ -24,7 +24,7 @@ bun run relkit add events --provider postgres
 ```
 
 Each edits `relkit.config.ts`, installs `@relkit/postgres` and declares `DATABASE_URL`, all or
-nothing. Options: [`add jobs`](/docs/api/cli#relkit-add-jobs),
+nothing. A new profile becomes default only if the app has none; otherwise it warns. Options: [`add jobs`](/docs/api/cli#relkit-add-jobs),
 [`add events`](/docs/api/cli#relkit-add-events). Result:
 
 <include source="apps/docs/examples/postgres/config.ts" lang="ts" meta='title="relkit.config.ts"'>
@@ -95,7 +95,8 @@ One instance does all of it. To scale work apart, run the same build in two role
 ## Good to know [#limits]
 
 - At least once. A stopped worker loses its lease after `leaseMs` (30 s by default) and another
-  worker runs the attempt again. Make side effects idempotent: [Retries](/docs/build/jobs/retry).
+  worker runs the attempt again. Make side effects idempotent: [Retries](/docs/build/jobs/retry). A crash after success,
+  before the result is saved, re-runs it too.
 - Two pools: the database service and jobs with events. Size the connection limit for both.
 - One run per schedule occurrence, however many instances. One delivery per event consumer,
   retried alone.

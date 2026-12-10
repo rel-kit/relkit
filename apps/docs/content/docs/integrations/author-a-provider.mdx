@@ -29,6 +29,8 @@ and rename it: a working in-memory cache. Swap the store for your backend's clie
 
 ## 2. Write the descriptor [#define-the-connection-and-behavior]
 
+Your authoring entry (`src/index.ts` in the template) builds a descriptor like this:
+
 <include
   source="apps/docs/examples/public-api/provider.ts"
   lang="ts"
@@ -55,7 +57,8 @@ In `package.json`, under `relkit.integration.exports.authoring`:
 { "authoring": [".", "./sqlite", "./pg", "./mysql"] }
 ```
 
-Each leaf must be in `exports`. Exact imports only: no parents, wildcards or `..`.
+Each leaf must be in `exports`. Only listed imports work. A listed parent does not
+allow its children. No wildcards or `..`.
 
 ## 4. Run the conformance suites [#run-the-conformance-suites]
 

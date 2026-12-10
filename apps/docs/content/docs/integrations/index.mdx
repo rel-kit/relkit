@@ -7,7 +7,9 @@ sidebar:
   icon: plug
 ---
 
-One package per external system. Install it, add its entry to `defineApp`, run `bun run check`.
+Add an integration by installing its package and adding its entry to `defineApp` in
+`relkit.config.ts`. Then run `bun run check`. A package installation alone creates no entry or
+running service.
 
 ## Catalog [#catalog]
 
@@ -36,6 +38,7 @@ One package per external system. Install it, add its entry to `defineApp`, run `
 | LangChain, AI SDK                   | The adapter and the loop around the model turn                                                                | The model account and the model-provider package                                           |
 | Sentry, OTLP                        | The exporter, its isolation and sampling                                                                      | The Sentry project or the Collector; no development service exists                         |
 
+RelKit never starts a store for the running application, and the image keeps no durable state.
 An entry reads variables named after its key. A missing one stops the start with
 [`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing).
 [Stability](/docs/versioning) · [Maturity](/docs/maturity) ·

@@ -59,11 +59,13 @@ In development, Inngest's own server runs from `compose.yaml`. It must reach
 </include>
 
 In `.env.local`: `INNGEST_BASE_URL=http://127.0.0.1:8288`, the same event and signing keys, and
-`INNGEST_SERVE_ORIGIN`.
+`INNGEST_SERVE_ORIGIN`. Do not paste the keys into source files.
 
 ## 1. Add a task and its input [#add-a-task-and-its-input]
 
-It totals each order line and returns CSV. Name a public `exportOrders` job for it.
+It totals each order line and returns CSV. Name a public `exportOrders` job in
+`src/services/orders/jobs/export-orders.job.ts`. The sample has no commas or newlines. Escape CSV
+fields before you accept arbitrary text.
 
 <include
   source="apps/docs/examples/jobs/providers/inngest-task.ts"
@@ -108,7 +110,8 @@ bun run relkit --json jobs trigger --job exportOrders --input-file examples/expo
 bun run relkit jobs runs get --run-id <runId>
 ```
 
-`trigger` means accepted. Read until `run.status` is `completed`. The worker logs
+`trigger` means accepted. Read until `run.status` is `completed`. Still pending? Check
+`docker compose ps`, Inngest's log and the backend terminal. The worker logs
 `Orders CSV prepared` with `orderCount: 2` and `totalCents: 2100`. **Runs** shows the native run:
 
 <Frame caption="The Inngest Runs page with a completed Orders export run.">
