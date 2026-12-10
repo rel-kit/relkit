@@ -16,3 +16,13 @@ Verification that was skipped during the sections and runs once at the end (see 
 | 2.5 | `bun run check` fails on this branch by design: `scripts/release-gate.ts` refuses the major changeset `.changeset/release-1-0.md` until task 5.3 commits `.changeset/release-gate.json`. It is not a regression. Write the record's `sourceHash` with `bun scripts/release-gate.ts --hash` at the candidate | `bun run check` after 5.3 must pass; then change a file under a published package's `src` and see it fail | |
 | 1.1 | `migrations.test.ts` (adoption refusal, kept Drizzle log) and `hooks-audit.test.ts` (actor in transactions) of `packages/relkit` on Node 22 and Node 24, and the migrations one on Postgres and MySQL (passed on Bun with SQLite on 2026-12-10, and failed as they should without each fix) | `vitest run --config packages/relkit/tests/database/vitest.config.ts` on each Node, and the contract-postgres and MySQL configs | |
 | 1.1 | The `@relkit/cli` tests of the fixes: `auth-commands.test.ts`, `database-migrate-errors.test.ts`, `boundary-entity-files.test.ts`, `package-imports.test.ts`, `check-removed-package.test.ts` on Node (passed on Bun on 2026-12-10) | the CLI's Node test lane in CI | |
+
+## The gate at the candidate `4df8d80ce` (section 5)
+
+| Proof | Run or command | Result |
+| --- | --- | --- |
+| Core nightly, dispatched on the branch | [48509340487](https://github.com/rel-kit/relkit/actions/runs/48509340487) | passed, every job |
+| Creation canary, dispatched on the branch | [48509346015](https://github.com/rel-kit/relkit/actions/runs/48509346015) | passed |
+| `metrics.yml` with `strict` | [48509685408](https://github.com/rel-kit/relkit/actions/runs/48509685408) | passed: every launch checklist item done (it reads the latest runs on `main`, as the workflow does) |
+| Criteria table | `criteriaSnippetFor` with that run's `metrics.json` and `evidence/dev-loop-reference.json` as the reference | 9 of 9 met |
+| Reference measurement, three runs (5.1) | `bun scripts/benchmark-dev-loop.ts --container --runs 3`, judged by `bun scripts/check-dev-loop-budgets.ts` | valid; 100 functions: reload p95 960.7 ms (< 1000), check adds 201.1 MiB (≤ 260); 10 and 500 functions miss their non-blocking reload budgets, as at 0.13 |
