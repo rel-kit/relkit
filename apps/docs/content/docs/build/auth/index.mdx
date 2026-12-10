@@ -16,6 +16,8 @@ handler at `/api/auth` and keeps its tables as generated entities in your databa
 Functions read the caller with `context.auth.getSession()`. Authorization decides what that caller
 may do. Signing in grants no permission.
 
+Needs: [Set up Better Auth](/docs/build/auth/better-auth).
+
 <include
   source="examples/auth/src/services/auth/service.ts"
   lang="ts"
