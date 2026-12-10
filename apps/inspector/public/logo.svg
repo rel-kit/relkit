@@ -1,7 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" role="img" aria-label="RelKit">
-  <rect width="40" height="40" rx="10" fill="#0a0a0a" />
-  <path
-    fill="#fff"
-    d="M10 8h11.5C27.3 8 31 11.4 31 16.4c0 3.5-1.8 6.2-5 7.6l6 8h-6.5l-5-7H16v7h-6V8Zm6 5v7h5c2.6 0 4-1.2 4-3.5S23.6 13 21 13h-5Z"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="RelKit">
+  <!-- The RelKit cube on an ink tile, so it reads on the light and the dark shell and in a browser tab. -->
+  <rect width="96" height="96" rx="24" fill="#171717" />
+  <g color="#fafafa" transform="translate(48 48) scale(.84) translate(-48 -48)">
+    <g opacity="0.5" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M49.81 8.53Q56.4 6.18 61.52 10.96L78.62 26.94Q83.74 31.72 83.74 38.72V67.18Q83.74 74.18 77.15 76.53L46.09 87.61Q39.5 89.96 34.38 85.18L17.28 69.2Q12.16 64.42 12.16 57.42V28.96Q12.16 21.96 18.75 19.61zM39.5 47.5 14.2 23.9M39.5 47.5 81.2 32.6M39.5 47.5V87"/></g>
+    <g transform="matrix(.651 .6081 0 1.011 12.16 21.96)" fill="currentColor" opacity="0.6"><circle cx="10.5" cy="10.5" r="2.9"/><circle cx="21" cy="10.5" r="2.9"/><circle cx="31.5" cy="10.5" r="2.9"/><circle cx="10.5" cy="21" r="2.9"/><circle cx="21" cy="21" r="2.9"/><circle cx="31.5" cy="21" r="2.9"/><circle cx="10.5" cy="31.5" r="2.9"/><circle cx="21" cy="31.5" r="2.9"/><circle cx="31.5" cy="31.5" r="2.9"/></g>
+    <g transform="matrix(.651 .6081 -1.0533 .3757 56.4 6.18)" fill="currentColor"><circle cx="10.5" cy="10.5" r="3"/><circle cx="21" cy="10.5" r="3"/><circle cx="31.5" cy="10.5" r="3"/><circle cx="10.5" cy="21" r="3"/><circle cx="21" cy="21" r="3"/><circle cx="31.5" cy="21" r="3"/><circle cx="10.5" cy="31.5" r="3"/><circle cx="21" cy="31.5" r="3"/><circle cx="31.5" cy="31.5" r="3"/></g>
+    <g transform="matrix(1.0533 -.3757 0 1.011 39.5 47.5)"><path fill="currentColor" fill-rule="evenodd" transform="translate(9.55 6) scale(1.4286) translate(-17 -17)" d="M17 17h9a6.5 6.5 0 0 1 2.6 12.4L33 38h-5.2l-4-8H22v8h-5zM22 21.5h4a2.25 2.25 0 0 1 0 4.5h-4z"/></g>
+  </g>
 </svg>

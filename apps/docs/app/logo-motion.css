@@ -1,0 +1,120 @@
+/*
+ * The hero mark builds itself once when the landing first renders: the box is drawn, the
+ * dots drop in, the letter rises, and the top dots ripple a single time. Every delay starts
+ * from --rk-start, which leaves time for the hero copy to fade in. Readers who ask for
+ * reduced motion see the finished mark.
+ */
+.hero-logo {
+  --rk-start: 0.35s;
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 22px;
+  color: var(--hero-ink);
+}
+
+.hero-logo svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+@media (max-width: 560px) {
+  .hero-logo {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-logo .rk-border,
+  .hero-logo .rk-edge {
+    stroke-dasharray: 1;
+    animation: rk-draw 0.7s cubic-bezier(0.65, 0, 0.35, 1) var(--rk-start) both;
+  }
+
+  .hero-logo .rk-edge {
+    animation-duration: 0.45s;
+    animation-delay: calc(var(--rk-start) + 0.45s);
+  }
+
+  .hero-logo circle {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .hero-logo .rk-side circle {
+    animation: rk-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)
+      calc(var(--rk-start) + 1.05s + var(--rk-i, 0) * 45ms) both;
+  }
+
+  .hero-logo .rk-top circle {
+    animation:
+      rk-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)
+        calc(var(--rk-start) + 0.8s + var(--rk-i, 0) * 45ms) both,
+      rk-wave 0.9s ease-in-out calc(var(--rk-start) + 2.4s + var(--rk-i, 0) * 90ms);
+  }
+
+  .hero-logo circle:nth-child(2) {
+    --rk-i: 1;
+  }
+  .hero-logo circle:nth-child(3) {
+    --rk-i: 2;
+  }
+  .hero-logo circle:nth-child(4) {
+    --rk-i: 3;
+  }
+  .hero-logo circle:nth-child(5) {
+    --rk-i: 4;
+  }
+  .hero-logo circle:nth-child(6) {
+    --rk-i: 5;
+  }
+  .hero-logo circle:nth-child(7) {
+    --rk-i: 6;
+  }
+  .hero-logo circle:nth-child(8) {
+    --rk-i: 7;
+  }
+  .hero-logo circle:nth-child(9) {
+    --rk-i: 8;
+  }
+
+  .hero-logo .rk-letter {
+    animation: rk-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--rk-start) + 1.5s) both;
+  }
+}
+
+@keyframes rk-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  1% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes rk-pop {
+  from {
+    transform: scale(0);
+  }
+}
+
+@keyframes rk-wave {
+  50% {
+    transform: scale(1.35);
+  }
+}
+
+@keyframes rk-rise {
+  from {
+    opacity: 0;
+    translate: 0 9px;
+  }
+}

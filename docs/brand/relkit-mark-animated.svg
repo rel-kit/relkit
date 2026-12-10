@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="RelKit">
+  <style>svg{color:#171717}@media (prefers-color-scheme:dark){svg{color:#fafafa}}
+    .border,.edge{stroke-dasharray:1;animation:draw .7s cubic-bezier(.65,0,.35,1) both}
+    .edge{animation-duration:.45s;animation-delay:.45s}
+    .dot{transform-box:fill-box;transform-origin:center}
+    .top{animation:pop .4s cubic-bezier(.34,1.56,.64,1) calc(.8s + var(--i)*45ms) both,wave 4.5s ease-in-out calc(3s + var(--i)*90ms) infinite}
+    .side{animation:pop .4s cubic-bezier(.34,1.56,.64,1) calc(1.05s + var(--i)*45ms) both}
+    .letter{animation:rise .55s cubic-bezier(.22,1,.36,1) 1.5s both}
+    @keyframes draw{0%{stroke-dashoffset:1;opacity:0}1%{opacity:1}100%{stroke-dashoffset:0}}
+    @keyframes pop{from{transform:scale(0)}}
+    @keyframes wave{0%,22%,100%{transform:scale(1)}11%{transform:scale(1.35)}}
+    @keyframes rise{from{opacity:0;translate:0 9px}}
+    @media (prefers-reduced-motion:reduce){.border,.edge,.dot,.letter{animation:none}}
+</style>
+  <g opacity=".3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="border" d="M49.81 8.53Q56.4 6.18 61.52 10.96L78.62 26.94Q83.74 31.72 83.74 38.72V67.18Q83.74 74.18 77.15 76.53L46.09 87.61Q39.5 89.96 34.38 85.18L17.28 69.2Q12.16 64.42 12.16 57.42V28.96Q12.16 21.96 18.75 19.61z" pathLength="1"/><path class="edge" d="M39.5 47.5 14.2 23.9" pathLength="1"/><path class="edge" d="M39.5 47.5 81.2 32.6" pathLength="1"/><path class="edge" d="M39.5 47.5V87" pathLength="1"/></g>
+  <g transform="matrix(.651 .6081 0 1.011 12.16 21.96)" fill="currentColor" opacity=".5"><circle class="dot side" cx="10.5" cy="10.5" r="2.2" style="--i:0"/><circle class="dot side" cx="21" cy="10.5" r="2.2" style="--i:1"/><circle class="dot side" cx="31.5" cy="10.5" r="2.2" style="--i:2"/><circle class="dot side" cx="10.5" cy="21" r="2.2" style="--i:3"/><circle class="dot side" cx="21" cy="21" r="2.2" style="--i:4"/><circle class="dot side" cx="31.5" cy="21" r="2.2" style="--i:5"/><circle class="dot side" cx="10.5" cy="31.5" r="2.2" style="--i:6"/><circle class="dot side" cx="21" cy="31.5" r="2.2" style="--i:7"/><circle class="dot side" cx="31.5" cy="31.5" r="2.2" style="--i:8"/></g>
+  <g transform="matrix(.651 .6081 -1.0533 .3757 56.4 6.18)" fill="currentColor"><circle class="dot top" cx="10.5" cy="10.5" r="2.3" style="--i:0"/><circle class="dot top" cx="21" cy="10.5" r="2.3" style="--i:1"/><circle class="dot top" cx="31.5" cy="10.5" r="2.3" style="--i:2"/><circle class="dot top" cx="10.5" cy="21" r="2.3" style="--i:3"/><circle class="dot top" cx="21" cy="21" r="2.3" style="--i:4"/><circle class="dot top" cx="31.5" cy="21" r="2.3" style="--i:5"/><circle class="dot top" cx="10.5" cy="31.5" r="2.3" style="--i:6"/><circle class="dot top" cx="21" cy="31.5" r="2.3" style="--i:7"/><circle class="dot top" cx="31.5" cy="31.5" r="2.3" style="--i:8"/></g>
+  <g transform="matrix(1.0533 -.3757 0 1.011 39.5 47.5)"><path class="letter" fill="currentColor" fill-rule="evenodd" transform="translate(9.55 6) scale(1.4286) translate(-17 -17)" d="M17 17h9a6.5 6.5 0 0 1 2.6 12.4L33 38h-5.2l-4-8H22v8h-5zM22 21.5h4a2.25 2.25 0 0 1 0 4.5h-4z"/></g>
+</svg>

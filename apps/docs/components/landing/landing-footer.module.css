@@ -19,12 +19,8 @@
 }
 
 .brand svg {
-  color: var(--page);
-  background: var(--ink);
-}
-
-.brand rect {
-  stroke: none;
+  flex: none;
+  color: var(--ink);
 }
 
 .footerTop p {
