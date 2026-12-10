@@ -81,7 +81,7 @@ pgvector Postgres, MySQL 8.4 and MongoDB jobs on every Tier 1 runtime.
 
 ## Later change
 
-`stabilize-database-and-release-1-0` (task 3.7, design D12) removed `relkit/database/advanced`,
+`stabilize-database` (task 3.7, design D12) removed `relkit/database/advanced`,
 with `entityManager` and `orm`: no entry point of RelKit hands out MikroORM's API or names its
 types, so a MikroORM release, a major included, ships in an ordinary RelKit release. Joins,
 grouping and aggregates moved to `queryBuilder` of `relkit/database` (D13), which applies filters

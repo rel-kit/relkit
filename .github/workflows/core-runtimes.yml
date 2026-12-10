@@ -215,7 +215,7 @@ jobs:
           RUNTIME: ${{ matrix.runtime.kind }}
         run: scripts/runtime-features.sh core-tools
 
-  # Read replicas on real pairs (design decision D5 of stabilize-database-and-release-1-0): a
+  # Read replicas on real pairs (design decision D5 of stabilize-database): a
   # Postgres primary with a streaming replica, a MySQL source with a `gtid_mode=ON` replica, and a
   # MongoDB replica set with a secondary. Each harness starts its pair in Docker
   # (`RELKIT_TEST_DOCKER=1`) and pauses replay by command, so no test waits on timing. One job for the

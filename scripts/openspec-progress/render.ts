@@ -6,6 +6,8 @@ export const TRACKED_CHANGES: readonly string[] = [
   "measure-core-and-promote-realtime",
   "promote-agent-adapters",
   "meet-1-0-criteria",
+  "stabilize-database",
+  "release-1-0",
 ];
 
 /** The 1.0 criteria of the versioning page and the phases that close each one. */

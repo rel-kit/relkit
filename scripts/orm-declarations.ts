@@ -1,7 +1,7 @@
 /**
  * Fails when a declaration reachable from a Core entry point names a `@mikro-orm/*` type, so a
  * MikroORM version, a major included, moves inside RelKit without changing what an application
- * compiles against (design D12 of `stabilize-database-and-release-1-0`).
+ * compiles against (design D12 of `stabilize-database`).
  *
  * A Core entry point is an export subpath of a published Core package that an application imports.
  * The entry points only RelKit's own packages import are not scanned on their own

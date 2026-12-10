@@ -1,8 +1,10 @@
 # Docs notes
 
-The docs site (`apps/docs`) is being rewritten in another session ("Docs Rewrite"). This change does not write or rewrite any page there. Every docs update it needs is listed here instead, so it can be written into the new docs later.
+**The docs site (`apps/docs`) is being rewritten in another session. No page is edited until the rewrite is merged. Then every line below is applied to the rewritten pages and synced with them and with the code (tasks 4.2 and 4.3).**
 
-## The rule for this change
+These notes cover two changes: `stabilize-database` (archived 2026-12-10, released in `0.14.0`), which wrote them while it built the four database capabilities, and `release-1-0`, which keeps them current (task 4.1). The "From" column names a decision or task of `stabilize-database` unless it says otherwise; D9 is in `release-1-0/design.md`.
+
+## The rule until the rewrite merges
 
 - No new page, no rewritten prose and no new example in `apps/docs`.
 - One exception: an edit that a repository check forces, kept as small as the check allows. For example a renamed option inside an example that is type-checked, the Labs flag of a guide when its feature moves to Core, or a generated file. Each such edit is listed under "Forced edits" below with its file, so the rewrite can carry it over.
