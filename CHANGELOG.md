@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+RelKit 1.0.0 is the first stable release. From here Core follows semantic versioning: a breaking change of Core waits for a major release; a deprecated Core API keeps working for one minor release and warns with a coded `RELKIT_DEPRECATED_*` warning; and every breaking change ships with a `relkit migrate` rule and a section of a migration guide. Labs features, marked `@experimental`, can still change in any release. [Core and Labs](https://relkit.dev/docs/maturity) lists which is which, and [Versioning and upgrades](https://relkit.dev/docs/versioning) holds the policy and the 1.0 criteria as they were measured.
+
+Moved to Core since 0.9.0:
+
+| Release | What became Core                                                                                                                                |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.10.0  | Realtime (`relkit/realtime`, `relkit/realtime/provider`, `relkit/realtime/operation-id`) and the Postgres durable backend of `@relkit/postgres` |
+| 0.11.0  | Agent adapters and graph workflows: `relkit/agent-adapters`, `@relkit/langchain` (with DeepAgents) and `@relkit/ai-sdk`                         |
+| 0.13.0  | `relkit/database` on MikroORM, with the new packages `@relkit/mysql` and `@relkit/mongodb`                                                      |
+| 0.14.0  | Database filters, read replicas, views, and entity hooks with the audit trail                                                                   |
+
+Renamed in 0.14.0, before the promise started:
+
+| Before                                                                                             | After                                                                                             |
+| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `database: "read"` on a function                                                                   | `databaseAccess: "read"`                                                                          |
+| `view: true`, `view: { materialized: true }` on `defineView`                                       | `kind: "view"`, `kind: "materialized"` (`"virtual"` when left out)                                |
+| A filter's `where` callback with `params: never`; `withFilters(Record<string, boolean \| object>)` | Params typed from the callback; `withFilters` and a read's `filters` check names and param shapes |
+| Hook arguments as `Record<string, unknown>`                                                        | `data`, `row` and `where` typed from the entity (`EntityHooks<Entity>`)                           |
+| Audit table `audit_records`                                                                        | `relkit_audit_records`, with a `key` column                                                       |
+| Span attribute `relkit.database.target.reason`                                                     | `relkit.database.target_reason`                                                                   |
+| `default: true` on a filter                                                                        | `enabled: true`                                                                                   |
+
+Removed in 1.0.0, each deprecated since 0.9:
+
+| Before                                                                                                       | After                                                                                                              |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| `@relkit/app` and its subpaths (`RELKIT_DEPRECATED_APP_PACKAGE`)                                             | `relkit` and its subpaths; `relkit migrate` rewrites the imports                                                   |
+| `defineBetterAuthService({ emailAndPassword: { enabled: true } })` (`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`) | `defineBetterAuthService({ auth })` with `export const auth = betterAuth({ … })`; `relkit migrate` writes the file |
+| `logging` of `defineTask` (`RELKIT_DEPRECATED_TASK_LOGGING`)                                                 | Nothing: it never had an effect. Keep a key out of telemetry with `telemetry.redaction.redactKeys` of `defineApp`  |
+| `import { z } from "relkit/schema"`                                                                          | `import { s } from "relkit/schema"`; `relkit migrate` rewrites it                                                  |
+| `dropped` and `producerDropped` of `/_relkit/v1/storage`                                                     | `recordsLostBeforeHistory.byInspectionBuffer` and `recordsLostBeforeHistory.byApplicationProducer`                 |
+
+The error pages of the three `RELKIT_DEPRECATED_*` codes stay and say how to move. An undeclared `$` operator in `where` is now refused with `RELKIT_DB_WHERE_OPERATOR`. To upgrade from 0.14, run `relkit migrate` and then `relkit check`.
+
 ## 0.14.1
 
 ### Fixed
