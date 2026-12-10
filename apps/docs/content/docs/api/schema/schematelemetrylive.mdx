@@ -23,5 +23,5 @@ declare const SchemaTelemetryLive: Layer.Layer<SchemaTelemetry, never, never>;
 ## Example
 
 ```ts
-Effect.runSync(Effect.provide(validateSyncEffect(z.string(), "ok"), SchemaTelemetryLive));
+Effect.runSync(Effect.provide(validateSyncEffect(s.string(), "ok"), SchemaTelemetryLive));
 ```

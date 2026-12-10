@@ -22,7 +22,7 @@ export interface SchemaProjectorService {
    * @param schema - Compatible schema to inspect.
    * @param direction - Input, output, or legacy projection.
    * @returns A projection factory when the schema exposes one.
-   * @example projector.projection(z.string(), "input");
+   * @example projector.projection(s.string(), "input");
    */
   readonly projection: (
     schema: StandardSchemaV1,

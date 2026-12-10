@@ -21,7 +21,7 @@ export interface StringSchema extends Schema<string, string> {
    * @param length - Minimum length.
    * @param message - Optional issue text.
    * @returns A refined string schema.
-   * @example z.string().min(2);
+   * @example s.string().min(2);
    */
   min(length: number, message?: string): StringSchema;
   /**
@@ -29,28 +29,28 @@ export interface StringSchema extends Schema<string, string> {
    * @param length - Maximum length.
    * @param message - Optional issue text.
    * @returns A refined string schema.
-   * @example z.string().max(8);
+   * @example s.string().max(8);
    */
   max(length: number, message?: string): StringSchema;
   /**
    * Requires a UUID string.
    * @param message - Optional issue text.
    * @returns A UUID string schema.
-   * @example z.string().uuid();
+   * @example s.string().uuid();
    */
   uuid(message?: string): StringSchema;
   /**
    * Requires a parseable datetime string.
    * @param message - Optional issue text.
    * @returns A datetime string schema.
-   * @example z.string().datetime();
+   * @example s.string().datetime();
    */
   datetime(message?: string): StringSchema;
   /**
    * Requires an email address string.
    * @param message - Optional issue text.
    * @returns An email string schema.
-   * @example z.string().email();
+   * @example s.string().email();
    */
   email(message?: string): StringSchema;
 }
@@ -61,5 +61,5 @@ export interface StringSchema extends Schema<string, string> {
 ## Example
 
 ```ts
-const schema: StringSchema = z.string().min(1);
+const schema: StringSchema = s.string().min(1);
 ```

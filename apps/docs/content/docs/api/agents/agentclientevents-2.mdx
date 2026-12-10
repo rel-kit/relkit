@@ -24,6 +24,6 @@ type AgentClientEvents = Readonly<Record<string, StandardSchemaV1>>;
 ## Example
 
 ```ts
-import { z } from "relkit/schema";
-const events: AgentClientEvents = { completed: z.string() };
+import { s } from "relkit/schema";
+const events: AgentClientEvents = { completed: s.string() };
 ```

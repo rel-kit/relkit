@@ -28,11 +28,11 @@ TypeError for malformed local input, or the original identity/ID error.
 
 ```ts
 import { defineFunction } from "relkit/functions";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 import { defineService } from "relkit/services";
 const lookup = defineFunction({
-  input: z.string(),
-  output: z.string(),
+  input: s.string(),
+  output: s.string(),
   handler: (id) => id,
 });
 const orders = defineService({ id: "orders", functions: { lookup } });

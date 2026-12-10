@@ -36,7 +36,7 @@ declare const defineErrorEffect: <
 const NotFound = Effect.runSync(
   defineErrorEffect({
     id: "orders.not-found",
-    data: z.object({ orderId: z.string() }),
+    data: s.object({ orderId: s.string() }),
     message: ({ orderId }) => `Order ${orderId} was not found`,
   }),
 );

@@ -40,11 +40,11 @@ TypeError for malformed options.
 
 ```ts
 import { defineEvent, defineEventFunction } from "relkit/events";
-import { z } from "relkit/schema";
+import { s } from "relkit/schema";
 
 const orderCreated = defineEvent({
   id: "orders.created",
-  input: z.object({ orderId: z.string() }),
+  input: s.object({ orderId: s.string() }),
 });
 
 // The application normally generates this declaration with `relkit check`.

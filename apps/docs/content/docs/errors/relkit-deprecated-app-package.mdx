@@ -1,6 +1,6 @@
 ---
 title: RELKIT_DEPRECATED_APP_PACKAGE
-description: "@relkit/app is deprecated."
+description: "@relkit/app was removed."
 type: reference
 pagination: false
 search:
@@ -13,13 +13,13 @@ sidebar:
 
 ## What happened
 
-The application imports `@relkit/app`. RelKit's core package is now `relkit`, and the final `@relkit/app` release only re-exports it so existing imports keep working.
+The application imports `@relkit/app`. RelKit's core package became `relkit` in 0.9.0, when `@relkit/app` was deprecated; it was removed in 1.0.0, and no `@relkit/app` release works with RelKit 1.0.
 
 ## What to do
 
 Run `relkit migrate` to rewrite `@relkit/app` imports to `relkit`, then remove `@relkit/app` from your dependencies.
 
-Reported by `@relkit/app`, `relkit/diagnostics`.
+Reported by `relkit/diagnostics`.
 
 ## See also
 

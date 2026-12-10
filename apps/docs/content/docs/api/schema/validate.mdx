@@ -30,9 +30,9 @@ TypeError when the validator does not implement Standard Schema v1.
 ## Example
 
 ```ts
-import { validate, z } from "relkit/schema";
+import { validate, s } from "relkit/schema";
 
-const result = await validate(z.string(), "ready");
+const result = await validate(s.string(), "ready");
 if (!("value" in result)) throw new Error("validation failed");
 ```
 

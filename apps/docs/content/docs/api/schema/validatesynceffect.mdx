@@ -30,5 +30,5 @@ declare const validateSyncEffect: <S extends StandardSchemaV1>(
 ## Example
 
 ```ts
-Effect.runSync(Effect.provide(validateSyncEffect(z.number(), 2), SchemaValidatorLive));
+Effect.runSync(Effect.provide(validateSyncEffect(s.number(), 2), SchemaValidatorLive));
 ```

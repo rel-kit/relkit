@@ -22,7 +22,7 @@ export interface SchemaValidatorService {
    * @param schema - Compatible validator.
    * @param value - Candidate input.
    * @returns A result or promise of a result.
-   * @example validator.validate(z.string(), "ok");
+   * @example validator.validate(s.string(), "ok");
    */
   readonly validate: <T>(
     schema: StandardSchemaV1<unknown, T>,

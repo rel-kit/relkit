@@ -30,5 +30,5 @@ declare const validateEffect: <S extends StandardSchemaV1>(
 ## Example
 
 ```ts
-Effect.runPromise(Effect.provide(validateEffect(z.string(), "ok"), SchemaValidatorLive));
+Effect.runPromise(Effect.provide(validateEffect(s.string(), "ok"), SchemaValidatorLive));
 ```
