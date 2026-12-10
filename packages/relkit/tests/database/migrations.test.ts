@@ -180,3 +180,19 @@ test("a first migration on tables made before RelKit's migrations is refused unt
     await migrations.close();
   }
 });
+
+test("create --initial without a migration file refuses only some tables and names the missing", async () => {
+  const path = join(root, "partial-first.sqlite");
+  const sqlite = new DatabaseSync(path);
+  sqlite.exec("create table users (id integer primary key, email text not null)");
+  sqlite.close();
+  const migrations = await open(database, path);
+  try {
+    const refused = await migrations.create({ initial: true }).catch((error: Error) => error);
+    expect(refused).toMatchObject({ name: "MigrationAdoptionRefused" });
+    expect((refused as Error).message).toContain("memberships do not exist");
+    expect(await readdir(join(root, "migrations")).catch(() => [])).toEqual([]);
+  } finally {
+    await migrations.close();
+  }
+});

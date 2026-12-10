@@ -138,6 +138,14 @@ export async function migrationsOf(
             `The database already records applied migrations (${current.executed.join(", ")}); --initial only adopts one with none. Run relkit db migrate create for a change.`,
           );
         if (current.pending.length > 0) return adoptExisting(orm, migrator, current.pending[0]!);
+        // MikroORM refuses an initial migration over only some of the tables, with an error that
+        // reaches the command as a plain failure; the refusal names the missing ones.
+        const { tables, present } = await entityTables(orm);
+        const missing = tables.filter((table) => !present.includes(table));
+        if (present.length > 0 && missing.length > 0)
+          throw adoptionRefused(
+            `The database has only some tables of the entities: ${missing.join(", ")} do not exist. --initial adopts a database that matches the entities: leave out the new entities and audit: true, adopt it, then add them back and run relkit db migrate create.`,
+          );
       } else {
         // A first migration diffs the live database: on tables made before RelKit's migrations it
         // would rebuild them, so such a database is adopted first.
