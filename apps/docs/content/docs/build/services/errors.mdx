@@ -6,37 +6,22 @@ related:
   - /docs/concepts/errors
   - /docs/api/functions
 sidebar:
+  label: Declaring errors
   icon: circle-alert
 ---
 
-Give an expected failure, such as an order that does not exist, a stable code, data and HTTP status
-that callers can handle.
+Give an expected failure, such as a missing order, a stable code, data and HTTP status.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with an `orders` service, such as the one from the
-  [Quickstart](/docs/learn/create-an-app). [Errors](/docs/concepts/errors) explains what each field
-  of a declared error does.
-</Callout>
-
-<Steps>
-<Step icon="terminal">
+Needs: an `orders` service, such as the one from the [Quickstart](/docs/learn/create-an-app).
 
 ## 1. Scaffold a typed error [#scaffold-a-typed-error]
-
-From the application root, with an existing `orders` service:
 
 ```sh title="Terminal — application root"
 bun run relkit add error receipt-rejected --service orders
 ```
 
-The command creates `src/services/orders/errors/receipt-rejected.error.ts` with `{ message: string }`
-data and `retry: "never"`. It stays internal. Add it to the relevant function's `errors` list
-yourself; a service bundle containing an error wires it to the bundle's example function
-automatically. For every scaffolding flag, see the
-[error command reference](/docs/api/cli#relkit-add-error-name).
-
-Replace the placeholder with your failure's `id`, `data`, `message`, `http.status` and `retry`, as
-in this error from the commerce example:
+Creates `src/services/orders/errors/receipt-rejected.error.ts` with `{ message: string }` data and
+`retry: "never"`. Swap in your own fields:
 
 <include
   source="examples/commerce/src/services/orders/errors/order-not-found.error.ts"
@@ -46,35 +31,45 @@ in this error from the commerce example:
   /_snippets/source/examples/commerce/src/services/orders/errors/order-not-found.error.ts
 </include>
 
-</Step>
-<Step icon="braces">
+| Field         | Does                                                                           |
+| ------------- | ------------------------------------------------------------------------------ |
+| `id`          | Stable code callers branch on.                                                 |
+| `data`        | Schema of the data sent with the error.                                        |
+| `message`     | Text for people, built from `data`.                                            |
+| `http.status` | Status on a route. `500` when left out.                                        |
+| `retry`       | Retry or not: `"never"` (default), `"later"`, or `{ kind: "later", afterMs }`. |
+
+What each field means: [Errors](/docs/concepts/errors). All flags:
+[error command](/docs/api/cli#relkit-add-error-name).
 
 ## 2. Return the error from a function [#return-the-error]
 
-List the error in the function's `errors` and return the constructed error from the handler. The
-order lookup returns the declared error when no record exists:
+List it in `errors`. Return it from the handler:
 
 <include
-  source="examples/commerce/src/services/orders/functions/get-order.function.ts"
+  source="examples/commerce/src/services/orders/functions/get-order.function.ts#declared-error"
   lang="ts"
   meta='title="src/services/orders/functions/get-order.function.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/functions/get-order.function.ts
+  /_snippets/source/examples/commerce/src/services/orders/functions/get-order.function--declared-error.ts
 </include>
-
-</Step>
-</Steps>
 
 ## Verify [#verify-the-public-contract]
 
-With the app running on `bun run dev`, check the graph and call the endpoint for a missing order:
+With `bun run dev` running:
 
 ```sh title="Terminal — application root"
 bun run check
 curl -i http://localhost:3000/orders/missing
 ```
 
-`check` passes, and the endpoint answers HTTP `404` with the stable error code and validated data.
-Tests should assert those fields and the status, not a complete internal message or stack trace.
+`check` passes. The endpoint answers `404` with `code: "orders.not-found"` and
+`data.orderId`. Full body: [Read an error response](/docs/build/routes/responses#read-an-error-response).
+
+## Good to know
+
+- A scaffolded error stays internal. Add it to the function's `errors` yourself. A service bundle
+  with an error wires it to its example function.
+- In tests, assert the code, data and status. Not the full message or stack.
 
 <include>/_snippets/generated/related/docs-build-services-errors.mdx</include>

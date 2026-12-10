@@ -8,15 +8,7 @@ sidebar:
   icon: globe
 ---
 
-A route connects an HTTP method and URL to an operation exposed by a service. A domain owns the
-business behavior; its [service](/docs/build/services) exposes public functions; a route connects a
-URL and method to one of those functions. Adding a public function alone does not publish an
-endpoint. Keeping these responsibilities apart lets the same operation serve an HTTP request, a
-scheduled job or an AI tool without copying its validation and business rules into each entry point.
-
-## Example [#example]
-
-The [Orders extension](/docs/learn/first-route) to the minimal app adds this route:
+A route maps an HTTP method and URL to a public function of a [service](/docs/build/services).
 
 <include
   source="templates/default/v1/api/src/routes/orders/route.ts"
@@ -26,64 +18,49 @@ The [Orders extension](/docs/learn/first-route) to the minimal app adds this rou
   /_snippets/source/templates/default/v1/api/src/routes/orders/route.ts
 </include>
 
-The directory supplies `/orders`, the named export supplies `POST`, and the service member selects
-the public `createOrder` function. Its object input comes from JSON; its validated output becomes a
-JSON `201` response. For a function-backed route, a request flows through these layers:
+The folder gives `/orders`. The key gives `POST`. `createOrder` takes its input from JSON and its
+output becomes a JSON `201`. From [Add an Orders endpoint](/docs/learn/first-route).
 
 ```text
-HTTP request
-  ↓ URL + method
-Route (src/routes/)
-  ↓ policy + input mapping
-Public function (src/services/<domain>/)
-  ↓ validated output
-HTTP response
+HTTP request → route (src/routes/) → public function (src/services/<domain>/) → HTTP response
 ```
 
-The route does not contain another business handler. It selects a public function and describes how
-HTTP values become that function's input. RelKit checks the descriptors, generates the OpenAPI
-document and the client contract, and registers the checked routes with the runtime. The browser
-calls the same route through the [typed client](/docs/build/client); see
-[Define a route](/docs/build/routes/define#use-from-the-frontend) for the frontend side.
+The route holds no business code. RelKit checks it, writes the OpenAPI document and client contract,
+and serves it. The browser calls it with the [typed client](/docs/build/client); see
+[Define a route](/docs/build/routes/define#use-from-the-frontend).
 
 <include>/_setup/http.mdx</include>
 
 ## What you can do [#what-you-can-do]
 
-| You want to change…                             | Edit…                                                         | Continue with…                                                               |
-| ----------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Business behavior, schemas, or declared errors  | `src/services/<domain>/functions/` and domain-local contracts | [Functions](/docs/concepts/functions)                                        |
-| Which functions other code may call             | `src/services/<domain>/service.ts`                            | [Define a service](/docs/build/services/define)                              |
-| Which function a method invokes                 | `src/routes/**/route.ts`                                      | [Define a route](/docs/build/routes/define)                                  |
-| A URL or path parameter                         | Directories underneath `src/routes/`                          | [Route file conventions](/docs/build/routes/file-conventions)                |
-| Headers, cookies, query fields, or body mapping | The route's `request` descriptor                              | [Map request input](/docs/build/routes/requests)                             |
-| Multipart parsing and upload limits             | The route plus the domain's file schema                       | [Accept file uploads](/docs/build/routes/uploads)                            |
-| HTTP authentication, CORS, or response headers  | `src/routes/middleware/`                                      | [Add HTTP middleware](/docs/build/routes/middleware)                         |
-| Request frequency limits                        | The function-backed route's `rateLimit`                       | [Rate limit a route](/docs/build/routes/rate-limits)                         |
-| Success status, headers or cookies              | The route's `successStatus` or `response`                     | [Set response status and headers](/docs/build/routes/set-status-and-headers) |
-| Error-to-HTTP mapping                           | The route and declared domain errors                          | [HTTP status and error responses](/docs/build/routes/responses)              |
-| Incremental results                             | A function with `streamOf` output                             | [Stream a response](/docs/build/routes/streaming)                            |
-| A native HTTP adapter                           | A raw route                                                   | [Mount a raw handler](/docs/build/routes/raw-handlers)                       |
-| Public API documentation                        | Checked artifacts, generated from source                      | [Generate OpenAPI and the API reference](/docs/build/routes/openapi)         |
-| A typed caller                                  | The frontend or script that calls the API                     | [Client](/docs/build/client)                                                 |
+| To change                               | Edit                                      | Page                                                            |
+| --------------------------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| Business behavior, schemas, errors      | `src/services/<domain>/functions/`        | [Functions](/docs/concepts/functions)                           |
+| Which functions other code may call     | `src/services/<domain>/service.ts`        | [Defining services](/docs/build/services/define)                |
+| Which function a method calls           | `src/routes/**/route.ts`                  | [Defining routes](/docs/build/routes/define)                    |
+| A URL or path parameter                 | Folders under `src/routes/`               | [File conventions](/docs/build/routes/file-conventions)         |
+| Headers, cookies, query or body mapping | The route's `request`                     | [Requests](/docs/build/routes/requests)                         |
+| Multipart parsing and upload limits     | The route and the domain's file schema    | [File uploads](/docs/build/routes/uploads)                      |
+| HTTP auth, CORS or response headers     | `src/routes/middleware/`                  | [Middleware](/docs/build/routes/middleware)                     |
+| Request limits                          | The route's `rateLimit`                   | [Rate limiting](/docs/build/routes/rate-limits)                 |
+| Success status, headers or cookies      | The route's `successStatus` or `response` | [Status and headers](/docs/build/routes/set-status-and-headers) |
+| Error-to-HTTP mapping                   | The route and declared errors             | [Responses](/docs/build/routes/responses)                       |
+| Results sent bit by bit                 | A function with `streamOf` output         | [Streaming](/docs/build/routes/streaming)                       |
+| A native HTTP adapter                   | A raw route                               | [Raw handlers](/docs/build/routes/raw-handlers)                 |
+| Public API docs                         | Generated from source                     | [OpenAPI](/docs/build/routes/openapi)                           |
+| A typed caller                          | The frontend or script                    | [Client](/docs/build/client)                                    |
 
-Business rules that must apply to every caller belong in the function, not only in HTTP middleware.
-For agents, tools, jobs, events, caching, and storage, use the
-[domain organization guide](/docs/concepts/services-and-domains) to choose an owner.
+## Good to know [#limits]
 
-## Limits [#limits]
-
-These guides describe function-backed HTTP endpoints. Raw handlers opt out of that typed pipeline:
-they get no input validation, generated response contract or client operation. A route target must
-be a public function; an event contract, subscriber, tool or agent is not a route target.
-
-Core HTTP and JSON OpenAPI are available in the minimal app without optional packages.
-[MCP](/docs/build/agents/mcp), [AG-UI](/docs/build/agents/streaming#observe-durable-execution) and the
-[Scalar API reference](/docs/build/routes/openapi#open-the-interactive-reference) each have their own
-installation and are selected explicitly.
-
-## Reference [#reference]
-
-See the [Routes reference](/docs/api/routes) for exact descriptor options, helpers and types.
+- A public function alone is no endpoint. Add a route. Rules for every caller go in the function,
+  not only in middleware.
+- A target must be a public function. Not an event, subscriber, tool or agent.
+- [Raw handlers](/docs/build/routes/raw-handlers) skip the typed path: no input checks, no response
+  contract, no client operation.
+- Core HTTP and JSON OpenAPI need no extra package. [MCP](/docs/build/agents/mcp),
+  [AG-UI](/docs/build/agents/streaming#observe-durable-execution) and the
+  [Scalar reference](/docs/build/routes/openapi#open-the-interactive-reference) each install apart.
+- Reference: [Routes API](/docs/api/routes). Choosing an owner for agents, jobs or storage:
+  [Services and domains](/docs/concepts/services-and-domains).
 
 <include>/_snippets/generated/related/docs-build-routes-index.mdx</include>

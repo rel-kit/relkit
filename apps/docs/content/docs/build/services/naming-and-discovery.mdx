@@ -5,16 +5,17 @@ type: reference
 related:
   - /docs/api/services
 sidebar:
+  label: Naming rules
   icon: list-checks
 ---
 
-These are the rules `bun run check` applies to a service and its domain. To create a service, follow
+The rules `bun run check` applies to a service and its domain. To make one:
 [Define a service](/docs/build/services/define).
 
 ## The placement map [#the-placement-map]
 
-The paths below are patterns, not files you must create in every domain. Replace `orders` with the
-owner. [Services and domains](/docs/concepts/services-and-domains) explains how to choose the owner.
+Paths are patterns. Swap `orders` for the owning domain. Picking the owner:
+[Services and domains](/docs/concepts/services-and-domains).
 
 | What you are adding                | Where it belongs                                                                                                           | Continue learning                                                                                  |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -40,49 +41,46 @@ owner. [Services and domains](/docs/concepts/services-and-domains) explains how 
 | Provider and server configuration  | `relkit.config.ts`, importing infrastructure support from Platform                                                         | [Application and config](/docs/concepts/application)                                               |
 | Function and application tests     | `tests/unit/` and `tests/integration/`                                                                                     | [Test a RelKit app](/docs/operate/testing)                                                         |
 
-Default-export each ordinary descriptor from its own file, following its capability's guide. Route
-files are different: they export named HTTP methods. Plain helper modules are ordinary TypeScript;
-they do not need a RelKit descriptor or their own service.
+- Each descriptor: default export, own file, per its capability's guide.
+- Route files: named HTTP method exports.
+- Plain helper modules: ordinary TypeScript. No descriptor, no own service.
 
 ## One selected service root [#one-selected-service-root]
 
-New applications place boundaries at `src/services/<name>/service.ts`. Existing flat applications
-keep `src/<name>/service.ts`, and `relkit add` preserves the detected layout. Choose one root for
-the whole application, including Database and Auth. A directory alone, an empty `services/`
-directory, or a folder containing only helpers does not select a layout. Discovery uses authored
-service and descriptor evidence.
+| Layout  | Boundary                         | Used by                                    |
+| ------- | -------------------------------- | ------------------------------------------ |
+| Grouped | `src/services/<name>/service.ts` | New apps.                                  |
+| Flat    | `src/<name>/service.ts`          | Existing flat apps. `relkit add` keeps it. |
 
-Each service is an immediate child of the selected root. Every descriptor belongs beneath exactly
-one boundary. Nested boundaries, mixed flat/grouped services, missing boundaries, and an aggregate
-`src/services/service.ts` are structural errors. A source-only move keeps logical IDs, URLs,
-exposure, resource ownership and policies stable. Use the
-[optional migration guide](/guides/upgrade/grouped-services) for coordinated moves and rollback.
-
-Naming and folder-placement suggestions are nonfatal convention warnings. They are distinct from
-ownership, missing-boundary, mixed-layout and forbidden-import errors.
+- One root for the whole app, Database and Auth included.
+- A directory alone, an empty `services/` or a helpers-only folder selects no layout. Discovery
+  reads service and descriptor files.
+- Each service is a direct child of the root. Each descriptor sits under exactly one boundary.
+- Errors: nested boundaries, mixed flat and grouped services, a missing boundary, an aggregate
+  `src/services/service.ts`.
+- Warnings only: naming and folder-placement hints. Ownership, missing-boundary, mixed-layout and
+  forbidden-import findings are errors.
+- A source-only move keeps logical IDs, URLs, exposure, resource owners and policies. Moves and
+  rollback: [grouped services guide](/guides/upgrade/grouped-services).
 
 ## Naming and discovery rules [#naming-and-discovery-rules]
 
-Use a lowercase domain name beginning with a letter and containing only letters, digits, and hyphens,
-such as `orders` or `customer-support`. Technical layer names such as `functions`, `events`, and `tools`
-are reserved as legacy roots, not useful domain names.
-
-Each domain's `service.ts` must construct and export exactly one service runtime value. Follow the
-default-export form shown in [Define a service](/docs/build/services/define#select-public-members); do
-not use it as a general barrel of unrelated exports.
-
-The service ID is inferred from its domain directory. If you set it explicitly, it must equal that
-directory name. IDs of owned descriptors must start with the domain prefix, such as `orders.`.
-Capabilities that support inferred IDs can omit them; follow each capability's guide for its ID rules.
-
-Public member names must be nonempty, normalized, and distinct across both maps. Descriptor fields such
-as `id`, `ref`, `functions`, `events`, and `handler` are reserved member names. See the
-[Services API](/docs/api/services) for the full type and validation reference.
-
-The recognized flat-to-grouped move preserves explicit and inferred logical IDs: `src/orders` becomes
-`src/services/orders` without introducing a `services.` identity prefix. Diagnostics, source maps,
-manifests, and editor links retain the real physical path. Other file moves or renaming the domain can
-change inferred IDs and their required prefix; review those as contract migrations.
+- Domain name: lowercase, starts with a letter, then letters, digits and hyphens. `orders`,
+  `customer-support`.
+- `functions`, `events`, `tools` and other layer names are reserved as legacy roots. Do not use
+  them as domain names.
+- `service.ts` builds and exports exactly one service, as default export
+  ([example](/docs/build/services/define#select-public-members)). No barrel of other exports.
+- Service ID = domain directory name. Set it explicitly only to that same name.
+- Owned descriptor IDs start with the domain prefix, such as `orders.`. Capabilities with inferred
+  IDs can omit them; see each capability's guide.
+- Member names: non-empty, normalized, unique across both maps. `id`, `ref`, `functions`, `events`
+  and `handler` are reserved. Full checks: [Services API](/docs/api/services).
+- Flat to grouped (`src/orders` to `src/services/orders`) keeps explicit and inferred IDs. No
+  `services.` prefix is added. Diagnostics, source maps, manifests and editor links show the real
+  path.
+- Any other move or domain rename can change inferred IDs and their prefix. Review it as a contract
+  change.
 
 ## Import rules [#import-rules]
 
@@ -93,29 +91,23 @@ change inferred IDs and their required prefix; review those as contract migratio
 | Platform           | Other Platform modules, not domains or routes.               |
 | `relkit.config.ts` | Platform support, not domains or routes.                     |
 
-Generated projects map `@app/*` to `src/*`. Keep the `.js` extension in imports for emitted ESM.
-An import of another domain's service records a `depends-on-service` graph edge; there is no service
-`imports` option or service dependency container to configure.
-
-A service may expose only its **own** functions and events. To compose another service's behavior,
-write an operation in the consuming domain that calls it. Do not re-export another domain's descriptor
-as your own service member.
-
-Application code cannot depend on tests, migrations, scripts or other tooling. Tooling can import
-the application for testing and operational work.
-
-The compiler follows helper modules, re-exports, type-only edges and literal dynamic imports using
-the project's effective TypeScript aliases. A barrel cannot make a private cross-service import
-public. Computed dynamic imports and unresolved dynamic targets produce analysis-limit warnings;
-they are not proof that the target respects a boundary.
-
-Keep prompt text, JSON assets, schemas and local helper modules beside their consumer. Assets move
-with their service but do not become independently discovered descriptors.
+- Generated projects map `@app/*` to `src/*`. Keep `.js` in imports for emitted ESM.
+- Importing another domain's service records a `depends-on-service` graph edge. There is no service
+  `imports` option and no service container.
+- A service exposes only its **own** functions and events. To use another service, write an
+  operation in your domain that calls it. Never re-export its descriptor as your member.
+- App code cannot import tests, migrations, scripts or other tooling. Tooling can import the app,
+  for tests and ops work.
+- The compiler follows helpers, re-exports, type-only edges and literal dynamic imports, with the
+  project's TypeScript aliases. A barrel cannot make a private cross-service import public.
+- Computed or unresolved dynamic imports give analysis-limit warnings. They prove nothing about the
+  boundary.
+- Prompt text, JSON assets, schemas and local helpers live beside their consumer. Assets move with
+  their service; they are not discovered as descriptors.
 
 ## A service that exposes nothing [#can-a-service-expose-nothing]
 
-A service can expose no members. A domain consisting of internal event subscribers can use this
-boundary:
+A domain of internal event subscribers can expose no members:
 
 <include
   source="apps/docs/examples/events/order-confirmation.service.ts"
@@ -125,9 +117,8 @@ boundary:
   /_snippets/source/apps/docs/examples/events/order-confirmation.service.ts
 </include>
 
-The receiving domain owns actual subscriber functions even though it exposes no public members. A
-normal domain containing only this empty service and no graph-visible artifacts fails compilation.
-Conversely, a domain that only publishes event contracts can expose `events` without exposing any
-functions.
+- The receiving domain still owns its subscriber functions.
+- A domain with only this empty service and nothing else in the graph fails to compile.
+- A domain that only publishes event contracts can expose `events` and no functions.
 
 <include>/_snippets/generated/related/docs-build-services-naming-and-discovery.mdx</include>

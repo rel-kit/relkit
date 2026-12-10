@@ -5,34 +5,26 @@ type: how-to
 related:
   - /docs/api/routes
 sidebar:
+  label: Middleware
   icon: layers
 ---
 
-Use HTTP middleware for policy that needs the request or response, such as CORS, cookies, or early rejection. Put it under `src/routes/middleware/`.
-Keep business authorization that must apply to jobs, tools, and direct calls in domain functions as well.
-There is no service-middleware layer or `middleware` option on `defineService`.
+Run HTTP policy, such as CORS, cookies or early rejection, on a set of paths.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with the routes the middleware should cover, as in [Define a
-  route](/docs/build/routes/define). Finish [Routes setup](/docs/build/routes#pre-setup) first.
-</Callout>
+Put it under `src/routes/middleware/`. There is no service-middleware layer or `middleware` option
+on `defineService`. Needs: [Routes setup](/docs/build/routes#pre-setup).
 
-## Scaffold middleware
+## Scaffold middleware [#scaffold-middleware]
 
-From your application's root:
-
-```sh
+```sh title="Terminal — application root"
 bun run relkit add middleware order-policy --path /orders/\*
 ```
 
-Creates `src/routes/middleware/order-policy.middleware.ts` with a pass-through `next()` call.
-It does not implement authentication or authorization. `--path` is required headlessly; the
-interactive prompt suggests `*`. Use a URL scope such as `/orders/:orderId` or a trailing
-wildcard, not bracket-directory syntax. No service selection is needed.
+Creates `src/routes/middleware/order-policy.middleware.ts` that only calls `next()`. No auth. No
+service needed. `--path` is required headless; the prompt suggests `*`. All flags:
+[middleware command](/docs/api/cli#relkit-add-middleware-name).
 
-For every middleware scaffolding flag, see the [middleware command reference](/docs/api/cli#relkit-add-middleware-name).
-
-## Define path-scoped policy
+## Define path-scoped policy [#define-path-scoped-policy]
 
 <include
   source="examples/commerce/src/routes/middleware/order-auth.middleware.ts"
@@ -42,29 +34,34 @@ For every middleware scaffolding flag, see the [middleware command reference](/d
   /_snippets/source/examples/commerce/src/routes/middleware/order-auth.middleware.ts
 </include>
 
-The middleware reads a header, delegates the decision to a public function, and returns `401` when
-denied. It calls `next()` only when processing should continue.
-
-Middleware is not a function handler, so it has no `context.functions`. It reaches application code
-through `getRelkit()`, which groups functions by service ID and member name:
-`getRelkit().functions.orders.authorizeOrder(...)`. `getRelkit()` works only inside the running
+Denied: `401`, no `next()`. Middleware has no `context.functions`; it calls public functions with
+`getRelkit()`, grouped by service ID and member. `getRelkit()` works only inside the running
 application.
 
-<Callout type="warning" title="This example is not token verification">
-  The commerce authorization function only checks for a `Bearer ` prefix. It demonstrates the
-  control flow, not production authentication. Use a verified session or credential validation for
-  real access control.
-</Callout>
+| Handler argument | Holds                                      |
+| ---------------- | ------------------------------------------ |
+| `context`        | The Hono context.                          |
+| `next`           | Runs the next step.                        |
+| RelKit context   | `signal`, `env`, `auth`, `log` and `time`. |
 
-The handler receives the Hono `context`, `next`, and a RelKit context containing `signal`, `env`,
-`auth`, `log`, and `time`. It does not receive the route target's validated input or its dependency clients.
-Call public service functions through `getRelkit()` for domain behavior rather than importing their private
-implementation.
+No validated input and no dependency clients.
 
-## Provide typed data to routes
+## Choose the match scope [#choose-the-match-scope]
 
-Middleware that works out a value for the request, such as the tenant, can hand it to routes as typed
-data. Declare a `provides` schema and call `relkit.provide(data)`:
+| Pattern            | Intended scope         |
+| ------------------ | ---------------------- |
+| `*`                | Global middleware      |
+| `/orders`          | The collection path    |
+| `/orders/:orderId` | A named path parameter |
+| `/orders/*`        | An Orders path subtree |
+
+`:parameter` and a trailing `*`, never `[folder]` syntax. Only the pattern scopes it, not the file's
+folder. Use the narrowest one. Test the subtree's base path and its children, plus callback and
+preflight requests, so broad auth does not block them.
+
+## Provide typed data to routes [#provide-typed-data-to-routes]
+
+Declare `provides` and call `relkit.provide(data)`:
 
 <include
   source="apps/docs/examples/inline/tenant.middleware.ts"
@@ -74,7 +71,7 @@ data. Declare a `provides` schema and call `relkit.provide(data)`:
   /_snippets/source/apps/docs/examples/inline/tenant.middleware.ts
 </include>
 
-A route maps a provided field into its function's input with `http.from(middleware, field)`:
+A route reads it with `http.from(middleware, field)`:
 
 ```ts illustrative="true" title="src/routes/orders/[orderId]/route.ts"
 import { defineRoute, http } from "relkit/routes";
@@ -87,36 +84,22 @@ export default defineRoute(orders.getOrder, {
 });
 ```
 
-`provide` validates the data against `provides`; data that does not match fails the request with `500`,
-because the server produced it. The function's input schema validates the field again, and TypeScript only
-accepts fields the schema declares. Clients never send these fields: the generated client and OpenAPI
-leave them out. Middleware defined with a plain handler keeps the Hono signature and provides nothing.
-
-## Choose the match scope
-
-| Pattern            | Intended scope         |
-| ------------------ | ---------------------- |
-| `*`                | Global middleware      |
-| `/orders`          | The collection path    |
-| `/orders/:orderId` | A named path parameter |
-| `/orders/*`        | An Orders path subtree |
-
-Middleware patterns use `:parameter` and a trailing `*`, not the route directories' bracket syntax.
-The declared pattern controls matching; nesting a middleware file under a directory does not scope it.
-Use the narrowest pattern that covers the policy, and test both a subtree's base path and its children.
-Include callback and preflight requests in those tests so broad authentication does not block them accidentally.
+Data that fails `provides`: `500`, since the server made it. The function's input schema checks it
+again. Clients never send these fields; the client and OpenAPI leave them out. Middleware with a
+plain handler keeps the Hono signature and provides nothing.
 
 ## Know when middleware runs [#understand-execution-order]
 
-Middleware runs after registered authentication and before the route's rate limiter, request mapping
-and input validation, so it cannot assume the function input is valid. Matching middleware runs in
-normalized ID order; code after `await next()` runs in reverse order, and returning a `Response`
-without `next()` skips the route. Do not consume the raw body stream when the route still parses it.
+```text
+auth → middleware (ID order) → rate limit → request mapping → input check → function
+```
+
+Code after `await next()` runs in reverse order. Return a `Response` without `next()` to skip the
+route. Input is not checked yet. Leave the raw body stream to the route when it parses it.
 
 ## Verify short-circuit and pass-through [#verify-short-circuit-and-pass-through]
 
-With the policy above scoped to `/orders/*` and an `/orders/:orderId` route in your app, start the app with `bun run dev` and send one
-request without and one with an `authorization` header:
+With the policy on `/orders/*`, an `/orders/:orderId` route, and `bun run dev`:
 
 ```sh title="Terminal"
 curl -i http://localhost:3000/orders/order-1
@@ -124,22 +107,20 @@ curl -i http://localhost:3000/orders/order-1 \
   -H 'authorization: Bearer example'
 ```
 
-The first request should return the middleware's `401`. The second passes this demo policy and reaches
-the normal route outcome; that may be a declared not-found error if the order does not exist.
-Use your configured backend port if it differs.
+`401`, then the route's own answer (maybe a declared not-found). Add tests for a denied request, an
+accepted one, a path outside the scope, and headers set after `next()`. Assert that denial stops the
+target.
 
-Add integration assertions for a denied request, an accepted request, a path outside the scope,
-and response headers after `next()`. Assert that denial prevents the target from running.
-Middleware-only statuses are not automatically included in the route's OpenAPI response contract;
-document them alongside your [responses](/docs/build/routes/responses).
+## Good to know
 
-Run middleware assertions against the actual server pipeline. The current `createTestApplication`
-HTTP helper does not execute declared HTTP middleware, so its success alone cannot verify this policy.
-
-## Include alternate entry points in policy tests
-
-The [typed client](/docs/build/client/transports) calls a route's REST URL, so route middleware runs
-for its calls as for any other request. A [raw handler](/docs/build/routes/raw-handlers) or a second
-route that targets the same function is a separate entry point: cover it in policy tests too.
+- This example is not token verification: it only checks for a `Bearer ` prefix. Use a verified
+  session or credential check for real access control.
+- Rules that must hold for jobs, tools and direct calls go in the function too.
+- `createTestApplication` does not run HTTP middleware. Test policy on the real server pipeline.
+- A [raw handler](/docs/build/routes/raw-handlers) or a second route to the same function is
+  another way in: cover it in policy tests. The
+  [typed client](/docs/build/client/transports) calls the REST URL, so middleware runs for it.
+- Middleware-only statuses are not in the OpenAPI contract. Document them with your
+  [responses](/docs/build/routes/responses).
 
 <include>/_snippets/generated/related/docs-build-routes-middleware.mdx</include>

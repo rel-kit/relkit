@@ -5,88 +5,44 @@ type: how-to
 related:
   - /docs/api/routes
 sidebar:
+  label: Defining routes
   icon: route
 ---
 
-Define a route to connect an HTTP method and path to a public service operation. Import the target through its domain's
-`service.ts`; never reach into another domain's private function directory from a route.
-The [route file conventions](/docs/build/routes/file-conventions) determine the URL and allowed method exports.
+Map an HTTP method and path to a public service function.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app), with a
-  service that exposes the function the route calls. Finish [Routes
-  setup](/docs/build/routes#pre-setup) for listener settings and the dependencies your route needs.
-</Callout>
+Needs: a service that shares the function, and [Routes setup](/docs/build/routes#pre-setup).
+The folder sets the URL: [file conventions](/docs/build/routes/file-conventions).
 
-## Scaffold a route
+## Scaffold a route [#scaffold-a-route]
 
-Run these commands from an installed application's root. Choose the mode that matches the
-endpoint you are creating; then edit the generated file using the API examples below.
-
-<Tabs sync={false} hash={false}>
-<Tab title="Service function" icon="route">
-
-To route through existing public functions, use service-route mode. With `details` and
-`updateDetails` public callable members in the `users` service:
-
-```sh
+```sh title="Terminal — application root"
 bun run relkit add route /users/:id/details \
   --mode service-route --service users \
   --map GET=details --map PATCH=updateDetails
-```
-
-This creates `src/routes/users/[id]/details/route.ts` with `defineServiceRoutes`. The
-mapped names are public service member names, not private filenames or event IDs. Headless
-service-route commands need at least one `--map`; supported methods are `GET`, `POST`,
-`PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS`. `ALL` is auth-only.
-
-</Tab>
-<Tab title="Raw handler" icon="code-xml">
-
-From an installed application's root, create a standalone raw handler:
-
-```sh
 bun run relkit add route /status --mode route
 ```
 
-This creates `src/routes/status/route.ts` with a raw `GET` returning `{ ok: true }`.
-It needs no service or function. It appears in OpenAPI/Scalar with a generic response contract,
-not an inferred function response schema. `--map` is not accepted in this mode. Run
-`bun run relkit add route --help` to inspect the command first.
+| Mode            | Creates                                                                                                |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| `service-route` | `defineServiceRoutes`. Each `--map` names a public service member. Headless needs one or more `--map`. |
+| `route`         | A raw `GET` that returns `{ ok: true }`. No service. No `--map`.                                       |
 
-Start the app with `bun run dev`. When the server is ready, call the route from another terminal:
+| URL passed           | File                                     |
+| -------------------- | ---------------------------------------- |
+| `/`                  | `src/routes/route.ts`                    |
+| `/users/:id/details` | `src/routes/users/[id]/details/route.ts` |
+| `/files/*parts`      | `src/routes/files/[...parts]/route.ts`   |
+| `/files/*parts?`     | `src/routes/files/[[...parts]]/route.ts` |
 
-```sh title="Terminal"
-curl -i http://localhost:3000/status
-```
+No quotes around paths. Escape shell wildcards: `/files/\*parts`, `/files/\*parts\?`. An existing
+file is never overwritten; edit it to add a method. All flags:
+[route command](/docs/api/cli#relkit-add-route-path). A full endpoint:
+[Add an Orders endpoint](/docs/learn/first-route).
 
-Expect HTTP `200` and the body `{ "ok": true }`. If the response is `404`, check the route
-directory and whether validation succeeded.
+## Expose one public function [#expose-one-public-function]
 
-</Tab>
-</Tabs>
-
-For a complete function-backed endpoint, follow [Add an Orders endpoint](/docs/learn/first-route).
-The CLI creates the method mapping; add request mapping, response status, and policy in source.
-
-| URL passed to the command | Generated file                           |
-| ------------------------- | ---------------------------------------- |
-| `/`                       | `src/routes/route.ts`                    |
-| `/users/:id/details`      | `src/routes/users/[id]/details/route.ts` |
-| `/files/*parts`           | `src/routes/files/[...parts]/route.ts`   |
-| `/files/*parts?`          | `src/routes/files/[[...parts]]/route.ts` |
-
-Write route paths without quotes. Escape literal shell wildcards, for example `/files/\*parts`
-or `/files/\*parts\?`, so the shell passes them to the CLI unchanged. Existing target files are never
-overwritten; edit an existing route to add another method. Run `bun run check`, then verify
-the endpoint and its entry in `/_relkit/v1/openapi.json` while dev is running. The
-[Scalar UI](/docs/build/routes/openapi) is available when explicitly selected.
-
-For every route scaffolding flag, see the [route command reference](/docs/api/cli#relkit-add-route-path).
-
-## Expose one public function
-
-Use `defineRoute` for one method-to-function mapping:
+`defineRoute` maps one method to one function:
 
 <include
   source="templates/default/v1/api/src/routes/echo/route.ts"
@@ -96,21 +52,16 @@ Use `defineRoute` for one method-to-function mapping:
   /_snippets/source/templates/default/v1/api/src/routes/echo/route.ts
 </include>
 
-This is `POST /echo`. Omit `request` and `responses` when the input schema and output describe ordinary
-JSON correctly. The descriptor selects behavior; it does not call the `echo` function at module load.
+That is `POST /echo`. Plain JSON in and out needs no `request` or `responses`. The route does not
+call `echo` when the module loads.
 
-A target must be an ordinary callable function exposed by a service. An event contract, event-only
-subscriber, tool, or agent is not a route target. To expose agent behavior, use a public
-[function that calls the agent](/docs/concepts/services-and-domains#tools-and-agents-stay-with-their-business-domain).
-
-### Use from the frontend
+### Use from the frontend [#use-from-the-frontend]
 
 <include>/_frontend/echo.mdx</include>
 
 ### Map a GET request with only a target [#map-a-get-request-with-only-a-target]
 
-The smallest function route names only its `target`. This `GET /hello` route from the minimal
-template uses inferred request and response mapping:
+The smallest route, `GET /hello` from the minimal template:
 
 <include
   source="templates/default/v1/minimal/src/routes/hello/route.ts"
@@ -122,63 +73,50 @@ template uses inferred request and response mapping:
 
 <include>/_frontend/hello.mdx</include>
 
-## Group methods that use one service
+## Group methods that use one service [#group-methods-that-use-one-service]
 
-Use `defineServiceRoutes` to select public function members by name:
+`defineServiceRoutes` picks members by name, as the default export:
 
 <include
-  source="examples/commerce/src/routes/orders/route.ts"
+  source="examples/commerce/src/routes/orders/route.ts#service-routes"
   lang="ts"
   meta='title="src/routes/orders/route.ts"'
 >
-  /_snippets/source/examples/commerce/src/routes/orders/route.ts
+  /_snippets/source/examples/commerce/src/routes/orders/route--service-routes.ts
 </include>
 
-`GET: "searchOrders"` uses inference. The `POST` object selects `createOrder` and adds HTTP-specific
-mapping and a `201` success status. Both forms produce the same kind of checked function route.
+A string uses inference. An object picks the `member` and adds HTTP options. Keys: `GET`, `POST`,
+`PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`.
 
-### Use both methods from the frontend
+### Use both methods from the frontend [#use-both-methods-from-the-frontend]
 
 <include>/_frontend/orders.mdx</include>
 
-Export the map as the route module's default export. Supported keys are `GET`, `POST`, `PUT`,
-`PATCH`, `DELETE`, `HEAD`, and `OPTIONS`.
-`ALL` is reserved for [raw handlers](/docs/build/routes/raw-handlers), not `defineServiceRoutes`.
+## Add only the transport options you need [#add-only-the-transport-options-you-need]
 
-Several route files can use the same service. Individual `defineRoute` exports in one file can target
-different public services. Put reusable cross-domain orchestration in a domain function instead of
-creating business logic inside the route module.
+| Option                               | Use when                                                                                                    |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `request`                            | Headers, cookies, renames or nesting. Replaces all inferred input. [Requests](/docs/build/routes/requests). |
+| `accept`                             | The route takes `multipart/form-data`. [File uploads](/docs/build/routes/uploads).                          |
+| `successStatus`                      | Another `2xx`, such as `201`.                                                                               |
+| `responses`                          | A full explicit response contract. Replaces inference. [Responses](/docs/build/routes/responses).           |
+| `maxBodyBytes`                       | A body size cap for this route. Positive integer.                                                           |
+| `timeoutMs`                          | A timeout for this route's function call. Positive integer.                                                 |
+| `rateLimit`                          | A keyed limit before mapping and the call. [Rate limiting](/docs/build/routes/rate-limits).                 |
+| `id`, `title`, `description`, `tags` | A stable operation ID or docs text.                                                                         |
 
-## Add only the transport options you need
-
-| Option                               | Use it when…                                                                                                                                       |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `request`                            | Inference cannot express headers, cookies, names, or nesting. It replaces all inferred input mapping. See [requests](/docs/build/routes/requests). |
-| `accept`                             | The route consumes `multipart/form-data` instead of JSON. See [uploads](/docs/build/routes/uploads).                                               |
-| `successStatus`                      | One successful JSON operation needs a different `2xx` status, such as `201`.                                                                       |
-| `responses`                          | You need a complete explicit response contract. It replaces inference; see [responses](/docs/build/routes/responses).                              |
-| `maxBodyBytes`                       | Parsing this route needs a specific positive byte ceiling.                                                                                         |
-| `timeoutMs`                          | The function invocation needs a route-specific positive timeout.                                                                                   |
-| `rateLimit`                          | Requests need a keyed limit before mapping and invocation. See [rate limits](/docs/build/routes/rate-limits).                                      |
-| `id`, `title`, `description`, `tags` | You need stable operation identity or human-facing metadata.                                                                                       |
-
-Do not add `path` or `method`: the compiler derives both from source. There is no service-level URL
-prefix or middleware property. The `auth` option is specific to a recognized Better Auth raw handler,
-not a generic authorization flag for a function route.
+No `path` or `method`: the compiler reads both from the file. No service-wide URL prefix or
+middleware option.
 
 ## Verify the new operation [#check-the-new-operation]
 
-From the application root:
-
-```sh
+```sh title="Terminal — application root"
 bun run check
 bun run typecheck
 ```
 
-Resolve diagnostics before starting the server. Check the generated route method, path, target,
-input mapping, and responses. Then test the endpoint itself: a direct function test does not exercise
-HTTP parsing or policy. This in-process HTTP test checks the status and body of the Orders route
-from the [Orders endpoint chapter](/docs/learn/first-route):
+Then test over HTTP; a function test skips parsing and policy. This test of the Orders route from
+[Add an Orders endpoint](/docs/learn/first-route) runs in process:
 
 <include
   source="templates/default/v1/api/tests/integration/orders.route.test.ts"
@@ -188,16 +126,26 @@ from the [Orders endpoint chapter](/docs/learn/first-route):
   /_snippets/source/templates/default/v1/api/tests/integration/orders.route.test.ts
 </include>
 
-Run `bun test tests/integration/orders.route.test.ts`. The test harness maps function-input
-validation to `422`, as the running server does, but it does not reproduce every middleware or
-transport behavior. Check security policy and alternate transports against the running server.
-
-For a running app containing the Hello route above:
+Run `bun test tests/integration/orders.route.test.ts`. With the app running:
 
 ```sh title="Terminal"
 curl -i http://localhost:3000/hello\?name=RelKit
+curl -i http://localhost:3000/status
 ```
 
-Expect HTTP `200` and `{ "message": "Hello, RelKit!" }`. Use your configured backend port if it differs.
+`200` and `{ "message": "Hello, RelKit!" }`; `200` and `{ "ok": true }`. A `404`? Check the route
+folder and that `check` passed. The route also shows in `/_relkit/v1/openapi.json`.
+
+## Good to know
+
+- The test harness maps input errors to `422`, as the server does. It skips some middleware and
+  transport steps: test security on the running server.
+- A target must be a callable public function. Not an event, subscriber, tool or agent. For an
+  agent, route a [function that calls it](/docs/concepts/services-and-domains#tools-and-agents-stay-with-their-business-domain).
+- `ALL` is for [raw handlers](/docs/build/routes/raw-handlers) only, to mount Better Auth. `auth`
+  works only on a Better Auth raw handler; it is no general access flag.
+- A raw `route` shows in OpenAPI with a generic response, not one from a function.
+- Import targets through the domain's `service.ts`, never a private function file. Cross-domain
+  logic goes in a domain function, not the route.
 
 <include>/_snippets/generated/related/docs-build-routes-define.mdx</include>

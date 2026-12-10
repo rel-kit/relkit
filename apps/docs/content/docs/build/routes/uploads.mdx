@@ -6,34 +6,28 @@ related:
   - /docs/api/routes
   - /guides/storage/upload-product-images
 sidebar:
+  label: File uploads
   icon: upload
 ---
 
-Accept multipart files by mapping request fields into your function's file schemas. RelKit maps multipart fields into the target function's schemas,
-enforces request and file ceilings, and invokes the function only after validation. Uploads are currently
-buffered, so limits protect memory as well as domain policy.
+Take multipart files into a function, with size and type limits.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  First complete [Storage's upload setup](/guides/storage/upload-product-images), including its
-  selected adapter, local resource and provider binding. Multipart HTTP parsing alone does not
-  install or configure a bucket.
-</Callout>
+Needs: the bucket, adapter and provider from [Upload product images](/guides/storage/upload-product-images).
+Multipart parsing sets up no bucket.
 
-## Model the upload operation
+## Model the upload operation [#model-the-upload-operation]
 
-This example keeps storage behavior in a function and transport parsing in a route:
+The function declares the files with `s.file` from `relkit/schema`:
 
 <include
-  source="examples/commerce/src/services/assets/functions/upload-assets.function.ts"
+  source="examples/commerce/src/services/assets/functions/upload-assets.function.ts#file-schema"
   lang="ts"
   meta='title="src/services/assets/functions/upload-assets.function.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function.ts
+  /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function--file-schema.ts
 </include>
 
-The `s.file` schemas from `relkit/schema` provide the validated file name, media type, size, and bytes. The function declares bucket
-access, writes through the provider-neutral client, and returns ordinary JSON metadata. It does not receive a
-multipart parser or raw HTTP request.
+The route accepts multipart and caps the body:
 
 <include
   source="examples/commerce/src/routes/uploads/route.ts"
@@ -43,30 +37,14 @@ multipart parser or raw HTTP request.
   /_snippets/source/examples/commerce/src/routes/uploads/route.ts
 </include>
 
-The route opts into `multipart/form-data` and sets a route-specific body ceiling. The function schema decides
-which fields are single files, repeated files, or text values. No explicit `request` is needed for this
-matching object shape; use `http.multipart` and `http.multipartAll` inside `http.input` when names differ.
+The handler gets each file's checked name, media type, size and bytes, never the raw request. The
+schema sets which fields are one file, many files or text. Names differ? Map them with
+`http.multipart` and `http.multipartAll` in `http.input`.
 
-To add this to your own app, follow [Storage's upload walkthrough](/guides/storage/upload-product-images) for the
-bucket, public Assets service, provider configuration, and tests. Copying only the route does not create
-its dependencies.
+## Send a complete multipart request [#upload-every-required-field]
 
-## Send a complete multipart request
-
-<Steps>
-<Step>
-
-### 1. Prepare representative files [#prepare-representative-files]
-
-Use two real, small PNG files named `primary.png` and `detail.png` in your terminal's working
-directory. Keep their combined request below your server's `maxBodyBytes`. Start the app with
-`bun run dev`, with its local bucket provider running. Use your configured backend port if it
-differs from `3000`.
-
-</Step>
-<Step>
-
-### 2. Upload every required field [#upload-every-required-field]
+Two small PNGs, `primary.png` and `detail.png`, under `maxBodyBytes`. App on `bun run dev` with its
+local bucket running:
 
 ```sh title="Terminal"
 curl -i -X POST http://localhost:3000/uploads \
@@ -75,50 +53,35 @@ curl -i -X POST http://localhost:3000/uploads \
   -F "attachments=@detail.png;type=image/png"
 ```
 
-Expect HTTP `200` and JSON listing `primary.png` and `detail.png`. Repeat `attachments` for more files.
-Let curl set the multipart Content-Type boundary; do not supply a bare Content-Type header yourself.
+`200` and JSON listing `primary.png` and `detail.png`. Repeat `attachments` for more files. Let curl
+set the multipart `Content-Type`; never set a bare one yourself.
 
-</Step>
-<Step>
+Wrong media type, such as `primary=@primary.png;type=text/plain`: `422`, and the handler does not
+run. Also test missing and repeated scalar fields.
 
-### 3. Verify that invalid input is rejected [#prove-invalid-input-is-rejected]
+## Set every relevant limit [#set-every-relevant-limit]
 
-```sh title="Terminal"
-curl -i -X POST http://localhost:3000/uploads \
-  -F label=receipts \
-  -F "primary=@primary.png;type=text/plain" \
-  -F "attachments=@detail.png;type=image/png"
-```
+| Limit                  | Checked                                                  |
+| ---------------------- | -------------------------------------------------------- |
+| `server.maxBodyBytes`  | First, against `Content-Length`, before the route runs.  |
+| Route `maxBodyBytes`   | By the request mapper. Else the server or default limit. |
+| `maxBytes` on `s.file` | Per file, by the schema.                                 |
 
-Expect a bounded `422` response for the unsupported declared media type. The storage handler must
-not run. Also test missing required fields and duplicate scalar fields.
+Raising a lower limit never gets past a higher one: a 10 MiB route still fails above
+`server.maxBodyBytes: 1_048_576`. A request limit counts multipart framing and every field; size it
+for several max-size files. Over a limit: `413`
+([responses](/docs/build/routes/responses)). Test with and without `Content-Length`.
 
-</Step>
-</Steps>
+## Good to know [#security-checklist]
 
-## Set every relevant limit
-
-Coordinate `server.maxBodyBytes`, the route's `maxBodyBytes`, and the `maxBytes` of each file schema.
-The framework checks Content-Length against the server ceiling before the route runs; the request
-mapper then enforces the route-specific ceiling, or the server/default limit when omitted. Raising
-only the route limit does not bypass an earlier global rejection.
-
-A route or file schema that declares 10 MiB still fails above a lower server ceiling, such as
-`server.maxBodyBytes: 1_048_576`. A request ceiling includes multipart framing and all
-fields; accepting several maximum-size files requires a correspondingly larger total budget. Test
-oversized requests with and without Content-Length. See [HTTP status and error responses](/docs/build/routes/responses) for `413`
-versus mapping-validation failures.
-
-For large media, streaming ingestion, resumable transfer, or direct-to-object-store uploads, use a purpose-built
-upload flow rather than raising a buffered route to unbounded sizes. A signed upload URL can keep large bytes
-off the application server while a later validated request records metadata.
-
-## Security checklist
-
-- Generate storage keys independently from untrusted file names when overwriting matters.
-- Treat reported media type as input, not proof of file content; the schema does not sniff file bytes.
-- Keep private buckets private and return signed URLs only after authorization.
-- Avoid logging file bytes, access tokens, or multipart bodies.
-- Test missing fields, repeated fields, zero-byte files, media mismatch, and both size ceilings.
+- Never log file bytes, access tokens or multipart bodies. Keep private buckets private; give
+  signed URLs only after an access check.
+- Media type is what the caller claims. The schema does not read file bytes.
+- File names are untrusted. Make your own storage keys when overwrites matter: the demo uses the
+  name, so the same name replaces the file.
+- Uploads are held in memory, so limits protect memory too. Large media, resumable or
+  direct-to-store uploads need their own flow, such as a signed upload URL plus a later request
+  that records the metadata.
+- Test missing and repeated fields, zero-byte files, media mismatch and both size limits.
 
 <include>/_snippets/generated/related/docs-build-routes-uploads.mdx</include>

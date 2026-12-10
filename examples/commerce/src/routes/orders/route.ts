@@ -5,13 +5,22 @@
  */
 import { defineServiceRoutes, http } from "relkit/routes";
 import { z } from "zod";
+// #region service-routes
 import orders from "../../services/orders/service.js";
+// #endregion service-routes
 
+// #region service-routes
 export default defineServiceRoutes(orders, {
   GET: "searchOrders",
+  // #endregion service-routes
   // #region rate-limit
+  // #region service-routes
+  // #region request-mapping
+  // #region success-response
   POST: {
     member: "createOrder",
+    // #endregion service-routes
+    // #endregion success-response
     // #endregion rate-limit
     request: http.input({
       orderId: http.header("idempotency-key"),
@@ -19,6 +28,7 @@ export default defineServiceRoutes(orders, {
       sku: http.body("sku"),
       quantity: http.body("quantity"),
     }),
+    // #endregion request-mapping
     // #region rate-limit
     rateLimit: {
       limit: 20,
@@ -31,9 +41,21 @@ export default defineServiceRoutes(orders, {
       },
     },
     // #endregion rate-limit
+    // #region service-routes
+    // #region success-response
     successStatus: 201,
+    // #endregion service-routes
     response: (order) => ({ headers: { location: `/orders/${order.orderId}` } }),
+    // #endregion success-response
     // #region rate-limit
+    // #region service-routes
+    // #region request-mapping
+    // #region success-response
   },
+  // #endregion service-routes
+  // #endregion request-mapping
+  // #endregion success-response
   // #endregion rate-limit
+  // #region service-routes
 });
+// #endregion service-routes

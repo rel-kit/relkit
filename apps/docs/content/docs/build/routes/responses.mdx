@@ -5,14 +5,13 @@ type: reference
 related:
   - /docs/api/routes
 sidebar:
+  label: Responses
   icon: arrow-up-from-line
 ---
 
-A function-backed route turns the function's validated result or declared error into an HTTP response. Start with inference;
-override the transport only when the public HTTP contract needs it. Keep reusable errors in the
-[domain's error declarations](/docs/concepts/errors).
+What a function route sends for each outcome, and what RelKit sends by itself.
 
-## Understand inferred responses
+## Understand inferred responses [#understand-inferred-responses]
 
 | Outcome                                       | Default response                         |
 | --------------------------------------------- | ---------------------------------------- |
@@ -23,16 +22,16 @@ override the transport only when the public HTTP contract needs it. Keep reusabl
 | Route rate-limit rejection                    | Problem `429`                            |
 | Invalid function output or an internal defect | Problem `500` without internal detail    |
 
-Runtime failures can also produce responses such as provider failure `502` or timeout `504`.
-The generated OpenAPI document lists the statuses the server sends for each operation (see
-[what the OpenAPI document lists](#what-the-contract-lists)), but not every
-infrastructure or middleware failure. Undeclared exceptions are not a way to create a public error
-contract.
+- Runtime failures can also send `502` (provider failure) or `504` (timeout).
+- The OpenAPI document lists the statuses each operation can send
+  ([what it lists](#what-the-contract-lists)), but not every infrastructure or middleware failure.
+- An undeclared exception never makes a public error contract. Declare
+  [domain errors](/docs/concepts/errors).
 
-## Read an error response
+## Read an error response [#read-an-error-response]
 
-Every error response is [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details with the
-`application/problem+json` content type. A declared error looks like this:
+Every error is [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details,
+`application/problem+json`. A declared error:
 
 ```json
 {
@@ -47,28 +46,30 @@ Every error response is [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Probl
 }
 ```
 
-- `code` is the declared error's ID, or one of RelKit's codes below. Branch on `code`, not on
-  `detail`, which is text for people.
-- `data` is the error's validated data. Only declared errors carry it, and rate limits.
-- `issues` appears on validation problems, with one `code`, `message` and `path` per issue.
-- `requestId` and `traceId` identify the request; see [Find a request](#find-a-request).
-- A declared error that retries later, and a rate-limit rejection, also send `Retry-After` in seconds.
+| Field                  | Holds                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `code`                 | The declared error's ID, or a RelKit code below. Branch on it, not on `detail`. |
+| `detail`               | Text for people.                                                                |
+| `data`                 | The error's validated data. Declared errors and rate limits only.               |
+| `issues`               | Validation problems only. One `code`, `message` and `path` per issue.           |
+| `requestId`, `traceId` | Name the request. See [Find a request](#find-a-request).                        |
+
+A declared error that retries later, and a rate-limit rejection, also send `Retry-After` in seconds.
 
 Two kinds of answer are not Problem Details:
 
-- **Better Auth's endpoints.** Better Auth answers every request under its mount (`/api/auth` by
-  default), and its errors are `application/json` with `message` and, in most cases, `code`:
-  `{"message":"Invalid email or password","code":"INVALID_EMAIL_OR_PASSWORD"}`. RelKit does not
-  convert them, because Better Auth's own client reads that format. An answer RelKit sends before
-  Better Auth runs, such as `403` `origin-denied` or `413`, is Problem Details there too. The
-  [Use auth from the frontend](/docs/build/auth/clients#read-an-authentication-error)
-  has the details.
-- **Answers of the HTTP server.** They have no body; see
+- **Better Auth's endpoints.** Under its mount (`/api/auth` by default) Better Auth answers with
+  `application/json`, `message` and most often `code`:
+  `{"message":"Invalid email or password","code":"INVALID_EMAIL_OR_PASSWORD"}`. RelKit keeps that
+  format, since Better Auth's client reads it. An answer RelKit sends before Better Auth runs, such
+  as `403` `origin-denied` or `413`, is Problem Details there too.
+  [Use auth from the frontend](/docs/build/auth/clients#read-an-authentication-error).
+- **The HTTP server's answers.** No body. See
   [Answers before a route is chosen](#answers-before-a-route-is-chosen).
 
-## See what the framework sends by itself
+## See what the framework sends by itself [#see-what-the-framework-sends-by-itself]
 
-These answers come from RelKit, not from your function:
+From RelKit, not your function:
 
 | Status | `code`                         | When                                                                                     |
 | ------ | ------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -85,38 +86,32 @@ These answers come from RelKit, not from your function:
 | `502`  | `provider-failure`             | A dependency of the request failed                                                       |
 | `504`  | `timeout`                      | The request ran past its deadline                                                        |
 
-Some details that surprise people:
-
-- **Access comes before input.** When a function's access rule names roles or permissions, an
-  anonymous caller gets `401` and a caller without the role gets `403` before RelKit reads or
-  validates the input, so the answer names no field. A rule with an `allow` predicate reads the
-  input, so it runs after validation.
-- **Oversize is `413` on every path.** A body over the server's limit or over a route's own
-  `maxBodyBytes` answers `413` with `payload-too-large`, whether or not the client declared
-  `Content-Length`. Inside the request mapping the same condition is the `body-too-large` issue;
-  clients never see it as a `422`.
-- **Malformed JSON and a wrong content type are `422`.** The `issues` carry the codes
-  `malformed-json`, `content-type`, `malformed-multipart`, and `body-not-object` for a JSON body
-  that is `null`, an array, a string or a number where the route maps fields.
-  A JSON body is UTF-8 text: bytes that are not valid UTF-8, or a `Content-Type` that declares
-  another charset such as `charset=iso-8859-1`, answer `422` instead of being stored with
+- **Access before input.** When the access rule names roles or permissions, a caller with no session
+  gets `401` and one without the role gets `403`, before input is read: no field is named. A rule
+  with an `allow` predicate reads the input, so it runs after validation.
+- **Oversize is `413` on every path.** Over the server limit or the route's `maxBodyBytes`, with or
+  without `Content-Length`. Inside the request mapping it is the `body-too-large` issue; clients
+  never see it as `422`.
+- **Bad JSON and wrong content type are `422`.** Issue codes: `malformed-json`, `content-type`,
+  `malformed-multipart`, and `body-not-object` for a JSON body that is `null`, an array, a string or
+  a number where the route maps fields. JSON must be UTF-8: invalid UTF-8 bytes, or a `Content-Type`
+  with another charset such as `charset=iso-8859-1`, answer `422` instead of being stored with
   replacement characters.
-- **JSON strings are not converted.** Path, query, header and cookie values are text, so RelKit
-  converts them to the numbers and booleans your schema expects. A JSON body is validated as sent:
-  `{"quantity":"3"}` fails an integer field with `422`.
-- **`OPTIONS` and `HEAD` are automatic.** A plain `OPTIONS` request (not a CORS preflight) to a path
-  that has routes answers `204` with an empty body and `Allow` listing the methods, `OPTIONS`
-  included. A `405` also lists them. `HEAD` runs the `GET` handler and drops the body; its
-  `Content-Length` is the `GET` body's length. The OpenAPI document says this once in its
-  description instead of listing both methods on every path. Paths under the Better Auth mount are
-  the exception: Better Auth answers every method there, and `HEAD` and `OPTIONS` get its `404`.
-- **`500` and `502` say nothing about the cause.** Their `detail` is a generic sentence in every
-  mode; see [Internal failures](#internal-failures).
+- **JSON strings stay strings.** Path, query, header and cookie text is converted to the numbers and
+  booleans your schema wants. A JSON body is checked as sent: `{"quantity":"3"}` fails an integer
+  field with `422`.
+- **`OPTIONS` and `HEAD` are automatic.** A plain `OPTIONS` (not a CORS preflight) to a routed path
+  answers `204`, empty, with `Allow` listing the methods, `OPTIONS` included. A `405` lists them
+  too. `HEAD` runs `GET` and drops the body; `Content-Length` is the `GET` body's length. The OpenAPI
+  document says this once in its description. Under the Better Auth mount, Better Auth answers every
+  method, and `HEAD` and `OPTIONS` get its `404`.
+- **`500` and `502` hide the cause.** Their `detail` is a fixed sentence in every mode; see
+  [Internal failures](#internal-failures).
 
-### Answers before a route is chosen
+### Answers before a route is chosen [#answers-before-a-route-is-chosen]
 
-The HTTP server refuses some requests before RelKit reads them. These answers have an empty body
-and `Connection: close`, and no operation of the OpenAPI document lists them:
+The HTTP server refuses these before RelKit reads them. Empty body, `Connection: close`, in no
+OpenAPI operation:
 
 | Status | When                                                                                       |
 | ------ | ------------------------------------------------------------------------------------------ |
@@ -124,51 +119,50 @@ and `Connection: close`, and no operation of the OpenAPI document lists them:
 | `408`  | On Node, the client did not finish sending the request in time                             |
 | `431`  | The request's headers are larger than the server accepts: 16 KB by default on Node and Bun |
 
-On Node, RelKit writes the `431` and adds `x-request-id` to it. On Bun, the runtime writes the `431`
-before any RelKit code runs, so it carries no request ID. `relkit dev` answers as the runtime it
-runs on. No request is recorded for these answers: the ID on a `431` names that answer, and there
-is nothing to look up in the Inspector or the logs.
+- On Node, RelKit writes the `431` and adds `x-request-id`. On Bun, the runtime writes it before any
+  RelKit code: no request ID.
+- `relkit dev` answers as the runtime it runs on.
+- No request is recorded. The ID on a `431` names only that answer: nothing to find in the
+  Inspector or logs.
 
-## Find a request
+## Find a request [#find-a-request]
 
-Every response RelKit writes carries an `x-request-id` header, including the `/_relkit/v1/*`
-endpoints and the client's live update stream under `relkit dev`. The exceptions are the
-[answers before a route is chosen](#answers-before-a-route-is-chosen). A Problem
-Details body carries the same value as `requestId` and also a `traceId`. They are two different
-values: the request ID names the HTTP request, and the trace ID names the trace that the request's
-spans and logs belong to.
+Every response RelKit writes has an `x-request-id` header, `/_relkit/v1/*` endpoints and the
+client's live update stream under `relkit dev` included. Not the
+[answers before a route is chosen](#answers-before-a-route-is-chosen).
 
-To find the request in the [Inspector](/docs/operate/inspector), paste either ID into the
-Requests page's text filter or into the command palette (⌘K), which opens the matching request or
-trace. In your logs, search for the request ID or the trace ID: both appear on the lines of one
-request.
+| ID          | Names                                        | Where                                  |
+| ----------- | -------------------------------------------- | -------------------------------------- |
+| `requestId` | The HTTP request.                            | `x-request-id` header and Problem body |
+| `traceId`   | The trace the request's spans and logs join. | Problem body                           |
 
-## Internal failures
+Paste either into the [Inspector](/docs/operate/inspector) Requests filter or the command palette
+(⌘K): it opens the request or trace. In logs, search either ID: both are on one request's lines.
 
-A `500` or `502` response never carries the cause of the failure: its `detail` reads "The request
-failed unexpectedly." or "A dependency of this request failed.", in development and production
-alike. The cause is recorded instead:
+## Internal failures [#internal-failures]
 
-- Under `relkit dev`, the terminal prints the redacted cause on the line under the request line
-  (`GET /orders → 500`), with the request and trace IDs; `--verbose` adds the stack. The Inspector
-  shows the same cause on the request.
-- In production, the log and the request's span name only the failure's class, without message text.
+A `500` or `502` never carries the cause. `detail` reads "The request failed unexpectedly." or "A
+dependency of this request failed.", in dev and production alike. The cause is recorded:
 
-## Distinguish request failures from server failures
+| Where        | Shows                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `relkit dev` | The redacted cause under the request line (`GET /orders → 500`), with request and trace IDs. `--verbose` adds the stack. |
+| Inspector    | The same cause on the request.                                                                                           |
+| Production   | Only the failure's class in the log and span. No message text.                                                           |
 
-Input schema and mapping failures return `422` by default. That includes malformed JSON and
-unsupported body content types in the request mapper. An oversized body is the exception: it is
-`413` wherever the limit is hit, as described in
-[what the framework sends by itself](#see-what-the-framework-sends-by-itself).
+## Distinguish request failures from server failures [#distinguish-request-failures-from-server-failures]
 
-Function output is validated by the invocation engine. Invalid output is a server defect, not
-a caller's `422`. Additional explicit response-schema checks run in development and test mode;
-do not use a response-only schema as the sole production validation boundary.
+- Input schema and mapping failures: `422`, bad JSON and unsupported body types included. Oversize
+  bodies: `413` ([see above](#see-what-the-framework-sends-by-itself)).
+- Bad function output: a server defect (`500`), checked by the invocation engine. Never a
+  caller's `422`.
+- Extra response-schema checks run in dev and test only. Never rely on a response-only schema as
+  the only check in production.
 
 ## What the OpenAPI document lists [#what-the-contract-lists]
 
-Each operation lists the Problem Details responses the server can send for it, in addition to the
-responses its route declares:
+Each operation lists the Problem Details responses the server can send, plus the ones its route
+declares:
 
 | Status | Declared when                                                                |
 | ------ | ---------------------------------------------------------------------------- |
@@ -179,13 +173,15 @@ responses its route declares:
 | `429`  | The route has a rate limit, with the `RateLimit-*` and `Retry-After` headers |
 | `500`  | Always, for a function-backed route                                          |
 
-The error bodies refer to one `Problem` schema in `components.schemas`; the validation, oversize and
-rate-limit bodies narrow it with `allOf`. A response that the route declares itself replaces the
-generated one for that status. A status the server cannot send for an operation is not listed: a
-`GET` without input has no `422` and no `413`. Raw handlers keep a single `default` response. The
-document leaves out answers that depend on deployment, such as `403` from the transport policy and
-`502`; see the table of [framework answers](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
+- Error bodies share one `Problem` schema in `components.schemas`. Validation, oversize and
+  rate-limit bodies narrow it with `allOf`.
+- A response the route declares replaces the generated one for that status.
+- A status the server cannot send is left out: a `GET` with no input has no `422` and no `413`.
+- Raw handlers keep one `default` response.
+- Left out because they depend on deployment: `403` from the transport policy, and `502`. See the
+  [framework answers](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
 
-To choose a success status or set headers and cookies, see [Set response status and headers](/docs/build/routes/set-status-and-headers).
+Pick a success status or set headers and cookies:
+[Set response status and headers](/docs/build/routes/set-status-and-headers).
 
 <include>/_snippets/generated/related/docs-build-routes-responses.mdx</include>

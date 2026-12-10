@@ -6,35 +6,33 @@ related:
   - /docs/api/client#usestream
 type: how-to
 sidebar:
+  label: Streaming
   icon: radio
 ---
 
-Return a sequence of values when a response should arrive incrementally instead of as one completed JSON object.
+Send values one by one instead of one JSON object at the end.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with a service, as in [Define a route](/docs/build/routes/define). To use
-  the stream from React, also finish the [Client setup](/docs/build/client#pre-setup) in your
-  frontend.
-</Callout>
+Needs: a service and a route, as in [Define a route](/docs/build/routes/define). From React, also
+[Client setup](/docs/build/client#pre-setup).
 
-## Choose managed streaming
+## Choose managed streaming [#choose-managed-streaming]
 
-Declare `output: streamOf(itemSchema)` and return an async generator. The iterator is lazy,
-single-consumer, schema-validates each item, and retains invocation scope until completion or
-cancellation. The queue is bounded to 32 items and 4 MiB; a fully encoded item over 1 MiB fails
-immediately.
+Set `output: streamOf(itemSchema)` and return an async generator:
 
 <include
-  source="examples/commerce/src/services/orders/functions/stream-order-report.function.ts"
+  source="examples/commerce/src/services/orders/functions/stream-order-report.function.ts#stream-output"
   lang="ts"
   meta='title="src/services/orders/functions/stream-order-report.function.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/functions/stream-order-report.function.ts
+  /_snippets/source/examples/commerce/src/services/orders/functions/stream-order-report.function--stream-output.ts
 </include>
 
-## Use from the frontend
+Each item is checked against the schema. One reader only; it starts lazily and keeps its call alive
+until done or cancelled.
 
-Expose that function through a route before pulling its contract:
+## Use from the frontend [#use-from-the-frontend]
+
+Route the function first:
 
 <include
   source="examples/commerce/src/routes/reports/[reportId]/route.ts"
@@ -48,24 +46,33 @@ Expose that function through a route before pulling its contract:
 
 ## Start and cancel a stream [#start-and-cancel-a-stream]
 
-`useStream` exposes `start`, `cancel`, and `reset`. Query-classified streams may opt into `autoStart`;
-mutation streams always require an explicit start. Classification controls start and retry policy
-only; it does not make a stream a finite cache query, and the finite route hooks do not accept
-streaming routes.
+`useStream` gives `start`, `cancel` and `reset`.
 
-Without React, the client returns a single-consumer `AsyncIterable`. Work starts on the first
-`next()`, and breaking iteration cancels upstream work and releases its pinned invocation generation.
+| Stream kind | Starts                                     |
+| ----------- | ------------------------------------------ |
+| Query       | On `start`, or by itself with `autoStart`. |
+| Mutation    | Only on `start`.                           |
 
-Use [`useAgent`](/docs/build/agents/streaming#use-from-the-frontend) for durable agent threads,
-[`useJobRun`](/docs/build/jobs/clients#use-from-react) for accepted jobs, and
-[`useChannel`](/docs/build/realtime/react) for shared application updates. Those have separate
-identity and recovery contracts.
+The kind sets start and retry only. A stream is never a cached query, and the finite route hooks
+refuse streaming routes. Without React, the client returns a one-reader `AsyncIterable`: work starts
+on the first `next()`; `break` cancels the work upstream and frees its call.
 
-## Choose a native format
+## Choose a native format [#choose-a-native-format]
 
-Managed oRPC iterators preserve typed completion and failure. Native SSE emits `relkit-item` and an
-explicit `relkit-complete` or sanitized `relkit-error`. Native text and bytes abort on a post-header
-application failure; because EOF cannot always distinguish failure, use managed streaming or SSE
-when callers need an explicit terminal result. Existing raw Hono routes remain the escape hatch.
+| `stream.format` | Sends                 | End of stream                                              |
+| --------------- | --------------------- | ---------------------------------------------------------- |
+| none (managed)  | Typed oRPC iterator.  | Typed completion or failure.                               |
+| `"sse"`         | `relkit-item` events. | `relkit-complete`, or a cleaned `relkit-error`.            |
+| `"text"`        | Text.                 | Aborts on a failure after headers. EOF may hide a failure. |
+| `"bytes"`       | Bytes.                | Aborts on a failure after headers. EOF may hide a failure. |
+
+Callers need a clear end result? Use managed or `"sse"`. Raw Hono routes remain the escape hatch.
+
+## Good to know
+
+- Queue limit: 32 items and 4 MiB. One encoded item over 1 MiB fails at once.
+- Durable agent threads: [`useAgent`](/docs/build/agents/streaming#use-from-the-frontend). Accepted
+  jobs: [`useJobRun`](/docs/build/jobs/clients#use-from-react). Shared app updates:
+  [`useChannel`](/docs/build/realtime/react). Each has its own identity and recovery rules.
 
 <include>/_snippets/generated/related/docs-build-routes-streaming.mdx</include>

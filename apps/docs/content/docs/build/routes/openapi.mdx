@@ -5,120 +5,84 @@ type: how-to
 related:
   - /docs/build/routes/responses
 sidebar:
+  label: OpenAPI
   icon: file-json
 ---
 
-Generate an OpenAPI document from your application's checked routes, schemas, and declared responses. Paths, methods, request locations,
-schemas, statuses, declared errors, rate limits, and operation IDs therefore come from authored descriptors
-rather than a separate annotation file.
+Get an OpenAPI 3.1 document of your routes, made from source. No annotation file.
 
-The document describes the HTTP routes, which are also what the generated client calls.
-[Raw handlers](/docs/build/routes/raw-handlers) use a generic response contract because their adapters own the response.
+Needs: one route, from [Define a route](/docs/build/routes/define). JSON OpenAPI needs no extra
+package.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with at least one route, as in [Define a route](/docs/build/routes/define).
-  Finish [Routes setup](/docs/build/routes#pre-setup) first. JSON OpenAPI needs no extra package;
-  the Scalar reference installs one optional package in the step below.
-</Callout>
-
-## Generate the document
-
-### Refresh checked artifacts
+## Generate the document [#generate-the-document]
 
 ```sh title="Terminal — my-app"
 bun run check
-```
-
-Inspect `.relkit/generated/openapi.json` when no server is running. The file is generated; fix route or
-schema source when it is wrong. It describes your application's routes only.
-
-### Inspect the runtime document
-
-```sh title="Terminal — my-app"
 curl http://localhost:3000/_relkit/v1/openapi.json
 ```
 
-With the [Echo route](/docs/build/routes/define#expose-one-public-function) of the `api` template running, confirm
-`openapi` is `3.1.0` and find `POST /echo`. Use the configured backend port if it differs.
-The commerce example uses `4000` and also includes `/orders/{orderId}`.
+| Document                         | Has                                                                                                                                                     |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.relkit/generated/openapi.json` | Your routes only. Written by `check`; read it with no server running.                                                                                   |
+| `/_relkit/v1/openapi.json`       | Your routes plus a mounted [Better Auth](/docs/build/auth/better-auth) service's, such as `POST /api/auth/sign-in/email`, under the Authentication tag. |
 
-The served document is larger than the generated file. It adds the operations of a mounted
-[Better Auth service](/docs/build/auth/better-auth), such as `POST /api/auth/sign-in/email`, under
-the Authentication tag. Do not compare the two expecting the same paths: the generated file has
-only your routes.
+With the `api` template's [Echo route](/docs/build/routes/define#expose-one-public-function):
+`openapi` is `3.1.0` and `POST /echo` is listed. The commerce example uses port `4000` and also has
+`/orders/{orderId}`. The file is generated: fix a wrong entry in the route or schema source.
 
-`HEAD` and `OPTIONS` operations are in neither, unless a route declares one. Both documents say
-once, in `info.description`, that every `GET` route also answers `HEAD`, that `OPTIONS` answers
-`204` with `Allow`, and that the HTTP server answers `431` before a route is chosen. Listing them
-on every path would double the document and add two methods to every generated client. See
-[what the framework sends by itself](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
+## Open the interactive reference [#open-the-interactive-reference]
 
-### Open the interactive reference
-
-JSON OpenAPI needs no documentation UI package. To select Scalar, install its optional peer from
-your application root, then set `server.apiDocs.ui` to `"scalar"` in your existing `relkit.config.ts`:
+Install Scalar's optional peer, then set `server.apiDocs.ui: "scalar"` in `relkit.config.ts`:
 
 <include>/_snippets/generated/installations/scalar.mdx</include>
 
-Restart the application after changing the selection. Startup validates the selected peer and
-initializes the renderer before publishing readiness.
+Restart. Startup checks the peer before it reports ready.
 
 ```sh title="Terminal — my-app"
 open http://localhost:3000/_relkit/v1/api-reference
 ```
 
-Scalar renders the same protected document. Select an operation and verify parameters, request body,
-success response, declared errors, and validation response.
+Pick an operation. Check its parameters, body, success response, declared errors and validation
+response.
 
-Error responses use the `application/problem+json` media type. Each declared error gets its own
-problem schema, with its `code` and `type` fixed to the error's ID and `data` set to the error's data
-schema. The validation and rate-limit problems have schemas too. The statuses each operation lists
-are in [what the OpenAPI document lists](/docs/build/routes/responses#what-the-contract-lists). See
-[Read an error response](/docs/build/routes/responses#read-an-error-response).
+## What the document holds [#what-the-document-holds]
 
-The Better Auth operations are the exception. Their error responses refer to the `BetterAuthError`
-schema, which is Better Auth's own format (`message`, usually `code`), and list Problem Details only
-for the answers RelKit sends before Better Auth runs.
+| Part              | Comes from                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Paths, methods    | Route files.                                                                                                                  |
+| Request locations | The request mapping.                                                                                                          |
+| Schemas           | Function input and output.                                                                                                    |
+| Declared errors   | One `application/problem+json` schema each: `code` and `type` = error ID, `data` = its data schema.                           |
+| Other problems    | Validation and rate-limit schemas. Statuses: [what the document lists](/docs/build/routes/responses#what-the-contract-lists). |
+| Operation ID      | The checked route ID. Also the client's procedure key.                                                                        |
 
-## Trace a field back to source
+- `HEAD` and `OPTIONS` are listed only when a route declares one. `info.description` says once that
+  `GET` also answers `HEAD`, `OPTIONS` answers `204` with `Allow`, and the server may answer `431`
+  before a route is chosen. [Framework answers](/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
+- Better Auth operations use its own `BetterAuthError` schema (`message`, usually `code`), plus
+  Problem Details only for answers RelKit sends before Better Auth runs.
+- [Raw handlers](/docs/build/routes/raw-handlers) get a generic response; their adapter owns it.
 
-The dynamic order route demonstrates path mapping, a named transform, several HTTP methods, and
-response-status overrides:
+## Trace a field back to source [#trace-a-field-back-to-source]
 
-<include
-  source="examples/commerce/src/routes/orders/[orderId]/route.ts"
-  lang="ts"
-  meta='title="src/routes/orders/[orderId]/route.ts"'
->
-  /_snippets/source/examples/commerce/src/routes/orders/[orderId]/route.ts
-</include>
+| Missing from OpenAPI | Look at                                                   |
+| -------------------- | --------------------------------------------------------- |
+| A path parameter     | The folder segment and the route's request mapping.       |
+| A response           | The target's declared errors or the route's `responses`.  |
+| Any operation        | `bun run relkit graph print` links it to its source file. |
 
-If a path parameter is absent from OpenAPI, inspect the filesystem segment and the route request mapping. If
-a response is absent, inspect the target's declared errors or the route's explicit `responses` array. Use
-`bun run relkit graph print` to connect the operation back to its source file.
+Example with a path, a transform, many methods and a status override:
+[the dynamic Orders route](/docs/build/routes/file-conventions#export-the-methods-you-support).
 
-## Operation identity and compatibility
+## Good to know [#protect-production-documentation]
 
-OpenAPI's operation ID and the generated client's procedure key use the checked route ID. Changing a
-path or method changes the inferred ID unless it is pinned explicitly. Moving a private function
-without changing its route does not rename the endpoint. Compare generated contracts in review and
-treat removed paths, newly required inputs, and narrowed outputs as compatibility decisions.
-
-## Protect production documentation
-
-<Callout type="warning" title="Production documentation is opt-in">
-  Enable `server.apiDocs.enabledInProduction` only with internal-endpoint authorization. Scalar
-  embeds the protected OpenAPI document; protect the raw JSON endpoint as well as the UI. Enabling
-  production docs without the required authorization configuration causes a startup configuration
-  error.
-</Callout>
-
-In development and test, JSON OpenAPI is available independently of the UI. Scalar is disabled by
-default; `server.apiDocs.ui: false` leaves the JSON document available without loading Scalar.
-`server.apiDocs.excludeDomains` filters the served document; it does not disable those domains'
-routes, revoke access, or remove generated-client operations. Documentation visibility is not authorization.
-
-Disabling the public reference does not remove the build-time `openapi.json` artifact. Release tooling can
-publish it to a controlled developer portal without exposing introspection from every application instance.
+- Production docs are opt-in: `server.apiDocs.enabledInProduction`, only with internal-endpoint
+  auth. Without it, startup fails. Protect the JSON endpoint as well as the UI; Scalar embeds it.
+- Docs visibility is no access control. `server.apiDocs.excludeDomains` filters the served
+  document only: routes and client operations stay.
+- Dev and test: JSON is always there. Scalar is off by default; `server.apiDocs.ui: false` keeps
+  JSON without Scalar. The build-time `openapi.json` stays either way, for a private dev portal.
+- Path or method change = new inferred ID, unless pinned. Moving a private function renames nothing.
+  Review contract diffs: removed paths, new required inputs, narrower outputs.
 
 <include>/_snippets/generated/related/docs-build-routes-openapi.mdx</include>

@@ -3,17 +3,21 @@ import { defineFunction } from "relkit/functions";
 import { s } from "relkit/schema";
 import assets from "../buckets/assets.bucket.js";
 
+// #region file-schema
 const uploadedFile = s.file({
   maxBytes: 1024 * 1024 * 10,
   mediaTypes: ["image/jpeg", "image/png"],
 });
+// #endregion file-schema
 
+// #region file-schema
 const uploadAssets = defineFunction({
   input: s.object({
     label: s.string().min(1),
     primary: uploadedFile,
     attachments: s.array(uploadedFile),
   }),
+  // #endregion file-schema
 
   output: s.object({
     label: s.string(),
@@ -36,6 +40,8 @@ const uploadAssets = defineFunction({
 
     return { label, files: files.map(({ name }) => name) };
   },
+  // #region file-schema
 });
+// #endregion file-schema
 
 export default uploadAssets;

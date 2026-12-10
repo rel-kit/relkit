@@ -5,31 +5,27 @@ type: how-to
 related:
   - /docs/api/routes
 sidebar:
+  label: Requests
   icon: arrow-down-to-line
 ---
 
-Map HTTP parameters, headers, and body fields into the input expected by your function. The handler receives validated
-business data, not a framework request object. Keep parsing choices on the route and reusable constraints
-in the [function's schema](/docs/concepts/schemas).
+Turn path, query, header, cookie and body values into your function's input.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with a function-backed route, as in [Define a
-  route](/docs/build/routes/define). Finish [Routes setup](/docs/build/routes#pre-setup) first.
-</Callout>
+Needs: a function route from [Define a route](/docs/build/routes/define) and
+[Routes setup](/docs/build/routes#pre-setup).
 
-## Start with inference
+## Start with inference [#start-with-inference]
 
-When `request` is omitted, RelKit projects the target's object input schema:
+No `request`? RelKit maps the input schema's properties:
 
 | Method                             | Properties matching path parameters | Remaining properties       |
 | ---------------------------------- | ----------------------------------- | -------------------------- |
 | `GET`, `HEAD`, `DELETE`, `OPTIONS` | Read from the path                  | Read from query parameters |
 | `POST`, `PUT`, `PATCH`             | Read from the path                  | Read from the JSON body    |
 
-For a write route with `accept: "multipart/form-data"`, remaining properties map from multipart fields
-instead. Array properties use repeated fields; scalar properties use one field. See [Uploads](/docs/build/routes/uploads).
-
-Thus `POST /echo` maps a JSON `message` into the Echo function without an explicit descriptor:
+With `accept: "multipart/form-data"`, the rest come from multipart fields: arrays from repeated
+fields, scalars from one. [File uploads](/docs/build/routes/uploads). So `POST /echo` reads
+`message` from JSON with no mapping:
 
 <include
   source="templates/default/v1/api/src/routes/echo/route.ts"
@@ -39,32 +35,21 @@ Thus `POST /echo` maps a JSON `message` into the Echo function without an explic
   /_snippets/source/templates/default/v1/api/src/routes/echo/route.ts
 </include>
 
-Path, query, header, and cookie scalar values arrive as strings. Use a schema that intentionally
-coerces a number when needed; do not assume `?quantity=2` is already a JavaScript number.
-Catch-all path values are arrays of decoded segments, not slash-joined strings.
+## Replace inference when the HTTP contract differs [#replace-inference-when-the-http-contract-differs]
 
-## Replace inference when the HTTP contract differs
-
-Use `http.input` for headers, cookies, renamed fields, nesting, or explicit transformations:
+`http.input` for headers, cookies, renames, nesting or transforms:
 
 <include
-  source="examples/commerce/src/routes/orders/route.ts"
+  source="examples/commerce/src/routes/orders/route.ts#request-mapping"
   lang="ts"
   meta='title="src/routes/orders/route.ts"'
 >
-  /_snippets/source/examples/commerce/src/routes/orders/route.ts
+  /_snippets/source/examples/commerce/src/routes/orders/route--request-mapping.ts
 </include>
 
-The public Create Order input remains independent of HTTP. This route chooses to obtain `orderId`
-and `customerEmail` from headers, and `sku` and `quantity` from the JSON body.
+`createOrder`'s input knows nothing of HTTP. The route picks where each field comes from.
 
-An explicit `request` replaces inference completely. Include every required input field, including
-matching path properties; RelKit does not merge omitted fields back into the mapping.
-If the input schema cannot be projected as an object, the compiler asks for an explicit mapping.
-The mapping root is still `http.input`, which constructs an object: wrap a scalar or array body in a
-named function-input property rather than expecting arbitrary non-object root input.
-
-## Choose a source for each input property
+## Choose a source for each input property [#choose-a-source-for-each-input-property]
 
 | Helper                              | Value supplied                                     |
 | ----------------------------------- | -------------------------------------------------- |
@@ -79,28 +64,20 @@ named function-input property rather than expecting arbitrary non-object root in
 | `http.multipartAll(name)`           | Repeated multipart fields or files                 |
 | `http.constant(value)`              | A declared constant                                |
 | `http.nested(fields)`               | An object assembled from nested mappings           |
+| `http.optional(source)`             | Allows the value to be absent                      |
+| `http.default(source, value)`       | A fallback when absent                             |
 
-`http.optional(source)` permits absence; `http.default(source, value)` supplies a fallback for absence.
-Neither makes malformed or duplicated scalar input valid. Keep the resulting optional/default shape
-consistent with the function schema.
+Keep optional and default shapes in line with the function schema. Neither makes bad or repeated
+scalar input valid.
 
-## Scaffold a request transform
+## Scaffold a request transform [#scaffold-a-request-transform]
 
-From your application's root:
-
-```sh
+```sh title="Terminal — application root"
 bun run relkit add transform normalize-id
 ```
 
-Creates `src/routes/transforms/normalize-id.transform.ts` with a string schema. Specialize
-the schema and reference the descriptor with `http.transform` in a route's request mapping;
-the CLI does not attach it to routes automatically. Transforms belong to the route platform,
-so no service selection is needed.
-
-For every transform scaffolding flag, see the [transform command reference](/docs/api/cli#relkit-add-transform-name).
-
-Use `http.transform(transform, source)` with a compiler-known `defineTransform` descriptor, not an
-inline callback. Put HTTP transforms under `src/routes/transforms/`. The commerce transform is schema-based:
+Creates `src/routes/transforms/normalize-id.transform.ts` with a string schema. Edit the schema,
+then use it as `http.transform(transform, source)`:
 
 <include
   source="examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts"
@@ -110,25 +87,33 @@ inline callback. Put HTTP transforms under `src/routes/transforms/`. The commerc
   /_snippets/source/examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts
 </include>
 
-The [dynamic Orders route](/docs/build/routes/file-conventions#export-the-methods-you-support) applies it to `http.path("orderId")`.
-See the [Routes API reference](/docs/api/routes) for helper signatures.
+The [dynamic Orders route](/docs/build/routes/file-conventions#export-the-methods-you-support) applies
+it to `http.path("orderId")`. The CLI attaches it to no route. No service needed. All flags:
+[transform command](/docs/api/cli#relkit-add-transform-name).
 
 ## Verify the transport boundary [#verify-the-transport-boundary]
 
-For an app containing the [Echo route](/docs/build/routes/define#expose-one-public-function), with the backend running on port `3000`:
+With the [Echo route](/docs/build/routes/define#expose-one-public-function) on port `3000`:
 
-```sh
+```sh title="Terminal"
 curl -i -X POST http://localhost:3000/echo \
   -H 'content-type: application/json' \
   -d '{"message":"hello"}'
 ```
 
-Expect `200`. Repeat with an empty message, a missing field, and malformed JSON; expect validation
-`422` before the function handler. For explicit mappings, also test a missing header, repeated scalar
-query fields, and each optional/default branch. Unsupported body content types are mapping failures,
-not automatically a `415` response.
+`200`. An empty message, a missing field or bad JSON: `422`, before the handler runs. For explicit
+mappings, also test a missing header, a repeated scalar query field and each optional or default case.
 
-HTTP middleware can inspect native request details, but function calls from jobs, events, tools,
-or other domains do not receive a fabricated HTTP request. Pass business data explicitly.
+## Good to know
+
+- Path, query, header and cookie values arrive as strings. Use a schema that coerces when you need
+  a number. Catch-all values are arrays of decoded segments.
+- An explicit `request` replaces inference fully. Map every required field, path ones too; nothing
+  is merged back.
+- The root is always `http.input`, an object. Wrap a scalar or array body in a named property. An
+  input the compiler cannot map as an object needs an explicit mapping.
+- Transforms are `defineTransform` descriptors under `src/routes/transforms/`. No inline callbacks.
+- A wrong body content type is a mapping failure (`422`), not `415`. Calls from jobs, events, tools
+  or other domains get no HTTP request: pass business data.
 
 <include>/_snippets/generated/related/docs-build-routes-requests.mdx</include>
