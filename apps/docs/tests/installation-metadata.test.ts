@@ -71,16 +71,16 @@ test("runtime phase does not silently include a development-only authentication 
   expect(result.devDependencies).not.toHaveProperty("@cloudflare/workers-types");
 });
 
-// The browser client never passes a database to Better Auth, so its block drops the Workers types
-// and the fetch override; the backend block keeps both to match what `relkit add auth` writes.
-test("the auth client block installs only better-auth; the backend block matches the CLI", () => {
-  const client = renderInstallation(installationRecipes["auth-client"], catalog);
-  expect(client).toContain(`bun add better-auth@${rootCatalog["better-auth"]}\n`);
-  expect(client).not.toContain("@cloudflare/workers-types");
-  expect(client).not.toContain("@better-fetch/fetch");
-  const backend = renderInstallation(installationRecipes.auth, catalog);
-  expect(backend).toContain("@cloudflare/workers-types@");
-  expect(backend).toContain('"@better-fetch/fetch"');
+// `relkit add auth` installs neither the Workers types nor a fetch override, so both auth
+// blocks show only the Better Auth packages.
+test("the auth blocks install no Workers types and no override", () => {
+  for (const name of ["auth", "auth-client"] as const) {
+    const source = renderInstallation(installationRecipes[name], catalog);
+    expect(source).toContain(`better-auth@${rootCatalog["better-auth"]}`);
+    expect(source).not.toContain("@cloudflare/workers-types");
+    expect(source).not.toContain("@better-fetch/fetch");
+    expect(source).not.toContain("overrides");
+  }
 });
 
 test("missing owners, peers and capabilities fail generation instead of omitting an install", () => {

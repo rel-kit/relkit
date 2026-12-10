@@ -19,19 +19,11 @@ export const installationRecipes = {
   auth: {
     title: "Better Auth backend",
     selections: [{ name: "@relkit/better-auth", capabilities: ["better-auth"] }],
-    // Matches what `relkit add auth` writes until the package drops the Workers types and override.
-    betterFetch: true,
   },
   "auth-client": {
     title: "Native Better Auth browser client",
     selections: [
-      // The browser client never passes a database, so it needs no Workers types or override.
-      {
-        name: "@relkit/better-auth",
-        capabilities: ["better-auth"],
-        includeOwner: false,
-        omit: ["@cloudflare/workers-types"],
-      },
+      { name: "@relkit/better-auth", capabilities: ["better-auth"], includeOwner: false },
     ],
   },
   agent: { title: "Native agent", selections: [nativeAgent, agentState], note: langsmithNote },

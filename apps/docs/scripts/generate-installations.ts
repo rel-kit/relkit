@@ -1,9 +1,8 @@
 /**
  * Emits reusable installation instructions from selected owner metadata. The
  * existing generator owns formatting, freshness checks and output files; this
- * producer resolves commands and declaration repairs without SDK startup.
+ * producer resolves install commands without SDK startup.
  */
-import { buildCatalogDependency } from "create-relkit/build-catalog";
 import { resolveCatalogVersion } from "create-relkit/catalog-resolution";
 import { Effect } from "effect";
 import { installationDeclarations, loadInstallationCatalog } from "./installation-catalog.js";
@@ -52,12 +51,6 @@ export function renderInstallation(
       `Install the standalone tool with Bun 1.3.10 or newer. Tool installation does not enable application inspection.\n\n${shell([command("bun add --global", declarations.dependencies)])}`,
     );
     return parts.join("\n\n");
-  }
-  if (recipe.betterFetch) {
-    const overrides = { "@better-fetch/fetch": buildCatalogDependency("@better-fetch/fetch") };
-    parts.push(
-      `Before installing, merge these selected declaration repairs into the existing package manifest, preserving unrelated overrides:\n\n${json({ overrides, pnpm: { overrides } })}`,
-    );
   }
   parts.push(
     shell(
@@ -118,19 +111,4 @@ function quote(value: string): string {
  */
 function shell(lines: readonly string[]): string {
   return `\`\`\`sh\n${lines.join("\n")}\n\`\`\``;
-}
-
-/** Formats only fields that the reader merges into their own manifest.
- * @param value - Selected repair/override fields.
- * @returns A fenced JSON merge example.
- */
-function json(
-  value: Readonly<
-    Record<
-      string,
-      Readonly<Record<string, string>> | { readonly overrides: Readonly<Record<string, string>> }
-    >
-  >,
-): string {
-  return `\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``;
 }
