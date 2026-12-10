@@ -1,0 +1,91 @@
+---
+title: Add files with relkit add
+description: Scaffold compile-ready RelKit services, functions, routes, providers, database, and auth interactively or from automation.
+type: how-to
+related:
+  - /docs/api/cli/add
+sidebar:
+  label: relkit add
+  icon: files
+---
+
+Create app files and wire them to a new or existing service.
+
+Needs: an installed app and Bun 1.3.10 or later. Run from the app root. Every kind:
+[Use the CLI](/docs/operate/cli#commands-by-artifact-type).
+
+## Choose what to install [#choose-what-to-install]
+
+```sh title="Terminal — application root"
+bun run relkit add
+bun run relkit add agent --help
+```
+
+In a terminal, a missing kind or value opens a menu. In CI, pass flags: a vague command exits `2`.
+
+It previews the plan, installs, then runs `relkit check`.
+
+## Add a domain [#add-a-domain]
+
+```sh title="Terminal — application root"
+bun run relkit add service Billing
+bun run relkit add service Billing --full
+```
+
+| Flag               | Adds                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| none               | A service with one public example function.                                                                      |
+| `--include <kind>` | Chosen parts. Repeat it.                                                                                         |
+| `--full`           | Function, event, consumer, error, job, cache, bucket, tool, prompt, agent, constants and a `GET /billing` route. |
+
+`Send Receipt` becomes `send-receipt.function.ts` and the `sendReceipt` binding.
+
+## Add to an existing service [#add-to-an-existing-service]
+
+```sh title="Terminal — application root"
+bun run relkit add function send-receipt --service billing
+bun run relkit add tool send-receipt --service billing \
+  --target billing.send-receipt --side-effect external --approval on-write
+```
+
+| Flag                      | Does                                             |
+| ------------------------- | ------------------------------------------------ |
+| `--service <name>`        | Use this service. Never auth or database.        |
+| `--create-service <name>` | Create the service first.                        |
+| `--internal`              | Keep a function or event out of `defineService`. |
+
+## Add routes [#add-routes]
+
+```sh title="Terminal — application root"
+bun run relkit add route /users/:id/details \
+  --mode service-route --service users --map GET=details
+```
+
+Creates `src/routes/users/[id]/details/route.ts`. `*parts` becomes `[...parts]`; `*parts?` becomes
+`[[...parts]]`. Repeat `--map METHOD=member`. `--mode route` makes a raw `GET` returning
+`{ ok: true }`.
+
+## Review and apply safely [#review-and-apply-safely]
+
+One transaction: a failed install or check restores files and `bun.lock`. Other dirty files stay.
+A prompted command asks first.
+
+```sh title="Terminal — application root"
+bun run relkit --json add function send-receipt --service billing
+bun run check
+bun run typecheck
+```
+
+`--json`: one result object, no prompts. Both checks exit `0`. Every flag and field:
+[`relkit add` reference](/docs/api/cli/add).
+
+## Good to know [#shared-options-and-automation]
+
+- The CLI never makes secrets, calls models, runs migrations or creates cloud resources.
+- A feature that needs a store reuses its entry or adds one, such as
+  `database: { default: postgres() }`. Start it: [Local services](/docs/operate/local-services).
+- `--no-install`: run the printed install and check commands yourself.
+- A collision or a source shape it cannot read is rejected. No file is overwritten.
+- `check` proves the graph, not credentials or behavior. The CLI writes no tests: write your own.
+
+<include>/_snippets/generated/related/docs-operate-cli-add.mdx</include>

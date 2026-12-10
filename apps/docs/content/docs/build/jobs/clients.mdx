@@ -1,0 +1,81 @@
+---
+title: Trigger and watch jobs from a client
+description: Trigger a public job, keep its run ID, follow its progress and authorize the callers.
+type: how-to
+related:
+  - /docs/api/client
+  - /docs/api/jobs
+sidebar:
+  label: Job clients
+  icon: panels-top-left
+---
+
+Trigger a job from a client and follow its run.
+
+Needs: a job with a `client` policy from [Define tasks and jobs](/docs/build/jobs/define), and the
+[frontend client](/docs/build/client) in the caller's package.
+
+## 1. Authorize callers [#authorize-callers]
+
+Only jobs with a `client` policy are in the generated client. Private unless `public: true` or
+`authorize`.
+
+<include
+  source="examples/commerce/src/services/orders/jobs/export-orders.job.ts"
+  lang="ts"
+  meta='title="src/services/orders/jobs/export-orders.job.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/jobs/export-orders.job.ts
+</include>
+
+## 2. Trigger the job from React [#use-from-react]
+
+After [frontend setup](/guides/frontend/connect-react), under `RelkitClientProvider`:
+
+<include
+  source="apps/docs/examples/frontend/export-orders.tsx#trigger"
+  lang="tsx"
+  meta='title="src/ExportOrders.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/export-orders--trigger.tsx
+</include>
+
+The selector is the job's `name`, not its ID. Trigger returns a run handle, not the result.
+`useJobRun` waits for its `runId` and never submits. Keep the `runId` in UI state.
+
+Outside React: `client.jobs.exportOrders.trigger({ input: { orderIds }, options: { operationId } })`,
+then `client.jobs.exportOrders.runs.get({ runId: accepted.runId })`.
+
+## 3. Watch one accepted run [#watch-one-accepted-run]
+
+<include source="apps/docs/examples/jobs/watch-run.ts" lang="ts" meta='title="src/watch-run.ts"'>
+  /_snippets/source/apps/docs/examples/jobs/watch-run.ts
+</include>
+
+Call the cleanup when the scope ends. The run shows `progress` until `status` is `completed` and `output` holds
+the CSV.
+
+## Client operations [#client-operations]
+
+| Client API                                                                                | Needs in `client.operations`          |
+| ----------------------------------------------------------------------------------------- | ------------------------------------- |
+| [`useJobTrigger`](/docs/api/client#usejobtrigger)                                         | `trigger`                             |
+| [`useJobRun`](/docs/api/client#usejobrun) / [`watchJobRun`](/docs/api/client#watchjobrun) | `watch`                               |
+| [`useJobCancel`](/docs/api/client#usejobcancel)                                           | `cancel`                              |
+| [`useJobRetry`](/docs/api/client#usejobretry)                                             | `retry`                               |
+| [`watchJobStream`](/docs/api/client#watchjobstream)                                       | `streams` and a declared named stream |
+
+New operation: add it on the backend, pull a new contract. Cancel and retry may land later:
+watch until the state shows.
+
+## Good to know
+
+- `public: true` only exposes the operations. Authorize every trigger, read, watch, cancel and
+  retry. Scope lookups by tenant: a run ID is no proof of access.
+- Keep secrets and personal data out of logs, progress, stream items and errors.
+- Check stored input again inside the task before side effects.
+- Reconnect resumes watching. A gap after retention? Reset from the latest run snapshot.
+- Lost response: follow [recovery](/docs/build/client/mutations#recover-an-uncertain-write). Never
+  turn a reconnect into an automatic resubmit.
+
+<include>/_snippets/generated/related/docs-build-jobs-clients.mdx</include>

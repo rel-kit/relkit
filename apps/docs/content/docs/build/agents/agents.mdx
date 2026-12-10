@@ -1,0 +1,90 @@
+---
+title: Define an agent
+description: Give a model a clear task, the tools it needs, and limits on each run.
+type: how-to
+prerequisites:
+  - A RelKit app with agent setup finished
+related:
+  - /docs/api/agents
+  - /docs/build/agents/tools
+sidebar:
+  label: Defining agents
+  icon: bot
+---
+
+Give a model a task, tools and run limits. For a fixed sequence of steps, use
+[a function](/docs/concepts/functions) instead.
+
+Needs: [agent setup](/docs/build/agents#pre-setup) and a [tool](/docs/build/agents/tools).
+
+## 1. Scaffold an agent [#scaffold-an-agent]
+
+```sh title="Terminal — application root"
+bun run relkit add agent Assistant --service hello \
+  --instructions "Answer greeting questions."
+```
+
+The command creates `src/services/hello/agents/assistant.agent.ts` with an offline model and no
+tools. It installs `@relkit/langchain` and four SDK peers. With `--no-install`, run `bun install`
+and `bun run check` after. Flags: [`relkit add agent`](/docs/api/cli#relkit-add-agent-name).
+
+### Scaffold a reusable prompt [#scaffold-a-reusable-prompt]
+
+```sh title="Terminal"
+bun run relkit add prompt greeting-policy --service hello \
+  --text "Answer greeting questions." --text "Keep answers brief."
+```
+
+Writes `src/services/hello/prompts/greeting-policy.prompt.ts`. Pass
+`--prompt greeting-policy` to `add agent` instead of `--instructions`, and `--tool <tool>` per tool.
+Flags: [`relkit add prompt`](/docs/api/cli#relkit-add-prompt-name).
+
+## 2. Define the task [#define-the-task]
+
+<include
+  source="apps/docs/examples/agents/assistant.agent.ts"
+  lang="ts"
+  meta='title="src/services/hello/agents/assistant.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/assistant.agent.ts
+</include>
+
+| Option                       | Does                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `runtime`                    | The [adapter](/docs/build/agents/adapters) that runs it.                                                 |
+| `model: "default"`           | A [model profile](/docs/build/agents/adapters#bind-models-through-profiles) bound in `relkit.config.ts`. |
+| `input`, `output`            | Checked schemas. Output is checked for shape, not truth.                                                 |
+| `instructions`               | When to use each tool and how to answer.                                                                 |
+| `tools`                      | The only tools it may call. RelKit tools only.                                                           |
+| `client`, `chat`, `controls` | What the browser gets.                                                                                   |
+| `limits`                     | `maxSteps`, `maxToolCalls`, `timeoutMs`. All required positive integers.                                 |
+
+Over a limit, the run fails.
+
+### Add LangChain-native tools and middleware [#add-langchain-native-tools-and-middleware]
+
+| Tool                                          | Goes in                  | RelKit                                                   |
+| --------------------------------------------- | ------------------------ | -------------------------------------------------------- |
+| RelKit tool, from `.asTool()` or `defineTool` | `tools` on `defineAgent` | Checks schemas, applies policy, serves MCP, any adapter. |
+| LangChain tool, from LangChain's `tool()`     | `langchain({ tools })`   | Passes it as is. This adapter only. Never on MCP.        |
+
+## 3. Use this agent from the frontend [#use-this-agent-from-the-frontend]
+
+<include>/_frontend/assistant.mdx</include>
+
+Every run, observe, stop and resume needs the caller's stable business thread ID. A resume uses the
+same thread with `{ resume: true }`. Full UI: [Streaming](/docs/build/agents/streaming#use-from-the-frontend).
+
+`bun run check` passes when schemas, tools, limits and the model profile are valid.
+
+## Good to know
+
+- Instructions guard nothing. Check the user may read or change data in your functions.
+- Credentials, live model instances and provider payloads stay on the server. Never in browser
+  contracts.
+- Hosted model: its SDK package and a secret env value. Offline, no key:
+  [test without a model key](/guides/ai/build-an-offline-agent#test-without-a-model-key).
+- The scaffold adds no HTTP endpoint, no client, no realtime or agent-state profile. To change an
+  agent, edit its file; do not run `add agent` again.
+
+<include>/_snippets/generated/related/docs-build-agents-agents.mdx</include>

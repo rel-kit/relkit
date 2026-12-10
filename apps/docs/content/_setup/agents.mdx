@@ -1,18 +1,15 @@
-## Pre-setup
+## Set up [#pre-setup]
 
-Use Redis from the generated `compose.yaml` for agent checkpoints and live updates. Model execution is a separate
-choice: begin with the deterministic model in the [offline agent guide](/guides/ai/build-an-offline-agent).
-The services supply no hosted model or API key.
+Redis from the generated `compose.yaml` keeps agent checkpoints and live updates. It brings no
+hosted model and no API key.
 
 <Steps>
-<Step title="Install agent execution and Redis support" icon="package">
+<Step title="Install the agent packages and Redis" icon="package">
 
 <include>/_snippets/generated/installations/agent.mdx</include>
 
-<include>/_snippets/generated/installations/redis.mdx</include>
-
-The agent packages also install the filesystem provider used by the offline tutorial. This
-configuration keeps checkpoints in Redis for the running application instead.
+The agent packages also install the filesystem provider of the offline tutorial. This setup keeps
+checkpoints in Redis instead.
 
 </Step>
 <Step title="Add the Redis cache entry" icon="settings">
@@ -23,14 +20,8 @@ configuration keeps checkpoints in Redis for the running application instead.
   /_snippets/source/apps/docs/examples/setup/agents.ts
 </include>
 
-With one `cache` entry, the agent needs no `state`; with more, `state: "default"` names it. The
-entry reads `REDIS_URL`, which `relkit docker` writes for development. The deterministic model needs no environment key. When selecting a hosted model,
-declare its required key as `env.secret()` in your existing `defineEnv`, supply it to the backend
-process, and follow that model's [native configuration](/docs/modules/ai/agents).
-The declaration validates the key; it does not configure the model automatically.
-
-Tools exposed only through MCP do not need checkpoint storage. Workspace files use a separate
-[storage entry](/docs/modules/storage#pre-setup) when selected.
+One `cache` entry: the agent needs no `state`. More than one: `state: "default"` names it. The
+entry reads `REDIS_URL`; `relkit docker` writes it for development.
 
 </Step>
 <Step title="Check and start after registering the agent" icon="terminal">
@@ -39,3 +30,12 @@ Tools exposed only through MCP do not need checkpoint storage. Workspace files u
 
 </Step>
 </Steps>
+
+Model: start with the deterministic model of the
+[offline agent guide](/guides/ai/build-an-offline-agent). It needs no key. For a hosted model,
+declare its key as `env.secret()` in your `defineEnv`, pass it to the backend process and follow
+the model's [native configuration](/docs/build/agents/agents). The declaration checks the key. It
+does not set up the model.
+
+Tools served only through MCP need no checkpoint storage. Workspace files need their own
+[storage entry](/docs/build/buckets#pre-setup).

@@ -1,7 +1,7 @@
 # my-app
 
 A RelKit TypeScript/Bun project with a bounded native LangChain agent and a
-native LangGraph review workflow. The starter uses LangChain's deterministic
+native LangGraph review workflow. The template uses LangChain's deterministic
 model, so it runs without an API key, and keeps channels and agent threads in
 Redis. Replace the model when connecting a production provider.
 
@@ -29,3 +29,8 @@ Routes stay in `src/routes/`, and Platform owns shared configuration. Public
 descriptors use ordinary TypeScript and the native model APIs. After skipped
 installation, install dependencies and run `bunx --no-install relkit dev --prepare`.
 Existing flat additions preserve their root; `relkit migrate layout` previews a move.
+
+## Next steps
+
+- [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
+- [Define an agent](https://relkit.dev/docs/build/agents/agents) covers this project's main capability.

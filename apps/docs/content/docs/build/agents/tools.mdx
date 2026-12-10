@@ -1,0 +1,96 @@
+---
+title: Define a tool
+description: Let a model call an existing function with a clear description and execution policy.
+type: how-to
+prerequisites:
+  - A RelKit app with a function to expose
+related:
+  - /docs/api/tools
+sidebar:
+  label: Tools
+  icon: wrench
+---
+
+Let an agent or an MCP client call an existing function.
+
+Needs: an app with a function to expose. No app yet: [create one](/docs/learn/create-an-app).
+
+## 1. Scaffold a function-backed tool [#scaffold-a-function-backed-tool]
+
+```sh title="Terminal"
+bun run relkit add tool greeting-lookup --service hello \
+  --target hello --side-effect read --approval never
+```
+
+Writes `src/services/hello/tools/greeting-lookup.tool.ts` with `.asTool()`. `--target` takes a
+function's ID, binding or filename, in the same service. New function too: `--create-function
+find-order` instead of `--target`. Flags: [`relkit add tool`](/docs/api/cli#relkit-add-tool-name).
+
+## 2. Define the function [#define-the-function]
+
+<include
+  source="templates/default/v1/agent/src/services/hello/functions/hello.function.ts"
+  lang="ts"
+  meta='title="src/services/hello/functions/hello.function.ts"'
+>
+  /_snippets/source/templates/default/v1/agent/src/services/hello/functions/hello.function.ts
+</include>
+
+Use `defineFunction`: an event-only function made with `defineEventFunction` cannot become a tool.
+
+## 3. Turn it into a tool [#turn-it-into-a-tool]
+
+<Tabs>
+<Tab title="Function .asTool()">
+
+<include
+  source="templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
+  lang="ts"
+  meta='title="src/services/hello/tools/lookup.tool.ts"'
+>
+  /_snippets/source/templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts
+</include>
+
+</Tab>
+<Tab title="defineTool">
+
+<include
+  source="templates/default/v1/agent/tests/fixtures/lookup.tool.ts"
+  lang="ts"
+  meta='title="src/services/hello/tools/lookup.tool.ts"'
+>
+  /_snippets/source/templates/default/v1/agent/tests/fixtures/lookup.tool.ts
+</include>
+
+</Tab>
+</Tabs>
+
+`defineTool` has no `input` or `output` options: it inherits both from `target`. Other shapes need
+another function.
+
+| Option        | Does                                                                                                 |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| `id`          | Stable tool name.                                                                                    |
+| `description` | What it does, when to use it, what it returns. "Look up an order by ID", not "Handle orders".        |
+| `sideEffect`  | `none`, `read`, `write` or `external`.                                                               |
+| `approval`    | Required. `never`, `on-write` or `always`. See [Approvals](/docs/build/agents/approvals).            |
+| `timeoutMs`   | Longest run. Optional here, required for [MCP](/docs/build/agents/mcp#choose-which-tools-to-expose). |
+| `mcp`         | `false` keeps it off MCP. Agents can still use it.                                                   |
+
+`bun run check` passes when the tool targets a function in the same app. Else:
+[`RELKIT_TOOL_TARGET_INCOMPATIBLE`](/docs/errors/relkit-tool-target-incompatible).
+
+## Good to know
+
+- `relkit add tool` defaults to `--side-effect read --approval never`. Set both for any write.
+- `approval: "never"` = the model calls it with no one asked. Check permissions in the target
+  function, even for reads.
+- Mark `sideEffect` honestly. A write marked `read` skips `on-write` approval.
+- `approval` is a policy string. A custom decision is a callback to
+  [`tool.invoke(input, { approval })`](/docs/build/agents/approvals#use-an-approval-callback).
+- Once `server.mcp` is on, every tool is on MCP unless it sets `mcp: false`. Adding one to an
+  agent: its [`tools` array](/docs/build/agents/agents).
+- LangChain `tool()` tools go in `langchain({ tools })`, as
+  [Defining agents](/docs/build/agents/agents#add-langchain-native-tools-and-middleware) shows.
+
+<include>/_snippets/generated/related/docs-build-agents-tools.mdx</include>

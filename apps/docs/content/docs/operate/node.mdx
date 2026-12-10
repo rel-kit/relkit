@@ -1,0 +1,62 @@
+---
+title: Run your app on Node
+description: Create and develop a RelKit app on Node, build its production server for Node, start it and ship it in a Node container image.
+type: how-to
+related:
+  - /docs/operate/runtimes
+  - /docs/api/cli/build
+sidebar:
+  label: Node.js
+  icon: server
+---
+
+Build your production server for Node and run it, on your machine or in an image.
+
+Needs: an app you can build, such as the [`api` template](/docs/learn/create-an-app), Node 22.17 or
+later, or Node 24 (`node --version`), and Bun for `bun test`.
+
+## Build and run on Node [#build-and-run-on-node]
+
+```sh title="Terminal — application root"
+bun run check
+bun run relkit build --runtime node
+NODE_ENV=production PORT=3000 node .relkit/build/server/index.js
+```
+
+Server: `.relkit/build/server/index.js`. `.relkit/build/manifest.json` records `"runtime": "node"`.
+Open `http://127.0.0.1:3000/_relkit/v1/health/ready`: `"status":"ready"`.
+
+## Build a Node container image [#build-a-node-container-image]
+
+```sh title="Terminal — application root"
+bun run relkit docker --runtime node
+docker build -t my-app:node .
+docker run --rm -p 127.0.0.1:3000:3000 my-app:node
+```
+
+The last stage, pinned `node:24`, runs `node server/start.js` as the `node` user. Every file:
+[Deploy with Docker](/docs/operate/deploy-docker).
+
+## Create and develop on Node [#create-and-develop-on-node]
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --package-manager npm
+cd my-app
+npm run dev
+```
+
+| Without Bun                       | With pnpm                                              |
+| --------------------------------- | ------------------------------------------------------ |
+| `npx create-relkit@latest my-app` | `pnpm dlx create-relkit@latest my-app`, `pnpm run dev` |
+
+## Good to know
+
+- Node reads no `.env` files. Export the variables first.
+- No `--runtime`: `relkit build` builds for the runtime `relkit` runs on.
+- On Node, esbuild strips types without checking them. The type-check beside it still reports
+  errors. `bun run` keeps a project on Bun.
+- A Bun project still installs with Bun in the image, so RelKit's dependency patches apply.
+- What differs on Node: [Runtimes](/docs/operate/runtimes). Route tests against this server:
+  [Testing](/docs/operate/testing#run-route-tests-against-a-running-server).
+
+<include>/_snippets/generated/related/docs-operate-node.mdx</include>

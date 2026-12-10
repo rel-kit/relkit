@@ -1,0 +1,98 @@
+---
+title: Query data
+description: Use the repository methods, the key rule of single-row writes, filters, bulk methods, pagination, and raw SQL with explicit domain contracts.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  icon: search
+---
+
+Read and change rows through `context.database.<repository>`.
+
+Needs: the [database service](/docs/build/database/define).
+
+<include
+  source="examples/data-model/src/services/users/functions/update-user-email.function.ts"
+  lang="ts"
+  meta='title="src/services/users/functions/update-user-email.function.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/users/functions/update-user-email.function.ts
+</include>
+
+`where`, `orderBy` and `populate` take MikroORM's own query formats, such as
+`{ email: { $like: "%@acme.com" } }`.
+
+## Choose an operation [#choose-an-operation]
+
+| Method                                                  | Returns                       |
+| ------------------------------------------------------- | ----------------------------- |
+| `findOne({ where, populate })`                          | First match, or `null`        |
+| `findOneOrFail({ where, populate })`                    | First match, or an error      |
+| `findMany({ where, orderBy, limit, offset, populate })` | Rows. `limit` default 100     |
+| `findMany({ where, orderBy, populate, page, perPage })` | A page: rows and total        |
+| `count({ where })`                                      | Number of matches             |
+| `insert({ data })`                                      | The row, with its id          |
+| `update({ where, data })`                               | The row, or `null`            |
+| `upsert({ where, create, update })`                     | The row. One atomic statement |
+| `delete({ where })`                                     | The deleted row, or `null`    |
+| `insertMany`, `updateMany`, `deleteMany`                | One statement each            |
+| `query(statement)`                                      | Rows of your SQL              |
+
+Signatures: [Database API](/docs/api/database).
+
+## Write one row by key [#use-a-key-for-single-row-writes]
+
+`update`, `delete` and `upsert` need the primary key or one unique key in `where`. Else: type error,
+and at run time `RELKIT_DB_WRITE_KEY` (`update`, `delete`) or `RELKIT_DB_UPSERT_KEY` (`upsert`).
+Many rows: `updateMany`, `deleteMany`.
+
+## Pages [#filter-and-paginate-lists]
+
+`page` and `perPage` in place of `limit` and `offset`:
+
+```ts illustrative="true"
+database.orders.findMany({
+  where: { status },
+  orderBy: { createdAt: "desc", id: "asc" },
+  page,
+  perPage,
+});
+// { rows, total, page, perPage, lastPage, nextPage }
+```
+
+| Field      | Rule                                                    |
+| ---------- | ------------------------------------------------------- |
+| `page`     | From 1. Past the end: no rows, real `total`.            |
+| `perPage`  | Default 20, at most 100.                                |
+| `nextPage` | `null` on the last page.                                |
+| `output`   | `Order.schema.page`. Give the input's `page` a default. |
+
+## Raw SQL [#run-raw-sql]
+
+```ts illustrative="true"
+import { sql } from "relkit/database";
+
+const rows = await database.query<{ status: string; n: number }>(
+  sql`select status, count(*) as n from orders where created_at >= ${since} group by status`,
+);
+```
+
+`sql` from `relkit/database`: each `${value}` is a bound parameter. `raw(text)` inserts trusted
+text, such as a table name. Runs in the invocation's transaction.
+
+## Good to know
+
+- The example checks no permission. Check that the caller may edit that user before you put it on a
+  route.
+- In a read's `where`, an `undefined` key is dropped. `where: { status }` with no `status` returns
+  every row. `null` means `is null`.
+- In a write's `where`, `undefined` fails before any statement: the key error, or
+  `RELKIT_DB_FILTER_UNDEFINED` on `updateMany` and `deleteMany`. So no delete of every row.
+- Bulk writes and `query` skip change tracking: no hooks, no audit, no `extend` replacements.
+- Rows are plain data: assigning a field saves nothing. A missing row is `null`, not a `404`;
+  return a [declared error](/docs/concepts/errors) yourself.
+- Repository calls get no function retry or error mapping. Do not leak database errors or
+  credentials to callers.
+
+<include>/_snippets/generated/related/docs-build-database-queries.mdx</include>

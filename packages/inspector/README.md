@@ -1,6 +1,6 @@
 # @relkit/inspector
 
-The standalone RelKit development inspector owns its UI, collector and local
+The standalone RelKit development Inspector owns its UI, collector and local
 diagnostic history. The backend and `@relkit/cli` run independently of this package.
 It requires Bun 1.3.10 or newer and Node.js 20.9.0 or newer.
 
@@ -66,7 +66,7 @@ Retained history remains readable after app reloads, tool restarts and removal o
 the package-runner cache. The tool never stores history inside its installation.
 
 Only one tool may write a history directory. On `history.writer-conflict`, stop
-the other inspector before restarting this one. Do not delete the database to
+the other Inspector before restarting this one. Do not delete the database to
 clear a lock. Permission, corruption, disk-full and worker failures degrade
 inspection; automatic history opening retries stop after three failures. Fix the
 underlying issue and restart the tool. Diagnostic capture is independent of

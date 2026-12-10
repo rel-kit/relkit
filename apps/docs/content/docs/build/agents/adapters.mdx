@@ -1,0 +1,86 @@
+---
+title: Choose an agent adapter
+description: Choose the SDK that runs an agent with its runtime field, keep SDK-specific options in the adapter, and bind models through profiles.
+type: how-to
+prerequisites:
+  - A RelKit app with an agent
+related:
+  - /docs/api/agent-adapters
+sidebar:
+  label: Adapters
+  icon: plug
+---
+
+Pick the SDK that runs an agent, and bind its model through a profile.
+
+Needs: an agent from [Defining agents](/docs/build/agents/agents).
+
+| Adapter       | Package             | `runtime`     |
+| ------------- | ------------------- | ------------- |
+| LangChain     | `@relkit/langchain` | `langchain()` |
+| Vercel AI SDK | `@relkit/ai-sdk`    | `aiSdk()`     |
+
+Both are Core. The interface is stable at protocol version 1. Each adapter supports a range of SDK
+versions.
+
+## 1. Select an adapter [#select-an-adapter]
+
+<include
+  source="apps/docs/examples/agents/assistant.agent.ts"
+  lang="ts"
+  meta='title="src/services/hello/agents/assistant.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/assistant.agent.ts
+</include>
+
+No adapter-only options? Switch by changing `runtime` alone. An SDK no agent selects is not
+installed. AI SDK models and limits: [AI SDK adapter](/docs/integrations/ai-sdk).
+
+## 2. Keep SDK options in the adapter [#keep-sdk-options-in-the-adapter]
+
+Native models, middleware, tools, persistence and DeepAgents options go in the adapter, such as
+`langchain({ middleware: [todoListMiddleware()] })`. They tie the agent to it. `defineAgent` rejects
+native fields beside the portable ones. Every option: [LangChain adapter](/docs/integrations/langchain).
+
+## 3. Bind models through profiles [#bind-models-through-profiles]
+
+```ts illustrative="true" title="relkit.config.ts"
+import { defineApp } from "relkit/config";
+import { langchainModel } from "@relkit/langchain";
+import env from "@app/platform/env.js";
+
+export default defineApp({
+  env,
+  providers: { default: langchainModel({ model: "openai:gpt-5" }) },
+});
+```
+
+| `model` on the agent   | Uses                                                      |
+| ---------------------- | --------------------------------------------------------- |
+| Omitted                | The `default` profile.                                    |
+| `"default"`            | That profile. Rebind it to move every agent that uses it. |
+| `"default:gpt-5-mini"` | The profile's provider, with another model name.          |
+
+AI SDK agents bind with `aiSdkModel` from `@relkit/ai-sdk`. Each adapter reads its own SDK's model
+IDs.
+
+`bun run check` passes when each adapter package is in its supported range. Above the tested range:
+warning [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested).
+Outside the range: fails with
+[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
+
+## Good to know [#limits]
+
+- Only `@relkit` adapters load. The server imports `@relkit/<id>/runtime` for each agent's adapter.
+- Semver covers `relkit/agent-adapters` (interface v1, shared loop, tool bridge, AG-UI mapping),
+  `@relkit/langchain` (`langchain()` and options, graph workflows, `defineCheckpointerDb`,
+  `defineMemoryDb`, `langchainModel`, `./testing`) and `@relkit/ai-sdk` (`aiSdk()`, options,
+  `aiSdkModel`). SDK-typed values follow their SDK.
+- `client.state` keys from LangChain middleware type-check only under `langchain()`.
+- Agents run on Bun and Node. `agent-state` uses the local provider or Redis:
+  [Agent state on Redis](/docs/integrations/redis#agent-state-on-redis).
+- Own adapter: [Author an agent adapter](/docs/integrations/author-an-agent-adapter). Reference:
+  [Agent adapters](/docs/api/agent-adapters), [LangChain](/docs/api/integrations/langchain),
+  [AI SDK](/docs/api/integrations/ai-sdk).
+
+<include>/_snippets/generated/related/docs-build-agents-adapters.mdx</include>

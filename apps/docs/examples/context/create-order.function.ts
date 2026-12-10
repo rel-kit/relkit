@@ -5,7 +5,9 @@ import orderUpdates from "./order-updates.channel.js";
 import priceOrder from "./price-order.function.js";
 import prices from "./prices.cache.js";
 
+// #region declare
 const createOrder = defineFunction({
+  // #endregion declare
   input: z.object({
     orderId: z.string().min(1),
     sku: z.string().min(1),
@@ -16,6 +18,7 @@ const createOrder = defineFunction({
     sku: z.string(),
     totalCents: z.number().int().nonnegative(),
   }),
+  // #region declare
   // Everything the handler calls, declared once. The graph draws an edge for each entry.
   dependencies: {
     functions: { priceOrder },
@@ -38,5 +41,6 @@ const createOrder = defineFunction({
     return order;
   },
 });
+// #endregion declare
 
 export default createOrder;

@@ -1,0 +1,67 @@
+---
+title: Use entity schemas in function contracts
+description: Reuse an entity's row, insert, update, id and page schemas as a function's input and output.
+type: how-to
+related:
+  - /docs/api/database
+  - /docs/concepts/schemas
+sidebar:
+  label: Entity schemas
+  icon: braces
+---
+
+Use an entity's own schemas as a function's `input` and `output`.
+
+Needs: the [database service](/docs/build/database/define).
+
+<include
+  source="examples/data-model/src/services/users/functions/list-users.function.ts"
+  lang="ts"
+  meta='title="src/services/users/functions/list-users.function.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/users/functions/list-users.function.ts
+</include>
+
+## One entity, several schemas [#one-entity-several-schemas]
+
+Standard Schema values. Each has a type of the same name in `relkit/database`.
+
+| Schema                        | Type                     | Shape for `User`                                                                   |
+| ----------------------------- | ------------------------ | ---------------------------------------------------------------------------------- |
+| `User.schema.row`             | `Row<typeof User>`       | What a query returns: `{ id, email, active }`                                      |
+| `User.schema.insert`          | `Insert<typeof User>`    | `insert`'s `data`: `email` required, `id` and `active` optional                    |
+| `User.schema.update`          | `Update<typeof User>`    | `update`'s `data`: all optional, no primary key                                    |
+| `User.schema.id`              |                          | The primary key alone                                                              |
+| `User.schema.page`            | `Page<typeof User>`      | `findMany` with `page`: `rows`, `total`, `page`, `perPage`, `lastPage`, `nextPage` |
+| `User.schema.page(rowSchema)` | `Page<typeof User, Row>` | A page of another row shape                                                        |
+
+They describe row data, not the complete argument wrapper. Never validate `{ where, data }` with an
+update schema.
+
+## Shape a contract [#shape-a-contract-from-an-entity]
+
+```ts illustrative="true"
+input: User.schema.insert.pick("email").extend({ organizationId: z.string().min(1) }),
+output: User.schema.page(User.schema.row.pick("id", "email")),
+```
+
+| Helper             | Does                                                |
+| ------------------ | --------------------------------------------------- |
+| `pick`, `omit`     | Keep or drop fields.                                |
+| `partial`          | All fields optional.                                |
+| `extend`           | Add fields from any Standard Schema library.        |
+| `with("relation")` | On `row`: add a populated relation, one level deep. |
+
+## Good to know [#limits]
+
+- The repository does not run these schemas on reads or writes. Untrusted input still needs a
+  function `input` schema.
+- An insert schema accepts server-owned fields such as IDs and roles. An update schema is no
+  allowlist. Pick the fields a caller may set, and check who may change the row.
+- No product rules from names: a string `email` accepts any string. Add `z.string().email()`.
+- No checks for uniqueness, ownership, tenants or foreign keys. Keep those in the database and
+  functions.
+- Dates: `insert` and `update` take an ISO 8601 string and give the handler a `Date`; responses
+  carry the string.
+
+<include>/_snippets/generated/related/docs-build-database-generated-schemas.mdx</include>

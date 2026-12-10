@@ -1,1 +1,30 @@
 * @mustafaskyer
+
+# Docs structural changes need a maintainer (apps/docs/CONTRIBUTING.md, "Review tiers").
+# The owner is the repository owner from the rule above; replace it with a team when one exists.
+
+# Navigation: catalogs, installation coverage, and the page inventory
+/apps/docs/scripts/*guide-catalog.ts @mustafaskyer
+/apps/docs/scripts/documentation-catalog.ts @mustafaskyer
+/apps/docs/scripts/project-pages-catalog.ts @mustafaskyer
+/apps/docs/scripts/installation-coverage.json @mustafaskyer
+/apps/docs/data/docs-inventory.csv @mustafaskyer
+
+# Redirects
+/apps/docs/redirects.json @mustafaskyer
+
+# Generators, checks and page templates
+/apps/docs/scripts/ @mustafaskyer
+/apps/docs/lib/ @mustafaskyer
+/apps/docs/page-templates/ @mustafaskyer
+
+# New pages: every content directory
+/apps/docs/content/docs/ @mustafaskyer
+/apps/docs/content/guides/ @mustafaskyer
+/apps/docs/content/blog/ @mustafaskyer
+
+# The docs workflow: skill, agent and writing rules
+/.agents/skills/relkit-docs/ @mustafaskyer
+/.claude/agents/docs-writer.md @mustafaskyer
+/WRITING.md @mustafaskyer
+/apps/docs/CONTRIBUTING.md @mustafaskyer

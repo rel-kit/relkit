@@ -1,0 +1,74 @@
+---
+title: Events
+description: Publish what happened in your app and let other functions react.
+type: overview
+related:
+  - /docs/api/events
+  - /guides/events/react-to-order-events
+sidebar:
+  icon: radio
+---
+
+Say that something happened, such as a new order. Other functions react later; the publisher does
+not wait. Need the result now? Call a function instead.
+
+<include
+  source="apps/docs/examples/events/order-created.event.ts"
+  lang="ts"
+  meta='title="src/services/orders/events/order-created.event.ts"'
+>
+  /_snippets/source/apps/docs/examples/events/order-created.event.ts
+</include>
+
+`defineEvent` names it and its data. A `defineFunction` with it in `dependencies.events` calls
+`context.events.orderCreated.publish(data)`. A `defineEventFunction` with
+`event: "orders.created"` runs on each publish.
+
+<include>/_setup/events.mdx</include>
+
+## What you can do [#what-you-can-do]
+
+| Task                                | Page                                                          |
+| ----------------------------------- | ------------------------------------------------------------- |
+| Name an event, its data, publish it | [Defining events](/docs/build/events/define)                  |
+| Run code when it is published       | [Consume an event](/docs/build/events/consume)                |
+| Full example in an app              | [React to order events](/guides/events/react-to-order-events) |
+| Durable follow-up with run progress | Trigger a [job](/docs/build/jobs) from the event function     |
+
+## Choose a delivery [#understand-delivery-guarantees]
+
+Set on each event function with `delivery`. The CLI flag `--delivery transient` means `delivery: "ephemeral"`.
+
+| Delivery            | Stored           | Survives a restart | Retried on failure | Duplicates possible |
+| ------------------- | ---------------- | ------------------ | ------------------ | ------------------- |
+| `durable` (default) | Yes, in Postgres | Yes                | Yes                | Yes                 |
+| `ephemeral`         | No               | No                 | No                 | No                  |
+
+Durable delivery is at least once. There is no exactly-once guarantee and no ordering across events
+or by key. Make the handler
+[idempotent](/docs/build/events/consume#make-the-handler-idempotent).
+
+## See your subscribers [#see-your-subscribers]
+
+In the [Inspector](/docs/operate/inspector) (`http://localhost:3210`): **Events & listeners**, then
+an event. **Publishers** sends it; **Consumer functions** receive it.
+
+<img
+  src="/inspector-event-subscribers.jpg"
+  alt="Inspector showing orders.created, its publisher, and its subscribing functions"
+/>
+
+## Good to know [#limits]
+
+- A durable event can reach a handler more than once: a failed try is retried by `retry`, and a
+  run cut by a stop runs again.
+- `ephemeral` keeps nothing. A throw is not retried; a restart loses a running event. Only for work
+  you can lose, like cache clears or live notices.
+- Durable needs the Postgres `database` entry. It stores the event and one delivery per function
+  before any handler runs. All servers share them, one lease at a time.
+- Publish waits for the event to be accepted, not for consumers. Publishing and accepting a job are
+  two writes, not one.
+- Events have no generated browser API. A frontend learns of a change through a route or a
+  [realtime channel](/docs/build/realtime). Reference: [Events API](/docs/api/events).
+
+<include>/_snippets/generated/related/docs-build-events-index.mdx</include>

@@ -20,6 +20,7 @@ export const ContributorCreateOptions = Schema.Struct({
   install: Schema.Boolean,
   git: Schema.Boolean,
   examples: Schema.Boolean,
+  agents: Schema.optionalKey(Schema.Boolean),
   directory: Schema.optionalKey(Schema.String),
   forceEmptyDirectory: Schema.Boolean,
   strict: Schema.optionalKey(Schema.Boolean),

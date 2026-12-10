@@ -1,0 +1,81 @@
+---
+title: Database
+description: Store durable application data as entities with typed repositories on SQLite, Postgres, MySQL or MongoDB.
+type: overview
+related:
+  - /docs/api/database
+sidebar:
+  icon: database
+---
+
+Keep records, such as users and orders, after the request ends. One entity = one typed repository
+on `context.database`.
+
+RelKit runs MikroORM inside the module and manages it: an application never installs or imports it.
+
+<include
+  source="examples/data-model/src/services/database/entities/user.entity.ts#users-entity"
+  lang="ts"
+  meta='title="src/services/database/entities/user.entity.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--users-entity.ts
+</include>
+
+<include
+  source="examples/data-model/src/services/database/service.ts"
+  lang="ts"
+  meta='title="src/services/database/service.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/service.ts
+</include>
+
+Every function now has `context.database.users`. No browser API: a [route](/docs/build/routes)
+exposes the functions callers may run.
+
+## Set up [#pre-setup]
+
+<include>/_setup/database.mdx</include>
+
+### Choose an entry [#choose-an-integration]
+
+| Entry        | Import from        | Reads                                 | Installs           |
+| ------------ | ------------------ | ------------------------------------- | ------------------ |
+| `sqlite()`   | `relkit/database`  | `DATABASE_PATH`, or the `path` option | Nothing            |
+| `postgres()` | `@relkit/postgres` | `DATABASE_URL`, or the `url` option   | `@relkit/postgres` |
+| `mysql()`    | `@relkit/mysql`    | `MYSQL_URL`, or the `url` option      | `@relkit/mysql`    |
+| `mongo()`    | `@relkit/mongodb`  | `MONGO_URL`, or the `url` option      | `@relkit/mongodb`  |
+
+SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node. A Postgres
+entry also runs jobs, events and schedules. A MongoDB key is `t.id("objectId")`; see
+[MySQL](/docs/integrations/mysql) and [MongoDB](/docs/integrations/mongodb).
+
+## What you can do [#what-you-can-do]
+
+| Task                             | Page                                                                    |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| Connect and register entities    | [Define the database service](/docs/build/database/define)              |
+| Fields, keys, relations          | [Define entities](/docs/build/database/schema)                          |
+| Change the schema                | [Create and apply migrations](/docs/build/database/migrations)          |
+| Read and write rows              | [Query data](/docs/build/database/queries)                              |
+| Reuse entity shapes in contracts | [Entity schemas](/docs/build/database/generated-schemas)                |
+| Add a named query                | [Add repository methods](/docs/build/database/models)                   |
+| Change a built-in method         | [Replace built-in methods](/docs/build/database/overrides)              |
+| Commit writes together           | [Use transactions](/docs/build/database/transactions)                   |
+| Nearest rows to an embedding     | [Search with vectors](/docs/build/database/vector-search)               |
+| One tenant's rows only           | [Filter rows by tenant](/docs/build/database/filters)                   |
+| Reads off the primary            | [Read from replicas](/docs/build/database/read-replicas)                |
+| Query results as entities        | [Define views](/docs/build/database/views)                              |
+| Code around writes, audit        | [Entity hooks and audit](/docs/build/database/hooks-and-audit)          |
+| Test on a fresh database         | [Test database code](/docs/build/database/testing)                      |
+| Postgres for development         | [PostgreSQL in local Docker](/docs/operate/local-services)              |
+| Full walkthrough                 | [Your first database](/guides/database/register-users-in-a-transaction) |
+
+## Good to know [#limits]
+
+- RelKit provisions no database server. Storage, backups, credentials and network are yours.
+- No transaction across two databases.
+- The database stores and enforces constraints. Who may do what lives in a domain function:
+  table access grants no permission. See [Service organization](/docs/concepts/services-and-domains).
+- Reference: [Database API](/docs/api/database).
+
+<include>/_snippets/generated/related/docs-build-database-index.mdx</include>

@@ -1,0 +1,98 @@
+---
+title: Define the database service
+description: Add a database entry, register entities with defineDatabase, size the connection pool and generate context types.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Database service
+  icon: settings
+---
+
+Connect a database and register its entities.
+
+## 1. Install [#scaffold-the-database-baseline]
+
+<Tabs sync={false} hash={false}>
+<Tab title="CLI" icon="terminal">
+
+```sh title="Terminal — application root"
+bun run relkit add database --driver postgres
+```
+
+Adds the entry, `@relkit/postgres`, the service, an `Item` entity and the `db:generate` and
+`db:migrate` scripts. Applies no migration. `--driver sqlite` installs nothing. Only for an app with
+no database service. Existing database: edit its entities and keep its migrations.
+[Command reference](/docs/api/cli#relkit-add-database---driver-sqlite--postgres--mysql--mongo).
+
+</Tab>
+<Tab title="Manual" icon="file-code">
+
+SQLite needs only `relkit`. Postgres needs its entry's package:
+
+<include>/_snippets/generated/installations/database.mdx</include>
+
+</Tab>
+</Tabs>
+
+## 2. Add the entry and the service [#add-the-database-entry]
+
+<include source="examples/data-model/relkit.config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/examples/data-model/relkit.config.ts
+</include>
+
+<include
+  source="examples/data-model/src/services/database/service.ts"
+  lang="ts"
+  meta='title="src/services/database/service.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/service.ts
+</include>
+
+Each key of `entities` = a repository: `context.database.users`. Next:
+[entities](/docs/build/database/schema), then a [migration](/docs/build/database/migrations).
+
+| Option       | Does                                                                      |
+| ------------ | ------------------------------------------------------------------------- |
+| `entities`   | Repository name → entity. Required, not empty.                            |
+| `connection` | The `database` entry to use. Else `default`, else the only one.           |
+| `default`    | `true`: this service is `context.database` and Better Auth's database.    |
+| `id`         | Explicit service identity. Optional.                                      |
+| `extend`     | Methods for entities you do not own, such as the generated auth entities. |
+
+`sqlite()` reads `DATABASE_PATH` (another key: `<KEY>_DATABASE_PATH`, then `DATABASE_PATH`), or
+takes `path`.
+`postgres()` reads `DATABASE_URL`, or takes `url`. Migration commands use the same values.
+
+## 3. Size the pool [#choose-and-size-the-entry]
+
+<include
+  source="apps/docs/examples/setup/postgresql.ts"
+  lang="ts"
+  meta='title="relkit.config.ts — Postgres entry"'
+>
+  /_snippets/source/apps/docs/examples/setup/postgresql.ts
+</include>
+
+`pool: { max }` caps the service's connections. Default 10.
+
+`bun run check` writes `.relkit/generated/context-registry.d.ts`, which types `context.database`.
+Do not edit it.
+
+## Use several databases [#use-several-databases]
+
+Mark one with
+`default: true`: it is `context.database` and Better Auth's database. Others: declare
+`dependencies.databases`, use `context.databases.<name>`. `relkit db migrate --database <service>`.
+
+## Good to know
+
+- Credentials and connection URLs go in secret variables (`env.secret()`), in an untracked
+  `.env.local`. Never log them or hard-code production values.
+- Connections per process = `max` plus 10 for jobs, events and schedules on the same entry. Times
+  replicas, plus one per running `relkit db migrate`. Count against the server's limit.
+- A writing call holds one connection until it returns. More than `max` writers wait.
+- No entry: `relkit check` fails with `RELKIT_APP_STORE_REQUIRED`. Two services on one database:
+  startup fails with `RELKIT_DATABASE_SHARED`.
+
+<include>/_snippets/generated/related/docs-build-database-define.mdx</include>

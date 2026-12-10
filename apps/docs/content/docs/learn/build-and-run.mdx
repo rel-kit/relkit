@@ -1,24 +1,23 @@
 ---
 title: Build and run for production
 description: Build the protected Orders API and verify it with the local production server.
+type: tutorial
 sidebar:
+  label: Build for production
   icon: package-check
 ---
 
-Build the Orders API and run the production server on your machine. You'll verify that the same
-account can still read its stored order after the development server stops.
+Build the Orders API, run the production server, and read a saved order with the same account.
 
-Continue from [Local development](/docs/learn/local-development), with the tests and migrations from the preceding chapters complete.
-
-<Steps>
-<Step icon="package-check">
+Start from `my-app` after [Inspect the running API](/docs/learn/local-development), with the tests
+and migrations done.
 
 ## 1. Build and start the server
 
-Stop `bun run dev` first. Keep `DATABASE_PATH`, `BETTER_AUTH_URL`, and the **same**
-`BETTER_AUTH_SECRET` used for the existing accounts. Keep the migrations and SQLite file in place.
+Stop `bun run dev`. Keep the migrations, the SQLite file, `DATABASE_PATH`, `BETTER_AUTH_URL` and
+the **same** `BETTER_AUTH_SECRET`. Load them from `.env` and build:
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 set -a
 . ./.env
 set +a
@@ -29,23 +28,14 @@ bun run build
 bun run start
 ```
 
-The ignored `.env` contains the same secret from the auth chapter; changing it would
-invalidate existing sessions. Keep this terminal open while the local production server runs.
-
-Production builds exclude the rich development Inspector even when `inspector.enabled`
-was selected during development. The optional [standalone Inspector](/docs/modules/operations/inspector)
-runs separately from `bun run dev`; it is not part of `bun run start`.
-
-</Step>
-<Step icon="key-round">
+Keep this terminal open: the production server runs here.
 
 ## 2. Sign in and read the order
 
-In a second terminal, sign in with the account from the authentication chapter and verify the
-protected read again:
+Sign in with the account from [Protect your orders](/docs/learn/protect-orders):
 
-```sh title="Second terminal — relkit-orders"
-auth_cookies=$(mktemp -t relkit-orders-cookies)
+```sh title="Second terminal — my-app"
+auth_cookies=$(mktemp -t my-app-cookies)
 curl -i -c "$auth_cookies" http://127.0.0.1:3000/api/auth/sign-in/email \
   -H 'content-type: application/json' -H 'origin: http://127.0.0.1:3000' \
   --data '{"email":"demo@example.com","password":"local-demo-password-123"}'
@@ -53,15 +43,18 @@ curl -i http://127.0.0.1:3000/orders/private-1
 curl -i -b "$auth_cookies" http://127.0.0.1:3000/orders/private-1
 ```
 
-Expect `401` without a cookie and `found: true` with the same account's valid cookie.
-The order data should survive both development-server and production-server restarts because
-it is stored in `orders.sqlite`.
+No cookie: `401`. With the cookie: `found: true`. The order lives in `orders.sqlite`, so it
+survives dev and production restarts.
 
-Your local application is complete. For another capability, use the relevant feature guide;
-for exact signatures or flags, use the API and CLI references. Cloud deployment is a separate
-optional task covered by [Deployment](/docs/modules/deployment).
+## Good to know
 
-</Step>
-</Steps>
+- A new `BETTER_AUTH_SECRET` ends every existing session.
+- Production builds leave out the rich dev Inspector, even with `inspector.enabled`. The
+  [standalone Inspector](/docs/operate/inspector) runs apart from `bun run dev` and is no part of
+  `bun run start`.
+- Exact signatures and flags: [API and CLI reference](/docs/api).
+- Deploy to the cloud, optional: [Deploy with Docker](/docs/operate/deploy-docker).
+
+Your local app is done. Next: [What to build next](/docs/learn/next-steps).
 
 <include>/_snippets/generated/related/docs-learn-build-and-run.mdx</include>

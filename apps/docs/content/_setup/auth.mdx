@@ -1,78 +1,14 @@
-## Pre-setup
+## Set up [#pre-setup]
 
-For a new app, first complete [PostgreSQL in local Docker](/docs/modules/database/local-docker).
-Authentication shares that database service. An app on a `sqlite()` entry keeps it; nothing below
-depends on the kind of entry.
+Needs a database. New app: do [PostgreSQL in local Docker](/docs/operate/local-services) first.
+Then, once, from the app root:
 
-<Steps>
-<Step title="Scaffold the authentication service" icon="terminal">
-
-Run once in the backend root when it has no auth service:
-
-```sh title="Terminal — application root"
+```sh title="Terminal"
 bun run relkit add auth --adapter better-auth
 ```
 
-The command installs `@relkit/better-auth` and `better-auth`, writes the Better Auth file
-`src/services/auth/better-auth.ts` and its service, which RelKit mounts at `/api/auth`, and merges
-environment declarations. It does not generate a secret, create tables, apply migrations, or
-protect your business endpoints.
+Installs `@relkit/better-auth` and `better-auth`. Writes `src/services/auth/better-auth.ts` and
+its service, mounted at `/api/auth`. Merges the environment fields.
 
-</Step>
-<Step title="Configure environment values" icon="key-round">
-
-Keep these fields in `src/platform/env.ts` and its existing import in `relkit.config.ts`.
-This minimal inline configuration shows the required contract; merge rather than replacing
-your application's other fields and settings:
-
-<include
-  source="apps/docs/examples/setup/auth.ts"
-  lang="ts"
-  meta='title="relkit.config.ts — equivalent inline environment"'
->
-  /_snippets/source/apps/docs/examples/setup/auth.ts
-</include>
-
-Retain `DATABASE_URL` from the Docker setup. Generate a secret once:
-
-```sh title="Terminal — application root"
-openssl rand -base64 32
-```
-
-Add `BETTER_AUTH_URL=http://127.0.0.1:3000` and `BETTER_AUTH_SECRET=<generated value>` to your
-untracked `.env.local`, using your actual backend origin and generated secret. Keep the same
-secret across restarts. Better Auth reads it from the backend process environment; `defineEnv`
-validates it but does not inject parsed values into native auth options. Never expose it to the frontend.
-
-</Step>
-<Step title="Generate the auth entities and verify" icon="clipboard-check">
-
-```sh title="Terminal — application root"
-bun run relkit env check
-bun run relkit auth generate
-```
-
-`relkit auth generate` reads the Better Auth file and writes its tables as entities to
-`src/services/database/entities/auth.entities.ts`, then creates one migration beside the database
-service. It also registers `authEntities` from that file in the database service's `entities`; see [Integrate Better Auth](/docs/modules/database/better-auth). Review the migration,
-then apply it and start the app:
-
-```sh title="Terminal — application root"
-bun run relkit db migrate up
-bun run check
-bun run typecheck
-bun run dev
-```
-
-Continue with [Better Auth options](/docs/modules/auth/better-auth) and
-[protecting application routes](/docs/modules/auth/protect-routes). Verify sign-up and cookies
-using the [sign-in guide](/guides/auth/email-password-sign-in); its standalone SQLite sample is
-an alternative, so keep your PostgreSQL service and migrations when adapting its requests.
-
-Update application HTTP fixtures to use `@relkit/testing/better-auth`, including fixtures for
-public routes. Supply explicit test environment values; the harness does not inherit `.env.local`.
-It opens a test database with every table, so tests apply no migration. See
-[testing authentication](/docs/modules/auth/testing).
-
-</Step>
-</Steps>
+It does not create a secret, create tables, run migrations or protect your routes.
+[Set up Better Auth](/docs/build/auth/better-auth) covers those steps and the manual install.

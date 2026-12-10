@@ -52,7 +52,7 @@ test("derives capability and related-guide content from the typed catalogs", asy
 test("keeps learning guides focused and actionable", async () => {
   const directories = new Set<string>(guideGroups.map(({ directory }) => directory));
   for (const { directory, pages } of guideGroups.filter(
-    ({ directory }) => directory !== "docs/modules/operations",
+    ({ directory }) => directory !== "docs/operate",
   )) {
     for (const page of pages) {
       if (directories.has(`${directory}/${page}`)) continue;
@@ -62,8 +62,8 @@ test("keeps learning guides focused and actionable", async () => {
       expect(source).not.toContain("/_snippets/generated/add-");
       expect(source).not.toContain("packages/client/jobs-watch.test.ts");
       expect(source).not.toContain("packages/client/src/react/pending.ts");
-      if (directory.startsWith("guides/")) {
-        expect(source).toContain("pagination: false");
+      if (directory.startsWith("guides/") && page !== "index") {
+        expect(source).not.toContain("pagination: false");
         expect(source).toContain("## Related tasks");
       }
       expect(source).not.toContain("<include cwd");

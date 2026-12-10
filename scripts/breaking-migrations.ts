@@ -1,7 +1,7 @@
 /**
  * Release check for breaking changesets. A changeset is breaking when versioning would group it
  * under Breaking (`classifyChange`). From 1.0, its summary must link a section of a migration
- * guide under `/guides/migrate/`, that section must exist in the guide page, and its anchor must
+ * guide under `/guides/upgrade/`, that section must exist in the guide page, and its anchor must
  * be the `guide` anchor of a `relkit migrate` rule, which is how a breaking change names the rule
  * that migrates it. Before 1.0, it needs no rule or guide: its summary must show the old and the
  * new form, as `Before:` and `After:` each followed by a code span. `bun run check` runs it on
@@ -13,7 +13,7 @@ import { classifyChange } from "./version-packages.ts";
 
 const root = resolve(import.meta.dirname, "..");
 const beforeAfter = /\bBefore:\s*`[^`]+`[\s\S]*?\bAfter:\s*`[^`]+`/;
-const link = /\]\((?:https:\/\/relkit\.dev)?(\/guides\/migrate\/[a-z0-9-]+)#([a-z0-9-]+)\)/g;
+const link = /\]\((?:https:\/\/relkit\.dev)?(\/guides\/upgrade\/[a-z0-9-]+)#([a-z0-9-]+)\)/g;
 
 /** Where the check reads changesets, guide pages and rule anchors. */
 export interface BreakingMigrationSources {
@@ -65,7 +65,7 @@ export async function breakingMigrationProblems(sources: BreakingMigrationSource
     const sections = [...parts[2]!.matchAll(link)];
     if (sections.length === 0) {
       problems.push(
-        `${name}: link the migration guide section of this change (/guides/migrate/<page>#<section>).`,
+        `${name}: link the migration guide section of this change (/guides/upgrade/<page>#<section>).`,
       );
       continue;
     }

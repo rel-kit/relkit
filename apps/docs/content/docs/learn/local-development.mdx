@@ -1,113 +1,76 @@
 ---
-title: Develop locally
+title: Inspect the running API
 description: Use reload diagnostics, the Inspector, and generated HTTP documentation to understand a running Orders API.
+type: tutorial
 sidebar:
+  label: Inspect the API
   icon: monitor
 ---
 
-Continue in the tested `relkit-orders` app from [Test the Orders API](/docs/learn/test-orders).
-Keep the same SQLite file and authentication environment. This chapter deliberately makes one
-temporary source error, repairs it, and checks the active app.
+Look inside the running Orders API, break a reload on purpose, then fix it.
 
-<Steps>
-<Step icon="monitor">
+Start from `my-app` after [Test the Orders API](/docs/learn/test-orders), with the same SQLite
+file and auth variables, and `bun run dev` running.
 
 ## 1. Know the local surfaces [#know-the-local-surfaces]
 
-| Surface                 | Default address                                 | What it shows                                      |
+| Surface                 | Default address                                 | Shows                                              |
 | ----------------------- | ----------------------------------------------- | -------------------------------------------------- |
 | Backend                 | `http://localhost:3000`                         | Your Orders routes                                 |
 | Optional Inspector tool | `http://localhost:3210`                         | Functions, routes, requests, logs, and diagnostics |
 | HTTP contract           | `http://localhost:3000/_relkit/v1/openapi.json` | Generated endpoint contracts                       |
 | Readiness               | `http://localhost:3000/_relkit/v1/health/ready` | Whether the active generation can serve            |
 
-If you want the optional UI, complete [Inspector installation, bridge enablement and independent launch](/docs/modules/operations/inspector).
-`bun run dev` starts the backend; the separate tool provides the optional UI and history. You can
-check readiness, routes and JSON OpenAPI below without the tool.
+`bun run dev` starts the backend only. Readiness and OpenAPI work without the Inspector. For the
+optional UI, first do [Inspector install, bridge and launch](/docs/operate/inspector).
 
-With both processes running, open the tool's UI. Choose **Routes**, then `POST /orders` to see the
-public function it targets. Open **Functions** and find the Orders pricing and creation
-operations. The inspector shows the checked application, not a second configuration to edit.
-
-`bunx --no-install relkit dev --prepare` checks the project the way `bun run dev` would and exits
-without starting a server. You never need it before `bun run dev`; it is useful in CI or after
-installing dependencies separately.
-
-Backend readiness is independent of the Inspector. Explicit `inspector.enabled` starts only the private
-authenticated bridge on `127.0.0.1:0`; it installs or launches no UI or history store. The standalone
-tool owns port 3210 and persistent history. Stopping it leaves the backend serving, while bounded
-bridge capture may report gaps until a collector reconnects.
-
-The commerce demo below shows the same **Routes** navigation item and **Open route** action
-you will use in your app:
+With both running, open the Inspector. Choose **Routes**, then `POST /orders`: you see the function
+it calls. Open **Functions** for the Orders pricing and create operations. It shows the checked
+app; there is no second config to edit.
 
 ![Inspector route page for POST /orders with its request composer and recent requests](/inspector/route-light.webp)
 
-</Step>
-<Step icon="refresh-cw">
+The screenshot is the commerce demo: same **Routes** item and **Open route** action as your app.
 
 ## 2. See a failed reload safely [#see-a-failed-reload-safely]
 
-In `src/routes/orders/route.ts`, temporarily misspell `defineServiceRoutes` and save. The
-development terminal reports a source diagnostic. The last valid generation remains active;
-a new broken candidate does not replace it. Restore the spelling and save again.
+In `src/routes/orders/route.ts`, misspell `defineServiceRoutes` and save. The dev terminal shows a
+source diagnostic. The last good generation keeps serving. Fix the spelling and save.
 
-Check readiness and the protected route after the repaired generation activates:
-
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 curl -i http://localhost:3000/_relkit/v1/health/ready
 curl -i http://localhost:3000/orders/private-1
 ```
 
-Expect readiness success and `401` for the signed-out Orders request. If the app did not
-reactivate, run `bun run check` and fix its first diagnostic. The last valid generation can
-serve requests while a changed candidate is invalid, but an initial startup failure has no
-previous generation to keep serving.
+Readiness succeeds. The signed-out Orders request gets `401`. Still broken? Run `bun run check` and
+fix the first diagnostic.
 
-### How reloads work [#how-reloads-work]
-
-`bun run dev` keeps one warm evaluator for the whole session. When you save, it evaluates again
-only the files you changed and the files that import them, rebuilds the graph, and compares it with
-the graph that is serving:
-
-- **Only handler code changed.** If configuration, provider bindings, environment contracts and the
-  shape of your routes are the same, the running server swaps its handler table in place. The next
-  request uses the new code in the same process: open connections, in-memory state and the
-  server's port survive. The terminal prints `Reloaded in …ms (same process)`.
-- **Something the server was started with changed.** Editing `relkit.config.ts`, anything under
-  `src/platform`, `package.json`, a lockfile, `tsconfig.json` or a `.env` file, adding or removing
-  a route, or changing a middleware, transform, agent, tool, job, task or channel restarts the
-  server: a new generation starts beside the old one, passes the same readiness checks, and only
-  then takes over the port. The terminal prints `Reloaded in …ms`.
-- **The save does not evaluate or the graph is invalid.** The previous handlers keep serving, and
-  the terminal prints `Reload failed; previous version is still serving` with the file and line.
-
-Type-checking runs beside the dev server in a `tsc --watch` process (`tsgo` when your project
-installs it). A type error never blocks a reload: the reload completes, and the error appears in the
-terminal and in the Inspector's logs as `dev.typecheck.failed` with its location. Set
-`RELKIT_DEV_TYPECHECK=0` to turn the watcher off. Development runs the generated server's
-TypeScript directly; it never runs the production bundler, so a save writes no bundle.
-
-[Benchmarks](/docs/benchmarks) lists the measured reload times for 10, 100 and 500 functions.
-
-</Step>
-<Step icon="file-code">
+Which saves reload in place, which restart:
+[How reloads work](/docs/operate/local-development#how-reloads-work).
 
 ## 3. Inspect the generated contract [#inspect-the-generated-contract]
 
-Open the HTTP contract above and find `POST /orders` and `GET /orders/{orderId}`. For an interactive
-reference, [explicitly select Scalar](/docs/modules/http/openapi). Compare
-their methods, paths, and request shapes with the source. The checked graph and OpenAPI files
-under `.relkit/generated` are useful for diagnosis; repair source, then rerun `check`.
+Open the HTTP contract. Find `POST /orders` and `GET /orders/{orderId}` and compare methods, paths
+and request shapes with your source. Want an interactive reference?
+[Select Scalar](/docs/build/routes/openapi).
 
-### Verify changes
+## Verify changes [#verify-changes]
 
-`bun run check`, `bun run typecheck`, and `bun run test` cover different concerns: graph
-relationships, TypeScript types, and behavior.
-`typecheck` runs your project's TypeScript compiler, 5.9 or 7; [TypeScript versions](/docs/modules/cli#typescript-versions)
-explains how to choose one.
+| Command             | Checks                        |
+| ------------------- | ----------------------------- |
+| `bun run check`     | Graph: how the parts connect. |
+| `bun run typecheck` | TypeScript types.             |
+| `bun run test`      | Behavior.                     |
 
-</Step>
-</Steps>
+`typecheck` uses your project's TypeScript, 5.9 or 7. How to pick:
+[TypeScript versions](/docs/operate/runtimes#typescript-versions).
+
+## Good to know
+
+- A failed first start has no earlier generation to keep serving.
+- `.relkit/generated` holds the checked graph and OpenAPI files. Read them to diagnose; fix the
+  source, then rerun `check`.
+
+Next: [build and run for production](/docs/learn/build-and-run).
 
 <include>/_snippets/generated/related/docs-learn-local-development.mdx</include>

@@ -7,6 +7,7 @@ import { createTestApplication, type TestApplication } from "@relkit/testing/bet
 import config from "../relkit.config.js";
 
 test("auth supports sign-up, session lookup, sign-out, and sign-in", async () => {
+  // #region harness
   const previousSecret = process.env.BETTER_AUTH_SECRET;
   const previousURL = process.env.BETTER_AUTH_URL;
   process.env.BETTER_AUTH_SECRET = "isolated-test-secret-never-use-in-production-12345";
@@ -22,8 +23,10 @@ test("auth supports sign-up, session lookup, sign-out, and sign-in", async () =>
         BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
       },
     });
+    // #endregion harness
     const authentication = await assertSession(application);
     await assertSignIn(application, authentication);
+    // #region harness
   } finally {
     try {
       await application?.close();
@@ -34,6 +37,7 @@ test("auth supports sign-up, session lookup, sign-out, and sign-in", async () =>
       else process.env.BETTER_AUTH_URL = previousURL;
     }
   }
+  // #endregion harness
 });
 
 /** Exercises public signup, authenticated profile lookup and native session cookies. */
@@ -46,6 +50,7 @@ async function assertSession(application: TestApplication) {
     detail: "This route requires a signed-in session.",
   });
   expect(await (await application.http.get("/session")).json()).toEqual({ authenticated: false });
+  // #region cookie
   const credentials = { name: "Demo", email: "demo@example.com", password: "password123" };
   const headers = { "content-type": "application/json", origin: "http://127.0.0.1:3000" };
   const signup = await application.http.post("/api/auth/sign-up/email", {
@@ -58,6 +63,7 @@ async function assertSession(application: TestApplication) {
   const authenticated = { cookie: cookie ?? "" };
   const profile = await application.http.get("/account/profile", { headers: authenticated });
   expect(profile.status).toBe(200);
+  // #endregion cookie
   expect(await profile.json()).toMatchObject({ authenticated: true });
   const session = await application.http.get("/api/auth/get-session", { headers: authenticated });
   expect(await session.json()).toMatchObject({ user: { email: credentials.email } });

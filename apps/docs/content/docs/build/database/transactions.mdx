@@ -1,0 +1,75 @@
+---
+title: Use transactions
+description: Commit related writes together, choose per-call mode for long work and know when events and jobs leave.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Transactions
+  icon: git-merge
+---
+
+Each function call is one transaction per database it writes. All writes commit, or none.
+
+Needs: the [database service](/docs/build/database/define).
+
+## Use an explicit transaction [#use-an-explicit-transaction]
+
+<include
+  source="examples/data-model/src/services/users/functions/register-member.function.ts"
+  lang="ts"
+  meta='title="src/services/users/functions/register-member.function.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/users/functions/register-member.function.ts
+</include>
+
+Callback resolves: writes kept. Rejects: rolled back, error thrown on. Use `tx.users` inside.
+The explicit form also works in `"per-call"` mode.
+
+## Choose the mode [#choose-per-call-mode-for-long-work]
+
+```ts illustrative="true"
+defineFunction({ transaction: "per-call", handler: async (input, { database }) => {} });
+```
+
+| `transaction`  | Does                                  | Default for                       |
+| -------------- | ------------------------------------- | --------------------------------- |
+| `"invocation"` | One transaction from the first write. | Every other function              |
+| `"per-call"`   | Each write commits on its own.        | Agent functions, streaming routes |
+
+Use `"per-call"` when the handler waits on a model, an HTTP call or a stream. An open transaction
+holds row locks on Postgres and the only write lock on SQLite. Open past
+`telemetry.database.longTransactionMs` (default 5000): a `RELKIT_DB_LONG_TRANSACTION` warning. The
+transaction keeps running.
+
+## Know the rules of an invocation [#know-the-rules-of-an-invocation]
+
+| When                                           | Then                                                                                       |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| First write                                    | Opens the transaction. Earlier reads run outside.                                          |
+| A write fails, the handler catches it          | Its savepoint undoes that write only.                                                      |
+| Handler returns a value                        | Commit, then the response. Commit fails: `RELKIT_DB_COMMIT_FAILED`.                        |
+| Handler throws or **returns a declared error** | Every write rolled back. Same on timeout, client abort, or shutdown past its grace period. |
+| One function calls another                     | Joins in a savepoint. Inner fail undoes inner writes only.                                 |
+| Event function, job step, request              | Each its own transaction.                                                                  |
+
+## Good to know [#send-events-and-jobs-after-the-commit]
+
+- The example checks no permission. Check the caller's access to the organization before you mount
+  it on a route.
+- MongoDB has no savepoints: a failed write fails the whole call with
+  `RELKIT_DB_TRANSACTION_ABORTED`, even when caught. See [MongoDB](/docs/integrations/mongodb).
+- Returning a declared error rolls back. A row you meant to keep, such as a failed sign-in, is
+  lost. Use `"per-call"` for it.
+- Events and jobs leave after the commit, dropped on rollback. On the same Postgres entry they
+  commit with your rows ([Postgres outbox](/docs/integrations/postgres)). Anything else is held in
+  memory: sent at most once, lost if the process crashes after the commit.
+- Under `"per-call"` nothing is held: a publish or trigger leaves when called, and a later failure
+  does not take it back.
+- A [bucket](/docs/modules/storage) write or remote API call is outside the transaction. A
+  rollback cannot undo it.
+- No transaction across two databases. Requests to `/api/auth` get their own session: each Better
+  Auth write commits on its own, unless Better Auth opens a transaction. Inside a function, `context.auth` joins the call's transaction.
+- SQLite: one connection per entry per process. Writers wait. Keep transactions short.
+
+<include>/_snippets/generated/related/docs-build-database-transactions.mdx</include>

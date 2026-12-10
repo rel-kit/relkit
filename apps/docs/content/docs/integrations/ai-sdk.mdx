@@ -1,0 +1,96 @@
+---
+title: AI SDK
+description: Run agents on the Vercel AI SDK with @relkit/ai-sdk, bind a model through a profile, require approval for a tool, stream its text and test it offline.
+type: overview
+related:
+  - /docs/api/integrations/ai-sdk
+  - /docs/build/agents/adapters
+sidebar:
+  icon: sparkles
+---
+
+Run agents with `runtime: aiSdk()`. Each model turn is one `streamText` call of the
+[Vercel AI SDK](https://ai-sdk.dev); RelKit runs tools, approvals, threads and streaming around it:
+[Choose an agent adapter](/docs/build/agents/adapters).
+
+<include>/_snippets/generated/installations/ai-sdk-agent.mdx</include>
+
+| Package | Supported         | Tested through |
+| ------- | ----------------- | -------------- |
+| `ai`    | 7.0.153 up to 8.0 | 7.0.184        |
+
+Outside the range: `bun run check` fails with
+[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported). No
+LangChain package is installed when every agent uses `aiSdk()`.
+
+## Bind a model profile [#bind-a-model-profile]
+
+<include
+  source="apps/docs/examples/agents/ai-sdk/models.ts#profile"
+  lang="ts"
+  meta='title="models.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/ai-sdk/models--profile.ts
+</include>
+
+Pass it as `providers` to `defineApp`. `model: "default"` runs on `openai/gpt-5`;
+`model: "default:gpt-5-mini"` swaps the model name for one agent. The AI SDK's global provider
+reads the ID: the AI Gateway takes `provider/model`, or set `globalThis.AI_SDK_DEFAULT_PROVIDER` to a
+registry.
+
+## Define the agent and its tool [#define-the-agent-and-its-tool]
+
+The tool's approval is `always`: every call waits for a person.
+
+<include
+  source="apps/docs/examples/agents/ai-sdk/refund-order.tool.ts"
+  lang="ts"
+  meta='title="src/services/orders/tools/refund-order.tool.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/ai-sdk/refund-order.tool.ts
+</include>
+
+<include
+  source="apps/docs/examples/agents/ai-sdk/support.agent.ts#agent"
+  lang="ts"
+  meta='title="src/services/orders/agents/support.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/ai-sdk/support--agent.ts
+</include>
+
+## What a client sees [#what-a-client-sees]
+
+| Moment         | Client sees                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| Text           | `TEXT_MESSAGE_CONTENT` pieces between one `TEXT_MESSAGE_START` and one `TEXT_MESSAGE_END`                  |
+| Approval       | Run `approval-interrupted`, tool `approval-required`. `approve` runs the tool once; the same run continues |
+| Server restart | The next run reads the thread's earlier messages from `agent-state`                                        |
+| `stop`         | The run ends `cancelled`, even mid-stream                                                                  |
+
+## Test offline [#verify]
+
+The AI SDK's mock model, registered under the profile's model ID, answers with scripted turns: no
+network, no API key.
+
+<include
+  source="apps/docs/examples/agents/ai-sdk/support.agent.test.ts#offline-model"
+  lang="ts"
+  meta='title="tests/support.agent.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/ai-sdk/support.agent.test--offline-model.ts
+</include>
+
+The final answer is a call to `relkit_output`, the tool RelKit gives every model to return output.
+
+## Good to know [#limits]
+
+- A waiting approval lives in its run: it does not survive a server restart. LangChain agents with
+  a checkpointer and `interruptOn` can resume.
+- `steer` is accepted but does not reach the model. `stop` and `approve` work.
+- A model object, as in `aiSdk({ model: openai("gpt-5") })`, ties the agent to this adapter.
+  LangChain agents bind profiles with `langchainModel`.
+- Graph workflows, DeepAgents and LangGraph persistence: [LangChain](/docs/integrations/langchain).
+- Reference: [AI SDK API](/docs/api/integrations/ai-sdk). Approvals:
+  [Approvals](/docs/build/agents/approvals).
+
+<include>/_snippets/generated/related/docs-integrations-ai-sdk.mdx</include>

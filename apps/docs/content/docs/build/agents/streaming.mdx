@@ -1,0 +1,85 @@
+---
+title: Stream an agent run to a client
+description: Observe durable content parts, tool progress, approvals and terminal outcomes, keep controls available, and recover a thread after a reconnect.
+type: how-to
+prerequisites:
+  - A client-exposed agent
+  - A frontend with the RelKit client set up
+related:
+  - /docs/api/agents
+  - /docs/api/client
+sidebar:
+  label: Streaming
+  icon: radio
+---
+
+Stream an agent run to the browser, keep its controls, and recover the thread after a reconnect.
+
+Needs: an [agent](/docs/build/agents/agents) and [client setup](/docs/build/client).
+
+## 1. Expose the declared controls [#expose-the-declared-controls]
+
+<include
+  source="examples/commerce/src/services/orders/agents/order-support.agent.ts#client"
+  lang="ts"
+  meta='title="examples/commerce/src/services/orders/agents/order-support.agent.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/agents/order-support.agent--client.ts
+</include>
+
+`state` = the agent-state profile it needs. `useAgent` gets only declared controls. A reachable
+approval-required tool needs `approve`.
+
+## 2. Use the agent from the frontend [#use-from-the-frontend]
+
+<include
+  source="apps/docs/examples/frontend/order-support.tsx#use-agent"
+  lang="tsx"
+  meta='title="src/OrderSupport.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/order-support--use-agent.tsx
+</include>
+
+Render under `RelkitClientProvider`, after the [contract pull](/guides/frontend/connect-react). Pass
+an app-owned thread ID, such as `<OrderSupport threadId="support:order-demo-1" />`. Mounting creates
+no thread.
+
+| Backend declaration                               | Frontend gets                                                               |
+| ------------------------------------------------- | --------------------------------------------------------------------------- |
+| `chat` mapping                                    | `send(message, { threadId })`; other agents use `run(input, { threadId })`. |
+| Input and output schemas                          | Typed initial input and `output`.                                           |
+| `client.state`, tool contracts, and custom events | Selected `values`, `toolCalls`, `timeline`, and event payloads.             |
+| Declared controls                                 | Stop, steer, follow-up, approval, and denial methods only when supported.   |
+| A graph continuation schema                       | `run(reply, { threadId, resume: true })` for the same waiting thread.       |
+
+## 3. Choose the transport [#observe-durable-execution]
+
+One event history, over HTTP iteration, AG-UI SSE or WebSocket. AG-UI is opt-in: install its SDK
+and set `server.agUi` to `true`.
+
+<include>/_snippets/generated/installations/ag-ui.mdx</include>
+
+## Reconnect and recover a thread [#reconnect-and-recover-a-thread]
+
+`observe({ threadId })` reconnects to an authorized thread. It loads a snapshot and its checkpoint,
+then reads only newer records. Reload with the same `threadId`: the chat returns, no new run.
+
+Never pick a new thread ID to replace an uncertain run.
+
+## Observe without blocking execution [#observe-without-blocking-execution]
+
+Slow observers detach with `SLOW_CONSUMER` and recover from the journal. They never slow the model
+or tools. Disconnecting does not cancel the run. A cursor gap reloads a snapshot; no event is lost
+silently.
+
+## Good to know
+
+- A resumed node runs again from its start. A write, payment, email or outside call can happen
+  twice. Put the interrupt before it, or make it idempotent with a durable business key or your own
+  transaction.
+- Knowing a thread, run, checkpoint or operation ID grants nothing. Each thread call checks current
+  authorization and ownership.
+- Background work: a task job's run ID and the job client. Agent graph state and realtime channels
+  are no task run.
+
+<include>/_snippets/generated/related/docs-build-agents-streaming.mdx</include>

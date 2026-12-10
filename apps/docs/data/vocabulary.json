@@ -1,0 +1,183 @@
+{
+  "protocol": "relkit.docs-vocabulary",
+  "version": 1,
+  "note": "One meaning per term, decided from the public API: the name a package exports wins. `disallowed` lists words that name the same thing and must not replace the term in prose; `exceptions` lists phrases in which a disallowed word is correct. `scripts/user-text.ts` fails on each disallowed word outside code. A term with no disallowed word is here for its definition, which the glossary page is written from.",
+  "terms": [
+    {
+      "term": "application",
+      "definition": "An application is the whole backend that `defineApp` configures in `relkit.config.ts`; \"app\" is its short form.",
+      "evidence": "`defineApp` from `relkit/app`; the descriptor kind is `app` and its type is `ApplicationDescriptor`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "descriptor",
+      "definition": "A descriptor is the typed, immutable value a `define*` function returns, which RelKit reads to build your application.",
+      "evidence": "`isDescriptor` from `relkit/contracts`; the `DescriptorBase` and `DescriptorKind` types; each `define*` function returns one, such as `FunctionDescriptor`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "function",
+      "definition": "A function holds one piece of application behavior with an input schema, an output schema and a handler.",
+      "evidence": "`defineFunction` from `relkit/functions`; descriptor kind `function`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "schema",
+      "definition": "A schema describes the values a descriptor accepts or returns, and RelKit validates against it.",
+      "evidence": "`relkit/schema` exports the built-in builder `s`; app code in the templates imports `z` from `zod`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "service",
+      "definition": "A service is the `service.ts` file of one domain: it lists the functions, events, tasks and jobs that other parts of your application may call.",
+      "evidence": "`defineService` from `relkit/services`; descriptor kind `service`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "domain",
+      "definition": "A domain is the area of responsibility that one service folder owns: every descriptor under `src/services/<name>/` belongs to the domain `<name>`, and a member is public when `service.ts` exposes it and internal otherwise.",
+      "evidence": "RelKit has no `defineDomain`. The compiler gives each descriptor under a service folder a `domainId`, which equals the service's ID (`validateDomainId` in `normalize-domain-members.ts`); a domain with two services is an error (`normalize-domain-index.ts`); the `DomainExposure` type is `public` or `internal`; `relkit add` takes the owner as `--service <domain>`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "route",
+      "definition": "A route connects an HTTP method and path to a function or a raw handler.",
+      "evidence": "`defineRoute` from `relkit/routes`; descriptor kind `route`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "endpoint",
+      "definition": "An endpoint is the HTTP method and path that a client calls; the route is the descriptor that serves it.",
+      "evidence": "A route is `defineRoute` from `relkit/routes`, exported under a method name such as `GET` from `src/routes/<path>/route.ts`; `routePathToFilePath` in `route-file.ts` turns the path into that folder. `modules/http/index.mdx` already calls the method and URL an endpoint.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "event",
+      "definition": "An event is a named, typed fact your application publishes and other functions subscribe to.",
+      "evidence": "`defineEvent` from `relkit/events`; descriptor kind `event`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "task",
+      "definition": "A task defines the input, the result and the handler of work that a job runs.",
+      "evidence": "`defineTask` from `relkit/tasks` and `relkit/jobs`; descriptor kind `task`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "job",
+      "definition": "A job exposes a task as work that keeps running after the request that started it has ended.",
+      "evidence": "`defineJob` from `relkit/jobs`, which takes a `task`; descriptor kind `job`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "agent",
+      "definition": "An agent is a model-driven process that your application defines, with the tools it may call.",
+      "evidence": "`defineAgent` from `relkit/agents`; descriptor kind `agent`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "tool",
+      "definition": "A tool is an operation an agent may call, with a declared side effect and approval rule.",
+      "evidence": "`defineTool` from `relkit/tools`, with `sideEffect` and `approval` options; descriptor kind `tool`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "cache",
+      "definition": "A cache stores typed values under typed keys so that later requests reuse them.",
+      "evidence": "`defineCache` from `relkit/cache`, with `key` and `value` schemas; descriptor kind `cache`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "bucket",
+      "definition": "A bucket is a named place for files, with a visibility and a size limit.",
+      "evidence": "`defineBucket` from `relkit/buckets`, with `visibility` and `maxObjectBytes` options; descriptor kind `bucket`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "channel",
+      "definition": "A channel is a named realtime stream with typed parameters and typed events.",
+      "evidence": "`defineChannel` from `relkit/realtime`, with `params` and `events` options; descriptor kind `channel`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "client",
+      "definition": "The client is the typed caller that a frontend uses to reach your application's routes.",
+      "evidence": "`createClient` from `@relkit/client`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "integration",
+      "definition": "An integration is a package, such as `@relkit/redis`, that connects RelKit capabilities to one external system.",
+      "evidence": "The `IntegrationReference` type in the provider API; the `runtimeIntegration` export of each integration's runtime entry; the packages under `integrations/packages`; `BundledIntegration` in `create-relkit`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "adapter",
+      "definition": "An adapter is the value an integration's function, such as `redis()`, returns for one capability; you place it in `defineApp`.",
+      "evidence": "`ProviderAdapter` and `defineProviderAdapter` from `relkit/provider`; `PostgresAdapter`, `RedisAdapter`, `MysqlAdapter` and `InngestAdapter` from the integration packages.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "provider",
+      "definition": "A provider is the implementation that serves one capability while the application runs, such as the Redis cache provider.",
+      "evidence": "`CacheProvider`, `BucketProvider`, `EventProvider` and `RealtimeProvider` interfaces; the `relkit/provider` entry point.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "binding",
+      "definition": "A binding is the link `defineApp` records between one capability and the adapter that serves it.",
+      "evidence": "The `ProviderBindingNode` graph type, which holds a capability, a profile and an adapter; the `ProviderRole` type, whose JSDoc says `defineApp` turns each role into its own binding.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "template",
+      "definition": "A template is one of the project layouts `create-relkit` generates an application from: `minimal`, `api`, `agent`, `fullstack` or `tasks`.",
+      "evidence": "The `--template` option and `CREATE_TEMPLATES` in `create-relkit`; the `templates/default/v1` folders. \"provider starter\" is allowed: it names the `templates/provider-starter` folder that Author a provider tells you to copy, which `create-relkit` does not generate.",
+      "disallowed": ["starter", "boilerplate"],
+      "exceptions": ["provider starter"]
+    },
+    {
+      "term": "Inspector",
+      "definition": "The Inspector is the separate local tool, installed as `@relkit/inspector`, that shows what a running application does.",
+      "evidence": "The `@relkit/inspector` package and the `relkit inspector` command; the `inspector` key of `defineApp`.",
+      "disallowed": ["inspector"],
+      "caseSensitive": true,
+      "exceptions": ["@relkit/inspector", "relkit inspector"]
+    },
+    {
+      "term": "Core",
+      "definition": "Core features are covered by the stability policy.",
+      "evidence": "The `relkit.maturity` field of each package's `package.json`; `scripts/maturity.ts`.",
+      "disallowed": [],
+      "exceptions": []
+    },
+    {
+      "term": "Labs",
+      "definition": "Labs features carry no compatibility promise and can change or be removed in any release.",
+      "evidence": "The `relkit.maturity` field of each package's `package.json`; Labs APIs carry the `@experimental` tag.",
+      "disallowed": ["experimental"],
+      "exceptions": []
+    }
+  ]
+}

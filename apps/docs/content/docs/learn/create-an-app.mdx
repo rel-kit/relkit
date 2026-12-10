@@ -1,6 +1,7 @@
 ---
-title: Create and run an API
-description: Create a RelKit application, start its server, and receive your first HTTP response.
+title: Quickstart
+description: Create a RelKit app, start its server and receive your first HTTP response.
+type: quickstart
 search:
   keywords: [create app, quickstart, getting started, installation]
   boost: 5
@@ -8,75 +9,46 @@ sidebar:
   icon: rocket
 ---
 
-Start a RelKit application and send it an HTTP request. You'll use this application throughout the Orders tutorial.
+Create an app and get a response from its first route. About a minute.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Before you begin, install **Bun 1.3.10 or later**.
-</Callout>
+Needs: Bun 1.3.10 or later. No database, Docker or cloud account.
 
-<Steps>
-<Step icon="folder-plus">
-
-## 1. Create the application [#create-the-project]
-
-Run these commands in the directory where you want your project. Choose **Minimal**, keep **None** for jobs, accept the suggested destination, and confirm creation:
+## 1. Create the app [#create-the-project]
 
 ```sh title="Terminal — parent directory"
-bunx create-relkit@latest relkit-orders
-cd relkit-orders
-cp .env.example .env
+bunx create-relkit@latest my-app
+cd my-app
 ```
 
-The default is the `minimal` template. The generator installs its dependencies and checks the application. Run the remaining commands from `relkit-orders`.
-
-</Step>
-<Step icon="terminal">
+Press Enter at each prompt: template **Minimal**, folder `my-app`, confirm. It installs the
+dependencies and checks the app.
 
 ## 2. Start the server [#run-it-and-make-a-request]
 
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run dev
 ```
 
-Keep this terminal running. The server normally listens on `http://localhost:3000`.
+Listens on `http://localhost:3000`. Keep it running.
 
-</Step>
-<Step icon="send">
-
-## 3. Send a request
-
-Open a second terminal and send:
+## 3. Send a request [#send-a-request]
 
 ```sh title="Second terminal"
 curl -i http://localhost:3000/hello\?name=RelKit
 ```
 
-You should receive HTTP `200` and this response:
+## Expected output [#expected-output]
+
+Status `200` and this body:
 
 ```json
 { "message": "Hello, RelKit!" }
 ```
 
-Your application is responding to HTTP requests. Next, you'll **[add an endpoint that creates an order](/docs/learn/first-route)**.
+The <Tooltip tip="A route connects an HTTP method and path to a function or a raw handler." headline="Route" cta="Open the glossary" href="/docs/glossary#route">route</Tooltip> is in `src/routes/hello/route.ts`. The <Tooltip tip="A function holds one piece of application behavior with an input schema, an output schema and a handler." headline="Function" cta="Open the glossary" href="/docs/glossary#function">function</Tooltip> it calls is exposed by
+`src/services/hello/service.ts`.
 
-</Step>
-</Steps>
-
-## What the starter gave you
-
-A **route** connects an HTTP method and path to application behavior. The starter's `GET /hello` route calls a function that creates the greeting.
-
-- `src/routes/hello/route.ts` defines the route.
-- `src/services/hello/functions/` contains the greeting function.
-- `src/services/hello/service.ts` exposes that function through the Hello service.
-- `relkit.config.ts` configures the application.
-
-You edit these TypeScript files. RelKit writes derived output to `.relkit/generated`.
-
-## If a step fails
-
-Run `bun run check` in the application directory and read its first diagnostic. If port `3000` is already in use, set another `PORT` in `.env` and use that port in your request.
-
-The first application needs no database or cloud credentials. [Creation options](/docs/modules/cli/create-an-app) covers installation controlled by another tool, Git settings, and generator choices. Inspection is disabled by default. The [Inspector](/docs/modules/operations/inspector) is available as a separate, optional tool.
+Next: [add an Orders endpoint](/docs/learn/first-route), or pick a goal in
+[What to build next](/docs/learn/next-steps).
 
 <include>/_snippets/generated/related/docs-learn-create-an-app.mdx</include>

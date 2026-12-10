@@ -1,0 +1,30 @@
+/** Upgrade guides: one page per release from 0.9, the optional layout move, and their evidence. */
+import { group, relation } from "./guide-catalog-helpers.js";
+
+export const upgradeGuideGroup = group("guides/upgrade", "Upgrade guides", [
+  "index",
+  "relkit-0-13",
+  "relkit-0-12",
+  "relkit-0-11",
+  "relkit-0-10",
+  "relkit-0-9",
+  "grouped-services",
+]);
+
+export const upgradeGuideRelations = [
+  relation("guides/upgrade/index", ["app"], []),
+  relation("guides/upgrade/relkit-0-13", ["app", "database", "cli-api"], []),
+  relation("guides/upgrade/relkit-0-12", ["testing"], []),
+  relation("guides/upgrade/relkit-0-11", ["agents", "agent-adapters"], []),
+  relation("guides/upgrade/relkit-0-10", ["realtime"], []),
+  relation(
+    "guides/upgrade/relkit-0-9",
+    ["functions", "routes"],
+    ["apps/docs/tests/migrate-0-9.test.ts"],
+  ),
+  relation(
+    "guides/upgrade/grouped-services",
+    ["services", "functions"],
+    ["packages/cli/tests/migration/layout.probe.ts"],
+  ),
+] as const;

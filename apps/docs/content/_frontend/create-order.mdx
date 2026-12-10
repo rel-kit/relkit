@@ -1,5 +1,5 @@
-After [frontend setup and pulling this API example's contract](/guides/frontend/connect-react),
-render this component under `RelkitClientProvider`:
+Create an order from React. Needs: [frontend setup and this API's contract](/guides/frontend/connect-react).
+Render under `RelkitClientProvider`:
 
 <include
   source="apps/docs/examples/frontend/create-order.tsx"
@@ -9,11 +9,10 @@ render this component under `RelkitClientProvider`:
   /_snippets/source/apps/docs/examples/frontend/create-order.tsx
 </include>
 
-This calls the same `createOrder` function through `POST /orders`, reached as
-`api.orders.createOrder`: `orderId`, `sku`, and `quantity`
-come from its input schema, and `totalCents` comes from its output schema. The browser calls RPC;
-it never imports the descriptor or calls the function directly. Service membership needs a client-exposed
-route to become a browser operation.
+Calls the `createOrder` function through `POST /orders`, as `api.orders.createOrder`. `orderId`,
+`sku` and `quantity` come from its input schema; `totalCents` from its output schema. The browser
+sends the route's REST request. It never imports the descriptor or calls the function. A service
+member becomes a browser operation only through a client-exposed route.
 
-Reference: [`useRouteMutation`](/docs/api/client#useroutemutation).
-Continue with [mutation state and recovery](/docs/modules/client/mutations).
+Reference: [`useRouteMutation`](/docs/api/client#useroutemutation). Next:
+[mutation state and recovery](/docs/build/client/mutations).

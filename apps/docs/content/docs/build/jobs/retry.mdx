@@ -1,0 +1,88 @@
+---
+title: Retry jobs safely
+description: Set a task's retry policy and time limits, and make its side effects safe to run twice.
+type: how-to
+related:
+  - /docs/api/jobs
+sidebar:
+  icon: repeat-2
+---
+
+Retry failed runs without doing business work twice.
+
+Needs: a task and a job from [Define tasks and jobs](/docs/build/jobs/define) and
+[Jobs setup](/docs/build/jobs#pre-setup).
+
+## 1. Set the retry policy on the task [#at-least-once-delivery-and-re-runs-after-recovery]
+
+<include
+  source="apps/docs/examples/postgres/charge-order.job.ts#retry"
+  lang="ts"
+  meta='title="src/services/orders/jobs/charge-order.job.ts"'
+>
+  /_snippets/source/apps/docs/examples/postgres/charge-order.job--retry.ts
+</include>
+
+| Option         | Does                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `maxAttempts`  | Most tries.                                                                                      |
+| `initialDelay` | Wait before the first retry, like `"1 second"`.                                                  |
+| `maxDelay`     | Longest wait between tries.                                                                      |
+| `factor`       | Growth of the wait per try.                                                                      |
+| `jitter`       | Random spread on the wait.                                                                       |
+| `maxDuration`  | On the task, beside `retry`: longest active time of one try. Sleep and retry waits do not count. |
+| `maxElapsed`   | On the task, beside `retry`: longest total time from accept, with waits, sleep and retries.      |
+
+No `retry`: three attempts, 1 s first delay, 30 s max, factor 2, no jitter. A job can add an
+idempotency key and retention, but it cannot multiply the task's retry budget.
+
+## 2. Make the handler idempotent [#make-a-handler-idempotent]
+
+Pass a business key to every outside write:
+
+<include
+  source="apps/docs/examples/jobs/charge-order.job.ts#key"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/charge-order.job.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/charge-order.job--key.ts
+</include>
+
+## 3. Deduplicate triggers [#deduplicate-triggers]
+
+<include
+  source="apps/docs/examples/jobs/queue-charge.function.ts#trigger"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/queue-charge.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/queue-charge.function--trigger.ts
+</include>
+
+A repeated key returns the first run: `duplicate: true`, same `runId`. Scope: app,
+environment, scope and job. Survives a restart. Or on the job: repeated triggers with the same `orderId` reuse the first run for the `retention`
+time.
+
+<include
+  source="apps/docs/examples/postgres/charge-order.job.ts#admission"
+  lang="ts"
+  meta='title="src/services/orders/jobs/charge-order.job.ts"'
+>
+  /_snippets/source/apps/docs/examples/postgres/charge-order.job--admission.ts
+</include>
+
+The trigger key stops a second run. The handler key stops one run from repeating a side effect.
+
+## Good to know
+
+- A run can run more than once: retry, crash, repeat trigger. Old side effects stay.
+  Charges, emails: always pass a business key. The run ID and `context.run.attempt` are not keys.
+- `maxDuration` and `maxElapsed` work only on the local backend, which `@relkit/testing` uses. Inngest,
+  Trigger.dev and Postgres ignore them, with warning
+  [`RELKIT_JOB_TASK_OPTION_UNSUPPORTED`](/docs/errors/relkit-job-task-option-unsupported). Enforce them
+  in the handler.
+- Never log credentials or full untrusted input while you debug a retry loop.
+- Postgres: a stopped worker's lease expires; another worker starts over. Stopped after success,
+  before the result was saved? It runs again. A changed dedupe scope can make duplicate work.
+- Cancel is cooperative. Never delete a run to cancel it; use the run control API.
+
+<include>/_snippets/generated/related/docs-build-jobs-retry.mdx</include>

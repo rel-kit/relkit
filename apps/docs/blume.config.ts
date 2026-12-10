@@ -3,6 +3,7 @@ import { defineConfig } from "blume";
 import { cloudflare } from "blume/deploy";
 import { Schema } from "effect";
 import { blogCategories, blogIllustrations } from "./components/blog/posts.js";
+import { markdownComponents } from "./lib/markdown-components.js";
 import redirects from "./redirects.json";
 import { documentationSidebar } from "./scripts/generate-navigation.js";
 
@@ -13,14 +14,27 @@ const site = process.env.RELKIT_DOCS_SITE ?? "https://relkit.dev";
 export default defineConfig({
   title: "RelKit",
   logo: "/logo.svg",
+  // Every page has a `.md` twin, linked from its head with `rel="alternate"`. `scripts/build-markdown.ts`
+  // cleans the twins after the build; `markdownComponents` gives the hero and HTML wrappers a form.
   agents: {
     llmsTxt: true,
+    markdownComponents,
   },
-  description:
-    "Build TypeScript backends with guided examples, module documentation, and API reference.",
+  // The page actions beside the outline: Copy as Markdown is always on; Open in chat is kept on here.
+  ai: { openInChat: true },
+  description: "The TypeScript backend framework where you write the business logic.",
   // `labs: true` marks a Labs feature page: a badge above the article and beside its sidebar row.
+  // `prerequisites` lists what "Before you begin" needs; `since` is the first version with the feature.
+  // The page type (`type`) and `related` are Blume's own fields: `scripts/check-page-types.ts`
+  // restricts `type` to the values in `lib/page-types.ts`.
   frontmatter: {
-    extend: { labs: Schema.toStandardSchemaV1(Schema.UndefinedOr(Schema.Boolean)) },
+    extend: {
+      labs: Schema.toStandardSchemaV1(Schema.UndefinedOr(Schema.Boolean)),
+      prerequisites: Schema.toStandardSchemaV1(Schema.UndefinedOr(Schema.Array(Schema.String))),
+      since: Schema.toStandardSchemaV1(
+        Schema.UndefinedOr(Schema.String.check(Schema.isPattern(/^\d+\.\d+\.\d+$/))),
+      ),
+    },
   },
   content: {
     root: "content",
@@ -52,12 +66,12 @@ export default defineConfig({
     fonts: { display: sans, body: sans, mono },
   },
   navigation: {
-    // The root tab owns every group the other tabs do not: Learn, Core concepts and Modules.
+    // The root tab owns every group the other tabs do not: the whole Docs sidebar, guides included.
     tabs: [
       { label: "Docs", path: "/", href: "/docs" },
-      { label: "Guides", path: "/guides" },
-      { label: "Reference", path: "/docs/api" },
+      { label: "API reference", path: "/docs/api" },
       { label: "Blog", path: "/blog" },
+      { label: "Changelog", path: "/docs/changelog" },
     ],
     actions: [{ label: "GitHub", href: "https://github.com/rel-kit/relkit" }],
     sidebar: { display: "flat", items: documentationSidebar },
@@ -65,8 +79,8 @@ export default defineConfig({
   search: {
     indexing: { includeCodeBlocks: true },
     popular: [
-      { label: "Create and run an API", href: "/docs/learn/create-an-app" },
-      { label: "Buckets", href: "/docs/modules/storage" },
+      { label: "Quickstart", href: "/docs/learn/create-an-app" },
+      { label: "Buckets", href: "/docs/build/buckets" },
       { label: "Upload product images", href: "/guides/storage/upload-product-images" },
     ],
   },

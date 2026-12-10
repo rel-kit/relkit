@@ -1,0 +1,72 @@
+---
+title: Create and apply migrations
+description: Create a migration from the entity diff with relkit db migrate, review and apply it, and change an existing model.
+type: how-to
+related:
+  - /docs/api/cli/db
+sidebar:
+  label: Migrations
+  icon: git-branch
+---
+
+Turn an entity change into a schema change, then apply it.
+
+Needs: the [database service](/docs/build/database/define) and a reachable database.
+
+## 1. Create and review the first migration [#create-the-first-migration]
+
+```sh title="Terminal — application root"
+bun run relkit db migrate create --name initial
+```
+
+`relkit db migrate create` (`bun run db:generate`) diffs the entities with the last snapshot. Writes
+a migration and `.snapshot.json` to `src/services/database/migrations`. Review, commit both.
+
+## 2. Apply the migration [#apply-the-migration]
+
+```sh title="Terminal — application root"
+bun run db:migrate
+```
+
+Runs `relkit db migrate up`: each pending migration once, logged in `mikro_orm_migrations`.
+
+## 3. Change an existing model [#change-an-existing-model]
+
+```sh title="Terminal — application root"
+bun run relkit db migrate create --name users-change
+```
+
+Test it on a copy of the old schema with data. Then `bun run db:migrate`.
+
+## Check [#verify]
+
+```sh title="Terminal — application root"
+bun run relkit db migrate status --check
+```
+
+Exit 0: all applied, entities match. Else `RELKIT_DB_MIGRATION_PENDING` or `RELKIT_DB_SCHEMA_DRIFT`.
+
+## Deploy [#deploy-without-racing-application-replicas]
+
+Pending migration: server not ready, `/healthz` 503, logs `RELKIT_DB_MIGRATION_PENDING`. Run the
+build's migrate entry before traffic: [Deploy with Docker](/docs/operate/deploy-docker#migrations).
+
+## Adopt existing tables [#adopt-a-database-whose-tables-exist]
+
+Tables from another tool: `columns: "preserve"` or `.column(name)`, then
+`relkit db migrate create --initial`. Marks it applied when all its tables exist; refuses when only some do. Never a plain initial
+migration or a reset.
+
+## Good to know
+
+- A dropped column or table loses its data; a rollback cannot bring it back. First check backups,
+  restore, the target, locks and downtime. RelKit never runs `down`.
+- A rename can read as drop + create. Check the diff.
+- One transaction per migration. A failure stops the run; earlier ones stay applied.
+  Non-transactional ones (a concurrent vector index) run outside any. No retry.
+- Live data: add, backfill, roll out, then remove. Non-null needs a default or backfill; a new
+  unique key fails on duplicates.
+- `check`, `build`, `dev`, `relkit add` and `relkit auth generate` never migrate. Never hand-edit
+  the snapshot or an applied migration.
+
+<include>/_snippets/generated/related/docs-build-database-migrations.mdx</include>

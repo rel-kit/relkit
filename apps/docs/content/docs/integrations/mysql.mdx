@@ -1,0 +1,64 @@
+---
+title: MySQL
+description: Open a database service on MySQL with @relkit/mysql, run it from the generated compose.yaml, and know where MySQL differs from Postgres and SQLite.
+type: overview
+related:
+  - /docs/api/integrations/mysql
+  - /docs/build/database/define
+sidebar:
+  icon: database
+---
+
+Run the [database service](/docs/build/database/define) on MySQL. Entities, repositories,
+transactions and migrations work as on Postgres. Tested on MySQL 8.4 with Bun, Node 22 and Node 24.
+
+<include>/_snippets/generated/installations/mysql.mdx</include>
+
+## Configure [#configure]
+
+```sh
+relkit add database --driver mysql
+```
+
+It writes `database: { default: mysql() }`, an example entity, the database service and the
+`db:generate` and `db:migrate` scripts, and installs `@relkit/mysql` only. Beside another entry,
+write it yourself and name it in the service:
+
+<include source="apps/docs/examples/setup/mysql.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/setup/mysql.ts
+</include>
+
+```ts illustrative="true" title="src/services/analytics/service.ts"
+export default defineDatabase({ entities: { visits: Visit }, connection: "analytics" });
+```
+
+Entry `default` reads `MYSQL_URL`; another key reads `<KEY>_MYSQL_URL`, then `MYSQL_URL`. Never
+`DATABASE_URL`. In code: `mysql({ url: env.secret("REPORTING_URL") })`, a `mysql:` URL.
+
+`relkit docker` writes a `mysql` service (MySQL 8.4, pinned by digest) and `MYSQL_URL` in
+`.env.local`. Start it and apply a first migration:
+
+```sh
+relkit docker
+docker compose up -d --wait
+relkit db migrate create --name initial
+relkit db migrate up
+```
+
+`migrate up` ends without an error. `mysql()` without `@relkit/mysql` installed: `relkit check` fails
+with `RELKIT_DB_DEPENDENCY`.
+
+## Good to know [#limits]
+
+| Topic                 | On MySQL                                                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A failed migration    | Each schema statement commits at once. Statements before the failing one stay applied; the migration is not recorded. Fix the database by hand, or write the rest as a new migration             |
+| Jobs and events       | Not on a MySQL entry. Add a [`postgres()`](/docs/integrations/postgres) entry for them                                                                                                           |
+| Two `up` runs at once | They wait on one named lock (`get_lock('relkit.migrations')`); each migration is applied once                                                                                                    |
+| `upsert`              | `where` is one complete primary or unique key. `create` must set no other primary or unique column, or the upsert fails with `RELKIT_DB_UPSERT_KEY` before any statement runs and changes no row |
+| `update`              | Runs an `update`, then reads the row back by its key: MySQL has no `returning`                                                                                                                   |
+
+Reference: [MySQL API](/docs/api/integrations/mysql). Tests on a database:
+[Test database code](/docs/build/database/testing).
+
+<include>/_snippets/generated/related/docs-integrations-mysql.mdx</include>

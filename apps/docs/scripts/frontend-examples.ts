@@ -49,7 +49,7 @@ export const frontendExamples = [
     source: "packages/relkit/src/agents/define-agent.ts",
     symbol: "defineAgent",
     partial: "assistant",
-    note: "The runnable example below selects the LangChain adapter with `runtime: langchain({ ... })` from `@relkit/langchain`; see [agent setup](/docs/modules/ai/agents) for the required integration and runtime bindings.",
+    note: "The runnable example below selects the LangChain adapter with `runtime: langchain({ ... })` from `@relkit/langchain`; see [agent setup](/docs/build/agents/agents) for the required integration and runtime bindings.",
     backend: ["templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts"],
   },
   {

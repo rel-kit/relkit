@@ -1,0 +1,144 @@
+---
+title: Export orders in the background
+description: Start an order export from an HTTP request, return at once with a run ID, and read the finished run.
+type: how-to
+prerequisites:
+  - Bun 1.3.10 or later
+  - A running Docker daemon
+related:
+  - /docs/build/jobs
+  - /docs/api/jobs
+sidebar:
+  label: Background export
+  icon: list-todo
+---
+
+An endpoint that starts an export job, answers `202` with a run ID, and a run you can read when done.
+
+Needs: Bun 1.3.10 or later, a running Docker daemon. Task, job and run: [Jobs](/docs/build/jobs).
+
+## 1. Create the app and start Postgres [#create-the-app]
+
+The `tasks` template has the export task and job, a Postgres `database` entry, and its
+`DATABASE_URL` in `.env.local`. No account needed.
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --template tasks
+cd my-app
+docker compose up -d
+```
+
+## 2. Read the task and its job [#read-the-task-and-job]
+
+The task does the work: takes order IDs, returns how many it exported. Swap the log line for your
+export.
+
+<include
+  source="apps/docs/examples/export-orders/src/services/orders/tasks/export-orders.task.ts"
+  lang="ts"
+  meta='title="src/services/orders/tasks/export-orders.task.ts"'
+>
+  /_snippets/source/apps/docs/examples/export-orders/src/services/orders/tasks/export-orders.task.ts
+</include>
+
+The job names it `exportOrders` and sets what clients may do with its runs.
+More: [Define tasks and jobs](/docs/build/jobs/define).
+
+<include
+  source="apps/docs/examples/export-orders/src/services/orders/jobs/export-orders.job.ts"
+  lang="ts"
+  meta='title="src/services/orders/jobs/export-orders.job.ts"'
+>
+  /_snippets/source/apps/docs/examples/export-orders/src/services/orders/jobs/export-orders.job.ts
+</include>
+
+## 3. Start the job from a function [#start-the-job]
+
+`dependencies.jobs` gives `context.jobs.exportOrders`. `trigger` returns once Postgres accepts the
+run, before the export is done.
+
+<include
+  source="apps/docs/examples/export-orders/src/services/orders/functions/start-export.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/start-export.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/export-orders/src/services/orders/functions/start-export.function.ts
+</include>
+
+## 4. Expose it as an endpoint [#expose-the-endpoint]
+
+Add `startExport` to the service, then map `POST /orders/export` to it with `202 Accepted`.
+
+<include
+  source="apps/docs/examples/export-orders/src/services/orders/service.ts"
+  lang="ts"
+  meta='title="src/services/orders/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/export-orders/src/services/orders/service.ts
+</include>
+
+<include
+  source="apps/docs/examples/export-orders/src/routes/orders/export/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/export/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/export-orders/src/routes/orders/export/route.ts
+</include>
+
+## 5. Test the function [#test-the-function]
+
+A fake job client, no Postgres. Checks one trigger, and that an empty export is rejected first.
+More: [Test jobs](/docs/build/jobs/testing).
+
+<include
+  source="apps/docs/examples/export-orders/tests/unit/start-export.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/start-export.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/export-orders/tests/unit/start-export.function.test.ts
+</include>
+
+```sh title="Terminal — my-app"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each exits `0`.
+
+## Verify [#verify]
+
+Run `bun run dev`. In a second terminal:
+
+```sh title="Second terminal — my-app"
+curl -i -X POST http://localhost:3000/orders/export \
+  -H 'content-type: application/json' \
+  -d '{"orderIds":["order-1","order-2"]}'
+```
+
+```txt title="Output"
+HTTP/1.1 202 Accepted
+Content-Type: application/json
+
+{"runId":"run_db8486e0-f7be-4bff-8e5d-73a0a4e5dae2"}
+```
+
+The app logs `fake order export`. Read the run with your ID:
+
+```sh title="Second terminal — my-app"
+bun run relkit jobs runs get --run-id run_db8486e0-f7be-4bff-8e5d-73a0a4e5dae2 --json
+```
+
+`run` holds `"status":"completed"` and `"output":{"exported":2}`.
+
+## Good to know
+
+- `{"orderIds":[]}` answers `422` and starts no run.
+- Before deploy: [Run jobs in production](/docs/build/jobs/production).
+- From a browser: [Trigger and watch jobs from a client](/docs/build/jobs/clients).
+
+## Related tasks
+
+Read [Run jobs in production](/docs/build/jobs/production), or [trigger and watch jobs from a client](/docs/build/jobs/clients).
+
+<include>/_snippets/generated/related/guides-jobs-export-orders-in-the-background.mdx</include>

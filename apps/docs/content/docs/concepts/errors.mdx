@@ -1,0 +1,73 @@
+---
+title: Errors
+description: How declared errors give expected failures stable data, HTTP behavior and retry guidance without exposing internal defects.
+type: concept
+related:
+  - /docs/api/functions
+sidebar:
+  icon: circle-alert
+---
+
+A declared error is a failure callers can handle, such as an order that does not exist. Any other
+exception is a defect: RelKit records it and returns a safe failure, with no stack or provider
+detail.
+
+<include
+  source="examples/commerce/src/services/orders/errors/order-not-found.error.ts"
+  lang="ts"
+  meta='title="src/services/orders/errors/order-not-found.error.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/errors/order-not-found.error.ts
+</include>
+
+Every declared error needs an id. It becomes the public code in API responses. Keep it stable when
+the file moves.
+
+| Field         | Does                                                   |
+| ------------- | ------------------------------------------------------ |
+| `id`          | Public `code`. Graphs, clients and traces match on it. |
+| `data`        | Schema for the details callers may receive.            |
+| `http.status` | HTTP status of the response.                           |
+| `retry`       | Says whether another try could help.                   |
+
+A function lists the error in `errors` and returns it from the handler.
+
+## Retry [#treat-retry-as-bounded-guidance]
+
+| `retry`                      | Means                                                     |
+| ---------------------------- | --------------------------------------------------------- |
+| `"never"`                    | Do not retry the same operation automatically.            |
+| `"later"`                    | Allows a durable transport to use its normal backoff.     |
+| `{ kind: "later", afterMs }` | Wait at least `afterMs`. The integration may wait longer. |
+
+HTTP and direct invocation do not automatically retry. Jobs and event delivery use their own
+bounded policies.
+
+## Find unused errors [#find-unused-errors]
+
+`unusedErrors` makes `relkit check` warn about a declared error the handler never raises:
+
+<include
+  source="apps/docs/examples/inline/unused-errors.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/unused-errors.config.ts
+</include>
+
+## How it ties to its neighbours [#neighbours]
+
+| Neighbour        | Uses a declared error                                                |
+| ---------------- | -------------------------------------------------------------------- |
+| Function         | Lists it in `errors` and returns it from the handler.                |
+| Route            | Sends `http.status` with the stable `code` and the checked `data`.   |
+| Task, job, event | Reads `retry` to decide whether to try again, within its own policy. |
+| Service          | A public function's errors are its contract. No service error map.   |
+
+## Good to know
+
+- Declare only failures the domain promises. Do not turn every caught exception into one.
+- `unusedErrors` looks only inside the handler. An error raised from a helper counts as unused.
+- Tests assert the `code`, `data` and status, not the message or stack.
+
+<include>/_snippets/generated/related/docs-concepts-errors.mdx</include>

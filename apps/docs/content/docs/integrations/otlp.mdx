@@ -1,0 +1,67 @@
+---
+title: OTLP
+description: Export sampled traces to an OpenTelemetry collector over OTLP/HTTP with @relkit/otlp.
+type: overview
+related:
+  - /docs/api/integrations/otlp
+  - /docs/operate/observability
+sidebar:
+  icon: radio-tower
+labs: true
+---
+
+Send sampled telemetry to an OTLP/HTTP endpoint, such as an OpenTelemetry Collector. Handlers keep
+writing to `context.log`. Needs: [local capture and redaction](/docs/operate/observability).
+
+<include>/_snippets/generated/installations/otlp.mdx</include>
+
+## Configure [#configure]
+
+<include
+  source="examples/commerce/relkit.config.ts#telemetry"
+  lang="ts"
+  meta='title="examples/commerce/relkit.config.ts — telemetry"'
+>
+  /_snippets/source/examples/commerce/relkit.config--telemetry.ts
+</include>
+
+<TypeTable
+  type={{
+    endpoint: {
+      type: "string | binding",
+      required: true,
+      description: "The OTLP/HTTP URL. It must use http or https.",
+    },
+    headers: {
+      type: "Record<string, string | binding>",
+      description:
+        "Request headers, such as an authorization header. Names must be valid HTTP header names.",
+    },
+    serviceName: { type: "string | binding", description: "The service name the traces carry." },
+  }}
+/>
+
+Unknown options and empty text throw a `TypeError` when the config loads. Collector does tail
+sampling? Set `traceRate: 1` under `exportSampling`.
+
+```sh title="Terminal — my-app"
+bun run dev
+curl http://localhost:3000/hello\?name=Telemetry \
+  -H "x-correlation-id: docs-telemetry"
+```
+
+The trace reaches the endpoint, if sampling picks it. Follow it locally in the
+[Inspector](/docs/operate/inspector).
+
+## Good to know [#limits]
+
+- Pass the endpoint and credentials as named bindings: the values stay out of the app graph and
+  Inspector payloads.
+- Sampling applies: with `traceRate: 0.25` the Inspector can keep a full redacted trace the endpoint
+  never gets.
+- Isolated: a failing exporter blocks no app work and no other exporter. Silent? Check exporter
+  health, queue depth, failure and drop counts first.
+- OTLP over HTTP only. No extra SDK needed.
+- Reference: [OTLP API](/docs/api/integrations/otlp).
+
+<include>/_snippets/generated/related/docs-integrations-otlp.mdx</include>

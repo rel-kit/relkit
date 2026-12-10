@@ -1,0 +1,39 @@
+---
+title: Run and operate
+description: Run your app locally, test it, inspect it, deploy it with Docker and fix what fails.
+type: index
+pagination: false
+sidebar:
+  icon: wrench
+---
+
+Run, test, watch, ship and fix a RelKit app.
+
+## Develop and test [#develop-and-test]
+
+| Page                                                           | What you get                                        |
+| -------------------------------------------------------------- | --------------------------------------------------- |
+| [Run the development server](/docs/operate/local-development)  | Start the app. See what a save does.                |
+| [Run local services with Docker](/docs/operate/local-services) | Postgres, Redis and MinIO from `compose.yaml`.      |
+| [Test a RelKit app](/docs/operate/testing)                     | Test a function, the app or a running server.       |
+| [Use the CLI](/docs/operate/cli)                               | Commands for each step of the app's life.           |
+| [Verify a config change](/docs/operate/verify-config-change)   | Check a `relkit.config.ts` change without a server. |
+
+## Observe [#observe]
+
+| Page                                                            | What you get                                     |
+| --------------------------------------------------------------- | ------------------------------------------------ |
+| [Inspector](/docs/operate/inspector)                            | Follow requests through routes, logs and traces. |
+| [Set up observability](/docs/operate/observability)             | Redaction, capture, sampling and exporters.      |
+| [Connect a coding agent to your dev session](/docs/operate/mcp) | Your coding agent sees the graph and traces.     |
+
+## Deploy and fix [#deploy-and-fix]
+
+| Page                                              | What you get                                      |
+| ------------------------------------------------- | ------------------------------------------------- |
+| [Deploy with Docker](/docs/operate/deploy-docker) | One image from `relkit docker`. Runs on any host. |
+| [Run your app on Node](/docs/operate/node)        | Build for Node and run it in a Node image.        |
+| [Runtimes](/docs/operate/runtimes)                | Runtimes, host needs and TypeScript versions.     |
+| [Troubleshooting](/docs/operate/troubleshooting)  | Find your symptom and its fix.                    |
+
+<include>/_snippets/generated/related/docs-operate-index.mdx</include>

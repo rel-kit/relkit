@@ -1,0 +1,81 @@
+---
+title: Run jobs in production
+description: Build the image, set the job provider's secrets, start worker instances and roll out a changed job.
+type: how-to
+related:
+  - /docs/operate/deploy-docker
+  - /docs/api/jobs
+sidebar:
+  label: Production
+  icon: cloud-upload
+---
+
+Ship jobs in one container image.
+
+Needs: a job that passes `bun run check` and a Linux container host. Postgres jobs: a database the
+host can reach. Job services: [Inngest](/docs/integrations/inngest),
+[Trigger.dev](/docs/integrations/trigger).
+
+## 1. Build the image [#build-the-image]
+
+```sh title="Terminal — application root"
+bun x relkit docker
+docker build -t my-app .
+```
+
+Writes the `Dockerfile` once. The build never reads `.env`. See
+[Deploy with Docker](/docs/operate/deploy-docker).
+
+## 2. Set the secrets [#set-the-secrets]
+
+On the host: `DATABASE_URL` for `database.default` and the job service's variable, like
+`INNGEST_BASE_URL`. Missing one: `/healthz` stays `503`; the log names it.
+
+## 3. Start the worker role [#worker-role]
+
+One instance does it all. To scale work apart:
+
+| `RELKIT_WORKER_ROLE` | Serves requests | Runs jobs, schedules and event consumers |
+| -------------------- | --------------- | ---------------------------------------- |
+| `worker` (default)   | yes             | yes                                      |
+| `api`                | yes             | no                                       |
+
+```sh title="Terminal"
+curl -f http://127.0.0.1:3000/healthz
+bun run relkit jobs capabilities
+```
+
+Ready: `{"status":"ready","live":true,"ready":true}`, and the provider's name. Other port? Set
+`PORT`.
+
+## Change a deployed job [#change-a-deployed-job]
+
+Accepted runs stay pinned to the definition that accepted them. Test a change with
+`diagnoseJobMigration` from `relkit/jobs` before you ship:
+
+<include
+  source="apps/docs/examples/jobs/send-receipt.migration.test.ts#diagnose"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/send-receipt.migration.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/send-receipt.migration.test--diagnose.ts
+</include>
+
+Reports identity, binding, schema, history, schedule, dedupe and fingerprint changes. Roll out:
+
+1. Start a compatible worker build beside the old one.
+2. Register the changed definition and its schedules.
+3. Wait until `/healthz` answers `200`.
+4. Send new triggers to the new build.
+5. Keep the old definition and build until its accepted runs end.
+
+## Good to know [#protect-operator-tools]
+
+- Keep provider tokens in the host's secret store.
+- Run the [Inspector](/docs/operate/inspector) only on a protected local or operator network. Never
+  expose its admin endpoint without an authenticated proxy.
+- Breaking input or output change? New task version or new public job ID.
+- Rollback starts the previous build; it does not rewrite run history.
+- A job service's SDK stays in production dependencies.
+
+<include>/_snippets/generated/related/docs-build-jobs-production.mdx</include>

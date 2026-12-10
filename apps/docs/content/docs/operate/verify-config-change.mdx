@@ -1,0 +1,45 @@
+---
+title: Verify a config change
+description: Change one setting in relkit.config.ts, check its environment and graph without starting the app, and restart when a listener changes.
+type: how-to
+related:
+  - /docs/concepts/application
+  - /docs/api/cli/graph
+  - /docs/api/cli/env
+sidebar:
+  label: Config changes
+  icon: settings
+---
+
+Change one setting in `relkit.config.ts` and check it before the app serves it.
+
+Needs: a generated app, such as the one from the [Quickstart](/docs/learn/create-an-app).
+
+Edit one value, such as `server.maxBodyBytes` or a provider profile. Then:
+
+```sh title="Terminal — my-app"
+bun run relkit env check
+bun run check
+bun run relkit graph print
+```
+
+| Command                        | Does                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `relkit env check`             | Validates the active values.                                           |
+| `relkit env list`              | Status of each value. Never prints secrets.                            |
+| `relkit env explain LOG_LEVEL` | Describes one declaration.                                             |
+| `relkit env example`           | Prints a safe template.                                                |
+| `bun run check`                | Evaluates config, finds descriptors, checks the graph, refreshes code. |
+| `relkit graph print`           | Shows IDs and edges. Starts nothing, creates nothing.                  |
+
+`bun run check` exits `0`. `graph print` shows one graph with your bindings.
+
+## Good to know [#restart-listener-changes]
+
+- Keep credentials out of literals. Pass named secret bindings to integrations.
+- Port or listener changed? Stop and restart `bun run dev`.
+- A missing store variable stops the next start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
+- `compose.yaml` is for dev. In production, your host supplies the stores.
+- What the file holds: [Application and config](/docs/concepts/application).
+
+<include>/_snippets/generated/related/docs-operate-verify-config-change.mdx</include>

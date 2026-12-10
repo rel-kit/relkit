@@ -1,0 +1,100 @@
+---
+title: Protect routes
+description: Require a session on selected routes and decide who may call a function with access rules.
+type: how-to
+related:
+  - /docs/api/better-auth
+  - /docs/api/functions
+sidebar:
+  label: Protecting routes
+  icon: lock-keyhole
+---
+
+Require sign-in on a route. Limit who may call a function.
+
+Needs: [Better Auth set up](/docs/build/auth/better-auth), its migration applied.
+
+## 1. Require a session on a route [#require-a-session-on-a-route]
+
+Set `auth: "required"` on each function route that needs a signed-in caller:
+
+<include
+  source="examples/auth/src/routes/account/profile/route.ts"
+  lang="ts"
+  meta='title="src/routes/account/profile/route.ts"'
+>
+  /_snippets/source/examples/auth/src/routes/account/profile/route.ts
+</include>
+
+No session: `401` [problem](/docs/build/routes/responses#read-an-error-response), before middleware
+and function run.
+
+```json
+{
+  "type": "/errors/unauthenticated",
+  "title": "Unauthorized",
+  "status": 401,
+  "code": "unauthenticated",
+  "detail": "This route requires a signed-in session.",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+Auth endpoints never require a session. The [MCP endpoint](/docs/build/agents/mcp) needs its own
+guard:
+
+<include
+  source="apps/docs/examples/inline/protect-mcp.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/protect-mcp.config.ts
+</include>
+
+## 2. Add an access rule to a function [#add-an-access-rule-to-a-function]
+
+Route protection guards HTTP requests, not every direct invocation of its target. An `access` rule
+guards every caller:
+
+<include
+  source="apps/docs/examples/auth/refund-order.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/refund-order.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/auth/refund-order.function.ts
+</include>
+
+| Part          | Passes when                                                   |
+| ------------- | ------------------------------------------------------------- |
+| `roles`       | The caller has at least one.                                  |
+| `permissions` | The caller has every `resource:action`.                       |
+| `allow`       | It returns `true`. Gets the session or `null`, input, caller. |
+
+| Caller                            | Rule fails or passes                |
+| --------------------------------- | ----------------------------------- |
+| Signed in, rule fails             | `access-denied`: HTTP `403`         |
+| No session                        | `unauthenticated`: HTTP `401`       |
+| `getRelkit()` or `createRelkit()` | Runs as `system`: passes every rule |
+| `getRelkit().as(session)`         | Decided by that session             |
+
+Checked for routes, jobs, tasks, event consumers, tools, agent tool calls, MCP and the runtime
+handle. A nested call is checked as the outer caller.
+
+Roles: the caller's member role in the session's active organization. Permissions: checked against
+the [organization plugin](https://www.better-auth.com/docs/plugins/organization)'s access control.
+Without it: roles come from the admin plugin's `user.role`, and a `permissions` rule never passes.
+Run `bun run check` after you change them; a misspelled name is a type error.
+
+## Good to know [#check-ownership-in-the-function]
+
+- A rule does not check ownership. Read the [session](/docs/build/auth/sessions) or use `allow`, and
+  limit the query to the caller's rows. Never trust an input `userId`, `organizationId` or `role`.
+- A route without `auth: "required"` is public. No auth mount:
+  [`RELKIT_ROUTE_AUTH_UNAVAILABLE`](/docs/errors/relkit-route-auth-unavailable), and every request
+  gets `401`.
+- Jobs, tasks and event deliveries have no session: a function with a rule fails with
+  `unauthenticated`. Call it through `getRelkit()` or `getRelkit().as(session)`.
+- No login redirect: your frontend handles `401`. Validate any return URL.
+- OpenAPI shows the `session` cookie, `401`, `403` and `x-relkit.access`. So does the Inspector.
+
+<include>/_snippets/generated/related/docs-build-auth-protect-routes.mdx</include>

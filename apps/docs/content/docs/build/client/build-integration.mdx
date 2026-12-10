@@ -1,0 +1,81 @@
+---
+title: Add the client to your Vite or Next.js build
+description: Pull frontend-owned declarations and embed the matching public fingerprint with Vite or Next.js.
+type: how-to
+related:
+  - /guides/frontend/connect-react
+sidebar:
+  label: Build integration
+  icon: hammer
+---
+
+Embed the backend's contract fingerprint in your frontend build, so the app notices a change.
+
+Needs: [Client setup](/docs/build/client#pre-setup), or [Call your API from React](/guides/frontend/connect-react).
+
+## 1. Pull and check the contract
+
+From the frontend root, with the backend running:
+
+```sh title="Terminal — frontend root"
+bun run relkit client pull http://127.0.0.1:3000 --out .relkit/generated
+bun run relkit client check http://127.0.0.1:3000 --out .relkit/generated
+```
+
+The build helpers read `.relkit/generated/client-manifest.json` from the project root, whatever
+`--out` says. `root` picks another project root.
+
+## 2. Add the build helper
+
+<Tabs sync={false} hash={false}>
+<Tab title="Vite" icon="zap">
+
+Merge `relkit()` into your plugins. The proxy is the Frontend guide's, not the plugin's.
+
+<include
+  source="apps/docs/examples/frontend/vite.config.ts"
+  lang="ts"
+  meta='title="vite.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/frontend/vite.config.ts
+</include>
+
+</Tab>
+<Tab title="Next.js" icon="app-window">
+
+Wrap your config in `withRelkit`. The rewrites are for local dev: point them at your backend in
+production.
+
+<include
+  source="apps/docs/examples/frontend/next.config.ts"
+  lang="ts"
+  meta='title="next.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/frontend/next.config.ts
+</include>
+
+</Tab>
+</Tabs>
+
+Run `client check`, then your production build. The built app's provider reaches `ready`, not
+`application-updated`.
+
+## Coordinate updates [#coordinate-updates]
+
+| Where        | Route changes                                                                                                                                                  |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relkit dev` | The provider follows `GET /_relkit/v1/client/contract-events` and adopts the new contract. No restart. A separate frontend still runs `client pull` for types. |
+| Production   | That stream answers 404. A fingerprint mismatch: `application-updated`, new typed work stops. Pull, typecheck, rebuild.                                        |
+
+## Good to know
+
+- Never clear pending-operation data or replay writes to get past a mismatch.
+- Deploy frontend and backend together. Build plugins read the fingerprint when config loads.
+- The plugin embeds the fingerprint only. It loads no types: keep `.relkit/generated` in the
+  TypeScript `include`.
+- Next.js rewrites need a Next.js server. Static export: gateway routing, or a public backend URL
+  with credentialed CORS.
+- Production routing, credentials and stream proxy timeouts belong to your host. Reference:
+  [`relkit`](/docs/api/client#relkit), [`withRelkit`](/docs/api/client#withrelkit).
+
+<include>/_snippets/generated/related/docs-build-client-build-integration.mdx</include>

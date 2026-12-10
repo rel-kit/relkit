@@ -132,11 +132,11 @@ test.each(["certification", "documentation"])(
       );
       await writeFile(
         join(fixture, "scripts/certify-create.ts"),
-        `await Bun.write("certified", await Bun.file("synced").text()); process.exit(${stage === "certification" ? 1 : 0});`,
+        'await Bun.write("certified", await Bun.file("documented").text()); process.exit(1);',
       );
       await writeFile(
         join(fixture, "scripts/version-docs.ts"),
-        'await Bun.write("documented", await Bun.file("certified").text()); process.exit(1);',
+        `await Bun.write("documented", await Bun.file("synced").text()); process.exit(${stage === "documentation" ? 1 : 0});`,
       );
       await writeFile(
         join(fixture, "scripts/release-check.ts"),
@@ -157,8 +157,9 @@ test.each(["certification", "documentation"])(
       expect(stderr).toContain(
         stage === "certification" ? "scripts/certify-create.ts" : "version:docs",
       );
-      expect(await readFile(join(fixture, "certified"), "utf8")).toBe("yes");
-      expect(await Bun.file(join(fixture, "documented")).exists()).toBe(stage === "documentation");
+      // Docs run first: certification pins template bytes that docs generation writes.
+      expect(await readFile(join(fixture, "documented"), "utf8")).toBe("yes");
+      expect(await Bun.file(join(fixture, "certified")).exists()).toBe(stage === "certification");
       expect(await Bun.file(join(fixture, "RELEASE_NOTES.md")).exists()).toBe(false);
     } finally {
       await rm(fixture, { recursive: true, force: true });

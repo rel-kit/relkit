@@ -1,0 +1,291 @@
+---
+title: Upgrade to RelKit 0.11
+description: Upgrade an app from RelKit 0.10 to 0.11, which narrows the exports of the agent adapters, moves Redis agent state to a new layout and scopes native thread IDs to the owner.
+type: upgrade
+since: 0.11.0
+search:
+  keywords:
+    [
+      upgrade,
+      "0.11",
+      agent adapters,
+      "@relkit/langchain",
+      "@relkit/ai-sdk",
+      redis agent state,
+      thread id,
+      agUiEvents,
+    ]
+sidebar:
+  label: "0.11"
+  icon: arrow-up-circle
+---
+
+Agent adapters and graph workflows become Core; exports only RelKit's generated server used are
+removed. No `relkit migrate` rule: before 1.0 a removed export has no deprecation window, so you
+change each import by hand.
+
+## Who must act [#who-must-act]
+
+- You import a name this page lists as removed or moved from `relkit/agent-adapters`, `@relkit/langchain`, `@relkit/langchain/runtime` or `@relkit/ai-sdk/runtime`.
+- You run the Redis agent-state provider: its stored state moves to a new layout.
+- Your agents keep native state under public thread IDs: LangGraph checkpoints or DeepAgents files on a bucket.
+- You read AG-UI events through `agUiEvents` and depend on how it maps approvals, failed tools or stopped runs.
+
+`defineAgent` from `relkit/agents` with `langchain()` or `aiSdk()` alone: no import change. Upgrade
+and run `relkit check`.
+
+## Upgrade [#upgrade]
+
+Commit first.
+
+### 1. Finish or stop waiting runs [#stop-waiting-runs]
+
+Approve or stop each run that waits for an approval. Native thread IDs change (below), so it cannot
+resume after the upgrade.
+
+### 2. Upgrade the packages [#upgrade-the-packages]
+
+```sh title="Terminal"
+bun add relkit@0.11
+bun add -d @relkit/cli@0.11
+```
+
+### 3. Find the removed imports [#find-imports]
+
+```sh title="Terminal"
+bun run typecheck
+```
+
+Each removed name is a type error. Fix it with the lists below.
+
+### 4. Replace instances together [#replace-instances]
+
+Redis agent state: stop all instances of the previous version, then start the new one. The first to
+start moves the stored state; the others wait for it.
+
+## Breaking changes [#breaking-changes]
+
+### The agent adapter entries export what an app uses [#adapter-exports]
+
+| Entry                       | Keeps                                                                                                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@relkit/langchain`         | `langchain()` with its native option types, model profiles (`langchainModel`), graph and persistence authoring, `GraphInterruptedError`, direct invocation API |
+| `@relkit/langchain/runtime` | What the generated server and the conformance suite call                                                                                                       |
+| `@relkit/langchain/testing` | Unchanged                                                                                                                                                      |
+| `@relkit/ai-sdk`            | Unchanged                                                                                                                                                      |
+
+These entries were Labs: each change is an import from another module.
+
+<Diff
+  lang="ts"
+  old={`import { copyAgentLimits, createAgentCapturePolicy } from "@relkit/langchain";
+import { langchainAgentRuntime } from "@relkit/langchain";
+import { runAgent } from "@relkit/langchain";
+import { createAgentRuntime } from "@relkit/langchain/runtime";`}
+  new={`import { copyAgentLimits } from "relkit/agents/define-agent-limits";
+import { createAgentCapturePolicy } from "relkit/agents/capture-policy";
+import { langchainAgentRuntime } from "@relkit/langchain/runtime";
+import { invokeAgent } from "@relkit/langchain";
+import { createAgentRuntime } from "@relkit/langchain";`}
+/>
+
+`createGeneratedAgentFunction` also leaves `@relkit/ai-sdk/runtime` and `@relkit/langchain/runtime`;
+the generated server imports it from `relkit/agents`.
+
+| #   | From                        | Names | Replacement                                                                                                                                     |
+| --- | --------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `relkit/agent-adapters`     | 2     | None: only `relkit/agents` calls them when `defineAgent` builds a descriptor                                                                    |
+| 2   | `@relkit/langchain`         | 3     | `@relkit/langchain/continuation-validation`                                                                                                     |
+| 3   | `@relkit/langchain`         | 167   | `relkit/agents`, same names; `copyAgentLimits` from `relkit/agents/define-agent-limits`, the capture policy from `relkit/agents/capture-policy` |
+| 4   | `@relkit/langchain`         | 5     | `@relkit/langchain/runtime`                                                                                                                     |
+| 5   | `@relkit/langchain`         | 61    | None, internal. Use the Promise APIs in `@relkit/langchain` (\*)                                                                                |
+| 6   | `@relkit/langchain`         | 1     | `invokeAgent` from `@relkit/langchain`                                                                                                          |
+| 7   | `@relkit/langchain/runtime` | 3     | `@relkit/langchain`                                                                                                                             |
+| 8   | `@relkit/langchain/runtime` | 1     | `relkit/agents`, same names; `copyAgentLimits` from `relkit/agents/define-agent-limits`, the capture policy from `relkit/agents/capture-policy` |
+| 9   | `@relkit/langchain/runtime` | 3     | None, internal. Use the Promise APIs in `@relkit/langchain` (\*)                                                                                |
+| 10  | `@relkit/langchain/runtime` | 1     | `invokeAgent` from `@relkit/langchain`                                                                                                          |
+| 11  | `@relkit/ai-sdk/runtime`    | 1     | `relkit/agents`, same names; `copyAgentLimits` from `relkit/agents/define-agent-limits`, the capture policy from `relkit/agents/capture-policy` |
+
+\* `defineGraph`, `defineGraphNode`, `defineCheckpointerDb`, `defineMemoryDb`, `invokeAgent`,
+`createAgentRuntime`, `isGraphInterruptedError`. A graph workflow runs through the generated server
+or `relkit/agents`.
+
+```txt title="1. relkit/agent-adapters (2)"
+agentRuntimeReference, isAgentRuntimeAdapter
+```
+
+```txt title="2. @relkit/langchain (3)"
+isGraphDescriptor, validateGraphResumeInput, validateNativeAgentResumeInput
+```
+
+```txt title="3. @relkit/langchain (167)"
+AGENT_OBSERVABILITY_PROTOCOL, AGENT_OBSERVABILITY_VERSION, APPROVAL_STATES, AcceptControlRequest,
+AcceptRunReceipt, AcceptRunRequest, AdmitContinuationRequest, AgentCapturePolicy,
+AgentCapturePolicyError, AgentCaptureRecord, AgentChatMapping, AgentClientEvent,
+AgentClientEvents, AgentClientPolicy, AgentClientPolicyError, AgentControl, AgentEdgeRelationship,
+AgentExecutionEvent, AgentExecutionSnapshot, AgentObservabilitySink, AgentObservation,
+AgentObservedEdge, AgentOperation, AgentProgressEvent, AgentProgressScope, AgentRequestScope,
+AgentRuntimeHooks, AgentSpanCapture, AgentStateLimits, AgentStateProvider, AgentTelemetry,
+AgentTelemetryLive, AgentTelemetryService, AgentToolEvent, AgentTransitionError,
+AgentWaitingRequest, AgentWaitingState, AppendJournalRequest, ApprovalDeniedError,
+ApprovalEffectError, ApprovalMetadata, ApprovalOptions, ApprovalPolicy, ApprovalRecord,
+ApprovalRequiredError, ApprovalSideEffect, ApprovalState, ApprovalStateError, ApprovedApproval,
+BrowserMessage, BrowserMessagePart, ClaimControlRequest, ClaimRunRequest, CompleteRunRequest,
+CompletionReceipt, ContinuationIdentity, ContinuationReceipt, ContinuationReceiptLookup,
+ControlClaim, ControlEffectOutcome, ControlLimits, ControlPage, ControlReceipt,
+ControlReceiptLookup, ControlRecord, ControlStatus, CreateThreadReceipt, CreateThreadRequest,
+DeniedApproval, ExecutionClaim, GENERATED_AGENT_FUNCTION_PREFIX, GENERATED_AGENT_FUNCTION_SUFFIX,
+GeneratedAgentExecutor, GeneratedAgentFunction, GeneratedAgentFunctionMarker,
+GeneratedAgentFunctionUnboundError, InterruptOwnedRunRequest, InterruptionReceipt,
+JournalCheckpoint, JournalPage, JournalReceipt, JournalRecord, ListThreadsRequest,
+LoadThreadRequest, LookupContinuationReceiptRequest, LookupControlReceiptRequest,
+LookupRunReceiptRequest, MarkControlEffectStartedRequest, ModelProviderConfiguration,
+ModelSelectionEffectError, ModelSelectionError, ModelSelectionErrorCode, PendingApproval,
+ReadControlsRequest, ReadJournalRequest, ReadSnapshotHistoryRequest,
+RecoverAbandonedControlRequest, RenewControlClaimRequest, RenewRunClaimRequest,
+ResolvedModelSelection, RunOwner, RunReceiptLookup, RunStatus, SettleControlRequest,
+SnapshotHistoryPage, StoredApproval, StoredRun, StoredRunRouting, StoredThread, SuspendRunRequest,
+SuspensionReceipt, ThreadAction, ThreadList, ThreadListItem, ThreadSnapshot, ThreadStatus,
+ThreadTransition, ToolPartState, WaitForControlsRequest, WaitForJournalRequest, agentClientEvents,
+agentClientEventsEffect, approveApproval, approveApprovalEffect, assertApprovalGranted,
+assertApprovalGrantedEffect, captureAgentContent, captureAgentContentEffect, clientPolicyCount,
+clientPolicyFailures, copyAgentChat, copyAgentChatEffect, copyAgentClientPolicy,
+copyAgentClientPolicyEffect, copyAgentControls, copyAgentControlsEffect, copyAgentLimits,
+copyAgentLimitsEffect, createAgentCapturePolicy, createAgentCapturePolicyEffect,
+createAgentSpanCapture, createAgentSpanCaptureEffect, createApproval, createApprovalEffect,
+createGeneratedAgentFunction, createGeneratedAgentFunctionEffect, decideThreadTransition,
+decideThreadTransitionEffect, denyApproval, denyApprovalEffect, emitAgentEdge,
+emitAgentEdgeEffect, generatedAgentFunctionId, generatedAgentFunctionIdEffect, isApprovalRecord,
+isApprovalRecordEffect, isGeneratedAgentFunction, isGeneratedAgentFunctionEffect,
+normalizeModelSelector, normalizeModelSelectorEffect, observeAgent,
+parseModelProviderConfiguration, parseModelProviderConfigurationEffect, requiresApproval,
+requiresApprovalEffect, resolveModelSelector, resolveModelSelectorEffect
+```
+
+```txt title="4. @relkit/langchain (5)"
+assertAgentRuntimeDependencies, invokeAgentFunction, langchainAgentRuntime,
+releaseAgentPersistence, runtimeIntegration
+```
+
+```txt title="5. @relkit/langchain (61)"
+AgentExecution, AgentExecutionLive, AgentExecutionService, AgentInvocationFailure,
+AgentPersistenceDeclaration, GraphInvocationFailure, GraphInvocationIdentity,
+GraphInvocationIdentityLive, GraphRuntimeOptions, GraphWaitingResponseError, GraphWorkflow,
+GraphWorkflowEdge, GraphWorkflowNode, ResolvedGraphPersistence, assertAgentDescriptor,
+assertGraphDestination, assertGraphDestinationEffect, assertGraphNodeDestinations,
+assertPersistenceProtocol, assertPersistenceProtocolEffect, createAgentRuntimeEffect,
+createGraphEdgeBuilder, createGraphEdgeBuilderEffect, createSubgraphNode,
+createSubgraphNodeEffect, defineCheckpointerDbEffect, defineGraphEffect, defineGraphNodeEffect,
+defineMemoryDbEffect, graphExecution, graphExecutionEffect, graphWaitingResponse,
+graphWaitingResponseEffect, graphWorkflow, graphWorkflowEffect, graphWorkflowRequiresPersistence,
+graphWorkflowRequiresPersistenceEffect, invokeAgentEffect, invokeGraph, invokeGraphEffect,
+isAgentDescriptor, isGraphDescriptorEffect, isGraphInterruptedErrorEffect, isGraphNodeDescriptor,
+isGraphNodeDescriptorEffect, isPersistenceResource, isPersistenceResourceEffect, isSubgraphNode,
+isSubgraphNodeEffect, publicWaitingRequests, publicWaitingRequestsEffect,
+releaseAgentPersistenceEffect, resolveAgentPersistence, resolveAgentPersistenceEffect,
+resolveGraphPersistence, resolveGraphPersistenceEffect, runGraphNodeHandlerEffect,
+subgraphForNode, subgraphForNodeEffect, validateGraphRoute, validateGraphRouteEffect
+```
+
+```txt title="6. @relkit/langchain (1)"
+runAgent
+```
+
+```txt title="7. @relkit/langchain/runtime (3)"
+AgentRuntimeError, createAgentRuntime, invokeAgent
+```
+
+```txt title="8. @relkit/langchain/runtime (1)"
+createGeneratedAgentFunction
+```
+
+```txt title="9. @relkit/langchain/runtime (3)"
+AgentInvocationFailure, createAgentRuntimeEffect, invokeAgentEffect
+```
+
+```txt title="10. @relkit/langchain/runtime (1)"
+runAgent
+```
+
+```txt title="11. @relkit/ai-sdk/runtime (1)"
+createGeneratedAgentFunction
+```
+
+### Redis agent state has a new layout [#redis-agent-state-layout]
+
+One key per thread; idempotency records, per-principal thread sets, acceptance counts and a change
+stream per thread under their own keys (layout version 2, `AGENT_STATE_LAYOUT_VERSION`). The first
+instance that starts moves the old state, one JSON value under `relkit:agent-state:<profile>`, with
+its epoch; the others wait, and the old value is deleted. Stop old instances first: they keep
+writing the old value.
+
+Package-internal `createRedisAgentStore` is removed. For a store with one key per thread,
+`relkit/providers-local` exports `agentScopeKey`, `agentThreadStorageKey`, `agentOperationStorageKey`,
+`threadActiveRuns`, `threadPendingControls`, `AGENT_STATE_UNLOADED` and the `AgentStateUnloaded` and
+`LocalAgentThread` types.
+
+<Diff
+  lang="txt"
+  old={`relkit:agent-state:<profile>  (one JSON value)`}
+  new={`one key per thread, layout version 2, moved by the first instance that starts`}
+/>
+
+### Native thread IDs are scoped to the owner [#native-thread-ids]
+
+The generated server gives the adapter a native thread ID scoped to application, environment, state
+profile and epoch, agent and owner, in place of the client's public thread ID. Before, two owners, or
+two agents sharing a LangGraph checkpointer, with the same thread ID shared one LangGraph thread; a
+DeepAgents bucket backend shared its thread prefix the same way. Public thread ID, stored thread and
+history: unchanged.
+
+Native state under public thread IDs (LangGraph checkpoints, DeepAgents files on a bucket) is not
+read after the upgrade. A run waiting for an approval cannot resume; the next run of an existing
+thread starts with empty native state. The thread and its history stay.
+
+<Diff
+  lang="txt"
+  old={`LangGraph thread ID: the public thread ID the client chose`}
+  new={`LangGraph thread ID: relkit-thread:<SHA-256 of application, environment, state profile, epoch, agent, owner>`}
+/>
+
+`invokeAgent` called directly: you choose the thread IDs; no change.
+
+## Behavior changes [#behavior]
+
+No code edit; a client can see a difference.
+
+| Change                                         | Detail                                                                                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agUiEvents` matches the server                | One `relkit.approval` event per approval; a failed tool sends its outcome in the `relkit.tool` event; a stopped run ends with `RUN_ERROR` code `cancelled`; a run error keeps the adapter's code and message. The journal's terminal frame gains optional `output`, `code`, `message` and `approvals` fields. |
+| Only LangChain agents and graph workflows wait | In protocol version 1. The generated server refuses a continuation of a waiting thread whose agent runs on another adapter, without loading `@relkit/langchain`.                                                                                                                                              |
+| Install only the adapter your agents use       | `relkit check` and `relkit build` require `@relkit/<adapter>` for each agent's runtime and `@relkit/langchain` for a graph workflow. All `aiSdk()`: builds without LangChain.                                                                                                                                 |
+| Adapters accept a range per upstream package   | Newer than tested: warning `RELKIT_DEPENDENCY_VERSION_UNTESTED`. Outside the range: `RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`. An app that passes `relkit check` today still passes.                                                                                                                            |
+| Agent adapters are Core                        | `@experimental` tags removed.                                                                                                                                                                                                                                                                                 |
+
+| Package                | Range              |
+| ---------------------- | ------------------ |
+| `langchain`            | `>=1.5.10 <2.0.0`  |
+| `@langchain/core`      | `>=1.2.9 <2.0.0`   |
+| `@langchain/langgraph` | `>=1.4.14 <2.0.0`  |
+| `deepagents`           | `>=1.13.3 <2.0.0`  |
+| `langsmith`            | `>=0.10.8 <1.0.0`  |
+| `ai`                   | `>=7.0.153 <8.0.0` |
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each exits with code `0`. Then, per agent: start a new thread, send a second message. Resume one run
+that waits for an approval.
+
+## Related tasks
+
+- [Choose an agent adapter](/docs/build/agents/adapters), [Store agent checkpoints and memory](/docs/build/agents/checkpoints).
+- [LangChain](/docs/integrations/langchain), [AI SDK](/docs/integrations/ai-sdk).
+- [0.10](/guides/upgrade/relkit-0-10) and [0.12](/guides/upgrade/relkit-0-12): the releases on each side.
+
+<include>/_snippets/generated/related/guides-upgrade-relkit-0-11.mdx</include>

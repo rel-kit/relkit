@@ -1,0 +1,87 @@
+---
+title: Test a RelKit app
+description: Test functions and in-process routes, then verify production transport behavior against a running backend.
+type: how-to
+related:
+  - /docs/api/testing
+sidebar:
+  label: Testing
+  icon: flask-conical
+---
+
+Test one function, the app in process, or a running server.
+
+## Install the selected test tooling [#install-the-selected-test-tooling]
+
+The `minimal` template has `@relkit/testing`. Other apps:
+
+<include>/_snippets/generated/installations/testing.mdx</include>
+
+The generated test script runs `bun test`, also in an app that runs on Node.
+
+## Test one function
+
+Use `invokeFunction` for input and output validation, declared errors, nested invocation, and handler behavior.
+
+<include
+  source="templates/default/v1/api/tests/unit/orders.function.test.ts"
+  lang="ts"
+  meta='title="templates/default/v1/api/tests/unit/orders.function.test.ts"'
+>
+  /_snippets/source/templates/default/v1/api/tests/unit/orders.function.test.ts
+</include>
+
+```sh title="Terminal — my-app"
+bun test tests/unit/orders.function.test.ts
+```
+
+## Test the application boundary
+
+Use `createTestApplication` for discovered routes, mapped input, function invocation, and provider wiring.
+
+<include
+  source="templates/default/v1/api/tests/integration/orders.route.test.ts"
+  lang="ts"
+  meta='title="templates/default/v1/api/tests/integration/orders.route.test.ts"'
+>
+  /_snippets/source/templates/default/v1/api/tests/integration/orders.route.test.ts
+</include>
+
+Type the body per verb. `json` serializes it and sets the content type:
+
+```ts illustrative="true" title="tests/integration/orders.route.test.ts"
+const response = await testApp.http.post<{ id: string }, { sku: string }>("/orders", {
+  json: { sku: "sku-1" },
+});
+const { id } = await response.json();
+```
+
+The type is not checked: assert with `expect`. Failed requests return `TestProblemResponse`.
+
+## Replace provider profiles explicitly [#replace-provider-profiles-explicitly]
+
+Every capability and profile the graph needs gets a replacement: `createTestCacheFake`,
+`createTestBucketFake`, or the test utilities for events, jobs and agents. Full shape:
+[commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
+
+## Run route tests against a running server [#run-route-tests-against-a-running-server]
+
+Start the built server ([Run your app on Node](/docs/operate/node)), then:
+
+```sh title="Terminal — application root"
+RELKIT_TEST_SERVER_URL=http://127.0.0.1:3000 bun test tests/integration
+```
+
+`testApp.http` now calls that server. This proves middleware, origin, cookies and transport.
+
+## Good to know
+
+- `RELKIT_ENV=test` picks no fakes on its own. Pass each one.
+- In process: invalid input gives `422`, `access` rules apply. Middleware, rate limits, OpenAPI and
+  RPC transport do not run: test those on a running server.
+- Close the app in `afterAll`, or state leaks into the next test.
+- Each database service opens on a fresh test database. Auth: `@relkit/testing/better-auth`.
+  Agents: `@relkit/langchain/testing` with a fixed model, no live calls.
+- Running-server mode: members like `testApp.fakes` throw. Run unit tests without it.
+
+<include>/_snippets/generated/related/docs-operate-testing.mdx</include>

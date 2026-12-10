@@ -1,0 +1,53 @@
+---
+title: Connect the client to your auth session
+description: Tie the client's identity and cached data to the signed-in Better Auth session with BetterAuthRelkitClientProvider.
+related:
+  - /docs/build/auth/clients
+type: how-to
+sidebar:
+  label: Authentication
+  icon: shield-check
+---
+
+Make RelKit's route hooks follow sign-in and sign-out.
+
+Needs: [React client setup](/docs/build/client#pre-setup) in the frontend and
+[Better Auth](/docs/build/auth/better-auth) in the backend. Sign-up and cookies:
+[Use auth from the frontend](/docs/build/auth/clients).
+
+## 1. Install the auth React leaf [#install-the-auth-react-leaf]
+
+<include>/_snippets/generated/installations/auth-react.mdx</include>
+
+The Better Auth SDK:
+
+<include>/_snippets/generated/installations/auth-client.mdx</include>
+
+## 2. Connect a provider [#connect-a-provider]
+
+<include
+  source="apps/docs/examples/frontend/auth-provider.tsx"
+  lang="tsx"
+  meta='title="src/AuthProvider.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/auth-provider.tsx
+</include>
+
+Wrap the part of your app that calls RelKit hooks in `AuthProvider`. Same-origin proxy: forward
+`/api/auth`, your route paths and `/_relkit`.
+
+Sign out: the session epoch changes, RelKit clears its private cache, and routes answer as for an
+anonymous caller.
+
+## Good to know [#bootstrap-identity]
+
+- The provider follows the session. The server still decides access.
+- Never wrap private queries in a second, generic `RelkitClientProvider`.
+- An `identityKey` adds a partition. It never grants access.
+- Another origin: set cookies, trusted origins and CORS as in
+  [Keep cookies and origins aligned](/docs/build/auth/clients#keep-cookies-and-origins-aligned).
+- `GET /_relkit/v1/client/identity` is private, never cached. A new scope or epoch aborts work in
+  flight and clears private stores, grants and presence.
+- Reference: [`BetterAuthRelkitClientProvider`](/docs/api/better-auth#betterauthrelkitclientprovider).
+
+<include>/_snippets/generated/related/docs-build-client-authentication.mdx</include>

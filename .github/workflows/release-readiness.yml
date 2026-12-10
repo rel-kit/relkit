@@ -372,7 +372,7 @@ jobs:
           bun-version: "1.3.10"
       - run: bun scripts/ci-install.ts
       - name: Check the evaluated skills are packaged consistently
-        run: bun test tests/generator/skill-consistency.test.ts --max-concurrency 1
+        run: bun scripts/sync-app-skill.ts --check
       - id: rate
         name: Record the pass rate of the graded evaluation runs
         run: bun scripts/agent-eval-pass-rate.ts --output test-results/agent-evals/summary.json

@@ -4,7 +4,7 @@
  * installing a tool or enabling a bridge must never promise automatic UI/history.
  */
 import { expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 /** Reads one authored guide at the native test boundary.
@@ -16,23 +16,23 @@ function guide(page: string): string {
 }
 
 test("minimal onboarding advertises a backend with explicitly optional inspection", async () => {
-  const source = guide("docs/learn/create-an-app");
+  const source = guide("docs/learn/installation");
   expect(source).toContain("disabled by default");
-  expect(source).toContain("/docs/modules/operations/inspector");
+  expect(source).toContain("/docs/operate/inspector");
   expect(source).not.toContain("the Inspector runs on");
   expect(source).not.toContain("server and Inspector defaults");
 });
 
 test("local development establishes standalone setup before the first UI action", async () => {
   const source = guide("docs/learn/local-development");
-  const setup = source.indexOf("/docs/modules/operations/inspector");
+  const setup = source.indexOf("/docs/operate/inspector");
   expect(setup).toBeGreaterThan(0);
   expect(setup).toBeLessThan(source.indexOf("Choose **Routes**"));
   expect(source).not.toContain("scoped background support path");
 });
 
 test("canonical Inspector setup installs the tool before configuring and launching it", async () => {
-  const source = guide("docs/modules/operations/inspector");
+  const source = guide("docs/operate/inspector");
   const install = source.indexOf("/_snippets/generated/installations/inspector.mdx");
   expect(install).toBeGreaterThan(0);
   expect(install).toBeLessThan(source.indexOf("apps/docs/examples/inspector/config.ts"));
@@ -50,28 +50,31 @@ test("event walkthrough installs Postgres before using optional Inspector views"
   expect(guide("guides/events/react-to-order-events")).toContain(
     "apps/docs/examples/events/profile.ts",
   );
-  for (const page of ["guides/events/react-to-order-events", "docs/modules/events/index"]) {
-    expect(guide(page)).toContain("/docs/modules/operations/inspector");
+  for (const page of ["guides/events/react-to-order-events", "docs/build/events/index"]) {
+    expect(guide(page)).toContain("/docs/operate/inspector");
   }
 });
 
 test("core application model follows the minimal configuration without an automatic UI listener", async () => {
-  const source = guide("docs/learn/concepts/application");
+  const source = guide("docs/concepts/application");
   expect(source).toContain("templates/default/v1/minimal/relkit.config.ts");
   expect(source).not.toContain("separate Inspector listener");
-  expect(source).toContain("/docs/modules/integrations");
+  expect(source).toContain("/docs/integrations");
 });
 
-test("shipped realtime references do not teach the retired Inspector UI port setting", async () => {
+test("shipped skill references do not teach the retired Inspector UI port setting", async () => {
   for (const template of ["minimal", "api", "agent", "fullstack", "tasks"]) {
-    const source = readFileSync(
-      resolve(
-        import.meta.dir,
-        `../../../templates/default/v1/${template}/.agents/skills/relkit/references/realtime-apis.md`,
-      ),
-      "utf8",
+    const references = resolve(
+      import.meta.dir,
+      `../../../templates/default/v1/${template}/.agents/skills/relkit/references`,
     );
-    expect(source, template).not.toMatch(/inspector:\s*\{\s*port:/);
-    expect(source, template).toContain("separate");
+    for (const file of readdirSync(references))
+      expect(readFileSync(resolve(references, file), "utf8"), `${template}/${file}`).not.toMatch(
+        /inspector:\s*\{\s*port:/,
+      );
+    // Generated from the Inspector page, which says the UI package is separate.
+    expect(readFileSync(resolve(references, "observability-apis.md"), "utf8"), template).toContain(
+      "separate",
+    );
   }
 });

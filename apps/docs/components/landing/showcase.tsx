@@ -16,13 +16,13 @@ const guides = [
     description: "Create, change, verify, and run an application.",
     href: "/docs/learn/create-an-app",
     icon: Terminal,
-    visual: "$ bunx create-relkit@latest",
+    visual: "$ bunx create-relkit@latest my-app",
   },
   {
     label: "02 / HTTP contracts",
     title: "From function to endpoint",
     description: "Connect validated functions to routes and OpenAPI.",
-    href: "/docs/modules/http/routes",
+    href: "/docs/build/routes/file-conventions",
     icon: Braces,
     visual: "POST /orders → createOrder",
   },
@@ -30,7 +30,7 @@ const guides = [
     label: "03 / Operations",
     title: "Follow the execution",
     description: "Test failure paths and trace a request end to end.",
-    href: "/docs/modules/operations/testing",
+    href: "/docs/operate/testing",
     icon: Activity,
     visual: "request → log → span",
   },
@@ -153,7 +153,7 @@ export function FinalCallToAction() {
         <Link className={system.button} href="/docs/learn/create-an-app">
           Start building <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
-        <code>bunx create-relkit@latest</code>
+        <code>bunx create-relkit@latest my-app</code>
       </div>
     </section>
   );

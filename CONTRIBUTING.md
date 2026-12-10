@@ -72,7 +72,7 @@ rules as the review checklist.
 RelKit is experimental, interfaces may change, and current consumers are the repository samples.
 Update affected samples directly within a scoped change; preserve data and applied migration
 history. The `0.9.0` release shipped with a `relkit migrate` migration and a
-[migration guide](https://relkit.dev/guides/migrate/relkit-0-9). Later breaking changes before 1.0
+[migration guide](https://relkit.dev/guides/upgrade/relkit-0-9). Later breaking changes before 1.0
 need only a changelog entry that shows the new form, and repository samples are rewritten by hand in
 the same change. Do not add legacy upgrade commands or compatibility layers merely to retain an
 experimental sample's old layout.
@@ -93,29 +93,33 @@ selection as CI.
 Every mandatory rule in this file and in `AGENTS.md` is enforced by a check that `bun run prepush`
 and CI run. Rules without a check are advisory and say so.
 
-| Rule                                                                                 | Enforced by                                                 |
-| ------------------------------------------------------------------------------------ | ----------------------------------------------------------- |
-| Strict TypeScript with the shared configs                                            | `bun x tsc -b` and package `typecheck` (prepush, CI)        |
-| Double quotes, semicolons and Prettier formatting                                    | `bun x prettier --check` and `bun run lint` (prepush, CI)   |
-| Implementation files have at most 250 lines; older oversized files may only shrink   | `bun scripts/file-size.ts` in `bun run check` (prepush, CI) |
-| Package boundaries and import directions                                             | `bun scripts/check-boundaries.ts` in `bun run check`        |
-| Naming, export and directory conventions                                             | `bun run konsistent -- validate` (prepush, CI)              |
-| User-facing text follows the writing standard                                        | `bun scripts/user-text.ts` in `bun run lint`                |
-| Package tiers, `@experimental` tags and Labs docs flags agree                        | `bun scripts/maturity.ts` in `bun run check`                |
-| No committed bug-fix reports, raw evidence or machine-specific paths; `docs/` < 5 MB | `bun scripts/repository-hygiene.ts` in `bun run check`      |
-| Workflows pass the pinned actionlint and zizmor                                      | `bun scripts/workflow-lint.ts` (**Workflow checks** job)    |
-| Agent skills apply to packages, tools or paths this repository uses                  | `bun scripts/agent-skills.ts` in `bun run check`            |
-| Pre-release and patched dependencies are listed with an owner and an exit plan       | `bun scripts/dependency-policy.ts` in `bun run check`       |
-| `Bun.*` and `node:` code stays in runtime adapters; older call sites may only shrink | `bun scripts/portability.ts` in `bun run check`             |
-| Publishable changes carry a Changeset                                                | **Changeset coverage** job (CI)                             |
-| Pull requests pass `CI Gate` before merge                                            | Branch protection on `main`                                 |
-| This quickstart works from a clean checkout                                          | **Contributor quickstart** job (CI)                         |
-| OpenSpec scope and the stop-doing rules                                              | Review, using the pull request template checklist           |
-| Add focused regression coverage for non-trivial behavior                             | Advisory                                                    |
-| Prefer existing utilities over new abstractions or dependencies                      | Advisory                                                    |
-| Do not hand-edit generated files                                                     | Advisory                                                    |
-| Coding agents follow the Effect, `use-effect` and `konsistent-config` skills         | Advisory                                                    |
-| No cloud spend, destructive actions or Git operations without authorization          | Advisory                                                    |
+| Rule                                                                                                             | Enforced by                                                 |
+| ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Strict TypeScript with the shared configs                                                                        | `bun x tsc -b` and package `typecheck` (prepush, CI)        |
+| Double quotes, semicolons and Prettier formatting                                                                | `bun x prettier --check` and `bun run lint` (prepush, CI)   |
+| Implementation files have at most 250 lines; older oversized files may only shrink                               | `bun scripts/file-size.ts` in `bun run check` (prepush, CI) |
+| Package boundaries and import directions                                                                         | `bun scripts/check-boundaries.ts` in `bun run check`        |
+| Naming, export and directory conventions                                                                         | `bun run konsistent -- validate` (prepush, CI)              |
+| User-facing text follows the writing standard                                                                    | `bun scripts/user-text.ts` in `bun run lint`                |
+| Docs prose uses the vocabulary's preferred terms (`apps/docs/data/vocabulary.json`)                              | `bun scripts/user-text.ts` in `bun run lint`                |
+| Authored docs pages have 50 lines or more, unless index pages or listed exceptions                               | `bun run check:inventory` in `apps/docs` `bun run check`    |
+| Authored docs pages show TypeScript through includes of tested examples, or mark the fence `illustrative="true"` | `bun run check:inline-code` in `apps/docs` `bun run check`  |
+| Package tiers, `@experimental` tags and Labs docs flags agree                                                    | `bun scripts/maturity.ts` in `bun run check`                |
+| No committed bug-fix reports, raw evidence or machine-specific paths; `docs/` < 5 MB                             | `bun scripts/repository-hygiene.ts` in `bun run check`      |
+| Workflows pass the pinned actionlint and zizmor                                                                  | `bun scripts/workflow-lint.ts` (**Workflow checks** job)    |
+| Agent skills apply to packages, tools or paths this repository uses                                              | `bun scripts/agent-skills.ts` in `bun run check`            |
+| Template copies of the app skill equal `.agents/skills/relkit`, the one hand-edited copy                         | `bun scripts/sync-app-skill.ts` in `bun run check`          |
+| Pre-release and patched dependencies are listed with an owner and an exit plan                                   | `bun scripts/dependency-policy.ts` in `bun run check`       |
+| `Bun.*` and `node:` code stays in runtime adapters; older call sites may only shrink                             | `bun scripts/portability.ts` in `bun run check`             |
+| Publishable changes carry a Changeset                                                                            | **Changeset coverage** job (CI)                             |
+| Pull requests pass `CI Gate` before merge                                                                        | Branch protection on `main`                                 |
+| This quickstart works from a clean checkout                                                                      | **Contributor quickstart** job (CI)                         |
+| OpenSpec scope and the stop-doing rules                                                                          | Review, using the pull request template checklist           |
+| Add focused regression coverage for non-trivial behavior                                                         | Advisory                                                    |
+| Prefer existing utilities over new abstractions or dependencies                                                  | Advisory                                                    |
+| Do not hand-edit generated files                                                                                 | Advisory                                                    |
+| Coding agents follow the Effect, `use-effect` and `konsistent-config` skills                                     | Advisory                                                    |
+| No cloud spend, destructive actions or Git operations without authorization                                      | Advisory                                                    |
 
 When a change adds a mandatory rule, it adds the check in the same pull request or labels the rule
 advisory here.

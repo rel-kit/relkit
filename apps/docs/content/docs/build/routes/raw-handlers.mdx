@@ -1,0 +1,63 @@
+---
+title: Mount a raw handler
+description: Mount native Request-to-Response adapters with ALL and understand what bypasses the typed function-route pipeline.
+type: how-to
+related:
+  - /docs/api/routes
+sidebar:
+  label: Raw handlers
+  icon: code-xml
+---
+
+Mount a native `Request`-to-`Response` handler from an integration.
+
+Needs: [Routes setup](/docs/build/routes#pre-setup). Scaffold with
+[`relkit add route --mode route`](/docs/build/routes/define#scaffold-a-route), or for Better Auth
+[`relkit add auth`](/docs/build/auth/better-auth#scaffold-the-auth-baseline).
+
+## Mount an HTTP integration [#mount-an-http-integration]
+
+<include
+  source="examples/commerce/src/routes/orders/export/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/export/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/orders/export/route.ts
+</include>
+
+It returns `202` with the started run. To call a function:
+`getRelkit().functions.orders.getOrder(...)` from `relkit`. It throws
+[`RELKIT_APPLICATION_NOT_RUNNING`](/docs/errors/relkit-application-not-running) outside the app.
+
+## Understand the boundary [#understand-the-boundary]
+
+| Behavior                                              | Function-backed route                              | Raw route                                                                    |
+| ----------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Entry point                                           | Public service function                            | Native HTTP handler                                                          |
+| Input parsing and validation                          | Inferred or explicit mapping, then function schema | Owned by the adapter                                                         |
+| Response construction                                 | Function output and declared response contract     | Adapter returns the complete `Response`                                      |
+| Function invocation context and declared dependencies | Available inside the target                        | No automatic function invocation                                             |
+| Route `rateLimit`, `request`, and `responses` options | Supported                                          | Not part of the raw-handler API                                              |
+| OpenAPI and generated-client operation                | Generated from the function                        | OpenAPI: one generic `default` response; `ALL` left out. No client operation |
+| HTTP middleware                                       | Runs                                               | Runs                                                                         |
+
+## Mount Better Auth yourself [#mount-better-auth-yourself]
+
+1. Pass `mount: false` to `defineBetterAuthService`.
+2. Export `ALL = defineRoute({ handler: auth.handler })` from an optional catch-all route.
+3. Set `auth: "required"` on each function route that needs a session.
+
+Setup: [Better Auth service](/docs/build/auth/better-auth).
+
+## Verify the adapter separately [#verify-the-adapter-separately]
+
+Run `bun run check`, then test the adapter's real statuses, headers and cookies.
+
+## Good to know
+
+- RelKit checks no raw payload and bounds no body read. Set the adapter's own limits and
+  signature checks.
+- Better Auth endpoints never require a session. Guard function routes with `auth: "required"`.
+- `ALL` is reserved for mounting Better Auth yourself. Never mix `handler` and `target`.
+
+<include>/_snippets/generated/related/docs-build-routes-raw-handlers.mdx</include>

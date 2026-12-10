@@ -1,0 +1,86 @@
+---
+title: Services and domains
+description: How a domain owns one area of your product, how its service selects what others may call, and where each kind of code belongs.
+type: concept
+related:
+  - /docs/api/services
+  - /docs/build/services/naming-and-discovery
+sidebar:
+  icon: network
+---
+
+A domain is one part of the product, such as Orders or Invoices. Its folder holds all its code.
+Its `service.ts` lists what other code may call.
+
+```text title="Ownership map"
+relkit.config.ts           app settings and provider bindings
+src/
+├── platform/              env contract and shared support
+├── routes/                URLs, HTTP methods, request policy
+└── services/
+    ├── orders/            a domain
+    │   ├── service.ts     public functions, events, tasks, jobs
+    │   ├── functions/     operations and event subscribers
+    │   ├── events/        facts Orders publishes
+    │   ├── tools/         operations a model can call
+    │   ├── agents/        model workflows
+    │   └── cache/         Orders' cached data
+    └── receipts/          another domain, own service.ts
+```
+
+Start with `service.ts` and one function. Add folders when you need them. Path for each file:
+[placement map](/docs/build/services/naming-and-discovery#the-placement-map).
+
+## Who owns what [#domain-service-and-function]
+
+Pick the owner first, then the file type. An order lookup belongs to Orders, whether HTTP, a
+function or a model calls it.
+
+| Concern                                            | Owner                     |
+| -------------------------------------------------- | ------------------------- |
+| Business input, output, errors, behavior           | The domain's function     |
+| What other domains and routes may call             | The domain's `service.ts` |
+| URL path, HTTP method, headers, status             | The route                 |
+| HTTP middleware, request authentication            | Routes                    |
+| Rules that also apply to jobs, tools, direct calls | The function              |
+| Env contract, shared schema primitives             | Platform                  |
+| A reaction to another domain's event               | The receiving domain      |
+
+## Decide what stays internal [#decide-what-stays-internal]
+
+Leave a function out of `service.ts` when only its domain uses it. It is still found. Functions in
+the same domain call it after declaring it under `dependencies.functions`.
+
+Never list caches, buckets, tools, agents, helpers or `defineEventFunction` subscribers. To share
+what they do, expose a function that uses them, such as `askAssistant` calling an agent.
+
+## Tools and agents stay with their business domain [#tools-and-agents-stay-with-their-business-domain]
+
+An order lookup tool lives in Orders, not in an AI domain. A tool targets a function, so schemas and
+behavior stay there. A tool in another domain targets the owner's public function.
+
+## Call for a result, publish for a reaction [#call-for-a-result-publish-for-a-reaction]
+
+Call a public function when you need the result now. Publish an event when the follow-up can run
+later. The event lives in the producer's `events/`, the subscriber in the receiver's `functions/`.
+
+## How it ties to its neighbours [#neighbours]
+
+| Concept        | Ties to the domain                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Function       | Does the work. Declares what it calls.                                                              |
+| Context        | Gives a function the clients it declares, plus the always-there values. Same folder grants nothing. |
+| Route          | Imports `@app/services/orders/service.js`, never private files.                                     |
+| Task and job   | Live in the domain that owns the long-running work.                                                 |
+| Database, auth | Own services: `defineDatabase` and `defineBetterAuthService`.                                       |
+| Platform       | Shared by all domains. Cannot import domains or routes.                                             |
+
+## Good to know
+
+- A domain grants no permission and makes no endpoint. Check access in the route or the function.
+- One app, one server. Many domains do not mean many servers, network hops or databases.
+- Internal to the domain is not hidden from MCP. With the endpoint on, tools are listed unless
+  disabled.
+- Import, ID and naming rules: [naming and discovery](/docs/build/services/naming-and-discovery).
+
+<include>/_snippets/generated/related/docs-concepts-services-and-domains.mdx</include>

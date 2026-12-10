@@ -1,0 +1,57 @@
+---
+title: Read sessions
+description: Read the request's verified identity in a business function and handle anonymous callers.
+type: how-to
+related:
+  - /docs/api/better-auth
+sidebar:
+  icon: key-round
+---
+
+Read the caller in a function with `await context.auth.getSession()`.
+
+Needs: [Better Auth set up](/docs/build/auth/better-auth), its migration applied.
+
+<include
+  source="examples/auth/src/services/account/functions/session.function.ts"
+  lang="ts"
+  meta='title="src/services/account/functions/session.function.ts"'
+>
+  /_snippets/source/examples/auth/src/services/account/functions/session.function.ts
+</include>
+
+Returns Better Auth's session and user, or `null`. Verified user ID: `session.user.id`. No
+`dependencies.auth` entry: the type comes from the auth service.
+
+Mount it on a public route:
+
+<include
+  source="examples/auth/src/routes/session/route.ts"
+  lang="ts"
+  meta='title="src/routes/session/route.ts"'
+>
+  /_snippets/source/examples/auth/src/routes/session/route.ts
+</include>
+
+```sh title="Terminal"
+curl -i http://127.0.0.1:3000/session
+```
+
+No cookie: `200` with `{ "authenticated": false }`. Tests with a session:
+[Test auth](/docs/build/auth/testing#test-business-permissions-separately).
+
+## Good to know [#limits]
+
+- Return only the fields the caller needs. A session can hold tokens and IP addresses.
+- A session is not a role or ownership check. Check permission before you read or change records.
+  Handle `null` even behind a protected route: the function can get other callers.
+- Jobs and direct calls have no browser session: the lookup resolves to `null`. Check permission
+  before you enqueue. Put actor and resource IDs in the job input, and decide what the job checks
+  again. Never queue cookies, passwords or session tokens.
+- One lookup per request, shared with route protection.
+  It is not an application-wide identity cache: never keep it in module state or reuse it. It
+  misses a sign-out later in the same request.
+- `getSession()` returns data, not a `Response`: no `Set-Cookie`. Sign in, out and refresh with the
+  [auth client](/docs/build/auth/clients).
+
+<include>/_snippets/generated/related/docs-build-auth-sessions.mdx</include>

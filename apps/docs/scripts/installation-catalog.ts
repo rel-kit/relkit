@@ -107,7 +107,7 @@ function selectDeclarations(
       requirements,
       selection.capabilities ?? [],
       phase,
-    ))
+    ).filter((requirement) => !selection.omit?.includes(requirement.package)))
       addDeclaration(
         declarations,
         requirement.installSection,

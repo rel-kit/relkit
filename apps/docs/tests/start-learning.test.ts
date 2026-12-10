@@ -14,20 +14,19 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
   const pages = [
     "index",
     ...startJourney.map((path) => path.slice("docs/learn/".length)),
-    "concepts",
+    "next-steps",
   ];
+  // Installation, Project structure and the coding-agents page sit right after the Quickstart;
+  // none is a tutorial chapter.
+  pages.splice(2, 0, "installation", "project-structure", "coding-agents");
   expect(guideGroups.find(({ directory }) => directory === "docs/learn")?.pages).toEqual(pages);
-  expect((await import("../content/docs/learn/meta.js")).default).toMatchObject({
-    title: "Learn",
-    pages,
-  });
   for (const [index, path] of startJourney.entries()) {
     expect(existsSync(resolve(content, `${path}.mdx`))).toBe(true);
     const relation = guideRelations.find((item) => item.path === path);
     if (!relation) throw new Error(`Missing tutorial relation: ${path}`);
-    expect(relation.next).toBe(startJourney[index + 1] ?? "docs/learn/concepts/index");
+    expect(relation.next).toBe(startJourney[index + 1] ?? "docs/learn/next-steps");
     expect(renderRelated(relation)).not.toContain("<Card");
-    expect(renderRelated(relation)).toContain("Reference and source");
+    expect(renderRelated(relation)).toContain("## Related");
   }
   for (const page of ["check", "build", "production"]) {
     expect(guideRelations.some(({ path }) => path === `docs/learn/${page}`)).toBe(false);
@@ -37,7 +36,7 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
   }
 });
 test("extends the default minimal app into the same Orders journey", async () => {
-  expect(read("create-an-app")).toContain("The default is the `minimal` template.");
+  expect(read("create-an-app")).toContain("bunx create-relkit@latest my-app");
   expect(read("create-an-app")).toContain("/hello\\?name=RelKit");
   expect(read("first-route")).toContain("templates/default/v1/api/src/routes/orders/route.ts");
   expect(read("first-route")).toContain(

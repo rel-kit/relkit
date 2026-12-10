@@ -17,8 +17,10 @@ import { dockerHelp } from "./cli-help-docker.js";
 
 export type * from "./cli-help-model.types.js";
 
+const TAGLINE = "The TypeScript backend framework where you write the business logic.";
+
 const root = withExamples(
-  command("relkit", "Convention-first TypeScript application framework", "relkit <command>", {
+  command("relkit", TAGLINE, "relkit <command>", {
     options: [option("json", "boolean", "Emit machine-readable output")],
     commands: [
       command("create", "Create a new RelKit application", "relkit create [name]", {
@@ -48,6 +50,12 @@ const root = withExamples(
           option("directory", "string", "Destination directory"),
           ...["install", "no-install", "git", "no-git", "examples", "no-examples"].map((name) =>
             option(name, "boolean", `${title(name)} generated project setup`),
+          ),
+          option("agents", "boolean", "Write the RelKit block into AGENTS.md (default)"),
+          option(
+            "no-agents",
+            "boolean",
+            "Leave out the AGENTS.md block that points coding agents at the installed docs",
           ),
           option("force-empty-directory", "boolean", "Allow an existing empty destination"),
           option("strict", "boolean", "Refuse combinations CI has not tested instead of warning"),

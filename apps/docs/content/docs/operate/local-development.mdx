@@ -1,0 +1,58 @@
+---
+title: Run the development server
+description: Start your app with bun run dev, see what a save reloads or restarts, and prepare a project without starting a server.
+type: how-to
+related:
+  - /docs/api/cli/dev
+sidebar:
+  label: Local development
+  icon: monitor
+---
+
+Run your app and keep it serving while you edit.
+
+Needs: a RelKit app from the [Quickstart](/docs/learn/create-an-app). Stores running:
+[Run local services with Docker](/docs/operate/local-services).
+
+```sh title="Terminal — my-app"
+bun run dev
+```
+
+The backend serves on `http://localhost:3000`. Edit a handler and save. The terminal says what
+happened.
+
+## What a save does [#how-reloads-work]
+
+| You changed                                                                                                                                                                          | Result                                                   | Terminal                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------------------------- |
+| Handler code only                                                                                                                                                                    | Handlers swap in the same process. Connections stay.     | `Reloaded in …ms (same process)`                   |
+| `relkit.config.ts`, `src/platform`, `package.json`, a lockfile, `tsconfig.json`, a `.env` file; a route added or removed; a middleware, transform, agent, tool, job, task or channel | Restart. The new server takes the port once it is ready. | `Reloaded in …ms`                                  |
+| Code that fails to evaluate, or a bad graph                                                                                                                                          | Old handlers keep serving.                               | `Reload failed; previous version is still serving` |
+
+Only the saved files and the files that import them are evaluated again.
+
+## Check it [#verify]
+
+```sh title="Second terminal — my-app"
+curl -i http://localhost:3000/_relkit/v1/health/ready
+```
+
+HTTP `200`. Still on the old version? Run `bun run check` and fix its first diagnostic.
+
+## Prepare without serving [#prepare-without-serving]
+
+`bunx --no-install relkit dev --prepare` checks the project like `bun run dev`, then exits. For CI.
+
+## Good to know
+
+- Type errors never block a reload. They show in the terminal and as `dev.typecheck.failed` in the
+  Inspector. The watcher is `tsc --watch` (`tsgo` if installed). `RELKIT_DEV_TYPECHECK=0` turns it
+  off.
+- `inspector.enabled` starts only a private, authenticated bridge on `127.0.0.1:0`. No UI. The
+  [Inspector](/docs/operate/inspector) tool owns port 3210 and history. Stop it: the backend keeps
+  serving.
+- Dev runs TypeScript directly. A save writes no bundle.
+- Reload times: [Benchmarks](/docs/benchmarks).
+- Building the Orders API step by step? Use [Develop locally](/docs/learn/local-development).
+
+<include>/_snippets/generated/related/docs-operate-local-development.mdx</include>

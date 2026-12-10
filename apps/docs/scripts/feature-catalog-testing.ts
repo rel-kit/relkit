@@ -4,7 +4,7 @@ export const testingFeature = feature(
   "testing",
   "Testing",
   "Exercise the engine with HTTP helpers and deterministic fakes.",
-  "docs/modules/operations/testing",
+  "docs/operate/testing",
   "testing",
   [
     ["packages/testing/src/invoke-function.ts", "invokeFunction"],

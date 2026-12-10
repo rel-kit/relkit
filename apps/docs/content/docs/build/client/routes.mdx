@@ -1,0 +1,72 @@
+---
+title: Query routes from React
+description: Call finite client-exposed routes with native TanStack Query types.
+type: how-to
+related:
+  - /docs/api/client#useroute
+sidebar:
+  label: Calling routes
+  icon: route
+---
+
+Read a backend route from React with typed input and data.
+
+Needs: [Client setup](/docs/build/client#pre-setup) in your frontend.
+
+<include
+  source="apps/docs/examples/frontend/app.tsx#greeting"
+  lang="tsx"
+  meta='title="src/Greeting.tsx — component body"'
+>
+  /_snippets/source/apps/docs/examples/frontend/app--greeting.tsx
+</include>
+
+Imports: `api` from `@relkit/client`, hooks from `@relkit/client/react`. Render it under the
+provider. It shows `Hello, RelKit!` after loading. A wrong route or input fails typechecking.
+
+## Name routes
+
+A route's `api` path is its target function ID in camelCase: `orders.search-orders` becomes
+`api.orders.searchOrders`. Several routes on one function: the first, by method then path, keeps the
+name. The others add their method (`api.orders.getOrderHead`), or their static path segments if the
+method repeats (`GET /orders/search` → `api.orders.searchOrdersSearch`).
+
+## Handle errors [#handle-errors]
+
+The error is a union keyed by `code`. Narrow on `code`, not `instanceof ORPCError`:
+
+```tsx illustrative="true" title="src/Order.tsx — component body"
+const order = useRoute(api.orders.getOrder, { input: { orderId } });
+
+if (order.error?.code === "orders.not-found") {
+  return <p role="alert">No order {order.error.data.orderId}.</p>;
+}
+if (order.error) return <p role="alert">{order.error.message}</p>;
+```
+
+Undeclared failures get a code named for the status, such as `NOT_FOUND` or `UNAUTHORIZED`, or
+`NETWORK_ERROR` when no response came.
+
+## Choose query helpers [#choose-query-helpers]
+
+| API                                                              | Use when                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [`useRoute`](/docs/api/client#useroute)                          | The component shows loading, error and data.                                         |
+| [`useSuspenseRoute`](/docs/api/client#usesuspenseroute)          | Suspense and error boundaries own them. Throws while the provider is not ready.      |
+| [`useInfiniteRoute`](/docs/api/client#useinfiniteroute)          | The backend takes page input: `initialPageParam`, `input(page)`, `getNextPageParam`. |
+| [`useRouteUtils`](/docs/api/client#userouteutils)                | You need the raw query and mutation option builders.                                 |
+| [`createTanstackQueryUtils`](/docs/api/client#all-exported-apis) | Your own QueryClient, outside the hooks. From `@relkit/client/tanstack-query`.       |
+
+Query helpers outside React need their own peers:
+
+<include>/_snippets/generated/installations/client-query.mdx</include>
+
+## Good to know
+
+- Managed hooks key the cache with [`relkitKey`](/docs/api/client#relkitkey), scoped to the
+  identity. Raw option builders do not: refresh with `refetch()`, or keep the full scope.
+- Streaming routes go to `useStream`: [Stream a response](/docs/build/routes/streaming#use-from-the-frontend).
+- `client: false` routes have no `api` property.
+- Connection error instead of data? Check the backend URL and the dev proxy.
+
+<include>/_snippets/generated/related/docs-build-client-routes.mdx</include>

@@ -1,0 +1,71 @@
+---
+title: Agents and tools
+description: Let a model call your app's functions as tools, and share the same tools with MCP clients.
+type: overview
+related:
+  - /docs/api/agents
+  - /docs/api/tools
+  - /guides/ai/build-an-offline-agent
+sidebar:
+  label: AI
+  icon: bot
+---
+
+An agent lets a model pick the steps and tools that answer a request. A tool lets a model, or an MCP
+client, call one of your functions. Steps known up front, such as a total or saving an order? Use a
+function.
+
+<include
+  source="apps/docs/examples/agents/assistant.agent.ts"
+  lang="ts"
+  meta='title="src/services/hello/agents/assistant.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/assistant.agent.ts
+</include>
+
+`runtime` picks the adapter: `langchain()` from `@relkit/langchain` or `aiSdk()` from
+`@relkit/ai-sdk`. The adapter runs the model turn. RelKit keeps tool checks, access rules,
+approvals, durable threads, run limits and the client contract.
+
+<include>/_frontend/assistant.mdx</include>
+
+<include>/_setup/agents.mdx</include>
+
+## What you can do [#what-you-can-do]
+
+| Task                                    | Page                                                        |
+| --------------------------------------- | ----------------------------------------------------------- |
+| Let a model call a function             | [Tools](/docs/build/agents/tools)                           |
+| Give a model a task, tools and limits   | [Defining agents](/docs/build/agents/agents)                |
+| Ask a person before a tool runs         | [Approvals](/docs/build/agents/approvals)                   |
+| Serve tools to MCP clients              | [MCP](/docs/build/agents/mcp)                               |
+| Stream, control and recover a run       | [Streaming](/docs/build/agents/streaming)                   |
+| Write a fixed workflow and resume it    | [Graphs](/docs/build/agents/graphs)                         |
+| Store checkpoints and memory            | [Checkpoints](/docs/build/agents/checkpoints)               |
+| Add subagents, skills and memory files  | [Deep agents](/docs/build/agents/deepagents)                |
+| Pick the SDK that runs an agent         | [Adapters](/docs/build/agents/adapters)                     |
+| Follow a full example with no model key | [Build an offline agent](/guides/ai/build-an-offline-agent) |
+
+| API                 | Use                                                      |
+| ------------------- | -------------------------------------------------------- |
+| `defineAgent`       | Model, tools, limits and client behavior of an agent.    |
+| `defineGraph`       | A typed LangGraph workflow and its public result.        |
+| `defineGraphNode`   | Checks a node's state updates, routes and human replies. |
+| `defineTool`        | A tool name, description and policy for a function.      |
+| `function.asTool()` | Turns a function into a tool directly.                   |
+
+## Good to know [#limits]
+
+- MCP is off by default. Turned on, it exposes every tool unless the tool sets `mcp: false`. An
+  agent's `tools` list does not limit `/mcp`. Protect `/mcp` before others can reach your app.
+- The agent's `tools` field takes RelKit tools only. LangChain models, tools and middleware go in
+  `langchain({ ... })`.
+- Subagents, skills, memory files or a backend in the LangChain options select DeepAgents, in the
+  same declaration.
+- LangGraph owns scheduling and control flow. RelKit checks the declared state and the public
+  output. Agents run on Bun and Node.
+- [Inspector](/docs/operate/inspector), when installed and enabled: **Agents** shows tools and
+  limits, **Tools** the functions they call. Reference: [Agents](/docs/api/agents),
+  [Tools](/docs/api/tools), [LangChain](/docs/api/integrations/langchain).
+
+<include>/_snippets/generated/related/docs-build-agents-index.mdx</include>

@@ -1,0 +1,58 @@
+---
+title: Schemas
+description: How a schema validates values at every application boundary and gives functions, routes, OpenAPI and clients one shared contract.
+type: concept
+related:
+  - /docs/api/schema
+sidebar:
+  icon: shapes
+---
+
+A schema describes the values your app accepts. RelKit checks every value that comes in, then
+shares the same schema with routes, events, jobs, caches, tools, OpenAPI and clients.
+
+<include
+  source="examples/commerce/src/platform/schemas.ts#order-input"
+  lang="ts"
+  meta='title="src/platform/schemas.ts"'
+>
+  /_snippets/source/examples/commerce/src/platform/schemas--order-input.ts
+</include>
+
+Bad input fails before the handler: a `POST /orders` with a `quantity` of `0` receives HTTP `422`,
+and the handler does not run. A bad result is an app defect: the handler broke its contract.
+
+## Choose a schema library [#choose-a-schema-library]
+
+New projects list `zod` as a dependency, and app code imports `z` from it. RelKit reads each schema
+through the [Standard Schema](https://standardschema.dev) interface and turns it into JSON Schema.
+
+| Library                  | Use                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| [Zod 4](https://zod.dev) | Default in new projects.                                                                |
+| ArkType, Effect Schema   | Works as is.                                                                            |
+| Valibot                  | Needs `@valibot/to-json-schema` installed.                                              |
+| `s` from `relkit/schema` | Built in: `object`, `array`, `union`, `literal`, `string`, `number`, `boolean`, `file`. |
+
+A schema with no JSON Schema form fails `relkit check` with
+[`RELKIT_SCHEMA_UNAVAILABLE`](/docs/errors/relkit-schema-unavailable).
+
+## How it ties to its neighbours [#neighbours]
+
+| Neighbour          | Uses the schema to                                              |
+| ------------------ | --------------------------------------------------------------- |
+| Function           | Check input before the handler and output before the call ends. |
+| Route              | Read the request into the function input. A failure is a `422`. |
+| Event and job      | Check payloads that may outlive the release that wrote them.    |
+| Error              | Limit the `data` a caller may receive.                          |
+| OpenAPI and client | Get the JSON Schema RelKit makes from it.                       |
+
+## Good to know
+
+- Event and job payloads outlive a release. Test an older payload before you change the schema.
+- A new required input or a removed output field can break callers and generated clients.
+- Optional: the caller may leave it out. Default: left out means the default value.
+- Multipart file fields use `s.file`: [Accept file uploads](/docs/build/routes/uploads).
+- Do not parse the same value again in the handler.
+
+<include>/_snippets/generated/related/docs-concepts-schemas.mdx</include>

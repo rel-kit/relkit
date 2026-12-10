@@ -1,0 +1,53 @@
+---
+title: Author an agent adapter
+description: Write an adapter that runs RelKit agents on another SDK, and run the conformance suite against it.
+type: how-to
+prerequisites:
+  - An adapter package in the `@relkit` scope
+related:
+  - /docs/api/agent-adapters
+sidebar:
+  label: Authoring adapters
+  icon: plug
+---
+
+Run RelKit agents on another model SDK. Needs: a package in the `@relkit` scope, the only scope
+RelKit loads. What an adapter owns: [Choose an agent adapter](/docs/build/agents/adapters).
+
+## 1. Write an adapter [#write-an-adapter]
+
+`relkit/agent-adapters` holds the interface, Core at protocol version 1. Export two halves:
+
+| Half      | Built with                                       | Does                                                                                                                                                                   |
+| --------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Authoring | `defineAgentRuntime`                             | The value an agent selects. Loads no SDK.                                                                                                                              |
+| Runtime   | `createAgentAdapterRuntime({ adapterId, turn })` | `turn` runs one model call with the bridged tools. Returns text and tool calls, or yields `{ kind: "text", delta }` and `{ kind: "tool-call", call }` parts to stream. |
+
+RelKit's shared loop calls `turn` and runs, streams, resumes and stops. `createAgentToolBridge` runs
+approvals and the access check before each tool; `agUiEvents` maps stream frames to AG-UI events.
+
+## 2. Run the conformance suite [#run-the-conformance-suite]
+
+```ts illustrative="true" title="tests/agent-conformance.test.ts"
+import { createAgentConformanceHarness } from "@relkit/testing/agents-conformance";
+import { test } from "vitest";
+import { myAdapter, myAdapterRuntime, scriptedModel } from "../src/index.js";
+
+const harness = createAgentConformanceHarness({
+  adapter: () => myAdapter(),
+  runtime: myAdapterRuntime,
+  scriptedModel,
+});
+for (const item of harness.cases) test(item.description, () => harness.run(item.id));
+```
+
+Run it with your package's test script. Every case in `harness.cases` passes: tools, approvals,
+threads, streaming, in-turn text, access rules, traces and model profiles. Both first-party adapters
+pass it.
+
+## Good to know
+
+- Reference: [Agent adapters API](/docs/api/agent-adapters).
+- Store or service instead: [Author a provider](/docs/integrations/author-a-provider).
+
+<include>/_snippets/generated/related/docs-integrations-author-an-agent-adapter.mdx</include>

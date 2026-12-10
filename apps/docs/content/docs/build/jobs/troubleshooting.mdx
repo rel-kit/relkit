@@ -1,0 +1,86 @@
+---
+title: Troubleshoot jobs
+description: Fix jobs that the compiler rejects, runs that do not start or progress, and schedules that fire twice.
+type: troubleshooting
+related:
+  - /docs/build/jobs
+  - /docs/operate/inspector
+sidebar:
+  icon: bug
+---
+
+Fixes for failed checks, stalled runs and double schedules. See it all in the
+[Inspector's Jobs area](/docs/operate/inspector#inspect-jobs).
+
+## `relkit check` rejects a job its provider cannot run [#capability-or-binding-errors]
+
+**Cause:** the binding lacks the job's mode, such as durable sleep, or the provider SDK is missing.
+
+**Fix:** finish the [Inngest](/docs/integrations/inngest) or
+[Trigger.dev](/docs/integrations/trigger) install, or pick a mode from the
+[provider table](/docs/build/jobs#job-providers).
+
+```sh title="Terminal"
+bun run relkit jobs capabilities
+bun run check
+```
+
+## Triggering a job fails or returns no run [#trigger-is-unavailable]
+
+**Cause:** backend down, job not registered, or a missing SDK or binding.
+
+**Fix:** start the backend; both commands must name the job and provider.
+
+```sh title="Terminal"
+bun run dev
+bun run relkit jobs list
+bun run relkit jobs capabilities
+```
+
+Accepted is not done: `bun run relkit jobs runs get --run-id <run-id>`.
+
+## The trigger response never arrived [#lost-trigger-response]
+
+**Cause:** the network dropped it; the run may be accepted.
+
+**Fix:** keep the `operationId`, key and request; show the outcome as unknown. Resend with the same
+[`idempotencyKey`](/docs/build/jobs/retry#deduplicate-triggers) only.
+
+## A run stays queued or stops progressing [#a-run-is-not-progressing]
+
+**Cause:** no ready worker, an unhealthy provider, or a wait for the next retry.
+
+**Fix:** run an instance with `RELKIT_WORKER_ROLE=worker` (default); read the last attempt. No
+duplicate trigger.
+
+```sh title="Terminal"
+curl -f http://127.0.0.1:3000/healthz
+```
+
+## The watched run reconnects or skips updates [#watch-reconnects-or-shows-a-gap]
+
+**Cause:** progress and stream items expire.
+
+**Fix:** reload the latest run snapshot, then watch. Keep results that must last in the task
+output, not in progress items.
+
+## A schedule fires twice [#a-schedule-fires-twice]
+
+**Cause:** a local scheduler beside the provider's, overlapping registrations, or a changed dedupe
+scope.
+
+**Fix:** remove the local scheduler; pause before you remove a registration; keep the dedupe scope.
+See [Scheduling](/docs/build/jobs/schedule#manage-schedules).
+
+```sh title="Terminal"
+bun run relkit jobs schedules pause --schedule-id <schedule-id>
+```
+
+## An old build cannot be retired [#deployment-rollback-is-blocked]
+
+**Cause:** it still owns active runs, or a key or registration points to it.
+
+**Fix:** let them finish or migrate them:
+[Change a deployed job](/docs/build/jobs/production#change-a-deployed-job).
+
+<include>/_snippets/generated/related/docs-build-jobs-troubleshooting.mdx</include>

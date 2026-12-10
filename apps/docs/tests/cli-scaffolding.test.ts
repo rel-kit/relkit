@@ -12,8 +12,9 @@ test("every add command has a guide and complete CLI reference without inline op
   const pages = guideRelations.map(({ path }) =>
     readFileSync(resolve(content, `${path}.mdx`), "utf8"),
   );
-  const index = readFileSync(resolve(content, "docs/modules/cli/add-artifacts.mdx"), "utf8");
-  const reference = readFileSync(resolve(content, "docs/api/cli.mdx"), "utf8");
+  const index = readFileSync(resolve(content, "docs/operate/cli/index.mdx"), "utf8");
+  const reference = readFileSync(resolve(content, "docs/api/cli/add.mdx"), "utf8");
+  const anchors = readFileSync(resolve(content, "docs/api/cli.mdx"), "utf8");
   for (const command of add.commands) {
     const fragment = `add-${command.name}-options.mdx`;
     const guides = pages.filter((source) => source.includes(`bun run relkit add ${command.name} `));
@@ -23,8 +24,11 @@ test("every add command has a guide and complete CLI reference without inline op
     );
     expect(index).toContain(`relkit add ${command.name}`);
     expect(reference).toContain(`relkit add ${command.name}`);
+    expect(anchors).toContain(`<a id="relkit-add-${command.name}`);
     const row = index.split("\n").find((line) => line.includes(`\`relkit add ${command.name}`));
-    const destination = row?.match(/\]\((\/docs\/(?:learn|modules)\/[^)#]+)(?:#[^)]+)?\)/)?.[1];
+    const destination = row?.match(
+      /\]\((\/docs\/(?:learn|modules|build|operate|integrations)\/[^)#]+)(?:#[^)]+)?\)/,
+    )?.[1];
     expect(
       destination,
       `${command.name}: link to its Learn or Modules creation page`,

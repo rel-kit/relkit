@@ -1,0 +1,63 @@
+---
+title: Test jobs
+description: Test a task's identity and the functions that trigger jobs with @relkit/testing, without a provider.
+type: how-to
+related:
+  - /docs/operate/testing
+  - /docs/api/testing
+sidebar:
+  icon: flask-conical
+---
+
+Test jobs with fixed inputs and stand-ins. No provider, Docker or keys.
+
+Needs: `@relkit/testing` as a dev dependency. Every template has it; else
+[Test a RelKit app](/docs/operate/testing#install-the-selected-test-tooling).
+
+## 1. Test the task's identity [#test-task-identity]
+
+ID and version are part of every run. Pin them. The `tasks` template has this test:
+
+<include
+  source="templates/default/v1/tasks/tests/unit/export-orders.task.test.ts"
+  lang="ts"
+  meta='title="tests/unit/export-orders.task.test.ts"'
+>
+  /_snippets/source/templates/default/v1/tasks/tests/unit/export-orders.task.test.ts
+</include>
+
+## 2. Test a function that triggers a job [#test-a-trigger]
+
+`invokeFunction` runs one function, with input and output checks, and no server. Put a stand-in
+under `clients.jobs`, keyed by the dependency name:
+
+<include
+  source="apps/docs/examples/jobs/queue-receipt.function.test.ts#trigger"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/queue-receipt.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/queue-receipt.function.test--trigger.ts
+</include>
+
+Bad input fails before the trigger, so the stand-in never runs.
+
+## 3. Test a change to a deployed job [#test-a-job-change]
+
+Use `diagnoseJobMigration`: [Change a deployed job](/docs/build/jobs/production#change-a-deployed-job).
+
+```sh title="Terminal"
+bun run test
+bun run check
+bun run typecheck
+```
+
+All pass with no provider running. `bun run check` starts nothing.
+
+## Good to know
+
+- The stand-in replaces the provider: nothing runs the task, retries or schedules. Test a live
+  provider in a separate test you start on purpose, with its dev server running.
+- The local backend behind `@relkit/testing` enforces `maxDuration` and `maxElapsed`. Inngest,
+  Trigger.dev and Postgres do not: [Retry jobs safely](/docs/build/jobs/retry).
+
+<include>/_snippets/generated/related/docs-build-jobs-testing.mdx</include>

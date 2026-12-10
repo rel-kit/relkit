@@ -35,9 +35,13 @@ out/
 build
 !packages/client/src/build/
 !packages/client/src/build/**
+!apps/docs/content/docs/build/
+!apps/docs/content/docs/build/**
 dist
 *.tsbuildinfo
 packages/*/CHANGELOG.md
+# Docs bundled into the relkit package at release time (apps/docs/scripts/build-package-docs.ts)
+packages/relkit/docs/
 
 # RelKit generated and local runtime data
 .relkit/

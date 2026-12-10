@@ -1,4 +1,4 @@
-import { cpSync } from "node:fs";
+import { cpSync, existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -53,11 +53,15 @@ async function stagePackages(items: PackageInfo[]): Promise<string> {
       const target = join(staging, "packages", basename(item.directory));
       await mkdir(target);
       // Async copying stalled mid-package in the pinned Bun runtime.
-      for (const file of item.manifest.files as string[])
+      for (const file of item.manifest.files as string[]) {
+        // Only release-check.ts bundles the docs and requires them; other packing callers skip them.
+        if (item.name === "relkit" && file === "docs" && !existsSync(join(item.directory, file)))
+          continue;
         cpSync(join(item.directory, file), join(target, file), {
           recursive: true,
           filter: (path) => !/(?:^|\/)tsconfig\.tsbuildinfo$/.test(path),
         });
+      }
       cpSync(join(item.directory, "package.json"), join(target, "package.json"));
       cpSync(join(root, "LICENSE"), join(target, "LICENSE"));
       try {

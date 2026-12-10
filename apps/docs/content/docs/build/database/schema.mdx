@@ -1,0 +1,89 @@
+---
+title: Define entities
+description: Model fields, defaults, keys and relations with defineEntity, and apply the change to your database.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  icon: table-2
+---
+
+Describe a stored record: fields, keys, relations.
+
+Needs: the [database service](/docs/build/database/define).
+
+<include
+  source="examples/data-model/src/services/database/entities/user.entity.ts#users-entity"
+  lang="ts"
+  meta='title="src/services/database/entities/user.entity.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--users-entity.ts
+</include>
+
+One file per entity: `src/services/database/entities/<name>.entity.ts`, export in PascalCase.
+Registered as `users: User`, it is `context.database.users`.
+
+| Field builder                                           | Stores                        |
+| ------------------------------------------------------- | ----------------------------- |
+| `t.id()`, `t.id("uuid")`                                | Generated integer or UUID key |
+| `t.string()`, `t.text()`                                | Short and long text           |
+| `t.integer()`, `t.bigint()`, `t.float()`, `t.decimal()` | Numbers                       |
+| `t.boolean()`                                           | A boolean                     |
+| `t.datetime()`, `t.date()`                              | Date and time, or a date      |
+| `t.json()`, `t.uuid()`, `t.enum(["open", "shipped"])`   | JSON, a UUID, one of a list   |
+| `...t.timestamps()`                                     | `createdAt` and `updatedAt`   |
+
+Each field takes `.unique()`, `.index()`, `.primary()`, `.default(value)`, `.nullable()` and
+`.column(name)`.
+
+| Entity option | Does                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------ |
+| `table`       | Table name. Default: snake-case plural of the entity name.                           |
+| `columns`     | `"snake_case"` (default) or `"preserve"`, to keep field names for an existing table. |
+| `uniques`     | Composite unique keys: lists of field or relation names.                             |
+| `indexes`     | Composite indexes.                                                                   |
+| `extend`      | Added or replaced methods: [Add repository methods](/docs/build/database/models).    |
+
+## Keys for writes [#define-identities-the-repository-can-use]
+
+`update`, `upsert` and `delete` need the primary key or a unique key in `where`. A pair works:
+
+<include
+  source="examples/data-model/src/services/database/entities/membership.entity.ts#memberships-entity"
+  lang="ts"
+  meta='title="src/services/database/entities/membership.entity.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/entities/membership.entity--memberships-entity.ts
+</include>
+
+Any other `where`: type error, and `RELKIT_DB_WRITE_KEY` at run time. A plain `.index()` is no key.
+
+## Relations [#model-relations-and-constraints-explicitly]
+
+<include
+  source="apps/docs/examples/inline/membership.entity.ts"
+  lang="ts"
+  meta='title="src/services/database/entities/membership.entity.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/membership.entity.ts
+</include>
+
+| Builder                          | Does                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `t.belongsTo(() => Entity)`      | Stores the related key under the relation's name, here `user`. Takes `nullable`, `column`, `onDelete`. |
+| `t.hasMany(() => Entity, "inv")` | The other side. Rows never hold it.                                                                    |
+
+Load relations with `populate`.
+
+## Good to know
+
+- A new field changes no table. Create and apply a
+  [migration](/docs/build/database/migrations#change-an-existing-model). `bun run check` runs none.
+- A field named `userId` is a plain value, not a foreign key. Use `t.belongsTo`.
+- Keep the `() =>` on relations. Without it, two entities that point at each other fail to
+  type-check.
+- Nullable (row may hold `null`) and optional on insert (a default fills it) differ. Check both
+  types after a change.
+- Each entity carries `Entity.schema` for contracts: [Entity schemas](/docs/build/database/generated-schemas).
+
+<include>/_snippets/generated/related/docs-build-database-schema.mdx</include>

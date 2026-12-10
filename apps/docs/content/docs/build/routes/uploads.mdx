@@ -1,0 +1,71 @@
+---
+title: Accept file uploads
+description: Accept bounded multipart files, validate media and size limits, store content, and test valid and invalid requests.
+type: how-to
+related:
+  - /docs/api/routes
+  - /guides/storage/upload-product-images
+sidebar:
+  label: File uploads
+  icon: upload
+---
+
+Take multipart files into a function, with size and type limits.
+
+Needs: the bucket setup from [Upload product images](/guides/storage/upload-product-images).
+
+## Model the upload operation [#model-the-upload-operation]
+
+<include
+  source="examples/commerce/src/services/assets/functions/upload-assets.function.ts#file-schema"
+  lang="ts"
+  meta='title="src/services/assets/functions/upload-assets.function.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function--file-schema.ts
+</include>
+
+<include
+  source="examples/commerce/src/routes/uploads/route.ts"
+  lang="ts"
+  meta='title="src/routes/uploads/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/uploads/route.ts
+</include>
+
+`s.file` comes from `relkit/schema`. Other field names: `http.multipart` in `http.input`.
+
+## Send a complete multipart request [#upload-every-required-field]
+
+Run from a folder holding `primary.png` and `detail.png`, with `bun run dev` and the local bucket
+running.
+
+```sh title="Terminal"
+curl -i -X POST http://localhost:3000/uploads \
+  -F label=receipts \
+  -F "primary=@primary.png;type=image/png" \
+  -F "attachments=@detail.png;type=image/png"
+```
+
+`200` with both names. `type=text/plain`: `422`; the handler does not run. Let curl set
+`Content-Type`.
+
+## Set every relevant limit [#set-every-relevant-limit]
+
+| Limit                  | Checked                                                  |
+| ---------------------- | -------------------------------------------------------- |
+| `server.maxBodyBytes`  | First, against `Content-Length`, before the route runs.  |
+| Route `maxBodyBytes`   | By the request mapper. Else the server or default limit. |
+| `maxBytes` on `s.file` | Per file, by the schema.                                 |
+
+The smallest limit applies. Over `server.maxBodyBytes` or the route's `maxBodyBytes`: `413`. A
+file over its `maxBytes`: `422`.
+
+## Good to know [#security-checklist]
+
+- Never log file bytes, tokens or multipart bodies. Give signed URLs only after an access check.
+- Media type is the caller's claim; bytes are not checked.
+- File names are untrusted. The demo keys by name, so the same name overwrites.
+- Uploads sit in memory. Large or resumable uploads need a signed upload URL flow.
+- The request limit counts framing and every field. Size it for all files.
+
+<include>/_snippets/generated/related/docs-build-routes-uploads.mdx</include>

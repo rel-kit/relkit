@@ -15,10 +15,15 @@ function guide(page: string): string {
   return readFileSync(resolve(import.meta.dir, `../content/${page}.mdx`), "utf8");
 }
 
+test("the agent overview includes the setup that installs the native owner", () => {
+  expect(guide("docs/build/agents/index")).toContain("/_setup/agents.mdx");
+  expect(guide("_setup/agents")).toContain("/_snippets/generated/installations/agent.mdx");
+});
+
 test("native agent entry points install the selected owner before native source", async () => {
-  for (const page of ["first-agent", "agents", "native-runtime"]) {
+  for (const page of ["first-agent", "langchain"]) {
     const source = guide(
-      page === "first-agent" ? "guides/ai/build-an-offline-agent" : `docs/modules/ai/${page}`,
+      page === "first-agent" ? "guides/ai/build-an-offline-agent" : `docs/integrations/${page}`,
     );
     const install = source.indexOf("/_snippets/generated/installations/agent.mdx");
     expect(install, page).toBeGreaterThan(0);
@@ -34,11 +39,11 @@ test("first-agent extends explicit runtime bindings and keeps inspection separat
   expect(source).toContain("cache` entry");
   expect(source).toContain("agent threads");
   expect(source).toContain("@relkit/langchain");
-  expect(source).toContain("/docs/modules/operations/inspector");
+  expect(source).toContain("/docs/operate/inspector");
 });
 
 test("React onboarding installs frontend runtime peers and development CLI before pulling", async () => {
-  for (const page of ["docs/modules/client/index", "guides/frontend/connect-react"]) {
+  for (const page of ["docs/build/client/index", "guides/frontend/connect-react"]) {
     const source = guide(page);
     for (const recipe of ["client-react", "client-cli"]) {
       const install = source.indexOf(`/_snippets/generated/installations/${recipe}.mdx`);
@@ -47,7 +52,7 @@ test("React onboarding installs frontend runtime peers and development CLI befor
     }
     expect(source, page).toContain("--out .relkit/generated");
   }
-  expect(guide("docs/modules/client/authentication")).toContain(
+  expect(guide("docs/build/client/authentication")).toContain(
     "/_snippets/generated/installations/auth-react.mdx",
   );
 });
@@ -56,15 +61,13 @@ test("frontend continuations link their selected setup before examples", async (
   for (const page of [
     "authentication",
     "mutations",
-    "offline",
     "routes",
     "ssr",
-    "streams",
     "transports",
     "build-integration",
   ]) {
-    const source = guide(`docs/modules/client/${page}`);
-    const prerequisite = source.indexOf("/docs/modules/client");
+    const source = guide(`docs/build/client/${page}`);
+    const prerequisite = source.indexOf("/docs/build/client");
     expect(prerequisite, page).toBeGreaterThan(0);
     const example = source.search(/<include\s+source=/);
     if (example !== -1) expect(prerequisite, page).toBeLessThan(example);
@@ -72,12 +75,14 @@ test("frontend continuations link their selected setup before examples", async (
 });
 
 test("optional protocols use shared selected-only installation recipes", async () => {
-  expect(guide("docs/modules/ai/mcp")).toContain("/_snippets/generated/installations/mcp.mdx");
-  expect(guide("docs/modules/ai/index")).toContain("/_snippets/generated/installations/ag-ui.mdx");
-  expect(guide("docs/modules/http/openapi")).toContain(
+  expect(guide("docs/build/agents/mcp")).toContain("/_snippets/generated/installations/mcp.mdx");
+  expect(guide("docs/build/agents/streaming")).toContain(
+    "/_snippets/generated/installations/ag-ui.mdx",
+  );
+  expect(guide("docs/build/routes/openapi")).toContain(
     "/_snippets/generated/installations/scalar.mdx",
   );
-  expect(guide("docs/modules/http/generated-clients")).toContain(
+  expect(guide("docs/build/client/transports")).toContain(
     "/_snippets/generated/installations/client.mdx",
   );
 });

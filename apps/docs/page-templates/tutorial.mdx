@@ -1,0 +1,56 @@
+---
+title: Add an Orders endpoint
+description: Add POST /orders to the app from the Quickstart and check that it rejects invalid input.
+type: tutorial
+sidebar:
+  icon: route
+---
+
+{/* Tutorial chapter: the reader builds one part of the Orders app. Shape: line one with the */}
+{/* starting point, numbered steps (each: one line why, code, what you see), next chapter line. */}
+{/* About 250 words of prose. Rules: `apps/docs/CONTRIBUTING.md`, "Shape and voice". */}
+{/* No forward references. Every step stays covered by `scripts/check-orders-tutorial.ts`; keep */}
+{/* every tested include. Chapter order lives in `lib/start-journey.ts`. */}
+{/* Some prose is fine here: teach the idea in one or two short lines where the step needs it. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+{/* Line one: what this chapter builds. Line two: where it starts and what must run. */}
+
+Add `POST /orders`. It prices an order and rejects a bad quantity.
+
+Start from the [Quickstart](/docs/learn/create-an-app) app, with `bun run dev` running.
+
+## 1. Add the Orders service [#add-the-orders-service]
+
+{/* One line why. When `relkit add` creates the file, the command comes first. */}
+
+A function holds the logic. Create it:
+
+```sh title="Second terminal — relkit-orders"
+bun run relkit add function create-order --create-service orders
+```
+
+Replace the generated function with this:
+
+<include
+  source="templates/default/v1/api/src/services/orders/functions/create-order.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/create-order.function.ts"'
+>
+  /_snippets/source/templates/default/v1/api/src/services/orders/functions/create-order.function.ts
+</include>
+
+{/* When a step changes a file from an earlier step, show the change as a `Diff` with `old` and */}
+{/* `new`, or a focused snippet of the changed lines. */}
+
+## 2. Create an order [#create-an-order]
+
+```sh title="Second terminal — relkit-orders"
+curl -i -X POST http://localhost:3000/orders -H 'content-type: application/json' -d '{"quantity":2}'
+```
+
+You get `201` and the priced order.
+
+{/* Next chapter: one line that names it. No recap section; the steps already said it. */}
+
+Next: [save orders in a database](/docs/learn/save-orders).

@@ -1,0 +1,72 @@
+---
+title: Define a bucket
+description: Name your bucket, choose its store and set which files it accepts.
+type: how-to
+related:
+  - /docs/api/buckets
+sidebar:
+  icon: settings
+---
+
+Name a bucket, pick its store and set the files it takes.
+
+Needs: an app from the [Quickstart](/docs/learn/create-an-app) with an `assets` service, and Docker
+running. [Buckets setup](/docs/build/buckets#pre-setup).
+
+## 1. Scaffold a bucket [#scaffold-a-bucket]
+
+```sh title="Terminal"
+bun run relkit add bucket uploads --service assets
+```
+
+Creates `src/services/assets/buckets/uploads.bucket.ts`. Already done in setup? Skip it.
+
+| Flag           | Does                                                      |
+| -------------- | --------------------------------------------------------- |
+| `--service`    | The service that owns the bucket.                         |
+| `--profile`    | Use a named `storage` entry.                              |
+| `--no-install` | Skip install. Then run `bun install` and `bun run check`. |
+
+All flags: [CLI reference](/docs/api/cli#relkit-add-bucket-name).
+
+## 2. Set the rules [#define-the-bucket]
+
+Keep the generated `id` and `connection`. Add the limits.
+
+<include
+  source="examples/commerce/src/services/assets/buckets/assets.bucket.ts"
+  lang="ts"
+  meta='title="src/services/assets/buckets/assets.bucket.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/assets/buckets/assets.bucket.ts
+</include>
+
+`visibility` is required. Start with `"private"` for user uploads. `maxObjectBytes` sets the
+maximum size of one file: 5 MB here.
+
+| Option                | Does                                                                 |
+| --------------------- | -------------------------------------------------------------------- |
+| `id`                  | Stable, unique name. Keep it when you move or rename the file.       |
+| `allowedContentTypes` | Media types it takes. `image/*` = any image.                         |
+| `connection`          | The `storage` entry in `relkit.config.ts`. Leave out with one entry. |
+
+Size and type limits are optional.
+
+## Check your bucket [#check-your-bucket]
+
+```sh title="Terminal"
+bun run check
+```
+
+Passes when `connection` names a `storage` entry, or the app has only one, and the options are
+valid.
+
+## Good to know
+
+- Any S3-compatible store works with `s3()`. Set its `S3_*` variables in production; no local
+  MinIO runs there. The CLI never asks for keys.
+- The bucket is internal. A function uses it as a dependency: [Uploads](/docs/build/buckets/upload).
+- With one `storage` entry, the CLI reuses it. With none, it adds `storage: { default: s3() }` and
+  installs `@relkit/s3`.
+
+<include>/_snippets/generated/related/docs-build-buckets-define.mdx</include>

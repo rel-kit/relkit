@@ -1,0 +1,58 @@
+---
+title: Search with vectors
+description: Store embeddings with t.vector, index them, and find the nearest rows with findNearest on Postgres with pgvector or on MongoDB.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Vector search
+  icon: search
+---
+
+Store embeddings and find the nearest rows.
+
+Needs: the [database service](/docs/build/database/define) on `postgres()` with pgvector (tested
+with 0.8), or on `mongo()`. The generated `compose.yaml` services have it.
+
+<include
+  source="apps/docs/examples/setup/vector-search.ts"
+  lang="ts"
+  meta='title="The document entity and a search"'
+>
+  /_snippets/source/apps/docs/examples/setup/vector-search.ts
+</include>
+
+| Option or field | Does                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| `t.vector(n)`   | A `vector(n)` column. `{ precision: "half" }`: `halfvec`, up to 4,000. |
+| `distance`      | `"cosine"`, `"l2"` or `"inner"` (negative inner product).              |
+| `filterBy`      | Fields a search may filter on.                                         |
+| `limit`         | Default 10, at most 1,000.                                             |
+
+Then `relkit db migrate create` and `relkit db migrate up`: the extension, the column and an HNSW
+index, built with `create index concurrently`.
+
+Result: rows nearest first, each with `distance`. Lower is closer. No embedding = left out.
+
+## On MongoDB
+
+Needs Atlas, or MongoDB 8.2+ with `mongot`. `relkit docker`'s `mongodb/mongodb-atlas-local` has it,
+for development only. Key: `t.id("objectId")`.
+
+| Postgres                    | MongoDB                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------- |
+| `distance`, lower is closer | `score`, higher is closer. Not converted.                                           |
+| HNSW index                  | Search index `<collection>_<field>_vector`, by `createSearchIndex` in the migration |
+| Any `where`                 | `where` on `filterBy` fields only                                                   |
+
+## Good to know
+
+- The index migration is non-transactional. A failed statement leaves the ones before it applied.
+- MongoDB: the index is eventually consistent and the search runs outside the transaction. New
+  rows and your own writes are not found at once.
+- Full precision indexes at most 2,000 dimensions; `relkit check` fails above that. `where` needs
+  pgvector 0.8.0+, else `RELKIT_DB_VECTOR_VERSION`.
+- Not an indexed vector, or wrong length: `RELKIT_DB_VECTOR_FIELD`.
+- RelKit never calls an embedding model. Save the row, compute the embedding in a job, `update` it.
+
+<include>/_snippets/generated/related/docs-build-database-vector-search.mdx</include>

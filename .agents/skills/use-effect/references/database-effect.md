@@ -5,7 +5,7 @@ Load only when the requested scope or its owning service uses the `relkit/databa
 
 ## Official reference and version check
 
-Read the database guide of the RelKit docs (`apps/docs/content/docs/modules/database`) and the
+Read the database guide of the RelKit docs (`apps/docs/content/docs/build/database`) and the
 module's source in `packages/relkit/src/database` for the operation. MikroORM is internal: never
 import `@mikro-orm/*` in application code. For joins, grouping and aggregates use `queryBuilder`
 of `relkit/database`; for anything else, `database.query` with `sql`. Check the installed `relkit` version before using an API.

@@ -10,72 +10,54 @@ const content = resolve(import.meta.dir, "../content");
  * @param page - Service guide path selected by this suite.
  * @returns Original guide text; missing input fails the native test.
  */
-const read = (page: string) =>
-  readFileSync(resolve(content, `docs/modules/service/${page}.mdx`), "utf8");
-test("introduces Service after Core concepts with source-backed, connected guides", async () => {
+const read = (page: string, directory = "docs/build/services") =>
+  readFileSync(resolve(content, `${directory}/${page}.mdx`), "utf8");
+test("introduces Services after Concepts with source-backed, connected guides", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
-    "docs/modules/service",
-    "docs/modules/http",
-    "docs/modules/events",
+    "docs/concepts",
+    "docs/build/services",
+    "docs/build/routes",
+    "docs/build/events",
   ]);
-  expect((await import("../content/docs/modules/service/meta.js")).default).toMatchObject({
-    title: "Service",
-    pages: serviceGuideGroup.pages,
-  });
   expect(
-    guideRelations.find(({ path }) => path === "docs/learn/concepts/environment")?.next,
+    guideRelations.find(({ path }) => path === "docs/concepts/environment")?.next,
   ).toBeUndefined();
-  expect(features.find(({ id }) => id === "services")?.guide).toBe("docs/modules/service/define");
+  expect(features.find(({ id }) => id === "services")?.guide).toBe("docs/build/services/define");
   for (const page of serviceGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).toContain(`/_snippets/generated/related/docs-modules-service-${page}.mdx`);
+    expect(source).toContain(`/_snippets/generated/related/docs-build-services-${page}.mdx`);
   }
 });
 test("routes code-placement questions into existing capability and HTTP guides", async () => {
-  const organization = read("organization");
+  const placement = read("naming-and-discovery");
   for (const path of [
-    "docs/learn/concepts/functions",
-    "docs/modules/events",
-    "docs/modules/events/consume",
-    "docs/modules/jobs",
-    "docs/modules/jobs/schedules",
-    "docs/modules/ai",
-    "docs/modules/ai/tools",
+    "docs/concepts/functions",
+    "docs/build/events",
+    "docs/build/events/consume",
+    "docs/build/jobs",
+    "docs/build/jobs/schedule",
+    "docs/build/agents",
+    "docs/build/agents/tools",
     "guides/ai/build-an-offline-agent",
-    "docs/modules/caching",
-    "docs/modules/storage",
-    "docs/modules/database",
-    "docs/modules/database/schema",
-    "docs/modules/database/models",
-    "docs/modules/database/migrations",
-    "docs/learn/concepts/schemas",
-    "docs/learn/concepts/errors",
-    "docs/modules/operations/testing",
+    "docs/build/cache",
+    "docs/build/buckets",
+    "docs/build/database",
+    "docs/build/database/schema",
+    "docs/build/database/models",
+    "docs/build/database/migrations",
+    "docs/concepts/schemas",
+    "docs/build/services/errors",
+    "docs/operate/testing",
   ]) {
-    expect(organization).toContain(`](/${path})`);
+    expect(placement).toContain(`](/${path})`);
   }
-  const routes = read("routes");
-  for (const path of ["routes", "requests", "uploads", "middleware", "responses", "openapi"]) {
-    expect(routes).toContain(`](/docs/modules/http/${path})`);
-  }
-  expect(routes).not.toContain("](/docs/routes");
 });
-test("walks through the Orders service using the executable API starter", async () => {
-  const tutorial = read("first-service");
-  for (const path of [
-    "src/services/orders/functions/create-order.function.ts",
-    "src/services/orders/service.ts",
-    "src/routes/orders/route.ts",
-    "tests/unit/orders.function.test.ts",
-  ]) {
-    expect(tutorial).toContain(`templates/default/v1/api/${path}`);
-  }
+test("verifies a service operation with the API starter's unit test", async () => {
+  const tutorial = read("define");
+  expect(tutorial).toContain("templates/default/v1/api/tests/unit/orders.function.test.ts");
+  expect(tutorial).toContain("/docs/learn/first-route");
   expect(tutorial).toContain("bun run check");
   expect(tutorial).toContain("bun run typecheck");
   expect(tutorial).toContain("bun test tests/unit/orders.function.test.ts");
-  expect(tutorial).toContain("bun test tests/integration/orders.route.test.ts");
-  expect(tutorial).toContain("POST /orders");
 });

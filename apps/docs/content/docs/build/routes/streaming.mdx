@@ -1,0 +1,78 @@
+---
+title: Stream a response
+description: Return a typed stream from a function, call it from React with useStream, or choose a native SSE, text or byte stream.
+related:
+  - /docs/api/functions#streamof
+  - /docs/api/client#usestream
+type: how-to
+sidebar:
+  label: Streaming
+  icon: radio
+---
+
+Send values one by one instead of one JSON object at the end.
+
+Needs: a service and a route, as in [Define a route](/docs/build/routes/define). From React, also
+[Client setup](/docs/build/client#pre-setup).
+
+## Choose managed streaming [#choose-managed-streaming]
+
+Set `output: streamOf(itemSchema)` and return an async generator:
+
+<include
+  source="examples/commerce/src/services/orders/functions/stream-order-report.function.ts#stream-output"
+  lang="ts"
+  meta='title="src/services/orders/functions/stream-order-report.function.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/functions/stream-order-report.function--stream-output.ts
+</include>
+
+Each item is checked against the schema. One reader only; it starts lazily and keeps its call alive
+until done or cancelled.
+
+## Use from the frontend [#use-from-the-frontend]
+
+Route the function first:
+
+<include
+  source="examples/commerce/src/routes/reports/[reportId]/route.ts"
+  lang="ts"
+  meta='title="src/routes/reports/[reportId]/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/reports/[reportId]/route.ts
+</include>
+
+<include>/_frontend/stream.mdx</include>
+
+## Start and cancel a stream [#start-and-cancel-a-stream]
+
+`useStream` gives `start`, `cancel` and `reset`.
+
+| Stream kind | Starts                                     |
+| ----------- | ------------------------------------------ |
+| Query       | On `start`, or by itself with `autoStart`. |
+| Mutation    | Only on `start`.                           |
+
+The kind sets start and retry only. A stream is never a cached query, and the finite route hooks
+refuse streaming routes. Without React, the client returns a one-reader `AsyncIterable`: work starts
+on the first `next()`; `break` cancels the work upstream and frees its call.
+
+## Choose a native format [#choose-a-native-format]
+
+| `stream.format` | Sends                 | End of stream                                              |
+| --------------- | --------------------- | ---------------------------------------------------------- |
+| none (managed)  | Typed oRPC iterator.  | Typed completion or failure.                               |
+| `"sse"`         | `relkit-item` events. | `relkit-complete`, or a cleaned `relkit-error`.            |
+| `"text"`        | Text.                 | Aborts on a failure after headers. EOF may hide a failure. |
+| `"bytes"`       | Bytes.                | Aborts on a failure after headers. EOF may hide a failure. |
+
+Callers need a clear end result? Use managed or `"sse"`. Raw Hono routes remain the escape hatch.
+
+## Good to know
+
+- Queue limit: 32 items and 4 MiB. One encoded item over 1 MiB fails at once.
+- Durable agent threads: [`useAgent`](/docs/build/agents/streaming#use-from-the-frontend). Accepted
+  jobs: [`useJobRun`](/docs/build/jobs/clients#use-from-react). Shared app updates:
+  [`useChannel`](/docs/build/realtime/react). Each has its own identity and recovery rules.
+
+<include>/_snippets/generated/related/docs-build-routes-streaming.mdx</include>

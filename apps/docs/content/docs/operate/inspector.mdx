@@ -1,0 +1,100 @@
+---
+title: Inspector
+description: Follow an active request through routes, functions, graph relationships, diagnostics, logs, traces, and the HTTP API reference.
+type: how-to
+related:
+  - /docs/api/cli/inspector
+  - /docs/api/inspector-protocol
+sidebar:
+  icon: scan-eye
+---
+
+Browse your running app's requests, logs, traces, graph and history in a local UI. Off by default.
+
+Needs: `bun run dev` working, and Node.js 20.9.0+ on `PATH` for the UI, even under `bun --bun`.
+
+## Add the Inspector [#add-the-inspector]
+
+```sh title="Terminal — my-app"
+bun run relkit add inspector --project-root .
+```
+
+Sets `inspector: { enabled: true }`, adds `@relkit/inspector` to `devDependencies` and an
+`inspector` script. Options: [`relkit add inspector`](/docs/api/cli#relkit-add-inspector).
+
+Or install the tool globally. Bun's global bin must be on `PATH`:
+
+<include>/_snippets/generated/installations/inspector.mdx</include>
+
+## Enable the application bridge [#enable-the-application-bridge]
+
+`relkit add inspector` did this. By hand, merge into `relkit.config.ts`:
+
+<include source="apps/docs/examples/inspector/config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/inspector/config.ts
+</include>
+
+| Setting                     | Default            |
+| --------------------------- | ------------------ |
+| `inspector.connection.host` | `127.0.0.1`        |
+| `inspector.connection.port` | Any free port      |
+| UI port, `--port`           | `3210`             |
+| `inspector.port`            | Removed. Rejected. |
+
+## Follow a request [#follow-a-request]
+
+```sh title="Terminal — my-app"
+bun run dev
+```
+
+```sh title="Second terminal — my-app"
+bun run inspector
+```
+
+```sh title="Third terminal — my-app"
+curl -i http://localhost:3000/hello\?name=Inspector -H "x-correlation-id: docs-inspector"
+```
+
+Open `http://127.0.0.1:3210`. **Requests** shows `/hello`: route, function, status, duration, graph
+hash, correlation ID, logs and trace. Disconnected?
+[Troubleshooting](/docs/operate/troubleshooting#the-inspector-is-disconnected).
+
+## Inspect runtime state [#inspect-runtime-state]
+
+| Area         | Shows                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| **Requests** | Find one by request ID or trace ID. A `500` shows its redacted cause.                            |
+| **Logs**     | App and runtime logs, last 24 hours. Filter by level, service, function, request, trace, source. |
+| **Graph**    | Route-to-function edges. A table gives the same for keyboard and screen readers.                 |
+| Providers    | Profile, source and binding names. Never connection values.                                      |
+| Generations  | Activation fingerprint. A failed candidate leaves traffic on the last good one.                  |
+
+History: `.relkit/observability/observability.duckdb`. One writer per directory, one project.
+Global `relkit-inspector` only: move history with `--history-directory`; pick one of several
+sessions with `--connection-file`.
+
+### Inspect jobs [#inspect-jobs]
+
+| View        | Shows                                                                       |
+| ----------- | --------------------------------------------------------------------------- |
+| Definitions | Task and job IDs, versions, schema hashes, bindings, limits.                |
+| Runs        | Status, attempts, progress, output, errors, controls. 25 per page, 100 max. |
+| Schedules   | Definitions, pause state, next occurrence, owner.                           |
+| Services    | Worker generations, provider, readiness, rollout.                           |
+
+Cancel, retry and schedule writes return an operation ID. Closing the Inspector never cancels work.
+`relkit jobs` works without it. Backend sets `RELKIT_INTERNAL_ENDPOINT_TOKEN`? Set the same token for
+`relkit jobs`.
+
+## Good to know [#keep-inspection-private]
+
+- Dev only. The bridge is authenticated and on `127.0.0.1` by default. Nothing enables rich inspection
+  in production: not config, not legacy env flags.
+- `.relkit/connections/` holds session credentials. Keep it out of source control.
+- Actions run as an anonymous caller. A route that needs a session answers `401`.
+- Headers and raw bodies are never recorded. Function input and result: only with redacted capture,
+  secrets removed.
+- Stop the tool: the backend keeps serving. Until it connects, the bridge buffers 2,048 records or
+  2 MiB; overflow shows as incomplete capture.
+
+<include>/_snippets/generated/related/docs-operate-inspector.mdx</include>

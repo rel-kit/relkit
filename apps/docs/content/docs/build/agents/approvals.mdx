@@ -1,0 +1,84 @@
+---
+title: Require approval for a tool
+description: Require a trusted decision before a tool performs a sensitive action.
+type: how-to
+prerequisites:
+  - A function-backed tool
+related:
+  - /docs/api/tools
+sidebar:
+  label: Approvals
+  icon: shield-check
+---
+
+Ask a person before a tool does a sensitive thing, such as cancelling an order. The model may
+propose it. It must never approve itself.
+
+Needs: a [function-backed tool](/docs/build/agents/tools). No model SDK.
+
+`defineTool.approval` and `.asTool({ approval })` accept exactly three policy strings:
+
+| `approval` | Behavior                                                                       |
+| ---------- | ------------------------------------------------------------------------------ |
+| `never`    | No separate approval decision is required.                                     |
+| `on-write` | Require approval for `write` and `external` actions, but not `none` or `read`. |
+| `always`   | Require approval for every call, including reads.                              |
+
+<include
+  source="examples/commerce/tests/fixtures/cancel-order-with-approval.ts#approval-tool"
+  lang="ts"
+  meta='title="src/services/orders/tools/cancel-order.tool.ts"'
+>
+  /_snippets/source/examples/commerce/tests/fixtures/cancel-order-with-approval--approval-tool.ts
+</include>
+
+## Use an approval callback [#use-an-approval-callback]
+
+The tool's `approval` policy is not a function. Your app passes the decision in the second argument
+of `tool.invoke()`:
+
+<include
+  source="examples/commerce/tests/fixtures/cancel-order-with-approval.ts#approval-callback"
+  lang="ts"
+  meta='title="Calling cancelOrder with an asynchronous decision"'
+>
+  /_snippets/source/examples/commerce/tests/fixtures/cancel-order-with-approval--approval-callback.ts
+</include>
+
+The callback gets `{ toolId, sideEffect, policy }`. Take the action's arguments from your own code.
+
+| Callback returns                          | Result                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `true`, `"approved"`, or a Promise of one | The function runs once.                                                     |
+| `false`, `"denied"`, or a Promise of one  | Fails with [`RELKIT_APPROVAL_DENIED`](/docs/errors/relkit-approval-denied). |
+| Throws                                    | Stops.                                                                      |
+
+A missing callback on an approval-required call fails with
+[`RELKIT_APPROVAL_REQUIRED`](/docs/errors/relkit-approval-required). No approval needed: the
+callback is not called.
+
+Every decision value, as test stubs:
+
+<include
+  source="examples/commerce/tests/tool-approvals.test.ts#sync-approvals"
+  lang="ts"
+  meta='title="tests/tool-approvals.test.ts — decision values"'
+>
+  /_snippets/source/examples/commerce/tests/tool-approvals.test--sync-approvals.ts
+</include>
+
+## Good to know
+
+- `confirm` must come from a trusted UI or approval service, bound to the signed-in user and this
+  order. Never take approval from model arguments or an unchecked request field. The policy alone
+  draws no confirm screen.
+- Approval does not replace authorization. The function still checks the caller may cancel that
+  order.
+- Mark `sideEffect` honestly. A write marked `read` skips `on-write` approval.
+- [MCP](/docs/build/agents/mcp#protect-access) rejects approval-required calls. No approve-and-resume
+  there yet. Keep such tools off MCP with `mcp: false`.
+- Agents: declare the `approve` control. `useAgent` gives `approve(approvalId, { threadId })` and
+  `deny(approvalId, { threadId })` on the same authorized thread. LangChain middleware interrupts do
+  not replace this policy. Scripted approvals: [agent test helper](/docs/api/testing).
+
+<include>/_snippets/generated/related/docs-build-agents-approvals.mdx</include>

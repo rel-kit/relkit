@@ -31,3 +31,8 @@ in `src/routes/`, and shared configuration lives in Platform. Public descriptors
 remain ordinary TypeScript. To run jobs on a job service instead, add one with
 `relkit add`. Additions preserve an existing flat application's root;
 `relkit migrate layout` previews an optional coordinated move.
+
+## Next steps
+
+- [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
+- [Export orders in the background](https://relkit.dev/guides/jobs/export-orders-in-the-background) covers this project's main capability.

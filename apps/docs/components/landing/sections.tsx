@@ -79,7 +79,7 @@ export function Statistics() {
             <p className={system.description}>
               Development, tests, inspection, and deployment all start from that same model.
             </p>
-            <Link className={system.textLink} href="/docs/modules/service/organization">
+            <Link className={system.textLink} href="/docs/concepts/services-and-domains">
               Explore the application model <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
           </div>

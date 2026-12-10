@@ -12,7 +12,7 @@ import {
 import { ScaffoldProcess } from "./scaffold-process.js";
 import { packedCompilerDiagnostic } from "./consumer-packed-type-negative.js";
 import type { ScaffoldCommand } from "./scaffold-process.types.js";
-import type { PackedTypeFixture, PackedTypeCatalogValue } from "./consumer-packed-type.types.js";
+import type { PackedTypeFixture } from "./consumer-packed-type.types.js";
 
 const compilerOptions = {
   target: "ES2022",
@@ -30,17 +30,14 @@ const compilerOptions = {
  * Materializes only packed source identities and feature-selected official native requirements.
  * @param root - Owned external consumer directory.
  * @param fixture - Explicit independent selection.
- * @param catalog - Packed creator dependency metadata.
  * @returns Lazy filesystem completion.
  */
 export const writePackedTypeFixture = Effect.fn("PackedTypes.write")(function* (
   root: string,
   fixture: PackedTypeFixture,
-  catalog: PackedTypeCatalogValue,
 ) {
   yield* inspectionNative("fixture.write", async () => {
     await mkdir(root, { recursive: true });
-    const overrides = { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] };
     await writeFile(
       join(root, "package.json"),
       JSON.stringify(
@@ -49,15 +46,7 @@ export const writePackedTypeFixture = Effect.fn("PackedTypes.write")(function* (
           private: true,
           type: "module",
           dependencies: fixture.dependencies,
-          devDependencies: {
-            ...fixture.devDependencies,
-            ...(fixture.auth
-              ? {
-                  "@cloudflare/workers-types": catalog.dependencies["@cloudflare/workers-types"],
-                }
-              : {}),
-          },
-          ...(fixture.auth ? { overrides, pnpm: { overrides } } : {}),
+          devDependencies: fixture.devDependencies,
         },
         null,
         2,
@@ -104,7 +93,7 @@ export const verifyPackedTypeInstallation = Effect.fn("PackedTypes.installation"
     if (manifest?.version !== "1.3.2")
       return yield* consumerInputFailure(
         "packed-types.fetch",
-        "Actual Better Auth importer must resolve repaired native fetch 1.3.2",
+        "Better Auth must resolve the @better-fetch/fetch 1.3.2 it pins",
       );
   }
   return installation;

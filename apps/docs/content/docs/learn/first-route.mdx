@@ -1,41 +1,30 @@
 ---
 title: Add an Orders endpoint
-description: Add POST /orders to the tested minimal starter, then change pricing and verify validation.
+description: Add POST /orders to the tested `minimal` template, then change pricing and verify validation.
+type: tutorial
 sidebar:
+  label: Add an endpoint
   icon: route
 ---
 
-Add `POST /orders` to the application from [Create and run an API](/docs/learn/create-an-app).
-You'll calculate an order's price, change the bulk-price rule, and check that invalid quantities are rejected.
+Add `POST /orders`. It prices an order, and you change the bulk price and see bad input rejected.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Keep `bun run dev` running in the same `relkit-orders` directory. Use a second terminal for
-  requests.
-</Callout>
-
-<Steps>
-<Step icon="boxes">
+Start from the [Quickstart](/docs/learn/create-an-app) `my-app`, with `bun run dev` running and
+`GET /hello` answering. Send requests from a second terminal.
 
 ## 1. Add the Orders domain [#add-the-orders-domain]
 
-From the application root, scaffold the two functions and their service:
+A **function** holds behavior. Its input and output **schemas** say what it takes and returns.
+Scaffold two functions and their service:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 bun run relkit add function price-order --create-service orders
 bun run relkit add function create-order --service orders
 ```
 
-The first command creates `src/services/orders/service.ts` and
-`functions/price-order.function.ts` beneath that service. The second adds
-`functions/create-order.function.ts` and exposes `createOrder` through `service.ts`.
-Both functions start with placeholder schemas and handlers.
-
-Replace the generated files with the examples below. If you prefer to create files manually,
-add the same paths and contents instead of running these commands. If a file already exists,
-edit it; `relkit add` does not overwrite it.
-
-A **function** contains application behavior. Its input and output **schemas** describe which values
-the function accepts and returns. Start with the function that calculates a price:
+You get `src/services/orders/service.ts`, `functions/price-order.function.ts` and
+`functions/create-order.function.ts`, with placeholder schemas and handlers. `service.ts` exposes
+`createOrder`. Replace both functions with these:
 
 <include
   source="templates/default/v1/api/src/services/orders/functions/price-order.function.ts"
@@ -53,8 +42,7 @@ the function accepts and returns. Start with the function that calculates a pric
   /_snippets/source/templates/default/v1/api/src/services/orders/functions/create-order.function.ts
 </include>
 
-A **service** exposes the functions other parts of your application can call. Check that the
-generated Orders service matches this source:
+A **service** exposes the functions the rest of the app may call. Check yours matches:
 
 <include
   source="templates/default/v1/api/src/services/orders/service.ts"
@@ -64,15 +52,15 @@ generated Orders service matches this source:
   /_snippets/source/templates/default/v1/api/src/services/orders/service.ts
 </include>
 
-Now scaffold the HTTP route. `--map POST=createOrder` selects the public service member:
+Now the route. `--map POST=createOrder` picks the service member:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 bun run relkit add route /orders \
   --mode service-route --service orders --map POST=createOrder
 ```
 
-This creates `src/routes/orders/route.ts` with `defineServiceRoutes`. Replace it with the source
-below to return HTTP `201` when an order is created; the scaffold's shorthand uses HTTP `200`.
+It creates `src/routes/orders/route.ts` with `defineServiceRoutes`. Replace it with this, which
+answers `201` on create (the scaffold uses `200`):
 
 <include
   source="templates/default/v1/api/src/routes/orders/route.ts"
@@ -82,38 +70,22 @@ below to return HTTP `201` when an order is created; the scaffold's shorthand us
   /_snippets/source/templates/default/v1/api/src/routes/orders/route.ts
 </include>
 
-The running development session validates the new source and activates it only after the generated
-route returns the expected response.
-
-The [CLI module](/docs/modules/cli/add-artifacts) explains service selection and other artifacts.
-Use the [function command reference](/docs/api/cli#relkit-add-function-name) and
-[route command reference](/docs/api/cli#relkit-add-route-path) for all options.
-
-</Step>
-<Step icon="route">
+The dev server checks the new source and switches to it only once the route answers as expected.
 
 ## 2. Follow the request [#follow-the-request]
-
-The path and HTTP method come from `src/routes/orders/route.ts`. The route selects the public
-`createOrder` operation and returns `201` after it succeeds. The service exposes `createOrder` and
-`priceOrder` from the Orders domain.
-
-`createOrder` validates `orderId`, `sku`, and a positive integer `quantity`, then calls `priceOrder`
-through `context.functions.priceOrder`. It can make that call because it declares `priceOrder` under
-`dependencies.functions`. That function owns the price rule. The route stays small so the same behavior can serve other callers.
 
 ```text
 POST /orders → route → Orders service → createOrder → priceOrder → validated JSON
 ```
 
-</Step>
-<Step icon="pencil">
+`createOrder` checks `orderId`, `sku` and a positive integer `quantity`. It lists `priceOrder`
+under `dependencies.functions`, so it can call `context.functions.priceOrder`. The price rule
+lives in `priceOrder`; the route stays small, so other callers can reuse the behavior.
 
 ## 3. Change one rule [#change-one-rule]
 
-Open `src/services/orders/functions/price-order.function.ts`. Replace its handler with the
-source below. Orders of 10 or more units now cost 90 cents each; smaller orders still cost 100 cents
-each. The input and output schemas remain unchanged.
+Bulk price: 10 or more units cost 90 cents each, fewer cost 100. Replace the handler in
+`src/services/orders/functions/price-order.function.ts`; schemas stay the same:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/endpoint/src/services/orders/functions/price-order.function.ts"
@@ -123,28 +95,35 @@ each. The input and output schemas remain unchanged.
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/endpoint/src/services/orders/functions/price-order.function.ts
 </include>
 
-The development server checks and reloads this source. Verify the changed price:
+The dev server reloads. Send a bulk order:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
   -H 'content-type: application/json' \
   -d '{"orderId":"bulk-1","sku":"book","quantity":10}'
 ```
 
-Expect HTTP `201` and `totalCents: 900`. Then send an invalid quantity:
+You get `201` and `totalCents: 900`. Now a bad quantity:
 
-```sh title="Second terminal — relkit-orders"
+```sh title="Second terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
   -H 'content-type: application/json' \
   -d '{"orderId":"bad-1","sku":"book","quantity":0}'
 ```
 
-Expect a validation response, not an order. Run `bun run check` and `bun run typecheck` after the
-change. `check` verifies the discovered route and function contracts; typecheck verifies TypeScript.
+You get a validation error, no order. Then run `bun run check` (route and function contracts) and
+`bun run typecheck` (TypeScript).
 
-The response still disappears after each request because this chapter has no database.
+Orders are not kept yet: there is no database.
 
-</Step>
-</Steps>
+## Good to know
+
+- `relkit add` never overwrites a file. If one exists, edit it.
+- Prefer files by hand? Create the same paths and contents instead of the commands.
+- All options: [`relkit add function`](/docs/api/cli#relkit-add-function-name),
+  [`relkit add route`](/docs/api/cli#relkit-add-route-path),
+  [Add files with relkit add](/docs/operate/cli/add).
+
+Next: [save orders in a database](/docs/learn/save-orders).
 
 <include>/_snippets/generated/related/docs-learn-first-route.mdx</include>

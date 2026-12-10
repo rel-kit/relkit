@@ -34,7 +34,7 @@ approved change lists needs only a changelog entry that shows the new form
 (`Before:` and `After:` code spans; `bun scripts/breaking-migrations.ts`
 checks it); repository samples are rewritten by hand in the same change. The
 `0.9.0` release kept its
-[migration guide](apps/docs/content/guides/migrate/relkit-0-9.mdx).
+[migration guide](apps/docs/content/guides/upgrade/relkit-0-9.mdx).
 
 RelKit is a strict TypeScript monorepo managed by Bun `1.3.10` and Turborepo.
 The main product topology is:
@@ -46,11 +46,11 @@ The main product topology is:
 | `examples/commerce`     | Canonical executable example and cross-feature acceptance application.                                                          |
 | `integrations/packages` | Independently publishable Postgres, Redis, S3, job-service, AI and telemetry integrations.                                      |
 | `packages/`             | Authoring APIs, compiler/graph, engine, runtimes, providers, CLI, and generator.                                                |
-| `templates/default/v1`  | Generated `minimal`, `api`, and `agent` projects.                                                                               |
+| `templates/default/v1`  | Generated `minimal`, `api`, `agent`, `fullstack` and `tasks` projects.                                                          |
 | `tools/typescript-api`  | Private `relkit-typescript` package: the TypeScript 5.9 API for tooling while the workspace compiles with TypeScript 7.         |
 | `tests/`                | Type, unit, compiler, contract, integration, restart, inspector, generator, deployment, container, security, and browser tests. |
 | `scripts/`              | Boundary, build, release, smoke, performance, and verification tooling.                                                         |
-| `docs/`                 | User documentation, technical specifications, decisions, and evidence.                                                          |
+| `docs/`                 | Technical specifications, decisions, records and evidence; not user documentation.                                              |
 | `openspec/`             | Change proposals, tasks, delta specifications, and change evidence.                                                             |
 | `repos/effect`          | Local Effect reference source, ignored by Git; never edit or install in it.                                                     |
 
@@ -159,6 +159,10 @@ marked **Advisory** have no check.
   is unavailable; ask before cloud spend, destructive actions, or Git operations.
 - **Advisory:** Inspect overlapping dirty changes before editing and report
   unavailable or intentionally skipped checks honestly.
+- **Advisory:** Before any change to user-facing text, load the
+  [relkit-docs skill](.agents/skills/relkit-docs/SKILL.md) or use the
+  `docs-writer` agent; it covers `apps/docs`, READMEs, `WRITING.md`,
+  `CONTRIBUTING.md`, `CHANGELOG.md`, skill text, CLI help and error messages.
 
 ## Effect work
 

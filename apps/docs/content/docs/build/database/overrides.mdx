@@ -1,0 +1,40 @@
+---
+title: Replace built-in methods
+description: Replace a built-in repository method under its own name in extend, while keeping security policy and custom queries explicit.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Method overrides
+  icon: replace
+---
+
+Change what a built-in method does. Put it in `extend` under the built-in's name.
+
+Needs: the [database service](/docs/build/database/define).
+
+<include
+  source="examples/data-model/src/services/database/entities/user.entity.ts#user-overrides"
+  lang="ts"
+  meta='title="src/services/database/entities/user.entity.ts — replaced findOne"'
+>
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--user-overrides.ts
+</include>
+
+Same arguments and result type as the built-in, or a type error. `repo.findOne(args)` runs the
+built-in. Runs in the call's transaction.
+
+## Good to know [#know-the-scope-of-a-replacement]
+
+- One method only. `findMany`, `count`, bulk writes, `populate` and added methods that call
+  `repo.findOne` still see inactive users. This is
+  not a complete soft-delete or access-control policy: enforce tenants and soft deletes on every
+  read and write path.
+- A replacement that skips `repo.<method>` skips its checks too, such as the key rule. Add them
+  yourself.
+- No request context. Never keep the current user in a module variable.
+- Replacements of single-row methods skip `insertMany`, `updateMany` and `deleteMany`.
+- Generated auth entities: replace in `defineDatabase`'s `extend`, their file is regenerated.
+- Test the replaced method and the paths it skips.
+
+<include>/_snippets/generated/related/docs-build-database-overrides.mdx</include>

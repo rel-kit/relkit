@@ -49,7 +49,7 @@ test("landing and docs retain canonical and social metadata", async ({ page, req
   for (const path of [
     "/",
     "/docs/learn/create-an-app",
-    "/docs/modules/storage",
+    "/docs/build/buckets",
     "/guides/storage/upload-product-images",
     "/docs/api/buckets",
   ]) {
@@ -81,7 +81,7 @@ test("navigation between docs and the landing preserves hydration and styling", 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/docs/modules/storage");
+  await page.goto("/docs/build/buckets");
   await page.getByRole("banner").getByRole("link", { name: "RelKit", exact: true }).click();
   await expect(page).toHaveURL("http://127.0.0.1:3002/");
   await expect(page.getByRole("tab", { name: "Routes", exact: true })).toBeVisible();
@@ -90,7 +90,9 @@ test("navigation between docs and the landing preserves hydration and styling", 
   await page.locator('header a[href="/docs"]').first().click();
   await expect(page).toHaveURL("http://127.0.0.1:3002/docs");
   await expect(
-    page.getByRole("heading", { name: /Build your first\s*TypeScript API/ }),
+    page
+      .getByRole("region", { name: "RelKit documentation", exact: true })
+      .getByRole("heading", { level: 1, name: "Introduction" }),
   ).toBeVisible();
   expect(errors).toEqual([]);
 });

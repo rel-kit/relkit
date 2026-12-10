@@ -1,0 +1,126 @@
+---
+title: Add subagents, skills and memory with DeepAgents
+description: Give a LangChain agent subagents, skills, memory files and a filesystem on a bucket, ask before a tool runs, and test it offline.
+type: how-to
+prerequisites:
+  - A RelKit app with agent setup finished
+related:
+  - /docs/api/integrations/langchain
+sidebar:
+  label: Deep agents
+  icon: layers
+---
+
+Give a LangChain agent subagents, skills, memory files and a bucket filesystem with
+[DeepAgents](https://docs.langchain.com/oss/javascript/deepagents/overview).
+
+Needs: an agent on `langchain()`, from [Defining agents](/docs/build/agents/agents).
+
+## 1. Install DeepAgents [#install-deepagents]
+
+<include>/_snippets/generated/installations/deep-agent.mdx</include>
+
+Without the `deepagents` package, a deep option fails with `RELKIT_DEEPAGENTS_UNAVAILABLE`, which
+names the version to install.
+
+## 2. Declare a subagent [#declare-a-subagent]
+
+<include
+  source="apps/docs/examples/agents/deepagents/research.agent.ts#subagent"
+  lang="ts"
+  meta='title="src/services/support/agents/research.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/deepagents/research.agent--subagent.ts
+</include>
+
+`description` tells the parent when to delegate, through DeepAgents' `task` tool.
+
+## 3. Give the agent a filesystem on a bucket [#give-the-agent-a-filesystem-on-a-bucket]
+
+<include
+  source="apps/docs/examples/agents/deepagents/workspace.bucket.ts#bucket"
+  lang="ts"
+  meta='title="src/services/support/buckets/workspace.bucket.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/deepagents/workspace.bucket--bucket.ts
+</include>
+
+Files are text: `.md` as `text/markdown`, others as `text/plain`. Bind the bucket's profile as for
+any [bucket](/docs/build/buckets).
+
+## 4. Declare persistence [#declare-persistence]
+
+<include
+  source="apps/docs/examples/agents/deepagents/support-checkpoints.ts#persistence"
+  lang="ts"
+  meta='title="src/services/support/agents/support-checkpoints.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/deepagents/support-checkpoints--persistence.ts
+</include>
+
+RelKit never calls a saver's or a store's `.setup()` and never runs its migrations. Set up the driver
+before the server starts. Drivers:
+[Checkpoints](/docs/build/agents/checkpoints#declare-checkpoint-and-memory-resources).
+
+## 5. Define the agent [#define-the-agent]
+
+<include
+  source="apps/docs/examples/agents/deepagents/research.agent.ts#agent"
+  lang="ts"
+  meta='title="src/services/support/agents/research.agent.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/deepagents/research.agent--agent.ts
+</include>
+
+| `langchain()` option | Does                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------- |
+| `subagents`          | Agents the parent may delegate to.                                                  |
+| `skills`             | Folders of skill folders, each with a `SKILL.md` that has `name` and `description`. |
+| `memory`             | Files added to the model's instructions.                                            |
+| `backend`            | Where files live: a RelKit bucket, or a native backend such as `FilesystemBackend`. |
+| `interruptOn`        | Tools a person must decide on, and the decisions allowed.                           |
+
+Any of these selects DeepAgents' `createDeepAgent`.
+
+## 6. Ask before a tool runs [#ask-before-a-tool-runs]
+
+The run stops before the tool, with status `waiting`. The request names the tool, its arguments and
+the reply: `{ decisions: [{ type: "approve" }] }` or `{ type: "reject", message }`. Resume the same
+thread with that reply and `resume: true`, as for a
+[graph](/docs/build/agents/graphs#resume-the-same-business-thread). The tool then runs once.
+
+## Test it offline [#test-it-offline]
+
+<include
+  source="apps/docs/examples/agents/deepagents/research.agent.test.ts#offline-model"
+  lang="ts"
+  meta='title="tests/research.agent.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/deepagents/research.agent.test--offline-model.ts
+</include>
+
+<include
+  source="apps/docs/examples/agents/deepagents/research.agent.test.ts#interrupt"
+  lang="ts"
+  meta='title="tests/research.agent.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/agents/deepagents/research.agent.test--interrupt.ts
+</include>
+
+`createTestModel` from `@relkit/langchain/testing` plays scripted turns, parent and subagent in run
+order. `createTestBucketFake` from `@relkit/testing` keeps the bucket in memory. Run one stops with
+`GraphInterruptedError`; run two resumes.
+
+## Good to know
+
+- A resumed step starts from its beginning. Put an irreversible effect after the interrupt, or make
+  it idempotent.
+- Each thread gets a private prefix in the bucket. Skills or memory every thread needs go on a
+  native backend.
+- Memory files are read once per thread, at its first run. A memory file written later on the same thread
+  reaches the agent only through `read_file`. Skills are read each run until one is found, then kept. Tested with `deepagents`
+  1.13.3.
+- A subagent uses the parent's model unless it sets one. It shares the parent's thread with its own
+  checkpoint namespace, counts toward the parent's limits, and sees only the task, not the input.
+
+<include>/_snippets/generated/related/docs-build-agents-deepagents.mdx</include>

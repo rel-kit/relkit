@@ -5,7 +5,7 @@ export const databaseFeature = feature(
   "database",
   "Database",
   "Organize application data, choose a database service, and customize persistence.",
-  "docs/modules/database/index",
+  "docs/build/database/index",
   "database",
   [
     ["packages/relkit/src/database/define-database.ts", "defineDatabase"],
@@ -16,14 +16,10 @@ export const databaseFeature = feature(
 );
 
 export const databaseGuideGroup = {
-  directory: "docs/modules/database",
+  directory: "docs/build/database",
   title: "Database",
-  icon: "Database",
   pages: [
     "index",
-    "local-docker",
-    "mysql",
-    "mongodb",
     "define",
     "schema",
     "migrations",
@@ -37,107 +33,83 @@ export const databaseGuideGroup = {
     "read-replicas",
     "views",
     "hooks-and-audit",
-    "better-auth",
     "testing",
   ],
 } as const;
 
 export const databaseGuideRelations = [
   {
-    path: "docs/modules/database/local-docker",
-    api: ["database", "config", "app"],
-    examples: ["apps/docs/examples/setup/postgresql.ts"],
-  },
-  {
-    path: "docs/modules/database/vector-search",
+    path: "docs/build/database/vector-search",
     api: ["database", "functions"],
     examples: ["apps/docs/examples/setup/vector-search.ts"],
   },
   {
-    path: "docs/modules/database/filters",
+    path: "docs/build/database/filters",
     api: ["database"],
     examples: [],
   },
   {
-    path: "docs/modules/database/read-replicas",
+    path: "docs/build/database/read-replicas",
     api: ["database", "functions", "integrations/postgres"],
     examples: [],
   },
   {
-    path: "docs/modules/database/views",
+    path: "docs/build/database/views",
     api: ["database"],
     examples: [],
   },
   {
-    path: "docs/modules/database/hooks-and-audit",
+    path: "docs/build/database/hooks-and-audit",
     api: ["database"],
     examples: [],
   },
   {
-    path: "docs/modules/database/mysql",
-    api: ["database", "config", "integrations/mysql"],
-    examples: ["apps/docs/examples/setup/mysql.ts"],
-  },
-  {
-    path: "docs/modules/database/mongodb",
-    api: ["database", "config", "integrations/mongodb"],
-    examples: ["apps/docs/examples/setup/mongodb.ts"],
-  },
-  {
-    path: "docs/modules/database/index",
+    path: "docs/build/database/index",
     api: ["services"],
     examples: ["examples/data-model/src/services/users/service.ts"],
   },
   {
-    path: "docs/modules/database/define",
+    path: "docs/build/database/define",
     api: ["database", "config"],
     examples: ["examples/data-model/src/services/database/service.ts"],
   },
   {
-    path: "docs/modules/database/schema",
+    path: "docs/build/database/schema",
     api: ["database", "schema"],
     examples: ["examples/data-model/src/services/database/entities/membership.entity.ts"],
   },
   {
-    path: "docs/modules/database/queries",
+    path: "docs/build/database/queries",
     api: ["database", "functions"],
     examples: ["examples/data-model/src/services/users/functions/update-user-email.function.ts"],
   },
   {
-    path: "docs/modules/database/generated-schemas",
+    path: "docs/build/database/generated-schemas",
     api: ["database", "schema"],
     examples: ["examples/data-model/src/services/users/functions/register-member.function.ts"],
   },
   {
-    path: "docs/modules/database/models",
+    path: "docs/build/database/models",
     api: ["database"],
     examples: ["examples/data-model/src/services/database/entities/user.entity.ts"],
   },
   {
-    path: "docs/modules/database/overrides",
+    path: "docs/build/database/overrides",
     api: ["database"],
     examples: ["examples/data-model/src/services/database/service.ts"],
   },
   {
-    path: "docs/modules/database/transactions",
+    path: "docs/build/database/transactions",
     api: ["database"],
     examples: ["examples/data-model/src/services/users/functions/register-member.function.ts"],
   },
   {
-    path: "docs/modules/database/migrations",
+    path: "docs/build/database/migrations",
     api: ["database"],
     examples: ["examples/data-model/tests/migrations.test.ts"],
   },
   {
-    path: "docs/modules/database/better-auth",
-    api: ["database", "routes"],
-    examples: [
-      "examples/auth/src/services/auth/service.ts",
-      "examples/auth/src/services/database/entities/auth.entities.ts",
-    ],
-  },
-  {
-    path: "docs/modules/database/testing",
+    path: "docs/build/database/testing",
     api: ["database", "testing"],
     examples: ["examples/data-model/tests/data-model.test.ts"],
   },

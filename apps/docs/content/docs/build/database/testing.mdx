@@ -1,0 +1,61 @@
+---
+title: Test database code
+description: Run tests on a fresh test database of the entry's kind, open one service with createTestDatabase and verify migrations.
+type: how-to
+related:
+  - /docs/api/testing
+sidebar:
+  label: Database testing
+  icon: flask-conical
+---
+
+Test queries, constraints and rollback on a fresh real database.
+
+Needs: the [database service](/docs/build/database/define) and `@relkit/testing` in devDependencies.
+
+<include
+  source="examples/data-model/tests/test-database.test.ts"
+  lang="ts"
+  meta='title="tests/users.test.ts"'
+>
+  /_snippets/source/examples/data-model/tests/test-database.test.ts
+</include>
+
+`createTestDatabase(service, { kind })` opens one service on a new database with every table of its
+entities. Returns a `TestDatabase`: `{ dialect, context, close }`. `close()` drops it. `kind`: `"sqlite"` (default),
+`"postgres"`, `"mysql"`, `"mongo"`.
+
+For HTTP tests, `createTestApplication` from `@relkit/testing` opens each database service the same
+way. With Better Auth, import it from `@relkit/testing/better-auth`.
+
+| Entry        | Test database                                        | Needs                                 |
+| ------------ | ---------------------------------------------------- | ------------------------------------- |
+| `sqlite()`   | In-memory SQLite                                     | Nothing                               |
+| `postgres()` | Embedded Postgres in the test process, with pgvector | Nothing. No Docker.                   |
+| `mysql()`    | New `relkit_test_…` database on `MYSQL_URL`, dropped | A MySQL server (`compose.yaml` or CI) |
+| `mongo()`    | New `relkit_test_…` database on `MONGO_URL`, dropped | A MongoDB replica set                 |
+
+Server down or URL unset: `RELKIT_TEST_DATABASE_UNAVAILABLE`.
+
+## Test migrations separately [#test-migrations-separately]
+
+Test databases come from the entities, not your migrations. Check the migrations:
+
+```sh title="Terminal — application root"
+bun run relkit db migrate status --check
+```
+
+The [migration test](https://github.com/rel-kit/relkit/blob/main/examples/data-model/tests/migrations.test.ts)
+runs `relkit db migrate up` twice on a temporary file, with rows between: applied once, rows kept.
+
+## Good to know
+
+- Tests never touch your dev or production database. MySQL and MongoDB runs get their own database.
+- Close each database in `afterAll` or `finally`, so it is dropped when an assertion fails.
+- Embedded Postgres and in-memory SQLite do not show a production server's isolation or
+  concurrency. Test those on the real server.
+- An empty-database test does not test upgrades. Add fixtures with old data as migrations grow.
+- A standalone `invokeFunction` test finds no database service: pass one through its context hook.
+  See [Testing API](/docs/api/testing).
+
+<include>/_snippets/generated/related/docs-build-database-testing.mdx</include>

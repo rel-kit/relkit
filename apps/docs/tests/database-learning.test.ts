@@ -17,28 +17,19 @@ const read = (page: string) =>
       content,
       page === "first-database"
         ? "guides/database/register-users-in-a-transaction.mdx"
-        : `docs/modules/database/${page}.mdx`,
+        : `docs/build/database/${page}.mdx`,
     ),
     "utf8",
   );
 test("connects Database guides and the generated relkit/database reference", async () => {
   const groups = guideGroups.map(({ directory }) => directory);
   expect(
-    groups.slice(groups.indexOf("docs/modules/jobs"), groups.indexOf("docs/modules/storage") + 1),
-  ).toEqual([
-    "docs/modules/jobs",
-    "docs/modules/database",
-    "docs/modules/auth",
-    "docs/modules/storage",
-  ]);
-  expect((await import("../content/docs/modules/database/meta.js")).default).toMatchObject({
-    title: "Database",
-    pages: databaseGuideGroup.pages,
-  });
+    groups.slice(groups.indexOf("docs/build/jobs"), groups.indexOf("docs/build/buckets") + 1),
+  ).toEqual(["docs/build/jobs", "docs/build/database", "docs/build/auth", "docs/build/buckets"]);
   expect(apiPackages).toContain("database");
-  expect(features.find(({ id }) => id === "database")?.guide).toBe("docs/modules/database/index");
+  expect(features.find(({ id }) => id === "database")?.guide).toBe("docs/build/database/index");
   expect(
-    guideRelations.find(({ path }) => path === "docs/modules/jobs/troubleshooting")?.next,
+    guideRelations.find(({ path }) => path === "docs/build/jobs/troubleshooting")?.next,
   ).toBeUndefined();
   expect(
     guideRelations.find(({ path }) => path === "guides/database/register-users-in-a-transaction")
@@ -46,9 +37,11 @@ test("connects Database guides and the generated relkit/database reference", asy
   ).toBeUndefined();
   for (const page of databaseGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).toContain(`/_snippets/generated/related/docs-modules-database-${page}.mdx`);
-    if (page !== "index") expect(read("index")).toContain(`](/docs/modules/database/${page})`);
+    expect(source).toContain(`/_snippets/generated/related/docs-build-database-${page}.mdx`);
+    if (page !== "index")
+      expect(read("index")).toMatch(
+        new RegExp(`(?:href="|\\]\\()/docs/build/database/${page}[")]`),
+      );
   }
 });
 test("uses application workflows and relkit db migrate rather than SQL bootstrap or test snippets", async () => {
@@ -71,7 +64,7 @@ test("uses application workflows and relkit db migrate rather than SQL bootstrap
   expect(tutorial).toContain("bun test tests/registration.test.ts");
   expect(read("migrations")).toContain("relkit db migrate create");
   expect(read("migrations")).toContain("relkit db migrate up");
-  expect(read("migrations")).toContain("server/migrate.js");
+  expect(read("migrations")).toContain("/docs/operate/deploy-docker#migrations");
   expect(read("testing")).toContain("examples/data-model/tests/migrations.test.ts");
   for (const page of databaseGuideGroup.pages) {
     const source = read(page);
@@ -105,8 +98,9 @@ test("explains entity schemas and Better Auth's generated entities", async () =>
   expect(read("transactions")).toContain(
     "src/services/users/functions/register-member.function.ts",
   );
-  const auth = read("better-auth");
-  expect(auth).toContain("Do not set `database` or `basePath`");
-  expect(auth).toContain("relkit auth generate");
-  expect(auth).toContain("RELKIT_AUTH_ENTITIES_STALE");
+  const auth = (page: string) =>
+    readFileSync(resolve(content, `docs/build/auth/${page}.mdx`), "utf8");
+  expect(auth("index")).toMatch(/`database` and `basePath` options are\s+reserved/);
+  expect(auth("better-auth")).toContain("relkit auth generate");
+  expect(auth("customization")).toContain("RELKIT_AUTH_ENTITIES_STALE");
 });

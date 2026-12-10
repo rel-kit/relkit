@@ -1,37 +1,37 @@
 [
   {
     "from": "/docs/modules/tooling",
-    "to": "/docs/modules/cli",
+    "to": "/docs/operate/cli",
     "status": 301
   },
   {
     "from": "/docs/modules/tooling/create-an-app",
-    "to": "/docs/modules/cli/create-an-app",
+    "to": "/docs/learn/installation",
     "status": 301
   },
   {
     "from": "/docs/modules/tooling/add-artifacts",
-    "to": "/docs/modules/cli/add-artifacts",
+    "to": "/docs/operate/cli/add",
     "status": 301
   },
   {
     "from": "/docs/modules/tooling/automation",
-    "to": "/docs/modules/cli/automation",
+    "to": "/docs/operate/cli#drive-the-cli-from-code",
     "status": 301
   },
   {
     "from": "/docs/ai",
-    "to": "/docs/modules/ai",
+    "to": "/docs/build/agents",
     "status": 301
   },
   {
     "from": "/docs/ai/agents",
-    "to": "/docs/modules/ai/agents",
+    "to": "/docs/build/agents/agents",
     "status": 301
   },
   {
     "from": "/docs/ai/approvals",
-    "to": "/docs/modules/ai/approvals",
+    "to": "/docs/build/agents/approvals",
     "status": 301
   },
   {
@@ -41,77 +41,77 @@
   },
   {
     "from": "/docs/ai/function-tools",
-    "to": "/docs/modules/ai/function-tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
     "from": "/docs/ai/graphs-persistence",
-    "to": "/docs/modules/ai/graphs-persistence",
+    "to": "/docs/build/agents/graphs",
     "status": 301
   },
   {
     "from": "/docs/ai/mcp",
-    "to": "/docs/modules/ai/mcp",
+    "to": "/docs/build/agents/mcp",
     "status": 301
   },
   {
     "from": "/docs/ai/native-runtime",
-    "to": "/docs/modules/ai/native-runtime",
+    "to": "/docs/integrations/langchain",
     "status": 301
   },
   {
     "from": "/docs/ai/streaming",
-    "to": "/docs/modules/ai/streaming",
+    "to": "/docs/build/agents/streaming",
     "status": 301
   },
   {
     "from": "/docs/ai/threads-recovery",
-    "to": "/docs/modules/ai/threads-recovery",
+    "to": "/docs/build/agents/streaming",
     "status": 301
   },
   {
     "from": "/docs/ai/tools",
-    "to": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
     "from": "/docs/async/events",
-    "to": "/docs/modules/events",
+    "to": "/docs/build/events",
     "status": 301
   },
   {
     "from": "/docs/async/jobs",
-    "to": "/docs/modules/jobs",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/async/listeners",
-    "to": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
     "status": 301
   },
   {
     "from": "/docs/async/schedules",
-    "to": "/docs/modules/jobs/schedules",
+    "to": "/docs/build/jobs/schedule",
     "status": 301
   },
   {
     "from": "/docs/auth",
-    "to": "/docs/modules/auth",
+    "to": "/docs/build/auth",
     "status": 301
   },
   {
     "from": "/docs/auth/better-auth",
-    "to": "/docs/modules/auth/better-auth",
+    "to": "/docs/build/auth/better-auth",
     "status": 301
   },
   {
     "from": "/docs/auth/clients",
-    "to": "/docs/modules/auth/clients",
+    "to": "/docs/build/auth/clients",
     "status": 301
   },
   {
     "from": "/docs/auth/customization",
-    "to": "/docs/modules/auth/customization",
+    "to": "/docs/build/auth/customization",
     "status": 301
   },
   {
@@ -121,32 +121,32 @@
   },
   {
     "from": "/docs/auth/protect-routes",
-    "to": "/docs/modules/auth/protect-routes",
+    "to": "/docs/build/auth/protect-routes",
     "status": 301
   },
   {
     "from": "/docs/auth/sessions",
-    "to": "/docs/modules/auth/sessions",
+    "to": "/docs/build/auth/sessions",
     "status": 301
   },
   {
     "from": "/docs/auth/testing",
-    "to": "/docs/modules/auth/testing",
+    "to": "/docs/build/auth/testing",
     "status": 301
   },
   {
     "from": "/docs/caching",
-    "to": "/docs/modules/caching",
+    "to": "/docs/build/cache",
     "status": 301
   },
   {
     "from": "/docs/caching/define",
-    "to": "/docs/modules/caching/define",
+    "to": "/docs/build/cache/define",
     "status": 301
   },
   {
     "from": "/docs/caching/expiration",
-    "to": "/docs/modules/caching/expiration",
+    "to": "/docs/build/cache/read-write",
     "status": 301
   },
   {
@@ -156,67 +156,67 @@
   },
   {
     "from": "/docs/caching/read-write",
-    "to": "/docs/modules/caching/read-write",
+    "to": "/docs/build/cache/read-write",
     "status": 301
   },
   {
     "from": "/docs/client",
-    "to": "/docs/modules/client",
+    "to": "/docs/build/client",
     "status": 301
   },
   {
     "from": "/docs/client/authentication",
-    "to": "/docs/modules/client/authentication",
+    "to": "/docs/build/client/authentication",
     "status": 301
   },
   {
     "from": "/docs/client/mutations",
-    "to": "/docs/modules/client/mutations",
+    "to": "/docs/build/client/mutations",
     "status": 301
   },
   {
     "from": "/docs/client/offline",
-    "to": "/docs/modules/client/offline",
+    "to": "/docs/build/client/mutations",
     "status": 301
   },
   {
     "from": "/docs/client/routes",
-    "to": "/docs/modules/client/routes",
+    "to": "/docs/build/client/routes",
     "status": 301
   },
   {
     "from": "/docs/client/ssr",
-    "to": "/docs/modules/client/ssr",
+    "to": "/docs/build/client/ssr",
     "status": 301
   },
   {
     "from": "/docs/client/streams",
-    "to": "/docs/modules/client/streams",
+    "to": "/docs/build/routes/streaming",
     "status": 301
   },
   {
     "from": "/docs/database",
-    "to": "/docs/modules/database",
+    "to": "/docs/build/database",
     "status": 301
   },
   {
     "from": "/docs/database/better-auth",
-    "to": "/docs/modules/database/better-auth",
+    "to": "/docs/build/auth/better-auth",
     "status": 301
   },
   {
     "from": "/docs/database/define",
-    "to": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
     "status": 301
   },
   {
     "from": "/docs/database/drizzle",
-    "to": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
     "status": 301
   },
   {
     "from": "/docs/modules/database/drizzle",
-    "to": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
     "status": 301
   },
   {
@@ -226,57 +226,57 @@
   },
   {
     "from": "/docs/database/generated-schemas",
-    "to": "/docs/modules/database/generated-schemas",
+    "to": "/docs/build/database/generated-schemas",
     "status": 301
   },
   {
     "from": "/docs/database/migrations",
-    "to": "/docs/modules/database/migrations",
+    "to": "/docs/build/database/migrations",
     "status": 301
   },
   {
     "from": "/docs/database/models",
-    "to": "/docs/modules/database/models",
+    "to": "/docs/build/database/models",
     "status": 301
   },
   {
     "from": "/docs/database/overrides",
-    "to": "/docs/modules/database/overrides",
+    "to": "/docs/build/database/overrides",
     "status": 301
   },
   {
     "from": "/docs/database/queries",
-    "to": "/docs/modules/database/queries",
+    "to": "/docs/build/database/queries",
     "status": 301
   },
   {
     "from": "/docs/database/schema",
-    "to": "/docs/modules/database/schema",
+    "to": "/docs/build/database/schema",
     "status": 301
   },
   {
     "from": "/docs/database/testing",
-    "to": "/docs/modules/database/testing",
+    "to": "/docs/build/database/testing",
     "status": 301
   },
   {
     "from": "/docs/database/transactions",
-    "to": "/docs/modules/database/transactions",
+    "to": "/docs/build/database/transactions",
     "status": 301
   },
   {
     "from": "/docs/events",
-    "to": "/docs/modules/events",
+    "to": "/docs/build/events",
     "status": 301
   },
   {
     "from": "/docs/events/consume",
-    "to": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
     "status": 301
   },
   {
     "from": "/docs/events/define",
-    "to": "/docs/modules/events/define",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
@@ -286,287 +286,282 @@
   },
   {
     "from": "/docs/events/publish",
-    "to": "/docs/modules/events/publish",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
     "from": "/docs/fundamentals",
-    "to": "/docs/learn/concepts",
+    "to": "/docs/concepts",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/application",
-    "to": "/docs/learn/concepts/application",
+    "to": "/docs/concepts/application",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/context",
-    "to": "/docs/learn/concepts/context",
+    "to": "/docs/concepts/context",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/domain-first-migration",
-    "to": "/docs/modules/service/organization",
+    "to": "/docs/concepts/services-and-domains",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/environment",
-    "to": "/docs/learn/concepts/environment",
+    "to": "/docs/concepts/environment",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/errors",
-    "to": "/docs/learn/concepts/errors",
+    "to": "/docs/concepts/errors",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/functions",
-    "to": "/docs/learn/concepts/functions",
+    "to": "/docs/concepts/functions",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/providers",
-    "to": "/docs/modules/integrations",
+    "to": "/docs/integrations",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/schemas",
-    "to": "/docs/learn/concepts/schemas",
+    "to": "/docs/concepts/schemas",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/schemas-errors-context",
-    "to": "/docs/learn/concepts/schemas",
+    "to": "/docs/concepts/schemas",
     "status": 301
   },
   {
     "from": "/docs/fundamentals/services",
-    "to": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
     "status": 301
   },
   {
     "from": "/docs/http",
-    "to": "/docs/modules/http",
+    "to": "/docs/build/routes",
     "status": 301
   },
   {
     "from": "/docs/http/define",
-    "to": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
     "status": 301
   },
   {
     "from": "/docs/http/first-route",
-    "to": "/docs/modules/http/first-route",
+    "to": "/docs/build/routes/define",
     "status": 301
   },
   {
     "from": "/docs/http/generated-clients",
-    "to": "/docs/modules/http/generated-clients",
+    "to": "/docs/build/client/transports",
     "status": 301
   },
   {
     "from": "/docs/http/middleware",
-    "to": "/docs/modules/http/middleware",
+    "to": "/docs/build/routes/middleware",
     "status": 301
   },
   {
     "from": "/docs/http/openapi",
-    "to": "/docs/modules/http/openapi",
+    "to": "/docs/build/routes/openapi",
     "status": 301
   },
   {
     "from": "/docs/http/rate-limits",
-    "to": "/docs/modules/http/rate-limits",
+    "to": "/docs/build/routes/rate-limits",
     "status": 301
   },
   {
     "from": "/docs/http/raw-handlers",
-    "to": "/docs/modules/http/raw-handlers",
+    "to": "/docs/build/routes/raw-handlers",
     "status": 301
   },
   {
     "from": "/docs/http/requests",
-    "to": "/docs/modules/http/requests",
+    "to": "/docs/build/routes/requests",
     "status": 301
   },
   {
     "from": "/docs/http/responses",
-    "to": "/docs/modules/http/responses",
+    "to": "/docs/build/routes/responses",
     "status": 301
   },
   {
     "from": "/docs/http/responses-openapi-clients",
-    "to": "/docs/modules/http/responses",
+    "to": "/docs/build/routes/responses",
     "status": 301
   },
   {
     "from": "/docs/http/routes",
-    "to": "/docs/modules/http/routes",
+    "to": "/docs/build/routes/file-conventions",
     "status": 301
   },
   {
     "from": "/docs/http/streaming",
-    "to": "/docs/modules/http/streaming",
+    "to": "/docs/build/routes/streaming",
     "status": 301
   },
   {
     "from": "/docs/http/uploads",
-    "to": "/docs/modules/http/uploads",
+    "to": "/docs/build/routes/uploads",
     "status": 301
   },
   {
     "from": "/docs/http/uploads-middleware-rate-limits",
-    "to": "/docs/modules/http/uploads",
-    "status": 301
-  },
-  {
-    "from": "/docs/integrations",
-    "to": "/docs/modules/integrations",
+    "to": "/docs/build/routes/uploads",
     "status": 301
   },
   {
     "from": "/docs/integrations/local-docker",
-    "to": "/docs/modules/integrations/local-docker",
+    "to": "/docs/operate/local-services",
     "status": 301
   },
   {
     "from": "/docs/jobs",
-    "to": "/docs/modules/jobs",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/bindings",
-    "to": "/docs/modules/jobs/bindings",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/clients",
-    "to": "/docs/modules/jobs/clients",
+    "to": "/docs/build/jobs/clients",
     "status": 301
   },
   {
     "from": "/docs/jobs/define",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
     "from": "/docs/jobs/deployment",
-    "to": "/docs/modules/jobs/deployment",
+    "to": "/docs/build/jobs/production",
     "status": 301
   },
   {
     "from": "/docs/jobs/docker",
-    "to": "/docs/modules/jobs/docker",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/durations-and-sleep",
-    "to": "/docs/modules/jobs/durations-and-sleep",
+    "to": "/docs/build/jobs/schedule",
     "status": 301
   },
   {
     "from": "/docs/jobs/enqueue",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
     "from": "/docs/jobs/execution-policy",
-    "to": "/docs/modules/jobs/execution-policy",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
     "from": "/docs/jobs/first-job",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
     "from": "/docs/jobs/idempotency",
-    "to": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
     "from": "/docs/jobs/inspector",
-    "to": "/docs/modules/jobs/inspector",
+    "to": "/docs/operate/inspector#inspect-jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/migration",
-    "to": "/docs/modules/jobs/migration",
+    "to": "/docs/build/jobs/production",
     "status": 301
   },
   {
     "from": "/docs/jobs/progress-and-streams",
-    "to": "/docs/modules/jobs/progress-and-streams",
+    "to": "/docs/build/jobs/clients",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers",
-    "to": "/docs/modules/jobs/providers",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers/comparison",
-    "to": "/docs/modules/jobs/providers/comparison",
+    "to": "/docs/build/jobs",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers/effect-mq",
-    "to": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers/inngest",
-    "to": "/docs/modules/jobs/providers/inngest",
+    "to": "/docs/integrations/inngest",
     "status": 301
   },
   {
     "from": "/docs/jobs/providers/trigger",
-    "to": "/docs/modules/jobs/providers/trigger",
+    "to": "/docs/integrations/trigger",
     "status": 301
   },
   {
     "from": "/docs/jobs/quickstart",
-    "to": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
     "status": 301
   },
   {
     "from": "/docs/jobs/retries",
-    "to": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
     "from": "/docs/jobs/retries-and-idempotency",
-    "to": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
     "status": 301
   },
   {
     "from": "/docs/jobs/schedules",
-    "to": "/docs/modules/jobs/schedules",
+    "to": "/docs/build/jobs/schedule",
     "status": 301
   },
   {
     "from": "/docs/jobs/security",
-    "to": "/docs/modules/jobs/security",
+    "to": "/docs/build/jobs/clients",
     "status": 301
   },
   {
     "from": "/docs/jobs/tasks",
-    "to": "/docs/modules/jobs/tasks",
+    "to": "/docs/build/jobs/define",
     "status": 301
   },
   {
     "from": "/docs/jobs/testing",
-    "to": "/docs/modules/jobs/testing",
+    "to": "/docs/build/jobs/testing",
     "status": 301
   },
   {
     "from": "/docs/jobs/troubleshooting",
-    "to": "/docs/modules/jobs/troubleshooting",
+    "to": "/docs/build/jobs/troubleshooting",
     "status": 301
   },
   {
     "from": "/docs/operations",
-    "to": "/docs/modules/operations",
+    "to": "/docs/operate",
     "status": 301
   },
   {
@@ -576,142 +571,142 @@
   },
   {
     "from": "/docs/operations/deployment",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/operations/deployment",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/operations/inspector",
-    "to": "/docs/modules/operations/inspector",
+    "to": "/docs/operate/inspector",
     "status": 301
   },
   {
     "from": "/docs/operations/observability",
-    "to": "/docs/modules/operations/observability",
+    "to": "/docs/operate/observability",
     "status": 301
   },
   {
     "from": "/docs/operations/realtime-agents-streaming",
-    "to": "/docs/modules/operations/realtime-agents-streaming",
+    "to": "/docs/operate/deploy-docker#release-a-new-version",
     "status": 301
   },
   {
     "from": "/docs/operations/testing",
-    "to": "/docs/modules/operations/testing",
+    "to": "/docs/operate/testing",
     "status": 301
   },
   {
     "from": "/docs/operations/troubleshooting",
-    "to": "/docs/modules/operations/troubleshooting",
+    "to": "/docs/operate/troubleshooting",
     "status": 301
   },
   {
     "from": "/docs/realtime",
-    "to": "/docs/modules/realtime",
+    "to": "/docs/build/realtime",
     "status": 301
   },
   {
     "from": "/docs/realtime/access",
-    "to": "/docs/modules/realtime/access",
+    "to": "/docs/build/realtime/access",
     "status": 301
   },
   {
     "from": "/docs/realtime/presence",
-    "to": "/docs/modules/realtime/presence",
+    "to": "/docs/build/realtime/presence",
     "status": 301
   },
   {
     "from": "/docs/realtime/providers",
-    "to": "/docs/modules/realtime/providers",
+    "to": "/docs/integrations/redis",
     "status": 301
   },
   {
     "from": "/docs/realtime/react",
-    "to": "/docs/modules/realtime/react",
+    "to": "/docs/build/realtime/react",
     "status": 301
   },
   {
     "from": "/docs/realtime/recovery",
-    "to": "/docs/modules/realtime/recovery",
+    "to": "/docs/build/realtime/recovery",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/agents",
-    "to": "/docs/modules/ai/agents",
+    "to": "/docs/build/agents/agents",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/approvals",
-    "to": "/docs/modules/ai/approvals",
+    "to": "/docs/build/agents/approvals",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/buckets",
-    "to": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/buckets-cache",
-    "to": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/cache",
-    "to": "/docs/modules/caching",
+    "to": "/docs/build/cache",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/tools",
-    "to": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
     "from": "/docs/resources-ai/tools-agents",
-    "to": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
     "status": 301
   },
   {
     "from": "/docs/service",
-    "to": "/docs/modules/service",
+    "to": "/docs/build/services",
     "status": 301
   },
   {
     "from": "/docs/service/define",
-    "to": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
     "status": 301
   },
   {
     "from": "/docs/service/domains",
-    "to": "/docs/modules/service/domains",
+    "to": "/docs/concepts/services-and-domains",
     "status": 301
   },
   {
     "from": "/docs/service/first-service",
-    "to": "/docs/modules/service/first-service",
+    "to": "/docs/build/services/define",
     "status": 301
   },
   {
     "from": "/docs/service/migration",
-    "to": "/docs/modules/service/migration",
+    "to": "/guides/upgrade/grouped-services",
     "status": 301
   },
   {
     "from": "/docs/service/organization",
-    "to": "/docs/modules/service/organization",
+    "to": "/docs/concepts/services-and-domains",
     "status": 301
   },
   {
     "from": "/docs/service/routes",
-    "to": "/docs/modules/service/routes",
+    "to": "/docs/build/routes/define",
     "status": 301
   },
   {
     "from": "/docs/start/add-artifacts",
-    "to": "/docs/modules/cli/add-artifacts",
+    "to": "/docs/operate/cli/add",
     "status": 301
   },
   {
@@ -741,17 +736,17 @@
   },
   {
     "from": "/docs/start/events",
-    "to": "/docs/modules/events",
+    "to": "/docs/build/events",
     "status": 301
   },
   {
     "from": "/docs/start/events/consume",
-    "to": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
     "status": 301
   },
   {
     "from": "/docs/start/events/define",
-    "to": "/docs/modules/events/define",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
@@ -761,7 +756,7 @@
   },
   {
     "from": "/docs/start/events/publish",
-    "to": "/docs/modules/events/publish",
+    "to": "/docs/build/events/define",
     "status": 301
   },
   {
@@ -796,12 +791,12 @@
   },
   {
     "from": "/docs/storage",
-    "to": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
     "status": 301
   },
   {
     "from": "/docs/storage/define",
-    "to": "/docs/modules/storage/define",
+    "to": "/docs/build/buckets/define",
     "status": 301
   },
   {
@@ -811,12 +806,12 @@
   },
   {
     "from": "/docs/storage/read-delete",
-    "to": "/docs/modules/storage/read-delete",
+    "to": "/docs/build/buckets/upload",
     "status": 301
   },
   {
     "from": "/docs/storage/upload",
-    "to": "/docs/modules/storage/upload",
+    "to": "/docs/build/buckets/upload",
     "status": 301
   },
   {
@@ -826,72 +821,792 @@
   },
   {
     "from": "/docs/api/relkit",
-    "to": "/docs/modules/cli/automation",
+    "to": "/docs/operate/cli#drive-the-cli-from-code",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/local-docker",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/vercel",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/cloudflare",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/cloudflare",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/railway",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/aws",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/modules/deployment/providers",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/aws",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/pulumi",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/docker",
-    "to": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/local",
-    "to": "/docs/modules/integrations/local-docker",
+    "to": "/docs/operate/local-services",
     "status": 301
   },
   {
     "from": "/docs/modules/jobs/providers/effect-mq",
-    "to": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
     "status": 301
   },
   {
     "from": "/docs/api/integrations/effect-mq",
-    "to": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/create-an-app",
+    "to": "/docs/learn/installation",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/relkit-create-untested",
+    "to": "/docs/errors/relkit-create-untested",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/first-route",
+    "to": "/docs/build/routes/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/first-service",
+    "to": "/docs/build/services/define",
+    "status": 301
+  },
+  {
+    "from": "/guides/cli/create-and-build-an-api",
+    "to": "/docs/learn/create-an-app",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/bindings",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/docker",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/comparison",
+    "to": "/docs/build/jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/tasks",
+    "to": "/docs/build/jobs/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/schedules",
+    "to": "/docs/build/jobs/schedule",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/durations-and-sleep",
+    "to": "/docs/build/jobs/schedule",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/retries-and-idempotency",
+    "to": "/docs/build/jobs/retry",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/execution-policy",
+    "to": "/docs/build/jobs/retry",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/clients",
+    "to": "/docs/build/jobs/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/progress-and-streams",
+    "to": "/docs/build/jobs/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/security",
+    "to": "/docs/build/jobs/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/deployment",
+    "to": "/docs/build/jobs/production",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/migration",
+    "to": "/docs/build/jobs/production",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/testing",
+    "to": "/docs/build/jobs/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/troubleshooting",
+    "to": "/docs/build/jobs/troubleshooting",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/inspector",
+    "to": "/docs/operate/inspector#inspect-jobs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth",
+    "to": "/docs/build/auth",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/better-auth",
+    "to": "/docs/build/auth/better-auth",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/clients",
+    "to": "/docs/build/auth/clients",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/customization",
+    "to": "/docs/build/auth/customization",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/protect-routes",
+    "to": "/docs/build/auth/protect-routes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/sessions",
+    "to": "/docs/build/auth/sessions",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/auth/testing",
+    "to": "/docs/build/auth/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/better-auth",
+    "to": "/docs/build/auth/better-auth",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules",
+    "to": "/docs/build",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service",
+    "to": "/docs/build/services",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/define",
+    "to": "/docs/build/services/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/context-values",
+    "to": "/docs/build/services/context-values",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/effect",
+    "to": "/docs/build/services/effect",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/routes",
+    "to": "/docs/build/routes/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http",
+    "to": "/docs/build/routes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/define",
+    "to": "/docs/build/routes/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/requests",
+    "to": "/docs/build/routes/requests",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/responses",
+    "to": "/docs/build/routes/responses",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/middleware",
+    "to": "/docs/build/routes/middleware",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/rate-limits",
+    "to": "/docs/build/routes/rate-limits",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/uploads",
+    "to": "/docs/build/routes/uploads",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/streaming",
+    "to": "/docs/build/routes/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/raw-handlers",
+    "to": "/docs/build/routes/raw-handlers",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/openapi",
+    "to": "/docs/build/routes/openapi",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/routes",
+    "to": "/docs/build/routes/file-conventions",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/http/generated-clients",
+    "to": "/docs/build/client/transports",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/streams",
+    "to": "/docs/build/routes/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/transports",
+    "to": "/docs/build/client/transports",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client",
+    "to": "/docs/build/client",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/authentication",
+    "to": "/docs/build/client/authentication",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/routes",
+    "to": "/docs/build/client/routes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/mutations",
+    "to": "/docs/build/client/mutations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/ssr",
+    "to": "/docs/build/client/ssr",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/build-integration",
+    "to": "/docs/build/client/build-integration",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/client/offline",
+    "to": "/docs/build/client/mutations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database",
+    "to": "/docs/build/database",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/define",
+    "to": "/docs/build/database/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/schema",
+    "to": "/docs/build/database/schema",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/migrations",
+    "to": "/docs/build/database/migrations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/generated-schemas",
+    "to": "/docs/build/database/generated-schemas",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/queries",
+    "to": "/docs/build/database/queries",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/models",
+    "to": "/docs/build/database/models",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/overrides",
+    "to": "/docs/build/database/overrides",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/transactions",
+    "to": "/docs/build/database/transactions",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/vector-search",
+    "to": "/docs/build/database/vector-search",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/filters",
+    "to": "/docs/build/database/filters",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/read-replicas",
+    "to": "/docs/build/database/read-replicas",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/views",
+    "to": "/docs/build/database/views",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/hooks-and-audit",
+    "to": "/docs/build/database/hooks-and-audit",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/testing",
+    "to": "/docs/build/database/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching",
+    "to": "/docs/build/cache",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching/define",
+    "to": "/docs/build/cache/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching/read-write",
+    "to": "/docs/build/cache/read-write",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/caching/expiration",
+    "to": "/docs/build/cache/read-write",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage",
+    "to": "/docs/build/buckets",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/define",
+    "to": "/docs/build/buckets/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/upload",
+    "to": "/docs/build/buckets/upload",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/read-delete",
+    "to": "/docs/build/buckets/upload",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events",
+    "to": "/docs/build/events",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events/define",
+    "to": "/docs/build/events/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events/publish",
+    "to": "/docs/build/events/define",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/events/consume",
+    "to": "/docs/build/events/consume",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime",
+    "to": "/docs/build/realtime",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/access",
+    "to": "/docs/build/realtime/access",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/presence",
+    "to": "/docs/build/realtime/presence",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/react",
+    "to": "/docs/build/realtime/react",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/recovery",
+    "to": "/docs/build/realtime/recovery",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai",
+    "to": "/docs/build/agents",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/adapters",
+    "to": "/docs/build/agents/adapters",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/agents",
+    "to": "/docs/build/agents/agents",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/approvals",
+    "to": "/docs/build/agents/approvals",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/deepagents",
+    "to": "/docs/build/agents/deepagents",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/function-tools",
+    "to": "/docs/build/agents/tools",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/graphs-persistence",
+    "to": "/docs/build/agents/graphs",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/mcp",
+    "to": "/docs/build/agents/mcp",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/streaming",
+    "to": "/docs/build/agents/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/threads-recovery",
+    "to": "/docs/build/agents/streaming",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/tools",
+    "to": "/docs/build/agents/tools",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations",
+    "to": "/docs/operate",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/observability",
+    "to": "/docs/operate/observability",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/inspector",
+    "to": "/docs/operate/inspector",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/mcp",
+    "to": "/docs/operate/mcp",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/realtime-agents-streaming",
+    "to": "/docs/operate/deploy-docker#release-a-new-version",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/testing",
+    "to": "/docs/operate/testing",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/operations/troubleshooting",
+    "to": "/docs/operate/troubleshooting",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment",
+    "to": "/docs/operate/deploy-docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/docker",
+    "to": "/docs/operate/deploy-docker",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/deployment/runtimes",
+    "to": "/docs/operate/runtimes",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli",
+    "to": "/docs/operate/cli",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/add-artifacts",
+    "to": "/docs/operate/cli/add",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/check",
+    "to": "/docs/operate/cli/check",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/cli/automation",
+    "to": "/docs/operate/cli#drive-the-cli-from-code",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/local-docker",
+    "to": "/docs/operate/local-services",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/local-docker",
+    "to": "/docs/operate/local-services",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/storage/local-storage",
+    "to": "/docs/operate/local-services",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts",
+    "to": "/docs/concepts",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/domains",
+    "to": "/docs/concepts/services-and-domains",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/organization",
+    "to": "/docs/concepts/services-and-domains",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/application",
+    "to": "/docs/concepts/application",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/context",
+    "to": "/docs/concepts/context",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/environment",
+    "to": "/docs/concepts/environment",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/errors",
+    "to": "/docs/concepts/errors",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/functions",
+    "to": "/docs/concepts/functions",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/runtime-handle",
+    "to": "/docs/concepts/runtime-handle",
+    "status": 301
+  },
+  {
+    "from": "/docs/learn/concepts/schemas",
+    "to": "/docs/concepts/schemas",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations",
+    "to": "/docs/integrations",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/provider-authoring",
+    "to": "/docs/integrations/author-a-provider",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/provider-kit",
+    "to": "/docs/integrations/author-a-provider",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/integrations/local-providers",
+    "to": "/docs/integrations/author-a-provider#local-providers",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/native-runtime",
+    "to": "/docs/integrations/langchain",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/ai-sdk",
+    "to": "/docs/integrations/ai-sdk",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/ai/author-an-agent-adapter",
+    "to": "/docs/integrations/author-an-agent-adapter",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/mysql",
+    "to": "/docs/integrations/mysql",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/database/mongodb",
+    "to": "/docs/integrations/mongodb",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/postgres",
+    "to": "/docs/integrations/postgres",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/inngest",
+    "to": "/docs/integrations/inngest",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/providers/trigger",
+    "to": "/docs/integrations/trigger",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/realtime/providers",
+    "to": "/docs/integrations/redis",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/jobs/quickstart",
+    "to": "/guides/jobs/export-orders-in-the-background",
+    "status": 301
+  },
+  {
+    "from": "/docs/modules/service/migration",
+    "to": "/guides/upgrade/grouped-services",
+    "status": 301
+  },
+  {
+    "from": "/guides/migrate/relkit-0-9",
+    "to": "/guides/upgrade/relkit-0-9",
     "status": 301
   }
 ]

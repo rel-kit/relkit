@@ -1,0 +1,82 @@
+---
+title: Define tasks and jobs
+description: Scaffold a typed task, keep its identity stable and expose it through a job.
+type: how-to
+related:
+  - /docs/api/jobs
+  - /docs/build/jobs/clients
+sidebar:
+  label: Defining jobs
+  icon: list-checks
+---
+
+Add a task to a service and expose it as a job callers can trigger.
+
+Needs: an `orders` service and [Jobs setup](/docs/build/jobs#pre-setup). `relkit add task` checks
+the app, so it needs a Postgres `database` entry or a job service under `providers`.
+
+## 1. Scaffold a task [#scaffold-a-task]
+
+```sh title="Terminal"
+bun run relkit add task export-orders --service orders
+```
+
+Creates `src/services/orders/tasks/export-orders.task.ts`: ID `orders.export-orders-task`, version
+`1`, durable. Registers `exportOrdersTask` in the service. Execution and version flags:
+[CLI reference](/docs/api/cli#relkit-add-task-name).
+
+## 2. Write the task [#define-the-task]
+
+Replace the placeholder schemas and handler. Keep the generated ID: running jobs point to it.
+
+<include
+  source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
+  lang="ts"
+  meta='title="src/services/orders/tasks/export-orders.task.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/tasks/export-orders.task.ts
+</include>
+
+A task can emit progress, return output, sleep (if the provider can) and throw declared errors.
+
+## 3. Expose a job [#expose-a-job]
+
+`--target` is the task's ID:
+
+```sh title="Terminal"
+bun run relkit add job export-orders --service orders --target orders.export-orders-task
+```
+
+Creates `src/services/orders/jobs/export-orders.job.ts` and registers it. All flags:
+[CLI reference](/docs/api/cli#relkit-add-job-name).
+
+<include
+  source="examples/commerce/src/services/orders/jobs/export-orders.job.ts"
+  lang="ts"
+  meta='title="src/services/orders/jobs/export-orders.job.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/jobs/export-orders.job.ts
+</include>
+
+`client` sets which operations callers may use and which run fields they see.
+
+```sh title="Terminal"
+bun run check
+```
+
+Checks the graph; starts nothing. Fails when the binding lacks the task's execution mode.
+
+## Keep the identity stable [#identity-and-version]
+
+Change the version only when input or output changes in a breaking way. Schema hashes and the
+client fingerprint are saved with each job, so checks reject an accidental change. A planned one:
+[Change a deployed job](/docs/build/jobs/production#change-a-deployed-job).
+
+## Good to know
+
+- A retried or re-run task repeats side effects. Make them safe to repeat:
+  [Retry jobs safely](/docs/build/jobs/retry).
+- The task command adds no provider and installs no provider SDK.
+- More than one job service? The job's `connection` names the one that runs it.
+
+<include>/_snippets/generated/related/docs-build-jobs-define.mdx</include>

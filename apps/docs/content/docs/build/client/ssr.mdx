@@ -1,0 +1,49 @@
+---
+title: Fetch data during server rendering
+description: Hydrate only data produced for the same backend, identity, session, and contract.
+type: how-to
+related:
+  - /docs/api/client#createrelkitservercontext
+sidebar:
+  label: SSR
+  icon: server
+---
+
+Fetch backend data while you render on the server, then hydrate the browser client.
+
+Needs: [Client setup](/docs/build/client#pre-setup) in your frontend.
+
+<include
+  source="apps/docs/examples/frontend/ssr.ts"
+  lang="ts"
+  meta='title="server/prefetch-greeting.ts"'
+>
+  /_snippets/source/apps/docs/examples/frontend/ssr.ts
+</include>
+
+Pass the result to `RelkitClientProvider` as `hydratedState`, with the same `baseUrl` and
+`identityKey` on both sides. Give the browser query the same `staleTime: 30_000` to reuse it.
+
+| Entry point                                                               | Gives                               | Runs on                  |
+| ------------------------------------------------------------------------- | ----------------------------------- | ------------------------ |
+| [`createApi`](/docs/api/client#createapi)                                 | Plain calls                         | Any runtime with `fetch` |
+| [`createServerClient`](/docs/api/client#createserverclient)               | Calls with trace propagation        | Bun, Node                |
+| [`createRelkitServerContext`](/docs/api/client#createrelkitservercontext) | Identity, calls and query hydration | Bun, Node                |
+
+The greeting comes in the server's HTML. The browser sends no `GET /hello` within the `staleTime`.
+A request on load: the key, `baseUrl` or identity partition differs.
+
+## Good to know
+
+- One client and cache per incoming request. A server fetch has no browser cookie jar. Never share
+  one user's headers with another.
+- Hydration installs only when backend, identity scope, session epoch, fingerprint, operation and
+  key all match. Key with `relkitKey` and the server scope, or the browser never sees the prefetch.
+- The incoming request must already carry the backend's identity cookie. First visit: let the
+  browser provider set it before private data.
+- The server context does not forward new `Set-Cookie` headers. Your server layer handles response
+  cookies.
+- `createApi` or `createServerClient` before a write: [load identity and send its headers](/docs/build/client/transports),
+  forwarding the request's credentials both times.
+
+<include>/_snippets/generated/related/docs-build-client-ssr.mdx</include>

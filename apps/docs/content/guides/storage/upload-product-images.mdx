@@ -1,31 +1,24 @@
 ---
 title: Upload product images
 description: Accept two multipart image uploads, store them in a bucket, and verify the returned object keys.
-pagination: false
+type: how-to
 sidebar:
   icon: upload
 ---
 
-Add `POST /uploads` to an existing application. You'll send two images, store them in the assets bucket, and check the returned object keys.
+Add `POST /uploads`: send two images, store them in a bucket, get their keys back.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You'll need a running RelKit application, Docker for local MinIO, and two PNG images.
-</Callout>
-
-Create the four files below. If your app already has an Assets service or an uploads route, merge these members into it. Run commands from your app's root.
-
-<Steps>
-<Step icon="settings">
+Needs: a running RelKit application, Docker for local MinIO, two PNG images. Run commands from the
+app root. App already has an Assets service or uploads route? Merge these members into it.
 
 ## 1. Configure storage [#configure-storage]
 
-In development the S3-compatible storage is a MinIO in Docker. Install the S3 integration from your
-app root:
+Install S3. In development it talks to MinIO in Docker.
 
 <include>/_snippets/generated/installations/s3.mdx</include>
 
-In `relkit.config.ts`, import `s3` from `@relkit/s3`. Create a `storage` object inside
-`defineApp()` if the app has none, then add this `assets` entry:
+In `relkit.config.ts`, import `s3` from `@relkit/s3` and add this `assets` entry to `storage` in
+`defineApp()`. Only `assets` is needed here.
 
 <include
   source="examples/commerce/relkit.config.ts#storage-local-profile"
@@ -35,12 +28,8 @@ In `relkit.config.ts`, import `s3` from `@relkit/s3`. Create a `storage` object 
   /_snippets/source/examples/commerce/relkit.config--storage-local-profile.ts
 </include>
 
-`assets` connects to the storage that the `S3_*` variables name. The complete commerce application also has
-other bucket profiles; this first upload needs only `assets`. Connected and cloud ownership
-choices are described in [Define a bucket](/docs/modules/storage/define).
-
-</Step>
-<Step icon="hard-drive">
+`assets` uses the storage the `S3_*` variables name. Other profiles:
+[Define a bucket](/docs/build/buckets/define).
 
 ## 2. Define the bucket [#define-the-bucket]
 
@@ -52,12 +41,9 @@ choices are described in [Define a bucket](/docs/modules/storage/define).
   /_snippets/source/examples/commerce/src/services/assets/buckets/assets.bucket.ts
 </include>
 
-</Step>
-<Step icon="braces">
-
 ## 3. Add the upload function [#add-the-upload-function]
 
-The function validates the upload, saves each image, and returns the stored keys:
+Checks the upload, saves each image, returns the keys.
 
 <include
   source="examples/commerce/src/services/assets/functions/upload-assets.function.ts"
@@ -67,14 +53,9 @@ The function validates the upload, saves each image, and returns the stored keys
   /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function.ts
 </include>
 
-For this local example, filenames are the keys. Reusing a filename replaces that object. Use server-generated keys and authorize requests before accepting real users' uploads.
-
-</Step>
-<Step icon="route">
-
 ## 4. Expose the endpoint [#expose-the-endpoint]
 
-Add the function to your Assets service:
+Add the function to the Assets service, then route `POST /uploads` to it.
 
 <include
   source="examples/commerce/src/services/assets/service.ts"
@@ -84,8 +65,6 @@ Add the function to your Assets service:
   /_snippets/source/examples/commerce/src/services/assets/service.ts
 </include>
 
-Connect it to `POST /uploads`:
-
 <include
   source="examples/commerce/src/routes/uploads/route.ts"
   lang="ts"
@@ -94,65 +73,48 @@ Connect it to `POST /uploads`:
   /_snippets/source/examples/commerce/src/routes/uploads/route.ts
 </include>
 
-</Step>
-<Step icon="upload">
-
 ## 5. Upload two images [#upload-two-images]
 
-Check and start the app:
+`relkit docker` writes `compose.yaml` with one MinIO and puts its `S3_*` values in `.env.local`.
 
-Write the development services and start them, then check the app:
-
-```sh
+```sh title="Terminal"
 bun x relkit docker
 docker compose up -d
-```
-
-```sh
 bun run check
-```
-
-```sh
 bun run dev
 ```
 
-`relkit docker` writes a `compose.yaml` with one MinIO and puts its `S3_*` values in `.env.local`;
-RelKit starts no container itself. Keep the app running and open a second terminal in the app's root.
+Put `cover.png` and `detail.png` in the app root, under 1 MB together. In a second terminal:
 
-Place two small PNG images named `cover.png` and `detail.png` there. Keep their combined size below 1 MB for this request, then send:
-
-```sh
+```sh title="Terminal"
 curl -i http://localhost:3000/uploads \
   -F label=book-photos \
   -F 'primary=@cover.png;type=image/png' \
   -F 'attachments=@detail.png;type=image/png'
 ```
 
-Use your app's configured port if it differs from `3000`. Expect HTTP 200:
+`200`:
 
-```json
+```json title="Output"
 { "label": "book-photos", "files": ["cover.png", "detail.png"] }
 ```
 
-</Step>
-<Step icon="circle-check">
-
 ## 6. Check the stored files [#check-the-stored-files]
 
-Optionally complete the separate [Inspector installation, bridge and tool setup](/docs/modules/operations/inspector).
-Open its UI, normally at `http://localhost:3210`. Select **Buckets**, open `assets.objects`, and look
-for `cover.png` and `detail.png`. Click **Preview** beside either key to view its image.
+Optional: after [Inspector setup](/docs/operate/inspector), open `http://localhost:3210`, **Buckets**,
+`assets.objects`. Find `cover.png` and `detail.png`; **Preview** shows the image.
 
-Tests must provide explicit replacements for profile `assets`; no environment name installs a file fake.
-You can now [read the files or create download links](/docs/modules/storage/read-delete). Before deploying, review
-ownership in [Integrations](/docs/modules/integrations) and add authentication to the upload endpoint.
+## Good to know
 
-</Step>
-</Steps>
+- Filenames are the keys here, so the same name replaces the object. For real users: server-made
+  keys, and [sign-in](/guides/auth/email-password-sign-in) on the endpoint first.
+- Tests must pass explicit replacements for profile `assets`. No env name installs a file fake.
+- RelKit starts no container. Other port than `3000`? Use yours.
+- Before deploy, check bucket ownership in [Integrations](/docs/integrations).
 
 ## Related tasks
 
 <Card icon="arrow-right">
-  [Read files and create download links](/docs/modules/storage/read-delete), or [add
+  [Read files and create download links](/docs/build/buckets/upload), or [add
   sign-in](/guides/auth/email-password-sign-in) before accepting uploads from users.
 </Card>

@@ -1,0 +1,59 @@
+---
+title: Environment
+description: How defineEnv and the env builders turn process values into typed, validated settings with defaults and secrets, and how they differ from binding references.
+type: concept
+related:
+  - /docs/api/config
+  - /docs/api/configuration-file
+sidebar:
+  icon: key-round
+---
+
+An environment contract turns process values, always text, into typed settings.
+[defineEnv](/docs/api/config#defineenv) declares it in `src/platform/env.ts`. Pass it to
+[defineApp](/docs/api/app#defineapp) as `env`.
+
+<include
+  source="templates/default/v1/api/src/platform/env.ts"
+  lang="ts"
+  meta='title="src/platform/env.ts"'
+>
+  /_snippets/source/templates/default/v1/api/src/platform/env.ts
+</include>
+
+| [Builder](/docs/api/config#env)                 | Accepts                          |
+| ----------------------------------------------- | -------------------------------- |
+| `env.string()`, `env.url()`, `env.json()`       | Text, a URL, JSON.               |
+| `env.number()`, `env.port()`, `env.boolean()`   | A number, a port, true or false. |
+| `env.literal(...)`                              | One of the listed values.        |
+| `env.secret()`                                  | Text marked as sensitive.        |
+| `.default()`, `.optional()`, `.requiredIn(...)` | Change when a value must be set. |
+
+Handlers read the values on `context.env`. Declaring the contract does not read environment
+values; RelKit resolves them when starting the runtime. A missing or bad value fails before any
+handler runs.
+
+## Binding references [#separate-environment-from-binding-references]
+
+An integration entry reads its own variables, named after its key, or binding references such as
+`binding.string(...)` and `binding.secret(...)`. Those wire an adapter. They reach `context.env`
+only if the contract declares them too.
+
+## How it ties to its neighbours [#neighbours]
+
+| Neighbour          | Relates to the environment contract                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `relkit.config.ts` | Gets the contract as `env`. Holds stable topology and policy.                                             |
+| Function           | Reads resolved values through `context.env`.                                                              |
+| Integration entry  | Reads its own connection variables, named after its key, or binding references.                           |
+| Dotenv files       | Supply values. The [configuration reference](/docs/api/configuration-file#dotenv-files) lists which wins. |
+
+## Good to know
+
+- Never put resolved credentials in source, graphs, manifests, deployment plans or test snapshots.
+- `env.secret()` marks a value as sensitive, so output, diagnostics, telemetry and Inspector
+  payloads redact it. Still never log it.
+- No placeholder defaults for credentials. Let a missing one fail.
+- `PORT` and `RELKIT_ENV` are reserved for RelKit; `defineEnv` rejects them as custom fields.
+
+<include>/_snippets/generated/related/docs-concepts-environment.mdx</include>

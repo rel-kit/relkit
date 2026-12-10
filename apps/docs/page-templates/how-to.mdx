@@ -1,0 +1,65 @@
+---
+title: Rate limit a route
+description: Cap the requests one caller can send to a route in a time window, and answer extra requests with 429.
+type: how-to
+related:
+  - /docs/api/routes
+sidebar:
+  label: Rate limiting
+  icon: gauge
+---
+
+{/* How-to: one task in an existing app. Shape: line one, optional Needs line, code, options */}
+{/* table, result, Good to know. About 150 words of prose. Rules: `apps/docs/CONTRIBUTING.md`, */}
+{/* "Shape and voice". Gold examples: `content/docs/build/routes/rate-limits.mdx` and */}
+{/* `content/docs/build/cache/read-write.mdx`. */}
+{/* Title: starts with a verb. `sidebar.label`: a short noun, when the title has more than three words. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+{/* Line one: what the page does. One line. No heading before it. */}
+
+Cap requests per key on one route.
+
+{/* Optional Needs line, when the task fails without setup. Link the overview's Set up section. */}
+{/* No "Before you begin" block, no second setup section. */}
+
+{/* Code: only the lines that matter, from a tested file. Mark them with `// #region <name>` in */}
+{/* the source and include `<file>#<name>` (CONTRIBUTING.md, "Focused snippets"). When */}
+{/* `relkit add` creates the file, show its command first, in one `sh` block. */}
+
+<include
+  source="examples/commerce/src/routes/orders/route.ts#rate-limit"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/orders/route--rate-limit.ts
+</include>
+
+{/* Options: a table, never prose. Two columns: the option and what it does, in a few words. */}
+{/* A table with type and default columns is a `TypeTable` (`page-templates/components.md`). */}
+
+| Option     | Does                                         |
+| ---------- | -------------------------------------------- |
+| `limit`    | Requests per window.                         |
+| `windowMs` | Window in milliseconds.                      |
+| `key`      | Who is counted.                              |
+| `store`    | Cache for counters. Must have in production. |
+
+{/* More steps: a second code block with one line before it. A task with steps in a fixed order */}
+{/* uses `## 1. Short step [#anchor]` headings, each one line and code. No `Steps` component */}
+{/* for two blocks. */}
+
+{/* Result: what the reader sees. Status, output or file. One line, or a terminal block. */}
+
+Over limit: `429`, `code: "rate-limited"`, `Retry-After` header.
+
+## Good to know
+
+{/* At most five bullets. A caveat about data loss, an auth bypass or a leaked secret goes */}
+{/* first. Everything else leaves the page; log a cut fact under "Cut facts". */}
+
+- No `store` = memory counters. Dev only.
+- Caller can fake a header. Check it in middleware.
+
+{/* Last line: an include of this page's generated related links, */}
+{/* `/_snippets/generated/related/<page path with dashes>.mdx`, as on the gold examples. */}

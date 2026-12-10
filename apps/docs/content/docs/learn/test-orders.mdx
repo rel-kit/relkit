@@ -1,25 +1,21 @@
 ---
 title: Test the Orders API
 description: Verify pricing, validation, persistence, authentication, and order ownership with executable tests.
+type: tutorial
 sidebar:
+  label: Test the API
   icon: flask-conical
 ---
 
-This chapter tests the `relkit-orders` app from [Protect your orders](/docs/learn/protect-orders).
-Tests open a fresh in-memory SQLite database with every entity's table and create two accounts,
-so they do not alter the database used by `bun run dev` and need no migration.
+Test pricing, validation, saving, sign-in and who owns an order.
 
-The minimal starter already installs `@relkit/testing` as development tooling. Its general harness
-opens the database service but not Better Auth: use the `@relkit/testing/better-auth` leaf shown
-in the integration tests.
-
-<Steps>
-<Step icon="flask-conical">
+Start from `my-app` after [Protect your orders](/docs/learn/protect-orders). Tests use a fresh
+in-memory SQLite database with every table and their own two accounts. Your dev database is
+untouched, and no migration is needed.
 
 ## 1. Test pricing without HTTP [#test-pricing-without-http]
 
-The price function is reusable application behavior. Add `tests/unit/orders-pricing.test.ts`
-to check the regular and bulk prices directly, without starting a server:
+The price rule is plain behavior. Add a test for the regular and bulk price, with no server:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/tests/tests/unit/orders-pricing.test.ts"
@@ -29,8 +25,7 @@ to check the regular and bulk prices directly, without starting a server:
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/tests/tests/unit/orders-pricing.test.ts
 </include>
 
-Add `tests/unit/orders.function.test.ts` with the version below. It tests the public
-pricing operation without acquiring a database.
+Add a test of the public pricing call, with no database:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/tests/unit/orders.function.test.ts"
@@ -40,8 +35,8 @@ pricing operation without acquiring a database.
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/tests/unit/orders.function.test.ts
 </include>
 
-Replace the minimal starter's Hello integration test with the version below. The endpoint
-is unchanged, but every test application now needs the auth secret declared in `src/platform/env.ts`.
+Replace the Hello test. Same endpoint, but each test app now needs the auth secret from
+`src/platform/env.ts`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/tests/tests/integration/hello.route.test.ts"
@@ -51,14 +46,10 @@ is unchanged, but every test application now needs the auth secret declared in `
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/tests/tests/integration/hello.route.test.ts
 </include>
 
-</Step>
-<Step icon="database">
-
 ## 2. Test the HTTP and database boundary [#test-the-http-and-database-boundary]
 
-Add `tests/integration/orders.route.test.ts` with this test. It starts the app on a
-fresh test database, signs up Alice and Bob, creates an order for Alice, checks Bob cannot
-read it, and rejects invalid input. It also checks that a signed-out request receives `401`.
+Signs up Alice and Bob, creates Alice's order, checks Bob cannot read it, rejects bad input, and
+gets `401` when signed out:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/tests/tests/integration/orders.route.test.ts"
@@ -68,29 +59,26 @@ read it, and rejects invalid input. It also checks that a signed-out request rec
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/tests/tests/integration/orders.route.test.ts
 </include>
 
-The test uses `createTestApplication` for the in-process HTTP boundary. It covers these paths in
-the test harness; it does not prove every production server behavior. Keep the manual requests
-from the previous chapters for the running backend.
-
-</Step>
-<Step icon="list-checks">
-
 ## 3. Run the checks [#run-the-checks]
 
-From the application root:
-
-```sh title="Terminal — relkit-orders"
+```sh title="Terminal — my-app"
 bun run check
 bun run typecheck
 bun run test
 ```
 
-Expect all commands to exit `0`. The tests do not check your migrations: run
-`bun run relkit db migrate status --check`, which fails when a migration is pending or the
-entities differ from the last migration. If another test still asserts the starter's old
-response shape, update that assertion to include `quantity` and stored behavior.
+All three exit `0`.
 
-</Step>
-</Steps>
+## Good to know
+
+- Tests skip migrations. Run `bun run relkit db migrate status --check`: it fails on a pending
+  migration or entities that differ from the last one.
+- `createTestApplication` runs HTTP in process. It does not prove every production server
+  behavior; keep the manual requests from earlier chapters.
+- `@relkit/testing` comes with the `minimal` template. Its general harness opens the database, not
+  Better Auth; use the `@relkit/testing/better-auth` entry, as above.
+- A test still expects the old response? Add `quantity` and the saved behavior to it.
+
+Next: [inspect the running API](/docs/learn/local-development).
 
 <include>/_snippets/generated/related/docs-learn-test-orders.mdx</include>

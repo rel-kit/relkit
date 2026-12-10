@@ -1,0 +1,134 @@
+---
+title: Inngest
+description: Run RelKit tasks as durable Inngest functions with @relkit/inngest, and verify that a run completes.
+type: overview
+related:
+  - /docs/api/integrations/inngest
+  - /docs/build/jobs
+sidebar:
+  icon: workflow
+labs: true
+---
+
+Run tasks as durable [Inngest](https://www.inngest.com) functions, with UTC cron schedules and
+durable sleep. Needs: a task and a job,
+from [Define tasks and jobs](/docs/build/jobs/define).
+
+<include>/_snippets/generated/installations/inngest.mdx</include>
+
+## Configure [#configure]
+
+<include
+  source="apps/docs/examples/jobs/providers/inngest-config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/providers/inngest-config.ts
+</include>
+
+Runs every job with no `connection`. Reads:
+
+<TypeTable
+  type={{
+    INNGEST_BASE_URL: {
+      type: "string",
+      required: true,
+      description: "Address of the Inngest server.",
+    },
+    INNGEST_EVENT_KEY: { type: "secret", description: "Key RelKit uses to send events." },
+    INNGEST_SIGNING_KEY: {
+      type: "secret",
+      description: "Key that signs the calls Inngest makes back.",
+    },
+    INNGEST_SERVE_ORIGIN: {
+      type: "string",
+      description: "The app's address, as Inngest reaches it.",
+    },
+  }}
+/>
+
+In development, Inngest's own server runs from `compose.yaml`. It must reach
+`<serve origin>/api/inngest`.
+
+<include
+  source="examples/commerce/compose.yaml"
+  lang="yaml"
+  meta='title="examples/commerce/compose.yaml"'
+>
+  /_snippets/source/examples/commerce/compose.yaml
+</include>
+
+In `.env.local`: `INNGEST_BASE_URL=http://127.0.0.1:8288`, the same event and signing keys, and
+`INNGEST_SERVE_ORIGIN`. Do not paste the keys into source files.
+
+## 1. Add a task and its input [#add-a-task-and-its-input]
+
+It totals each order line and returns CSV. Name a public `exportOrders` job in
+`src/services/orders/jobs/export-orders.job.ts`. The sample has no commas or newlines. Escape CSV
+fields before you accept arbitrary text.
+
+<include
+  source="apps/docs/examples/jobs/providers/inngest-task.ts"
+  lang="ts"
+  meta='title="src/services/orders/tasks/export-orders.task.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/providers/inngest-task.ts
+</include>
+
+<include
+  source="apps/docs/examples/jobs/providers/export-orders.json"
+  lang="json"
+  meta='title="examples/export-orders.json"'
+>
+  /_snippets/source/apps/docs/examples/jobs/providers/export-orders.json
+</include>
+
+## 2. Start Inngest, then the app [#start-and-submit-a-run]
+
+```sh title="Terminal — relkit-inngest"
+bun run check
+bun run typecheck
+docker compose up -d --wait
+bun run dev
+```
+
+At `http://127.0.0.1:8288`, **Functions** lists the Orders export function.
+
+<Frame caption="The Inngest Functions page after the backend starts.">
+  <img
+    src="/jobs-inngest-registered.png"
+    alt="Inngest local Functions page showing the registered Orders export function"
+  />
+</Frame>
+
+## 3. Submit a run [#submit-a-run]
+
+```sh title="Second terminal — relkit-inngest"
+bun run relkit jobs capabilities
+bun run relkit --json jobs list
+bun run relkit --json jobs trigger --job exportOrders --input-file examples/export-orders.json --operation-id orders-csv-1
+bun run relkit jobs runs get --run-id <runId>
+```
+
+`trigger` means accepted. Read until `run.status` is `completed`. Still pending? Check
+`docker compose ps`, Inngest's log and the backend terminal. The worker logs
+`Orders CSV prepared` with `orderCount: 2` and `totalCents: 2100`. **Runs** shows the native run:
+
+<Frame caption="The Inngest Runs page with a completed Orders export run.">
+  <img
+    src="/jobs-inngest-completed.png"
+    alt="Inngest local Runs page showing a completed Orders export run"
+  />
+</Frame>
+
+## Good to know [#limits]
+
+- Not established here: interval schedules, other timezones, overlap policies, historical-build
+  resume.
+- Limits: input and output 1 MiB each, a progress item 64 KiB, a run listing 100 items.
+- The lookup may say `resultAvailability: "void"` though the task returns CSV. Check totals in the
+  worker log.
+- Accepts `inngest` 4.20.0 exactly. Deploy export: `@relkit/inngest/deployment`.
+- Reference: [Inngest API](/docs/api/integrations/inngest).
+
+<include>/_snippets/generated/related/docs-integrations-inngest.mdx</include>

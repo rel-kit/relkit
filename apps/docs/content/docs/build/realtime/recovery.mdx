@@ -1,0 +1,61 @@
+---
+title: Recover a view after a disconnect
+description: Keep a live view correct across mount, reconnect, refresh, and expired history.
+type: how-to
+related:
+  - /docs/api/realtime
+  - /docs/api/client
+sidebar:
+  label: Recovery
+  icon: rotate-ccw
+---
+
+Keep a live view right across mount, reconnect, refresh and lost history.
+
+Needs: a [channel](/docs/build/realtime/channels) and
+[Realtime setup](/docs/build/realtime#pre-setup).
+
+<include
+  source="apps/docs/examples/frontend/announcements.tsx#use-channel"
+  lang="tsx"
+  meta='title="src/Announcements.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/announcements--use-channel.tsx
+</include>
+
+Events carry changes, not snapshots. Recover from the route query. `onGap` may be async;
+`caughtUp` stays false until it resolves.
+
+| Situation                  | RelKit                                                      | You                                    |
+| -------------------------- | ----------------------------------------------------------- | -------------------------------------- |
+| Fresh mount                | New live fence, then `caughtUp`. Old history not replayed.  | Load the route. Check in `onCaughtUp`. |
+| Short reconnect, replay on | Re-checks access. Applies events after the last checkpoint. | Keep applying events.                  |
+| Short reconnect, no replay | Reports a gap. New live fence.                              | Reload in `onGap`.                     |
+| Page refresh               | New live fence. Cursors not saved by default.               | Reload.                                |
+| Bad or expired checkpoint  | Typed gap. Checkpoint refused.                              | Rebuild from the route.                |
+
+## Keep events for reconnects [#decide-what-to-retain]
+
+| `replay` option | Does                            |
+| --------------- | ------------------------------- |
+| `retentionMs`   | Oldest event kept, in ms.       |
+| `maxEvents`     | Most events kept per partition. |
+
+The order channel keeps five minutes: `replay: { retentionMs: 300_000, maxEvents: 10_000 }`.
+
+Refresh the page: the view reloads from its route query and starts at a new live fence.
+
+## Good to know
+
+- Missed events outside the replay window are gone. The client gets a gap: expired retention, a
+  checkpoint from another identity or session, a policy change, a provider reset, or a future or
+  foreign checkpoint. Refetch the route for all of them.
+- Replay is a speed-up. Keep a route query however long the window.
+- Over `maxEvents`, the partition's oldest events are dropped. Over the app-wide partition or
+  retained-byte limit, the append fails with a typed overload; other partitions are never evicted.
+- Provider epoch changed = retained state may be reset. RelKit reports a gap; it never claims an
+  event did not exist.
+- No gap at handoff: the provider reads, registers its wait, reads again. An event appended during
+  replay arrives by replay or the next live read.
+
+<include>/_snippets/generated/related/docs-build-realtime-recovery.mdx</include>

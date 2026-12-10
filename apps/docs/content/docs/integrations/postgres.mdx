@@ -1,0 +1,107 @@
+---
+title: Postgres
+description: Run your database service, durable jobs, schedules and events on your own Postgres with @relkit/postgres.
+type: overview
+related:
+  - /docs/api/integrations/postgres
+  - /docs/build/jobs
+  - /docs/build/database
+sidebar:
+  icon: database
+---
+
+One `postgres()` entry runs your [database service](/docs/build/database/define),
+[jobs](/docs/build/jobs), schedules and [events](/docs/build/events). Work survives restarts; every
+instance on the database shares it. Tested on Postgres 16.
+
+<include>/_snippets/generated/installations/postgres.mdx</include>
+
+## Configure [#configure]
+
+```sh
+bun run relkit add jobs --provider postgres
+bun run relkit add events --provider postgres
+```
+
+Each edits `relkit.config.ts`, installs `@relkit/postgres` and declares `DATABASE_URL`, all or
+nothing. A new profile becomes default only if the app has none; otherwise it warns. Options: [`add jobs`](/docs/api/cli#relkit-add-jobs),
+[`add events`](/docs/api/cli#relkit-add-events). Result:
+
+<include source="apps/docs/examples/postgres/config.ts" lang="ts" meta='title="relkit.config.ts"'>
+  /_snippets/source/apps/docs/examples/postgres/config.ts
+</include>
+
+Entry alone, with a pool:
+
+<include
+  source="apps/docs/examples/setup/postgresql.ts"
+  lang="ts"
+  meta='title="relkit.config.ts — Postgres entry"'
+>
+  /_snippets/source/apps/docs/examples/setup/postgresql.ts
+</include>
+
+<TypeTable
+  type={{
+    url: {
+      type: "string | binding",
+      description: "Connection string. Unset: the entry reads its variable.",
+    },
+    pool: {
+      type: "{ max?: number }",
+      description: "Most connections of the database service. Jobs and events have their own pool.",
+    },
+    jobs: {
+      type: "{ leaseMs?, pollIntervalMs?, ... }",
+      description: "Lease, polling and limits of jobs and schedules.",
+    },
+    events: {
+      type: "{ leaseMs?, pollIntervalMs? }",
+      description: "Lease and polling of event deliveries.",
+    },
+  }}
+/>
+
+Entry `default` reads `DATABASE_URL`. Another key reads `<KEY>_DATABASE_URL`, then `DATABASE_URL`.
+
+Run `bun run check`, then `bun run dev`. First start makes `relkit_` tables. No
+`DATABASE_URL`: the start stops with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing).
+
+## Publish with your writes [#events-and-the-transactional-outbox]
+
+`outbox(context.database)` writes the event in the call's transaction. Consumers see it only if the
+transaction commits.
+
+<include
+  source="apps/docs/examples/postgres/place-order.ts"
+  lang="ts"
+  meta='title="src/services/orders/place-order.ts"'
+>
+  /_snippets/source/apps/docs/examples/postgres/place-order.ts
+</include>
+
+Custom `schema` or `tablePrefix`? Pass the same to `outbox`.
+
+## Split web and workers [#workers-in-the-web-process-or-a-separate-role]
+
+One instance does all of it. To scale work apart, run the same build in two roles:
+
+| `RELKIT_WORKER_ROLE` | Serves requests | Runs jobs, schedules and event consumers |
+| -------------------- | --------------- | ---------------------------------------- |
+| `worker` (default)   | yes             | yes                                      |
+| `api`                | yes             | no                                       |
+
+## Good to know [#limits]
+
+- At least once. A stopped worker loses its lease after `leaseMs` (30 s by default) and another
+  worker runs the attempt again. Make side effects idempotent: [Retries](/docs/build/jobs/retry). A crash after success,
+  before the result is saved, re-runs it too.
+- Two pools: the database service and jobs with events. Size the connection limit for both.
+- One run per schedule occurrence, however many instances. One delivery per event consumer,
+  retried alone.
+- MySQL and MongoDB run no jobs or events: keep a `postgres()` entry. Reads off the primary:
+  [Read replicas](/docs/build/database/read-replicas).
+- Reference: [Postgres API](/docs/api/integrations/postgres).
+
+<include>/_snippets/generated/related/docs-integrations-postgres.mdx</include>

@@ -1,14 +1,18 @@
 "use client";
 
 /** Submits one commerce export and observes the accepted run without replaying an uncertain submission. */
+// #region trigger
 import { useJobRun, useJobTrigger, useRelkitClient } from "@relkit/client/react";
+// #endregion trigger
 
 /** Keeps the accepted receipt separate from the task's eventual output.
  * @returns One explicit submission button and its receipt, observation, or failure state. */
+// #region trigger
 export function ExportOrders() {
   const { status } = useRelkitClient();
   const submit = useJobTrigger("exportOrders");
   const run = useJobRun("exportOrders", submit.data ? { runId: submit.data.runId } : {});
+  // #endregion trigger
 
   return (
     <section>
@@ -28,4 +32,6 @@ export function ExportOrders() {
       </p>
     </section>
   );
+  // #region trigger
 }
+// #endregion trigger

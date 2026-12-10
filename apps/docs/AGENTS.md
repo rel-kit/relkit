@@ -1,12 +1,15 @@
 # Documentation workspace
 
-Read `CONTRIBUTING.md` before changing documentation. Blume 2.2.5 renders the
+Load the `relkit-docs` skill, then read `CONTRIBUTING.md`. Blume 2.2.5 renders the
 documentation; `pages/index.astro` hosts the existing React landing as one island.
 Keep landing styles and Motion context separate from documentation layouts.
 
-Author pages in `content/docs/learn`, `content/docs/modules`, and `content/guides`.
-API and CLI reference, `meta.ts` navigation, and `content/_snippets` are generated
-by `scripts/generate.ts`; change their sources instead of editing generated files.
+Author pages in `content/docs/learn`, `content/docs/concepts`, `content/docs/build`,
+`content/docs/operate`, `content/docs/integrations` and `content/guides`; start a new
+page with `bun run docs:new <type> <path>`. API, CLI and error reference,
+`content/_snippets`, the app skill's references and generated package READMEs come
+from `scripts/generate.ts`, and the sidebar from `scripts/sidebar-catalog.ts`; change
+their sources instead of editing generated files.
 
 Use installed Blume documentation in `node_modules/blume/docs` for components,
 metadata, includes, and configuration. Keep `redirects.json` direct: an old URL

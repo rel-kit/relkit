@@ -3,14 +3,13 @@ import type { ApiPackage } from "./documentation-catalog.js";
 import { relation } from "./guide-catalog-helpers.js";
 
 export const storageGuideGroup = {
-  directory: "docs/modules/storage",
-  title: "Storage",
-  icon: "HardDrive",
-  pages: ["index", "define", "local-storage", "upload", "read-delete"],
+  directory: "docs/build/buckets",
+  title: "Buckets",
+  pages: ["index", "define", "upload"],
 } as const;
 
 export const storageGuideRelations = storageGuideGroup.pages.map((page) => ({
-  path: `docs/modules/storage/${page}`,
+  path: `docs/build/buckets/${page}`,
   api: ["buckets", "functions"] satisfies readonly ApiPackage[],
   examples: [
     "examples/commerce/src/services/assets/buckets/assets.bucket.ts",

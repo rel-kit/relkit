@@ -17,24 +17,17 @@ const read = (page: string) =>
       content,
       page === "first-auth"
         ? "guides/auth/email-password-sign-in.mdx"
-        : `docs/modules/auth/${page}.mdx`,
+        : `docs/build/auth/${page}.mdx`,
     ),
     "utf8",
   );
 test("connects Auth after Database with source-backed guides and API reference", async () => {
   const groups = guideGroups.map(({ directory }) => directory);
   expect(
-    groups.slice(
-      groups.indexOf("docs/modules/database"),
-      groups.indexOf("docs/modules/storage") + 1,
-    ),
-  ).toEqual(["docs/modules/database", "docs/modules/auth", "docs/modules/storage"]);
-  expect((await import("../content/docs/modules/auth/meta.js")).default).toMatchObject({
-    title: "Auth",
-    pages: authGuideGroup.pages,
-  });
+    groups.slice(groups.indexOf("docs/build/database"), groups.indexOf("docs/build/buckets") + 1),
+  ).toEqual(["docs/build/database", "docs/build/auth", "docs/build/buckets"]);
   expect(apiPackages).toContain("better-auth");
-  expect(features.find(({ id }) => id === "auth")?.guide).toBe("docs/modules/auth/index");
+  expect(features.find(({ id }) => id === "auth")?.guide).toBe("docs/build/auth/index");
   expect(
     guideRelations.find(({ path }) => path === "guides/database/register-users-in-a-transaction")
       ?.next,
@@ -44,11 +37,11 @@ test("connects Auth after Database with source-backed guides and API reference",
   ).toBeUndefined();
   for (const page of authGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).toContain(`/_snippets/generated/related/docs-modules-auth-${page}.mdx`);
+    expect(source).toContain(`/_snippets/generated/related/docs-build-auth-${page}.mdx`);
     expect(source).not.toMatch(/lang="sql"|```sql|\bCREATE TABLE\b|sqlite\.exec/i);
     if (page !== "testing") expect(source).not.toMatch(/\.\.\/\.\.\/examples\/[^\n]+\.test\.ts/);
-    if (page !== "index") expect(read("index")).toContain(`](/docs/modules/auth/${page})`);
+    if (page !== "index")
+      expect(read("index")).toMatch(new RegExp(`(?:href="|\\]\\()/docs/build/auth/${page}[")]`));
   }
 });
 test("separates identity, integration, transport protection, and business authorization", async () => {

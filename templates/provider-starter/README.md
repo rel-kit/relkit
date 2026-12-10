@@ -35,4 +35,4 @@ export default defineApp({
 });
 ```
 
-The full walkthrough is the provider-author guide: https://relkit.dev/docs/modules/integrations/provider-kit
+The full walkthrough is the provider-author guide: https://relkit.dev/docs/integrations/author-a-provider

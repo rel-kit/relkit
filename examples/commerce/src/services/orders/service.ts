@@ -1,5 +1,7 @@
 /** Declares the orders service boundary without acquiring native clients. */
+// #region members
 import { defineService } from "relkit/services";
+// #endregion members
 import createOrder from "./functions/create-order.function.js";
 import deleteOrder from "./functions/delete-order.function.js";
 import getOrder from "./functions/get-order.function.js";
@@ -12,6 +14,7 @@ import exportOrders from "./jobs/export-orders.job.js";
 import cleanupOrdersTask from "./tasks/cleanup-orders.task.js";
 import exportOrdersTask from "./tasks/export-orders.task.js";
 
+// #region members
 export default defineService({
   functions: {
     createOrder,
@@ -25,3 +28,4 @@ export default defineService({
   tasks: { cleanupOrdersTask, exportOrdersTask },
   jobs: { cleanupOrders, exportOrders },
 });
+// #endregion members

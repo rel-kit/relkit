@@ -1,0 +1,71 @@
+---
+title: Define constants and prompts
+description: Declare shared values with defineConstants and definePrompt, and resolve them into an invocation context.
+type: how-to
+related:
+  - /docs/api/app/defineconstants
+  - /docs/api/app/defineprompt
+sidebar:
+  label: Constants and prompts
+  icon: braces
+---
+
+Share named values and prompt text inside a domain.
+
+Needs: an [app](/docs/learn/create-an-app) with a service, such as `orders` from
+[Define a service](/docs/build/services/define).
+
+## 1. Scaffold shared values [#scaffold-shared-values]
+
+```sh title="Terminal — application root"
+bun run relkit add constants receipt-settings --service orders
+bun run relkit add prompt receipt-policy --service orders \
+  --text "Summarize the receipt."
+```
+
+| Creates                                                       | Starts with                                           |
+| ------------------------------------------------------------- | ----------------------------------------------------- |
+| `src/services/orders/constants/receipt-settings.constants.ts` | A domain-qualified key set to `"replace-me"`.         |
+| `src/services/orders/prompts/receipt-policy.prompt.ts`        | The `--text` value. Each `--text` stays its own part. |
+
+Set the constant's real value in the file; no flag sets it. Neither file joins the public service.
+No service yet? Use `--create-service orders` on the first command. All flags:
+[constants](/docs/api/cli#relkit-add-constants-name) and
+[prompt](/docs/api/cli#relkit-add-prompt-name) commands.
+
+## 2. Define shared values [#define-shared-values]
+
+<include
+  source="apps/docs/examples/public-api/context.ts"
+  lang="ts"
+  meta='title="src/services/orders/context-values.ts"'
+>
+  /_snippets/source/apps/docs/examples/public-api/context.ts
+</include>
+
+| API               | Holds                                                    |
+| ----------------- | -------------------------------------------------------- |
+| `defineConstants` | Named JSON values, env references or resolver functions. |
+| `definePrompt`    | Non-empty text, or a list of text parts kept in order.   |
+
+Both build fixed descriptors. They read no env and call no model when built. The `id` stays the
+same when you move or rename the file. Env parsing: [Environment](/docs/concepts/environment).
+
+## 3. Resolve the context [#resolve-the-context]
+
+`createApplicationContextResolver` is for code that resolves context itself. Call its `resolve`
+method with a logger and a cancel signal.
+
+Result: `constants.maxItems` is `20`, `constants.region` is `"eu-west-1"`, `prompts.support` is the
+two text parts.
+
+## Good to know
+
+- `defineApp` takes no `constants` or `prompts` option.
+- Static values are set once, when the resolver is made. A function constant runs on every
+  resolve, with the env, logger and cancel signal.
+- Two constants with the same name: rejected.
+- Use a prompt in an agent: [scaffold a reusable prompt](/docs/build/agents/agents#scaffold-a-reusable-prompt).
+  More: [Context](/docs/concepts/context).
+
+<include>/_snippets/generated/related/docs-build-services-context-values.mdx</include>

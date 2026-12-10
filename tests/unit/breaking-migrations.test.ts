@@ -25,7 +25,7 @@ test("fails on breaking changesets without a relkit migrate rule or guide sectio
   expect(problems).toEqual([
     "no-link.md: breaking change has no migration guide link.",
     "no-rule.md: #problem-details is not the guide section of any relkit migrate rule.",
-    "page-only.md: link the migration guide section of this change (/guides/migrate/<page>#<section>).",
+    "page-only.md: link the migration guide section of this change (/guides/upgrade/<page>#<section>).",
   ]);
 });
 
@@ -50,7 +50,7 @@ test("from 1.0 the new form alone does not replace the migration rule", async ()
     version: "1.0.0",
   });
   expect(problems).toContain(
-    "shows-new-form.md: link the migration guide section of this change (/guides/migrate/<page>#<section>).",
+    "shows-new-form.md: link the migration guide section of this change (/guides/upgrade/<page>#<section>).",
   );
 });
 

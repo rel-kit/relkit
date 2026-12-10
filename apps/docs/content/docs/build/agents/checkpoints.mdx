@@ -1,0 +1,67 @@
+---
+title: Store agent checkpoints and memory
+description: Declare the native checkpoint and memory drivers of a graph or a DeepAgents agent, install them, and own their lifecycle.
+type: how-to
+prerequisites:
+  - A RelKit app with agent setup finished
+related:
+  - /docs/api/integrations/langchain
+sidebar:
+  label: Checkpoints
+  icon: database
+---
+
+Give a graph or a DeepAgents agent a checkpointer for waiting runs and a store for long-term memory.
+
+Needs: [agent setup](/docs/build/agents#pre-setup). A [graph](/docs/build/agents/graphs) or an agent
+with `interruptOn` needs a checkpointer. The store is optional.
+
+## 1. Declare checkpoint and memory resources [#declare-checkpoint-and-memory-resources]
+
+<include
+  source="examples/commerce/src/services/orders/agents/order-agent-persistence.ts"
+  lang="ts"
+  meta='title="src/services/orders/agents/order-agent-persistence.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/agents/order-agent-persistence.ts
+</include>
+
+| Declare                | Takes                          | Tested drivers                                                                                    |
+| ---------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `defineCheckpointerDb` | A native `BaseCheckpointSaver` | `MemorySaver`, SQLite, PostgreSQL, MongoDB, Redis and shallow Redis, or a compatible custom saver |
+| `defineMemoryDb`       | A native `BaseStore`           | `InMemoryStore`, PostgreSQL, MongoDB, or a compatible custom store                                |
+
+## 2. Install the driver [#install-the-driver]
+
+The in-memory pair ships with LangGraph. Install only the driver you pick, in the backend root. Pins
+come from the tested drivers of `@relkit/langchain`:
+
+<include>/_snippets/generated/installations/native-drivers.mdx</include>
+
+## 3. Initialize and own the resources [#initialize-and-own-resources-explicitly]
+
+RelKit never calls driver `.setup()`, runs migrations, creates tables or indexes, or installs
+extensions. Run the driver's own setup before you start workers.
+
+| You pass    | Owner                           | Closed by RelKit                      |
+| ----------- | ------------------------------- | ------------------------------------- |
+| An instance | You. It is borrowed by default. | Never.                                |
+| A factory   | RelKit. It is owned by default. | Once, through its `dispose` callback. |
+
+Set `ownership` when the default is wrong.
+
+`bun run check` and `bun run typecheck` pass when the declarations match the driver's types.
+
+## Good to know
+
+- `MemorySaver` and `InMemoryStore` keep everything in process memory: a restart loses waiting runs
+  and memory. Use a database driver in production.
+- Redis memory store: not guaranteed. The tested `RedisStore` lacks the lifecycle methods and batch
+  typing `defineMemoryDb` needs. Redis and shallow Redis checkpointers are supported.
+- Install and type check set up no database and certify no production deployment.
+- Prefer a dedicated AI database. Sharing one needs a compatible client, own tables or schemas, a
+  restricted role, and migration filters that keep these objects out of your app's migrations. A
+  RelKit Redis cache provider is no Redis saver or store.
+- Retention, TTL, serialization, shallow history and semantic search stay native to each driver.
+
+<include>/_snippets/generated/related/docs-build-agents-checkpoints.mdx</include>

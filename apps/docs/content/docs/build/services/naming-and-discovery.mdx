@@ -1,0 +1,110 @@
+---
+title: Service naming and discovery rules
+description: The naming, ID, member and import rules the compiler checks for every service.
+type: reference
+related:
+  - /docs/api/services
+sidebar:
+  label: Naming rules
+  icon: list-checks
+---
+
+The rules `bun run check` applies to every service.
+
+## The placement map [#the-placement-map]
+
+Paths are patterns: swap `orders` for the owning domain.
+
+| What you are adding                | Where it belongs                                                                                                           | Continue learning                                                                                  |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Public domain boundary             | `src/services/orders/service.ts`                                                                                           | [Define a service](/docs/build/services/define)                                                    |
+| Business operation                 | `src/services/orders/functions/create-order.function.ts`                                                                   | [Functions](/docs/concepts/functions)                                                              |
+| Event contract                     | `src/services/orders/events/order-created.event.ts`                                                                        | [Events](/docs/build/events)                                                                       |
+| Event subscriber                   | `functions/*.function.ts` in the **receiving** domain, such as `src/services/receipts/functions/order-receipt.function.ts` | [Consume an event](/docs/build/events/consume)                                                     |
+| Task and its job                   | `src/services/receipts/tasks/send-receipt.task.ts` and `src/services/receipts/jobs/send-receipt.job.ts`                    | [Jobs](/docs/build/jobs) and [schedules](/docs/build/jobs/schedule)                                |
+| AI tool                            | `src/services/orders/tools/lookup-order.tool.ts`                                                                           | [Define a tool](/docs/build/agents/tools)                                                          |
+| AI agent                           | `src/services/orders/agents/order-support.agent.ts`                                                                        | [Agents and tools](/docs/build/agents), then [your first agent](/guides/ai/build-an-offline-agent) |
+| Cache                              | `src/services/orders/cache/prices.cache.ts`                                                                                | [Cache](/docs/build/cache)                                                                         |
+| Object bucket                      | `src/services/assets/buckets/assets.bucket.ts` in the domain that owns the files                                           | [Buckets](/docs/build/buckets)                                                                     |
+| Database service                   | `src/services/database/service.ts` using `defineDatabase`                                                                  | [Database](/docs/build/database)                                                                   |
+| Database entity                    | `src/services/database/entities/<name>.entity.ts`                                                                          | [Define entities](/docs/build/database/schema)                                                     |
+| Custom data-model method           | `src/services/database/models/*.model.ts`, registered in the database service                                              | [Custom models](/docs/build/database/models)                                                       |
+| Database migration                 | Tracked SQL/metadata under `src/services/database/migrations`; runner owned by installed tooling                           | [Migrations](/docs/build/database/migrations)                                                      |
+| Domain schema                      | Beside its sole consumer, or a domain module such as `src/services/orders/schemas.ts` when shared locally                  | [Schemas](/docs/concepts/schemas)                                                                  |
+| Declared domain error              | `src/services/orders/errors/order-not-found.error.ts`                                                                      | [Declare an error](/docs/build/services/errors)                                                    |
+| Prompt, constant, or helper        | Beside its consumer or in a focused module within the same domain                                                          | [Define constants and prompts](/docs/build/services/context-values)                                |
+| URL and HTTP method                | `src/routes/orders/route.ts`                                                                                               | [Define a route](/docs/build/routes/define)                                                        |
+| HTTP middleware or input transform | `src/routes/middleware/*.middleware.ts` or `src/routes/transforms/`                                                        | [Middleware](/docs/build/routes/middleware), [request mapping](/docs/build/routes/requests)        |
+| Environment contract               | `src/platform/env.ts`                                                                                                      | [Environment](/docs/concepts/environment)                                                          |
+| Provider and server configuration  | `relkit.config.ts`, importing infrastructure support from Platform                                                         | [Application and config](/docs/concepts/application)                                               |
+| Function and application tests     | `tests/unit/` and `tests/integration/`                                                                                     | [Test a RelKit app](/docs/operate/testing)                                                         |
+
+Descriptors: one default export per file. Route files: named method exports. Helpers: plain
+TypeScript.
+
+## One selected service root [#one-selected-service-root]
+
+| Layout  | Boundary                         | Used by                                    |
+| ------- | -------------------------------- | ------------------------------------------ |
+| Grouped | `src/services/<name>/service.ts` | New apps.                                  |
+| Flat    | `src/<name>/service.ts`          | Existing flat apps. `relkit add` keeps it. |
+
+| Finding                                                                               | Result  |
+| ------------------------------------------------------------------------------------- | ------- |
+| Nested boundaries, mixed flat and grouped, missing boundary                           | Error   |
+| An aggregate `src/services/service.ts`                                                | Error   |
+| A descriptor not under exactly one boundary; a service not a direct child of the root | Error   |
+| Ownership and forbidden-import findings                                               | Error   |
+| Naming and folder-placement hints                                                     | Warning |
+
+One root for the whole app, Database and Auth included. Folders alone select no layout. A
+source-only move keeps IDs, URLs, exposure and policies:
+[grouped services guide](/guides/upgrade/grouped-services).
+
+## Naming and discovery rules [#naming-and-discovery-rules]
+
+| Item           | Rule                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.         |
+| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                             |
+| `service.ts`   | Default-exports exactly one service. No barrel.                                                  |
+| Service ID     | The domain folder name. An explicit ID must match it.                                            |
+| Descriptor IDs | Start with the domain prefix, `orders.`. Inferred IDs per capability guide.                      |
+| Member names   | Non-empty, normalized, unique across maps. Not `id`, `ref`, `functions`, `events`, `handler`.    |
+| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file. |
+| Other moves    | Can change inferred IDs. Review as a contract change.                                            |
+
+Full checks: [Services API](/docs/api/services).
+
+## Import rules [#import-rules]
+
+| Importing layer    | Allowed application imports                                  |
+| ------------------ | ------------------------------------------------------------ |
+| A domain           | Its own modules, other domains' `service.ts`, and Platform.  |
+| Routes             | Route modules, domain `service.ts` boundaries, and Platform. |
+| Platform           | Other Platform modules, not domains or routes.               |
+| `relkit.config.ts` | Platform support, not domains or routes.                     |
+
+- `@app/*` maps to `src/*`. Keep `.js` in imports.
+- A service import records a `depends-on-service` edge. No `imports` option, no container.
+- A service exposes only its **own** functions and events. Never re-export another domain's.
+- App code cannot import tests, migrations or scripts. Tooling can import the app.
+- The compiler follows helpers, re-exports, type-only and literal dynamic imports. A barrel cannot
+  make a private import public. Computed dynamic imports only warn.
+- Assets, prompts and helpers live beside their consumer; they are not descriptors.
+
+## A service that exposes nothing [#can-a-service-expose-nothing]
+
+Subscribers-only domains can expose no members:
+
+<include
+  source="apps/docs/examples/events/order-confirmation.service.ts"
+  lang="ts"
+  meta='title="src/notifications/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/events/order-confirmation.service.ts
+</include>
+
+An empty service with nothing else in the graph fails. An events-only service is fine.
+
+<include>/_snippets/generated/related/docs-build-services-naming-and-discovery.mdx</include>

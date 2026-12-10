@@ -1,0 +1,35 @@
+---
+title: Guides
+description: Complete one task in an existing RelKit app, from prerequisites to a checked result.
+type: index
+pagination: false
+sidebar:
+  icon: book-open
+---
+
+{/* Index: routes the reader to other pages and holds no content of its own. Shape: line one, */}
+{/* cards. About 40 words of prose. Rules: `apps/docs/CONTRIBUTING.md`, "Shape and voice". */}
+{/* `pagination: false`, the only page type that sets it. One card per destination; each card */}
+{/* has an icon and one short line on what the reader gets there. */}
+{/* A generated index page is written by its generator, not from this file. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+{/* Line one: what this section holds. */}
+
+One task per guide, start to finish.
+
+{/* Group the cards under headings only when there are more than six. Do not nest a link */}
+{/* inside a linked card. */}
+
+<CardGroup cols={2}>
+  <Card title="Cache product prices" href="/guides/caching/cache-product-prices" icon="zap">
+    Reuse a price for one minute.
+  </Card>
+  <Card
+    title="Register users in a transaction"
+    href="/guides/database/register-users-in-a-transaction"
+    icon="database"
+  >
+    Write two tables together or not at all.
+  </Card>
+</CardGroup>

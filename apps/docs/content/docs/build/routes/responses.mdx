@@ -1,0 +1,148 @@
+---
+title: HTTP status and error responses
+description: The statuses and Problem Details bodies a function-backed route sends, and the answers RelKit sends by itself.
+type: reference
+related:
+  - /docs/api/routes
+sidebar:
+  label: Responses
+  icon: arrow-up-from-line
+---
+
+What a function route sends for each outcome, and what RelKit sends by itself.
+
+## Understand inferred responses [#understand-inferred-responses]
+
+| Outcome                                       | Default response                         |
+| --------------------------------------------- | ---------------------------------------- |
+| Non-void function output                      | JSON `200`                               |
+| `void` or `undefined` output                  | Empty `204`                              |
+| Request mapping or input validation failure   | Validation problem `422`                 |
+| Declared application error                    | Its `http.status`, or `500` when omitted |
+| Route rate-limit rejection                    | Problem `429`                            |
+| Invalid function output or an internal defect | Problem `500` without internal detail    |
+
+Also possible: `502` (provider failure), `504` (timeout). Undeclared exceptions are never a public
+contract. An explicit `responses` schema is checked in dev and test only. In production only the
+function's `output` schema guards the result.
+
+## Read an error response [#read-an-error-response]
+
+[RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) Problem Details, `application/problem+json`:
+
+```json
+{
+  "type": "/errors/orders.not-found",
+  "title": "Not Found",
+  "status": 404,
+  "code": "orders.not-found",
+  "detail": "Order order-1 was not found",
+  "data": { "orderId": "order-1" },
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736",
+  "requestId": "0d3c5a52-6a1e-4f0b-9a52-3f2f0f6b9d11"
+}
+```
+
+| Field                  | Holds                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| `code`                 | The declared error's ID, or a RelKit code below. Branch on it, not on `detail`. |
+| `detail`               | Text for people.                                                                |
+| `data`                 | The error's validated data. Declared errors and rate limits only.               |
+| `issues`               | Validation problems only. One `code`, `message` and `path` per issue.           |
+| `requestId`, `traceId` | Name the request. See [Find a request](#find-a-request).                        |
+
+`Retry-After` (seconds) comes with a retry-later error and a rate-limit rejection.
+
+Not Problem Details:
+
+- **Better Auth endpoints** (under `/api/auth` by default): `application/json` with `message` and
+  most often `code`, as `{"message":"Invalid email or password","code":"INVALID_EMAIL_OR_PASSWORD"}`.
+  RelKit's own answers there, such as `403` `origin-denied` or `413`, stay Problem Details.
+  [Auth errors](/docs/build/auth/clients#read-an-authentication-error).
+- **HTTP server answers:** no body. [Before a route is chosen](#answers-before-a-route-is-chosen).
+
+## See what the framework sends by itself [#see-what-the-framework-sends-by-itself]
+
+| Status | `code`                         | When                                                                                     |
+| ------ | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `401`  | `unauthenticated`              | The route requires a session, or the function's access rule needs one, and there is none |
+| `403`  | `access-denied`                | The caller lacks the role or permission the function's access rule names                 |
+| `403`  | `origin-denied`, `csrf-denied` | The transport policy rejects a state-changing request                                    |
+| `404`  | `not-found`                    | No route matches the path                                                                |
+| `405`  | `method-not-allowed`           | The path exists for other methods, listed in `Allow`                                     |
+| `413`  | `payload-too-large`            | The body is larger than the server's `maxBodyBytes` or the route's own limit             |
+| `422`  | `validation`                   | The body is not valid JSON, has the wrong content type, or the input fails validation    |
+| `429`  | `rate-limited`                 | The route's rate limit is exhausted                                                      |
+| `499`  | `cancelled`                    | The client went away before the response                                                 |
+| `500`  | `internal-error`               | An unexpected defect or invalid output                                                   |
+| `502`  | `provider-failure`             | A dependency of the request failed                                                       |
+| `504`  | `timeout`                      | The request ran past its deadline                                                        |
+
+- **Access before input.** Roles or permissions: `401`/`403` before input is read. An `allow`
+  predicate runs after validation.
+- **`413` everywhere.** Server or route limit, with or without `Content-Length`. In the mapping it is
+  the `body-too-large` issue, never a `422`.
+- **`422` issue codes:** `malformed-json`, `content-type`, `malformed-multipart`, `body-not-object`
+  (JSON `null`, array, string or number where fields are mapped). Non-UTF-8 bytes or another
+  charset, such as `charset=iso-8859-1`: `422`.
+- **JSON is checked as sent.** Path, query, header and cookie text is converted to numbers and
+  booleans; `{"quantity":"3"}` fails an integer field.
+- **`OPTIONS` and `HEAD`.** Plain `OPTIONS` (not a CORS preflight): `204`, `Allow` lists the methods,
+  `OPTIONS` included; a `405` lists them too. `HEAD` runs `GET` without the body; `Content-Length`
+  is the `GET` body's. Under the Better Auth mount both get its `404`.
+
+### Answers before a route is chosen [#answers-before-a-route-is-chosen]
+
+Empty body, `Connection: close`, in no OpenAPI operation:
+
+| Status | When                                                                                       |
+| ------ | ------------------------------------------------------------------------------------------ |
+| `400`  | The request line or a header is malformed, or `Host` is not a host                         |
+| `408`  | On Node, the client did not finish sending the request in time                             |
+| `431`  | The request's headers are larger than the server accepts: 16 KB by default on Node and Bun |
+
+On Node, RelKit writes the `431` with `x-request-id`; on Bun the runtime writes it, with no ID.
+`relkit dev` matches its runtime. None of these is recorded.
+
+## Find a request [#find-a-request]
+
+Every RelKit response has `x-request-id`, `/_relkit/v1/*` and the `relkit dev` live stream
+included.
+
+| ID          | Names                                        | Where                                  |
+| ----------- | -------------------------------------------- | -------------------------------------- |
+| `requestId` | The HTTP request.                            | `x-request-id` header and Problem body |
+| `traceId`   | The trace the request's spans and logs join. | Problem body                           |
+
+Paste either into the [Inspector](/docs/operate/inspector) Requests filter or ⌘K, or search logs.
+
+## Internal failures [#internal-failures]
+
+`500` and `502` never carry the cause. `detail` is "The request failed unexpectedly." or "A
+dependency of this request failed.", in every mode. The cause goes here:
+
+| Where        | Shows                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `relkit dev` | The redacted cause under the request line (`GET /orders → 500`), with request and trace IDs. `--verbose` adds the stack. |
+| Inspector    | The same cause on the request.                                                                                           |
+| Production   | Only the failure's class in the log and span. No message text.                                                           |
+
+## What the OpenAPI document lists [#what-the-contract-lists]
+
+Each operation lists these, plus what its route declares:
+
+| Status | Declared when                                                                |
+| ------ | ---------------------------------------------------------------------------- |
+| `401`  | The route has `auth: "required"`, or the function has an access rule         |
+| `403`  | The function has an access rule                                              |
+| `413`  | The request mapping reads a body                                             |
+| `422`  | The operation reads path, query, header or body input                        |
+| `429`  | The route has a rate limit, with the `RateLimit-*` and `Retry-After` headers |
+| `500`  | Always, for a function-backed route                                          |
+
+One shared `Problem` schema; validation, oversize and rate-limit bodies narrow it with `allOf`. A
+declared response replaces the generated one. Unsendable statuses are left out: a `GET` with no
+input has no `422` or `413`. Raw handlers keep one `default`. Not listed: transport-policy `403`
+and `502`. Success status and headers: [Status and headers](/docs/build/routes/set-status-and-headers).
+
+<include>/_snippets/generated/related/docs-build-routes-responses.mdx</include>

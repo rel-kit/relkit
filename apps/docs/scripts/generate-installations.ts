@@ -1,9 +1,8 @@
 /**
  * Emits reusable installation instructions from selected owner metadata. The
  * existing generator owns formatting, freshness checks and output files; this
- * producer resolves commands and declaration repairs without SDK startup.
+ * producer resolves install commands without SDK startup.
  */
-import { buildCatalogDependency } from "create-relkit/build-catalog";
 import { resolveCatalogVersion } from "create-relkit/catalog-resolution";
 import { Effect } from "effect";
 import { installationDeclarations, loadInstallationCatalog } from "./installation-catalog.js";
@@ -53,18 +52,15 @@ export function renderInstallation(
     );
     return parts.join("\n\n");
   }
-  if (recipe.betterFetch) {
-    const overrides = { "@better-fetch/fetch": buildCatalogDependency("@better-fetch/fetch") };
-    parts.push(
-      `Before installing, merge these selected declaration repairs into the existing package manifest, preserving unrelated overrides:\n\n${json({ overrides, pnpm: { overrides } })}`,
-    );
-  }
   parts.push(
-    `From this guide's application/package root, install only its selected requirements:\n\n${shell([command("bun add", declarations.dependencies), command("bun add --dev", declarations.devDependencies)].filter(Boolean))}`,
+    shell(
+      [
+        command("bun add", declarations.dependencies),
+        command("bun add --dev", declarations.devDependencies),
+      ].filter(Boolean),
+    ),
   );
-  parts.push(
-    "Keep these owner-specific versions and the lockfile together. Runtime SDKs belong in `dependencies`; build/type tooling belongs in `devDependencies`. Installing an adapter does not supply its optional SDK peers or enable the feature's configuration.",
-  );
+  if (recipe.note !== undefined) parts.push(recipe.note);
   return `${parts.join("\n\n")}\n`;
 }
 
@@ -115,19 +111,4 @@ function quote(value: string): string {
  */
 function shell(lines: readonly string[]): string {
   return `\`\`\`sh\n${lines.join("\n")}\n\`\`\``;
-}
-
-/** Formats only fields that the reader merges into their own manifest.
- * @param value - Selected repair/override fields.
- * @returns A fenced JSON merge example.
- */
-function json(
-  value: Readonly<
-    Record<
-      string,
-      Readonly<Record<string, string>> | { readonly overrides: Readonly<Record<string, string>> }
-    >
-  >,
-): string {
-  return `\`\`\`json\n${JSON.stringify(value, null, 2)}\n\`\`\``;
 }

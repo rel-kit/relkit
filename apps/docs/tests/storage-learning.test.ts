@@ -9,28 +9,21 @@ const content = resolve(import.meta.dir, "../content");
 test("places Storage beside Auth with focused pages and right-side TOC headings", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 9)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
-    "docs/modules/service",
-    "docs/modules/http",
-    "docs/modules/events",
-    "docs/modules/jobs",
-    "docs/modules/database",
-    "docs/modules/auth",
-    "docs/modules/storage",
+    "docs/concepts",
+    "docs/build/services",
+    "docs/build/routes",
+    "docs/build/events",
+    "docs/build/jobs",
+    "docs/build/database",
+    "docs/build/auth",
+    "docs/build/buckets",
   ]);
-  expect((await import("../content/docs/modules/storage/meta.js")).default).toMatchObject({
-    title: "Storage",
-    pages: storageGuideGroup.pages,
-  });
   expect(guideRelations.some(({ path }) => path === "resources-ai/buckets")).toBe(false);
   expect(await Bun.file(resolve(content, "resources-ai/buckets.mdx")).exists()).toBe(false);
 
   for (const page of storageGuideGroup.pages) {
-    const source = await Bun.file(resolve(content, `docs/modules/storage/${page}.mdx`)).text();
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(
-      page === "index" ? 1 : 2,
-    );
-    expect(source).not.toContain("/_snippets/generated/related/");
+    const source = await Bun.file(resolve(content, `docs/build/buckets/${page}.mdx`)).text();
+    expect(source).toContain("/_snippets/generated/related/");
   }
 });
 

@@ -1,0 +1,51 @@
+---
+title: Filter rows by tenant
+description: Declare named filters on an entity, such as a tenant filter, so every query and relation load sees only the rows they keep.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Tenant filters
+  icon: filter
+---
+
+Keep every query of an entity to one tenant's rows.
+
+Needs: the [database service](/docs/build/database/define).
+
+<include
+  source="apps/docs/examples/inline/project.entity.ts"
+  lang="ts"
+  meta='title="src/services/database/entities/project.entity.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/project.entity.ts
+</include>
+
+Give the params once, at the top of the handler:
+
+```ts illustrative="true"
+const db = context.database.withFilters({
+  tenant: { organizationId: context.auth.organizationId },
+});
+const projects = await db.projects.findMany({ orderBy: { name: "asc" } });
+```
+
+| Call                                     | Does                                       |
+| ---------------------------------------- | ------------------------------------------ |
+| `withFilters({ tenant: { … } })`         | Same session and transaction, with params. |
+| `withFilters({ tenant: false })`         | Filter off for every call of the result.   |
+| `findMany({ filters: { live: false } })` | Filter off for this call only.             |
+
+Covers `findOne`, `findMany`, `count`, `findNearest`, `update`, `delete`, `updateMany`,
+`deleteMany` and `populate` loads. Also on `mongo()`.
+
+No params while `tenant` is on: `RELKIT_DB_FILTER_PARAMS`, before any statement.
+
+## Good to know [#know-what-filters-do-not-cover]
+
+- Inserts are not filtered: `insert`, `insertMany` and `upsert`'s insert write what you pass. Set the
+  tenant column yourself.
+- `upsert` matches its key without filters. `database.query` runs your SQL as it is.
+- A replaced `extend` method hides rows from that one method only. It is no filter.
+
+<include>/_snippets/generated/related/docs-build-database-filters.mdx</include>

@@ -1,0 +1,78 @@
+---
+title: LangChain
+description: Run agents on LangChain with @relkit/langchain, pass native options through langchain(), expose middleware state safely, and check the supported package versions.
+type: overview
+related:
+  - /docs/api/integrations/langchain
+  - /docs/build/agents/adapters
+sidebar:
+  icon: cpu
+---
+
+Run agents with `runtime: langchain({ ... })`. Native models, tools, middleware and persistence go in
+its options. Also: `langchainModel`, graph workflows (`defineGraph`), DeepAgents and a `./testing`
+entry. What RelKit owns: [Choose an agent adapter](/docs/build/agents/adapters).
+
+<include>/_snippets/generated/installations/agent.mdx</include>
+
+The install also sets up the
+[first-agent tutorial's](/guides/ai/build-an-offline-agent#configure-the-runtime) local profiles.
+Install your model-provider package yourself.
+
+## Configure [#combine-native-and-relkit-behavior]
+
+A native model, a native tool, `todoListMiddleware()` and persistence in `langchain({ ... })`;
+RelKit function tools in `tools`:
+
+<include
+  source="examples/commerce/src/services/orders/agents/order-support.agent.ts"
+  lang="ts"
+  meta='title="examples/commerce/src/services/orders/agents/order-support.agent.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/agents/order-support.agent.ts
+</include>
+
+| Part             | Behavior                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| RelKit tools     | Run through the function engine: validation, authorization, cancellation, tracing, approvals                                           |
+| Native tools     | Run through their native contract. Output stays `unknown` without output schema metadata                                               |
+| Middleware state | Private unless `client.state` picks a key. `todos` becomes a typed status union; `values` stays undefined until an authorized snapshot |
+| Custom events    | Declared schemas stay exact. Opaque native extensions use an explicit dynamic discriminator with `unknown` data                        |
+
+The options `subagents`, `skills`, `memory`, `backend` and `interruptOn` run the agent with
+DeepAgents: [Add subagents, skills and memory](/docs/build/agents/deepagents).
+
+## Versions [#verify]
+
+`bun run check`, `relkit build` and the server at start read the installed versions:
+
+| Package                | Supported        | Tested through |
+| ---------------------- | ---------------- | -------------- |
+| `langchain`            | 1.5.10 up to 2.0 | 1.6.8          |
+| `@langchain/core`      | 1.2.9 up to 2.0  | 1.5.1          |
+| `@langchain/langgraph` | 1.4.14 up to 2.0 | 1.7.5          |
+| `deepagents`           | 1.13.3 up to 2.0 | 1.17.1         |
+| `langsmith`            | 0.10.8 up to 1.0 | 0.14.0         |
+
+Past "tested through", below the upper bound: runs, with
+[`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested). Outside the
+range: fails with
+[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
+
+## Good to know [#limits]
+
+- The checkpointer and store are your drivers. RelKit never calls `.setup()` or runs their
+  migrations, and `relkit check` does not read their versions. Redis memory store: not supported;
+  Redis checkpointers: yes. A step resumed after an interrupt starts over:
+  [Checkpoints](/docs/build/agents/checkpoints).
+- A deep option without `deepagents` installed fails with `RELKIT_DEEPAGENTS_UNAVAILABLE`, naming the
+  version. A missing optional import fails before execution; an incompatible saver or store fails
+  validation.
+- Agent state: local or Redis, on Bun and Node. Load figures:
+  [Agent state on Redis](/docs/integrations/redis#agent-state-on-redis).
+- Event order, reconnects and recovery:
+  [Stream a run](/docs/build/agents/streaming#observe-without-blocking-execution).
+- Reference: [LangChain API](/docs/api/integrations/langchain). Vercel AI SDK instead:
+  [AI SDK](/docs/integrations/ai-sdk).
+
+<include>/_snippets/generated/related/docs-integrations-langchain.mdx</include>

@@ -1,42 +1,13 @@
-## Pre-setup
+From the app root:
 
-For a new database service, use [PostgreSQL in local Docker](/docs/modules/database/local-docker).
-That walkthrough covers the CLI scaffold, the `database` entry, the generated `compose.yaml`,
-and the first migration. Complete it before adding queries or auth entities.
+```sh title="Terminal — application root"
+bun run relkit add database --driver postgres
+```
 
-<Steps>
-<Step title="Start the database and scaffold its service" icon="container">
+Adds the `database` entry to `relkit.config.ts`, installs `@relkit/postgres`, and creates the
+service, an example entity and the migration scripts.
 
-Follow the [Docker setup](/docs/modules/database/local-docker), which runs
-`bun run relkit add database --driver postgres` once in an app with no database service and
-starts the generated `compose.yaml`. The CLI adds the `database` entry, installs `@relkit/postgres`,
-and creates an example entity, the service and the migration scripts. Use `--driver sqlite` for a
-SQLite file; it installs nothing, because `relkit` carries the SQLite support.
-
-</Step>
-<Step title="Add the database entry to defineApp" icon="key-round">
-
-The service opens from a `database` entry of `relkit.config.ts`. This minimal example shows the
-Postgres entry with a pool size:
-
-<include
-  source="apps/docs/examples/setup/postgresql.ts"
-  lang="ts"
-  meta='title="relkit.config.ts — Postgres entry"'
->
-  /_snippets/source/apps/docs/examples/setup/postgresql.ts
-</include>
-
-`postgres()` reads `DATABASE_URL`, which `defineEnv` here also requires at startup. Keep the
-actual URL in the backend's untracked `.env.local`, where `relkit docker` writes the development value. The same entry also runs jobs, events and
-schedules. `sqlite()` from `relkit/database` reads `DATABASE_PATH`, or takes `path`.
-
-</Step>
-<Step title="Migrate and verify" icon="clipboard-check">
-
-Use the [migration steps](/docs/modules/database/local-docker#pre-setup) to create, review,
-and apply the first migration, then run `bun run check`, `bun run typecheck`, and `bun run dev`.
-The [SQLite tutorial](/docs/learn/save-orders) is an explicit alternative, not a conversion step.
-
-</Step>
-</Steps>
+`--driver sqlite` uses a SQLite file and installs nothing: `relkit` carries SQLite. Postgres in
+development: [PostgreSQL in local Docker](/docs/operate/local-services). Next:
+[Define the database service](/docs/build/database/define) and
+[Create and apply migrations](/docs/build/database/migrations).

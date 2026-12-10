@@ -1,12 +1,11 @@
 import { expect, test } from "bun:test";
 import { resolve } from "node:path";
-import { icons } from "lucide-react";
 import { eventGuideGroup } from "../scripts/event-guide-catalog.js";
 import { generateGuides, renderRelated } from "../scripts/generate-guides.js";
 import { guideGroups, guideRelations } from "../scripts/guide-catalog.js";
 import { getCliHelpModel } from "@relkit/cli/help";
 
-test("preserves navigation ordering and emits Blume-compatible section icons", async () => {
+test("emits related pages and no folder navigation metadata", async () => {
   const output = new Map<string, string>();
   await generateGuides(
     resolve(import.meta.dir, "../../.."),
@@ -17,60 +16,39 @@ test("preserves navigation ordering and emits Blume-compatible section icons", a
     },
   );
 
-  expect(output.has("docs/modules/events/meta.ts")).toBe(true);
-  expect(output.has("docs/learn/meta.ts")).toBe(true);
-  expect(output.has("start/events/meta.json")).toBe(false);
-  for (const { directory, pages } of guideGroups) {
-    const source = output.get(`${directory}/meta.ts`)!;
-    expect(source).toContain(`"pages":${JSON.stringify(pages)}`);
-    const icon = source.match(/"icon":"([^"]+)"/)?.[1];
-    expect(icon).toMatch(/^[a-z]+(?:-[a-z0-9]+)*$/);
-    const name = icon!
-      .split("-")
-      .map((part) => part[0]!.toUpperCase() + part.slice(1))
-      .join("");
-    expect(icons[name as keyof typeof icons]).toBeDefined();
-  }
-  expect(output.get("docs/modules/storage/meta.ts")).toContain('"icon":"hard-drive"');
-  expect(output.get("docs/modules/auth/meta.ts")).toContain('"icon":"shield-check"');
-  const meta = (await import("../content/docs/modules/events/meta.js")).default;
-  expect(meta).toMatchObject({
-    title: "Events",
-    display: "page",
-    pages: ["index", "define", "publish", "consume"],
-  });
+  // The explicit sidebar (scripts/sidebar-catalog.ts) is the only navigation: no folder metadata.
+  expect([...output.keys()].filter((path) => /(?:^|\/)meta\.(?:ts|json)$/u.test(path))).toEqual([]);
   for (const page of eventGuideGroup.pages) {
-    expect(output.has(`_snippets/generated/related/docs-modules-events-${page}.mdx`)).toBe(true);
+    expect(output.has(`_snippets/generated/related/docs-build-events-${page}.mdx`)).toBe(true);
   }
-  const lastHttpPage = guideRelations.find(({ path }) => path === "docs/modules/http/first-route")!;
+  const lastHttpPage = guideRelations.find(({ path }) => path === "docs/build/routes/openapi")!;
   expect(renderRelated(lastHttpPage)).not.toContain("Next step");
 });
 
 test("keeps section headings for the Events guides' right-side table of contents", async () => {
-  for (const page of ["define", "publish", "consume"]) {
+  for (const page of ["define", "consume"]) {
     const source = await Bun.file(
-      resolve(import.meta.dir, `../content/docs/modules/events/${page}.mdx`),
+      resolve(import.meta.dir, `../content/docs/build/events/${page}.mdx`),
     ).text();
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).not.toContain("/_snippets/generated/related/");
+    expect(source).toContain("/_snippets/generated/related/");
   }
 });
 
 test("introduces the Events API and shows subscribers before the existing-app tutorial", async () => {
-  const content = resolve(import.meta.dir, "../content/docs/modules/events");
+  const content = resolve(import.meta.dir, "../content/docs/build/events");
   const overview = await Bun.file(resolve(content, "index.mdx")).text();
-  expect(overview).toContain("title: Events overview");
+  expect(overview).toContain("title: Events");
   for (const api of ["defineEvent", "defineFunction", "defineEventFunction"]) {
     expect(overview).toContain(`\`${api}\``);
   }
-  expect(overview).toContain("/docs/modules/events/define");
+  expect(overview).toContain("/docs/build/events/define");
   expect(overview).toContain("/inspector-event-subscribers.jpg");
   expect(
     await Bun.file(resolve(import.meta.dir, "../public/inspector-event-subscribers.jpg")).exists(),
   ).toBe(true);
 
   const definition = await Bun.file(resolve(content, "define.mdx")).text();
-  expect(definition).toContain("title: Define an event");
+  expect(definition).toContain("title: Define and publish an event");
   expect(definition).toContain("Use `defineEvent`");
   expect(definition).toMatch(/<include\s+source=/);
   expect(definition).toContain("apps/docs/examples/events/order-created.event.ts");

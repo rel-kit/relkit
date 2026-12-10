@@ -16,7 +16,7 @@ export { MATURITY_FEATURES, type MaturityFeature, type MaturityTier } from "./ma
 const docsContent = "apps/docs/content";
 
 /** Lists the docs routes whose frontmatter sets `labs: true`.
- * @param root - Repository root. @returns Routes such as `/docs/modules/realtime`. */
+ * @param root - Repository root. @returns Routes such as `/docs/build/realtime`. */
 export function readLabsRoutes(root: string): string[] {
   const content = join(root, docsContent);
   return mdxFiles(content)

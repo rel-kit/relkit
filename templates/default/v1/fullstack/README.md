@@ -34,3 +34,8 @@ configuration stay in `src/routes/` and `src/platform/`. The frontend remains
 under `web/`. Keep backend descriptors and native agent handlers in ordinary
 TypeScript. Existing flat backends remain compatible, with optional migration
 preview through `relkit migrate layout`.
+
+## Next steps
+
+- [Create and run an API](https://relkit.dev/docs/learn/create-an-app) starts the Orders tutorial.
+- [Client](https://relkit.dev/docs/build/client) covers this project's main capability.

@@ -1,0 +1,85 @@
+---
+title: Test auth
+description: Verify auth storage, public and protected requests, sign-in failures, and session invalidation on a test database without touching development accounts.
+type: how-to
+related:
+  - /docs/api/testing
+  - /docs/operate/testing
+sidebar:
+  label: Testing auth
+  icon: flask-conical
+---
+
+Test sign-in and protected routes with the real auth handler on a test database.
+
+Needs: [Better Auth set up](/docs/build/auth/better-auth) and `@relkit/testing`
+([install](/docs/operate/testing#install-the-selected-test-tooling)).
+
+## 1. Start the app in a test [#test-the-complete-local-flow]
+
+Use `createTestApplication` from `@relkit/testing/better-auth` in every HTTP test, public routes
+too.
+
+<include
+  source="examples/auth/tests/auth.test.ts#harness"
+  lang="ts"
+  meta='title="tests/auth.test.ts"'
+>
+  /_snippets/source/examples/auth/tests/auth.test--harness.ts
+</include>
+
+Test database: in-memory SQLite with every entity table. No migration runs. Your local database
+stays closed. `postgres()` entry: embedded Postgres.
+
+## 2. Sign up and send the cookie [#test-a-protected-route-in-process]
+
+The harness keeps no cookies. Send the one sign-up returns:
+
+<include
+  source="examples/auth/tests/auth.test.ts#cookie"
+  lang="ts"
+  meta='title="tests/auth.test.ts"'
+>
+  /_snippets/source/examples/auth/tests/auth.test--cookie.ts
+</include>
+
+`access` rules run as in the served app:
+
+| Caller                                | Result                |
+| ------------------------------------- | --------------------- |
+| No session                            | `401 unauthenticated` |
+| Signed in, missing role or permission | `403 access-denied`   |
+
+Both come before body checks: never `422`.
+
+## 3. Test business permissions separately [#test-business-permissions-separately]
+
+`invokeFunction` checks the `access` rule too, as an anonymous caller. A `context.auth.getSession`
+result carries roles, no permissions. Pass `principal` for both:
+
+<include
+  source="apps/docs/examples/auth/refund-order.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/refund-order.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/auth/refund-order.function.test.ts
+</include>
+
+Test anonymous, owner, other user. Assert a denied call touches no data.
+
+## Good to know [#verify-browser-and-deployment-behavior]
+
+- The native library relaxes origin checks in its test environment, and the harness is not a
+  browser. A passing test proves no origin checks, HTTPS cookies, CORS or OAuth redirects. Try
+  them in a real browser.
+- A fake signed-in session must not skip ownership checks. Jobs, tools and direct calls skip route
+  protection: test their identity too.
+- Set `BETTER_AUTH_*` in `process.env` before the auth service loads. The `env` option alone does
+  not set them. No parallel env changes in one process.
+- The test database proves the entities, not the migrations. Run
+  `relkit db migrate status --check`.
+- Before production, also test hostile origins, revoked sessions, reset and verification links, and
+  rate limits.
+- Never point these tests at live customer accounts.
+
+<include>/_snippets/generated/related/docs-build-auth-testing.mdx</include>

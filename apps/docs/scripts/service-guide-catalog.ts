@@ -2,68 +2,55 @@
 import type { ApiPackage } from "./documentation-catalog.js";
 
 export const serviceGuideGroup = {
-  directory: "docs/modules/service",
-  title: "Service",
-  icon: "Boxes",
+  directory: "docs/build/services",
+  title: "Services",
   pages: [
     "index",
-    "first-service",
-    "domains",
-    "organization",
     "define",
     "context-values",
+    "errors",
+    "runtime-handle",
     "effect",
-    "routes",
-    "migration",
+    "naming-and-discovery",
   ],
 } as const;
 
 export const serviceGuideRelations = [
   {
-    path: "docs/modules/service/effect",
-    api: ["effect", "functions"],
-    examples: ["apps/docs/examples/effect/get-order.function.ts"],
+    path: "docs/build/services/effect",
+    api: ["effect", "functions", "testing"],
+    examples: [
+      "apps/docs/examples/effect/get-order.function.ts",
+      "apps/docs/examples/effect/get-order.function.test.ts",
+    ],
   },
   {
-    path: "docs/modules/service/migration",
-    api: ["services", "functions"],
-    examples: ["packages/cli/tests/migration/layout.probe.ts"],
-  },
-  {
-    path: "docs/modules/service/index",
+    path: "docs/build/services/index",
     api: ["services", "functions"],
     examples: ["examples/commerce/src/services/orders/service.ts"],
   },
   {
-    path: "docs/modules/service/domains",
-    api: ["services", "events"],
-    examples: ["apps/docs/examples/events/order-confirmation.function.ts"],
+    path: "docs/build/services/errors",
+    api: ["functions"],
+    examples: ["examples/commerce/src/services/orders/errors/order-not-found.error.ts"],
   },
   {
-    path: "docs/modules/service/organization",
-    api: ["services", "functions", "tools", "agents", "jobs", "events", "cache", "buckets"],
+    path: "docs/build/services/runtime-handle",
+    api: ["app", "functions"],
     examples: [
-      "examples/commerce/src/services/orders/functions/create-order.function.ts",
-      "templates/default/v1/agent/src/services/hello/agents/assistant.agent.ts",
+      "examples/commerce/scripts/seed.ts",
+      "examples/commerce/src/routes/middleware/order-auth.middleware.ts",
     ],
   },
   {
-    path: "docs/modules/service/define",
+    path: "docs/build/services/define",
     api: ["services", "functions"],
     examples: ["examples/commerce/src/services/orders/service.ts"],
   },
   {
-    path: "docs/modules/service/routes",
-    api: ["services", "routes"],
-    examples: ["examples/commerce/src/routes/orders/route.ts"],
-  },
-  {
-    path: "docs/modules/service/first-service",
-    api: ["services", "functions", "routes", "testing"],
-    examples: [
-      "templates/default/v1/minimal/src/services/hello/service.ts",
-      "templates/default/v1/minimal/tests/unit/hello.function.test.ts",
-    ],
+    path: "docs/build/services/naming-and-discovery",
+    api: ["services"],
+    examples: ["apps/docs/examples/events/order-confirmation.service.ts"],
   },
 ] satisfies readonly {
   path: string;

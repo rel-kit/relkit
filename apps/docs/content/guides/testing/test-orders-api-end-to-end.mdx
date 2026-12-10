@@ -1,0 +1,100 @@
+---
+title: Test the Orders API end to end
+description: Run one route test in process, then run the same test against the built production server.
+type: how-to
+prerequisites:
+  - Bun 1.3.10 or later
+related:
+  - /docs/operate/testing
+  - /docs/api/testing
+sidebar:
+  label: End-to-end tests
+  icon: flask-conical
+---
+
+One test for `POST /orders`, run twice: in process, then against the built server.
+
+Needs: Bun 1.3.10 or later. No database, no Docker. App with a database and sign-in: same steps,
+see the [Orders test chapter](/docs/learn/test-orders).
+
+## 1. Create the app [#create-the-app]
+
+The `api` template prices each item at 100 cents and has `@relkit/testing` as a dev dependency.
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --template api
+cd my-app
+```
+
+## 2. Write the route test [#write-the-route-test]
+
+A valid order and a zero quantity. Checks status, body and the Problem Details content type.
+
+<include
+  source="apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts"
+  lang="ts"
+  meta='title="tests/integration/orders.e2e.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/orders-e2e/tests/integration/orders.e2e.test.ts
+</include>
+
+| Piece                       | Does                                                          |
+| --------------------------- | ------------------------------------------------------------- |
+| `createTestApplication`     | Loads `relkit.config.ts`, starts the app in the test process. |
+| `resourceProviders: "fake"` | Swaps every declared store for an in-memory fake.             |
+| Type arguments of `post`    | Type the body only. `expect` does the check.                  |
+
+## 3. Run it in process [#run-it-in-process]
+
+```sh title="Terminal — my-app"
+bun run test
+```
+
+```txt title="Output"
+ 8 pass
+ 0 fail
+Ran 8 tests across 7 files.
+```
+
+## 4. Run it against the built server [#run-against-the-server]
+
+The server prints `Server ready at http://127.0.0.1:3000`.
+
+```sh title="Terminal — my-app"
+bun run build
+bun run start
+```
+
+In a second terminal:
+
+```sh title="Second terminal — my-app"
+RELKIT_TEST_SERVER_URL=http://127.0.0.1:3000 bun test tests/integration/orders.e2e.test.ts
+```
+
+Now `testApp.http` sends real HTTP. That covers what in process skips: origin checks, middleware,
+response headers.
+
+## Verify [#verify]
+
+```txt title="Output"
+ 2 pass
+ 0 fail
+ 4 expect() calls
+Ran 2 tests across 1 file.
+```
+
+`curl http://127.0.0.1:3000/healthz` answers `{ "status": "ready", "live": true, "ready": true }`.
+Stop the server and run the test again: both fail with `Unable to connect`, so they hit the server.
+
+## Good to know
+
+- `testApp.fakes` and other in-process members throw in server mode.
+- The test sends an `Origin` header. `curl` `POST` without one: `403` `origin-denied` in production
+  mode. Add `-H 'origin: http://127.0.0.1:3000'`.
+- Function tests and store fakes: [Test a RelKit app](/docs/operate/testing).
+
+## Related tasks
+
+Read [Test a RelKit app](/docs/operate/testing) for function tests, or [deploy the Orders API with Docker](/guides/deployment/deploy-orders-api-with-docker).
+
+<include>/_snippets/generated/related/guides-testing-test-orders-api-end-to-end.mdx</include>

@@ -1,9 +1,9 @@
-## Pre-setup
+## Set up [#pre-setup]
 
-Jobs and schedules run on a Postgres `database` entry: the server runs the workers and the
-scheduler, and every server on the same database shares the work. Native job services,
-[Inngest](/docs/modules/jobs/providers/inngest) and [Trigger.dev](/docs/modules/jobs/providers/trigger),
-go under `providers` instead. Review their [capabilities](/docs/modules/jobs/providers/comparison).
+Jobs and schedules run on a Postgres `database` entry. The server runs the workers and the
+scheduler; every server on the same database shares the work. A job service such as
+[Inngest](/docs/integrations/inngest) or [Trigger.dev](/docs/integrations/trigger) goes under
+`providers` instead. Compare them: [Job providers](/docs/build/jobs#job-providers).
 
 <Steps>
 <Step title="Install Postgres jobs" icon="package">
@@ -13,24 +13,24 @@ go under `providers` instead. Review their [capabilities](/docs/modules/jobs/pro
 </Step>
 <Step title="Add the database entry" icon="settings">
 
-Merge `database` into your root configuration. Keep your existing ID, `env` import and other
-settings; `relkit add job` adds this entry when the app has none.
+Merge `database` into your root configuration. Keep your ID, `env` import and other settings.
+`relkit add job` adds this entry when the app has none.
 
 <include source="apps/docs/examples/setup/events.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/setup/events.ts
 </include>
 
-The entry reads `DATABASE_URL`; there are no new `defineEnv` secrets. The same entry stores
-durable events. With one job service under `providers` beside it, that service runs the jobs that
-name no `connection`; `relkit check` prints which.
+Reads `DATABASE_URL`: no new `defineEnv` secrets. The same entry stores durable events. With one
+job service under `providers` beside it, that service runs the jobs that name no `connection`;
+`relkit check` prints which.
 
 </Step>
 <Step title="Check and start after registering the task and job" icon="terminal">
 
 <include>/_setup/docker-run.mdx</include>
 
-Use `bun run relkit jobs capabilities` to inspect the selected job service, then follow
-[Your first durable job](/docs/modules/jobs/quickstart) to submit and observe a run.
+`bun run relkit jobs capabilities` shows the selected job service. Submit and watch a run:
+[Export orders in the background](/guides/jobs/export-orders-in-the-background).
 
 </Step>
 </Steps>

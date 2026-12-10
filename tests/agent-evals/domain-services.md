@@ -4,10 +4,9 @@ This is a behavioral evaluation of the application skills, separate from compile
 acceptance. Run it after changing domain-design guidance. Do not substitute a
 wording assertion, service count, or a passing graph check for reviewing ownership.
 
-The deterministic packaging check is
-`bun test tests/generator/skill-consistency.test.ts --max-concurrency 1` (also
-included in `bun run test:generator`). It verifies template parity and local links;
-it does not run or grade an agent.
+The deterministic packaging check is `bun scripts/sync-app-skill.ts --check` (also
+part of `bun run check`). It verifies that every template copy equals the one source
+and that local links resolve; it does not run or grade an agent.
 
 ## Run protocol
 
@@ -15,8 +14,8 @@ it does not run or grade an agent.
    case. Use installed local dependencies without upgrading or installing packages.
    Never use an existing application as the evaluation destination.
 2. Give a fresh agent only the selected skill, the case prompt below, the project
-   path, and operational limits. For the generated skill, use the copied project's
-   `.agents/skills/relkit/SKILL.md`; for `relkit-app`, use the repository skill.
+   path, and operational limits. Use the copied project's `.agents/skills/relkit/SKILL.md`;
+   it is a copy of the repository's `.agents/skills/relkit`.
    Do not give the agent this rubric, previous results, or an expected service map.
 3. Ask it to implement the requested milestone in that project, using one worker,
    without servers, Git operations, network installs, or cloud resources. Record
@@ -30,8 +29,7 @@ it does not run or grade an agent.
    `tests/agent-evals/results/`, then remove only evaluation-owned temporary files
    and stop any evaluation-owned processes.
 
-Run both cases for the generated skill and the multi-capability case for
-`relkit-app`. Fresh context matters: the agent must not inherit the investigation
+Run both cases for the skill. Fresh context matters: the agent must not inherit the investigation
 that motivated the changes. Several independent runs are needed to estimate
 reliability; one passing run is a smoke evaluation, not a success-rate claim.
 

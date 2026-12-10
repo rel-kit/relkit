@@ -27,6 +27,8 @@ export interface InstallationSelection {
   readonly section?: "dependencies" | "devDependencies";
   /** False when a consumer selects only SDK metadata from this owner. */
   readonly includeOwner?: boolean;
+  /** Requirements the block leaves to its note, such as another runtime's SDK. */
+  readonly omit?: readonly string[];
 }
 
 /** A bounded install workflow; no package version literals belong here. */
@@ -34,8 +36,9 @@ export interface InstallationRecipe {
   readonly title: string;
   readonly selections: readonly InstallationSelection[];
   readonly tools?: readonly ScaffoldDependencyName[];
-  readonly betterFetch?: boolean;
   readonly global?: boolean;
+  /** One short line under the command, only when a real condition applies. */
+  readonly note?: string;
 }
 
 /** Metadata snapshot loaded once per generation, independent of SDK evaluation. */

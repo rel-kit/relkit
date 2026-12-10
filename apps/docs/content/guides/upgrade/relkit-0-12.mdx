@@ -1,0 +1,66 @@
+---
+title: Upgrade to RelKit 0.12
+description: Upgrade an app from RelKit 0.11 to 0.12, a release with no breaking changes, and see what changes in relkit check and in the test application.
+type: upgrade
+since: 0.12.0
+search:
+  keywords: [upgrade, "0.12", relkit check, createTestApplication, node 22]
+sidebar:
+  label: "0.12"
+  icon: arrow-up-circle
+---
+
+No breaking changes. An app that passes `relkit check` on 0.11 passes on 0.12; no source rewrite.
+`0.12.1` and `0.12.2` only fix bugs.
+
+## Who must act [#who-must-act]
+
+No app. Staying on 0.11 keeps the bugs 0.12.0 to 0.12.2 fix, such as `trigger()` on a job failing in
+every built server. On 0.10 or earlier: read [0.11](/guides/upgrade/relkit-0-11) first. Next:
+[0.13](/guides/upgrade/relkit-0-13).
+
+## Upgrade [#upgrade]
+
+Commit first. Update `relkit` and every `@relkit/*` package to the same version.
+
+### 1. Upgrade the packages [#upgrade-the-packages]
+
+```sh title="Terminal"
+bun add relkit@0.12
+bun add -d @relkit/cli@0.12
+```
+
+### 2. Check the app [#check]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+```
+
+## What changes without a rewrite [#changes]
+
+| Change                                                        | Detail                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relkit check` uses less memory                               | No TypeScript program of its own. Route-module and event-function checks are type probes your project's `tsc` (TypeScript 5.9 or 7) runs, with the same `RELKIT_*` codes, positions and messages. Steps run as separate processes one after another. If `tsc` stops at a `tsconfig.json` or syntax error, RelKit's type diagnostics show once you fix it. |
+| `createTestApplication` runs on Node 22 and 24                | Reads and imports your TypeScript with the CLI's Node hooks. `createTestHttpListener` still needs Bun.                                                                                                                                                                                                                                                    |
+| `relkit dev` restarts the type checker less                   | Since 0.10.0 it restarted up to twice right after start, slowing the second save.                                                                                                                                                                                                                                                                         |
+| Imports on Node                                               | `@relkit/client/server` and `@relkit/client/server/tanstack-query` import on Node; before, both exported only a `bun` condition.                                                                                                                                                                                                                          |
+| Job triggers work in a built server                           | `context.jobs.<name>.trigger()` and `trigger()` on a job or task in a raw route handler no longer fail with `RELKIT_PROVIDER_FAILURE` or `RELKIT_JOBS_RUNTIME_UNBOUND`.                                                                                                                                                                                   |
+| `relkit dev` starts with `RELKIT_INTERNAL_ENDPOINT_TOKEN` set | It refused its own version before.                                                                                                                                                                                                                                                                                                                        |
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each exits with code `0`.
+
+## Related tasks
+
+- [Test a RelKit app](/docs/operate/testing): `createTestApplication`.
+- [0.11](/guides/upgrade/relkit-0-11) and [0.13](/guides/upgrade/relkit-0-13): the releases on each side.
+
+<include>/_snippets/generated/related/guides-upgrade-relkit-0-12.mdx</include>

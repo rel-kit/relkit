@@ -1,0 +1,84 @@
+---
+title: Declare a channel and publish updates
+description: Declare a typed realtime channel and append events to it from a function.
+type: how-to
+related:
+  - /docs/api/realtime
+sidebar:
+  label: Channels
+  icon: send
+---
+
+Declare a channel, then publish to it from a function.
+
+Needs: the Redis `cache` entry from [Realtime setup](/docs/build/realtime#pre-setup) and Docker
+running. Browser side: [client setup](/docs/build/client).
+
+## 1. Declare a channel [#declare-a-channel]
+
+<include
+  source="examples/commerce/src/services/announcements/channels/announcements.channel.ts"
+  lang="ts"
+  meta='title="src/services/announcements/channels/announcements.channel.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/announcements/channels/announcements.channel.ts
+</include>
+
+| Option     | Does                                                                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `id`       | Stable name for backend and generated clients.                                                                 |
+| `params`   | Schema for one partition, such as one `orderId`.                                                               |
+| `events`   | Event names and payload schemas. Empty only on a presence-only channel.                                        |
+| `client`   | Browser access, and the only source of it. Omit = backend only. [Access control](/docs/build/realtime/access). |
+| `replay`   | Optional. Keeps recent events for reconnects.                                                                  |
+| `presence` | Optional. Connection count or member list.                                                                     |
+| `profile`  | Provider profile. Default: the app's.                                                                          |
+
+Browser selector: `announcements.feed`.
+
+## 2. Publish an update [#publish-an-update]
+
+List the channel in `dependencies.channels`. Call `trigger()` after the change succeeds.
+
+<include
+  source="examples/commerce/src/services/announcements/functions/post-announcement.function.ts#publish"
+  lang="ts"
+  meta='title="src/services/announcements/functions/post-announcement.function.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/announcements/functions/post-announcement.function--publish.ts
+</include>
+
+Outside a handler, such as a raw route or middleware, key by channel ID:
+`await getRelkit().channels["announcements.feed"].trigger({}, "posted", payload)`, from `relkit`.
+
+Params and payload are checked first. The confirmation holds the event ID, checkpoint, profile,
+epoch, and whether a keyed retry was a duplicate. `accepted: true` = the provider stored it. Some
+subscribers may still miss it; they recover by the channel's replay.
+
+## 3. Try it [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run dev
+```
+
+The commerce route `src/routes/announcements/route.ts` targets the function:
+
+```sh title="Terminal"
+curl -i -X POST http://localhost:3000/announcements \
+  -H "content-type: application/json" \
+  -d '{"message":"Hello"}'
+```
+
+`200` and `{"accepted":true}`. A subscribed browser gets `posted`:
+[React](/docs/build/realtime/react).
+
+## Good to know
+
+- Publish and a database write are two steps. Both must happen? Write an outbox row in the same
+  transaction and publish from the outbox.
+- Retry without an `idempotencyKey` can append twice. RelKit never retries a publish itself.
+- `idempotencyKey`: a UUIDv7 made by RelKit. Same key, channel, partition, event and payload within
+  24 hours returns the first confirmation. Same key, other content: fails.
+
+<include>/_snippets/generated/related/docs-build-realtime-channels.mdx</include>

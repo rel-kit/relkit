@@ -1,0 +1,87 @@
+---
+title: What relkit check runs and blocks
+description: relkit check imports your application modules and runs their top-level code; this page lists the side effects it blocks.
+type: reference
+related:
+  - /docs/api/cli/check
+  - /docs/errors/relkit-evaluator-side-effect
+search:
+  keywords:
+    [check, top-level code, side effects, RELKIT_EVALUATOR_SIDE_EFFECT, evaluator, relkit.config.ts]
+sidebar:
+  label: relkit check
+  icon: shield-check
+---
+
+`relkit check` reads your definitions by importing your application modules and running their
+top-level code. Handlers and functions do not run.
+
+## What runs and where [#what-runs-and-where]
+
+| Step                | Runs in                                         | Guard                                                 |
+| ------------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| `relkit.config.ts`  | The CLI process. Trusted code.                  | None.                                                 |
+| Application modules | A short-lived Bun child, from the project root. | Blocked side effects, a 10 s deadline, no env values. |
+| Type checks         | Your TypeScript compiler, its own process.      | None. Runs none of your code.                         |
+
+| Type check uses                         | When                                                               |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `tsgo`                                  | `@typescript/native-preview` is installed.                         |
+| `tsc` from `typescript` (5.9 or 7)      | Otherwise. [Versions](/docs/operate/runtimes#typescript-versions). |
+| TypeScript 5.9 bundled in `@relkit/cli` | No TypeScript installed.                                           |
+
+No `.relkit/generated/route-module-checks.ts` in your `tsconfig.json`? Check writes
+`.relkit/generated/tsconfig.check.json`, which extends yours, and uses it.
+
+The child is a guard against accidents, not a security sandbox. Run only code you trust.
+
+## Which side effects are blocked [#which-side-effects-are-blocked]
+
+A blocked call throws, the module fails to load, and check reports `RELKIT_EVALUATOR_SIDE_EFFECT`
+with each operation and target.
+
+| Kind                              | Blocked                                                                                                                                                                                                          |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `listening-socket`                | `Bun.serve`, `Bun.listen`, `net.Server.listen` and UDP `bind`.                                                                                                                                                   |
+| `child-process`                   | `Bun.spawn`, `Bun.spawnSync`, `Bun.$` and `child_process` `spawn`, `spawnSync`, `exec`, `execFile` and `fork`.                                                                                                   |
+| `unapproved-network`              | `fetch`, `WebSocket`, `EventSource`, `XMLHttpRequest`, `http` and `https` `request` and `get`, `net` and `tls` connections, `Bun.connect` and DNS lookups, unless the host is allowlisted.                       |
+| `write-outside-generated-sandbox` | Filesystem writes (`writeFile`, `appendFile`, `mkdir`, `rm`, `rename`, `copyFile`, `symlink`, `createWriteStream`, `open` with a write flag, `Bun.write`) outside the generated directory (`.relkit/generated`). |
+| `live-timer`                      | A `setTimeout`, `setInterval` or `setImmediate` still pending when the import finishes. Check cancels it and reports it.                                                                                         |
+| `direct-output`                   | Writes to `stdout` or `stderr` during import. Check captures the output instead of printing it.                                                                                                                  |
+
+Reading files, computing values, building schemas and keeping state in memory are fine.
+
+## Environment, network and time limits [#environment-network-and-time-limits]
+
+| Limit       | Default                                                             | API option             |
+| ----------- | ------------------------------------------------------------------- | ---------------------- |
+| Environment | No variables. `process.env.DATABASE_URL` is `undefined`. No dotenv. | `environmentAllowlist` |
+| Network     | Every outbound connection blocked.                                  | `networkAllowlist`     |
+| Time        | 10 seconds, then a timeout.                                         | `timeoutMs`            |
+
+The options belong to the [programmatic check API](/docs/api/cli/check). `relkit check` uses the
+defaults. Read env values in handlers or through `defineEnv`.
+
+## Fix a blocked side effect [#fix-a-blocked-side-effect]
+
+Move the work into a function:
+
+```ts illustrative="true" title="src/services/orders/service.ts"
+// Fails check: starts work when the file is imported.
+// setInterval(syncInventory, 60_000);
+
+// Runs when a job or handler asks for it.
+export async function syncInventory() {
+  // ...
+}
+```
+
+Periodic work: a [job schedule](/docs/build/jobs/schedule). Connections: a service resource.
+
+## Good to know
+
+- Warnings, such as [`RELKIT_JOB_TASK_OPTION_UNSUPPORTED`](/docs/errors/relkit-job-task-option-unsupported),
+  print above the checked-project line and never change the exit code. With `--json`: in
+  `diagnostics`.
+
+<include>/_snippets/generated/related/docs-operate-cli-check.mdx</include>

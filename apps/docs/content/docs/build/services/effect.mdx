@@ -1,0 +1,57 @@
+---
+title: Write functions with Effect
+description: Return an Effect from a handler and use the relkit/effect helpers when your application already uses Effect.
+type: how-to
+related:
+  - /docs/api/effect
+sidebar:
+  label: Effect
+  icon: workflow
+---
+
+Return an [Effect](https://effect.website) from a handler instead of a Promise.
+
+Needs: an [app](/docs/learn/create-an-app) with `effect` in its dependencies. New apps do not have it until your code imports it.
+
+## Return an Effect from a handler [#return-an-effect-from-a-handler]
+
+<include
+  source="apps/docs/examples/effect/get-order.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/get-order.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/effect/get-order.function.ts
+</include>
+
+| Import           | From            | Does                                                           |
+| ---------------- | --------------- | -------------------------------------------------------------- |
+| `defineFunction` | `relkit`        | Same as for an `async` handler.                                |
+| `defineError`    | `relkit`        | Same as for an `async` handler.                                |
+| `failEffect`     | `relkit/effect` | Fails with a declared error, like `fail(orderNotFound, data)`. |
+
+Or fail with an instance: `Effect.fail(new orderNotFound({ orderId }))`.
+
+Run `bun run typecheck`. It flags an Effect that still needs a service, fails with an undeclared
+error, or returns the wrong output shape.
+
+## How RelKit runs the Effect [#how-relkit-runs-the-effect]
+
+| Concern        | What happens                                                                                                          |
+| -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Cancel/timeout | Caller cancels or `timeoutMs` passes: RelKit interrupts the Effect. Finalizers run.                                   |
+| Tracing        | Runs in the function's span. `Effect.withSpan` spans nest under it, also in the [Inspector](/docs/operate/inspector). |
+| Errors         | Declared error: same response as `async`. Anything else: internal error, details hidden.                              |
+
+## What is in `relkit/effect` [#what-is-in-relkiteffect]
+
+The Effect form of each `relkit` function: `defineFunctionEffect`, `defineRouteEffect`,
+`failEffect`, `streamOfEffect` and more. Each builds the same descriptor or failure.
+`callToolEffect(tool, input)` and `callGraphNodeEffect(node, input)` are the Effect forms of
+`invoke`. Full list: [Effect API](/docs/api/effect).
+
+## Good to know
+
+- The Effect can need no services: its requirements type must be `never`.
+- RelKit's API is Promise-based. The `relkit` entry point has no Effect types.
+
+<include>/_snippets/generated/related/docs-build-services-effect.mdx</include>

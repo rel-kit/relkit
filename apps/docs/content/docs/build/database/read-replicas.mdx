@@ -1,0 +1,62 @@
+---
+title: Read from replicas
+description: Add read replicas to a Postgres, MySQL or MongoDB entry, mark functions that only read, and keep read-your-writes with a causal token.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Read replicas
+  icon: copy
+---
+
+Move reads off the primary, and still see your own writes.
+
+Needs: the [database service](/docs/build/database/define).
+
+<include
+  source="apps/docs/examples/inline/read-replicas.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/read-replicas.config.ts
+</include>
+
+```ts illustrative="true" title="src/services/orders/functions/list-orders.function.ts"
+export default defineFunction({
+  databaseAccess: "read",
+  input: z.object({}),
+  output: z.array(z.object({ id: z.number(), number: z.string() })),
+  handler: async (_input, context) => context.database.orders.findMany(),
+});
+```
+
+| Option                    | Does                                                     |
+| ------------------------- | -------------------------------------------------------- |
+| `replicas`                | URLs or env bindings. Same on `mysql()` and `mongo()`.   |
+| `replicaWaitMs`           | Wait for a replica to catch up. Default 0, at most 5000. |
+| `databaseAccess: "read"`  | No writes, `transaction` or `query`.                     |
+| `consistency: "eventual"` | Always a replica, may be a little behind. Read only.     |
+
+A write commits → the response carries a causal token (`relkit-causal-token` header, HTTP-only
+`relkit_causal` cookie). The generated client sends it back. A read uses a replica only once it has
+passed that point; else the primary. The token is signed with `RELKIT_CAUSAL_SECRET`; a bad
+signature counts as no token.
+
+Result: each read's span has `relkit.database.target` (`primary` or `replica`) and
+`relkit.database.target_reason`: `write-function`, `no-replica`, `eventual`, `no-token`,
+`caught-up` or `replica-behind`.
+
+## Good to know [#know-the-limits]
+
+- Production needs `RELKIT_CAUSAL_SECRET`, or an entry with `replicas` does not open:
+  `RELKIT_DB_CAUSAL_SECRET`. To rotate it, move the old value to `RELKIT_CAUSAL_SECRET_PREVIOUS`.
+- A write in a read function, through a cast or `extend`, fails with `RELKIT_DB_READ_ONLY`.
+- Cross-origin browser: expose the `relkit-causal-token` header in CORS, or the cookie must be
+  sent. Else reads can miss the caller's last write.
+- MySQL needs `gtid_mode=ON`. A MongoDB replica URL names one secondary, with
+  `directConnection=true&readPreference=secondary`. `sqlite()` has no replicas.
+- A read function with streaming output or `"per-call"` reads the primary.
+- A function called by a read function joins its session and cannot write either.
+- No token (jobs, event functions): reads a replica.
+
+<include>/_snippets/generated/related/docs-build-database-read-replicas.mdx</include>

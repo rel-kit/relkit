@@ -1,0 +1,83 @@
+---
+title: Run local services with Docker
+description: Run the Postgres, Redis and MinIO your entries need from the compose.yaml that relkit docker writes, check them and stop them without losing data.
+type: how-to
+related:
+  - /docs/api/cli/docker
+sidebar:
+  label: Local services
+  icon: container
+---
+
+Run the stores your app names in Docker, from a `compose.yaml` in your project.
+
+Needs: Docker with Compose, and store entries in `relkit.config.ts`, such as
+`database: { default: postgres() }`. `relkit add` adds them with the feature
+([database](/docs/build/database/define), [cache](/docs/build/cache#pre-setup),
+[buckets](/docs/build/buckets#pre-setup)).
+
+## Write and start the services [#write-and-start-the-services]
+
+```sh title="Terminal — application root"
+bun x relkit docker
+docker compose up -d --wait
+bun run relkit env check
+bun run dev
+```
+
+`relkit docker` writes `compose.yaml` once, with one service per kind of store, and puts the values
+in your untracked `.env.local`. The file is yours: edit and commit it. It also writes the
+`Dockerfile` for [Deploy with Docker](/docs/operate/deploy-docker).
+
+| Entry                        | Service                            | Values in `.env.local`                                                                                                          |
+| ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `database` with `postgres()` | `db`: Postgres 16 with pgvector    | `DATABASE_URL`                                                                                                                  |
+| `database` with `mysql()`    | `mysql`: MySQL 8.4                 | `MYSQL_URL`                                                                                                                     |
+| `database` with `mongo()`    | `mongo`: MongoDB 8.0 with `mongot` | `MONGO_URL`                                                                                                                     |
+| `cache` with `redis()`       | `redis`: Redis 7.4                 | `REDIS_URL`                                                                                                                     |
+| `storage` with `s3()`        | `s3`: MinIO, one folder per entry  | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `<KEY>_S3_BUCKET` for each other entry |
+
+Each service has a health check and a port on `127.0.0.1`. `--wait` returns once they are usable.
+A missing variable stops `bun run dev` with `RELKIT_PROVIDER_ENV_MISSING` and names it.
+
+## Check it [#verify]
+
+```sh title="Terminal — application root"
+docker compose ps
+docker compose exec db psql -U postgres -d app -c '\dt'
+```
+
+Every service: `healthy`. After [migrations](/docs/build/database/migrations), `\dt` lists your
+tables.
+
+## Stop and reset [#stop-and-reset]
+
+| Command                         | Data                    |
+| ------------------------------- | ----------------------- |
+| `docker compose down`           | Kept in named volumes.  |
+| `docker compose up -d --wait`   | Resumes with same data. |
+| `docker compose down --volumes` | **Deleted.**            |
+
+## Images [#images]
+
+| Service | Image                                                                                                     |
+| ------- | --------------------------------------------------------------------------------------------------------- |
+| `db`    | `pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`          |
+| `mysql` | `mysql:8.4@sha256:dda33f32f0a2dce4cdbf3ffc3ea4db2a99d8f3fa4f22ad41986995f5b9fa46e5`                       |
+| `mongo` | `mongodb/mongodb-atlas-local:8.0@sha256:7320595f400f078dd2535732e4e046b5a32d84fdc66cd483e210e6fc02aeddaa` |
+| `redis` | `redis:7.4.2-alpine@sha256:02419de7eddf55aa5bcf49efb74e88fa8d931b4d77c07eff8a6b2144472b6952`              |
+| `s3`    | `ghcr.io/teableio/minio@sha256:a1ea29fa28355559ef137d71fc570e508a214ec84ff8083e39bc5428980b015e`          |
+
+## Good to know [#change-the-services]
+
+- `--volumes` deletes your data. Never remove volumes to fix a migration error.
+- Password `dev` in `postgres://postgres:dev@127.0.0.1:5432/app` is for dev only. Keep production
+  credentials out of `.env.local` and out of browser bundles.
+- Added an entry? Run `relkit docker` again. It never replaces a changed `compose.yaml`: it prints
+  the missing blocks to paste. It adds only missing names to `.env.local`.
+- Postgres also runs jobs, events and schedules; Redis also serves realtime and agent state. Job
+  services such as `inngest()` get no service: run their own dev server.
+- `mongo` is the Atlas local image: dev only. Most tests need none of this; `mysql()` and `mongo()`
+  tests need their server: [Test a RelKit app](/docs/operate/testing).
+
+<include>/_snippets/generated/related/docs-operate-local-services.mdx</include>

@@ -54,7 +54,7 @@ test("keeps blank lines and heading-like text inside documentation code fences",
 });
 
 test("connects bucket contracts to configuration and the complete upload workflow", () => {
-  expect(referenceLinks("buckets")).toContain("/docs/modules/storage/");
+  expect(referenceLinks("buckets")).toContain("/docs/build/buckets/");
   expect(referenceLinks("buckets")).toContain("/guides/storage/upload-product-images");
   expect(referenceLinks("not-a-package")).toBe("");
 });
@@ -69,15 +69,15 @@ test("surfaces configuration symbols before readers enter the generated source s
 
 test("connects backend declarations to their frontend usage without inventing browser APIs", () => {
   for (const [slug, module] of [
-    ["routes", "http/define#use-from-the-frontend"],
-    ["services", "service/routes#use-from-the-frontend"],
-    ["jobs", "jobs/clients#use-from-react"],
-    ["agents", "ai/streaming#use-from-the-frontend"],
-    ["realtime", "realtime/react"],
-    ["better-auth", "auth/clients"],
+    ["routes", "/docs/build/routes/define#use-from-the-frontend"],
+    ["services", "/docs/build/routes/define#map-a-get-request-with-only-a-target"],
+    ["agents", "/docs/build/agents/streaming#use-from-the-frontend"],
+    ["realtime", "/docs/build/realtime/react"],
   ] as const) {
-    expect(referenceLinks(slug)).toContain(`](/docs/modules/${module})`);
+    expect(referenceLinks(slug)).toContain(`](${module})`);
   }
+  expect(referenceLinks("jobs")).toContain("](/docs/build/jobs/clients#use-from-react)");
+  expect(referenceLinks("better-auth")).toContain("](/docs/build/auth/clients)");
   expect(referenceLinks("client")).toContain("](/guides/frontend/connect-react)");
   expect(referenceLinks("buckets")).not.toContain("## Frontend usage");
 });
@@ -92,14 +92,14 @@ test("the reference overview includes every cataloged package and configuration 
   expect(overview).toContain("[defineEnv](/docs/api/config#defineenv)");
 });
 
-test("common API links reach documented symbols in their defining package", async () => {
+test("common API links reach an index row that keeps their anchor", async () => {
   for (const { slug } of apiPackageDefinitions) {
     const reference = await readFile(
       resolve(import.meta.dir, `../content/docs/api/${slug}.mdx`),
       "utf8",
     );
     for (const [, name] of referenceLinks(slug).matchAll(/\[([^\]]+)\]\(\/docs\/api\/[^)]+#/g)) {
-      expect(reference, `${slug}: ${name}`).toContain(`### ${name}\n`);
+      expect(reference, `${slug}: ${name}`).toContain(`<a id="${name!.toLowerCase()}"></a>`);
     }
   }
 });

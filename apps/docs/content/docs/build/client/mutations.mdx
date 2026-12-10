@@ -1,0 +1,65 @@
+---
+title: Submit changes from React
+description: Send writes with useRouteMutation, handle their errors, and recover a write whose outcome is unknown without replaying it.
+related:
+  - /docs/api/client#useroutemutation
+type: how-to
+sidebar:
+  label: Mutations
+  icon: send
+---
+
+Send a write from React and know whether the server took it.
+
+Needs: [Client setup](/docs/build/client#pre-setup) in your frontend.
+
+<include source="apps/docs/examples/frontend/echo.tsx" lang="tsx" meta='title="src/EchoButton.tsx"'>
+  /_snippets/source/apps/docs/examples/frontend/echo.tsx
+</include>
+
+`useRouteMutation` never runs on mount and never retries by default. Click: it shows the echoed
+message. For a real write, refresh the affected [`useRoute`](/docs/build/client/routes) query in
+`onSuccess`. Options: [`useRouteMutation`](/docs/api/client#useroutemutation).
+
+## Handle errors
+
+Errors are keyed by `code`, as for [queries](/docs/build/client/routes#handle-errors), plus two:
+
+| `code`                  | Means                  | Do              |
+| ----------------------- | ---------------------- | --------------- |
+| `WRITE_NOT_SENT`        | Never left the browser | Retry freely    |
+| `WRITE_OUTCOME_UNKNOWN` | Left, no answer        | Reconcile first |
+
+```tsx illustrative="true" title="src/CreateOrder.tsx — component body"
+const create = useRouteMutation(api.orders.createOrder);
+
+if (create.error?.code === "WRITE_OUTCOME_UNKNOWN") {
+  return <p role="alert">Check the order list before you try again.</p>;
+}
+```
+
+## Recover an uncertain write [#recover-an-uncertain-write]
+
+Route writes: check a status endpoint your app owns, then resend. Jobs keep their operation ID,
+idempotency key and request; `isJobUnknownOutcome` tells you a caught value has a recovery action:
+
+<include
+  source="apps/docs/examples/jobs/reconcile-unknown.ts"
+  lang="ts"
+  meta='title="src/reconcile-unknown.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/reconcile-unknown.ts
+</include>
+
+## Good to know
+
+- Never resend an uncertain write with an outside effect automatically. Recover a job with the same
+  request; never drop the `runId`.
+- No offline write queue. Offline before sending: `not-sent`. Timeout or disconnect after `fetch`:
+  `unknown`.
+- Only scoped recovery data goes to `sessionStorage`, never inputs or retry payloads.
+- Each write carries the identity scope and session epoch. The server checks the caller itself and
+  compares them before your code runs.
+- Agent runs, controls and continuations recover by scoped operation ID after a refresh.
+
+<include>/_snippets/generated/related/docs-build-client-mutations.mdx</include>

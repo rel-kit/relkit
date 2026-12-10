@@ -1,0 +1,62 @@
+---
+title: Subscribe to a channel from React
+description: Combine authoritative route data with typed live updates in React.
+type: how-to
+related:
+  - /docs/api/client
+  - /docs/api/realtime
+sidebar:
+  label: React
+  icon: panels-top-left
+---
+
+Watch one channel partition with `useChannel()`. Keep the page's data in a route query.
+
+Needs: [client setup](/docs/build/client) with a pulled contract, and a
+[channel](/docs/build/realtime/channels). The frontend client installs no Redis and no agent engine.
+
+## Subscribe to a channel [#subscribe-to-a-channel]
+
+<include
+  source="apps/docs/examples/frontend/announcements.tsx#use-channel"
+  lang="tsx"
+  meta='title="src/Announcements.tsx"'
+>
+  /_snippets/source/apps/docs/examples/frontend/announcements--use-channel.tsx
+</include>
+
+Render under the [React provider](/guides/frontend/connect-react). `messages` is the
+`GET /announcements` route query.
+
+| Option       | Does                                                          |
+| ------------ | ------------------------------------------------------------- |
+| `params`     | Picks the partition.                                          |
+| `on`         | One callback per declared event.                              |
+| `onCaughtUp` | Runs once the handoff is done. Last refetch point.            |
+| `onGap`      | Runs when events were lost. Restore fully before it resolves. |
+
+Returns `status`, `checkpoint`, `caughtUp`, `gap` and `presence`. `caughtUp` = handoff done, not
+"query loaded". Full list: [`useChannel`](/docs/api/client#usechannel).
+
+Post an announcement, as in [Channels](/docs/build/realtime/channels#verify). It appears without a
+reload.
+
+## Patch or invalidate [#patch-or-invalidate]
+
+| The event                                                   | Do                                             |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| Carries the full change, simple to apply                    | Patch local state or the TanStack Query cache. |
+| Can touch permissions, derived fields, order or server math | Invalidate the route query.                    |
+
+## Good to know
+
+- New identity or session: the old subscription aborts and its late frames are dropped.
+  `identityKey: null` blocks private restore while identity is unknown.
+- The hook waits until `RelkitClientProvider` has a matching contract and a known identity.
+- Same channel and params in many components = one shared subscription. Wrong event names or
+  payloads fail the type check.
+- Unmounting the last listener frees the subscription. QueryClient data stays.
+- A store with its own lifecycle: [`useRealtime`](/docs/api/client#userealtime). Shared status,
+  `subscribe`, `unsubscribe`, and their aliases `bind` and `unbind`.
+
+<include>/_snippets/generated/related/docs-build-realtime-react.mdx</include>

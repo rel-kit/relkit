@@ -1,0 +1,83 @@
+---
+title: Call your app from scripts and startup code
+description: Use getRelkit in middleware and startup code, and createRelkit in a script, to call functions, the database and agents outside a function handler.
+type: how-to
+related:
+  - /docs/concepts/runtime-handle
+  - /docs/api/app
+sidebar:
+  label: Scripts and startup
+  icon: terminal
+---
+
+Call functions, the database and agents from code with no function `context`.
+
+Needs: an [app](/docs/learn/create-an-app).
+
+| Where                                    | Use              |
+| ---------------------------------------- | ---------------- |
+| Raw routes, middleware, `server.onStart` | `getRelkit()`    |
+| A script, such as a seed                 | `createRelkit()` |
+
+Both come from `relkit`. The handle's keys: [Runtime handle](/docs/concepts/runtime-handle#read-the-handles-keys).
+
+## 1. Call a function from middleware [#inside-the-running-app-getrelkit]
+
+<include
+  source="examples/commerce/src/routes/middleware/order-auth.middleware.ts"
+  lang="ts"
+  meta='title="src/routes/middleware/order-auth.middleware.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/middleware/order-auth.middleware.ts
+</include>
+
+## 2. Run code at startup [#run-code-at-startup]
+
+`server.onStart` runs once, after providers are ready, before the server takes requests:
+
+```ts illustrative="true" title="relkit.config.ts"
+import { defineApp } from "relkit/config";
+import { getRelkit } from "relkit";
+import env from "@app/platform/env.js";
+
+export default defineApp({
+  env,
+  server: {
+    onStart: async () => {
+      const users = await getRelkit().database.users.findMany({ limit: 1 });
+      if (users.length === 0) console.warn("No users yet. Run the seed script.");
+    },
+  },
+});
+```
+
+`onStart` rejects? The app does not start.
+
+## 3. Call the app from a script [#in-a-script-createrelkit]
+
+`createRelkit(config)` starts the built app with no HTTP listener, event consumers or job workers.
+Pass the default export of `relkit.config.ts`:
+
+<include source="examples/commerce/scripts/seed.ts" lang="ts" meta='title="scripts/seed.ts"'>
+  /_snippets/source/examples/commerce/scripts/seed.ts
+</include>
+
+Build first; `createRelkit` loads `.relkit/build`:
+
+```sh title="Terminal — application root"
+bun run relkit build
+bun scripts/seed.ts
+```
+
+The agent's answer prints, then the script exits.
+
+## Good to know
+
+- Always `close()`. Open connections keep the process running.
+- `getRelkit()` outside a request or startup, such as in a script, throws
+  [`RELKIT_APPLICATION_NOT_RUNNING`](/docs/errors/relkit-application-not-running).
+- No build: `createRelkit` throws
+  [`RELKIT_APPLICATION_BUILD_UNAVAILABLE`](/docs/errors/relkit-application-build-unavailable).
+  Run `relkit build` again after each change.
+
+<include>/_snippets/generated/related/docs-build-services-runtime-handle.mdx</include>

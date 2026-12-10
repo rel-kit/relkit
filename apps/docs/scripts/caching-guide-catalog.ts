@@ -2,14 +2,13 @@
 import type { ApiPackage } from "./documentation-catalog.js";
 
 export const cachingGuideGroup = {
-  directory: "docs/modules/caching",
-  title: "Caching",
-  icon: "Zap",
-  pages: ["index", "define", "read-write", "expiration"],
+  directory: "docs/build/cache",
+  title: "Cache",
+  pages: ["index", "define", "read-write"],
 } as const;
 
 export const cachingGuideRelations = cachingGuideGroup.pages.map((page) => ({
-  path: `docs/modules/caching/${page}`,
+  path: `docs/build/cache/${page}`,
   api: ["cache", "functions"] satisfies readonly ApiPackage[],
   examples: [
     "examples/commerce/src/services/orders/cache/prices.cache.ts",

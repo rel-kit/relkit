@@ -12,9 +12,9 @@ const content = resolve(import.meta.dir, "../content");
 
 test("keeps guides backed by executable examples and self-hosted discovery", async () => {
   const files = await markdownFiles(content);
-  const routes = await readFile(resolve(content, "docs/modules/http/routes.mdx"), "utf8");
-  const events = await readFile(resolve(content, "docs/modules/events/define.mdx"), "utf8");
-  const listeners = await readFile(resolve(content, "docs/modules/events/consume.mdx"), "utf8");
+  const routes = await readFile(resolve(content, "docs/build/routes/file-conventions.mdx"), "utf8");
+  const events = await readFile(resolve(content, "docs/build/events/define.mdx"), "utf8");
+  const listeners = await readFile(resolve(content, "docs/build/events/consume.mdx"), "utf8");
   expect(routes).toContain("examples/commerce/src/routes/orders/[orderId]/route.ts");
   expect(events).toContain("apps/docs/examples/events/order-created.event.ts");
   expect(listeners).toContain("apps/docs/examples/events/order-confirmation.function.ts");

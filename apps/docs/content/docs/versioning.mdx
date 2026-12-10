@@ -1,99 +1,89 @@
 ---
 title: Versioning and upgrades
 description: What semantic versioning covers in RelKit, how deprecations and migrations work, and what has to be true before RelKit reaches 1.0.
+type: project
 sidebar:
   icon: git-branch
 ---
 
-RelKit is not at 1.0 yet. This page says what you can rely on today, what you can rely on from 1.0,
-how upgrades work, and what has to be true before 1.0 ships. All RelKit packages share one version.
+What you can rely on now and from 1.0. RelKit is not at 1.0 yet. All RelKit
+packages share one version.
 
 ## What semantic versioning covers
 
-From 1.0, **Core** features follow [semantic versioning](https://semver.org/): an incompatible change
-ships only in a major release, new features ship in minor releases and fixes in patch releases. The
-[Core and Labs](/docs/maturity) page lists which features are Core.
+From 1.0, **Core** features follow [semantic versioning](https://semver.org/): incompatible changes
+only in a major release, features in minor, fixes in patch. [Core and Labs](/docs/maturity) lists
+the Core features.
 
-Semantic versioning covers:
+| Covered                                                                       | Not covered                                                    |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Documented APIs of Core packages, as listed in the [API reference](/docs/api) | **Labs** features: they can change or disappear in any release |
+| The `relkit` CLI's commands and flags                                         | Anything the docs do not describe                              |
+| The `RELKIT_*` [error codes](/docs/errors) and what each one means            |                                                                |
 
-- the documented APIs of Core packages, as listed in the [API reference](/docs/api),
-- the `relkit` CLI's commands and flags,
-- the `RELKIT_*` [error codes](/docs/errors) and what each one means.
-
-It does not cover **Labs** features, which can change or disappear in any release, or anything the
-documentation does not describe. Labs APIs carry the `@experimental` tag, and their docs pages show a
-Labs badge.
-
-Before 1.0, minor releases can contain breaking changes. The breaking changes of the plan that led
-to `0.9.0` shipped together in that release, preceded by a beta and with a `relkit migrate`
-migration. After it, a 0.x minor release may break Core when an approved change lists each break. It
-needs no deprecation window and no migration: its changelog entry shows the old and the new form, and
-you rewrite your code by hand.
+Labs APIs carry the `@experimental` tag; their docs pages show a Labs badge.
 
 ## Deprecations
 
-From 1.0, a deprecated Core API keeps working for at least one minor release before it is removed. While it
-works, using it prints a warning that carries a `RELKIT_DEPRECATED_*` code, names the replacement and
-links to the code's docs page. RelKit prints each deprecation warning once per process, so a
-deprecated call in a hot path does not flood your log.
+From 1.0, a deprecated Core API keeps working for at least one minor release before it is removed.
+While it works, using it prints a warning with a `RELKIT_DEPRECATED_*` code, the replacement and a
+link to the code's docs page. Each warning prints once per process, so a hot path does not flood
+your log.
 
-For example, importing `@relkit/app` prints
-[`RELKIT_DEPRECATED_APP_PACKAGE`](/docs/errors/relkit-deprecated-app-package), and
-passing Better Auth options to `defineBetterAuthService` prints
-[`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`](/docs/errors/relkit-deprecated-better-auth-options).
+| You use                                          | Warning                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `@relkit/app` import                             | [`RELKIT_DEPRECATED_APP_PACKAGE`](/docs/errors/relkit-deprecated-app-package)                 |
+| Better Auth options in `defineBetterAuthService` | [`RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS`](/docs/errors/relkit-deprecated-better-auth-options) |
+
 The [error codes index](/docs/errors) lists every deprecation code.
 
 ## Upgrades and migrations
 
-Before 1.0, a breaking change ships with a changelog entry that shows the old and the new form, such as
-"Before: `realtime: redisRealtime()` After: `cache: { default: redis() }`", and a release check fails
-on a breaking change without one. No `relkit migrate` rule or migration guide is written for it.
+Before 1.0, minor releases can break things. The breaking changes of the plan that led to `0.9.0`
+shipped together in that release, after a beta, with a `relkit migrate` migration. Since then, a
+0.x minor release may break Core when an approved change lists each break.
+
+Before 1.0, a breaking change ships with a changelog entry that shows the old and the new form, such
+as "Before: `realtime: redisRealtime()` After: `cache: { default: redis() }`". A release check fails
+without one. No deprecation window, no `relkit migrate` rule, no migration guide: you rewrite your
+code by hand.
 
 From 1.0, every breaking change ships with an automated migration and a migration note:
 
-1. The changelog entry for the change links a section of a migration guide, and a release check fails
-   when a breaking change has no such link or no `relkit migrate` rule behind it.
-2. `relkit migrate` previews the changes it will make, applies them with `--write`, and undoes them
-   with `--rollback <receipt>`.
-3. Changes the migration cannot apply are listed with their file and line, so you finish them by hand.
+1. The changelog entry links a section of a migration guide. A release check fails when a breaking
+   change has no such link or no `relkit migrate` rule behind it.
+2. `relkit migrate` previews its changes, applies them with `--write`, and undoes them with
+   `--rollback <receipt>`.
+3. What it cannot apply is listed with file and line. You finish those by hand.
 
 To upgrade, update the `relkit` and `@relkit/*` packages together, run `relkit migrate` where the
-release ships a migration, follow the changelog's old and new forms where it does not, and run
-`relkit check`. The [RelKit 0.9 migration guide](/guides/migrate/relkit-0-9) walks through the
-`0.9.0` release. Each release's notes are in the
-[changelog](https://github.com/rel-kit/relkit/blob/main/CHANGELOG.md).
+release ships a migration (else follow the changelog's old and new forms), then run `relkit check`.
+[Upgrade guides](/guides/upgrade) cover each release from 0.9; only 0.9 has `relkit migrate` rules.
+Notes per release: [changelog](/docs/changelog).
 
 ## What 1.0 means
 
 RelKit reaches 1.0 when Core reaches 1.0, and not before all of these are true:
 
-- **Core is complete.** Every feature the [maturity table](/docs/maturity) lists as Core is
-  implemented, documented and tested on every Tier 1 runtime: Bun, and Node 22 and 24.
-- **The creation canary is green on Tier 1 runtimes.** `create-relkit` creates every template on the
-  latest Bun and on Node, and each project's tests and dev server pass, every night.
-- **The image test passes.** The image that `relkit docker` describes for a generated app runs
-  its jobs, events and schedules on Postgres on Bun and on Node, following the
-  [Docker guide](/docs/modules/deployment/docker) without steps missing from it.
-- **The metrics targets are met.** `create` succeeds 100% of the time on the latest Bun for all
-  templates; a newcomer reaches a first route in under 5 minutes; the HTTP test suite passes on Bun
-  and Node; and the two [development-loop budgets](/docs/benchmarks) hold for a 100-function app in
-  the reference container on the reference machine, judged by the median of three runs: a save is
-  serving again in under 1 second at p95, and `relkit check` adds at most 260 MiB to the peak memory
-  of the project's own `tsc`.
+| Criterion                | Must be true                                                                                                                                                                                                                                                                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core is complete         | Every Core feature in the [maturity table](/docs/maturity) is implemented, documented and tested on every Tier 1 runtime: Bun, and Node 22 and 24.                                                                                                                                                                                          |
+| Creation canary green    | Every night, `create-relkit` creates every template on the latest Bun and on Node, and each project's tests and dev server pass.                                                                                                                                                                                                            |
+| Image test passes        | The image `relkit docker` describes for a generated app runs its jobs, events and schedules on Postgres on Bun and on Node, following the [Docker guide](/docs/operate/deploy-docker) with no steps missing.                                                                                                                                |
+| Metrics targets met      | `create` succeeds 100% of the time on the latest Bun for all templates; a newcomer reaches a first route in under 5 minutes; the HTTP test suite passes on Bun and Node; the two [development-loop budgets](/docs/benchmarks) hold for a 100-function app in the reference container on the reference machine, by the median of three runs. |
+| Development-loop budgets | A save is serving again in under 1 second at p95, and `relkit check` adds at most 260 MiB to the peak memory of the project's own `tsc`.                                                                                                                                                                                                    |
 
-Until Core reaches 1.0, RelKit adds no new feature areas: bug fixes and hardening continue in both
-Core and Labs.
+Until Core reaches 1.0, RelKit adds no new feature areas. Bug fixes and hardening go on in Core and
+Labs.
 
 ### Where each criterion stands
 
 The reference machine decides the two development-loop criteria. The GitHub runner measures in the
-same container on every release candidate and guards against regressions; its values are shown for
-comparison.
+same container on every release candidate, guards against regressions, and is shown for comparison.
 
 <include>/_snippets/generated/criteria.mdx</include>
 
 ## Target date
 
-The target for 1.0 is **the quarter after `0.9.0` ships**: `0.9.0` shipped on 2026-11-09, so the
-first quarter of 2027. If a criterion above is not met by then,
-1.0 waits for it and this page states the new date.
+**The quarter after `0.9.0` ships.** `0.9.0` shipped on 2026-11-09, so the first quarter of 2027. If
+a criterion is not met by then, 1.0 waits for it and this page states the new date.

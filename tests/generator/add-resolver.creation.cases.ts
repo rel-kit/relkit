@@ -81,7 +81,7 @@ export async function case6Creation() {
     {
       code: "RELKIT_CREATE_UNTESTED",
       message: expect.stringContaining("template=api/examples=off"),
-      docs: "https://relkit.dev/docs/modules/cli/relkit-create-untested",
+      docs: "https://relkit.dev/docs/errors/relkit-create-untested",
     },
   ]);
   await expect(

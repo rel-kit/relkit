@@ -1,0 +1,94 @@
+---
+title: Add HTTP middleware
+description: Apply path-scoped HTTP policy, understand execution order, and test short-circuit and pass-through behavior.
+type: how-to
+related:
+  - /docs/api/routes
+sidebar:
+  label: Middleware
+  icon: layers
+---
+
+Run HTTP policy, such as CORS, cookies or early rejection, on a set of paths.
+
+Put it under `src/routes/middleware/`. There is no service-middleware layer or `middleware` option
+on `defineService`.
+
+## Scaffold middleware [#scaffold-middleware]
+
+```sh title="Terminal — application root"
+bun run relkit add middleware order-policy --path /orders/\*
+```
+
+Creates `src/routes/middleware/order-policy.middleware.ts`, which only calls `next()`. Flags:
+[middleware command](/docs/api/cli#relkit-add-middleware-name).
+
+## Define path-scoped policy [#define-path-scoped-policy]
+
+<include
+  source="examples/commerce/src/routes/middleware/order-auth.middleware.ts"
+  lang="ts"
+  meta='title="src/routes/middleware/order-auth.middleware.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/middleware/order-auth.middleware.ts
+</include>
+
+`getRelkit()` works only inside the running application.
+
+| Pattern            | Intended scope         |
+| ------------------ | ---------------------- |
+| `*`                | Global middleware      |
+| `/orders`          | The collection path    |
+| `/orders/:orderId` | A named path parameter |
+| `/orders/*`        | An Orders path subtree |
+
+| Handler gets   | Holds                                             |
+| -------------- | ------------------------------------------------- |
+| `context`      | The Hono context.                                 |
+| `next`         | Runs the next step.                               |
+| RelKit context | `signal`, `env`, `auth`, `log`, `time`. No input. |
+
+## Provide typed data to routes [#provide-typed-data-to-routes]
+
+<include
+  source="apps/docs/examples/inline/tenant.middleware.ts"
+  lang="ts"
+  meta='title="src/routes/middleware/tenant.middleware.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/tenant.middleware.ts
+</include>
+
+A route maps it with `http.from(tenant, "tenantId")`. Clients never send it. Bad data: `500`.
+
+## Know when middleware runs [#understand-execution-order]
+
+```text
+auth → middleware (ID order) → rate limit → request mapping → input check → function
+```
+
+After `await next()`: reverse order. A `Response` without `next()` skips the route.
+
+## Verify short-circuit and pass-through [#verify-short-circuit-and-pass-through]
+
+With `bun run dev` running and the policy on `/orders/*`:
+
+```sh title="Terminal"
+curl -i http://localhost:3000/orders/order-1
+curl -i http://localhost:3000/orders/order-1 -H 'authorization: Bearer example'
+```
+
+`401`, then the route's own answer.
+
+## Good to know
+
+- This example is not token verification: it only checks for a `Bearer ` prefix. Use a verified
+  session for real access control.
+- Never read the raw body. The route still parses it.
+- Rules for jobs, tools and direct calls go in the function too. A raw handler or a second route
+  to the same function needs its own policy and tests.
+- `createTestApplication` skips HTTP middleware. Test on the real server: the base path, its
+  children, callbacks and preflight. Check a denial stops the route.
+- Only the pattern scopes it, not the folder. `:param` and `*`, never `[folder]`.
+- Middleware-only statuses are not in OpenAPI.
+
+<include>/_snippets/generated/related/docs-build-routes-middleware.mdx</include>

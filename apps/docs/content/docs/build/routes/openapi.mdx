@@ -1,0 +1,64 @@
+---
+title: Generate OpenAPI and the API reference
+description: Generate OpenAPI 3.1 from checked routes, inspect the human reference, and protect production documentation endpoints.
+type: how-to
+related:
+  - /docs/build/routes/responses
+sidebar:
+  label: OpenAPI
+  icon: file-json
+---
+
+Get an OpenAPI 3.1 document of your routes, made from source.
+
+Needs: one [route](/docs/build/routes/define). JSON OpenAPI needs no extra package.
+
+## Generate the document [#generate-the-document]
+
+```sh title="Terminal — my-app"
+bun run check
+curl http://localhost:3000/_relkit/v1/openapi.json
+```
+
+| Document                         | Has                                                                              |
+| -------------------------------- | -------------------------------------------------------------------------------- |
+| `.relkit/generated/openapi.json` | Your routes only. Written by `check`. No server needed.                          |
+| `/_relkit/v1/openapi.json`       | Your routes plus mounted [Better Auth](/docs/build/auth/better-auth) operations. |
+
+Result, with `bun run dev` running the `api` template: `openapi` is `3.1.0` and lists `POST /echo`. Fix wrong entries in route or schema source.
+
+## Open the interactive reference [#open-the-interactive-reference]
+
+Install Scalar, then set `server.apiDocs.ui: "scalar"` in `relkit.config.ts` and restart:
+
+<include>/_snippets/generated/installations/scalar.mdx</include>
+
+```sh title="Terminal — my-app"
+open http://localhost:3000/_relkit/v1/api-reference
+```
+
+## What the document holds [#what-the-document-holds]
+
+| Part              | Comes from                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| Paths, methods    | Route files.                                                                                                |
+| Request locations | The request mapping.                                                                                        |
+| Schemas           | Function input and output.                                                                                  |
+| Declared errors   | One `application/problem+json` schema each: `code` and `type` = error ID, `data` = its data schema.         |
+| Other problems    | Validation and rate-limit schemas. [Statuses listed](/docs/build/routes/responses#what-the-contract-lists). |
+| Operation ID      | The checked route ID. Also the client's procedure key.                                                      |
+| `HEAD`, `OPTIONS` | Only when declared. `info.description` covers the automatic answers.                                        |
+| Better Auth ops   | Its own `BetterAuthError` schema.                                                                           |
+| Raw handlers      | A generic response.                                                                                         |
+| Missing item      | `bun run relkit graph print` links an operation to its source file.                                         |
+
+## Good to know [#protect-production-documentation]
+
+- Production docs are opt-in: `server.apiDocs.enabledInProduction`, only with internal-endpoint
+  auth, else startup fails. Protect the JSON endpoint as well as the UI.
+- `server.apiDocs.excludeDomains` hides operations from the served document only. It is no access
+  control.
+- Scalar is off by default. `server.apiDocs.ui: false` keeps JSON without it.
+- A path or method change renames the inferred operation ID unless pinned.
+
+<include>/_snippets/generated/related/docs-build-routes-openapi.mdx</include>

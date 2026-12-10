@@ -1,0 +1,79 @@
+---
+title: Route file conventions
+description: The paths, dynamic segments, method exports, matching precedence and inferred route IDs of route files.
+type: reference
+related:
+  - /docs/api/routes
+sidebar:
+  label: File conventions
+  icon: folder-tree
+---
+
+A `route.ts` under `src/routes/` sets a URL. Its named exports set the methods.
+[`relkit add route`](/docs/build/routes/define#scaffold-a-route) makes the folders.
+
+## Choose a path [#choose-a-path]
+
+| File                                    | Route pattern              | Matching input                                 |
+| --------------------------------------- | -------------------------- | ---------------------------------------------- |
+| `src/routes/route.ts`                   | `/`                        | None                                           |
+| `src/routes/orders/route.ts`            | `/orders`                  | None                                           |
+| `src/routes/orders/[orderId]/route.ts`  | `/orders/:orderId`         | `orderId` string                               |
+| `src/routes/files/[...parts]/route.ts`  | `/files/*parts`            | `parts` array of strings; at least one segment |
+| `src/routes/docs/[[...parts]]/route.ts` | `/docs` and `/docs/*parts` | Optional `parts` array                         |
+
+| Rule               | Detail                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| Catch-all value    | `/files/images/logo.png` gives `parts` = `["images", "logo.png"]`. Use an array schema. |
+| Catch-all position | Last segment only. An optional one also matches the base path.                          |
+| Parameter names    | Valid identifiers, no repeats in one path.                                              |
+| Not supported      | Route groups, parallel and intercepting routes, single optional segments (`[[id]]`).    |
+| URL prefix         | None from the domain. `/uploads` can call the Assets service.                           |
+
+## Export the methods you support [#export-the-methods-you-support]
+
+Function routes take `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` and `OPTIONS`:
+
+<include
+  source="examples/commerce/src/routes/orders/[orderId]/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/[orderId]/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/orders/[orderId]/route.ts
+</include>
+
+| Export                                        | Behavior                                                                                                 |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Any method                                    | Its own operation, even with the same function. Inputs: [Requests](/docs/build/routes/requests).         |
+| None for `HEAD`                               | Every `GET` answers `HEAD`: runs `GET`, drops the body.                                                  |
+| None for `OPTIONS`                            | A plain `OPTIONS` answers `204` with `Allow`. Not CORS: use [middleware](/docs/build/routes/middleware). |
+| `HEAD` or `OPTIONS`                           | Replaces the automatic answer. An exported `HEAD` still runs its target.                                 |
+| `ALL`                                         | [Raw handlers](/docs/build/routes/raw-handlers) only.                                                    |
+| Helpers                                       | Allowed.                                                                                                 |
+| Default export, `*.route.ts`, `path`/`method` | Migration diagnostics.                                                                                   |
+
+## Understand matching precedence [#understand-matching-precedence]
+
+Static, then dynamic, then required catch-all, then optional catch-all: `/orders/search` wins
+over `/orders/[orderId]`. Ambiguous or duplicate routes fail the check. An optional catch-all is
+one operation on two paths: test both.
+
+## Treat route identity as a public contract [#treat-route-identity-as-a-public-contract]
+
+| Route                  | Inferred `id`                  |
+| ---------------------- | ------------------------------ |
+| `GET /orders/:orderId` | `route.get.orders.by-order-id` |
+| `GET /`                | `route.get.root`               |
+
+Changing the method or URL changes an inferred ID. An explicit `id` keeps the ID, not the old URL.
+Route IDs key `createClient`; the `api` object uses target function names.
+
+## Verify discovery and matching [#verify-discovery-and-matching]
+
+```sh title="Terminal — application root"
+bun run check
+```
+
+Each method and path shows in `.relkit/generated/openapi.json`.
+
+<include>/_snippets/generated/related/docs-build-routes-file-conventions.mdx</include>

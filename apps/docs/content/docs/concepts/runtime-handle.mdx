@@ -1,0 +1,55 @@
+---
+title: Runtime handle
+description: How raw routes, middleware, startup code and scripts reach functions, the database, agents and other clients through a runtime handle.
+type: concept
+related:
+  - /docs/api/app
+sidebar:
+  icon: terminal
+---
+
+A runtime handle is an object with typed clients for the whole app. Code with no
+[`context`](/docs/concepts/context) uses it: raw routes, middleware, startup code and scripts.
+
+| Where the code runs                                | Get the handle with          |
+| -------------------------------------------------- | ---------------------------- |
+| Inside the running app, outside a function handler | `getRelkit()`                |
+| A script, seeder or another framework              | `await createRelkit(config)` |
+
+Both come from `relkit`.
+
+## Read the handle's keys [#read-the-handles-keys]
+
+Functions, events, tasks and jobs: by service ID, then member name. Caches, buckets, channels and
+agents: by their ID.
+
+| Client                 | Example                                                                   |
+| ---------------------- | ------------------------------------------------------------------------- |
+| Function               | `await relkit.functions.orders.getOrder({ orderId })`                     |
+| Event                  | `await relkit.events.orders.orderCreated.publish(payload)`                |
+| Task or job            | `await relkit.jobs.orders.exportOrders.trigger(input)`                    |
+| Default database       | `await relkit.database.users.findMany()`                                  |
+| Other database service | `relkit.databases.analytics`                                              |
+| Cache                  | `await relkit.cache["orders.prices"].get(key)`                            |
+| Bucket                 | `await relkit.buckets["receipts.objects"].get(key)`                       |
+| Channel                | `await relkit.channels["orders.updates"].trigger(params, event, payload)` |
+| Agent                  | `await relkit.agents["orders.order-support"](input)`                      |
+
+## How it ties to context [#neighbours]
+
+| Code                                     | Reaches clients through                     |
+| ---------------------------------------- | ------------------------------------------- |
+| A function handler                       | `context`, for the dependencies it declares |
+| Raw routes, middleware, `server.onStart` | `getRelkit()`                               |
+| Scripts, seeders and other frameworks    | `createRelkit(config)`                      |
+
+## Good to know
+
+- Calls through a handle get the same checks and telemetry as calls from a handler. The Inspector
+  shows them with source `system`.
+- `getRelkit()` outside a request or startup call throws
+  [`RELKIT_APPLICATION_NOT_RUNNING`](/docs/errors/relkit-application-not-running).
+- `createRelkit(config)` starts the built app with no HTTP listener, event consumers or job workers.
+- How to use both: [Call your app from scripts and startup code](/docs/build/services/runtime-handle).
+
+<include>/_snippets/generated/related/docs-concepts-runtime-handle.mdx</include>

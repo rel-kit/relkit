@@ -1,6 +1,7 @@
 ---
 title: Reference
 description: Look up RelKit API signatures, types, errors, examples, and CLI commands generated from source.
+type: index
 pagination: false
 search:
   exclude: true
@@ -12,10 +13,11 @@ Use this section when you know which API or command you need. Package pages cont
 
 ## Application configuration
 
-- [defineApp](/docs/api/app#defineapp) connects your environment, server settings, and providers in `relkit.config.ts`. This is RelKit's current application configuration API; `defineConfig` is no longer exported.
-- [defineEnv](/docs/api/config#defineenv) declares typed environment values. Use the [env builders](/docs/api/config#env) to select their types, defaults, and secret handling.
+- [defineApp](/docs/api/app/defineapp) connects your environment, server settings, and providers in `relkit.config.ts`. This is RelKit's current application configuration API; `defineConfig` is no longer exported.
+- [defineEnv](/docs/api/config/defineenv) declares typed environment values. Use the [env builders](/docs/api/config/env) to select their types, defaults, and secret handling.
+- The [configuration file reference](/docs/api/configuration-file) lists every key `defineApp` accepts and every environment variable RelKit reads.
 
-For a walkthrough, read [Application configuration](/docs/learn/concepts/application) and [Environment contracts](/docs/learn/concepts/environment).
+For a walkthrough, read [Application and config](/docs/concepts/application) and [Environment](/docs/concepts/environment).
 
 ## API reference
 
@@ -29,6 +31,6 @@ table linking values, types, and aliases to their complete contracts.
 
 Look up commands, arguments, options, and examples in the [CLI reference](/docs/api/cli).
 
-New to the commands? Start with the [CLI module](/docs/modules/cli) and its [create-to-build walkthrough](/guides/cli/create-and-build-an-api).
+New to the commands? Start with [Use the CLI](/docs/operate/cli) and the [Quickstart](/docs/learn/create-an-app).
 
-For configuration and explanations, choose a [module](/docs/modules). For a complete workflow, choose a [guide](/guides).
+For configuration and explanations, choose a [Build](/docs/build) page. For a complete workflow, choose a [guide](/guides).

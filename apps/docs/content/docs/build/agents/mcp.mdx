@@ -1,0 +1,88 @@
+---
+title: Expose tools over MCP
+description: Connect an external AI client to your RelKit tools through the built-in MCP endpoint.
+type: how-to
+prerequisites:
+  - A RelKit app with a function-backed tool
+related:
+  - /docs/api/tools
+sidebar:
+  label: MCP
+  icon: plug
+---
+
+Serve your [tools](/docs/build/agents/tools) to AI clients at `/mcp`, over **Streamable HTTP**. No
+agent or model key.
+
+## 1. Enable the endpoint [#pre-setup]
+
+The endpoint is opt-in. Install the MCP SDK, then set `server.mcp` to `true` in `relkit.config.ts`:
+
+<include>/_snippets/generated/installations/mcp.mdx</include>
+
+## 2. Choose which tools to expose [#choose-which-tools-to-expose]
+
+When the endpoint is enabled, every `defineTool` or `.asTool()` tool is listed. The endpoint itself
+defaults to disabled. Hide one tool with `mcp: false`:
+
+<include
+  source="templates/default/v1/agent/tests/fixtures/mcp-options.ts#private-tool"
+  lang="ts"
+  meta='title="src/services/hello/tools/private-lookup.tool.ts"'
+>
+  /_snippets/source/templates/default/v1/agent/tests/fixtures/mcp-options--private-tool.ts
+</include>
+
+| Tool setting            | On MCP                                       |
+| ----------------------- | -------------------------------------------- |
+| `mcp` omitted or `true` | Listed and callable, such as `hello.lookup`. |
+| `mcp: false`            | Hidden. Agents can still use it.             |
+| No `timeoutMs`          | Calls fail. Set an explicit `timeoutMs`.     |
+
+## 3. Call a tool [#call-a-tool]
+
+With `bun run dev` running:
+
+```sh title="Terminal"
+bunx @modelcontextprotocol/inspector@2.3.0 --cli \
+  http://localhost:3000/mcp \
+  --transport http \
+  --method tools/call \
+  --tool-name hello.lookup \
+  --tool-arg name=Ada
+```
+
+Result: `structuredContent` with `{ "message": "Hello, Ada!" }`. `--method tools/list` lists the
+tools. No model is called. The URL is the backend port `3000`, not the Inspector port `3210`.
+
+## Protect access [#protect-access]
+
+Authenticate requests to `/mcp`, and check each action in its target function, before others can
+reach your app. An agent's `tools` array does not limit which tools MCP clients can discover or call.
+
+MCP rejects tools with `approval: "always"`, and `"on-write"` tools whose side effect is `write` or
+`external`. It returns
+[`RELKIT_MCP_APPROVAL_REQUIRED`](/docs/errors/relkit-mcp-approval-required) without running the
+function. A client's confirm dialog does not count. Run such a tool from an agent instead. Set
+`approval: "never"` only when the tool is safe to run without a person. Never drop a required
+approval to make an MCP call work.
+
+## Disable the MCP endpoint [#disable-the-mcp-endpoint]
+
+<include
+  source="templates/default/v1/agent/tests/fixtures/mcp-options.ts#disable-mcp"
+  lang="ts"
+  meta='title="relkit.config.ts — inside defineApp()"'
+>
+  /_snippets/source/templates/default/v1/agent/tests/fixtures/mcp-options--disable-mcp.ts
+</include>
+
+Turns off `/mcp` for the whole app. Agents and direct tool calls keep working.
+
+## Good to know
+
+- No tools listed? Check the files are exported under the service's `tools` folder, `mcp` is on for
+  the tool and the server, and the app reloaded.
+- Startup checks the MCP SDK before ready. REST, RPC and OpenAPI never load MCP.
+
+<include>/_snippets/generated/related/docs-build-agents-mcp.mdx</include>

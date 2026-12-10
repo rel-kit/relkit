@@ -1,0 +1,64 @@
+---
+title: Services
+description: Expose a domain's public functions, events, tasks and jobs through one service.ts file.
+type: overview
+related:
+  - /docs/api/services
+sidebar:
+  icon: boxes
+---
+
+One `service.ts` per domain lists what other code may call. The rest stays private.
+
+<include
+  source="examples/commerce/src/services/orders/service.ts#members"
+  lang="ts"
+  meta='title="src/services/orders/service.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/service--members.ts
+</include>
+
+A domain is a part of the product, such as orders, invoices or accounts. The Orders cache, agent,
+tools and event subscribers are not listed: they still belong to Orders and are found from their
+own files. [Services and domains](/docs/concepts/services-and-domains) helps you pick the domains.
+
+## Set up [#pre-setup]
+
+Start with a [minimal app](/docs/learn/create-an-app). Keep its `defineApp` config and `defineEnv`
+contract. A plain service needs no provider and no Docker service.
+
+| Adding to the domain                           | Do first                                                    |
+| ---------------------------------------------- | ----------------------------------------------------------- |
+| A database, bucket, cache, job, event or agent | That capability's [integration page](/docs/integrations).   |
+| A service to an app with flat `src/<name>/`    | Nothing. `relkit add` keeps the flat layout.                |
+| A service to an empty project                  | Nothing. It gets the grouped `src/services/<name>/` layout. |
+
+A new service sets up no provider by itself. Local Docker is the default for capabilities that need
+an outside service.
+
+## What you can do [#what-you-can-do]
+
+| Task                                        | Page                                                         |
+| ------------------------------------------- | ------------------------------------------------------------ |
+| Scaffold a service, pick its public members | [Defining services](/docs/build/services/define)             |
+| Share named values and prompt text          | [Constants and prompts](/docs/build/services/context-values) |
+| Give a failure a stable code and status     | [Declaring errors](/docs/build/services/errors)              |
+| Call the app from middleware or a script    | [Scripts and startup](/docs/build/services/runtime-handle)   |
+| Return an Effect from a handler             | [Effect](/docs/build/services/effect)                        |
+| Check names, IDs and imports                | [Naming rules](/docs/build/services/naming-and-discovery)    |
+| Give a public function a method and URL     | [Defining routes](/docs/build/routes/define)                 |
+
+## Good to know [#limits]
+
+- A service makes no HTTP endpoint and grants no permission. Add a
+  [route](/docs/build/routes/define) and check access yourself.
+- No browser API. Route a function, then call it with the [typed client](/docs/build/client).
+- No service lifecycle, service middleware or `context.service`. HTTP policy goes in
+  [route middleware](/docs/build/routes/middleware); rules for every call go in the function or its
+  [hooks](/docs/concepts/functions#hooks-and-transport-policy).
+- One layout for the whole app: flat or grouped. No aggregate `src/services/service.ts`. To move:
+  [grouped services](/guides/upgrade/grouped-services).
+- Reference: [`defineService`](/docs/api/services#defineservice). The database and auth services
+  have their own APIs.
+
+<include>/_snippets/generated/related/docs-build-services-index.mdx</include>

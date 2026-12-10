@@ -1,4 +1,8 @@
-# RelKit documentation
+# RelKit specifications and records
+
+This folder holds technical specifications, decisions, records and evidence. It is not user
+documentation: guides for people building with RelKit live on the
+[documentation site](https://relkit.dev), whose source is `apps/docs`.
 
 The current application model groups domain boundaries under `src/services/<name>/service.ts`.
 Existing flat `src/<name>/service.ts` apps remain supported. Revision 3 records the original
@@ -6,11 +10,12 @@ POC baseline and is retained as historical design evidence.
 
 ## Start here
 
-1. Read `getting-started.md` for the current generated application layout and local workflow.
-2. Read `architecture.md`, `testing.md`, and `deployment.md` for current contributor guidance.
-3. Use `apps/docs/content/docs/modules/service/organization.mdx` for source placement and repairing
+1. Read the [Orders tutorial](https://relkit.dev/docs/learn/create-an-app) for the current
+   generated application layout and local workflow.
+2. Read `architecture.md` for current contributor guidance.
+3. Use `apps/docs/content/docs/build/services/naming-and-discovery.mdx` for source placement and repairing
    unsupported layer-first roots. Valid flat apps can optionally use
-   `apps/docs/content/docs/modules/service/migration.mdx` for preview/write/guarded rollback.
+   `apps/docs/content/guides/upgrade/grouped-services.mdx` for preview/write/guarded rollback.
 4. Consult `relkit-typescript-poc-technical-spec-v3.md` and its review gates only for the historical POC baseline.
 
 ## Final architecture at a glance
@@ -83,4 +88,4 @@ docker build -t my-app .
 ```
 
 `relkit docker` writes the `Dockerfile` once; the image runs on any host that keeps a Linux
-container running. See [deployment](deployment.md).
+container running. See [Deploy with Docker](https://relkit.dev/docs/modules/deployment/docker).

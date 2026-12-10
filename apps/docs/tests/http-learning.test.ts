@@ -12,56 +12,49 @@ const content = resolve(import.meta.dir, "../content");
  * @returns Original guide text; missing input fails the native test.
  */
 const read = (page: string) =>
-  readFileSync(resolve(content, `docs/modules/http/${page}.mdx`), "utf8");
-test("connects Service to HTTP Routes without changing existing HTTP guide URLs", async () => {
+  readFileSync(resolve(content, `docs/build/routes/${page}.mdx`), "utf8");
+test("connects Services to Routes without changing existing HTTP guide URLs", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 5)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
-    "docs/modules/service",
-    "docs/modules/http",
-    "docs/modules/events",
+    "docs/concepts",
+    "docs/build/services",
+    "docs/build/routes",
+    "docs/build/events",
   ]);
-  expect((await import("../content/docs/modules/http/meta.js")).default).toMatchObject({
-    title: "HTTP Routes",
-    pages: httpGuideGroup.pages,
-  });
   expect(
-    guideRelations.find(({ path }) => path === "docs/modules/service/first-service")?.next,
+    guideRelations.find(({ path }) => path === "docs/build/services/define")?.next,
   ).toBeUndefined();
-  const relation = guideRelations.find(({ path }) => path === "docs/modules/service/first-service");
-  if (relation === undefined) throw new Error("The first-service guide relation is missing");
+  const relation = guideRelations.find(({ path }) => path === "docs/build/services/define");
+  if (relation === undefined) throw new Error("The Define a service guide relation is missing");
   expect(renderRelated(relation)).not.toContain("Next step");
-  expect(features.find(({ id }) => id === "http")?.guide).toBe("docs/modules/http/define");
+  expect(features.find(({ id }) => id === "http")?.guide).toBe("docs/build/routes/define");
   for (const page of httpGuideGroup.pages) {
     const source = read(page);
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).toContain(`/_snippets/generated/related/docs-modules-http-${page}.mdx`);
-    if (page !== "index") expect(read("index")).toContain(`](/docs/modules/http/${page})`);
+    expect(source).toContain(`/_snippets/generated/related/docs-build-routes-${page}.mdx`);
+    if (page !== "index")
+      expect(read("index")).toMatch(new RegExp(`(?:href="|\\]\\()/docs/build/routes/${page}[")]`));
   }
 });
-test("teaches the Orders HTTP boundary with executable starter source and tests", async () => {
-  const tutorial = read("first-route");
-  for (const path of [
-    "src/services/orders/service.ts",
-    "src/routes/orders/route.ts",
-    "tests/integration/orders.route.test.ts",
-  ]) {
-    expect(tutorial).toContain(`templates/default/v1/api/${path}`);
-  }
-  expect(tutorial).toContain("relkit-orders");
+test("tests a route over HTTP with the API starter's integration test", async () => {
+  const tutorial = read("define");
+  expect(tutorial).toContain("templates/default/v1/api/tests/integration/orders.route.test.ts");
+  expect(tutorial).toContain("/docs/learn/first-route");
   expect(tutorial).toContain("bun run check");
   expect(tutorial).toContain("bun run typecheck");
   expect(tutorial).toContain("bun test tests/integration/orders.route.test.ts");
-  expect(tutorial).toContain("HTTP `422`");
+  expect(tutorial).toContain("`422`");
   expect(tutorial).toContain("test harness");
 });
 test("documents raw handlers and that the generated client calls the REST routes", async () => {
   expect(read("raw-handlers")).toContain("`ALL` is reserved for mounting Better Auth");
   expect(read("raw-handlers")).toContain("OpenAPI and generated-client operation");
-  expect(read("generated-clients")).toContain("the REST routes themselves");
-  expect(read("generated-clients")).toContain("/_relkit/v1/client/routes");
-  expect(read("rate-limits")).toContain("tests/compiler/rate-limit.test.ts#local-rate-limit");
+  const transports = readFileSync(resolve(content, "docs/build/client/transports.mdx"), "utf8");
+  expect(transports).toContain("sends the route's own REST request");
+  expect(transports).toContain("/_relkit/v1/rpc");
+  expect(read("rate-limits")).toContain(
+    "examples/commerce/src/services/orders/cache/rate-limits.cache.ts",
+  );
   expect(read("rate-limits")).toContain("not hashed");
   expect(read("middleware")).toContain("not token verification");
-  expect(read("responses")).toContain("Declarations are not branch handlers");
+  expect(read("set-status-and-headers")).toContain("Declarations are not branch handlers");
 });

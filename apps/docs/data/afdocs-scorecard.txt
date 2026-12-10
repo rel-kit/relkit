@@ -1,0 +1,95 @@
+
+Agent-Friendly Docs Scorecard
+==============================
+
+https://relkit.dev · 12/8/2026, 11:28:20 AM
+Scanned from a developer machine
+
+  Overall Score: 76 / 100 (C)
+
+  Category Scores:
+    Content Discoverability               46 / 100 (F)
+    Markdown Availability                 64 / 100 (D)
+    Page Size and Truncation Risk         96 / 100 (A)
+    Content Structure                    100 / 100 (A+)
+    URL Stability and Redirects          100 / 100 (A+)
+    Observability and Content Health     100 / 100 (A+)
+    Authentication and Access            100 / 100 (A+)
+
+  Interaction Diagnostics:
+    [!] Your site serves markdown at .md URLs, but agents have no way to discover this
+        Your site serves markdown at .md URLs, but agents have no way to discover this. No agent-facing directive points to your llms.txt, and the server does not support content negotiation. Most agents will default to the HTML path and never benefit from your markdown support.
+
+        Fix: Add a directive near the top of each docs page pointing to your llms.txt, and implement content negotiation for Accept: text/markdown. The directive is the primary discovery mechanism (it reaches all agents); content negotiation provides a fast path for agents that request markdown by default.
+
+    [!] Your llms.txt is 100,848 characters
+        Your llms.txt is 100,848 characters. Agents see roughly the first 100,000 characters (99% of the file). Links, structure, and freshness beyond that point don't affect agent experience. Quality checks on the invisible portion are discounted in the score.
+
+        Fix: Split into a root index linking to section-level llms.txt files, each under 50,000 characters. See the spec's progressive disclosure recommendation.
+
+    [!] 2 pages exceed agent truncation limits on the HTML path, and there is no discoverable markdown path for agents to get smaller representations
+        2 pages exceed agent truncation limits on the HTML path, and there is no discoverable markdown path for agents to get smaller representations. Agents will silently receive truncated content on these pages.
+
+        Fix: Either reduce HTML page sizes (break large pages, reduce inline CSS/JS), or provide markdown versions and ensure agents can discover them via content negotiation or an llms.txt directive.
+
+    [!] 1 generated page shows several symptoms of the same flattening problem
+        1 generated page shows several symptoms of the same flattening problem. https://relkit.dev/docs/roadmap: inconsistent (the HTML shows 8 items while the markdown lists 30 (likely default filter)); unnavigable (45 of 47 links are relative). Each check flags one symptom, but the cause is shared: the markdown variant is a second rendering pipeline, and it needs the same QA the HTML pipeline gets.
+
+        Fix: Treat these as one pipeline problem rather than separate findings. Review the generator that produces the agent-facing representation of the affected pages for how it dumps widget data, whether it inherits UI pagination or a default filter, and how it writes links, then re-run embedded-data-serialization, single-fetch-completeness, markdown-content-parity, and markdown-link-portability together on those pages.
+
+  Check Results:
+
+    Content Discoverability
+      PASS  llms-txt-exists                llms.txt found at https://relkit.dev/llms.txt
+      PASS  llms-txt-valid                 llms.txt follows the proposed structure (H1, blockquote, heading-delimited link sections)
+      FAIL  llms-txt-size                  llms.txt is 100,848 characters (exceeds 100,000 threshold; will be truncated by most agents)
+            Fix: Your llms.txt is 100,848 characters and will be truncated by all major agent platforms. Split into a root index linking to section-level llms.txt files, each under 50,000 characters.
+      PASS  llms-txt-links-resolve         All 50 same-origin sampled links resolve (711 total links)
+      WARN  llms-txt-links-markdown        Same-origin links point to HTML, but 50 have .md variants available
+            Fix: Some links in your llms.txt point to HTML pages instead of markdown. Where possible, update links to use .md URLs so agents get clean markdown content directly.
+      FAIL  llms-txt-directive-html        No llms.txt directive found in HTML of any of 50 sampled pages
+            Fix: No agent-facing directive pointing to llms.txt was detected in the HTML of any tested page. Add a visually-hidden element near the top of each page (e.g., a div with CSS clip-rect) containing a link to your llms.txt. If your site serves markdown versions of pages, mention that in the directive too so agents know to request it.
+      FAIL  llms-txt-directive-md          No llms.txt directive found in markdown of any of 50 sampled pages
+            Fix: No llms.txt directive was detected in the markdown of any tested page. Add a blockquote near the top of each markdown page (e.g., "> For the complete documentation index, see [llms.txt](/llms.txt)").
+
+    Markdown Availability
+      PASS  markdown-url-support           50/50 sampled pages support .md URLs (100%)
+      FAIL  content-negotiation            Server ignores Accept: text/markdown header (0/50 sampled pages return markdown)
+            Fix: Your server ignores Accept: text/markdown and returns HTML. Some agents (Claude Code, Cursor, OpenCode) request markdown this way. Configure your server to honor content negotiation.
+
+    Page Size and Truncation Risk
+      PASS  rendering-strategy             All 50 sampled pages contain server-rendered content
+      FAIL  page-size-markdown             3 of 50 pages exceed 100K chars (max 186K)
+            Fix: 3 of 50 markdown pages exceed 100K characters and will be truncated by agents. Break these into smaller pages or restructure serialized tabbed content.
+      FAIL  page-size-html                 2 of 50 sampled pages convert to over 100K chars (max 1156K HTML → 218K markdown (96% boilerplate))
+            Fix: 2 of 50 pages convert to over 100K characters of markdown. Break large pages into smaller units, reduce navigation boilerplate, or provide markdown versions that bypass the HTML conversion overhead.
+      WARN  page-size-transfer             1 of 50 sampled pages serve 1MB–10MB (max 1.2MB served → 218KB content (~5:1))
+            Fix: 1 of 50 pages serve 1MB-10MB of HTML. Truncate-first and raw-ingestion agents consume mostly non-content bytes on these pages. Identify what the non-content bytes are (usually inline serialization: framework hydration payloads, embedded duplicate page source, resolved data objects visible in the page source). Avoid shipping the same content twice in different formats, load large data payloads on demand, and confirm markdown variants are available and discoverable so agents have a cheaper path.
+      FAIL  content-start-position         5 of 50 sampled pages have content starting past 50% (worst 75%)
+            Fix: 5 of 50 pages have content starting past 50% of the converted output. Agents may never see the documentation content. Reduce navigation, breadcrumb, and sidebar markup that precedes the content area.
+      PASS  single-fetch-completeness      All 50 sampled markdown pages deliver complete content in one fetch (no pagination detected)
+
+    Content Structure
+      PASS  tabbed-content-serialization   No tabbed content detected across 50 sampled pages
+      PASS  section-header-quality         No tabbed content found; header quality check not applicable
+      PASS  markdown-code-fence-validity   All 744 code fences properly closed across 51 pages
+      WARN  markdown-link-portability      49 of 50 sampled markdown pages carry links that lose their target once the base URL is gone (root-relative links (49))
+            Fix: 49 of 50 markdown pages link in a way that depends on the base URL (root-relative links on 49). Emit absolute URLs when generating markdown: the canonical host is known at build time, so absolute links cost nothing to produce. Root-relative links resolve only while the fetch URL is still around, and agent pipelines lose it routinely, to summarization, to RAG chunking, or to content being pasted somewhere else.
+      PASS  embedded-data-serialization    Bulk data on 2 of 50 sampled pages, but no page is oversized because of it
+
+    URL Stability and Redirects
+      PASS  http-status-codes              All 50 sampled pages return proper error codes for bad URLs
+      PASS  redirect-behavior              No redirects detected across 50 sampled pages
+
+    Observability and Content Health
+      PASS  llms-txt-coverage              llms.txt covers 100% of 699 sitemap doc pages; 9 llms.txt links not in sitemap (may indicate stale links or incomplete sitemap)
+      PASS  markdown-content-parity        All 50 pages have equivalent markdown and HTML content (avg 0% missing)
+      PASS  cache-header-hygiene           All 51 endpoints have appropriate cache headers
+
+    Authentication and Access
+      PASS  auth-gate-detection            All 50 sampled pages are publicly accessible
+      SKIP  auth-alternative-access        All docs pages are publicly accessible; no alternative access paths needed
+      PASS  bot-protection-interference    No bot-protection interference observed across 621 requests
+
+Full spec: https://agentdocsspec.com/spec/web/
+

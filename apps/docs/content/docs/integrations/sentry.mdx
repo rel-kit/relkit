@@ -1,0 +1,61 @@
+---
+title: Sentry
+description: Export sampled error telemetry to Sentry with @relkit/sentry, using named bindings for the DSN.
+type: overview
+related:
+  - /docs/api/integrations/sentry
+  - /docs/operate/observability
+sidebar:
+  icon: bug
+labs: true
+---
+
+Send sampled telemetry to Sentry through Sentry's Bun SDK. Handlers keep writing to `context.log`.
+Needs: a Sentry project DSN and [local capture and redaction](/docs/operate/observability).
+
+<include>/_snippets/generated/installations/sentry.mdx</include>
+
+## Configure [#configure]
+
+<include
+  source="examples/commerce/relkit.config.ts#telemetry"
+  lang="ts"
+  meta='title="examples/commerce/relkit.config.ts — telemetry"'
+>
+  /_snippets/source/examples/commerce/relkit.config--telemetry.ts
+</include>
+
+<TypeTable
+  type={{
+    dsn: {
+      type: "string | binding",
+      required: true,
+      description: "The project DSN. Pass `binding.secret(...)` to keep it out of source.",
+    },
+    environment: { type: "string | binding", description: "The Sentry environment name." },
+    release: { type: "string | binding", description: "The release name." },
+  }}
+/>
+
+Unknown options and empty text throw a `TypeError` when the config loads.
+
+```sh title="Terminal — my-app"
+bun run dev
+curl http://localhost:3000/hello\?name=Telemetry \
+  -H "x-correlation-id: docs-telemetry"
+```
+
+The event reaches Sentry, if sampling picks it. Follow it locally in the
+[Inspector](/docs/operate/inspector).
+
+## Good to know [#limits]
+
+- Pass the DSN as a named binding: the value stays out of the app graph and Inspector payloads.
+- Sampling applies: with `traceRate: 0.25` the Inspector can keep a full redacted trace Sentry never
+  gets.
+- Isolated: a failing exporter blocks no app work and no other exporter. Silent? Check exporter
+  health, queue depth, failure and drop counts first.
+- Pins `@sentry/bun` and `@sentry/node` at 10.71.0. Copying telemetry settings installs neither.
+- Reference: [Sentry API](/docs/api/integrations/sentry).
+
+<include>/_snippets/generated/related/docs-integrations-sentry.mdx</include>

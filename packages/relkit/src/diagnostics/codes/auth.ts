@@ -14,7 +14,7 @@ export const authCodes = [
     title: "The database schema does not match the installed Better Auth release",
     happened:
       "Better Auth checks the database schema when it starts and found a missing table or column, or a required column it never writes, so every sign-up and sign-in would fail. A project created before Better Auth 1.7.7 declares a required `account.issuer` column that Better Auth 1.7.3 and later never write.",
-    fix: "Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up` to apply the pending migration. For `account.issuer`, remove the column and its index (see /docs/modules/auth/better-auth#remove-the-account-issuer-column).",
+    fix: "Run `relkit auth generate` if the Better Auth config changed, then `relkit db migrate up` to apply the pending migration. For `account.issuer`, remove the column and its index (see /guides/upgrade/relkit-0-9#better-auth-account-issuer).",
   },
   {
     code: "RELKIT_AUTH_FIELD_UNSUPPORTED",

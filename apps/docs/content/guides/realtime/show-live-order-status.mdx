@@ -1,0 +1,161 @@
+---
+title: Show live order status
+description: Publish an order's status changes on a realtime channel so that a page can show each change as it happens.
+type: how-to
+prerequisites:
+  - Bun 1.3.10 or later
+  - A running Docker daemon
+related:
+  - /docs/build/realtime
+  - /docs/api/realtime
+sidebar:
+  label: Live order status
+  icon: radio
+---
+
+An endpoint that changes an order's status and publishes it on the order's channel partition. A
+subscribed page updates without a reload.
+
+Needs: Bun 1.3.10 or later, a running Docker daemon for Redis. When to use a channel:
+[Realtime](/docs/build/realtime).
+
+## 1. Create the app and add Redis [#create-the-app]
+
+The `api` template has the Orders service.
+
+```sh title="Terminal"
+bunx create-relkit@latest my-app --template api
+cd my-app
+```
+
+<include>/_snippets/generated/installations/redis.mdx</include>
+
+Add this Redis `cache` entry to `relkit.config.ts`. Channels use it; it reads `REDIS_URL`.
+
+<include
+  source="apps/docs/examples/order-status/relkit.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/relkit.config.ts
+</include>
+
+`relkit docker` writes `compose.yaml` with Redis and puts `REDIS_URL` in `.env.local`. Any app:
+[Realtime setup](/docs/build/realtime#pre-setup).
+
+```sh title="Terminal — my-app"
+bun x relkit docker
+docker compose up -d
+```
+
+## 2. Declare the channel [#declare-the-channel]
+
+One partition per `orderId`, one `status.changed` event. `replay` keeps five minutes, so a page that
+reconnects catches up.
+
+<include
+  source="apps/docs/examples/order-status/src/services/orders/channels/order-status.channel.ts"
+  lang="ts"
+  meta='title="src/services/orders/channels/order-status.channel.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/services/orders/channels/order-status.channel.ts
+</include>
+
+## 3. Publish the status from a function [#publish-the-status]
+
+`trigger` takes the partition, event name and payload, and returns the event ID Redis accepted.
+
+<include
+  source="apps/docs/examples/order-status/src/services/orders/functions/update-status.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/update-status.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/services/orders/functions/update-status.function.ts
+</include>
+
+## 4. Expose it as an endpoint [#expose-the-endpoint]
+
+Add `updateStatus` to the service. `POST /orders/:orderId/status` joins the path's `orderId` and the
+JSON body into the input.
+
+<include
+  source="apps/docs/examples/order-status/src/services/orders/service.ts"
+  lang="ts"
+  meta='title="src/services/orders/service.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/services/orders/service.ts
+</include>
+
+<include
+  source="apps/docs/examples/order-status/src/routes/orders/[orderId]/status/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/[orderId]/status/route.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/src/routes/orders/[orderId]/status/route.ts
+</include>
+
+## 5. Test the function [#test-the-function]
+
+A fake channel client, no Redis. Checks partition, event, payload, and that an unknown status
+publishes nothing.
+
+<include
+  source="apps/docs/examples/order-status/tests/unit/update-status.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/update-status.function.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/order-status/tests/unit/update-status.function.test.ts
+</include>
+
+```sh title="Terminal — my-app"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each exits `0`.
+
+## 6. Show the status in a page [#show-the-status]
+
+Follow [Subscribe to a channel from React](/docs/build/realtime/react) with `useChannel`:
+
+| Argument | Value                                           |
+| -------- | ----------------------------------------------- |
+| Channel  | `"orders.status"`                               |
+| `params` | `{ orderId }`                                   |
+| `on`     | A `status.changed` handler that sets the status |
+
+Load the current status from a route first: the channel carries changes only. Typed names and
+payloads come from [Frontend client setup](/docs/build/client).
+
+## Verify [#verify]
+
+Run `bun run dev`. In a second terminal:
+
+```sh title="Second terminal — my-app"
+curl -i -X POST http://localhost:3000/orders/order-1/status \
+  -H 'content-type: application/json' \
+  -d '{"status":"packed"}'
+```
+
+```txt title="Output"
+HTTP/1.1 200 OK
+
+{"orderId":"order-1","status":"packed","eventId":"93250d21-320e-47cd-a682-954e1e49b0e1:1"}
+```
+
+Your event ID differs. Open the page on `order-1`, send `{"status":"shipped"}`: it updates.
+
+## Good to know
+
+- `client: { public: true }` lets any browser subscribe. Public data only; guard the rest:
+  [channel access](/docs/build/realtime/access).
+- Save the status in your database first, then publish. The two are not one operation; use an
+  outbox: [publish an update](/docs/build/realtime/channels#publish-an-update).
+- A status the channel does not allow, such as `{"status":"lost"}`: `422`, nothing published.
+
+## Related tasks
+
+Read [Realtime](/docs/build/realtime) for channels and partitions, or [recover a view after a disconnect](/docs/build/realtime/recovery).
+
+<include>/_snippets/generated/related/guides-realtime-show-live-order-status.mdx</include>

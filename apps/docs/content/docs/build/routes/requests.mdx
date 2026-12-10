@@ -1,0 +1,91 @@
+---
+title: Map request input
+description: Map HTTP path, query, header, cookie, JSON, and multipart values into validated domain input.
+type: how-to
+related:
+  - /docs/api/routes
+sidebar:
+  label: Requests
+  icon: arrow-down-to-line
+---
+
+Turn path, query, header, cookie and body values into your function's input.
+
+Needs: [Routes setup](/docs/build/routes#pre-setup).
+
+## Start with inference [#start-with-inference]
+
+No `request`? RelKit maps the input schema:
+
+| Method                                     | Properties matching path parameters | Remaining properties                                     |
+| ------------------------------------------ | ----------------------------------- | -------------------------------------------------------- |
+| `GET`, `HEAD`, `DELETE`, `OPTIONS`         | Read from the path                  | Read from query parameters                               |
+| `POST`, `PUT`, `PATCH`                     | Read from the path                  | Read from the JSON body                                  |
+| Write with `accept: "multipart/form-data"` | Read from the path                  | Multipart fields ([uploads](/docs/build/routes/uploads)) |
+
+## Replace inference when the HTTP contract differs [#replace-inference-when-the-http-contract-differs]
+
+<include
+  source="examples/commerce/src/routes/orders/route.ts#request-mapping"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/orders/route--request-mapping.ts
+</include>
+
+An explicit `request` replaces inference fully: map every required field, path ones too.
+
+## Choose a source for each input property [#choose-a-source-for-each-input-property]
+
+| Helper                              | Value supplied                                     |
+| ----------------------------------- | -------------------------------------------------- |
+| `http.path(name)`                   | One path parameter                                 |
+| `http.pathSegments(name)`           | Catch-all segment array                            |
+| `http.query(name)`                  | One query parameter                                |
+| `http.header(name)`                 | One header, matched case-insensitively             |
+| `http.cookie(name)`                 | One cookie                                         |
+| `http.body(name)`                   | One top-level JSON body field                      |
+| `http.body()` or `http.wholeBody()` | The whole parsed JSON body, assigned to a property |
+| `http.multipart(name)`              | One multipart text field or file                   |
+| `http.multipartAll(name)`           | Repeated multipart fields or files                 |
+| `http.constant(value)`              | A declared constant                                |
+| `http.nested(fields)`               | An object assembled from nested mappings           |
+| `http.optional(source)`             | Allows the value to be absent                      |
+| `http.default(source, value)`       | A fallback when absent                             |
+| `http.transform(transform, source)` | The source run through a `defineTransform`         |
+
+## Scaffold a request transform [#scaffold-a-request-transform]
+
+```sh title="Terminal — application root"
+bun run relkit add transform normalize-id
+```
+
+Creates `src/routes/transforms/normalize-id.transform.ts`. The CLI attaches it to no route.
+Flags: [transform command](/docs/api/cli#relkit-add-transform-name).
+
+<include
+  source="examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts"
+  lang="ts"
+  meta='title="src/routes/transforms/orders/normalize-id.transform.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/transforms/orders/normalize-id.transform.ts
+</include>
+
+## Verify the transport boundary [#verify-the-transport-boundary]
+
+```sh title="Terminal"
+curl -i -X POST http://localhost:3000/echo \
+  -H 'content-type: application/json' \
+  -d '{"message":"hello"}'
+```
+
+`200`. Empty message, missing field or bad JSON: `422`, before the handler runs.
+
+## Good to know
+
+- Path, query, header and cookie values arrive as strings. Use a coercing schema for numbers.
+- The root `http.input` is an object. Wrap a scalar or array body in a named property.
+- Wrong body content type: `422`, not `415`.
+- Jobs, events and tools get no HTTP request. Pass business data.
+
+<include>/_snippets/generated/related/docs-build-routes-requests.mdx</include>

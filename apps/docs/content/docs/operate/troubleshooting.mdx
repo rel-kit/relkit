@@ -1,0 +1,191 @@
+---
+title: Troubleshooting
+description: Find the symptom you see when a RelKit app fails to check, start, reload, test, inspect or authenticate, with its cause and fix.
+type: troubleshooting
+related:
+  - /docs/api/cli/doctor
+  - /docs/errors
+sidebar:
+  icon: bug
+---
+
+Find your symptom. Collect facts first:
+
+```sh title="Terminal — my-app"
+bun run relkit --version
+bun run relkit --json doctor
+bun run relkit --json check
+```
+
+Each code has a page in [Error codes](/docs/errors). Never edit `.relkit/generated` or
+`.relkit/build` to hide a failure. Asking for help? Never share `.env`, credentials, tokens or
+whole headers.
+
+## The CLI rejects a flag or prints `RELKIT_UNKNOWN_COMMAND` [#cli-rejects-a-flag]
+
+**Cause:** wrong command, or a global flag after it.
+
+**Fix:** put `--json` before the command. Options: `bun run relkit <command> --help`.
+
+## `bun run check` fails to compile the graph [#graph-will-not-compile]
+
+**Cause:** invalid config, ID, target, route or schema.
+
+**Fix:** fix the first diagnostic. Graph mismatch: `bun run relkit graph check --hash <expected-hash>`.
+
+## `relkit env check` reports a missing value [#environment-is-incomplete]
+
+**Cause:** a value your `defineEnv` declares is not set.
+
+**Fix:** `bun run relkit env explain NAME`, then set it.
+
+## The start stops with `RELKIT_PROVIDER_ENV_MISSING` [#store-variable-missing]
+
+**Cause:** a store entry, such as `database.default`, lacks its variable.
+
+**Fix:** in dev, start the services. In production, set it on the host.
+
+```sh title="Terminal — my-app"
+bun x relkit docker
+docker compose up -d --wait
+```
+
+## A store is not ready [#store-not-ready]
+
+**Cause:** its dev service is not running.
+
+**Fix:** `docker compose up -d`, then `docker compose ps`.
+
+## A new version does not take over after a save [#generation-will-not-activate]
+
+**Cause:** the change failed validation. The old version serves; on first start there is none.
+
+**Fix:** fix the diagnostic, then save.
+
+## A save restarts the server instead of reloading [#save-restarts]
+
+**Cause:** you changed config, a binding, a route's shape or a dependency.
+
+**Fix:** none. `bun run dev -- --verbose` shows the `dev.reload.restart` reason.
+
+## A route returns `404` or does not answer [#route-unavailable]
+
+**Cause:** wrong port or method, or no edge to its function.
+
+**Fix:** open `/_relkit/v1/health/live` there, then `bun run relkit graph print`.
+
+## `bun run start` does not start the build [#build-will-not-start]
+
+**Cause:** edited, incomplete or from another release.
+
+**Fix:** `bun run build`, then start it unedited.
+
+## The container image does not become ready [#image-will-not-start]
+
+**Cause:** a missing host variable or a pending migration.
+
+**Fix:** `docker logs` names the variable or `RELKIT_DB_MIGRATION_PENDING`.
+[Deploy with Docker](/docs/operate/deploy-docker).
+
+## A dependency diagnostic appears after `relkit add` or `relkit check` [#dependency-diagnostic]
+
+**Cause:** a package is missing or out of range: `RELKIT_DEPENDENCY_ADAPTER_MISSING`,
+`RELKIT_DEPENDENCY_MISSING`, `RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`. A clash with your code:
+`RELKIT_ADD_COLLISION`.
+
+**Fix:** run the printed install command. Resolve a collision by hand.
+
+## A test passes and fails without changes [#flaky-test]
+
+**Cause:** the test waits a fixed time or calls a live service.
+
+**Fix:** use fakes. Wait for completion, not a sleep.
+
+## The Inspector is disconnected [#the-inspector-is-disconnected]
+
+**Cause:** no dev session, inspection off, or several sessions.
+
+**Fix:** run `bun run dev` with `inspector: { enabled: true }`. Several sessions: pass
+`--connection-file` to the global `relkit-inspector`. Port 3210 is the UI, not the bridge.
+
+## Inspector history is locked or unavailable [#history-locked]
+
+**Cause:** another Inspector uses the directory, or a disk or permission failure.
+
+**Fix:** stop it or fix the failure, restart. Never delete the database.
+
+## The Inspector shows an old graph [#graph-looks-stale]
+
+**Cause:** a change failed activation.
+
+**Fix:** fix the diagnostic in the dev terminal.
+
+## A value is missing from Inspector records [#sensitive-content-absent]
+
+**Cause:** secrets are removed before storage.
+
+**Fix:** none. Never turn off redaction to see a secret.
+
+## The compiler rejects the auth registration [#auth-registration-rejected]
+
+**Cause:** not exactly one default database service, auth service and auth mount.
+
+**Fix:** keep one of each. [Auth](/docs/build/auth).
+
+## `RELKIT_AUTH_ENTITIES_STALE` [#auth-entities-stale]
+
+**Cause:** the Better Auth file changed after its entities were generated.
+
+**Fix:** `bun run relkit auth generate`, then `bun run check`.
+
+## Auth tables are missing [#auth-tables-missing]
+
+**Cause:** `authEntities` not registered, two databases, or migrations not run.
+
+**Fix:** register `authEntities`, one database, `bun run relkit db migrate up`.
+
+## `RELKIT_AUTH_SCHEMA_MISMATCH` at startup [#auth-schema-mismatch]
+
+**Cause:** a needed table or column is missing, or an extra one exists, such as
+[`account.issuer`](/guides/upgrade/relkit-0-9#better-auth-account-issuer).
+
+**Fix:** apply a migration that matches the generated entities.
+
+## An auth service handler returns `503` [#auth-handler-503]
+
+**Cause:** the auth service runs as its own server.
+
+**Fix:** start the app with `bun run dev`.
+
+## Sign-in succeeds but the profile returns `401` [#profile-returns-401]
+
+**Cause:** the next request lacks the session cookie.
+
+**Fix:** use one hostname; check the public URL and cookie policy. Never log passwords, tokens or
+whole headers.
+
+## The auth callback or origin is rejected [#auth-origin-rejected]
+
+**Cause:** `baseURL`, mounted path, trusted origins or callback mismatch.
+
+**Fix:** match them to the request and the provider's callback.
+
+## `/session` reports signed out [#session-signed-out]
+
+**Cause:** no valid cookie. `/session` is public, session optional.
+
+**Fix:** send a valid session cookie.
+
+## The session type is missing [#session-type-missing]
+
+**Cause:** the generated registry is out of date.
+
+**Fix:** `bun run check`, then `bun run typecheck`.
+
+## A signed-in user sees another user's data [#user-sees-other-data]
+
+**Cause:** route protection checks sign-in only.
+
+**Fix:** add authorization to the function. [Test authentication](/docs/build/auth/testing).
+
+<include>/_snippets/generated/related/docs-operate-troubleshooting.mdx</include>

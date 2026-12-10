@@ -1,0 +1,144 @@
+---
+title: Author a provider
+description: Write a provider package outside the RelKit repository, run the shared conformance suites against it, and pack it into a RelKit app.
+type: how-to
+prerequisites:
+  - A package named `relkit-<name>` or `@<scope>/relkit-<name>`
+related:
+  - /docs/api/provider
+  - /docs/api/testing
+sidebar:
+  label: Authoring providers
+  icon: package-check
+---
+
+Connect a capability to your own backend. Prove it with the suites Redis, Postgres and S3 pass.
+Needs: a Bun package with `relkit/provider` at the version you test against.
+
+## 1. Start from the template [#start-from-the-starter]
+
+Copy [`templates/provider-starter`](https://github.com/rel-kit/relkit/tree/main/templates/provider-starter)
+and rename it: a working in-memory cache. Swap the store for your backend's client.
+
+| File                        | Role                                                                                        |
+| --------------------------- | ------------------------------------------------------------------------------------------- |
+| `src/index.ts`              | Authoring entry: `starterCache()` returns the descriptor. Data only.                        |
+| `src/runtime.ts`            | Runtime entry: `runtimeIntegration` creates the provider, with `ready` and `release` hooks. |
+| `package.json`              | Both entries under `relkit.integration`, found without running them.                        |
+| `tests/conformance.test.ts` | The shared cache suite, one test per case.                                                  |
+
+## 2. Write the descriptor [#define-the-connection-and-behavior]
+
+Your authoring entry (`src/index.ts` in the template) builds a descriptor like this:
+
+<include
+  source="apps/docs/examples/public-api/provider.ts"
+  lang="ts"
+  meta='title="src/provider.ts"'
+>
+  /_snippets/source/apps/docs/examples/public-api/provider.ts
+</include>
+
+| Builder                    | Does                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `defineProviderCapability` | Names the capability.                                                                  |
+| `defineConnectionContract` | Allowed connection fields, required by default. Mark URLs and credentials `sensitive`. |
+| `defineProviderBehavior`   | Serializable settings.                                                                 |
+| `defineProviderAdapter`    | Checks field names, returns an immutable descriptor.                                   |
+
+Data only. The runtime entry connects, runs, cancels and cleans up: see the
+[Redis source](https://github.com/rel-kit/relkit/tree/main/integrations/packages/redis/src).
+
+## 3. Declare authoring entrypoints [#declare-authoring-entrypoints]
+
+In `package.json`, under `relkit.integration.exports.authoring`:
+
+```json
+{ "authoring": [".", "./sqlite", "./pg", "./mysql"] }
+```
+
+Each leaf must be in `exports`. Only listed imports work. A listed parent does not
+allow its children. No wildcards or `..`.
+
+## 4. Run the conformance suites [#run-the-conformance-suites]
+
+| Provider kind | Suite                                  | Interface                                          | First-party providers that run it    |
+| ------------- | -------------------------------------- | -------------------------------------------------- | ------------------------------------ |
+| Cache         | `@relkit/testing/cache-conformance`    | `CacheProvider` from `relkit/cache`                | local, Redis, Redis over HTTP        |
+| Buckets       | `@relkit/testing/buckets-conformance`  | `BucketProvider` from `relkit/buckets`             | local, S3                            |
+| Realtime      | `@relkit/testing/realtime-conformance` | `RealtimeProvider` from `relkit/realtime/provider` | local, Redis                         |
+| Events        | `@relkit/testing/events-conformance`   | `EventProvider` from `relkit/events`               | local, Postgres                      |
+| Jobs          | `@relkit/testing/jobs-conformance`     | `JobsAdapterRuntime` from `relkit/jobs/adapter`    | deterministic test adapter, Postgres |
+
+<include
+  source="templates/provider-starter/tests/conformance.test.ts"
+  lang="ts"
+  meta='title="tests/conformance.test.ts"'
+>
+  /_snippets/source/templates/provider-starter/tests/conformance.test.ts
+</include>
+
+Pass a `failing` provider on a dead backend: `backend-failure` checks calls reject, not miss. Jobs
+takes `faulty`, for `unknown-acknowledgement`. `runConformance` from `@relkit/testing/conformance` gives a report.
+
+## 5. Pack and install [#pack-it-and-install-it-into-an-app]
+
+```sh
+bun run build
+bun pm pack
+bun add ../relkit-provider-starter/relkit-provider-starter-0.1.0.tgz
+```
+
+```ts illustrative="true" title="relkit.config.ts"
+import { defineApp } from "relkit/config";
+import { starterCache } from "relkit-provider-starter";
+
+export default defineApp({
+  cache: { memory: starterCache({ maxEntries: 100 }) },
+});
+```
+
+`relkit check` passes when the entry resolves.
+
+## Runtime and agent adapters [#write-an-adapter]
+
+| Adapter | Interface                                                                   | Suite                                 | First-party adapters |
+| ------- | --------------------------------------------------------------------------- | ------------------------------------- | -------------------- |
+| Runtime | `RuntimeAdapter` from `relkit/runtime`                                      | `@relkit/testing/runtime-conformance` | Bun, Node            |
+| Agent   | `AgentAdapterRuntime` and `defineAgentRuntime` from `relkit/agent-adapters` | `@relkit/testing/agents-conformance`  | LangChain, AI SDK    |
+
+Runtime suite: run it inside the runtime, `kind: "process"` or `kind: "isolate"` (no listener,
+files or child processes). Agents: [Author an agent adapter](/docs/integrations/author-an-agent-adapter).
+
+## Local providers [#local-providers]
+
+`relkit/providers-local`: filesystem reference providers for tests and runtime authors. Apps never
+select them.
+
+<include source="apps/docs/examples/public-api/local.ts" lang="ts" meta='title="local-object.ts"'>
+  /_snippets/source/apps/docs/examples/public-api/local.ts
+</include>
+
+Returns `Hello, RelKit!`. Closing keeps the directory: you own it. No signed URLs:
+[S3](/docs/integrations/s3) has them.
+
+| Capability  | Runtime APIs                                                    |
+| ----------- | --------------------------------------------------------------- |
+| Buckets     | `createLocalBucketProvider`, `createLocalBucketProviderForTest` |
+| Cache       | `createLocalCacheProviderForTest`                               |
+| Events      | `createLocalEventProvider`                                      |
+| Jobs        | `createLocalJobProvider` and queue and store helpers            |
+| Realtime    | `createLocalRealtimeProvider`                                   |
+| Agent state | `createLocalAgentStateProvider`                                 |
+
+## Good to know [#good-to-know]
+
+- Name it `relkit-<name>` or `@<scope>/relkit-<name>`. Other names are not read:
+  `RELKIT_RUNTIME_INTEGRATION_PACKAGE_MISSING`.
+- `relkit.integration.id` = `defineIntegrationReference` id = `runtimeIntegration.integrationId`.
+- The provider contract is Core: breaking changes only in a major, with a migration
+  ([versioning](/docs/versioning)).
+- Reference: [Provider API](/docs/api/provider#all-exported-apis),
+  [local providers](/docs/api/providers-local#all-exported-apis).
+
+<include>/_snippets/generated/related/docs-integrations-author-a-provider.mdx</include>

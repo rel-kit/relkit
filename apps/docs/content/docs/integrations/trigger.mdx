@@ -1,0 +1,103 @@
+---
+title: Trigger.dev
+description: Declare the RelKit side of a Trigger.dev job service with @relkit/trigger, and check worker publication. Verification has not passed.
+type: overview
+related:
+  - /docs/api/integrations/trigger
+  - /docs/build/jobs
+sidebar:
+  icon: workflow
+labs: true
+---
+
+Bind tasks to [Trigger.dev](https://trigger.dev). Status: **unverified**. For a verified run today,
+use [Inngest](/docs/integrations/inngest) or [Postgres](/docs/integrations/postgres).
+
+<include>/_snippets/generated/installations/trigger.mdx</include>
+
+The runtime imports `@trigger.dev/sdk/v3` of the pinned SDK. The install publishes no worker.
+
+## Configure [#configure]
+
+<include
+  source="apps/docs/examples/jobs/providers/trigger-config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/providers/trigger-config.ts
+</include>
+
+Runs every job with no `connection`. Reads:
+
+<TypeTable
+  type={{
+    TRIGGER_API_URL: {
+      type: "string",
+      required: true,
+      description: "Address of the Trigger.dev API.",
+    },
+    TRIGGER_PROJECT_REF: { type: "string", description: "The Trigger.dev project reference." },
+    TRIGGER_SECRET_KEY: { type: "secret", description: "The environment API key." },
+  }}
+/>
+
+## Provider setup you do [#what-provider-setup-is-missing]
+
+Bring up Trigger's [Docker Compose stack](https://trigger.dev/docs/self-hosting/docker). Create a
+project and a development API key, set the SDK base URL and key, deploy a worker with the task.
+`relkit docker` writes no Trigger.dev service. Trigger's
+[self-hosting guide](https://trigger.dev/docs/self-hosting/overview): 4.5.0 is the last server with
+v3 tasks. Align server, SDK, worker and keys.
+
+## Try a run [#verify]
+
+The job's `client.operations` must be `["trigger"]`. Name one public `exportOrders` job.
+
+<include
+  source="apps/docs/examples/jobs/providers/trigger-task.ts"
+  lang="ts"
+  meta='title="src/services/orders/tasks/export-orders.task.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/providers/trigger-task.ts
+</include>
+
+The sample has no commas or newlines. Escape CSV fields before you accept arbitrary text.
+
+<include
+  source="apps/docs/examples/jobs/providers/export-orders.json"
+  lang="json"
+  meta='title="examples/export-orders.json"'
+>
+  /_snippets/source/apps/docs/examples/jobs/providers/export-orders.json
+</include>
+
+```sh title="Terminal — relkit-trigger"
+bun run check
+bun run typecheck
+```
+
+Only once the provider and worker are ready, start `bun run dev` and submit:
+
+```sh title="Second terminal — relkit-trigger"
+bun run relkit jobs capabilities
+bun run relkit --json jobs list
+bun run relkit --json jobs trigger --job exportOrders --input-file examples/export-orders.json --operation-id orders-csv-1
+bun run relkit jobs runs get --run-id <runId>
+```
+
+A `runId` means queued, and `jobs list` means the compiler found the job. It works only when **all
+three** hold: the task shows in Trigger.dev's dashboard, its native run reaches `COMPLETED`, and the
+output has `orderCount: 2` and `totalCents: 2100`.
+
+## Good to know [#limits]
+
+- **Unverified.** The task passes `check` and `typecheck`. Against a local Trigger.dev, submission
+  returned an unknown outcome and the worker never became ready: no proof the task was registered or
+  ran. See the [capability evidence](/docs/build/jobs#job-providers).
+- Do not rely on checkpoint resume, durable sleep, observation or cancellation until your
+  environment reports and shows them. `durable` on the task proves nothing alone.
+- Stage worker publication and registration, so a failed swap keeps the active worker generation.
+- Keep production keys out of source. Deploy export: `@relkit/trigger/deployment`.
+- Reference: [Trigger.dev API](/docs/api/integrations/trigger).
+
+<include>/_snippets/generated/related/docs-integrations-trigger.mdx</include>

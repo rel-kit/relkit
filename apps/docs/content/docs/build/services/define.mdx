@@ -1,0 +1,122 @@
+---
+title: Define a service
+description: Expose selected functions and events, keep implementation details private, and use another domain through its service.
+type: how-to
+related:
+  - /docs/api/services
+sidebar:
+  label: Defining services
+  icon: box
+---
+
+Make a service, pick what it shares, call it from another domain.
+
+`defineService` is available from `relkit/services`. Needs: an [app](/docs/learn/create-an-app).
+
+## 1. Scaffold a service [#scaffold-a-service]
+
+```sh title="Terminal — application root"
+bun run relkit add service Billing
+```
+
+This creates `src/services/billing/service.ts` and `functions/example.function.ts`, shared as
+`example`. Swap in your schemas and handler.
+
+<Accordion>
+<AccordionItem title="Custom and full bundles" icon="package-plus">
+
+```sh title="Terminal — application root"
+bun run relkit add service Receipts --include function --include error --include job
+bun run relkit add service Shipping --full
+```
+
+| Flag           | Adds                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `--include`    | One artifact. Repeat it. Artifacts it needs come too, wired up. Not with `--full`.                                       |
+| `--full`       | Function, event-only function, error, event, task, job, cache, bucket, tool, prompt, agent, constants and `GET /<name>`. |
+| `--no-install` | Skips the adapter and SDK installs a bundle makes. Run the steps it prints.                                              |
+
+Before `--full`: [prerequisites](/docs/operate/cli/add#add-a-domain). Flags:
+[service command](/docs/api/cli#relkit-add-service-name).
+
+</AccordionItem>
+</Accordion>
+
+### Add a function [#add-a-function]
+
+```sh title="Terminal — application root"
+bun run relkit add function send-receipt --service orders
+```
+
+| Result or flag            | Does                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| Creates                   | `functions/send-receipt.function.ts`, shared as `sendReceipt`.      |
+| ID                        | `orders.send-receipt`. Takes and returns a string `value`. No test. |
+| `--internal`              | Keeps it out of the service.                                        |
+| `--create-service orders` | Use instead of `--service` when the service is new.                 |
+
+All flags: [CLI reference](/docs/api/cli#relkit-add-function-name).
+
+## 2. Select public members [#select-public-members]
+
+<include
+  source="examples/commerce/src/services/orders/service.ts#members"
+  lang="ts"
+  meta='title="src/services/orders/service.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/service--members.ts
+</include>
+
+| Map         | Holds                        |
+| ----------- | ---------------------------- |
+| `functions` | Callable functions.          |
+| `events`    | Event contracts, no handler. |
+| `tasks`     | The domain's tasks.          |
+| `jobs`      | The domain's jobs.           |
+
+All optional. Callers write `orders.createOrder`, with no map name. A member is the original
+descriptor.
+
+## 3. Use another domain's service [#use-another-domains-service]
+
+```ts illustrative="true" title="src/services/billing/functions/charge.function.ts"
+import { defineFunction } from "relkit/functions";
+import orders from "@app/services/orders/service.js";
+
+const charge = defineFunction({
+  dependencies: { functions: { getOrder: orders.getOrder } },
+  handler: async (input, context) => {
+    const order = await context.functions.getOrder({ orderId: "order-1" });
+  },
+});
+```
+
+## Verify [#verify-the-boundary]
+
+```sh title="Terminal — application root"
+bun run check
+bun run typecheck
+bun test tests/unit/orders.function.test.ts
+```
+
+`check` flags bad IDs, foreign members and banned imports. The test, from
+[Add an Orders endpoint](/docs/learn/first-route), needs no server:
+
+<include
+  source="templates/default/v1/api/tests/unit/orders.function.test.ts"
+  lang="ts"
+  meta='title="tests/unit/orders.function.test.ts"'
+>
+  /_snippets/source/templates/default/v1/api/tests/unit/orders.function.test.ts
+</include>
+
+## Good to know
+
+- Call other functions only through `dependencies.functions`, never `.handler()`.
+- Raw routes and middleware use `getRelkit().functions.orders.getOrder(...)`.
+- Across domains, import the service, never a private file. Inside a domain, import its modules
+  directly, never its own `service.ts`.
+  [Import rules](/docs/build/services/naming-and-discovery#import-rules).
+- Browser calls need a [route](/docs/build/routes/define).
+
+<include>/_snippets/generated/related/docs-build-services-define.mdx</include>

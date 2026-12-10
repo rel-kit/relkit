@@ -1,6 +1,4 @@
-After [frontend setup and contract pull](/guides/frontend/connect-react), render the Hello route
-through `api.hello.greet`. The property comes from the route's target function, `hello.greet`.
-`name` and `data.message` are inferred from the backend function's schemas:
+Call the Hello route from React as `api.hello.greet`. Needs: [frontend setup and contract pull](/guides/frontend/connect-react).
 
 <include
   source="apps/docs/examples/frontend/app.tsx"
@@ -10,9 +8,13 @@ through `api.hello.greet`. The property comes from the route's target function, 
   /_snippets/source/apps/docs/examples/frontend/app.tsx
 </include>
 
-Keep function calls and service imports on the backend. A function or service needs a client-exposed
-route before the browser can call it. The provider handles identity and query state; the
-[Frontend guide](/guides/frontend/connect-react) also shows where this component belongs in Next.js.
+The route's `target` is the service member `hello.hello`. The `api` name comes from the ID of the
+function behind it, `hello.greet`, in `src/services/hello/functions/hello.function.ts`. `name` and
+`data.message` are inferred from that function's schemas.
+
+Function calls and service imports stay on the backend. A function or service needs a
+client-exposed route before the browser can call it. The provider handles identity and query
+state. Where this goes in Next.js: [Frontend guide](/guides/frontend/connect-react).
 
 Reference: [`useRoute`](/docs/api/client#useroute),
 [`RelkitClientProvider`](/docs/api/client#relkitclientprovider).

@@ -1,0 +1,67 @@
+---
+title: Set response status and headers
+description: Choose a route's success status, compute headers and cookies from the output, and replace the response contract only when you need to.
+type: how-to
+related:
+  - /docs/build/routes/responses
+  - /docs/api/routes
+sidebar:
+  label: Status and headers
+  icon: arrow-up-from-line
+---
+
+Set the success status, headers and cookies of a function route.
+
+Needs: [Routes setup](/docs/build/routes#pre-setup).
+
+<include
+  source="examples/commerce/src/routes/orders/route.ts#success-response"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/orders/route--success-response.ts
+</include>
+
+| Option          | Does                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------ |
+| `successStatus` | Another `2xx`. Output and errors still come from the function.                                   |
+| `response`      | Returns `status`, `headers`, `cookies` from the output. Success only. Wins over `successStatus`. |
+| `responses`     | Replaces the whole inferred contract (below).                                                    |
+
+Result: JSON `201` with `Location: /orders/<orderId>`. The function's other callers get only its
+output.
+
+## Replace the complete response contract only when needed [#replace-the-complete-response-contract-only-when-needed]
+
+| Helper                                 | Declaration                                                 |
+| -------------------------------------- | ----------------------------------------------------------- |
+| `http.success(status, schema)`         | Successful output and status                                |
+| `http.error(errorId, status, schema)`  | Status for a declared application error and its data schema |
+| `http.validationError(status, schema)` | Validation response; status defaults to `422`               |
+| `http.response(id, status, schema)`    | A named generic response declaration                        |
+
+List every outcome you promise. A left-out declared error becomes an internal error.
+
+Declarations are not branch handlers: success uses the first success declaration, else the first
+generic one. No headers, no redirects.
+
+## Verify [#verify-status-headers-and-body-together]
+
+```sh title="Terminal"
+curl -i -X POST http://localhost:3000/echo \
+  -H 'content-type: application/json' \
+  -d '{"message":""}'
+```
+
+`422`. A valid message: JSON `200`.
+
+## Good to know
+
+- `POST` does not mean `201`. Set `successStatus`.
+- `response` status: a `2xx` other than `205`. It throws or returns a bad status: `500`.
+- `HEAD` and `204` send no body.
+- Middleware-only responses are not in OpenAPI or the
+  [client's error types](/docs/build/client/transports#handle-failures-by-contract).
+- Redirects or binary bodies: a [raw handler](/docs/build/routes/raw-handlers).
+
+<include>/_snippets/generated/related/docs-build-routes-set-status-and-headers.mdx</include>

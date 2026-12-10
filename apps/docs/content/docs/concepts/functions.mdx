@@ -1,0 +1,59 @@
+---
+title: Functions
+description: How a function holds one piece of behavior with validated input and output, declared errors and dependencies, and runs the same way from every entry point.
+type: concept
+related:
+  - /docs/api/functions
+sidebar:
+  icon: braces
+---
+
+A function holds one piece of behavior, such as pricing or creating an order. Routes, jobs, event
+consumers, tools, agents and direct calls all enter the same invocation engine.
+
+<include
+  source="templates/default/v1/api/src/services/orders/functions/create-order.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/create-order.function.ts"'
+>
+  /_snippets/source/templates/default/v1/api/src/services/orders/functions/create-order.function.ts
+</include>
+
+The handler gets checked input. Its result is checked before the call succeeds. A function calls
+another function only through a declaration like this one. The nested call keeps validation,
+deadlines, cancellation, tracing and causation.
+
+| Part                  | Holds                                                               |
+| --------------------- | ------------------------------------------------------------------- |
+| `input`, `output`     | [Schemas](/docs/concepts/schemas) for the call.                     |
+| `errors`              | [Failures](/docs/concepts/errors) callers handle.                   |
+| `dependencies`        | Everything the handler calls, on [context](/docs/concepts/context). |
+| `handler`             | The behavior. Gets input and `context`.                             |
+| `onBefore`, `onAfter` | [Hooks](#hooks-and-transport-policy) for every caller.              |
+
+## Hooks and transport policy [#hooks-and-transport-policy]
+
+`onBefore` changes checked input before the handler. `onAfter` changes the result before the final
+output check. Hooks run for every caller. Policy that reads headers or cookies goes in
+[HTTP middleware](/docs/build/routes/middleware).
+
+## How it ties to its neighbours [#neighbours]
+
+| Neighbour                       | Uses a function                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| Service                         | Picks which functions other domains and routes may call.                            |
+| Route                           | Maps an endpoint, such as `POST /orders`, to a public function.                     |
+| Task and job                    | Runs work that must outlive the request that started it.                            |
+| Event                           | A `defineEventFunction` subscriber reacts to it. Not callable from outside.         |
+| Tool and agent                  | A tool targets a function, so a model calls the same checked operation.             |
+| Test                            | `invokeFunction` runs the function through an isolated engine, without a transport. |
+| Raw routes, middleware, scripts | Call it through the [runtime handle](/docs/concepts/runtime-handle).                |
+
+## Good to know
+
+- Work that must outlive the request: a [task](/docs/build/jobs/define) run by a
+  [job](/docs/build/jobs).
+- Honor `context.signal`. Let unexpected defects throw; RelKit keeps them out of public errors.
+- Keep cookies and raw headers in the route unless the domain needs them.
+
+<include>/_snippets/generated/related/docs-concepts-functions.mdx</include>

@@ -8,12 +8,13 @@ import {
 } from "../../packages/cli/src/scaffolding/index.ts";
 
 const OWNERS = {
-  "@cloudflare/workers-types": "packages/better-auth/package.json",
   "@relkit/better-auth": "packages/better-auth/package.json",
   "@relkit/inngest": "integrations/packages/inngest/package.json",
   "@relkit/inspector": "packages/inspector/package.json",
   "@relkit/langchain": "integrations/packages/langchain/package.json",
   "@relkit/postgres": "integrations/packages/postgres/package.json",
+  "@relkit/mysql": "integrations/packages/mysql/package.json",
+  "@relkit/mongodb": "integrations/packages/mongodb/package.json",
   "@relkit/ai-sdk": "integrations/packages/ai-sdk/package.json",
   "@relkit/redis": "integrations/packages/redis/package.json",
   "@relkit/s3": "integrations/packages/s3/package.json",

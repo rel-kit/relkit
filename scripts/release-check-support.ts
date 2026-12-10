@@ -191,7 +191,9 @@ export function checkManifests(
             ? ["dist", "editor"]
             : directoryName === "create-relkit"
               ? ["dist", "src/catalog-resolution.ts", "src/catalog-resolution.types.ts"]
-              : ["dist"],
+              : directoryName === "relkit"
+                ? ["dist", "docs"]
+                : ["dist"],
         ) ||
       item.manifest.publishConfig?.access !== "public" ||
       JSON.stringify(item.manifest.engines) !== JSON.stringify(packageEngines(item.name)) ||

@@ -1,0 +1,98 @@
+---
+title: Set up observability
+description: Capture correlated local evidence, redact it before storage, and export sampled telemetry without coupling handlers to a vendor.
+type: how-to
+related:
+  - /docs/api/integrations/otlp
+  - /docs/api/integrations/sentry
+sidebar:
+  icon: activity
+---
+
+Get correlated logs and traces for every request, redact them, and export a sample.
+
+Needs: an app that runs with `bun run dev`. A UI for history and traces:
+[Inspector](/docs/operate/inspector). Export: [Sentry](/docs/integrations/sentry) or
+[OTLP](/docs/integrations/otlp).
+
+<include>/_setup/telemetry.mdx</include>
+
+## Configure one pipeline [#configure-one-pipeline]
+
+<include
+  source="examples/commerce/relkit.config.ts#telemetry"
+  lang="ts"
+  meta='title="examples/commerce/relkit.config.ts — telemetry"'
+>
+  /_snippets/source/examples/commerce/relkit.config--telemetry.ts
+</include>
+
+| Part             | Does                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Capture          | Every event is captured, redacted, kept and streamed to the Inspector first.                                            |
+| `localRetention` | Caps count, age and bytes. Default memory store: 1,024 records, 4 MiB. Not for business data.                           |
+| `traceRate`      | Samples what exporters send, per root trace. Sampling never drops local capture. `1` for Collector tail sampling.       |
+| Exporters        | [Sentry](/docs/integrations/sentry), [OTLP](/docs/integrations/otlp). Install each one. Credentials are named bindings. |
+
+## Redact before storage or export [#redact-before-storage-or-export]
+
+| `redaction.mode`       | Input and output                                                          |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `development-redacted` | Captured. Protected keys and known secrets replaced. `maxBytes` required. |
+| `off`                  | Never captured.                                                           |
+
+Turn off statement text with `telemetry.database.statements: "off"`.
+
+## Add application trace detail [#add-application-trace-detail]
+
+Routes, functions, client calls, jobs, events, tools and agents get spans already. Use
+`context.trace` for other work:
+
+<include
+  source="examples/commerce/src/services/orders/functions/create-order.function.ts#explicit-tracing"
+  lang="ts"
+  meta='title="examples/commerce/src/services/orders/functions/create-order.function.ts — explicit tracing"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/functions/create-order.function--explicit-tracing.ts
+</include>
+
+| Call                                         | Records                                                |
+| -------------------------------------------- | ------------------------------------------------------ |
+| `span(name, callback)`                       | An `internal` child span. Ends on success or throw.    |
+| `span(name, { attributes, kind }, callback)` | Same, with attributes. `kind`: `internal` or `client`. |
+| `event(name, attributes?)`                   | A point-in-time event on the active span.              |
+| `setAttributes({ key: value })`              | Attributes on the active span.                         |
+
+Values: strings, finite numbers, booleans. `relkit.*`, `traceId`, `spanId` and `requestId` are
+reserved.
+
+## Trace database calls [#trace-database-calls]
+
+Each repository method, `database.query` and transaction gets a `relkit.database.<operation>` span
+with statement text, never parameter values.
+
+```ts illustrative="true" title="relkit.config.ts"
+telemetry: {
+  database: {
+    statements: "text", // "off" records no statement text
+    slowQueryMs: 200, // a slower statement logs a warning
+    maxStatementsPerSpan: 50, // further statements are reported as dropped
+    longTransactionMs: 5000, // RELKIT_DB_LONG_TRANSACTION past this
+  },
+},
+```
+
+Same statement more than 10 times in one call: `RELKIT_DB_REPEATED_STATEMENT`, a likely N+1.
+
+## Good to know [#read-development-logs]
+
+- Redact before storage. Auth and cookie headers, env secrets, credentials, bodies, prompts and
+  model results must go before storing, streaming or export queues. UI masking is too late. Test with fake secrets and assert they never appear.
+- No secrets, payloads or random IDs in attributes.
+- A failed exporter never blocks the app or the other exporter. Check its health, queue and drop
+  counts before blaming capture.
+- Terminal: `bun run dev -- --verbose`, `--log-level warn`, `--no-color`, `--json`. Filtering never
+  reduces captured history.
+- AWS hosting sends stdout to CloudWatch. That is host logging, not a `telemetry.exporters` entry.
+
+<include>/_snippets/generated/related/docs-operate-observability.mdx</include>

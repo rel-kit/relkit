@@ -1,0 +1,110 @@
+---
+title: Runtimes
+description: Look up the runtimes RelKit supports, what a host must provide, how integrations differ on Node and which TypeScript versions apps use.
+type: reference
+related:
+  - /docs/operate/node
+  - /docs/operate/deploy-docker
+sidebar:
+  icon: server
+---
+
+Create, develop and build on Bun or Node LTS. Pick the server's runtime when you build:
+[Run your app on Node](/docs/operate/node).
+
+## Runtime tiers [#runtime-tiers]
+
+| Tier   | Runtimes                                     | Supported                                                                        |
+| ------ | -------------------------------------------- | -------------------------------------------------------------------------------- |
+| Tier 1 | Bun `>=1.3.10`, Node 22 (`>=22.17.0`) and 24 | Production server: HTTP, WebSockets, static files; Redis, Sentry, SQLite clients |
+| Labs   | Anything else                                | No test covers it.                                                               |
+
+Each package's `engines` field lists its runtimes. `@relkit/testing` runs under `bun test`, so the
+`test` script needs Bun.
+
+## Integrations on Node [#integrations-on-node]
+
+| Integration                          | Bun             | Node           |
+| ------------------------------------ | --------------- | -------------- |
+| `@relkit/redis`                      | Built-in client | `ioredis`      |
+| `@relkit/sentry`                     | `@sentry/bun`   | `@sentry/node` |
+| `sqlite()` from `relkit/database`    | `bun:sqlite`    | `node:sqlite`  |
+| `postgres()` from `@relkit/postgres` | `pg`            | `pg`           |
+
+Redis connects once, never retries a failed command, keeps no offline queue. Install both Sentry
+packages, as the [Sentry install](/docs/integrations/sentry) does. `node:sqlite` prints an `ExperimentalWarning` on first load.
+RelKit carries MikroORM and `pg`: install nothing else.
+
+## Limits on Node [#limits-on-node]
+
+| Area               | On Node                                                                                                                     |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| Body size          | Node sets no limit. `server.maxBodyBytes` still answers `413`.                                                              |
+| `relkit dev`       | Restarts the server on every change. About one second.                                                                      |
+| `relkit start`     | Runs on the runtime the build records. Bun unless the build says Node.                                                      |
+| Dependency patches | npm applies none; RelKit says when it skips one. Bun: `patchedDependencies` in `package.json`. pnpm: `pnpm-workspace.yaml`. |
+| esbuild script     | npm: approve it in `allowScripts` (`npm approve-scripts`).                                                                  |
+
+## What a host must provide [#what-a-host-must-provide]
+
+| A host must provide                                                 | Why                                                             |
+| ------------------------------------------------------------------- | --------------------------------------------------------------- |
+| One always-on container, Linux, HTTP on `PORT`                      | Workers, schedules and event delivery run in the server process |
+| `DATABASE_URL` to Postgres, when jobs, events or schedules are used | Durable state is not kept in the container                      |
+| Redis and S3 variables, when the config names them                  | Cache, realtime, agent state, uploads                           |
+| A health check on `/healthz`, HTTP 200 when ready                   | Traffic must wait for providers                                 |
+| SIGTERM and 70 s before kill                                        | The server drains for 60 s                                      |
+| WebSocket pass-through, when realtime is used                       | Long connections                                                |
+| `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy             | Otherwise clients could forge the scheme                        |
+
+| Entry                         | Variables                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `database.default` (Postgres) | `DATABASE_URL`. `MYSQL_URL` or `MONGO_URL` for `mysql()` or `mongo()`.              |
+| `cache.default`               | `REDIS_URL`                                                                         |
+| `storage.default`             | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` |
+| Other entries                 | Same names, prefixed with the entry key in upper snake case.                        |
+
+A missing variable keeps `/healthz` at 503 and names it in the log. The image holds no `.env`
+values: set secrets in your host's secret store. It runs as non-root, needs no writable root file
+system, and answers 503 while providers start and while it drains, also through `HEALTHCHECK`.
+Containers on one Postgres share work: each job run, event delivery and schedule occurrence runs
+once.
+
+## Function-style container hosts [#function-style-container-hosts]
+
+Hosts that run a container only during a request, such as Vercel containers or sleeping Cloudflare
+Containers, keep no process alive. Jobs, schedules, events and WebSockets stop there unless the
+host has an always-on mode. RelKit makes no claim for them; this comes from the hosts' docs.
+
+## TypeScript versions [#typescript-versions]
+
+Apps type-check with **TypeScript 5.9 or TypeScript 7**. CI checks generated apps with both.
+
+```json title="package.json"
+{
+  "devDependencies": {
+    "typescript": "7.0.2"
+  }
+}
+```
+
+`bun run typecheck` and `relkit check` run that compiler. `relkit add` and `relkit migrate` use a
+TypeScript 5.9 parser bundled in `@relkit/cli`: they never install a second `typescript`.
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "paths": { "@app/*": ["./src/*"] },
+    "plugins": [{ "name": "@relkit/cli/editor" }]
+  },
+  "files": [".relkit/generated/route-module-checks.ts", ".relkit/generated/context-registry.d.ts"]
+}
+```
+
+| Line                                       | Why                                                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `.relkit/generated/route-module-checks.ts` | Must stay. Checks route exports and loads the context and event registries in `tsc`.           |
+| `paths` relative to the config             | TypeScript 7 removes `baseUrl`.                                                                |
+| `@relkit/cli/editor`                       | Optional. Route export errors as you type, in TypeScript 5.9 editors. Changes no check result. |
+
+<include>/_snippets/generated/related/docs-operate-runtimes.mdx</include>

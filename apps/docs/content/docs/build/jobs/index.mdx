@@ -1,0 +1,98 @@
+---
+title: Jobs
+description: Durable task execution with typed inputs, progress, retries, and schedules.
+type: overview
+related:
+  - /docs/api/jobs
+sidebar:
+  icon: list-todo
+---
+
+A job runs work that continues after the request that started it has ended. Exports, emails,
+imports: work a caller should not wait for.
+
+The task holds the work: schemas, retry policy, limits.
+
+<include
+  source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
+  lang="ts"
+  meta='title="src/services/orders/tasks/export-orders.task.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/tasks/export-orders.task.ts
+</include>
+
+The job holds the public name, checks, schedules and what clients may do:
+
+<include
+  source="examples/commerce/src/services/orders/jobs/export-orders.job.ts"
+  lang="ts"
+  meta='title="src/services/orders/jobs/export-orders.job.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/jobs/export-orders.job.ts
+</include>
+
+RelKit stores each run, retries failures and reports progress. A browser triggers it through the
+generated client: [Job clients](/docs/build/jobs/clients).
+
+<include>/_setup/jobs.mdx</include>
+
+## Bind jobs to a provider [#bindings]
+
+One job service under `providers` runs the jobs that name no `connection`. More than one? Name it in
+the job's `connection`. The commerce example binds to Inngest:
+
+<include
+  source="examples/commerce/relkit.config.ts#jobs-profile"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/examples/commerce/relkit.config--jobs-profile.ts
+</include>
+
+`bun run check` rejects a job whose execution mode the binding lacks. After start,
+`bun run relkit jobs capabilities` shows the real limits.
+
+## Job providers [#job-providers]
+
+"Provider-dependent" = check `relkit jobs capabilities` for your deployment.
+
+| Capability                         | Postgres (default)            | Inngest            | Trigger.dev        |
+| ---------------------------------- | ----------------------------- | ------------------ | ------------------ |
+| Durable task execution             | Supported, with worker leases | Native Docker path | Provider-dependent |
+| Retry and cancellation             | Supported                     | Supported path     | Provider-dependent |
+| Run reads, listing and observation | Supported; observation polls  | Native subset      | Provider-dependent |
+| Durable sleep                      | Not supported                 | Supported path     | Not claimed        |
+| Cron schedules                     | Supported, with a timezone    | UTC cron           | Provider-dependent |
+| Interval schedules                 | Supported                     | Not emulated       | Provider-dependent |
+| Worker publication                 | The app's own server          | Inngest SDK        | Trigger SDK        |
+| Managed cloud deployment           | Your own database             | Not tested         | Not tested         |
+
+Before you depend on one: [Postgres](/docs/integrations/postgres),
+[Inngest](/docs/integrations/inngest), [Trigger.dev](/docs/integrations/trigger).
+
+## What you can do [#what-you-can-do]
+
+| Task                                   | Page                                                          |
+| -------------------------------------- | ------------------------------------------------------------- |
+| Scaffold a task, expose it as a job    | [Defining jobs](/docs/build/jobs/define)                      |
+| Run on a cron rule, sleep durably      | [Scheduling](/docs/build/jobs/schedule)                       |
+| Retry policy, time limits, idempotency | [Retry jobs safely](/docs/build/jobs/retry)                   |
+| Trigger, watch, authorize callers      | [Job clients](/docs/build/jobs/clients)                       |
+| Workers, secrets, roll out a change    | [Production](/docs/build/jobs/production)                     |
+| Test identity and triggers             | [Test jobs](/docs/build/jobs/testing)                         |
+| Runs that do not start or finish       | [Troubleshoot jobs](/docs/build/jobs/troubleshooting)         |
+| Full example from an endpoint          | [Export orders](/guides/jobs/export-orders-in-the-background) |
+| Run locally with Docker                | [Local services](/docs/operate/local-services)                |
+
+## Good to know [#limits]
+
+- At least once: a handler can run again after a retry or a crash. Charges, emails: make them
+  safe to repeat. [Retry jobs safely](/docs/build/jobs/retry).
+- Local: Postgres jobs need only the `db` service from `relkit docker`; state stays in its volume.
+  A job service under `providers` brings its own dev server: run it, set its variable, such as
+  `INNGEST_BASE_URL`.
+- Run input and output: 1 MiB each. Progress or stream item: 64 KiB.
+- Default retry: three attempts, 1 s first delay, 30 s max, factor 2, no jitter.
+- Run lists: 25 runs by default, 100 at most. Reference: [Jobs API](/docs/api/jobs).
+
+<include>/_snippets/generated/related/docs-build-jobs-index.mdx</include>

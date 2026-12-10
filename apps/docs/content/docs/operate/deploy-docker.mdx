@@ -1,0 +1,93 @@
+---
+title: Deploy with Docker
+description: Write a Dockerfile with relkit docker, build one image, and run it on any host that keeps a Linux container running.
+type: how-to
+related:
+  - /docs/api/cli/docker
+  - /docs/operate/runtimes
+sidebar:
+  icon: container
+---
+
+Ship your app as one container image that runs on any host with an always-on Linux container.
+
+Needs: Docker, one lockfile, each capability's setup (such as [Database](/docs/build/database#pre-setup)),
+passing `bun run check`, `bun run typecheck` and `bun run test`, and reviewed
+[migrations](/docs/build/database/migrations).
+
+## 1. Write the Docker files [#write-the-docker-files]
+
+```sh title="Terminal — application root"
+bun x relkit docker
+```
+
+| File            | Holds                                                                          |
+| --------------- | ------------------------------------------------------------------------------ |
+| `Dockerfile`    | Build, production dependencies and small runtime stages. Yours to edit.        |
+| `.dockerignore` | Keeps `node_modules`, `.relkit`, `.env` files, `.git` and local databases out. |
+| `compose.yaml`  | Dev stores only: [Run local services](/docs/operate/local-services).           |
+| `.env.local`    | Dev values for those stores.                                                   |
+
+| Lockfile                              | Image runs on                   |
+| ------------------------------------- | ------------------------------- |
+| `bun.lock`                            | Bun. `--runtime node` for Node. |
+| `package-lock.json`, `pnpm-lock.yaml` | Node 24, no Bun.                |
+
+A changed `Dockerfile` stops a rerun with `RELKIT_DOCKER_FILE_CONFLICT`. `--force` replaces it and
+`.dockerignore`. Your install reads other files? Add them to the install `COPY` line.
+
+## 2. Build and run [#build-and-run]
+
+```sh title="Terminal — application root"
+docker build -t my-app .
+docker network create my-app
+docker run -d --name my-app-db --network my-app -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=app postgres:16-alpine
+docker run --rm --name my-app -p 3000:3000 --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app
+curl -f http://127.0.0.1:3000/healthz
+```
+
+`{"status":"ready","live":true,"ready":true}`. No stores? `docker run --rm -p 3000:3000 my-app`.
+
+## Migrations [#migrations]
+
+The server never changes Postgres. A pending migration keeps `/healthz` at 503 and logs
+`RELKIT_DB_MIGRATION_PENDING`. Run this once per deploy, from the new image, before it takes traffic:
+
+```sh title="Terminal — application root"
+docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app node server/migrate.js
+```
+
+No pre-deploy step on your host? `sh -c "node server/migrate.js && node server/start.js"`. Bun
+image: `bun` for `node`.
+
+| Case                | What happens                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Two replicas run it | Advisory lock: each migration applies once.                                                                               |
+| A migration fails   | Run stops. Earlier ones stay applied. Postgres: each in its own transaction, except one that cannot (a concurrent index). |
+| SQLite              | `server/start.js` applies them at start.                                                                                  |
+| Database is newer   | Starts, warns `RELKIT_DB_MIGRATION_UNKNOWN`. Never runs `down`.                                                           |
+
+## Production mode [#production-mode]
+
+`relkit start` and the image set `RELKIT_ENV=production` unless you set it. A direct `bun` or `node`
+start reads `RELKIT_ENV`, then `NODE_ENV=production`.
+
+| Off in production                         | Turn on with                              |
+| ----------------------------------------- | ----------------------------------------- |
+| API reference, `/_relkit/v1/openapi.json` | Config, behind authentication.            |
+| Other `/_relkit/v1/*`, graph probe        | A bearer token. Health shows status only. |
+| Failure cause in logs                     | Never. Log names the class only.          |
+
+## Good to know [#release-a-new-version]
+
+- Secrets: the build never reads `.env` files, and the image holds none. Set them in your host's
+  secret store. `compose.yaml` and `.env.local` are dev only. Keep entry keys and descriptor IDs
+  unchanged between dev and production.
+- Host must send SIGTERM and wait 70 s (the server drains for 60 s), health-check `/healthz`, and
+  serve HTTP on `PORT`: [What a host must provide](/docs/operate/runtimes#what-a-host-must-provide).
+- SQLite is a file on the runtime's volume. No volume, no data after the container goes.
+- In a container, `127.0.0.1` is the container. Use the store's network name or host address.
+- Ship frontend and backend contract changes together. A running job, agent or stream stays on its
+  version; forced retirement reports `GENERATION_UNAVAILABLE`, no replay.
+
+<include>/_snippets/generated/related/docs-operate-deploy-docker.mdx</include>

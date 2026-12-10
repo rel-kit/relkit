@@ -1,0 +1,64 @@
+---
+title: Upgrade guides
+description: Upgrade a RelKit app one release at a time, with what you must change in each release and how to check the result.
+type: index
+pagination: false
+sidebar:
+  label: Upgrading
+  icon: arrow-up-circle
+---
+
+One release at a time, from the one after yours. Only 0.9 has `relkit migrate` rules; later releases you rewrite by hand. [Versioning](/docs/versioning).
+
+<CardGroup cols={2}>
+  <Card
+    title="Upgrade to RelKit 0.13"
+    href="/guides/upgrade/relkit-0-13"
+    icon="arrow-up-circle"
+    arrow
+  >
+    Drizzle out, entries by kind, `relkit docker`.
+  </Card>
+  <Card
+    title="Upgrade to RelKit 0.12"
+    href="/guides/upgrade/relkit-0-12"
+    icon="arrow-up-circle"
+    arrow
+  >
+    No breaking changes.
+  </Card>
+  <Card
+    title="Upgrade to RelKit 0.11"
+    href="/guides/upgrade/relkit-0-11"
+    icon="arrow-up-circle"
+    arrow
+  >
+    Agent adapter imports, agent state.
+  </Card>
+  <Card
+    title="Upgrade to RelKit 0.10"
+    href="/guides/upgrade/relkit-0-10"
+    icon="arrow-up-circle"
+    arrow
+  >
+    Realtime and Postgres imports.
+  </Card>
+  <Card
+    title="Upgrade to RelKit 0.9"
+    href="/guides/upgrade/relkit-0-9"
+    icon="arrow-up-circle"
+    arrow
+  >
+    `relkit migrate` from `@relkit/app`.
+  </Card>
+  <Card
+    title="Move a flat app to grouped services"
+    href="/guides/upgrade/grouped-services"
+    icon="folder-input"
+    arrow
+  >
+    Optional move to `src/services`.
+  </Card>
+</CardGroup>
+
+<include>/_snippets/generated/related/guides-upgrade-index.mdx</include>

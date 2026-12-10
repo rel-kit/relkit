@@ -20,23 +20,31 @@ const payments = {
   },
 };
 
+// #region retry
 export const chargeOrderTask = defineTask({
   id: "orders.charge",
+  // #endregion retry
   version: "1",
   input: z.object({ orderId: z.string().min(1), amountCents: z.number().int().positive() }),
   output: z.object({ chargeId: z.string() }),
+  // #region retry
   retry: { maxAttempts: 5, initialDelay: "1 second", maxDelay: "30 seconds", factor: 2 },
+  // #endregion retry
   handler: async ({ orderId, amountCents }) => {
     const charge = await payments.charge({ amountCents, idempotencyKey: `charge:${orderId}` });
     return { chargeId: charge.id };
   },
+  // #region retry
 });
+// #endregion retry
 
+// #region admission
 const chargeOrderJob = defineJob({
   id: "orders.charge-job",
   name: "chargeOrder",
   task: chargeOrderTask,
   admission: { idempotency: { key: "orderId", retention: "7 days" } },
 });
+// #endregion admission
 
 export default chargeOrderJob;

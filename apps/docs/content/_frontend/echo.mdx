@@ -1,12 +1,11 @@
-After [frontend installation, contract pull, and provider setup](/guides/frontend/connect-react),
-call this `POST /echo` route with its domain input. The route targets the function `echo.echo`, so
-both React and TypeScript callers reach it as `api.echo.echo`.
+Call `POST /echo` with its domain input. Needs: [frontend install, contract pull and provider](/guides/frontend/connect-react).
+The route targets the function `echo.echo`, so React and TypeScript both call `api.echo.echo`.
 
 <Tabs sync={false} hash={false}>
 <Tab title="React" icon="panels-top-left">
 
-Render this component under `RelkitClientProvider`. Clicking the button sends `{ message }` and
-displays the inferred `{ message: string }` result:
+Render under `RelkitClientProvider`. The button sends `{ message }` and shows the inferred
+`{ message: string }` result:
 
 <include source="apps/docs/examples/frontend/echo.tsx" lang="tsx" meta='title="src/EchoButton.tsx"'>
   /_snippets/source/apps/docs/examples/frontend/echo.tsx
@@ -15,20 +14,20 @@ displays the inferred `{ message: string }` result:
 </Tab>
 <Tab title="TypeScript" icon="code-xml">
 
-Without React, load the browser identity before the mutation and call the generated operation:
+Without React, load the browser identity before the mutation, then call the generated operation.
+The React provider does this step for hooks.
 
 <include source="apps/docs/examples/frontend/rpc.ts" lang="ts" meta='title="src/echo-client.ts"'>
   /_snippets/source/apps/docs/examples/frontend/rpc.ts
 </include>
 
-The React provider performs this identity step for hooks.
-
 </Tab>
 </Tabs>
 
-These calls send the route's own REST request, the one the OpenAPI document describes, with the same authorization and policy. Pass domain input rather
-than assembling the route's REST mapping. Raw handlers and routes with `client: false` do not
-generate these operations. Never import the backend descriptor into the browser.
+These calls send the route's own REST request, the one in the OpenAPI document, with the same
+authorization and policy. Pass domain input; never build the REST mapping yourself. Raw handlers
+and routes with `client: false` generate no operation. Never import the backend descriptor into
+the browser.
 
 Reference: [`useRouteMutation`](/docs/api/client#useroutemutation),
-[`createApi`](/docs/api/client#createapi). Continue with [mutations](/docs/modules/client/mutations).
+[`createApi`](/docs/api/client#createapi). Next: [mutations](/docs/build/client/mutations).

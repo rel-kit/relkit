@@ -1,0 +1,82 @@
+---
+title: Consume an event
+description: Run your code when an event is published.
+type: how-to
+related:
+  - /docs/api/events
+  - /guides/events/react-to-order-events
+sidebar:
+  icon: antenna
+---
+
+Run code when an event is published. Nothing is returned to the publisher.
+
+Needs: the `orders.created` event from [Defining events](/docs/build/events/define#define-the-event).
+Durable: the Postgres `database` entry from [Events setup](/docs/build/events#pre-setup).
+
+## 1. Scaffold an event-only function [#scaffold-an-event-only-function]
+
+```sh title="Terminal"
+bun run relkit add event-function on-order-created --service orders \
+  --event orders.created --delivery durable
+```
+
+Creates `src/services/orders/functions/on-order-created.function.ts`, with a placeholder handler.
+Not callable from the service.
+
+| Flag         | Does                                                                             |
+| ------------ | -------------------------------------------------------------------------------- |
+| `--event`    | The event, by ID, binding or filename. Scaffolded? `orders.order-created-event`. |
+| `--delivery` | `durable` or `transient` (`delivery: "ephemeral"` in code).                      |
+| `--profile`  | The `database` entry that stores deliveries. Adds one if the app has none.       |
+
+Omitted choices are asked in a terminal. Headless runs need a clear event. All flags:
+[CLI reference](/docs/api/cli#relkit-add-event-function-name).
+
+## 2. Create the subscriber [#create-a-subscriber]
+
+<include
+  source="apps/docs/examples/events/order-confirmation.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/order-confirmation.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/events/order-confirmation.function.ts
+</include>
+
+`event` is the exact event ID. `handler` gets the event data. RelKit calls it; you never do. More
+reactions: more event functions, each with its own `id`.
+
+## 3. Choose the delivery [#choose-the-delivery]
+
+No `delivery` = `durable`: stored in Postgres, failed tries retried. `delivery: "ephemeral"` only for
+work you can lose, like cache clears. Compare:
+[delivery table](/docs/build/events#understand-delivery-guarantees).
+
+## 4. Make the handler idempotent [#make-the-handler-idempotent]
+
+Durable delivery is at least once. `context.trigger.event.instanceId` is the same on every
+redelivery. Use it as the key:
+
+<include
+  source="apps/docs/examples/events/idempotent-confirmation.function.ts"
+  lang="ts"
+  meta='title="src/services/orders/functions/idempotent-confirmation.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/events/idempotent-confirmation.function.ts
+</include>
+
+```sh title="Terminal"
+bun run check
+```
+
+Passes when the graph, with the new function, is valid. To see it run:
+[React to order events](/guides/events/react-to-order-events).
+
+## Good to know
+
+- The same event can reach the handler more than once. Charges, emails: skip work already done.
+- Must survive the process or show progress? Trigger a [job](/docs/build/jobs) from the handler.
+  Event delivery and job accept are separate: pass a stable idempotency key.
+- Caller needs a result? Use `defineFunction`, not an event.
+
+<include>/_snippets/generated/related/docs-build-events-consume.mdx</include>

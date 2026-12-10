@@ -1,0 +1,71 @@
+---
+title: Read, write and expire cached values
+description: Load a value once, reuse it, write directly, set its lifetime and remove it when the original data changes.
+type: how-to
+related:
+  - /docs/api/cache
+  - /guides/caching/cache-product-prices
+sidebar:
+  label: Reading and writing
+  icon: arrow-left-right
+---
+
+Load a value once, then reuse it.
+
+Needs: a cache from [Define a cache](/docs/build/cache/define) and a `cache` entry from
+[Cache setup](/docs/build/cache#pre-setup). A cache file alone picks no Redis.
+
+<include
+  source="examples/commerce/tests/fixtures/get-price.function.ts#get-or-set"
+  lang="ts"
+  meta='title="src/services/orders/functions/get-price.function.ts"'
+>
+  /_snippets/source/examples/commerce/tests/fixtures/get-price.function--get-or-set.ts
+</include>
+
+Import your cache and list it in `dependencies.cache`: the `prices` key gives
+`context.cache.prices`. `getOrSet()` returns the saved value (a **hit**), or runs the callback,
+saves its result and returns it (a **miss**).
+
+## Read or write directly [#read-or-write-directly]
+
+| Call                                              | Result                                           |
+| ------------------------------------------------- | ------------------------------------------------ |
+| `context.cache.prices.get({ sku: "book" })`       | The value, or `undefined` if missing or expired. |
+| `context.cache.prices.has({ sku: "book" })`       | Whether a live value exists.                     |
+| `context.cache.prices.set({ sku: "book" }, 1200)` | Saves or replaces the value. Returns nothing.    |
+| `context.cache.prices.delete({ sku: "book" })`    | Removes the value. Returns nothing.              |
+
+Await each call. Keys and values must match the cache's schemas.
+
+## Set a lifetime [#set-a-lifetime]
+
+TTL = how long a value is reused. Milliseconds, positive integer.
+
+| Where                                      | Sets                                                        |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `defaultTtlMs` on the cache                | Default lifetime. One minute in `prices`.                   |
+| `maxTtlMs` on the cache                    | The longest allowed. Above `300_000` in `prices`: rejected. |
+| `{ ttlMs: 10_000 }` as `set()`'s 3rd arg   | One write only.                                             |
+| The same options as `getOrSet()`'s 3rd arg | A newly loaded value only.                                  |
+
+## Remove a stale value [#remove-stale-values-after-a-change]
+
+Price changed? Save it to the database first, then
+`await context.cache.prices.delete({ sku: "book" })`. The next `getOrSet()` loads the new price.
+An event function can do this after a product-update event.
+
+Test a miss, a hit, an expiry and a delete. Use a controllable clock, not a real minute. Then
+`bun run check` and `bun run test` pass.
+
+## Good to know
+
+- Result depends on the user, tenant, currency or permissions? Put it in the key. Else one request
+  gets another's data.
+- The callback can run more than once, on different app instances. No charges or emails in it.
+- Check `=== undefined`, not truthiness: `0` is a valid price.
+- A read does not restart the TTL. A `getOrSet()` hit keeps the old TTL.
+- A cache with a number value also has `increment(key, delta, options)`, default `1`. Counters get
+  their own cache. Request limits: [route rate limits](/docs/build/routes/rate-limits).
+
+<include>/_snippets/generated/related/docs-build-cache-read-write.mdx</include>

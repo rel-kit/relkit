@@ -1,0 +1,57 @@
+---
+title: Quickstart
+description: Create a RelKit app, start its server and receive your first HTTP response.
+type: quickstart
+sidebar:
+  icon: rocket
+---
+
+{/* Quickstart: the shortest path from nothing to a running app. Shape: line one, three */}
+{/* numbered steps with the command first, expected output, next link. About 120 words of */}
+{/* prose. Rules: `apps/docs/CONTRIBUTING.md`, "Shape and voice". */}
+{/* One command form; the default template with no prompts; nothing optional on the page. */}
+{/* Start the app with `bun run dev`. Write `relkit dev` only where a flag is needed. */}
+{/* Replace every example value below. Delete these comments before you commit the page. */}
+
+{/* Line one: what the reader has at the end. The one requirement follows on the next line. */}
+
+Create an app and send it a request.
+
+Needs: Bun 1.3.10 or later.
+
+{/* Exactly three steps. Each: the numbered heading with its anchor, the command, then one line */}
+{/* on what the reader sees. */}
+
+## 1. Create the app [#create-the-app]
+
+```sh title="Terminal"
+bunx create-relkit@latest relkit-orders --template minimal
+```
+
+Creates `relkit-orders` and installs its dependencies.
+
+## 2. Start the server [#start-the-server]
+
+```sh title="Terminal — relkit-orders"
+bun run dev
+```
+
+Listens on `http://localhost:3000`. Keep it running.
+
+## 3. Send a request [#send-a-request]
+
+```sh title="Second terminal"
+curl -i http://localhost:3000/hello
+```
+
+## Expected output [#expected-output]
+
+{/* The exact output, so the reader can compare. */}
+
+```json
+{ "message": "Hello, RelKit!" }
+```
+
+{/* Next: one line that links the first tutorial chapter. The page's next link follows it. */}
+
+Next: [add an Orders endpoint](/docs/learn/first-route).

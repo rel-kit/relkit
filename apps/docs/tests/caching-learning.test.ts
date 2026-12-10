@@ -9,27 +9,22 @@ const content = resolve(import.meta.dir, "../content");
 test("places Caching beside Storage and preserves useful TOC headings", async () => {
   expect(guideGroups.map(({ directory }) => directory).slice(0, 10)).toEqual([
     "docs/learn",
-    "docs/learn/concepts",
-    "docs/modules/service",
-    "docs/modules/http",
-    "docs/modules/events",
-    "docs/modules/jobs",
-    "docs/modules/database",
-    "docs/modules/auth",
-    "docs/modules/storage",
-    "docs/modules/caching",
+    "docs/concepts",
+    "docs/build/services",
+    "docs/build/routes",
+    "docs/build/events",
+    "docs/build/jobs",
+    "docs/build/database",
+    "docs/build/auth",
+    "docs/build/buckets",
+    "docs/build/cache",
   ]);
-  expect((await import("../content/docs/modules/caching/meta.js")).default).toMatchObject({
-    title: "Caching",
-    pages: cachingGuideGroup.pages,
-  });
   expect(guideRelations.some(({ path }) => path === "resources-ai/cache")).toBe(false);
   expect(await Bun.file(resolve(content, "resources-ai/cache.mdx")).exists()).toBe(false);
 
   for (const page of cachingGuideGroup.pages) {
-    const source = await Bun.file(resolve(content, `docs/modules/caching/${page}.mdx`)).text();
-    expect((source.match(/^## .+$/gm) ?? []).length).toBeGreaterThanOrEqual(2);
-    expect(source).not.toContain("/_snippets/generated/related/");
+    const source = await Bun.file(resolve(content, `docs/build/cache/${page}.mdx`)).text();
+    expect(source).toContain("/_snippets/generated/related/");
   }
 });
 

@@ -1,0 +1,58 @@
+---
+title: Add repository methods
+description: Add typed, named queries with extend on an entity or a database service, built on the built-in repository, while keeping transaction and authorization boundaries.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Repository methods
+  icon: box
+---
+
+Add a named query to an entity's repository.
+
+Needs: the [database service](/docs/build/database/define) and an [entity](/docs/build/database/schema).
+
+<include
+  source="examples/data-model/src/services/database/entities/user.entity.ts#users-entity"
+  lang="ts"
+  meta='title="src/services/database/entities/user.entity.ts"'
+>
+  /_snippets/source/examples/data-model/src/services/database/entities/user.entity--users-entity.ts
+</include>
+
+`extend` gets `repo`, the built-in repository, and returns methods. A new name adds one. A built-in
+name, such as `findOne`, [replaces it](/docs/build/database/overrides). Call it as
+`context.database.users.byEmailDomain(domain)` after `bun run check`.
+
+## Entities you do not own
+
+`defineDatabase`'s `extend` takes the same callbacks, by repository name. Use it for the regenerated
+[auth entities](/docs/build/auth/better-auth#add-the-authentication-tables):
+
+```ts illustrative="true" title="src/services/database/service.ts"
+export default defineDatabase({
+  entities: { ...authEntities },
+  extend: {
+    authUsers: (repo) => ({ byEmail: (email: string) => repo.findOne({ where: { email } }) }),
+  },
+});
+```
+
+A list method takes `Pagination` and passes it on:
+`open: (pagination: Pagination) => repo.findMany({ where: { status: "open" }, ...pagination })`.
+
+## Good to know
+
+- A read then a write, as in `findOneAndUpdate`, is not atomic. Two calls can race. Use a unique
+  key, `upsert` or a conditional write.
+- `$like` values are bound, but `%` and `_` in them are still wildcards. Escape them and set a
+  `limit` (default 100) before a public search.
+- `repo` is always the built-in: `repo.update` skips your replacement. It sees only its own entity;
+  logic across entities goes in a function.
+- In a relation cycle, an entity's own `extend` cannot read its row fields. Use the service-level
+  `extend`.
+- Methods run in the call's transaction. For joins, groups and totals, use `queryBuilder` from
+  `relkit/database`; for anything else, `database.query` with `sql`.
+
+<include>/_snippets/generated/related/docs-build-database-models.mdx</include>

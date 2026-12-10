@@ -1,0 +1,85 @@
+---
+title: Use auth from the frontend
+description: Sign users up and in with Better Auth's browser client, keep session cookies working across origins, and read auth errors.
+type: how-to
+related:
+  - /docs/build/client/authentication
+  - /guides/frontend/connect-react
+sidebar:
+  label: Auth clients
+  icon: panels-top-left
+---
+
+Sign users up and in from the browser with Better Auth's own client.
+
+Needs: Better Auth running at `/api/auth`, from [Set up Better Auth](/docs/build/auth/better-auth).
+
+## 1. Create a browser auth client [#create-a-browser-auth-client]
+
+In the frontend package:
+
+<include>/_snippets/generated/installations/auth-client.mdx</include>
+
+<include
+  source="examples/auth/src/platform/auth-client.ts"
+  lang="ts"
+  meta='title="src/platform/auth-client.ts — browser code"'
+>
+  /_snippets/source/examples/auth/src/platform/auth-client.ts
+</include>
+
+`basePath` must match the auth mount. React: [Authentication](/docs/build/client/authentication).
+
+## 2. Call the auth endpoints [#build-the-account-flow]
+
+| Action       | Client method             | Endpoint under `/api/auth` | Input                       |
+| ------------ | ------------------------- | -------------------------- | --------------------------- |
+| Sign up      | `authClient.signUp.email` | `POST /sign-up/email`      | `name`, `email`, `password` |
+| Sign in      | `authClient.signIn.email` | `POST /sign-in/email`      | `email`, `password`         |
+| Read session | `authClient.getSession`   | `GET /get-session`         | None                        |
+| Sign out     | `authClient.signOut`      | `POST /sign-out`           | None                        |
+
+The browser keeps the cookie. Only `signOut` ends the session on the server.
+
+## 3. Keep cookies and origins aligned [#keep-cookies-and-origins-aligned]
+
+Never mix `localhost` and `127.0.0.1`: a cookie belongs to one host. Separate frontend origin? Set
+all three:
+
+| Where                        | Set                                               |
+| ---------------------------- | ------------------------------------------------- |
+| The auth client              | Public backend URL, `credentials: "include"`      |
+| Better Auth `trustedOrigins` | The exact frontend origin                         |
+| Server or gateway            | Credentialed CORS for that origin, with preflight |
+
+`trustedOrigins` is not CORS. CORS does not override cookie domain, `SameSite` or secure-cookie
+rules.
+
+## Read an authentication error [#read-an-authentication-error]
+
+Auth errors keep Better Auth's format:
+
+```json
+{ "message": "Invalid email or password", "code": "INVALID_EMAIL_OR_PASSWORD" }
+```
+
+Branch on `code`. `VALIDATION_ERROR` adds `issues`. Some have no body: read the status first.
+
+| RelKit answers first, as a [problem](/docs/build/routes/responses#read-an-error-response) | Status and code                      |
+| ----------------------------------------------------------------------------------------- | ------------------------------------ |
+| State change from another origin, transport security on                                   | `403` `origin-denied`, `csrf-denied` |
+| Body over the limit                                                                       | `413` `payload-too-large`            |
+
+## Good to know
+
+- Never import `src/services/auth/service.ts`, database code or secrets into the browser. Never log
+  passwords, cookies or auth responses. Never put the session token in local storage.
+- No wildcard origin with credentials. Never turn off CSRF or origin checks. Test real browsers on
+  your HTTPS domains: the test harness has no cookie policy.
+- Server rendering: forward only the current request's credentials. Never share one cookie or
+  header object across users.
+- An `Authorization` header on the RelKit client transport
+  does **not** enable Better Auth bearer-token support. A Better Auth session is not a JWT.
+- `/_relkit/v1/openapi.json` lists the served auth operations under the Authentication tag.
+
+<include>/_snippets/generated/related/docs-build-auth-clients.mdx</include>

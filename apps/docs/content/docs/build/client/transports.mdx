@@ -1,0 +1,75 @@
+---
+title: Call your API without React
+description: Generate the client contract, call your routes from TypeScript with typed input and errors, and choose HTTP, WebSocket or automatic transport selection.
+type: how-to
+related:
+  - /docs/api/client
+sidebar:
+  label: Transports
+  icon: cable
+---
+
+Call your routes from TypeScript with `@relkit/client`.
+
+Needs: a running backend and a separate caller package. React: [Client](/docs/build/client).
+
+## 1. Install the client [#install-the-caller]
+
+In the caller package:
+
+<include>/_snippets/generated/installations/client.mdx</include>
+
+## 2. Load your contract [#install-and-load-your-contract]
+
+`bun run check` writes `.relkit/generated/contract.ts` and `.relkit/generated/client.ts`. A
+separate caller [pulls them](/guides/frontend/connect-react#2-pull-the-backend-contract). Add
+`contract.ts` and `client-registry.d.ts` to its TypeScript program.
+
+## 3. Call a route [#call-a-function-backed-route]
+
+<include source="apps/docs/examples/frontend/rpc.ts" lang="ts" meta='title="src/echo-client.ts"'>
+  /_snippets/source/apps/docs/examples/frontend/rpc.ts
+</include>
+
+A route's property is its target function's ID in camelCase: `orders.create-order` becomes
+`api.orders.createOrder`. It sends the route's own REST request and returns the function output.
+Channels, agents and jobs, which have no REST route, use RelKit's own endpoint at `/_relkit/v1/rpc`.
+
+`echoMessage(window.location.origin, "Hello from the frontend")` resolves to
+`{ message: "Hello from the frontend" }`. An empty message rejects with `UNPROCESSABLE_CONTENT`.
+
+## Choose a transport
+
+| Factory                                                           | Use for                          | Options                                                            |
+| ----------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| [`createApi`](/docs/api/client#createapi)                         | HTTP calls and HTTP streams      | `baseUrl`, `headers`, `credentials` (default `"include"`), `fetch` |
+| [`createClient`](/docs/api/client#createclient)                   | Tests and tools: raw oRPC client | Same. Keyed by route ID, such as `route.post.echo`                 |
+| [`createWebSocketClient`](/docs/api/client#createwebsocketclient) | Backend with WebSocket RPC on    | `baseUrl`, WebSocket constructor, `establishmentTimeoutMs`         |
+| [`createAutoClient`](/docs/api/client#createautoclient)           | WebSocket, HTTP fallback         | Both. Fallback on connect only, never a replay                     |
+
+`baseUrl`: the backend origin, no path.
+
+## Handle failures by contract [#handle-failures-by-contract]
+
+A rejected call has `code`, `status` and `data`. Branch on `code`:
+
+| Failure                  | `code`                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| Declared error           | Its ID, such as `orders.not-found`, with `data`                                    |
+| Invalid input (`422`)    | `UNPROCESSABLE_CONTENT`, `issues` in `data`                                        |
+| Other status, middleware | Named for the status: `UNAUTHORIZED`, `TOO_MANY_REQUESTS`, `INTERNAL_SERVER_ERROR` |
+| No response              | `NETWORK_ERROR`                                                                    |
+
+## Good to know
+
+- Server callers: one client per request. Never share one across users' credentials.
+- `createApi` skips the identity handshake. Before a write, load identity and send its headers, as
+  the example does. Server callers forward the request's credentials on both calls.
+- No answer to a write: [recover it](/docs/build/client/mutations#recover-an-uncertain-write) before
+  you resend. Never retry it blind.
+- Route auth, middleware and rate limits apply. Test against a running server:
+  `createTestApplication` does not serve the client routes document.
+- A renamed route ID renames the call. Run
+  [`relkit client check`](/docs/build/client/build-integration#coordinate-updates) before you ship.
+
+<include>/_snippets/generated/related/docs-build-client-transports.mdx</include>

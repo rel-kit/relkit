@@ -1,0 +1,59 @@
+---
+title: Rate limit a route
+description: Cap the requests one caller can send to a route in a time window, and answer extra requests with 429.
+type: how-to
+related:
+  - /docs/api/routes
+sidebar:
+  label: Rate limiting
+  icon: gauge
+---
+
+Cap requests per key on one route.
+
+Needs: a function-backed route ([Define a route](/docs/build/routes/define)); in production, a cache
+entry ([Cache setup](/docs/build/cache#pre-setup)).
+
+<include
+  source="examples/commerce/src/routes/orders/route.ts#rate-limit"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/examples/commerce/src/routes/orders/route--rate-limit.ts
+</include>
+
+With `defineRoute`, put `rateLimit` beside `target`.
+
+| Option     | Does                                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| `limit`    | Requests per window. Positive integer.                                                          |
+| `windowMs` | Window in milliseconds. Positive integer.                                                       |
+| `key`      | Who is counted: one `http.header`, `http.query`, `http.path`, `http.cookie` or `http.constant`. |
+| `store`    | Cache for counters, named by its `ref` ID. Must have in production.                             |
+
+Store = cache. String key, number value.
+
+<include
+  source="examples/commerce/src/services/orders/cache/rate-limits.cache.ts#counters"
+  lang="ts"
+  meta='title="src/services/orders/cache/rate-limits.cache.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/cache/rate-limits.cache--counters.ts
+</include>
+
+Over limit: `429`, a [problem](/docs/build/routes/responses#read-an-error-response) with
+`code: "rate-limited"` and `data.retryAfterMs`. Headers: `RateLimit-Policy`, `RateLimit-Limit`,
+`RateLimit-Remaining`, `RateLimit-Reset` and `Retry-After`, in seconds.
+
+## Good to know
+
+- Key not hashed. Keep secrets out of it. Guard the counter store like the key.
+- The store's cache provider must share counters across replicas, or each replica counts alone.
+  Check it under concurrency and restarts.
+- Caller can fake or drop a header. No key = one shared bucket. Check who calls in middleware.
+- Only this method and path are limited. A [raw handler](/docs/build/routes/raw-handlers) or
+  another route to the same function is not.
+- No `store` = memory counters per process, reset on restart. Dev only: a production build
+  rejects it, and `createTestApplication` skips limits.
+
+<include>/_snippets/generated/related/docs-build-routes-rate-limits.mdx</include>

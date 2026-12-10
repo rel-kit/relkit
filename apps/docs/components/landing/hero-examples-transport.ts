@@ -3,7 +3,7 @@ export const transportExamples = [
   {
     id: "routes",
     title: "Routes",
-    guide: "/docs/modules/http/routes",
+    guide: "/docs/build/routes/file-conventions",
     panels: [
       {
         label: "Backend",
@@ -20,7 +20,7 @@ export const transportExamples = [
   {
     id: "agent",
     title: "Agent",
-    guide: "/docs/modules/ai/agents",
+    guide: "/docs/build/agents/agents",
     panels: [
       {
         label: "Backend",
@@ -37,7 +37,7 @@ export const transportExamples = [
   {
     id: "graph",
     title: "Graph",
-    guide: "/docs/modules/ai/graphs-persistence",
+    guide: "/docs/build/agents/graphs",
     panels: [
       {
         label: "Backend",
@@ -54,7 +54,7 @@ export const transportExamples = [
   {
     id: "auth",
     title: "Auth",
-    guide: "/docs/modules/auth/better-auth",
+    guide: "/docs/build/auth/better-auth",
     panels: [
       {
         label: "Backend",
@@ -71,7 +71,7 @@ export const transportExamples = [
   {
     id: "realtime",
     title: "Realtime",
-    guide: "/docs/modules/realtime/react",
+    guide: "/docs/build/realtime/react",
     panels: [
       {
         label: "Backend",
@@ -88,7 +88,7 @@ export const transportExamples = [
   {
     id: "stream",
     title: "Streaming",
-    guide: "/docs/modules/http/streaming",
+    guide: "/docs/build/routes/streaming",
     panels: [
       {
         label: "Backend",

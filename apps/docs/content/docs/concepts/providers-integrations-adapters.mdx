@@ -1,0 +1,49 @@
+---
+title: Providers, integrations and adapters
+description: The four steps between a capability in your code and the system that serves it, from the integration package to the running provider.
+type: concept
+related:
+  - /docs/glossary
+  - /docs/api/provider
+sidebar:
+  label: Providers
+  icon: plug
+---
+
+Your code declares a cache or a bucket without naming the system behind it. Four terms name the
+steps to Redis, S3, Postgres or a job service.
+
+| Term        | What it is                                                                          | Example                                             |
+| ----------- | ----------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Integration | A package that connects RelKit capabilities to one external system.                 | `@relkit/redis`                                     |
+| Adapter     | The value an integration's function returns for one capability.                     | `redis()`                                           |
+| Binding     | The link `defineApp` records between one capability and the adapter that serves it. | `cache: { default: redis() }` in `relkit.config.ts` |
+| Provider    | The implementation that serves the capability while the application runs.           | The Redis cache provider                            |
+
+You install the integration and add its adapter as a named entry of `defineApp`. `relkit check`
+records the binding in the graph. At start, the runtime turns on the provider for each binding.
+
+A function declares `dependencies.cache` and calls `context.cache.prices`. The entry in
+`relkit.config.ts` picks the adapter. Swap the provider and the business code stays put.
+
+## How it ties to its neighbours [#neighbours]
+
+| Neighbour                                                   | Relates                                                                               |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| [Application and config](/docs/concepts/application)        | `defineApp` holds the entries. Each entry is a binding.                               |
+| [Context](/docs/concepts/context)                           | A declared client is backed by the provider of its binding.                           |
+| [Services and domains](/docs/concepts/services-and-domains) | Caches and buckets belong to a domain. The binding is set once for the app.           |
+| [Environment](/docs/concepts/environment)                   | Binding references such as `binding.secret(...)` are not environment contract values. |
+| Tests                                                       | Pass fixed fakes instead of starting providers.                                       |
+
+## Good to know
+
+- RelKit never starts a store for the running application. In development, use your
+  [`compose.yaml`](/docs/operate/local-services); in production, the store your host gives you.
+- A missing store variable stops the start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
+- Installing a package creates no entry and no running service.
+- An adapter opens no connection while the config is read.
+- Each entry reads variables named after its key. `binding.secret(...)` and other binding
+  references override those names. One definition per term: [glossary](/docs/glossary#integration).
+
+<include>/_snippets/generated/related/docs-concepts-providers-integrations-adapters.mdx</include>

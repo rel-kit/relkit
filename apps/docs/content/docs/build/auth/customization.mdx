@@ -1,0 +1,85 @@
+---
+title: Customize authentication
+description: Configure Better Auth methods, email flows, plugins, data fields, and session security without moving business authorization into the auth adapter.
+type: how-to
+related:
+  - /docs/api/better-auth
+  - /docs/build/database/migrations
+sidebar:
+  label: Customization
+  icon: sliders-horizontal
+---
+
+Add sign-in methods, plugins, fields and session policy in `src/services/auth/better-auth.ts`.
+
+Needs: [Better Auth set up](/docs/build/auth/better-auth), its migration applied.
+
+## 1. Set the option
+
+```ts illustrative="true" title="src/services/auth/better-auth.ts — excerpt"
+user: { additionalFields: { locale: { type: "string", required: false } } },
+```
+
+| Need               | Better Auth option                               | Also do                                         |
+| ------------------ | ------------------------------------------------ | ----------------------------------------------- |
+| Email and password | `emailAndPassword.enabled`                       | UI, password policy, abuse limits               |
+| Verified email     | `emailAndPassword.requireEmailVerification`      | Send the mail, callback page, expired links     |
+| Send verification  | `emailVerification.sendVerificationEmail`        | Async callback; gets the user and the URL       |
+| When to send       | `emailVerification.sendOnSignUp`, `sendOnSignIn` | Explain the flow in the UI                      |
+| Password reset     | `emailAndPassword.sendResetPassword`             | Delivery and reset page. Test expiry and reuse. |
+| Social sign-in     | `socialProviders`                                | Server-only keys, callback URLs, linking policy |
+| Plugins            | `plugins`                                        | `relkit add auth <plugin>`, the client plugin   |
+| Stored fields      | `additionalFields` on the model                  | Regenerate                                      |
+| Table names        | `modelName`, `fields`                            | Regenerate                                      |
+| Session length     | `session.expiresIn`, `session.updateAge`         | Seconds. Test through the native flow.          |
+
+## 2. Regenerate and migrate [#customize-the-persisted-data-model]
+
+Review the new migration before `up`: a removed plugin's migration drops its tables.
+
+```sh title="Terminal"
+bun run relkit auth generate
+bun run relkit db migrate status
+bun run relkit db migrate up
+```
+
+| Change           | Command                                                                |
+| ---------------- | ---------------------------------------------------------------------- |
+| Enable a plugin  | `relkit add auth <plugin>`: adds it, regenerates, makes a migration    |
+| Disable a plugin | `relkit remove auth <plugin>`: its table-drop migration is not applied |
+| Edit the file    | `relkit auth generate`                                                 |
+
+Result: the entity gets the field, here `locale: t.string().nullable()` on `AuthUser`, and one new
+migration. Adding options does not migrate a database: review the migration, apply it before you
+deploy code that uses the field. [Migrations](/docs/build/database/migrations).
+
+## Before real users [#review-deployment-security]
+
+| Setting              | Rule                                                                     |
+| -------------------- | ------------------------------------------------------------------------ |
+| Secret               | Stable, from a secret manager, same on every replica.                    |
+| `baseURL`            | Your public HTTPS origin.                                                |
+| `trustedOrigins`     | Only origins you control.                                                |
+| Secure cookies, CSRF | Keep on. Check cookie scope and CORS on the real hostnames.              |
+| Proxy trust          | Only your trusted proxy path.                                            |
+| `rateLimit`          | Set it. Native limits run in production only. Shared store for replicas. |
+| Storage              | Durable database and backups. A container's SQLite file is lost.         |
+
+## Good to know
+
+- Never link accounts on a matching email in your own code. Use Better Auth's account linking.
+- Your own `users` entity is not `AuthUser`. Relate to it with `t.belongsTo(AuthUser)`; never reuse
+  old user rows or keys.
+- Never let public sign-up or profile input write a privileged field such as a role. Assign it on
+  the server; prove it with a negative test.
+- Never log reset or verification URLs or tokens instead of sending them. Required email
+  verification with no delivery locks users out.
+- `session.cookieCache` or secondary storage slows sign-out and revocation. Test old cookies under
+  your real config.
+- Change passwords and sessions through Better Auth. Writing auth rows yourself skips hashing,
+  linking and cleanup.
+- Better Auth file and entities differ: `relkit check` and `relkit dev` fail with
+  `RELKIT_AUTH_ENTITIES_STALE`. A field type with no mapping: `RELKIT_AUTH_FIELD_UNSUPPORTED`,
+  nothing written.
+
+<include>/_snippets/generated/related/docs-build-auth-customization.mdx</include>

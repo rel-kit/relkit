@@ -1,0 +1,81 @@
+---
+title: Application and config
+description: How defineApp in relkit.config.ts connects environment values, server settings, integrations and optional tools, and why evaluating it stays deterministic.
+type: concept
+related:
+  - /docs/api/app
+  - /docs/api/configuration-file
+sidebar:
+  icon: settings
+---
+
+`relkit.config.ts` describes the whole app: server, environment, integrations and tools.
+[defineApp](/docs/api/app/defineapp) from `relkit/config` declares it. Domain handlers do not import
+this file.
+
+## Configure the app with defineApp [#read-the-generated-configuration]
+
+<include
+  source="templates/default/v1/minimal/relkit.config.ts"
+  lang="ts"
+  meta='title="templates/default/v1/minimal/relkit.config.ts"'
+>
+  /_snippets/source/templates/default/v1/minimal/relkit.config.ts
+</include>
+
+Set `id` to give the application a stable name in graphs and telemetry. Every key:
+[configuration file reference](/docs/api/configuration-file). Add stores through
+[integration packages](/docs/integrations).
+
+## Name your stores [#name-your-stores]
+
+`database`, `cache`, `storage` and `providers` take named entries.
+
+```ts illustrative="true" title="relkit.config.ts"
+defineApp({
+  env,
+  storage: { uploads: s3(), archive: s3() },
+  cache: { default: redis() },
+});
+```
+
+| Entry key | Reads variables                                    |
+| --------- | -------------------------------------------------- |
+| `default` | Plain names, such as `REDIS_URL`.                  |
+| Any other | Its own prefix first, such as `ARCHIVE_S3_BUCKET`. |
+
+A feature picks an entry with `connection`, such as `defineBucket({ connection: "archive", … })`.
+One entry of a kind needs none. A wrong name is a type error that lists the valid names.
+
+## One source, many consumers [#one-source-many-consumers]
+
+```text title="Application flow"
+TypeScript descriptors → relkit check → application graph
+                                      ↘ dev · tests · build · inspector · deployment
+```
+
+`.relkit/generated` and `.relkit/build` come from your source. Fix the source, not them.
+
+## How it ties to its neighbours [#neighbours]
+
+| Concern                                            | Source of truth                                                |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| Identity, ports, limits, telemetry, binding choice | `relkit.config.ts`                                             |
+| Runtime values and secrets                         | The [environment contract](/docs/concepts/environment)         |
+| Business behavior                                  | [Functions](/docs/concepts/functions)                          |
+| Public domain boundary                             | [Services](/docs/concepts/services-and-domains)                |
+| Durable task and job bindings, schedules           | [Jobs](/docs/build/jobs#bindings)                              |
+| Adapter and infrastructure choice                  | [Integrations](/docs/concepts/providers-integrations-adapters) |
+
+## Good to know [#keep-evaluation-deterministic]
+
+- Config only describes. No database connection, API call, server or cloud resource at import.
+  Startup work goes in [`server.onStart`](/docs/build/services/runtime-handle#run-code-at-startup).
+- Long config: move parts to `src/platform/` and import them. A file there loads only when
+  imported. Platform cannot import services, routes or tooling.
+- Inspection is off. The [Inspector](/docs/operate/inspector) has its own setup.
+- `relkit docker` writes the image files and a `compose.yaml` with a local service per kind of
+  store.
+- `defineApp` replaced `defineConfig`, which is no longer exported.
+
+<include>/_snippets/generated/related/docs-concepts-application.mdx</include>

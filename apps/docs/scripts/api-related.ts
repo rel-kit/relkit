@@ -3,6 +3,7 @@ import { features } from "./feature-catalog.js";
 import { guideRelations } from "./guide-catalog.js";
 import { apiPackageDefinitions, sourceDirectory } from "./documentation-catalog.js";
 import { frontendUsage } from "./client-guide-catalog.js";
+import { pageTitleOf } from "./page-title.js";
 
 /** Selects the authored usage page for a package, keeping examples with their module owner.
  * @param slug - Reference package route. @returns Existing Learn/module URL or a coverage failure. */
@@ -11,10 +12,17 @@ export function referenceExample(slug: string): string {
   if (feature) return `/${feature.guide.replace(/\/index$/, "")}`;
   const relation = guideRelations.find(
     ({ path, api, examples }) =>
-      path.startsWith("docs/modules/") && examples.length > 0 && api.some((name) => name === slug),
+      /^docs\/(?:modules|build|operate|integrations)\//u.test(path) &&
+      examples.length > 0 &&
+      api.some((name) => name === slug),
   );
   if (!relation) throw new Error(`Public package has no module examples: ${slug}`);
   return `/${relation.path.replace(/\/index$/, "")}`;
+}
+
+/** A link whose text is the title of the page it opens. @param href - Site path. @returns Markdown link. */
+function titledLink(href: string): string {
+  return `[${pageTitleOf(href)}](${href})`;
 }
 
 /** Renders contextual links without copying narrative prose into generated reference.
@@ -23,23 +31,20 @@ export function referenceLinks(slug: string): string {
   const apis = authoringLinks(slug);
   const modules = features
     .filter(({ apiPackage }) => apiPackage === slug)
-    .map(({ title, guide }) => `[${title}](/${guide.replace(/\/index$/, "")})`);
+    .map(({ guide }) => titledLink(`/${guide.replace(/\/index$/, "")}`));
   for (const { path, api } of guideRelations) {
-    if (path.startsWith("docs/modules/") && api.some((name) => name === slug))
-      modules.push(
-        `[${path
-          .replace(/\/index$/, "")
-          .split("/")
-          .at(-1)!
-          .replaceAll("-", " ")}](/${path.replace(/\/index$/, "")})`,
-      );
+    if (
+      /^docs\/(?:modules|build|operate|integrations)\//u.test(path) &&
+      api.some((name) => name === slug)
+    )
+      modules.push(titledLink(`/${path.replace(/\/index$/, "")}`));
   }
   const guides = guideRelations
     .filter(
       ({ path, api }) =>
         path.startsWith("guides/") && path !== "guides/index" && api.some((name) => name === slug),
     )
-    .map(({ path }) => `[${path.split("/").at(-1)!.replaceAll("-", " ")}](/${path})`);
+    .map(({ path }) => titledLink(`/${path}`));
   return [
     apis.length ? `## Common APIs\n\n${apis.map((link) => `- ${link}`).join("\n")}` : "",
     modules.length
@@ -86,9 +91,12 @@ export function authoringNames(slug: string): string[] {
 function authoringLinks(slug: string): string[] {
   const definition = apiPackageDefinitions.find((item) => item.slug === slug);
   if (!definition) return [];
+  // When two packages share a source folder, as `relkit` and `relkit/effect` do, the first owns it.
+  const owner = (source: string) =>
+    apiPackageDefinitions.find((item) => source.startsWith(`${sourceDirectory(item.directory)}/`));
   const names = features
     .flatMap(({ entrypoints }) => entrypoints)
-    .filter(({ source }) => source.startsWith(`${sourceDirectory(definition.directory)}/`))
+    .filter(({ source }) => owner(source) === definition)
     .map(({ name }) => name);
   return [...new Set(names)].map((name) => `[${name}](/docs/api/${slug}#${name.toLowerCase()})`);
 }

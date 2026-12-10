@@ -1,0 +1,66 @@
+---
+title: Routes
+description: Connect HTTP methods and URLs to the public functions of your services, then choose the guide for your endpoint.
+type: overview
+related:
+  - /docs/api/routes
+sidebar:
+  icon: globe
+---
+
+A route maps an HTTP method and URL to a public function of a [service](/docs/build/services).
+
+<include
+  source="templates/default/v1/api/src/routes/orders/route.ts"
+  lang="ts"
+  meta='title="src/routes/orders/route.ts"'
+>
+  /_snippets/source/templates/default/v1/api/src/routes/orders/route.ts
+</include>
+
+The folder gives `/orders`. The key gives `POST`. `createOrder` takes its input from JSON and its
+output becomes a JSON `201`. From [Add an Orders endpoint](/docs/learn/first-route).
+
+```text
+HTTP request → route (src/routes/) → public function (src/services/<domain>/) → HTTP response
+```
+
+The route holds no business code. RelKit checks it, writes the OpenAPI document and client contract,
+and serves it. The browser calls it with the [typed client](/docs/build/client); see
+[Define a route](/docs/build/routes/define#use-from-the-frontend).
+
+<include>/_setup/http.mdx</include>
+
+## What you can do [#what-you-can-do]
+
+| To change                               | Edit                                      | Page                                                            |
+| --------------------------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| Business behavior, schemas, errors      | `src/services/<domain>/functions/`        | [Functions](/docs/concepts/functions)                           |
+| Which functions other code may call     | `src/services/<domain>/service.ts`        | [Defining services](/docs/build/services/define)                |
+| Which function a method calls           | `src/routes/**/route.ts`                  | [Defining routes](/docs/build/routes/define)                    |
+| A URL or path parameter                 | Folders under `src/routes/`               | [File conventions](/docs/build/routes/file-conventions)         |
+| Headers, cookies, query or body mapping | The route's `request`                     | [Requests](/docs/build/routes/requests)                         |
+| Multipart parsing and upload limits     | The route and the domain's file schema    | [File uploads](/docs/build/routes/uploads)                      |
+| HTTP auth, CORS or response headers     | `src/routes/middleware/`                  | [Middleware](/docs/build/routes/middleware)                     |
+| Request limits                          | The route's `rateLimit`                   | [Rate limiting](/docs/build/routes/rate-limits)                 |
+| Success status, headers or cookies      | The route's `successStatus` or `response` | [Status and headers](/docs/build/routes/set-status-and-headers) |
+| Error-to-HTTP mapping                   | The route and declared errors             | [Responses](/docs/build/routes/responses)                       |
+| Results sent bit by bit                 | A function with `streamOf` output         | [Streaming](/docs/build/routes/streaming)                       |
+| A native HTTP adapter                   | A raw route                               | [Raw handlers](/docs/build/routes/raw-handlers)                 |
+| Public API docs                         | Generated from source                     | [OpenAPI](/docs/build/routes/openapi)                           |
+| A typed caller                          | The frontend or script                    | [Client](/docs/build/client)                                    |
+
+## Good to know [#limits]
+
+- A public function alone is no endpoint. Add a route. Rules for every caller go in the function,
+  not only in middleware.
+- A target must be a public function. Not an event, subscriber, tool or agent.
+- [Raw handlers](/docs/build/routes/raw-handlers) skip the typed path: no input checks, no response
+  contract, no client operation.
+- Core HTTP and JSON OpenAPI need no extra package. [MCP](/docs/build/agents/mcp),
+  [AG-UI](/docs/build/agents/streaming#observe-durable-execution) and the
+  [Scalar reference](/docs/build/routes/openapi#open-the-interactive-reference) each install apart.
+- Reference: [Routes API](/docs/api/routes). Choosing an owner for agents, jobs or storage:
+  [Services and domains](/docs/concepts/services-and-domains).
+
+<include>/_snippets/generated/related/docs-build-routes-index.mdx</include>

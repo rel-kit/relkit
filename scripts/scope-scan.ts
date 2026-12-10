@@ -13,6 +13,7 @@ import {
   forbiddenNames,
   implementationFiles,
   contentExtensions,
+  bundledDocs,
   generatedCoverage,
   alternateIac,
   isAllowlistedProse,
@@ -144,7 +145,7 @@ function filesToScan(root: string): string[] {
       ...[...new Bun.Glob("**/*").scanSync({ cwd: absolute, onlyFiles: true })]
         .filter((path) => !/(^|\/)(dist|node_modules|\.turbo|\.relkit)(\/|$)/.test(path))
         .map((path) => `${directory}/${path}`)
-        .filter((path) => !generatedCoverage.test(path)),
+        .filter((path) => !generatedCoverage.test(path) && !bundledDocs.test(path)),
     );
   }
   return [...new Set(paths.map((path) => resolve(root, path)))].sort();

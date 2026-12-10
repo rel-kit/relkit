@@ -52,6 +52,33 @@ test("a fixture with an old spelling and a banned term fails with locations", as
   expect(findings.some((finding) => finding.includes("cohort.json"))).toBe(false);
 });
 
+test("filler words fail in prose and skills, not in code, quoted mentions or blog posts", async () => {
+  const words = await mkdtemp(join(tmpdir(), "relkit-user-text-words-"));
+  await Bun.spawn(["git", "init", "-q"], { cwd: words }).exited;
+  await mkdir(join(words, "apps/docs/content/blog"), { recursive: true });
+  await mkdir(join(words, ".agents/skills/relkit-docs"), { recursive: true });
+  await mkdir(join(words, "templates/default/v1/api/.agents/skills/relkit"), { recursive: true });
+  await writeFile(
+    join(words, "apps/docs/CONTRIBUTING.md"),
+    'Avoid “simply,” and "easy". Keep cohorts.\n\n```sh\njust run\n```\n',
+  );
+  await writeFile(join(words, ".agents/skills/relkit-docs/SKILL.md"), "It is just a page.\n");
+  await writeFile(
+    join(words, "templates/default/v1/api/.agents/skills/relkit/SKILL.md"),
+    "Obviously, run `just`.\n",
+  );
+  await writeFile(join(words, "apps/docs/content/blog/post.mdx"), "It just works.\n");
+  const findings = checkUserText(words).map(({ file, line, column, rule, text }) =>
+    [file, line, column, rule, text].join(" "),
+  );
+  await rm(words, { recursive: true, force: true });
+  expect(findings).toEqual([
+    ".agents/skills/relkit-docs/SKILL.md 1 7 filler-word just",
+    "apps/docs/CONTRIBUTING.md 1 34 banned-term cohorts",
+    "templates/default/v1/api/.agents/skills/relkit/SKILL.md 1 1 filler-word Obviously",
+  ]);
+});
+
 test("prose excludes code, links and the augmentable type namespace", () => {
   const [prose] = markdownProse(
     'See [docs](https://x.dev/RELKIT) and `Relkit` <Tag a="cohort" />.',

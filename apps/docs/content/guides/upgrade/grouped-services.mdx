@@ -1,0 +1,100 @@
+---
+title: Move a flat app to grouped services
+description: Preview an optional source-only move to the grouped service layout, apply validated edits, and restore a guarded recovery record.
+type: upgrade
+search:
+  keywords: [relkit migrate layout, grouped services, flat layout, src/services, rollback]
+sidebar:
+  label: Grouped services
+  icon: folder-input
+---
+
+Move a flat app (`src/<name>/service.ts`) to grouped services (`src/services/<name>/service.ts`).
+Optional at every version. Source files only: service APIs, logical IDs, provider profiles and task
+versions stay.
+
+## Who must act [#who-must-act]
+
+Nobody. Flat apps keep working. `relkit add` keeps the layout it detects.
+
+## Move the layout [#move]
+
+Commit first, install dependencies, run from the app root. Stop this app's dev session and any
+outside file watchers before you write.
+
+### 1. Preview before applying [#preview]
+
+```sh title="Terminal"
+bun run relkit migrate layout
+bun run relkit --json migrate layout
+```
+
+Lists moves, rewrites, conflicts and references to fix by hand, per service root. Writes nothing.
+
+| Rewritten                                                                                                                                     | You review                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Static imports, re-exports, type-only imports, literal dynamic imports (by the effective TypeScript config and resolved target)               | Ambiguous prose                         |
+| Literal paths in tests, database config, package and ops scripts, code-generation config, Markdown code spans and links, local agent guidance | Interpolated paths, computed references |
+
+Comments and unrelated data strings stay.
+
+### 2. Apply a checked candidate [#apply]
+
+Resolve first: occupied destinations; mixed, duplicate or nested service boundaries; case
+collisions; symlinks; tracked changes in touched files. Other dirty files and untracked service
+contents stay.
+
+```sh title="Terminal"
+bun run relkit migrate layout --write
+```
+
+Nothing is written until the baseline and the candidate both pass check and typecheck in staging folders and keep IDs, ownership, contracts, exposure, policies, bindings and resources. Missing validation = refusal. Installs,
+SQL migrations, seeds, providers, cloud and global skills: never touched.
+
+The returned `.relkit/migrations/<id>/receipt.json` holds the before and after bytes: keep it
+private. It covers interruption and crash recovery; files do not all change atomically. Failure
+recovery restores only matching owned states and keeps later edits.
+
+## Roll back with the recovery record [#rollback]
+
+```sh title="Terminal"
+bun run relkit migrate layout --rollback .relkit/migrations/RECEIPT_ID/receipt.json
+```
+
+Use the path the write returned. Refused: foreign, redirected, tampered or permissive records. Later
+edits and occupied paths are conflicts, never overwritten: resolve, then retry. Never delete runtime
+state or migration history to force a rollback.
+
+## Verify [#verify]
+
+After a move or rollback:
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run relkit dev --prepare
+bun run dev
+```
+
+Each exits with code `0`. Then check public responses and authorization before you accept the build.
+
+| Exit  | Means                                       |
+| ----- | ------------------------------------------- |
+| `0`   | Preview, write, no-op or rollback succeeded |
+| `1`   | Operational refusal                         |
+| `2`   | Usage error                                 |
+| `130` | You cancelled                               |
+
+`--json`: one result on stdout, no secrets; logs on stderr.
+
+Graph and build hashes and source links can change; logical contracts stay. Accepted jobs and agent
+threads can stay pinned to older immutable builds: keep their owned artifacts and test native
+recovery before you claim continuity. Stable IDs alone do not prove a provider can resume old or
+missing executables.
+
+## Related tasks
+
+- [Define a service](/docs/build/services/define), [Service naming and discovery rules](/docs/build/services/naming-and-discovery)
+- [Upgrade guides](/guides/upgrade)
+
+<include>/_snippets/generated/related/guides-upgrade-grouped-services.mdx</include>

@@ -1,0 +1,58 @@
+---
+title: Control who can subscribe to a channel
+description: Expose only the channel partitions a browser is allowed to observe.
+type: how-to
+related:
+  - /docs/api/realtime
+sidebar:
+  label: Access control
+  icon: shield-check
+---
+
+Choose who may subscribe to each channel partition.
+
+Needs: a [channel](/docs/build/realtime/channels) and
+[Realtime setup](/docs/build/realtime#pre-setup).
+
+<include
+  source="examples/commerce/src/services/orders/channels/order-updates.channel.ts"
+  lang="ts"
+  meta='title="src/services/orders/channels/order-updates.channel.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/orders/channels/order-updates.channel.ts
+</include>
+
+| `client`           | Who can subscribe                                      |
+| ------------------ | ------------------------------------------------------ |
+| Omitted            | Backend only. Not in the browser registry.             |
+| `{ public: true }` | Any client that reaches the app.                       |
+| `{ authorize }`    | Clients whose trusted server context passes the guard. |
+
+The guard gets checked params and trusted server context. A missing session, a throw, a timeout, a
+bad result or a down dependency = deny.
+
+Denied: the subscription ends with `NOT_FOUND`.
+
+## Allow your browser origins [#browser-transport-requirements]
+
+A WebSocket upgrade passes when its `Origin` is the app's own or listed in
+`RELKIT_ALLOWED_ORIGINS`. Else: `403` with the `origin-denied` problem, before any channel opens.
+Cross-origin with credentials: list each origin.
+
+No `Origin` = not a browser. Production refuses it. Other environments, such as `bun run dev`,
+accept it as a service call. Each subscribe still passes the session check and the guard.
+
+## Good to know
+
+- Public = anyone who reaches the endpoint reads every payload. Use it only for data an
+  unauthenticated route would return.
+- Guard starts to deny an open subscription: frames sent before the denial can still arrive. Newer
+  events are not sent. It ends with `NOT_FOUND` at its next read, within 15 seconds, and frees its
+  presence lease.
+- No grant is kept. The guard runs on subscribe, reconnect and replay, for each page of events and
+  before each frame. Keep it fast.
+- Signed in is often not enough. Also check the caller may read that order in the active tenant.
+- A channel ID, params or checkpoint never grants access. CORS headers replace neither auth nor the
+  guard.
+
+<include>/_snippets/generated/related/docs-build-realtime-access.mdx</include>

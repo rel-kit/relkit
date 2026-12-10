@@ -15,6 +15,11 @@ template READMEs, CLI help and output, error messages, the error-code catalog an
 
 ## Voice
 
+Docs pages and partials under `apps/docs/content` follow the page shape and voice in
+[`apps/docs/CONTRIBUTING.md`](apps/docs/CONTRIBUTING.md#shape-and-voice): code first, small words,
+short lines. That section wins there. The rules below cover the README, package and template
+READMEs, CLI help and output, error messages, the error-code catalog and the changelog.
+
 - Write for an application developer who has not read RelKit's source.
 - Use short sentences, the active voice and the present tense. Say "you".
 - Lead with what the reader can do, then the details.
@@ -44,7 +49,9 @@ An identifier that contains one of these words, such as `AcceptRunReceipt`, is f
 Generated API reference pages describe identifiers and are not checked for banned terms.
 
 Instructions meant for coding agents belong in `AGENTS.md` and the skills under `.agents/skills`,
-not in the README or the docs.
+not in the README or the docs. Docs output that agents read, such as `llms.txt`, may carry two
+things and nothing more: directions to the right page, and facts about what is deprecated or
+removed and what replaces it.
 
 ## Messages
 
@@ -84,7 +91,7 @@ empty groups. Each change is one line that says what changed for the user:
 
 ### Breaking
 
-- `relkit/schema` exports the built-in builder as `s` instead of `z`. [Migration](https://relkit.dev/docs/guides/migrate/0-9#schema-builder)
+- `relkit/schema` exports the built-in builder as `s` instead of `z`. [Migration](https://relkit.dev/guides/upgrade/relkit-0-9#schema-builder)
 
 ### New
 

@@ -39,7 +39,7 @@ test("the provider and adapter contract is Core and documented by the provider-a
   expect(row?.packages).toEqual(
     expect.arrayContaining(["relkit/provider", "relkit/runtime", "@relkit/testing", "@relkit/cli"]),
   );
-  expect(row?.docs).toContain("/docs/modules/integrations/provider-kit");
+  expect(row?.docs).toContain("/docs/integrations/author-a-provider");
 });
 
 test("every published package declares a tier", () => {
@@ -84,7 +84,9 @@ test("the agent adapters and graph workflows are Core in the table, the manifest
   const tiers = new Map(readPackageTiers(root).map(({ name, tier }) => [name, tier]));
   for (const name of ["relkit/agent-adapters", "@relkit/langchain", "@relkit/ai-sdk"])
     expect(tiers.get(name)).toBe("core");
-  expect(readLabsRoutes(root).filter((route) => route.startsWith("/docs/modules/ai"))).toEqual([]);
+  expect(readLabsRoutes(root).filter((route) => route.startsWith("/docs/build/agents"))).toEqual(
+    [],
+  );
 });
 
 test("the Postgres durable backend is Core in the table and in its manifest", () => {

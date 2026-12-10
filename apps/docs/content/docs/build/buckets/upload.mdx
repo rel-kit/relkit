@@ -1,0 +1,74 @@
+---
+title: Upload, read and delete files
+description: Give a function bucket access, save uploaded files, read them back, share download links and delete them.
+type: how-to
+related:
+  - /docs/api/buckets
+  - /guides/storage/upload-product-images
+sidebar:
+  label: Uploads
+  icon: upload
+---
+
+Save, read, share and delete files from a function.
+
+Needs: a bucket from [Define a bucket](/docs/build/buckets/define) and
+[Buckets setup](/docs/build/buckets#pre-setup), with MinIO running.
+
+## 1. Save files from a function [#save-files-from-a-function]
+
+<include
+  source="examples/commerce/src/services/assets/functions/upload-assets.function.ts#put"
+  lang="ts"
+  meta='title="src/services/assets/functions/upload-assets.function.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function--put.ts
+</include>
+
+The `assets` key in `dependencies.buckets` gives `context.buckets.assets`. `put` takes a key, a
+`Uint8Array` and optional `contentType` and `metadata`. Await it before you report success. File fields use `s.file` from `relkit/schema`. Over HTTP:
+[File uploads](/docs/build/routes/uploads).
+
+## 2. Read a stored file [#read-a-stored-file]
+
+| Call                                       | Result                                                  |
+| ------------------------------------------ | ------------------------------------------------------- |
+| `context.buckets.assets.get(key)`          | Bytes as a `Uint8Array`, or `undefined` if missing.     |
+| `context.buckets.assets.head(key)`         | Size, content type and other metadata, or `undefined`.  |
+| `context.buckets.assets.exists(key)`       | `true` if the file exists.                              |
+| `context.buckets.assets.list("products/")` | Keys that start with `products/`. No prefix = all keys. |
+| `context.buckets.assets.delete(key)`       | Removes the file. Returns nothing.                      |
+
+Text or JSON: `new TextDecoder().decode(bytes)`.
+
+## 3. Share a link [#share-a-download-link]
+
+`createReadUrl(key)` makes a temporary download URL. `createWriteUrl(key, options)` makes a
+temporary upload URL. Pass the type and size:
+
+```ts illustrative="true"
+const url = await context.buckets.assets.createWriteUrl(key, {
+  contentType: "image/png",
+  contentLength: 48_213,
+});
+```
+
+The uploader must send exactly that `Content-Type` and `Content-Length`. Else the store answers
+`403`. Outside the bucket's `allowedContentTypes` or `maxObjectBytes`: refused with
+`RELKIT_BUCKET_POLICY_INVALID`, before a URL exists. `put` checks the same limits.
+
+## Good to know
+
+- Check the user may upload before you call `put`.
+- No `contentType` or `contentLength` on `createWriteUrl` = any type, any size. Bucket limits not
+  enforced on that upload. Pass both when the bucket has limits.
+- Anyone with a URL can use it until it expires. Check permission first; never log it. Expiry:
+  `signedUrlTtlSeconds` on `s3()`, default 900 seconds.
+- Delete is permanent unless your store has recovery. Check the user may delete. Fix rows that
+  point to the key.
+- Same key = replaced file. Multi-user apps: make keys on the server, like
+  `users/<user-id>/<random-id>.png`. A declared type does not prove a file is safe.
+- `get()` loads the whole file into memory. Signed URLs fail in the `@relkit/testing` bucket with
+  `RELKIT_BUCKET_CAPABILITY_UNSUPPORTED`.
+
+<include>/_snippets/generated/related/docs-build-buckets-upload.mdx</include>

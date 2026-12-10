@@ -1,30 +1,20 @@
-## Pre-setup
+## Set up [#pre-setup]
 
-Use MinIO from the generated `compose.yaml` for development. Start from an existing RelKit app and a running Docker daemon.
+A bucket needs a `storage` entry in `defineApp`, backed by an S3-compatible store: MinIO in Docker
+during development. Needs: a RelKit app, Docker running and an `assets` service. From the app
+root:
 
-<Steps>
-<Step title="Install the storage integration" icon="package">
+```sh title="Terminal"
+bun run relkit add bucket uploads --service assets
+```
 
-<include>/_snippets/generated/installations/s3.mdx</include>
+Creates `src/services/assets/buckets/uploads.bucket.ts`. With no `storage` entry yet, it installs
+`@relkit/s3` and adds `storage: { default: s3() }` to `relkit.config.ts`. With one, it reuses it.
+By hand: [Configure storage](/guides/storage/upload-product-images#configure-storage).
 
-</Step>
-<Step title="Add the assets entry" icon="settings">
-
-<include>/_setup/local-config.mdx</include>
-
-<include source="apps/docs/examples/setup/storage.ts" lang="ts" meta='title="relkit.config.ts"'>
-  /_snippets/source/apps/docs/examples/setup/storage.ts
-</include>
-
-Buckets with `connection: "assets"`, or with no `connection` while this is the only `storage` entry,
-use it. It reads `ASSETS_S3_*`, then the plain `S3_*` variables; `relkit docker` writes local MinIO
-values for them, and no S3 secrets belong in `defineEnv`. In production, set them to your S3-compatible
-store.
-
-</Step>
-<Step title="Check and start after defining the bucket" icon="terminal">
+The entry key names the store. A bucket picks it with `connection: "assets"`; with one `storage`
+entry, no `connection` needed. For an `assets` entry, `s3()` reads `ASSETS_S3_ENDPOINT`,
+`ASSETS_S3_BUCKET` and the other `ASSETS_S3_*` variables, then the plain `S3_*` names. No S3
+secrets in `defineEnv`. In production, point them at your S3-compatible store.
 
 <include>/_setup/docker-run.mdx</include>
-
-</Step>
-</Steps>

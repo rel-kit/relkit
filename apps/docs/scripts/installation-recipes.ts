@@ -9,6 +9,9 @@ const nativeAgent = { name: "@relkit/langchain", capabilities: ["agent-execution
 // Channels and agent threads use a Redis `cache` entry.
 const agentState = { name: "@relkit/redis" } as const;
 const client = { name: "@relkit/client", peers: [] } as const;
+// LangChain installs its own newer langsmith; relkit check reads the application's copy.
+const langsmithNote =
+  "Without `langsmith`, `relkit check` warns that the copy LangChain pulls in is untested.";
 
 export const installationRecipes = {
   // A sqlite() entry needs no package beyond relkit; a postgres() entry needs its package.
@@ -16,16 +19,14 @@ export const installationRecipes = {
   auth: {
     title: "Better Auth backend",
     selections: [{ name: "@relkit/better-auth", capabilities: ["better-auth"] }],
-    betterFetch: true,
   },
   "auth-client": {
     title: "Native Better Auth browser client",
     selections: [
       { name: "@relkit/better-auth", capabilities: ["better-auth"], includeOwner: false },
     ],
-    betterFetch: true,
   },
-  agent: { title: "Native agent", selections: [nativeAgent, agentState] },
+  agent: { title: "Native agent", selections: [nativeAgent, agentState], note: langsmithNote },
   "ai-sdk-agent": {
     title: "AI SDK agent",
     selections: [
@@ -39,8 +40,13 @@ export const installationRecipes = {
       { name: "@relkit/langchain", capabilities: ["agent-execution", "agent-deep"] },
       agentState,
     ],
+    note: langsmithNote,
   },
-  tools: { title: "Function tools", selections: [{ name: "relkit" }] },
+  // The authoring API and the CLI an existing Bun project adds before it has a relkit.config.ts.
+  core: {
+    title: "RelKit in an existing project",
+    selections: [{ name: "relkit" }, { name: "@relkit/cli", section: "devDependencies" }],
+  },
   mcp: {
     title: "Tool-only MCP",
     selections: [{ name: "relkit", capabilities: ["mcp"], includeOwner: false }],
@@ -95,12 +101,12 @@ export const installationRecipes = {
     title: "Postgres jobs, events and schedules",
     selections: [{ name: "@relkit/postgres" }],
   },
-  "redis-connected": { title: "Connected Redis", selections: [{ name: "@relkit/redis" }] },
+  mysql: { title: "MySQL database", selections: [{ name: "@relkit/mysql" }] },
+  mongodb: { title: "MongoDB database", selections: [{ name: "@relkit/mongodb" }] },
   s3: {
     title: "S3-compatible bucket",
     selections: [{ name: "@relkit/s3" }],
   },
-  "s3-connected": { title: "Connected S3", selections: [{ name: "@relkit/s3" }] },
   inngest: {
     title: "Inngest jobs",
     selections: [{ name: "@relkit/inngest", capabilities: ["job"] }],
@@ -112,7 +118,9 @@ export const installationRecipes = {
   otlp: { title: "OTLP export", selections: [{ name: "@relkit/otlp" }] },
   sentry: {
     title: "Sentry export",
-    selections: [{ name: "@relkit/sentry", capabilities: ["telemetry"] }],
+    // The exporter loads @sentry/bun on Bun and @sentry/node on Node, so a block installs one.
+    selections: [{ name: "@relkit/sentry", capabilities: ["telemetry"], omit: ["@sentry/node"] }],
+    note: "On Node, install `@sentry/node` at the same version instead of `@sentry/bun`.",
   },
   inspector: {
     title: "Standalone Inspector",
