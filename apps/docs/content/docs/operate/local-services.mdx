@@ -77,7 +77,7 @@ tables.
   the missing blocks to paste. It adds only missing names to `.env.local`.
 - Postgres also runs jobs, events and schedules; Redis also serves realtime and agent state. Job
   services such as `inngest()` get no service: run their own dev server.
-- `mongo` is the Atlas local image: dev only. Tests need none of this:
-  [Test a RelKit app](/docs/operate/testing).
+- `mongo` is the Atlas local image: dev only. Most tests need none of this; `mysql()` and `mongo()`
+  tests need their server: [Test a RelKit app](/docs/operate/testing).
 
 <include>/_snippets/generated/related/docs-operate-local-services.mdx</include>

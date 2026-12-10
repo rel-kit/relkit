@@ -30,15 +30,17 @@ Needs: an app that runs with `bun run dev`. A UI for history and traces:
 | ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Capture          | Every event is captured, redacted, kept and streamed to the Inspector first.                                            |
 | `localRetention` | Caps count, age and bytes. Default memory store: 1,024 records, 4 MiB. Not for business data.                           |
-| `traceRate`      | Samples what exporters send, per root trace. Local capture keeps all. `1` for Collector tail sampling.                  |
+| `traceRate`      | Samples what exporters send, per root trace. Sampling never drops local capture. `1` for Collector tail sampling.       |
 | Exporters        | [Sentry](/docs/integrations/sentry), [OTLP](/docs/integrations/otlp). Install each one. Credentials are named bindings. |
 
 ## Redact before storage or export [#redact-before-storage-or-export]
 
-| Mode                   | Input and output                                                          |
+| `redaction.mode`       | Input and output                                                          |
 | ---------------------- | ------------------------------------------------------------------------- |
 | `development-redacted` | Captured. Protected keys and known secrets replaced. `maxBytes` required. |
 | `off`                  | Never captured.                                                           |
+
+Turn off statement text with `telemetry.database.statements: "off"`.
 
 ## Add application trace detail [#add-application-trace-detail]
 
@@ -84,7 +86,7 @@ Same statement more than 10 times in one call: `RELKIT_DB_REPEATED_STATEMENT`, a
 ## Good to know [#read-development-logs]
 
 - Redact before storage. Auth and cookie headers, env secrets, credentials, bodies, prompts and
-  model results must go before storing, streaming or export queues. UI masking is too late.
+  model results must go before storing, streaming or export queues. UI masking is too late. Test with fake secrets and assert they never appear.
 - No secrets, payloads or random IDs in attributes.
 - A failed exporter never blocks the app or the other exporter. Check its health, queue and drop
   counts before blaming capture.

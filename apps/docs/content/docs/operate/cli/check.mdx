@@ -24,12 +24,14 @@ top-level code. Handlers and functions do not run.
 | Application modules | A short-lived Bun child, from the project root. | Blocked side effects, a 10 s deadline, no env values. |
 | Type checks         | Your TypeScript compiler, its own process.      | None. Runs none of your code.                         |
 
-| Type check uses                         | When                                                                                  |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| `tsgo`                                  | `@typescript/native-preview` is installed.                                            |
-| `tsc` from `typescript` (5.9 or 7)      | Otherwise. [Versions](/docs/operate/runtimes#typescript-versions).                    |
-| TypeScript 5.9 bundled in `@relkit/cli` | No TypeScript installed.                                                              |
-| `.relkit/generated/tsconfig.check.json` | Your `tsconfig.json` lacks `.relkit/generated/route-module-checks.ts`. Extends yours. |
+| Type check uses                         | When                                                               |
+| --------------------------------------- | ------------------------------------------------------------------ |
+| `tsgo`                                  | `@typescript/native-preview` is installed.                         |
+| `tsc` from `typescript` (5.9 or 7)      | Otherwise. [Versions](/docs/operate/runtimes#typescript-versions). |
+| TypeScript 5.9 bundled in `@relkit/cli` | No TypeScript installed.                                           |
+
+No `.relkit/generated/route-module-checks.ts` in your `tsconfig.json`? Check writes
+`.relkit/generated/tsconfig.check.json`, which extends yours, and uses it.
 
 The child is a guard against accidents, not a security sandbox. Run only code you trust.
 

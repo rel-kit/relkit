@@ -58,7 +58,7 @@ docker compose up -d --wait
 
 ## A new version does not take over after a save [#generation-will-not-activate]
 
-**Cause:** the change failed validation. The old version serves.
+**Cause:** the change failed validation. The old version serves; on first start there is none.
 
 **Fix:** fix the diagnostic, then save.
 
@@ -105,8 +105,8 @@ docker compose up -d --wait
 
 **Cause:** no dev session, inspection off, or several sessions.
 
-**Fix:** run `bun run dev` with `inspector: { enabled: true }`. Several sessions:
-`--connection-file`. Port 3210 is the UI, not the bridge.
+**Fix:** run `bun run dev` with `inspector: { enabled: true }`. Several sessions: pass
+`--connection-file` to the global `relkit-inspector`. Port 3210 is the UI, not the bridge.
 
 ## Inspector history is locked or unavailable [#history-locked]
 
@@ -161,7 +161,8 @@ docker compose up -d --wait
 
 **Cause:** the next request lacks the session cookie.
 
-**Fix:** use one hostname; check the public URL and cookie policy.
+**Fix:** use one hostname; check the public URL and cookie policy. Never log passwords, tokens or
+whole headers.
 
 ## The auth callback or origin is rejected [#auth-origin-rejected]
 

@@ -32,6 +32,9 @@ bun x relkit docker
 | `bun.lock`                            | Bun. `--runtime node` for Node. |
 | `package-lock.json`, `pnpm-lock.yaml` | Node 24, no Bun.                |
 
+A changed `Dockerfile` stops a rerun with `RELKIT_DOCKER_FILE_CONFLICT`. `--force` replaces it and
+`.dockerignore`. Your install reads other files? Add them to the install `COPY` line.
+
 ## 2. Build and run [#build-and-run]
 
 ```sh title="Terminal — application root"
@@ -56,12 +59,12 @@ docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-
 No pre-deploy step on your host? `sh -c "node server/migrate.js && node server/start.js"`. Bun
 image: `bun` for `node`.
 
-| Case                | What happens                                                            |
-| ------------------- | ----------------------------------------------------------------------- |
-| Two replicas run it | Advisory lock: each migration applies once.                             |
-| A migration fails   | Run stops. Earlier ones stay applied. Each runs in its own transaction. |
-| SQLite              | `server/start.js` applies them at start.                                |
-| Database is newer   | Starts, warns `RELKIT_DB_MIGRATION_UNKNOWN`. Never runs `down`.         |
+| Case                | What happens                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Two replicas run it | Advisory lock: each migration applies once.                                                                               |
+| A migration fails   | Run stops. Earlier ones stay applied. Postgres: each in its own transaction, except one that cannot (a concurrent index). |
+| SQLite              | `server/start.js` applies them at start.                                                                                  |
+| Database is newer   | Starts, warns `RELKIT_DB_MIGRATION_UNKNOWN`. Never runs `down`.                                                           |
 
 ## Production mode [#production-mode]
 
@@ -77,7 +80,8 @@ start reads `RELKIT_ENV`, then `NODE_ENV=production`.
 ## Good to know [#release-a-new-version]
 
 - Secrets: the build never reads `.env` files, and the image holds none. Set them in your host's
-  secret store. `compose.yaml` and `.env.local` are dev only.
+  secret store. `compose.yaml` and `.env.local` are dev only. Keep entry keys and descriptor IDs
+  unchanged between dev and production.
 - Host must send SIGTERM and wait 70 s (the server drains for 60 s), health-check `/healthz`, and
   serve HTTP on `PORT`: [What a host must provide](/docs/operate/runtimes#what-a-host-must-provide).
 - SQLite is a file on the runtime's volume. No volume, no data after the container goes.

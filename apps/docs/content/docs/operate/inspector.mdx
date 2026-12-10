@@ -11,7 +11,7 @@ sidebar:
 
 Browse your running app's requests, logs, traces, graph and history in a local UI. Off by default.
 
-Needs: `bun run dev` working, and Node.js 20.9.0 or newer on `PATH`, also under `bun --bun`.
+Needs: `bun run dev` working, and Node.js 20.9.0+ on `PATH` for the UI, even under `bun --bun`.
 
 ## Add the Inspector [#add-the-inspector]
 
@@ -49,6 +49,9 @@ bun run dev
 
 ```sh title="Second terminal — my-app"
 bun run inspector
+```
+
+```sh title="Third terminal — my-app"
 curl -i http://localhost:3000/hello\?name=Inspector -H "x-correlation-id: docs-inspector"
 ```
 
@@ -66,8 +69,9 @@ hash, correlation ID, logs and trace. Disconnected?
 | Providers    | Profile, source and binding names. Never connection values.                                      |
 | Generations  | Activation fingerprint. A failed candidate leaves traffic on the last good one.                  |
 
-History: `.relkit/observability/observability.duckdb`. Move it with `--history-directory`. One
-writer per directory, one project. Several sessions: pick one with `--connection-file`.
+History: `.relkit/observability/observability.duckdb`. One writer per directory, one project.
+Global `relkit-inspector` only: move history with `--history-directory`; pick one of several
+sessions with `--connection-file`.
 
 ### Inspect jobs [#inspect-jobs]
 
@@ -79,11 +83,12 @@ writer per directory, one project. Several sessions: pick one with `--connection
 | Services    | Worker generations, provider, readiness, rollout.                           |
 
 Cancel, retry and schedule writes return an operation ID. Closing the Inspector never cancels work.
-`relkit jobs` works without it.
+`relkit jobs` works without it. Backend sets `RELKIT_INTERNAL_ENDPOINT_TOKEN`? Set the same token for
+`relkit jobs`.
 
 ## Good to know [#keep-inspection-private]
 
-- Dev only. The bridge is authenticated and bound to `127.0.0.1`. Nothing enables rich inspection
+- Dev only. The bridge is authenticated and on `127.0.0.1` by default. Nothing enables rich inspection
   in production: not config, not legacy env flags.
 - `.relkit/connections/` holds session credentials. Keep it out of source control.
 - Actions run as an anonymous caller. A route that needs a session answers `401`.
