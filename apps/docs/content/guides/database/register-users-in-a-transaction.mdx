@@ -168,7 +168,7 @@ curl http://localhost:3000/users\?domain=example.com
   before any caller can reach them.
 - Start from a new SQLite file, not a database with other tables or data.
 - Scaffold and startup never apply migrations. A server with a pending one stays not ready.
-- The `findOne` swap is no soft-delete policy. Read its search limits before public use.
+- Only `findOne` hides inactive users; `findMany` and `byEmailDomain` still return them.
 - Before deploy: authorization, bounded queries, driver config, tested backups and migrations.
 
 ## Related tasks

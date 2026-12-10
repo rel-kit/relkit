@@ -30,7 +30,7 @@ cd my-app
 
 <include>/_snippets/generated/installations/redis.mdx</include>
 
-Channels use this Redis `cache` entry. It reads `REDIS_URL`.
+Add this Redis `cache` entry to `relkit.config.ts`. Channels use it; it reads `REDIS_URL`.
 
 <include
   source="apps/docs/examples/order-status/relkit.config.ts"

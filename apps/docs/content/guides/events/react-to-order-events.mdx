@@ -25,7 +25,7 @@ Event functions keep deliveries in Postgres.
   /_snippets/source/apps/docs/examples/events/profile.ts
 </include>
 
-Set it as `database` in `relkit.config.ts`. It reads `DATABASE_URL`: `bun x relkit docker` and
+Import `database` from `@app/platform/events.js` and pass it as `database` in `defineApp`. It reads `DATABASE_URL`: `bun x relkit docker` and
 `docker compose up -d --wait` give a local one.
 
 ## 2. Add the event and its callers [#add-the-event-and-its-callers]
@@ -121,6 +121,8 @@ In the [Inspector](/docs/operate/inspector), `orders.created` lists both under *
 
 ## Good to know
 
+- Have the Orders service already? Merge these members into your files. Replacing them drops
+  `auth: "required"` and the database save.
 - No Postgres `database` entry: the check fails with `RELKIT_APP_STORE_REQUIRED`.
 - `201` means the event was accepted. The log is the proof the reaction ran.
 - The event scaffold sets this up; hand copying does not. With `--no-install`, run `bun install` and
