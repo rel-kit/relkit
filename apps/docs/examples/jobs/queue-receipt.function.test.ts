@@ -10,6 +10,7 @@ test("keeps the task's identity and version", () => {
   expect(sendReceiptJob.name).toBe("sendReceipt");
 });
 
+// #region trigger
 test("triggers the job once with the function's input", async () => {
   const triggered: unknown[] = [];
   const sendReceipt = {
@@ -26,6 +27,7 @@ test("triggers the job once with the function's input", async () => {
   expect(result).toEqual({ accepted: true, runId: "run-1" });
   expect(triggered).toEqual([{ orderId: "order-1", receiptKey: "receipt-1" }]);
 });
+// #endregion trigger
 
 test("rejects input before it triggers the job", async () => {
   const sendReceipt = {

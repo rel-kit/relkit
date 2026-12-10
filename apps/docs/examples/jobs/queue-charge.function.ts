@@ -8,9 +8,11 @@ const queueCharge = defineFunction({
   dependencies: { jobs: { chargeOrder: chargeOrderJob } },
   handler: async (input, context) => {
     // Triggering twice with the same key returns the first run instead of starting another.
+    // #region trigger
     const run = await context.jobs.chargeOrder.trigger(input, {
       idempotencyKey: `charge:${input.orderId}`,
     });
+    // #endregion trigger
     return { accepted: run.accepted, runId: run.runId };
   },
 });

@@ -5,26 +5,16 @@ type: how-to
 related:
   - /docs/api/jobs
 sidebar:
+  label: Scheduling
   icon: calendar-clock
 ---
 
-Start a job on a schedule by declaring its cron rule and timezone, and pause a running task without
-holding a worker.
+Start a job on a cron rule, and pause a task without holding a worker.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a task and a job, as in [Define tasks and jobs](/docs/build/jobs/define), and a job
-  provider set up as in [Jobs setup](/docs/build/jobs#pre-setup). Task and job declarations do not
-  install a provider's SDK.
-</Callout>
-
-<Steps>
-<Step icon="calendar-clock">
+Needs: a task and a job from [Defining jobs](/docs/build/jobs/define) and
+[Jobs setup](/docs/build/jobs#pre-setup).
 
 ## 1. Declare the schedule on the job [#declare-the-schedule]
-
-Schedules belong to jobs and use the same task input and acceptance rules as an on-demand trigger.
-Add `schedules`, an array of definitions with an explicit `id`, the canonical `input`, and either a
-cron and timezone pair or an interval:
 
 <include
   source="examples/commerce/src/services/orders/jobs/cleanup-orders.job.ts"
@@ -34,54 +24,42 @@ cron and timezone pair or an interval:
   /_snippets/source/examples/commerce/src/services/orders/jobs/cleanup-orders.job.ts
 </include>
 
-Use an explicit job ID and keep schedule ownership in source control. Schedules are provider-backed:
-do not run a second process-local scheduler as a fallback, because it can trigger work twice after a
-restart.
-
-</Step>
-<Step icon="globe">
+| Field                 | Does                                               |
+| --------------------- | -------------------------------------------------- |
+| `id`                  | Schedule name. Required.                           |
+| `input`               | Task input for each run. Same checks as a trigger. |
+| `cron` and `timezone` | When it runs. Or set an interval instead.          |
+| `misfire`             | What to do with a missed run. Provider-dependent.  |
 
 ## 2. Choose the timezone [#timezone]
 
-Use UTC for provider-native schedules. A task that needs a local business timezone calculates the
-next instant itself and keeps the business timezone in its input. Check
-`bun run relkit jobs capabilities` for the selected provider's cron, interval, timezone, overlap and
-misfire support. Inngest supports UTC cron schedules; interval and richer misfire policies are not
-emulated.
-
-</Step>
-<Step icon="timer">
+Use UTC. Local business time? The task works out the next time and keeps the zone in its input. Inngest: UTC cron only; no interval or richer misfire rules.
 
 ## 3. Wait inside a task [#durable-sleep]
 
-Durable sleep records a continuation with the provider, so a long pause survives a restart. A
-durable task calls `context.sleep("1 hour", { key: "wait-before-notifying" })`. Do not use
-`setTimeout` in a worker process: a restart loses the continuation.
-
-Providers differ. Inngest supports durable sleep on its supported path; Trigger.dev on Docker does
-not claim checkpointed sleep, and Postgres does not support it. A retryable task does not expose
-durable sleep. Check the [provider table](/docs/build/jobs#job-providers) before you rely on a long
-pause.
-
-</Step>
-</Steps>
+`context.sleep("1 hour", { key: "wait-before-notifying" })` in a durable task. The pause survives a
+restart. Do not use `setTimeout` in a worker process: a restart loses the continuation.
 
 ## Manage registered schedules [#manage-schedules]
 
-`relkit jobs schedules list|get|upsert|pause|resume|delete` manages a registered definition. Each
-write returns a confirmation with an operation ID that you can audit; it does not report that a
-provider accepted a write when the outcome is unknown.
-
-Pausing a schedule prevents new runs from being accepted and does not cancel runs already accepted.
-Delete or change a schedule only after you check its in-flight runs and the effect on dedupe keys.
-
-## Verify [#verify]
+`relkit jobs schedules list|get|upsert|pause|resume|delete`. Each write returns an operation ID to
+audit. It does not report that a provider accepted a write when the outcome is unknown.
 
 ```sh title="Terminal"
 bun run relkit jobs schedules list
 ```
 
-With `bun run dev` running, the command lists the registered schedules, including `dailyCleanup`.
-Each occurrence starts one run; read it with `bun run relkit jobs runs get --run-id <run-id>`.
+With `bun run dev` running, lists `dailyCleanup`. Read a run with
+`bun run relkit jobs runs get --run-id <run-id>`.
+
+## Good to know
+
+- Never add a process-local scheduler as a fallback. After a restart it can run the work twice.
+- Pausing a schedule prevents new runs from being accepted and does not cancel runs already
+  accepted.
+- Before you delete or change a schedule, check its running runs and its dedupe keys.
+- Durable sleep: Inngest yes; Postgres no; Trigger.dev on Docker not claimed. A retryable task has
+  no durable sleep. See the [provider table](/docs/build/jobs#job-providers).
+- `bun run relkit jobs capabilities` lists cron, interval, timezone, overlap and misfire support.
 
 <include>/_snippets/generated/related/docs-build-jobs-schedule.mdx</include>

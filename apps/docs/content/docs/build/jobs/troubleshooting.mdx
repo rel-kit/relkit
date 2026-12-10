@@ -9,99 +9,76 @@ sidebar:
   icon: bug
 ---
 
-Start with the failing run or command, then check the selected provider's capabilities,
-registration and connection. To see definitions, runs, schedules and workers side by side, open the
+Fixes for failed checks, stalled runs and double schedules. See it all in the
 [Inspector's Jobs area](/docs/operate/inspector#inspect-jobs).
 
 ## `relkit check` rejects a job its provider cannot run [#capability-or-binding-errors]
 
-### Cause [#capability-or-binding-errors-cause]
+**Cause:** the binding lacks the job's mode, such as durable sleep, or the provider SDK is missing.
 
-The job asks for an execution mode, such as durable sleep, that its binding does not provide, or the
-provider's SDK is not installed. The adapter package alone does not install a native SDK.
+**Fix:** finish the [Inngest](/docs/integrations/inngest) or
+[Trigger.dev](/docs/integrations/trigger) install, or pick a mode from the
+[provider table](/docs/build/jobs#job-providers).
 
-### Fix [#capability-or-binding-errors-fix]
-
-Run `bun run relkit jobs capabilities` and compare the job's execution mode with the provider's
-actual limits; the check output names the missing capability. Finish the provider's installation,
-[Inngest](/docs/integrations/inngest) or [Trigger.dev](/docs/integrations/trigger),
-or choose a mode from the [provider table](/docs/build/jobs#job-providers). `bun run check` then
-passes.
+```sh title="Terminal"
+bun run relkit jobs capabilities
+bun run check
+```
 
 ## Triggering a job fails or returns no run [#trigger-is-unavailable]
 
-### Cause [#trigger-is-unavailable-cause]
+**Cause:** backend down, job not registered, or a missing SDK or binding.
 
-The backend is not running, the job is not registered with its provider, or a missing SDK or
-binding stops the provider from becoming ready.
+**Fix:** start the backend; both commands must name the job and provider.
 
-### Fix [#trigger-is-unavailable-fix]
+```sh title="Terminal"
+bun run dev
+bun run relkit jobs list
+bun run relkit jobs capabilities
+```
 
-Start the backend with `bun run dev`, then confirm that `bun run relkit jobs list` and
-`bun run relkit jobs capabilities` name the job and its provider. Resolve the diagnostics they print
-before you retry. An accepted response proves only that the run was accepted; read the run with
-`bun run relkit jobs runs get --run-id <run-id>` before you report that it succeeded.
+Accepted is not done: `bun run relkit jobs runs get --run-id <run-id>`.
 
 ## The trigger response never arrived [#lost-trigger-response]
 
-### Cause [#lost-trigger-response-cause]
+**Cause:** the network dropped it; the run may be accepted.
 
-The network dropped the response after the provider may already have accepted the run.
-
-### Fix [#lost-trigger-response-fix]
-
-Keep the original `operationId`, idempotency key and request. Show the outcome as unknown and use
-only the recovery action the provider supports; do not discard the handle or submit a different
-payload automatically. A repeated trigger with the same `idempotencyKey` returns the existing run,
-as [Retry jobs safely](/docs/build/jobs/retry#deduplicate-triggers) shows.
+**Fix:** keep the `operationId`, key and request; show the outcome as unknown. Resend with the same
+[`idempotencyKey`](/docs/build/jobs/retry#deduplicate-triggers) only.
 
 ## A run stays queued or stops progressing [#a-run-is-not-progressing]
 
-### Cause [#a-run-is-not-progressing-cause]
+**Cause:** no ready worker, an unhealthy provider, or a wait for the next retry.
 
-No worker is ready to take the run: the worker instances are not running, the provider is
-unhealthy, or the run is waiting for its next retry.
+**Fix:** run an instance with `RELKIT_WORKER_ROLE=worker` (default); read the last attempt. No
+duplicate trigger.
 
-### Fix [#a-run-is-not-progressing-fix]
-
-Check that at least one instance runs with `RELKIT_WORKER_ROLE=worker` (the default), that
-`/healthz` answers 200, and read the run's last attempt. Do not trigger a duplicate while a run is
-only delayed; follow the run ID and its operation history.
+```sh title="Terminal"
+curl -f http://127.0.0.1:3000/healthz
+```
 
 ## The watched run reconnects or skips updates [#watch-reconnects-or-shows-a-gap]
 
-### Cause [#watch-reconnects-or-shows-a-gap-cause]
+**Cause:** progress and stream items expire.
 
-Progress and stream retention are bounded. After a reconnect, items older than the retention are
-gone.
-
-### Fix [#watch-reconnects-or-shows-a-gap-fix]
-
-Reload the latest run snapshot, then resume watching. Keep results that must survive in the task
-output, not in progress items.
+**Fix:** reload the latest run snapshot, then watch. Keep results in the output.
 
 ## A schedule fires twice [#a-schedule-fires-twice]
 
-### Cause [#a-schedule-fires-twice-cause]
+**Cause:** a local scheduler beside the provider's, overlapping registrations, or a changed dedupe
+scope.
 
-A process-local scheduler runs beside the provider's schedule, the provider holds overlapping
-registrations, or the job's dedupe scope changed.
+**Fix:** remove the local scheduler; pause before you remove a registration; keep the dedupe scope.
 
-### Fix [#a-schedule-fires-twice-fix]
-
-Remove any process-local scheduler, pause the schedule with `bun run relkit jobs schedules pause`
-before you remove a registration, and keep the dedupe scope unchanged. See
-[Schedule jobs and wait](/docs/build/jobs/schedule#manage-schedules).
+```sh title="Terminal"
+bun run relkit jobs schedules pause
+```
 
 ## An old build cannot be retired [#deployment-rollback-is-blocked]
 
-### Cause [#deployment-rollback-is-blocked-cause]
+**Cause:** it still owns active runs, or a key or registration points to it.
 
-The old build still owns active runs, or a key or registration still refers to it.
-
-### Fix [#deployment-rollback-is-blocked-fix]
-
-Let those runs finish, or migrate them, before you retire the build. See
+**Fix:** let them finish or migrate them:
 [Change a deployed job](/docs/build/jobs/production#change-a-deployed-job).
 
 <include>/_snippets/generated/related/docs-build-jobs-troubleshooting.mdx</include>

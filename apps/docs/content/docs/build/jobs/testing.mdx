@@ -9,23 +9,14 @@ sidebar:
   icon: flask-conical
 ---
 
-Test your jobs with fixed inputs and explicit replacements, so the tests run without a job
-provider, Docker or credentials.
+Test jobs with fixed inputs and stand-ins. No provider, Docker or keys.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a task and a job, as in [Define tasks and jobs](/docs/build/jobs/define), and
-  `@relkit/testing` as a development dependency. Every template, `tasks` among them, includes it;
-  [Test a RelKit app](/docs/operate/testing#install-the-selected-test-tooling) shows how to add it
-  to another app. The test tooling installs no provider SDK and starts no provider.
-</Callout>
-
-<Steps>
-<Step icon="fingerprint">
+Needs: `@relkit/testing` as a dev dependency. Every template has it; else
+[Test a RelKit app](/docs/operate/testing#install-the-selected-test-tooling).
 
 ## 1. Test the task's identity [#test-task-identity]
 
-A task's ID and version are part of every run's durable identity, so a test that pins them catches
-an accidental change. The `tasks` template includes this test:
+ID and version are part of every run. Pin them. The `tasks` template has this test:
 
 <include
   source="templates/default/v1/tasks/tests/unit/export-orders.task.test.ts"
@@ -35,51 +26,24 @@ an accidental change. The `tasks` template includes this test:
   /_snippets/source/templates/default/v1/tasks/tests/unit/export-orders.task.test.ts
 </include>
 
-</Step>
-<Step icon="braces">
-
 ## 2. Test a function that triggers a job [#test-a-trigger]
 
-`invokeFunction` from `@relkit/testing` runs one function with its input and output validation and
-no server. Pass a replacement for the job under `clients.jobs`, keyed by the dependency name, and
-record what the function triggers:
+`invokeFunction` runs one function, with input and output checks, and no server. Put a stand-in
+under `clients.jobs`, keyed by the dependency name:
 
 <include
-  source="apps/docs/examples/jobs/queue-receipt.function.test.ts"
+  source="apps/docs/examples/jobs/queue-receipt.function.test.ts#trigger"
   lang="ts"
   meta='title="apps/docs/examples/jobs/queue-receipt.function.test.ts"'
 >
-  /_snippets/source/apps/docs/examples/jobs/queue-receipt.function.test.ts
+  /_snippets/source/apps/docs/examples/jobs/queue-receipt.function.test--trigger.ts
 </include>
 
-The function under test triggers `sendReceipt` with its own input:
-
-<include
-  source="apps/docs/examples/jobs/queue-receipt.function.ts"
-  lang="ts"
-  meta='title="apps/docs/examples/jobs/queue-receipt.function.ts"'
->
-  /_snippets/source/apps/docs/examples/jobs/queue-receipt.function.ts
-</include>
-
-The replacement returns a run handle as the provider would. Invalid input fails before the job is
-triggered, so the second test's replacement never runs.
-
-</Step>
-<Step icon="git-compare">
+Bad input fails before the trigger, so the stand-in never runs.
 
 ## 3. Test a change to a deployed job [#test-a-job-change]
 
-Compare the deployed job with the one in source with `diagnoseJobMigration`, as
-[Change a deployed job](/docs/build/jobs/production#change-a-deployed-job) shows. The test fails
-when a change would break accepted runs.
-
-</Step>
-</Steps>
-
-## Verify [#verify]
-
-Run the app's tests and checks from the application root:
+Use `diagnoseJobMigration`: [Change a deployed job](/docs/build/jobs/production#change-a-deployed-job).
 
 ```sh title="Terminal"
 bun run test
@@ -87,8 +51,13 @@ bun run check
 bun run typecheck
 ```
 
-Each test passes without a running provider. `bun run check` validates the job graph and the
-provider's capabilities, and starts nothing. A run against a live provider belongs in a separate
-test you start on purpose, with the provider's development server running.
+All pass with no provider running. `bun run check` starts nothing.
+
+## Good to know
+
+- The stand-in replaces the provider: nothing runs the task, retries or schedules. Test a live
+  provider in a separate test you start on purpose, with its dev server running.
+- The local backend behind `@relkit/testing` enforces `maxDuration` and `maxElapsed`. Inngest,
+  Trigger.dev and Postgres do not: [Retry jobs safely](/docs/build/jobs/retry).
 
 <include>/_snippets/generated/related/docs-build-jobs-testing.mdx</include>

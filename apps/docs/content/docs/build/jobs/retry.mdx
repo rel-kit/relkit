@@ -8,139 +8,80 @@ sidebar:
   icon: repeat-2
 ---
 
-Retry transient failures while a stable idempotency key keeps a retried run from repeating
-business work.
+Retry failed runs without doing business work twice.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a task and a job, as in [Define tasks and jobs](/docs/build/jobs/define), and a job
-  provider set up as in [Jobs setup](/docs/build/jobs#pre-setup). Task and job declarations do not
-  install a provider's SDK.
-</Callout>
-
-A run executes at least once, never exactly once: a retry, a restart after a crash or a repeated
-trigger can run a handler again, and side effects of the earlier attempt are not undone. Write every
-handler so that running it twice, or again after it stopped halfway, leaves the same result.
-
-<Steps>
-<Step icon="repeat-2">
+Needs: a task and a job from [Define tasks and jobs](/docs/build/jobs/define) and
+[Jobs setup](/docs/build/jobs#pre-setup).
 
 ## 1. Set the retry policy on the task [#at-least-once-delivery-and-re-runs-after-recovery]
 
-Execution policy belongs to the task, because it describes how the durable operation runs. Set
-`retry` on `defineTask` with `maxAttempts`, readable `initialDelay` and `maxDelay`, `factor` and
-`jitter`. Without it, a task makes three attempts with a one-second initial delay, a 30-second
-maximum delay, factor two and no jitter. A job can add an idempotency key and a retention policy,
-but it cannot multiply the task's retry budget.
-
 <include
-  source="examples/commerce/src/services/orders/tasks/export-orders.task.ts"
-  lang="ts"
-  meta='title="src/services/orders/tasks/export-orders.task.ts"'
->
-  /_snippets/source/examples/commerce/src/services/orders/tasks/export-orders.task.ts
-</include>
-
-Classify permanent validation and authorization failures as terminal. Let transient network,
-rate-limit and provider failures retry. Never log credentials or full untrusted input while you
-diagnose a retry loop.
-
-</Step>
-<Step icon="timer">
-
-## 2. Bound how long a run takes [#time-limits]
-
-Set `maxDuration` or `maxElapsed` on the task. `maxDuration` is the longest active time of one
-attempt; time asleep or waiting to retry does not count. `maxElapsed` is the longest total time from
-the acceptance of a run, with delays, sleep and retries.
-
-The local backend of `relkit/providers-local`, which the `@relkit/testing` fakes use, enforces both.
-An attempt that reaches `maxDuration` fails with `RELKIT_TIMEOUT` and is retried while the task's
-`retry` allows it. A run that reaches `maxElapsed` is not retried. A run stopped by either limit ends
-with the status `timed-out`.
-
-The Inngest, Trigger.dev and Postgres backends do not enforce these limits. `relkit check` reports
-each such task and limit with the warning
-[`RELKIT_JOB_TASK_OPTION_UNSUPPORTED`](/docs/errors/relkit-job-task-option-unsupported), and the
-server logs the same warning when it starts. On those backends, enforce the limit in the handler.
-
-</Step>
-<Step icon="key-round">
-
-## 3. Make the handler idempotent [#make-a-handler-idempotent]
-
-Pass a key derived from the business operation, such as the order ID, to every external write. The
-run ID and `context.run.attempt` are not suitable keys: a retry changes the attempt and a new trigger
-creates a new run.
-
-<include
-  source="apps/docs/examples/jobs/charge-order.job.ts"
-  lang="ts"
-  meta='title="apps/docs/examples/jobs/charge-order.job.ts"'
->
-  /_snippets/source/apps/docs/examples/jobs/charge-order.job.ts
-</include>
-
-</Step>
-<Step icon="shield-check">
-
-## 4. Deduplicate triggers [#deduplicate-triggers]
-
-An `idempotencyKey` on `trigger` makes the provider return the existing run for a repeated key, with
-`duplicate: true` on the handle, instead of accepting a second one. The key is scoped to the
-application, environment, scope and job, and the mapping survives a restart.
-
-<include
-  source="apps/docs/examples/jobs/queue-charge.function.ts"
-  lang="ts"
-  meta='title="apps/docs/examples/jobs/queue-charge.function.ts"'
->
-  /_snippets/source/apps/docs/examples/jobs/queue-charge.function.ts
-</include>
-
-The two keys protect different steps. The trigger key stops duplicate runs from being accepted. The
-key inside the handler stops a single run from repeating an external side effect when it runs again.
-
-</Step>
-</Steps>
-
-## Durable providers [#durable-providers]
-
-Durable providers such as `@relkit/postgres` follow the same rule with a lease. When a worker stops
-while it holds a run, its lease expires and another worker starts the attempt over; when it stops
-after the task succeeded but before the result was recorded, the task runs a second time. Set the
-job's `admission.idempotency.key` so a repeated submission for the same order reuses the first run:
-
-<include
-  source="apps/docs/examples/postgres/charge-order.job.ts"
+  source="apps/docs/examples/postgres/charge-order.job.ts#retry"
   lang="ts"
   meta='title="src/services/orders/jobs/charge-order.job.ts"'
 >
-  /_snippets/source/apps/docs/examples/postgres/charge-order.job.ts
+  /_snippets/source/apps/docs/examples/postgres/charge-order.job--retry.ts
 </include>
 
-Event consumers follow the same rule: a consumer may receive the same event again after a crash,
-with the same `instanceId`, so use the instance ID or a business key to skip work already done. The
-dedupe scope is part of compatibility: changing it can create duplicate work even when the task
-source is unchanged.
+| Option         | Does                                                                |
+| -------------- | ------------------------------------------------------------------- |
+| `maxAttempts`  | Most tries.                                                         |
+| `initialDelay` | Wait before the first retry, like `"1 second"`.                     |
+| `maxDelay`     | Longest wait between tries.                                         |
+| `factor`       | Growth of the wait per try.                                         |
+| `jitter`       | Random spread on the wait.                                          |
+| `maxDuration`  | Longest active time of one try. Sleep and retry waits do not count. |
+| `maxElapsed`   | Longest total time from accept, with waits, sleep and retries.      |
 
-## Cancel a run [#cancel-a-run]
+No `retry`: three attempts, 1 s first delay, 30 s max, factor 2, no jitter. A job can add an
+idempotency key and retention, but it cannot multiply the task's retry budget.
 
-Cancellation is cooperative: the runtime records the requested state, and the task stops between
-side effects. Do not delete a run to cancel it. Use the run control API, so the provider keeps the
-history and the operation ID can be audited.
+## 2. Make the handler idempotent [#make-a-handler-idempotent]
 
-The task option `logging` is deprecated. It never had an effect on any jobs backend. A task that
-sets it still compiles and runs, and `relkit check` warns with
-[`RELKIT_DEPRECATED_TASK_LOGGING`](/docs/errors/relkit-deprecated-task-logging). Remove the option.
+Pass a business key to every outside write:
 
-## Verify [#verify]
+<include
+  source="apps/docs/examples/jobs/charge-order.job.ts#key"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/charge-order.job.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/charge-order.job--key.ts
+</include>
 
-```sh title="Terminal"
-bun run check
-```
+## 3. Deduplicate triggers [#deduplicate-triggers]
 
-The check passes with no `RELKIT_JOB_TASK_OPTION_UNSUPPORTED` warning for a limit your provider
-enforces. Trigger the same job twice with one `idempotencyKey`: the second handle has
-`duplicate: true` and the first run's `runId`.
+<include
+  source="apps/docs/examples/jobs/queue-charge.function.ts#trigger"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/queue-charge.function.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/queue-charge.function--trigger.ts
+</include>
+
+A repeated key returns the first run: `duplicate: true`, same `runId`. Scope: app,
+environment, scope and job. Survives a restart. On the job instead:
+
+<include
+  source="apps/docs/examples/postgres/charge-order.job.ts#admission"
+  lang="ts"
+  meta='title="src/services/orders/jobs/charge-order.job.ts"'
+>
+  /_snippets/source/apps/docs/examples/postgres/charge-order.job--admission.ts
+</include>
+
+The trigger key stops a second run. The handler key stops one run from repeating a side effect.
+
+## Good to know
+
+- A run can run more than once: retry, crash, repeat trigger. Old side effects stay.
+  Charges, emails: always pass a business key. The run ID and `context.run.attempt` are not keys.
+- `maxDuration` and `maxElapsed` work only on the local backend, which `@relkit/testing` uses. Inngest,
+  Trigger.dev and Postgres ignore them, with warning
+  [`RELKIT_JOB_TASK_OPTION_UNSUPPORTED`](/docs/errors/relkit-job-task-option-unsupported). Enforce them
+  in the handler.
+- Never log credentials or full untrusted input while you debug a retry loop.
+- Postgres: a stopped worker's lease expires; another worker starts over. Stopped after success,
+  before the result was saved? It runs again. A changed dedupe scope can make duplicate work.
+- Cancel is cooperative. Never delete a run to cancel it; use the run control API.
 
 <include>/_snippets/generated/related/docs-build-jobs-retry.mdx</include>

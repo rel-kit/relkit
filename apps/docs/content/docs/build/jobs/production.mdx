@@ -6,113 +6,76 @@ related:
   - /docs/operate/deploy-docker
   - /docs/api/jobs
 sidebar:
+  label: Production
   icon: cloud-upload
 ---
 
-Ship an app with jobs as one container image, give it its provider's secrets and choose which
-instances run the workers.
+Ship jobs in one container image.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need an app with a task and a job, as in [Define tasks and jobs](/docs/build/jobs/define),
-  that passes `bun run check`, and a host that runs a Linux container. Jobs on the default [Postgres
-  provider](/docs/integrations/postgres) need a Postgres database the host can reach. A job service
-  under `providers` needs its own setup: [Inngest](/docs/integrations/inngest) or
-  [Trigger.dev](/docs/integrations/trigger).
-</Callout>
-
-<Steps>
-<Step icon="package">
+Needs: a job that passes `bun run check` and a Linux container host. Postgres jobs: a database the
+host can reach. Job services: [Inngest](/docs/integrations/inngest),
+[Trigger.dev](/docs/integrations/trigger).
 
 ## 1. Build the image [#build-the-image]
-
-`relkit docker` writes the `Dockerfile` once; the build runs `relkit build` inside the image and
-never reads your `.env` files:
 
 ```sh title="Terminal — application root"
 bun x relkit docker
 docker build -t my-app .
 ```
 
-[Deploy with Docker](/docs/operate/deploy-docker) covers the files it writes and what a host must
-provide. A job service's native SDK stays in the app's production dependencies.
-
-</Step>
-<Step icon="key-round">
+Writes the `Dockerfile` once. The build never reads `.env`. See
+[Deploy with Docker](/docs/operate/deploy-docker).
 
 ## 2. Set the secrets [#set-the-secrets]
 
-Each `defineApp` entry reads its variables from the host: `DATABASE_URL` for `database.default`,
-and the variable a job service's entry reads, such as `INNGEST_BASE_URL`. A missing one keeps
-`/healthz` at 503 and names the variable in the log.
-
-Keep provider tokens in your host's secret store; the image holds no `.env` values, and deployment
-plans name a secret without its value.
-
-</Step>
-<Step icon="server">
+On the host: `DATABASE_URL` for `database.default` and the job service's variable, like
+`INNGEST_BASE_URL`. Missing one: `/healthz` stays `503`; the log names it.
 
 ## 3. Start the worker role [#worker-role]
 
-A single instance runs everything: it serves requests, executes jobs, runs the scheduler and
-delivers events. To scale work separately, start the same image twice with different roles:
+One instance does it all. To scale work apart:
 
 | `RELKIT_WORKER_ROLE` | Serves requests | Runs jobs, schedules and event consumers |
 | -------------------- | --------------- | ---------------------------------------- |
 | `worker` (default)   | yes             | yes                                      |
 | `api`                | yes             | no                                       |
 
-Run web instances with `RELKIT_WORKER_ROLE=api` and one or more instances with
-`RELKIT_WORKER_ROLE=worker`. On Postgres they coordinate only through the database: two or more
-instances share the work, and each job run and schedule occurrence runs once.
-
-</Step>
-</Steps>
-
-## Change a deployed job [#change-a-deployed-job]
-
-Keep a deployed job's public ID, task ID, version, input schema, output schema, dedupe scope,
-schedule identity and client fingerprint unless the change is intentional. Accepted runs stay
-pinned to the definition that accepted them.
-
-`diagnoseJobMigration` from `relkit/jobs` compares the deployed job with the one in source and
-reports identity, binding, schema, history, schedule, dedupe and client-fingerprint changes. Run it
-in a test before you ship:
-
-<include
-  source="apps/docs/examples/jobs/send-receipt.migration.test.ts"
-  lang="ts"
-  meta='title="apps/docs/examples/jobs/send-receipt.migration.test.ts"'
->
-  /_snippets/source/apps/docs/examples/jobs/send-receipt.migration.test.ts
-</include>
-
-Roll out in this order:
-
-1. Start a compatible worker build beside the old one.
-2. Register the changed definition and its schedules.
-3. Wait until the new build is ready; `/healthz` answers 200.
-4. Send new triggers to the new build.
-5. Keep the old definition and build until their accepted runs end.
-
-If the input or output contract is incompatible, use a new task version or a new public job ID.
-Rolling back activates the previous compatible build; it does not rewrite run history.
-
-## Protect the operator tools [#protect-operator-tools]
-
-Use the [Inspector](/docs/operate/inspector) only on a protected local or operator
-network. Do not expose its local admin endpoint publicly without an authenticated proxy. Callers'
-access to runs is the job's `client` policy; see
-[Authorize callers](/docs/build/jobs/clients#authorize-callers).
-
-## Verify [#verify]
-
 ```sh title="Terminal"
 curl -f http://127.0.0.1:3000/healthz
 bun run relkit jobs capabilities
 ```
 
-The health check answers `{"status":"ready","live":true,"ready":true}` once the providers are
-ready, and `relkit jobs capabilities` names the provider that runs your jobs. Set `PORT` when the
-app does not listen on port `3000`.
+Ready: `{"status":"ready","live":true,"ready":true}`, and the provider's name. Other port? Set
+`PORT`.
+
+## Change a deployed job [#change-a-deployed-job]
+
+Accepted runs stay pinned to the definition that accepted them. Test a change with
+`diagnoseJobMigration` from `relkit/jobs` before you ship:
+
+<include
+  source="apps/docs/examples/jobs/send-receipt.migration.test.ts#diagnose"
+  lang="ts"
+  meta='title="apps/docs/examples/jobs/send-receipt.migration.test.ts"'
+>
+  /_snippets/source/apps/docs/examples/jobs/send-receipt.migration.test--diagnose.ts
+</include>
+
+Reports identity, binding, schema, history, schedule, dedupe and fingerprint changes. Roll out:
+
+1. Start a compatible worker build beside the old one.
+2. Register the changed definition and its schedules.
+3. Wait until `/healthz` answers `200`.
+4. Send new triggers to the new build.
+5. Keep the old definition and build until its accepted runs end.
+
+## Good to know [#protect-operator-tools]
+
+- Keep provider tokens in the host's secret store.
+- Run the [Inspector](/docs/operate/inspector) only on a protected local or operator network. Never
+  expose its admin endpoint without an authenticated proxy.
+- Breaking input or output change? New task version or new public job ID.
+- Rollback keeps run history. A job service's SDK stays in production
+  dependencies.
 
 <include>/_snippets/generated/related/docs-build-jobs-production.mdx</include>
