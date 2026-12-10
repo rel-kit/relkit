@@ -53,12 +53,14 @@ export function renderInstallation(
     return parts.join("\n\n");
   }
   parts.push(
-    `From this guide's application/package root, install only its selected requirements:\n\n${shell([command("bun add", declarations.dependencies), command("bun add --dev", declarations.devDependencies)].filter(Boolean))}`,
+    shell(
+      [
+        command("bun add", declarations.dependencies),
+        command("bun add --dev", declarations.devDependencies),
+      ].filter(Boolean),
+    ),
   );
   if (recipe.note !== undefined) parts.push(recipe.note);
-  parts.push(
-    "Keep these owner-specific versions and the lockfile together. Runtime SDKs belong in `dependencies`; build/type tooling belongs in `devDependencies`. Installing an adapter does not supply its optional SDK peers or enable the feature's configuration.",
-  );
   return `${parts.join("\n\n")}\n`;
 }
 

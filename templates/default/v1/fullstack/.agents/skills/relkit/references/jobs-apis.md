@@ -76,13 +76,9 @@ scheduler; every server on the same database shares the work. A job service such
 
 1. **Install Postgres jobs**
 
-   From this guide's application/package root, install only its selected requirements:
-
    ```sh
    bun add @relkit/postgres@0.13.1
    ```
-
-   Keep these owner-specific versions and the lockfile together. Runtime SDKs belong in `dependencies`; build/type tooling belongs in `devDependencies`. Installing an adapter does not supply its optional SDK peers or enable the feature's configuration.
 
 2. **Add the database entry**
 
