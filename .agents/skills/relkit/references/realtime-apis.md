@@ -9,16 +9,9 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Realtime
 
-A realtime channel sends live application updates to clients that are currently connected. An
-order-status change, a new announcement or a dashboard invalidation are good channel events. The
-channel is not your database: load the current state from an ordinary route, then use channel events
-to update or invalidate that state. The route restores the truth after a refresh or reconnect, while
-the channel keeps the page current.
-
-### Example
-
-This public announcements channel has one partition because its parameter schema is empty. It
-retains recent events for brief reconnects:
+A realtime channel sends live application updates to clients that are currently connected. The
+channel is not your database: load the current state from an ordinary route, then let events patch
+or refetch it.
 
 ```ts title="src/services/announcements/channels/announcements.channel.ts"
 /** Declares public posted-announcement events with five-minute replay retention and a thousand-event limit. */
@@ -36,7 +29,9 @@ const announcements = defineChannel({
 export default announcements;
 ```
 
-#### Subscribe from the frontend
+Empty `params` = one partition. Public. Keeps recent events for short reconnects.
+
+### Subscribe from the frontend
 
 Subscribe to `announcements.feed` from React. Needs: [frontend setup and the commerce contract](https://relkit.dev/guides/frontend/connect-react).
 Render under the provider. Messages load through `api.announcements.getAnnouncements`, the
@@ -93,67 +88,37 @@ Next: [subscription and recovery](https://relkit.dev/docs/build/realtime/react).
 
 ### What you can do
 
-**[Declare a channel and publish updates](https://relkit.dev/docs/build/realtime/channels)**
+| Task                                    | Page                                                            |
+| --------------------------------------- | --------------------------------------------------------------- |
+| Declare events, publish from a function | [Channels](https://relkit.dev/docs/build/realtime/channels)     |
+| Choose who may subscribe                | [Access control](https://relkit.dev/docs/build/realtime/access) |
+| Subscribe from React                    | [React](https://relkit.dev/docs/build/realtime/react)           |
+| Show who is connected                   | [Presence](https://relkit.dev/docs/build/realtime/presence)     |
+| Stay correct across reconnects          | [Recovery](https://relkit.dev/docs/build/realtime/recovery)     |
 
-Declare partitions and events, then publish from a function.
+| API                                     | Use                                                       |
+| --------------------------------------- | --------------------------------------------------------- |
+| `defineChannel()`                       | Declare params, events, browser access, replay, presence. |
+| `context.channels.<name>.trigger()`     | Publish one checked event from a function.                |
+| `context.channels.<name>.getPresence()` | Read presence without joining or touching leases.         |
+| `useChannel()`                          | Watch one typed partition from React.                     |
+| `useRealtime()`                         | Manage subscriptions by hand.                             |
 
-**[Control who can subscribe to a channel](https://relkit.dev/docs/build/realtime/access)**
+### Good to know
 
-Keep a channel internal, make it public or protect it with a guard.
-
-**[Subscribe to a channel from React](https://relkit.dev/docs/build/realtime/react)**
-
-Combine route data with typed live updates.
-
-**[Show who is connected to a channel](https://relkit.dev/docs/build/realtime/presence)**
-
-Add connection counts or member presence.
-
-**[Recover a view after a disconnect](https://relkit.dev/docs/build/realtime/recovery)**
-
-Handle mount, reconnect, refresh and expired history.
-
-#### The Realtime API
-
-| API                                     | What you use it for                                                                |
-| --------------------------------------- | ---------------------------------------------------------------------------------- |
-| `defineChannel()`                       | Declare partition parameters, event payloads, browser access, replay and presence. |
-| `context.channels.<name>.trigger()`     | Append one validated event from a function that declares the channel.              |
-| `context.channels.<name>.getPresence()` | Read declared presence without joining the channel or changing its leases.         |
-| `useChannel()`                          | Observe one typed channel partition from React.                                    |
-| `useRealtime()`                         | Manage subscriptions directly when a hook per channel is not convenient.           |
-
-#### Realtime channels or application events?
-
-RelKit has two event-shaped features with different jobs:
-
-| Use                                            | Choose                                                         | Why                                                    |
-| ---------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------ |
-| Notify browsers that are viewing a resource    | Realtime channel                                               | It supports scoped subscriptions, replay and presence. |
-| Run backend work after something happens       | [Application event](https://relkit.dev/docs/build/events)      | It delivers work to server-side consumers.             |
-| Return a sequence to the caller of one request | [Typed stream](https://relkit.dev/docs/build/routes/streaming) | Its lifetime belongs to that request.                  |
-
-A function may publish both an application event and a channel update when both outcomes are needed.
-Neither replaces the other. Use a [job watch](https://relkit.dev/docs/build/jobs/clients) for one accepted durable run:
-a channel does not replace task output, run status or provider-backed recovery.
-
-### Limits
-
-- A channel event is a notification, not stored state. Keep an authoritative route query even when
-  the replay window is generous.
-- Publishing is not atomic with a database write. Write an outbox entry in the same transaction and
-  publish from the outbox when both must succeed together.
-- Tune aggregate connection, partition, retained-byte, run, thread and control limits before public
-  exposure. Per-principal overload is `429`; application or provider overload is `503`.
-- Redis-backed guarantees depend on Redis persistence configuration, and a provider reset must
-  advance the provider epoch.
+- An event is a notice. Keep a route query as the truth, however long the replay window.
+- Publish and a database write are two steps. Both must happen? Write an outbox row in the same
+  transaction and publish from the outbox.
+- Tune connection, partition, retained-byte, run, thread and control limits before going public.
+  Per-caller overload: `429`. App or provider overload: `503`.
+- Redis guarantees depend on Redis persistence. A provider reset must advance the provider epoch.
+- Backend work after a change: [application event](https://relkit.dev/docs/build/events). A sequence for one request:
+  [typed stream](https://relkit.dev/docs/build/routes/streaming). One durable run: [job watch](https://relkit.dev/docs/build/jobs/clients).
+  Reference: [Realtime API](https://relkit.dev/docs/api/realtime).
 
 ## Declare a channel and publish updates
 
 ### Declare a channel
-
-Create a channel file with `defineChannel`. This public announcements channel has one partition
-because its parameter schema is empty:
 
 ```ts title="src/services/announcements/channels/announcements.channel.ts"
 /** Declares public posted-announcement events with five-minute replay retention and a thousand-event limit. */
@@ -171,20 +136,14 @@ const announcements = defineChannel({
 export default announcements;
 ```
 
-The declaration controls both publication and generated client types:
+| Option     | Does                                                                                                                             |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `id`       | Stable name for backend and generated clients.                                                                                   |
+| `params`   | Schema for one partition, such as one `orderId`.                                                                                 |
+| `events`   | Event names and payload schemas. Empty only on a presence-only channel.                                                          |
+| `client`   | Browser access, and the only source of it. Omit = backend only. [Access control](https://relkit.dev/docs/build/realtime/access). |
+| `replay`   | Optional. Keeps recent events for reconnects.                                                                                    |
+| `presence` | Optional. Connection count or member list.                                                                                       |
+| `profile`  | Provider profile. Default: the app's.                                                                                            |
 
-| Option     | Meaning                                                                           |
-| ---------- | --------------------------------------------------------------------------------- |
-| `id`       | Stable channel name used by backend and generated clients.                        |
-| `params`   | Schema that identifies a partition, such as one `orderId`.                        |
-| `events`   | Map of event names to their payload schemas.                                      |
-| `client`   | Omit for backend-only use, set `public: true`, or provide an authorization guard. |
-| `replay`   | Optional retention window and maximum event count for reconnects.                 |
-| `presence` | Optional connection count or protected member projection.                         |
-| `profile`  | Provider profile; otherwise the application default is used.                      |
-
-An empty `events` map is valid only for a presence-only channel. Event binding is never an
-access-control boundary; browser access always comes from `client`, as
-[Control who can subscribe to a channel](https://relkit.dev/docs/build/realtime/access) shows. This declaration
-generates the browser selector `announcements.feed`, which
-[Subscribe to a channel from React](https://relkit.dev/docs/build/realtime/react#subscribe-to-a-channel) uses.
+Browser selector: `announcements.feed`.

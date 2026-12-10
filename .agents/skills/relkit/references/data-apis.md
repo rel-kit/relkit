@@ -15,21 +15,12 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Database
 
-A database keeps application records, such as accounts and orders, after a request or process ends.
-RelKit's `relkit/database` module describes stored data as entities, gives each one a typed
-repository on `context.database`, and exposes data operations to your business domains. It is not
-the business domain itself. RelKit runs MikroORM inside the module and manages it: an application
-never installs or imports it.
+Keep records, such as users and orders, after the request ends. One entity = one typed repository
+on `context.database`.
 
-### Example
-
-An entity names its fields, and the database service registers each entity as a repository. These
-two files give every function `context.database.users`:
+RelKit runs MikroORM inside the module and manages it: an application never installs or imports it.
 
 ```ts title="src/services/database/entities/user.entity.ts"
-/** Users with a unique email; extend adds an email-domain lookup and an update that hides inactive rows, and replaces findOne to hide inactive users. */
-import { defineEntity } from "relkit/database";
-
 export const User = defineEntity(
   "User",
   (t) => ({
@@ -67,8 +58,8 @@ import { Membership } from "./entities/membership.entity.js";
 export default defineDatabase({ entities: { users: User, memberships: Membership } });
 ```
 
-The database has no browser API of its own: functions read and write through `context.database`,
-and a [route](https://relkit.dev/docs/build/routes) exposes the ones callers may invoke.
+Every function now has `context.database.users`. No browser API: a [route](https://relkit.dev/docs/build/routes)
+exposes the functions callers may run.
 
 ### Set up
 
@@ -88,8 +79,6 @@ development: [PostgreSQL in local Docker](https://relkit.dev/docs/operate/local-
 
 #### Choose an entry
 
-The `database` entry of `relkit.config.ts` decides the driver:
-
 | Entry        | Import from        | Reads                                 | Installs           |
 | ------------ | ------------------ | ------------------------------------- | ------------------ |
 | `sqlite()`   | `relkit/database`  | `DATABASE_PATH`, or the `path` option | Nothing            |
@@ -97,75 +86,42 @@ The `database` entry of `relkit.config.ts` decides the driver:
 | `mysql()`    | `@relkit/mysql`    | `MYSQL_URL`, or the `url` option      | `@relkit/mysql`    |
 | `mongo()`    | `@relkit/mongodb`  | `MONGO_URL`, or the `url` option      | `@relkit/mongodb`  |
 
-SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node, so a SQLite
-application's `package.json` names only `relkit`. A Postgres entry also runs jobs, events and
-schedules. One entity syntax works for all of them; a MongoDB entity's key is `t.id("objectId")`.
-[Use MySQL](https://relkit.dev/docs/integrations/mysql) and [Use MongoDB](https://relkit.dev/docs/integrations/mongodb) cover
-what changes on each. For a complete SQLite example, follow [Save and retrieve
-orders](https://relkit.dev/docs/learn/save-orders).
+SQLite uses the runtime's own driver, `bun:sqlite` on Bun and `node:sqlite` on Node. A Postgres
+entry also runs jobs, events and schedules. A MongoDB key is `t.id("objectId")`; see
+[MySQL](https://relkit.dev/docs/integrations/mysql) and [MongoDB](https://relkit.dev/docs/integrations/mongodb).
 
-### Limits
+### Good to know
 
-- Entity filters, read replicas, views, and entity hooks and audit are Labs features and can change
-  in any release.
-- There is no transaction across two databases.
-- Other database clients should remain behind your domain's own operations; naming a file
-  `service.ts` does not register them.
-- RelKit provisions no database server. Arrange durable storage, backups, credentials and network
-  access separately.
+- RelKit provisions no database server. Storage, backups, credentials and network are yours.
+- No transaction across two databases.
+- The database stores and enforces constraints. Who may do what lives in a domain function:
+  table access grants no permission. See [Service organization](https://relkit.dev/docs/concepts/services-and-domains).
+- Filters, read replicas, views, hooks and audit are Labs: they can change in any release.
+- Reference: [Database API](https://relkit.dev/docs/api/database).
 
 ## Query data
 
 ### Choose an operation
 
-| Method                                                  | Result                              |
-| ------------------------------------------------------- | ----------------------------------- |
-| `findOne({ where, populate })`                          | The first matching row, or `null`   |
-| `findOneOrFail({ where, populate })`                    | The first matching row, or an error |
-| `findMany({ where, orderBy, limit, offset, populate })` | Rows; `limit` defaults to 100       |
-| `findMany({ where, orderBy, populate, page, perPage })` | A page: the rows and the total      |
-| `count({ where })`                                      | The number of matching rows         |
-| `insert({ data })`                                      | The inserted row with its id        |
-| `update({ where, data })`                               | The updated row, or `null`          |
-| `upsert({ where, create, update })`                     | The inserted or updated row; atomic |
-| `delete({ where })`                                     | The deleted row, or `null`          |
-| `insertMany`, `updateMany`, `deleteMany`                | Bulk writes; see below              |
+| Method                                                  | Returns                       |
+| ------------------------------------------------------- | ----------------------------- |
+| `findOne({ where, populate })`                          | First match, or `null`        |
+| `findOneOrFail({ where, populate })`                    | First match, or an error      |
+| `findMany({ where, orderBy, limit, offset, populate })` | Rows. `limit` default 100     |
+| `findMany({ where, orderBy, populate, page, perPage })` | A page: rows and total        |
+| `count({ where })`                                      | Number of matches             |
+| `insert({ data })`                                      | The row, with its id          |
+| `update({ where, data })`                               | The row, or `null`            |
+| `upsert({ where, create, update })`                     | The row. One atomic statement |
+| `delete({ where })`                                     | The deleted row, or `null`    |
+| `insertMany`, `updateMany`, `deleteMany`                | One statement each            |
+| `query(statement)`                                      | Rows of your SQL              |
 
-The [database reference](https://relkit.dev/docs/api/database) lists every method's exact signature.
-
-Rows are plain results: assigning to a field of one saves nothing. Change rows through `update`.
-Handle a missing row explicitly in your business function; the database operation does not turn
-`null` into an HTTP `404`. Use a [declared error](https://relkit.dev/docs/concepts/errors) when that is part of
-your public contract.
-
-For example, this Users operation changes an email address, handles a missing row, and returns an
-explicit public shape:
-
-```ts title="src/services/users/functions/update-user-email.function.ts"
-/** Changes a user's email and returns it, or null when the user does not exist or is inactive. */
-import { defineFunction } from "relkit/functions";
-import { z } from "zod";
-
-export default defineFunction({
-  input: z.object({ userId: z.number().int().positive(), email: z.string().email() }),
-  output: z.object({ userId: z.number(), email: z.string() }).nullable(),
-  handler: async ({ userId, email }, context) => {
-    const user = await context.database.users.update({ where: { id: userId }, data: { email } });
-    return user === null ? null : { userId: user.id, email: user.email };
-  },
-});
-```
-
-This internal example is not mounted as an HTTP write endpoint. Check the caller's permission to edit
-the selected user before exposing it. See [Entity schemas](https://relkit.dev/docs/build/database/generated-schemas)
-for the shapes that validate data.
+Signatures: [Database API](https://relkit.dev/docs/api/database).
 
 ## Use transactions
 
 ### Use an explicit transaction
-
-Registering a new member creates two records: the user and their organization membership. Neither
-should remain without the other if a write fails:
 
 ```ts title="src/services/users/functions/register-member.function.ts"
 /** Creates the user and the membership in one transaction, so a failed membership leaves no user. */
@@ -186,102 +142,46 @@ export default defineFunction({
 });
 ```
 
-The invocation's own transaction already gives this guarantee; the explicit `transaction` makes it
-visible and also works in `"per-call"` mode. If the callback resolves, its writes are kept and its
-value returned. If it rejects, its writes are rolled back and the error propagates. Catching an
-error inside the callback and returning normally keeps the preceding changes; throw when the whole
-operation must fail. Use `tx.users` rather than the outer database context inside the callback.
-
-This example models persistence, not permission to invite members. Check the caller's organization
-access before invoking the workflow; it is intentionally not mounted as a public write route.
+Callback resolves: writes kept. Rejects: rolled back, error thrown on. Use `tx.users` inside.
+The explicit form also works in `"per-call"` mode.
 
 ## Create and apply migrations
 
 ### Create and review the first migration
 
-Replace the `Item` entity that `relkit add database` created with your own, or keep it to try the
-setup. Then, from the application root:
-
 ```sh title="Terminal — application root"
 bun run relkit db migrate create --name initial
 ```
 
-Generated applications also run `create` as `bun run db:generate`. `create` writes TypeScript under
-`src/services/database/migrations`, beside a schema snapshot, `.snapshot.json`, and does not touch
-your database. Commit both. Review the generated statements before applying them, and do not
-hand-edit the snapshot or rewrite migrations already applied to shared environments.
-
-One database service has one ordered history, auth entities included; do not split histories by
-business service. Migration files import `Migration` from `relkit/database/migrations`, so they need
-no other package. RelKit's own tables, such as those of Postgres jobs and events, are never part of
-the diff.
+`relkit db migrate create` (`bun run db:generate`) diffs the entities with the last snapshot. Writes
+a migration and `.snapshot.json` to `src/services/database/migrations`. Review, commit both.
 
 ### Apply the migration
 
 ```sh title="Terminal — application root"
 bun run db:migrate
-bun run check
-bun run typecheck
-bun run dev
 ```
 
-`db:migrate` runs `relkit db migrate up`: it applies pending migrations, each once, and records them
-in the `mikro_orm_migrations` table. Expect a successful migration, passing checks and server
-readiness. Until the migration is applied, the server stays not ready and logs
-`RELKIT_DB_MIGRATION_PENDING`. `check`, `build` and `dev` never apply migrations for you.
-
-On the Docker Postgres of the generated `compose.yaml`, check from a second terminal that the table
-exists:
-
-```sh title="Second terminal — application root"
-docker compose exec db psql -U postgres -d app -c '\dt'
-```
-
-Expect `items` in the table list. If you renamed the entity, check its new table name instead.
+Runs `relkit db migrate up`: each pending migration once, logged in `mikro_orm_migrations`.
 
 ### Change an existing model
-
-Edit the entity, then create a new named migration:
 
 ```sh title="Terminal — application root"
 bun run relkit db migrate create --name users-change
 ```
 
-Review the diff and test it on an isolated copy of the old schema with representative data. After
-verification, apply the pending migrations to the intended target with `bun run db:migrate`.
-
-Keep entity changes, the migration, and affected application contracts in the same change. Renames
-need particular attention so they are not mistaken for deleting and recreating data.
-
-For changes used by running versions, prefer an additive field or table, a controlled backfill,
-a compatible application rollout, and only then removal of the old shape. Non-null fields may need
-defaults or a backfill; unique constraints may fail on existing duplicates. Before destructive
-changes, verify backups, restoration, the exact database target, and lock and downtime
-expectations. A rollback cannot necessarily recover discarded data. Keep seeding separate from
-migrations and normal server startup.
-
-#### Adopt a database whose tables exist
-
-A database created by another tool has no matching migration history. Do not apply an initial
-migration to it. Set `columns: "preserve"` or a pinned `column(name)` on entities whose columns keep
-their field names, then run `relkit db migrate create --initial`. It records the current schema as the
-first migration and marks it applied when the tables exist. `relkit db migrate status --check` then
-fails with `RELKIT_DB_SCHEMA_DRIFT` when the entities and that schema differ. Do not use a reset to
-make an existing database fit.
+Test it on a copy of the old schema with data. Then `bun run db:migrate`.
 
 ## Auth
 
-Authentication tells your application who is making a request. A session lets that caller make
-later requests without entering credentials again. Authorization decides what that identity may
-do: read an order, join an organization, or change another user's settings. Signing in does not
-grant those permissions. [Better Auth](https://www.better-auth.com) is the supported auth
-integration: it stores its tables as generated entities in your database service, RelKit mounts its
-HTTP handler at `/api/auth`, and functions read the caller with `context.auth.getSession()`.
-[Set up Better Auth](https://relkit.dev/docs/build/auth/better-auth) adds it to an app.
+Sign users in, know who calls, decide what they may do.
 
-### Example
+[Better Auth](https://www.better-auth.com) is the supported auth integration. RelKit mounts its HTTP
+handler at `/api/auth` and keeps its tables as generated entities in your database service.
+Functions read the caller with `context.auth.getSession()`. Authorization decides what that caller
+may do. Signing in grants no permission.
 
-The auth service serves a plain Better Auth instance:
+Needs: [Set up Better Auth](https://relkit.dev/docs/build/auth/better-auth).
 
 ```ts title="src/services/auth/service.ts"
 /** Serves the application's Better Auth instance at /api/auth against the default database service. */
@@ -301,22 +201,19 @@ import account from "@app/services/account/service.js";
 export const GET = defineRoute({ target: account.session, auth: "required" });
 ```
 
-The auth endpoints are Better Auth's native API, not generated RelKit operations: a browser calls
-them with Better Auth's client. See [Use auth from the frontend](https://relkit.dev/docs/build/auth/clients).
+The browser calls the auth endpoints with Better Auth's own client.
 
-### Limits
+### Good to know
 
-- An app has one auth service and one mount of its handler, on the default database service. With
-  several database services, the one marked `default: true` holds the auth tables.
-- Better Auth is the only auth integration with this wiring. Another auth library does not gain it
-  because its file is named `service.ts`.
-- Protecting a route does not secure jobs, tools or direct calls of the same function. Put the
-  permission decision on the function with an access rule.
-- Better Auth writes through RelKit's adapter on the database service, not through the repositories
-  of `context.database`, so an `extend` method on an auth entity does not change what Better Auth
-  writes. Let Better Auth own password hashing, account linking and session lifecycle, and do not
-  publish generic read or write routes for account, session or verification records: their rows can
-  contain credentials and tokens.
+- A protected route does not guard jobs, tools or direct calls of the same function. Put the check
+  on the function with an [access rule](https://relkit.dev/docs/build/auth/protect-routes#add-an-access-rule-to-a-function).
+- Never publish generic read or write routes for account, session or verification records. Their
+  rows hold credentials and tokens.
+- One auth service, one mount. Its tables live on the default database service (`default: true`
+  when there are several).
+- Better Auth writes through its own adapter, not `context.database`. An `extend` method on an auth
+  entity does not change what it writes.
+- Reference: [Better Auth API](https://relkit.dev/docs/api/better-auth).
 
 ## Protect routes
 
@@ -332,14 +229,22 @@ import account from "@app/services/account/service.js";
 export const GET = defineRoute({ target: account.session, auth: "required" });
 ```
 
-RelKit checks the session before the route's middleware and its function run. Routes without the option
-stay public. The middleware and the function then read the same session: RelKit looks it up once per
-request. If the application mounts no Better Auth route, `relkit check` reports
-[`RELKIT_ROUTE_AUTH_UNAVAILABLE`](https://relkit.dev/docs/errors/relkit-route-auth-unavailable), and such a route answers every
-request with `401`.
+No session: `401` [problem](https://relkit.dev/docs/build/routes/responses#read-an-error-response), before middleware
+and function run.
 
-The [MCP endpoint](https://relkit.dev/docs/build/agents/mcp) is not a route. To limit it to signed-in callers, set
-`server.mcp` in `relkit.config.ts`:
+```json
+{
+  "type": "/errors/unauthenticated",
+  "title": "Unauthorized",
+  "status": 401,
+  "code": "unauthenticated",
+  "detail": "This route requires a signed-in session.",
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+Auth endpoints never require a session. The [MCP endpoint](https://relkit.dev/docs/build/agents/mcp) needs its own
+guard:
 
 ```ts title="relkit.config.ts"
 /** Requires a signed-in caller on the MCP endpoint. */
@@ -350,14 +255,8 @@ export default defineApp({ env: defineEnv({}), server: { mcp: { auth: "required"
 
 ## Cache
 
-A cache temporarily stores a value so later requests can reuse it without repeating the original
-work. Product prices, search results and calculated summaries are common examples. Use a cache when
-a lookup is expensive and a slightly older result is acceptable; skip it when every request must see
-the latest value. Keep the original data in your database or another source you can read again.
-
-### Example
-
-This cache stores a product's price in cents for one minute by default:
+Keep a loaded value for a set time. Later calls reuse it. Use it when a lookup is slow and a
+slightly old result is fine.
 
 ```ts title="src/services/orders/cache/prices.cache.ts"
 /** Declares integer SKU prices in the requests cache profile with a one-minute default and five-minute maximum TTL. */
@@ -377,30 +276,22 @@ const prices = defineCache({
 export default prices;
 ```
 
-A function that declares the cache under `dependencies.cache` reads it as `context.cache.prices`.
-`getOrSet()` returns the saved value or loads, saves and returns a missing one. Caches have no
-generated browser API: a frontend reads cached values through the route of a function that uses
-the cache.
+A price in cents, kept one minute. A function with the cache in `dependencies.cache` reads
+`context.cache.prices`. No browser API: a frontend reads through a route.
 
-### Limits
+### Good to know
 
-- A cache is not a source of truth. Keep the original data where you can read it again.
-- A cache error is not a cache miss: decide whether your app fails the request or reads the
-  original data when the cache is unavailable.
-- Redis, through `@relkit/redis`, is the cache integration. A cache descriptor alone does not
-  select one; the `cache` entry in `relkit.config.ts` does.
-- To limit HTTP requests, use [route rate limits](https://relkit.dev/docs/build/routes/rate-limits) instead of a
-  counter cache.
+- A cache holds copies. Keep the original data where you can read it again.
+- Cache down is an error, not a miss. Choose: fail the request or read the original data.
+- Store = Redis, through `@relkit/redis`. The `cache` entry in `relkit.config.ts` picks it, not the
+  cache file.
+- To limit HTTP requests, use [route rate limits](https://relkit.dev/docs/build/routes/rate-limits).
+- Reference: [Cache API](https://relkit.dev/docs/api/cache).
 
 ## Buckets
 
-A bucket stores files such as product images and invoices. Its definition gives the bucket a stable
-identity, selects the store that holds its files and sets the files it accepts. Functions read and
-write a bucket through `context.buckets` after declaring it as a dependency.
-
-### Example
-
-This bucket accepts images and JSON files, with a maximum size of 5 MB per object:
+Store files, such as product images and invoices. A function reads and writes them through
+`context.buckets`.
 
 ```ts title="src/services/assets/buckets/assets.bucket.ts"
 /** Declares private JSON/image assets with a five-million-byte limit for validated upload handlers. */
@@ -417,17 +308,16 @@ const assets = defineBucket({
 export default assets;
 ```
 
-`id` identifies this bucket in RelKit; keep it stable when you move or rename the file.
-`connection` selects the `storage` entry named `assets` in your application configuration, which
-determines the store that holds the files. `visibility` controls object visibility; authentication
-for an upload endpoint is configured separately. Buckets have no generated browser API: a frontend
-uploads through a route, or through a signed URL that a function creates.
+`connection` picks the `storage` entry that holds the files. No browser API: a frontend uploads
+through a route, or a signed URL a function makes.
 
-### Limits
+### Good to know
 
-- S3-compatible stores, through `@relkit/s3`, are the storage integration. A bucket descriptor
-  alone does not select one; the `storage` entry in `relkit.config.ts` does.
-- `get()` loads a whole file into memory. Uploads through a route are buffered; for large media,
-  use a signed upload URL instead of raising a route's body limit.
-- Signed URLs need a store that supports them. `s3()` does, including the local MinIO. The test
-  bucket of `@relkit/testing` does not, and rejects with `RELKIT_BUCKET_CAPABILITY_UNSUPPORTED`.
+- `visibility` sets who sees objects. Upload endpoint auth is set apart, on the route.
+- Store = any S3-compatible service, through `@relkit/s3`. The `storage` entry picks it, not the
+  bucket file.
+- `get()` loads a whole file into memory. Route uploads are buffered: for big media, use a signed
+  upload URL, not a bigger body limit.
+- Signed URLs: `s3()` and local MinIO, yes. The `@relkit/testing` test bucket rejects them with
+  `RELKIT_BUCKET_CAPABILITY_UNSUPPORTED`.
+- Reference: [Buckets API](https://relkit.dev/docs/api/buckets).

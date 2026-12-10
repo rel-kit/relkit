@@ -2,11 +2,9 @@
 
 # @relkit/postgres
 
-`@relkit/postgres` adds the `postgres()` entry of `defineApp`. One entry opens your
-[database service](https://relkit.dev/docs/build/database/define) and keeps jobs, schedules and events in Postgres
-tables. Pending work survives restarts and redeploys, and every instance that connects to the same
-database shares it. Workers lease runs and deliveries with `FOR UPDATE SKIP LOCKED`, so two workers
-never run the same attempt at the same time.
+One `postgres()` entry runs your [database service](https://relkit.dev/docs/build/database/define),
+[jobs](https://relkit.dev/docs/build/jobs), schedules and [events](https://relkit.dev/docs/build/events). Work survives restarts; every
+instance on the database shares it. Tested on Postgres 16.
 
 ```sh
 bun add @relkit/postgres

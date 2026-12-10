@@ -9,19 +9,11 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Test a RelKit app
 
-Choose the test boundary that proves the behavior: a function, an application, or a running HTTP server. Function tests exercise one descriptor without a server.
-Application tests load checked configuration and call an in-process HTTP client. Neither layer needs remote
-credentials when provider-backed capabilities receive explicit fakes. Use a running backend for final
-HTTP middleware, origin, cookie, and transport behavior.
-
-> **Before you begin**
->
-> You need a RelKit app, such as the one from the [Quickstart](https://relkit.dev/docs/learn/create-an-app), and Bun:
-> the generated `test` script runs `bun test`, also in an app that runs on Node.
+Test one function, the app in process, or a running server.
 
 ### Test one function
 
-Use `invokeFunction` for input and output validation, declared errors, nested invocation, and handler behavior:
+Use `invokeFunction` for input and output validation, declared errors, nested invocation, and handler behavior.
 
 ```ts title="templates/default/v1/api/tests/unit/orders.function.test.ts"
 /** Checks orders.function through the supported public RelKit APIs. */
@@ -44,15 +36,9 @@ test("createOrder invokes pricing", async () => {
 bun test tests/unit/orders.function.test.ts
 ```
 
-Pass test clients when the function declares cache, bucket, job, or event capabilities. Agent tests should
-declare or inject a deterministic native LangChain model and inspect recorded effects instead of sleeping or
-calling a live service.
-
 ### Test the application boundary
 
-Use `createTestApplication` for discovered routes, mapped input, function invocation, and provider
-wiring. The [Orders tutorial test](https://relkit.dev/docs/learn/test-orders) also migrates isolated SQLite and checks
-two users' ownership boundary. The template's smallest HTTP test is:
+Use `createTestApplication` for discovered routes, mapped input, function invocation, and provider wiring.
 
 ```ts title="templates/default/v1/api/tests/integration/orders.route.test.ts"
 import { afterAll, expect, test } from "bun:test";
@@ -78,8 +64,7 @@ test("POST /orders", async () => {
 afterAll(() => testApp.close());
 ```
 
-Responses are native `Response` objects whose JSON body you can type. Give each verb the body shape
-you expect, and send a request body with `json`, which serializes it and sets the content type:
+Type the body per verb. `json` serializes it and sets the content type:
 
 ```ts title="tests/integration/orders.route.test.ts"
 const response = await testApp.http.post<{ id: string }, { sku: string }>("/orders", {
@@ -88,60 +73,27 @@ const response = await testApp.http.post<{ id: string }, { sku: string }>("/orde
 const { id } = await response.json();
 ```
 
-The body type is a declaration, not a check: assert the shape with `expect`. Without a type argument,
-`json()` resolves to `unknown`. `TestProblemResponse` types the Problem Details body that failed
-requests return.
-
-The harness runs in process and exposes `application.http`. It maps invalid function input to a
-validation `422` and decides function `access` rules as the served application does: see
-[Test a protected route in process](https://relkit.dev/docs/build/auth/testing#test-a-protected-route-in-process).
-It does not implement the entire production HTTP pipeline. It does not prove
-all middleware, rate limits, OpenAPI behavior, or RPC transport. Close it in `afterAll` so runtime
-state and handles do not leak into another test, then send representative requests to the running
-backend as the Start journey does.
+The type is not checked: assert with `expect`. Failed requests return `TestProblemResponse`.
 
 ### Replace provider profiles explicitly
 
-The commerce suite shows the complete shape for cache, bucket, realtime, and agent-state profiles alongside
-native model execution:
-
-[Complete commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts)
-
-Every graph-required capability and profile must have a replacement. `RELKIT_ENV=test` does not silently select
-fakes. Use `createTestCacheFake` and `createTestBucketFake` for deterministic resource behavior, and dedicated
-test event, job, or agent utilities for those contracts.
+Every capability and profile the graph needs gets a replacement: `createTestCacheFake`,
+`createTestBucketFake`, or the test utilities for events, jobs and agents. Full shape:
+[commerce HTTP test](https://github.com/rel-kit/relkit/blob/main/examples/commerce/tests/http.test.ts).
 
 ## Test jobs
 
-Test your jobs with fixed inputs and explicit replacements, so the tests run without a job
-provider, Docker or credentials.
+Test jobs with fixed inputs and stand-ins. No provider, Docker or keys.
 
-> **Before you begin**
->
-> You need a task and a job, as in [Define tasks and jobs](https://relkit.dev/docs/build/jobs/define), and
-> `@relkit/testing` as a development dependency. Every template, `tasks` among them, includes it;
-> [Test a RelKit app](https://relkit.dev/docs/operate/testing#install-the-selected-test-tooling) shows how to add it
-> to another app. The test tooling installs no provider SDK and starts no provider.
+Needs: `@relkit/testing` as a dev dependency. Every template has it; else
+[Test a RelKit app](https://relkit.dev/docs/operate/testing#install-the-selected-test-tooling).
 
 ### Test a function that triggers a job
 
-`invokeFunction` from `@relkit/testing` runs one function with its input and output validation and
-no server. Pass a replacement for the job under `clients.jobs`, keyed by the dependency name, and
-record what the function triggers:
+`invokeFunction` runs one function, with input and output checks, and no server. Put a stand-in
+under `clients.jobs`, keyed by the dependency name:
 
 ```ts title="apps/docs/examples/jobs/queue-receipt.function.test.ts"
-/** Tests a job's task identity and a function that triggers the job, with `@relkit/testing`. */
-import { expect, test } from "bun:test";
-import { invokeFunction } from "@relkit/testing";
-import queueReceipt from "./queue-receipt.function.js";
-import sendReceiptJob, { sendReceiptTask } from "./send-receipt.job.js";
-
-test("keeps the task's identity and version", () => {
-  expect(sendReceiptTask.ref.id).toBe("receipts.send");
-  expect(sendReceiptTask.version).toBe("1");
-  expect(sendReceiptJob.name).toBe("sendReceipt");
-});
-
 test("triggers the job once with the function's input", async () => {
   const triggered: unknown[] = [];
   const sendReceipt = {
@@ -158,42 +110,6 @@ test("triggers the job once with the function's input", async () => {
   expect(result).toEqual({ accepted: true, runId: "run-1" });
   expect(triggered).toEqual([{ orderId: "order-1", receiptKey: "receipt-1" }]);
 });
-
-test("rejects input before it triggers the job", async () => {
-  const sendReceipt = {
-    trigger: async () => {
-      throw new Error("The job must not be triggered");
-    },
-  };
-  await expect(
-    invokeFunction(
-      queueReceipt,
-      { orderId: "", receiptKey: "receipt-1" },
-      { clients: { jobs: { sendReceipt } } },
-    ),
-  ).rejects.toThrow("Input validation failed");
-});
 ```
 
-The function under test triggers `sendReceipt` with its own input:
-
-```ts title="apps/docs/examples/jobs/queue-receipt.function.ts"
-import { defineFunction } from "relkit/functions";
-import { z } from "zod";
-import sendReceiptJob from "./send-receipt.job.js";
-
-const queueReceipt = defineFunction({
-  input: sendReceiptJob.input,
-  output: z.object({ accepted: z.boolean(), runId: z.string() }),
-  dependencies: { jobs: { sendReceipt: sendReceiptJob } },
-  handler: async (input, context) => {
-    const run = await context.jobs.sendReceipt.trigger(input);
-    return { accepted: run.accepted, runId: run.runId };
-  },
-});
-
-export default queueReceipt;
-```
-
-The replacement returns a run handle as the provider would. Invalid input fails before the job is
-triggered, so the second test's replacement never runs.
+Bad input fails before the trigger, so the stand-in never runs.

@@ -2,9 +2,8 @@
 
 # @relkit/otlp
 
-`@relkit/otlp` is a telemetry exporter. You declare it under `telemetry.exporters` in `defineApp`,
-and RelKit sends sampled telemetry to an OTLP/HTTP endpoint, such as an OpenTelemetry Collector.
-Handlers keep writing through `context.log`; they never import an OpenTelemetry SDK.
+Send sampled telemetry to an OTLP/HTTP endpoint, such as an OpenTelemetry Collector. Handlers keep
+writing to `context.log`. Needs: [local capture and redaction](https://relkit.dev/docs/operate/observability).
 
 ```sh
 bun add @relkit/otlp

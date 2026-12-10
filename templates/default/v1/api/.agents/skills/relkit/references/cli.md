@@ -9,32 +9,34 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Use the CLI
 
-The RelKit CLI creates projects, adds application files, checks their connections, and runs your
-backend in development and production. Each generated app carries its own copy as a development
-dependency.
+Create projects, add files, check them and run your backend. Each app has its own copy of the CLI.
+
+```sh title="Terminal — application root"
+bun run relkit --help
+bun run relkit add route --help
+```
+
+The first lists commands. The second shows a command's flags and writes nothing. Bare
+`bun run relkit` opens a menu in a terminal and prints help elsewhere.
 
 ### Follow the application lifecycle
 
-The generated project includes package scripts for common commands. Run these from the application root:
+| Stage              | Command              | Does                                        | Next                                                                                |
+| ------------------ | -------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Add a capability   | `bun run relkit add` | Files, owning service, packages.            | [Add files with relkit add](https://relkit.dev/docs/operate/cli/add)                |
+| Validate structure | `bun run check`      | Descriptors and links. Runs top-level code. | [What `relkit check` runs and blocks](https://relkit.dev/docs/operate/cli/check)    |
+| Check TypeScript   | `bun run typecheck`  | Source and generated types.                 | [TypeScript versions](https://relkit.dev/docs/operate/runtimes#typescript-versions) |
+| Test behavior      | `bun run test`       | Your tests.                                 | [Test a RelKit app](https://relkit.dev/docs/operate/testing)                        |
+| Develop            | `bun run dev`        | Prepare, serve, watch.                      | [`relkit dev`](https://relkit.dev/docs/api/cli/dev)                                 |
+| Build              | `bun run build`      | Production output in `.relkit/build`.       | [`relkit build`](https://relkit.dev/docs/api/cli/build)                             |
+| Run the build      | `bun run start`      | Starts the built server.                    | [`relkit start`](https://relkit.dev/docs/api/cli/start)                             |
 
-| Stage              | Command              | What happens                                                      | Continue with                                                                       |
-| ------------------ | -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Add a capability   | `bun run relkit add` | Choose files, their owning service, and any required packages.    | [Add files with relkit add](https://relkit.dev/docs/operate/cli/add)                |
-| Validate structure | `bun run check`      | Check application descriptors and their relationships.            | [What `relkit check` runs and blocks](https://relkit.dev/docs/operate/cli/check)    |
-| Check TypeScript   | `bun run typecheck`  | Check source and generated types with TypeScript.                 | [TypeScript versions](https://relkit.dev/docs/operate/runtimes#typescript-versions) |
-| Test behavior      | `bun run test`       | Run the application's tests.                                      | [Test a RelKit app](https://relkit.dev/docs/operate/testing)                        |
-| Develop            | `bun run dev`        | Prepare the application, start the server, and watch for changes. | [`relkit dev`](https://relkit.dev/docs/api/cli/dev)                                 |
-| Build              | `bun run build`      | Write the production output into `.relkit/build`.                 | [`relkit build`](https://relkit.dev/docs/api/cli/build)                             |
-| Run the build      | `bun run start`      | Start the built server.                                           | [`relkit start`](https://relkit.dev/docs/api/cli/start)                             |
-
-`check` validates structure and runs your modules' top-level code ([what it blocks](https://relkit.dev/docs/operate/cli/check)); `typecheck` checks types; tests verify behavior. Run all three when changing application code. Build before starting production output, and stop the development server before starting another server on the same port.
+Change code: run `check`, `typecheck` and `test`. Stop `dev` before starting another server on its
+port.
 
 ### Commands by artifact type
 
-Each linked guide explains a runnable command and the files it creates. [Add files with relkit
-add](https://relkit.dev/docs/operate/cli/add) covers the shared flags and safe review.
-
-| Command                            | Detailed guide                                                                                   |
+| Command                            | Guide                                                                                            |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `relkit add service [name]`        | [Services](https://relkit.dev/docs/build/services/define#scaffold-a-service)                     |
 | `relkit add function [name]`       | [Functions](https://relkit.dev/docs/build/services/define#add-a-function)                        |
@@ -58,99 +60,76 @@ add](https://relkit.dev/docs/operate/cli/add) covers the shared flags and safe r
 | `relkit add jobs`                  | [Postgres jobs](https://relkit.dev/docs/integrations/postgres#configure)                         |
 | `relkit add events`                | [Postgres events](https://relkit.dev/docs/integrations/postgres#configure)                       |
 
-Square brackets in usage mean the value can be prompted for, not that names are unnecessary in CI.
-Database, auth, Inspector, jobs and events take no name argument.
+`[name]` can be prompted for in a terminal. Pass it in CI.
 
 ## Add files with relkit add
 
-Use `relkit add` to create application files and connect them to an existing or new service. In a terminal, omit a kind or required
-value to choose from discovered services, public members, events, tools, prompts, and compatible provider
-profiles. In CI or redirected execution, provide the documented flags; ambiguous input exits with usage code
-`2` instead of prompting.
+Create app files and wire them to a new or existing service.
 
-> **Before you begin**
->
-> You need an installed RelKit app, such as the one from the
-> [Quickstart](https://relkit.dev/docs/learn/create-an-app), and Bun 1.3.10 or later. Run every command from the
-> application root. [Use the CLI](https://relkit.dev/docs/operate/cli#commands-by-artifact-type) lists each kind you
-> can add and the guide for it.
+Needs: an installed app and Bun 1.3.10 or later. Run from the app root. Every kind:
+[Use the CLI](https://relkit.dev/docs/operate/cli#commands-by-artifact-type).
 
 ### Choose what to install
 
-The minimal app stays lean until you select a feature. An add plan includes the selected adapter,
-native SDKs and tooling, manifest sections and required repairs; it normally installs them and runs
-`relkit check`. With `--no-install`, complete the printed `bun install` and check steps before running the feature.
-Adding an agent or resource never installs or starts the separate [Inspector tool](https://relkit.dev/docs/operate/inspector).
+```sh title="Terminal — application root"
+bun run relkit add
+bun run relkit add agent --help
+```
+
+In a terminal, a missing kind or value opens a menu. In CI, pass flags: a vague command exits `2`.
+
+It previews the plan, installs, then runs `relkit check`.
 
 ### Add a domain
 
-The smallest service includes a public example function:
-
 ```sh title="Terminal — application root"
 bun run relkit add service Billing
-```
-
-Choose a custom bundle with repeatable `--include`, or create every domain artifact with one command:
-
-```sh title="Terminal — application root"
 bun run relkit add service Billing --full
 ```
 
-The full bundle wires a public function and event, an event consumer, error, job, cache, bucket, tool,
-prompt, agent, constants, and `GET /billing` route. Missing event and job profiles use file-backed local
-providers; cache and bucket use Docker Redis and MinIO. Agent projects use native LangChain/LangGraph
-dependencies and keep deterministic tests offline; production model packages and credentials remain an
-explicit application choice. The CLI never generates secrets, calls models, runs migrations, or provisions
-cloud resources. Docker startup requires the separate approval below.
+| Flag               | Adds                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| none               | A service with one public example function.                                                                      |
+| `--include <kind>` | Chosen parts. Repeat it.                                                                                         |
+| `--full`           | Function, event, consumer, error, job, cache, bucket, tool, prompt, agent, constants and a `GET /billing` route. |
 
-Friendly names are normalized before mutation. For example, `Send Receipt` previews
-`send-receipt.function.ts`, the `sendReceipt` binding, and its domain-qualified descriptor ID.
+`Send Receipt` becomes `send-receipt.function.ts` and the `sendReceipt` binding.
 
 ### Add to an existing service
 
-Explicit flags make a command deterministic for scripts:
-
 ```sh title="Terminal — application root"
 bun run relkit add function send-receipt --service billing
-bun run relkit add prompt receipt-policy --service billing \
-  --text "Summarize the receipt."
 bun run relkit add tool send-receipt --service billing \
   --target billing.send-receipt --side-effect external --approval on-write
 ```
 
-Use `--create-service orders` instead of `--service orders` when the domain does not exist. Generic service
-selection excludes the singleton auth and database services. Functions and events are public by default;
-pass `--internal` to keep one out of `defineService`.
+| Flag                      | Does                                             |
+| ------------------------- | ------------------------------------------------ |
+| `--service <name>`        | Use this service. Never auth or database.        |
+| `--create-service <name>` | Create the service first.                        |
+| `--internal`              | Keep a function or event out of `defineService`. |
 
 ### Add routes
-
-Route paths are converted with the compiler's inverse convention:
 
 ```sh title="Terminal — application root"
 bun run relkit add route /users/:id/details \
   --mode service-route --service users --map GET=details
 ```
 
-This creates `src/routes/users/[id]/details/route.ts`. `*parts` and `*parts?` become `[...parts]` and
-`[[...parts]]`. Repeat `--map METHOD=member` for more methods. A standalone `--mode route` creates a raw
-`GET` handler returning `{ ok: true }`; service routes support `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
-`HEAD`, and `OPTIONS`. Both appear in OpenAPI/Scalar; only function-backed routes infer function schemas.
+Creates `src/routes/users/[id]/details/route.ts`. `*parts` becomes `[...parts]`; `*parts?` becomes
+`[[...parts]]`. Repeat `--map METHOD=member`. `--mode route` makes a raw `GET` returning
+`{ ok: true }`.
 
 ### Review and apply safely
 
-Human output previews created and updated files, dependencies, profiles, and actionable warnings before
-mutation. Fully explicit commands proceed immediately; a prompted command asks for confirmation. Each add is
-one transaction: files and `bun.lock` are restored if installation or `relkit check` fails, while unrelated
-dirty files remain untouched.
+One transaction: a failed install or check restores files and `bun.lock`. Other dirty files stay.
+A prompted command asks first.
 
-Use `--no-install` when another process owns installation. If a newly required package is unavailable, the
-result skips validation and prints the exact install and check commands. `--json` disables prompts, color,
-spinners, and progress, and writes one result object to standard output.
+```sh title="Terminal — application root"
+bun run relkit --json add function send-receipt --service billing
+bun run check
+bun run typecheck
+```
 
-A feature that needs a store also needs its development service: see [Run local services with
-Docker](https://relkit.dev/docs/operate/local-services).
-
-Scaffolding understands canonical static service/app/env object literals, including imported env
-definitions. Collisions and ambiguous dynamic source forms are rejected without overwriting files.
-A passing `check` verifies the graph, not live credentials or business behavior. Run `bun run typecheck`
-and your own tests after specializing the generated examples; the CLI generates no test files.
+`--json`: one result object, no prompts. Both checks exit `0`. Every flag and field:
+[`relkit add` reference](https://relkit.dev/docs/api/cli/add).

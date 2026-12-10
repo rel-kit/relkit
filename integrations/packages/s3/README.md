@@ -2,9 +2,8 @@
 
 # @relkit/s3
 
-`@relkit/s3` connects RelKit buckets to an S3-compatible store: AWS S3, MinIO or another service that
-speaks the S3 API. One `s3()` entry under `storage` in `defineApp` serves every bucket that selects
-it.
+Keep [bucket](https://relkit.dev/docs/build/buckets) files in AWS S3, MinIO or any store that speaks the S3 API, with
+signed upload and download URLs.
 
 ```sh
 bun add @relkit/s3

@@ -2,10 +2,7 @@
 
 # @relkit/testing
 
-Choose the test boundary that proves the behavior: a function, an application, or a running HTTP server. Function tests exercise one descriptor without a server.
-Application tests load checked configuration and call an in-process HTTP client. Neither layer needs remote
-credentials when provider-backed capabilities receive explicit fakes. Use a running backend for final
-HTTP middleware, origin, cookie, and transport behavior.
+Test one function, the app in process, or a running server.
 
 ```sh
 bun add --dev @relkit/testing

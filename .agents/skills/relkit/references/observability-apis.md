@@ -9,25 +9,13 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Set up observability
 
-import inspectorLogs from "../../../../../tests/e2e/logs.spec.ts-snapshots/logs-workspace-darwin.png";
-import inspectorTrace from "../../../../../tests/e2e/inspector-redesign.spec.ts-snapshots/trace-waterfall-darwin.png";
+Get correlated logs and traces for every request, redact them, and export a sample.
 
-Follow a request across routes, functions, and resources using RelKit's correlated logs and traces. Handlers write structured records through `context.log`; functions, providers, jobs, events, tools,
-and agents contribute correlated spans without importing a telemetry SDK.
-
-> **Before you begin**
->
-> You need a RelKit app that runs with `bun run dev`. Core logging and bounded capture need no
-> exporter or Inspector. To read history and traces in a UI, set up the
-> [Inspector](https://relkit.dev/docs/operate/inspector) first.
+Needs: an app that runs with `bun run dev`. A UI for history and traces:
+[Inspector](https://relkit.dev/docs/operate/inspector). Export: [Sentry](https://relkit.dev/docs/integrations/sentry) or
+[OTLP](https://relkit.dev/docs/integrations/otlp).
 
 ### Configure one pipeline
-
-Core logging and bounded capture need no exporter or Inspector installation. To export telemetry,
-install and configure each exporter you choose on its integration page: [Sentry](https://relkit.dev/docs/integrations/sentry)
-and [OTLP](https://relkit.dev/docs/integrations/otlp). Copying telemetry settings never installs their optional packages.
-
-The commerce application combines redacted local capture, bounded retention, export sampling, Sentry, and OTLP:
 
 ```ts title="examples/commerce/relkit.config.ts — telemetry"
 telemetry: {
@@ -48,29 +36,26 @@ telemetry: {
 },
 ```
 
-Sentry and OTLP are independent integrations. Their credentials and endpoints use named binding references, so
-resolved values do not enter the application graph or Inspector payloads. Each integration page lists
-its options.
+| Part             | Does                                                                                                                                                        |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Capture          | Every event is captured, redacted, kept and streamed to the Inspector first.                                                                                |
+| `localRetention` | Caps count, age and bytes. Default memory store: 1,024 records, 4 MiB. Not for business data.                                                               |
+| `traceRate`      | Samples what exporters send, per root trace. Sampling never drops local capture. `1` for Collector tail sampling.                                           |
+| Exporters        | [Sentry](https://relkit.dev/docs/integrations/sentry), [OTLP](https://relkit.dev/docs/integrations/otlp). Install each one. Credentials are named bindings. |
 
 ### Redact before storage or export
 
-`development-redacted` allows bounded invocation and operation input/output capture while replacing protected keys and known secret values.
-`maxBytes` is required and prevents oversized content from being retained. Mode `off` omits protected payload
-content entirely.
+| `redaction.mode`       | Input and output                                                          |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `development-redacted` | Captured. Protected keys and known secrets replaced. `maxBytes` required. |
+| `off`                  | Never captured.                                                           |
 
-> **UI masking is too late**
->
-> Authorization and cookie headers, environment secrets, provider credentials, request bodies,
-> prompts, and model results must be removed or redacted before persistence, streaming, or exporter
-> queues.
-
-Use synthetic secrets in tests and assert that they do not appear in records, diagnostics, generated artifacts,
-or exporter payloads. Redaction is a safety boundary, not permission to log credentials.
+Turn off statement text with `telemetry.database.statements: "off"`.
 
 ### Add application trace detail
 
-RelKit already creates spans for routes, functions, declared client operations, jobs, events, tools, and agents.
-Use `context.trace` only for application work that those boundaries do not describe:
+Routes, functions, client calls, jobs, events, tools and agents get spans already. Use
+`context.trace` for other work:
 
 ```ts title="examples/commerce/src/services/orders/functions/create-order.function.ts — explicit tracing"
 // Dependencies are accessed through the checked execution context.
@@ -83,52 +68,21 @@ context.trace.event("pricing.calculated", { "pricing.unit_cents": unitPrice });
 context.trace.setAttributes({ "pricing.quantity": input.quantity });
 ```
 
-| Operation                                    | What it records                                                      |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| `span(name, callback)`                       | An `internal` child span around the callback                         |
-| `span(name, { attributes, kind }, callback)` | A child span with initial attributes and kind `internal` or `client` |
-| `event(name, attributes?)`                   | A point-in-time event on the active span                             |
-| `setAttributes({ key: value })`              | Additional attributes on the active span                             |
+| Call                                         | Records                                                |
+| -------------------------------------------- | ------------------------------------------------------ |
+| `span(name, callback)`                       | An `internal` child span. Ends on success or throw.    |
+| `span(name, { attributes, kind }, callback)` | Same, with attributes. `kind`: `internal` or `client`. |
+| `event(name, attributes?)`                   | A point-in-time event on the active span.              |
+| `setAttributes({ key: value })`              | Attributes on the active span.                         |
 
-The callback passed to `span` runs with a child span as the active span. RelKit ends it on success or failure and
-returns or rethrows the callback result unchanged. The default kind is `internal`; use `client` only for a custom
-outbound dependency RelKit does not already instrument. Nested and parallel callbacks keep the correct parent.
-
-`event` adds a point-in-time event to the active span. `setAttributes` adds facts to that same active span, so a
-call directly in a handler annotates the handler's invocation span while a call inside `span` annotates the child.
-There is no manual start or end API.
-
-Attribute values are limited to strings, finite numbers, and booleans. Names beginning with `relkit.` and identity
-keys such as `traceId`, `spanId`, and `requestId` are reserved for the runtime. Recording is bounded; Inspector
-reports dropped or truncated data instead of implying that omitted telemetry was observed. Do not put secrets,
-payloads, or high-cardinality values such as random IDs into attributes.
+Values: strings, finite numbers, booleans. `relkit.*`, `traceId`, `spanId` and `requestId` are
+reserved.
 
 ## Inspector
 
-import inspectorShell from "../../../../../tests/e2e/inspector-redesign.spec.ts-snapshots/shell-dark-darwin.png";
+Browse your running app's requests, logs, traces, graph and history in a local UI. Off by default.
 
-The Inspector is an optional tool for browsing your running application's routes, resources, traces, and history. Inspection is optional and disabled by default.
-The separate `@relkit/inspector` package owns the UI and diagnostic history. `relkit add inspector`
-enables the application bridge and installs that package as a project devDependency; `relkit inspector`
-launches it. The tool requires Node.js 20.9.0 or newer on `PATH`: its interface and history worker run
-on a real Node.js, also when you start the launcher with `bun --bun run inspector`, where `node` is
-Bun's alias and RelKit looks for the next `node` on `PATH`. Without one, the Inspector stops with
-`ui.node-missing` or `ui.node-unsupported` and says what to install. The backend-only development
-workflow needs no Node.js installation.
-
-`relkit jobs` reads and controls live provider state on the application backend;
-it works independently of the Inspector UI and application inspection setting.
-Selected jobs retain their native authorization and operation IDs. If the backend
-sets `RELKIT_INTERNAL_ENDPOINT_TOKEN`, set that same admin token explicitly for
-the jobs CLI. Logs, request history and traces belong to the separate Inspector.
-
-> **Before you begin**
->
-> You need a RelKit app that runs locally with `bun run dev` (see [Run the development
-> server](https://relkit.dev/docs/operate/local-development)) and Node.js 20.9.0 or newer on `PATH`. The steps below
-> install the `@relkit/inspector` package and enable its bridge through `defineApp`. The Inspector
-> needs no new `defineEnv` values or Docker service; keep the backend's environment and local
-> services.
+Needs: `bun run dev` working, and Node.js 20.9.0+ on `PATH` for the UI, even under `bun --bun`.
 
 ### Add the Inspector
 
@@ -136,14 +90,10 @@ the jobs CLI. Logs, request history and traces belong to the separate Inspector.
 bun run relkit add inspector --project-root .
 ```
 
-See the [`relkit add inspector` reference](https://relkit.dev/docs/api/cli#relkit-add-inspector) for its options. This sets `inspector: { enabled: true }` in `relkit.config.ts`, adds `@relkit/inspector` to
-`devDependencies`, installs it, and adds an `inspector` script that runs `relkit inspector`. Nothing is
-installed globally. An authored `inspector.enabled: false` is reported as a conflict, not overwritten.
+Sets `inspector: { enabled: true }`, adds `@relkit/inspector` to `devDependencies` and an
+`inspector` script. Options: [`relkit add inspector`](https://relkit.dev/docs/api/cli#relkit-add-inspector).
 
-To install the tool globally instead, the following command uses this checkout's tool version. Use the compatible published release
-containing the standalone Inspector; a successful local candidate check does not publish it. For an
-unpublished candidate, install its built `.tgz` artifact into an isolated tool environment instead of
-assuming that version is already on the registry. The backend keeps its lean installation.
+Or install the tool globally. Bun's global bin must be on `PATH`:
 
 Install the standalone tool with Bun 1.3.10 or newer. Tool installation does not enable application inspection.
 
@@ -151,13 +101,9 @@ Install the standalone tool with Bun 1.3.10 or newer. Tool installation does not
 bun add --global @relkit/inspector@0.13.1
 ```
 
-A global installation needs Bun's global binary directory on `PATH` and does not
-enable inspection. Node is required by the tool's Next UI/history worker, not by the backend-only app.
-
 ### Enable the application bridge
 
-`relkit add inspector` already did this. To enable the bridge by hand, merge the explicit `inspector`
-setting into the existing `relkit.config.ts`, preserving its other options:
+`relkit add inspector` did this. By hand, merge into `relkit.config.ts`:
 
 ```ts title="relkit.config.ts"
 /** Explicit development inspection enables the bridge; the standalone UI is launched separately. */
@@ -166,19 +112,20 @@ import { defineApp, defineEnv } from "relkit/config";
 export default defineApp({ env: defineEnv({}), inspector: { enabled: true } });
 ```
 
-The bridge defaults to `127.0.0.1` with an ephemeral port. Its optional
-`inspector.connection.host` and `inspector.connection.port` settings are separate from the tool's
-UI port, which defaults to 3210. Obsolete `inspector.port` configuration is rejected.
+| Setting                     | Default            |
+| --------------------------- | ------------------ |
+| `inspector.connection.host` | `127.0.0.1`        |
+| `inspector.connection.port` | Any free port      |
+| UI port, `--port`           | `3210`             |
+| `inspector.port`            | Removed. Rejected. |
 
-<img
-  src={inspectorShell.src}
-  alt="RelKit Inspector overview with navigation and application summary"
-/>
+### Good to know
 
-### Keep inspection private
-
-Inspection is development-only. Production builds exclude rich inspection regardless of development
-configuration or legacy environment overrides. Private descriptors contain session credentials: keep
-`.relkit/connections/` private and out of source control. The tool keeps credentials server-side and does
-not accept connection paths or network targets from browser requests. Controls retain native application
-authorization/operation identity and reject stale generations without blindly retrying mutations.
+- Dev only. The bridge is authenticated and on `127.0.0.1` by default. Nothing enables rich inspection
+  in production: not config, not legacy env flags.
+- `.relkit/connections/` holds session credentials. Keep it out of source control.
+- Actions run as an anonymous caller. A route that needs a session answers `401`.
+- Headers and raw bodies are never recorded. Function input and result: only with redacted capture,
+  secrets removed.
+- Stop the tool: the backend keeps serving. Until it connects, the bridge buffers 2,048 records or
+  2 MiB; overflow shows as incomplete capture.

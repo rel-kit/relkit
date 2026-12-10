@@ -5,7 +5,7 @@
     "agent-apis.md": {
       "title": "Agents, tools, and prompts",
       "pages": [
-        { "route": "/docs/build/agents", "sections": ["Example", "What you can do", "Limits"] },
+        { "route": "/docs/build/agents", "sections": ["What you can do", "Good to know"] },
         {
           "route": "/docs/build/agents/tools",
           "intro": false,
@@ -37,16 +37,16 @@
       "pages": [
         {
           "route": "/docs/concepts/application",
-          "sections": ["What the application configuration is"]
+          "sections": []
         },
-        { "route": "/docs/concepts/environment", "sections": ["What an environment contract is"] },
+        { "route": "/docs/concepts/environment", "sections": [] },
         { "route": "/docs/operate/verify-config-change" }
       ]
     },
     "data-apis.md": {
       "title": "Database, authentication, cache, and storage",
       "pages": [
-        { "route": "/docs/build/database", "sections": ["Example", "Set up", "Limits"] },
+        { "route": "/docs/build/database", "sections": ["Set up", "Good to know"] },
         {
           "route": "/docs/build/database/queries",
           "intro": false,
@@ -66,14 +66,14 @@
             "Change an existing model"
           ]
         },
-        { "route": "/docs/build/auth", "sections": ["Example", "Limits"] },
+        { "route": "/docs/build/auth", "sections": ["Good to know"] },
         {
           "route": "/docs/build/auth/protect-routes",
           "intro": false,
           "sections": ["Require a session on a route"]
         },
-        { "route": "/docs/build/cache", "sections": ["Example", "Limits"] },
-        { "route": "/docs/build/buckets", "sections": ["Example", "Limits"] }
+        { "route": "/docs/build/cache", "sections": ["Good to know"] },
+        { "route": "/docs/build/buckets", "sections": ["Good to know"] }
       ]
     },
     "deployment.md": {
@@ -95,7 +95,7 @@
     "domain-apis.md": {
       "title": "Functions, services, events, and errors",
       "pages": [
-        { "route": "/docs/build/services", "sections": ["Example", "What you can do", "Limits"] },
+        { "route": "/docs/build/services", "sections": ["What you can do", "Good to know"] },
         {
           "route": "/docs/build/services/define",
           "intro": false,
@@ -106,7 +106,7 @@
           "intro": false,
           "sections": ["Naming and discovery rules", "Import rules"]
         },
-        { "route": "/docs/build/events", "sections": ["Example", "Limits"] },
+        { "route": "/docs/build/events", "sections": ["Good to know"] },
         {
           "route": "/docs/build/events/define",
           "intro": false,
@@ -122,7 +122,7 @@
     "http-apis.md": {
       "title": "HTTP routes and request policy",
       "pages": [
-        { "route": "/docs/build/routes", "sections": ["Example", "What you can do", "Limits"] },
+        { "route": "/docs/build/routes", "sections": ["What you can do", "Good to know"] },
         {
           "route": "/docs/build/routes/define",
           "intro": false,
@@ -145,7 +145,7 @@
       "pages": [
         {
           "route": "/docs/build/jobs",
-          "sections": ["Example", "Set up", "What you can do", "Limits"]
+          "sections": ["Set up", "What you can do", "Good to know"]
         },
         {
           "route": "/docs/build/jobs/define",
@@ -186,18 +186,17 @@
         },
         {
           "route": "/docs/operate/inspector",
-          "sections": [
-            "Add the Inspector",
-            "Enable the application bridge",
-            "Keep inspection private"
-          ]
+          "sections": ["Add the Inspector", "Enable the application bridge", "Good to know"]
         }
       ]
     },
     "realtime-apis.md": {
       "title": "Realtime channels",
       "pages": [
-        { "route": "/docs/build/realtime", "sections": ["Example", "What you can do", "Limits"] },
+        {
+          "route": "/docs/build/realtime",
+          "sections": ["Subscribe from the frontend", "What you can do", "Good to know"]
+        },
         {
           "route": "/docs/build/realtime/channels",
           "intro": false,

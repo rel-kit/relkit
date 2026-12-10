@@ -2,9 +2,7 @@
 
 # @relkit/cli
 
-The RelKit CLI creates projects, adds application files, checks their connections, and runs your
-backend in development and production. Each generated app carries its own copy as a development
-dependency.
+Create projects, add files, check them and run your backend. Each app has its own copy of the CLI.
 
 ```sh
 bun add --dev @relkit/cli

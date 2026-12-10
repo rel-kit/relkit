@@ -2,10 +2,8 @@
 
 # @relkit/mysql
 
-`@relkit/mysql` adds the `mysql()` entry of `defineApp`. A database service of `relkit/database` opens
-it with MikroORM's MySQL driver, which the package carries. Entities, repositories, transactions and
-`relkit db migrate` work as on Postgres; [Limits](https://relkit.dev/docs/integrations/mysql#limits) lists the differences. RelKit is tested
-against MySQL 8.4 on Bun, Node 22 and Node 24.
+Run the [database service](https://relkit.dev/docs/build/database/define) on MySQL. Entities, repositories,
+transactions and migrations work as on Postgres. Tested on MySQL 8.4 with Bun, Node 22 and Node 24.
 
 ```sh
 bun add @relkit/mysql

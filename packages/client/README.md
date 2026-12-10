@@ -2,12 +2,7 @@
 
 # @relkit/client
 
-The client calls your backend from a frontend or script with typed inputs, results, and application
-errors. `relkit client pull` writes your API's public contract into the frontend, and `@relkit/client`
-turns it into an `api` object that mirrors your services and routes: a route's property is its target
-function ID with each part in camelCase, so `orders.search-orders` becomes `api.orders.searchOrders`.
-Each call sends the route's own REST request. React apps add a provider and hooks that manage loading,
-caching and identity.
+Call your backend routes from a frontend or script, with typed input, output and errors.
 
 ```sh
 bun add @relkit/client

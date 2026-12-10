@@ -2,7 +2,7 @@
 
 # create-relkit
 
-Create a RelKit app, start its server and get a response from your first route in about a minute.
+Create an app and get a response from its first route. About a minute.
 
 ```sh
 bun create relkit my-app

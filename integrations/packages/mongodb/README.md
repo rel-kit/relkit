@@ -2,10 +2,9 @@
 
 # @relkit/mongodb
 
-`@relkit/mongodb` adds the `mongo()` entry of `defineApp`. A database service of `relkit/database`
-opens it with MikroORM's MongoDB driver, which the package carries. Entities, repositories,
-transactions and `relkit db migrate` work as on the SQL databases; [Limits](https://relkit.dev/docs/integrations/mongodb#limits) lists the
-differences.
+Run the [database service](https://relkit.dev/docs/build/database/define) on MongoDB, with
+[vector search](https://relkit.dev/docs/build/database/vector-search). Entities, repositories, transactions and
+migrations work as on SQL.
 
 ```sh
 bun add @relkit/mongodb

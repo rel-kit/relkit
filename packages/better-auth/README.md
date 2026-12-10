@@ -2,9 +2,7 @@
 
 # @relkit/better-auth
 
-Add Better Auth sign-up, sign-in and sessions to your app, with its tables in your existing
-database service and its endpoints under `/api/auth`. RelKit discovers the service, opens the
-application's default database service first and gives Better Auth its own adapter on that service.
+Add sign-up, sign-in and sessions to your app.
 
 ```sh
 bun add @relkit/better-auth better-auth

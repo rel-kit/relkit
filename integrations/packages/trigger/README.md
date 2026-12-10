@@ -2,11 +2,8 @@
 
 # @relkit/trigger
 
-`@relkit/trigger` binds RelKit tasks to [Trigger.dev](https://trigger.dev). Trigger.dev also needs a
-project, an environment API key and a published worker generation, so this page covers the RelKit
-side and the checks that show whether registration worked. It is a compatibility guide, not a passing
-setup. For a verified local run today, use [Inngest](https://relkit.dev/docs/integrations/inngest) or
-[Postgres](https://relkit.dev/docs/integrations/postgres).
+Bind tasks to [Trigger.dev](https://trigger.dev). Status: **unverified**. For a verified run today,
+use [Inngest](https://relkit.dev/docs/integrations/inngest) or [Postgres](https://relkit.dev/docs/integrations/postgres).
 
 ```sh
 bun add @relkit/trigger @trigger.dev/sdk

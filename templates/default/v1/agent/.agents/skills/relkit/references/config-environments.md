@@ -10,20 +10,9 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Application and config
 
-### What the application configuration is
-
-Your application configuration connects the server, environment values, integrations and optional
-tools in one place: `relkit.config.ts`. The compiler evaluates it to connect the environment
-contract, integration bindings, server policy, telemetry and the Inspector. Domain handlers do not
-import this file.
-
-[defineApp](https://relkit.dev/docs/api/app/defineapp) from `relkit/config` declares this configuration; it replaces
-`defineConfig`, which is no longer exported. The environment declaration comes from
-[defineEnv](https://relkit.dev/docs/api/config/defineenv), explained in
-[Environment](https://relkit.dev/docs/concepts/environment). The [configuration file reference](https://relkit.dev/docs/api/configuration-file)
-lists every key `defineApp` accepts.
-
-#### Configure the application with defineApp
+`relkit.config.ts` describes the whole app: server, environment, integrations and tools.
+[defineApp](https://relkit.dev/docs/api/app/defineapp) from `relkit/config` declares it. Domain handlers do not import
+this file.
 
 ```ts title="templates/default/v1/minimal/relkit.config.ts"
 /** Declares backend defaults; inspection remains disabled unless explicitly enabled. */
@@ -37,65 +26,17 @@ export default defineApp({
 });
 ```
 
-The tested minimal app starts local-only: one environment contract, bounded telemetry capture and
-an application listener. Inspection is disabled; the [Inspector](https://relkit.dev/docs/operate/inspector) has its
-own install, enable and run procedure. `relkit docker` writes the image files when you deploy. Add
-only the [integration packages](https://relkit.dev/docs/integrations) you select, and their native SDKs,
-before importing their constructors into this config.
-
-Set `id` to give the application a stable name in graphs and telemetry.
-
-#### One source, many consumers
-
-Source files are the application. `.relkit/generated` and `.relkit/build` are derived artifacts;
-inspect them when you diagnose a problem, but repair the descriptor, configuration or environment
-that produced them.
-
-```text title="Application flow"
-TypeScript descriptors → relkit check → application graph
-                                      ↘ dev · tests · build · inspector · deployment
-```
-
-Development, tests, HTTP, events, jobs, the Inspector, generated clients and deployment all consume
-that graph instead of keeping separate descriptions of the application.
-
-#### Name your stores
-
-`database`, `cache`, `storage` and `providers` each take named entries. The key is the store's
-name, and the variables an entry reads come from it: `default` reads the plain names, such as
-`REDIS_URL`, and another key reads its own prefix first, such as `ARCHIVE_S3_BUCKET`:
-
-```ts title="relkit.config.ts"
-defineApp({
-  env,
-  storage: { uploads: s3(), archive: s3() },
-  cache: { default: redis() },
-});
-```
-
-A feature picks its entry with `connection`, such as `defineBucket({ connection: "archive", … })`.
-With one entry of a kind it needs none. In your editor, ask for suggestions at the value of
-`connection`: it lists the entry names, and a name that is not an entry is a type error that lists
-the valid names. `relkit docker` writes a `compose.yaml` with a local service for each kind of
-store.
+Set `id` to give the application a stable name in graphs and telemetry. Every key:
+[configuration file reference](https://relkit.dev/docs/api/configuration-file). Add stores through
+[integration packages](https://relkit.dev/docs/integrations).
 
 ## Environment
 
-### What an environment contract is
+An environment contract turns process values, always text, into typed settings.
+[defineEnv](https://relkit.dev/docs/api/config#defineenv) declares it in `src/platform/env.ts`. Pass it to
+[defineApp](https://relkit.dev/docs/api/app#defineapp) as `env`.
 
-An environment contract turns process values, such as a log level or database URL, into validated
-application settings. Every process value starts as text; the contract parses it, applies
-intentional defaults, identifies secrets, and controls the values available through `context.env`.
-
-[defineEnv](https://relkit.dev/docs/api/config#defineenv) declares these settings in `src/platform/env.ts`. The
-[env builders](https://relkit.dev/docs/api/config#env) describe each field. Pass the declaration to
-[defineApp](https://relkit.dev/docs/api/app#defineapp) in `relkit.config.ts` to make it part of your application.
-Declaring the contract does not read environment values; RelKit resolves them when starting the
-runtime.
-
-#### Declare values with defineEnv
-
-```ts title="templates/default/v1/api/src/platform/env.ts"
+```ts title="src/platform/env.ts"
 import { defineEnv, env } from "relkit/config";
 
 export default defineEnv({
@@ -103,53 +44,47 @@ export default defineEnv({
 });
 ```
 
-Builders such as `env.string()`, `env.url()`, `env.boolean()`, numeric variants, and
-`env.literal(...)` define the accepted runtime value. Defaults are useful for harmless local policy
-such as log level. Credentials and other required production values should fail clearly when
-absent instead of receiving placeholder defaults.
+| [Builder](https://relkit.dev/docs/api/config#env) | Accepts                          |
+| ------------------------------------------------- | -------------------------------- |
+| `env.string()`, `env.url()`, `env.json()`         | Text, a URL, JSON.               |
+| `env.number()`, `env.port()`, `env.boolean()`     | A number, a port, true or false. |
+| `env.literal(...)`                                | One of the listed values.        |
+| `env.secret()`                                    | Text marked as sensitive.        |
+| `.default()`, `.optional()`, `.requiredIn(...)`   | Change when a value must be set. |
 
-`env.secret()` marks a value as sensitive so generated output, diagnostics, telemetry, and
-Inspector payloads can redact it. Secret marking is a safety boundary, not permission to log the
-value.
+Handlers read the values on `context.env`. Declaring the contract does not read environment
+values; RelKit resolves them when starting the runtime. A missing or bad value fails before any
+handler runs.
 
 ## Verify a config change
 
-Change one setting in your app's configuration and confirm the result before the app serves it.
+Change one setting in `relkit.config.ts` and check it before the app serves it.
 
-> **Before you begin**
->
-> You need a generated RelKit app, such as the one from the [Quickstart](https://relkit.dev/docs/learn/create-an-app).
-> [Application and config](https://relkit.dev/docs/concepts/application) explains what `relkit.config.ts` holds.
+Needs: a generated app, such as the one from the [Quickstart](https://relkit.dev/docs/learn/create-an-app).
 
-### Change one setting
-
-Edit `server.maxBodyBytes`, a provider profile, or another configuration value. Keep credentials out
-of literals and pass named secret bindings to integrations.
-
-### Check the environment
+Edit one value, such as `server.maxBodyBytes` or a provider profile. Then:
 
 ```sh title="Terminal — my-app"
 bun run relkit env check
-bun run relkit env list
-bun run relkit env explain LOG_LEVEL
-bun run relkit env example
-```
-
-`check` validates the active values, `list` reports each value's status without printing secret
-contents, `explain` describes one declaration, and `example` renders a safe template.
-
-### Validate without starting the app
-
-```sh title="Terminal — my-app"
 bun run check
 bun run relkit graph print
 ```
 
-`check` evaluates configuration, discovers descriptors, validates graph relationships and refreshes
-generated contracts. `graph print` shows the resulting IDs and edges without starting the server or
-creating external resources.
+| Command                        | Does                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `relkit env check`             | Validates the active values.                                           |
+| `relkit env list`              | Status of each value. Never prints secrets.                            |
+| `relkit env explain LOG_LEVEL` | Describes one declaration.                                             |
+| `relkit env example`           | Prints a safe template.                                                |
+| `bun run check`                | Evaluates config, finds descriptors, checks the graph, refreshes code. |
+| `relkit graph print`           | Shows IDs and edges. Starts nothing, creates nothing.                  |
 
-### Restart listener changes
+`bun run check` exits `0`. `graph print` shows one graph with your bindings.
 
-Development activates descriptor changes without dropping the last valid version. Port and listener
-changes may require stopping and restarting `bun run dev`.
+### Good to know
+
+- Keep credentials out of literals. Pass named secret bindings to integrations.
+- Port or listener changed? Stop and restart `bun run dev`.
+- A missing store variable stops the next start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
+- `compose.yaml` is for dev. In production, your host supplies the stores.
+- What the file holds: [Application and config](https://relkit.dev/docs/concepts/application).

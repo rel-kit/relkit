@@ -8,48 +8,58 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Move a flat app to grouped services
 
-New apps keep each service in `src/services/<name>/service.ts`, and `relkit add` keeps the layout it detects in an existing app. `relkit migrate layout` moves an older flat app, with `src/<name>/service.ts`, to the grouped layout. The move is optional at every version, and it changes source files only: it leaves service APIs, logical IDs, provider profiles and task versions as they are.
+Move a flat app (`src/<name>/service.ts`) to grouped services (`src/services/<name>/service.ts`).
+Optional at every version. Source files only: service APIs, logical IDs, provider profiles and task
+versions stay.
 
 ### Who must act
 
-Nobody must act. Move an app when the grouped layout helps you organize it. An app that already uses `src/services/<name>/service.ts` has nothing to move, and a flat app keeps working.
-
-> **Before you begin**
->
-> Commit your work, install the app's dependencies, and run every command from the application root.
-> Stop this app's development session and any external file watchers before you write.
+Nobody. Flat apps keep working. `relkit add` keeps the layout it detects.
 
 ### Move the layout
 
-1. ### 1. Preview before applying
+Commit first, install dependencies, run from the app root. Stop this app's dev session and any
+outside file watchers before you write.
 
-   ```sh title="Terminal"
-   bun run relkit migrate layout
-   bun run relkit --json migrate layout
-   ```
+#### 1. Preview before applying
 
-   The preview inventories complete service roots, including helpers and assets, and reports exact moves, syntax-aware rewrites, conflicts, and references you must change by hand. It leaves source, lockfiles, generated output, database migration history, credentials, runtime state and observability data unchanged. An already grouped app has no moves.
+```sh title="Terminal"
+bun run relkit migrate layout
+bun run relkit --json migrate layout
+```
 
-   Static imports, re-exports, type-only imports and literal dynamic imports use the effective TypeScript configuration and the resolved target. The preview plans supported literal paths in tests, database configuration, package and operational scripts, code-generation configuration, Markdown code spans and links, and local agent guidance. Comments and unrelated data strings stay intact. Ambiguous prose, interpolated paths and computed affected references need your review before you write.
+Lists moves, rewrites, conflicts and references to fix by hand, per service root. Writes nothing.
 
-2. ### 2. Apply a checked candidate
+| Rewritten                                                                                                                                     | You review                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Static imports, re-exports, type-only imports, literal dynamic imports (by the effective TypeScript config and resolved target)               | Ambiguous prose                         |
+| Literal paths in tests, database config, package and ops scripts, code-generation config, Markdown code spans and links, local agent guidance | Interpolated paths, computed references |
 
-   Resolve occupied destinations, mixed, duplicate or nested service boundaries, case collisions, symlinks and tracked changes in the files the move touches. Unrelated dirty files and untracked service contents stay as they are.
+Comments and unrelated data strings stay.
 
-   ```sh title="Terminal"
-   bun run relkit migrate layout --write
-   ```
+#### 2. Apply a checked candidate
 
-   The write uses separate owned staging directories with the installed dependency identity. Both the baseline and the candidate must pass check and typecheck, and the logical graph and offline deployment comparisons must keep IDs, ownership, contracts, exposure, policies, bindings and resources before anything is published. Missing validation is a refusal, not a pass. The command does not install packages, run SQL migrations or seeds, acquire providers, provision cloud infrastructure, or edit global skills.
+Resolve first: occupied destinations; mixed, duplicate or nested service boundaries; case
+collisions; symlinks; tracked changes in touched files. Other dirty files and untracked service
+contents stay.
 
-   Publication is coordinated across files. A restricted local recovery record keeps the before and after bytes, permissions and created-directory ownership for interruption or crash recovery; it does not promise that all files change atomically. Keep the returned `.relkit/migrations/<id>/receipt.json` private. Failure recovery restores only matching transaction-owned states and preserves later edits.
+```sh title="Terminal"
+bun run relkit migrate layout --write
+```
+
+Nothing is written until the baseline and the candidate both pass check and typecheck in staging folders and keep IDs, ownership, contracts, exposure, policies, bindings and resources. Missing validation = refusal. Installs,
+SQL migrations, seeds, providers, cloud and global skills: never touched.
+
+The returned `.relkit/migrations/<id>/receipt.json` holds the before and after bytes: keep it
+private. It covers interruption and crash recovery; files do not all change atomically. Failure
+recovery restores only matching owned states and keeps later edits.
 
 ### Roll back with the recovery record
-
-Use the path the write result returned:
 
 ```sh title="Terminal"
 bun run relkit migrate layout --rollback .relkit/migrations/RECEIPT_ID/receipt.json
 ```
 
-Rollback rejects foreign, redirected, tampered or permissive recovery records. Later edits and occupied original locations are conflicts, and it refuses to overwrite them. Inspect a retained recovery-required record and resolve its reported conflict before you retry. Never delete runtime state or migration history to force a rollback.
+Use the path the write returned. Refused: foreign, redirected, tampered or permissive records. Later
+edits and occupied paths are conflicts, never overwritten: resolve, then retry. Never delete runtime
+state or migration history to force a rollback.

@@ -10,142 +10,86 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Deploy with Docker
 
-A RelKit application ships as one container image. `relkit docker` writes the `Dockerfile` once, and
-the file is yours to edit. The image runs on any host that keeps a Linux container running, with
-Postgres, Redis and S3 from the host or from a provider you choose.
+Ship your app as one container image that runs on any host with an always-on Linux container.
 
-> **Before you begin**
->
-> You need a checked application, a running Docker daemon and one lockfile beside `package.json`:
-> `bun.lock`, `package-lock.json` or `pnpm-lock.yaml`. Finish each capability's setup first, such as
-> [Database](https://relkit.dev/docs/build/database#pre-setup), [Auth](https://relkit.dev/docs/build/auth#pre-setup),
-> [Buckets](https://relkit.dev/docs/build/buckets#pre-setup), [Cache](https://relkit.dev/docs/build/cache#pre-setup),
-> [Jobs](https://relkit.dev/docs/build/jobs#pre-setup) and [Realtime](https://relkit.dev/docs/build/realtime#pre-setup), and run `bun
-run check`, `bun run typecheck` and `bun run test`. The `compose.yaml` services are for
-> development and create no production infrastructure; a loopback address in `.env.local` is not
-> reachable from a container. In production, point each entry's variables at stores your host or
-> provider runs, and keep entry keys and descriptor IDs unchanged.
+Needs: Docker, one lockfile, each capability's setup (such as [Database](https://relkit.dev/docs/build/database#pre-setup)),
+passing `bun run check`, `bun run typecheck` and `bun run test`, and reviewed
+[migrations](https://relkit.dev/docs/build/database/migrations).
 
-1. **Write the Docker files**
+### Write the Docker files
 
-   ```sh title="Terminal — application root"
-   bun x relkit docker
-   ```
+```sh title="Terminal — application root"
+bun x relkit docker
+```
 
-   With npm, run `npx relkit docker`; with pnpm, `pnpm exec relkit docker`. It writes:
+| File            | Holds                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------- |
+| `Dockerfile`    | Build, production dependencies and small runtime stages. Yours to edit.                |
+| `.dockerignore` | Keeps `node_modules`, `.relkit`, `.env` files, `.git` and local databases out.         |
+| `compose.yaml`  | Dev stores only: [Run local services](https://relkit.dev/docs/operate/local-services). |
+| `.env.local`    | Dev values for those stores.                                                           |
 
-   | File            | What it holds                                                                              |
-   | --------------- | ------------------------------------------------------------------------------------------ |
-   | `Dockerfile`    | A build stage, a production dependencies stage and a small runtime stage                   |
-   | `.dockerignore` | Keeps `node_modules`, `.relkit`, `.env` files, `.git` and local databases out of the build |
-   | `compose.yaml`  | One development service per kind of store the config names: Postgres, Redis, MinIO for S3  |
-   | `.env.local`    | The development values of those services; names already in the file are left alone         |
+| Lockfile                              | Image runs on                   |
+| ------------------------------------- | ------------------------------- |
+| `bun.lock`                            | Bun. `--runtime node` for Node. |
+| `package-lock.json`, `pnpm-lock.yaml` | Node 24, no Bun.                |
 
-   The lockfile picks the package manager and the runtime: `bun.lock` builds on Bun, `package-lock.json`
-   and `pnpm-lock.yaml` build on Node 24 with no Bun in the image. `--runtime node` runs a Bun project on
-   Node. A file that already differs stops the command with `RELKIT_DOCKER_FILE_CONFLICT`; `--force`
-   replaces the `Dockerfile` and `.dockerignore`. A `compose.yaml` that differs is never replaced: the
-   command prints the service blocks and variables it lacks.
+A changed `Dockerfile` stops a rerun with `RELKIT_DOCKER_FILE_CONFLICT`. `--force` replaces it and
+`.dockerignore`. Your install reads other files? Add them to the install `COPY` line.
 
-   Each stage copies the manifest, the lockfile and the package manager's own files (`bunfig.toml`,
-   `.npmrc`, `pnpm-workspace.yaml`, `patches/`), installs, and only then copies the source, so a source
-   edit reuses the install. If your install reads other files of the project, add them to that `COPY`
-   line.
+### Build and run
 
-2. **Build the image**
+```sh title="Terminal — application root"
+docker build -t my-app .
+docker network create my-app
+docker run -d --name my-app-db --network my-app -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=app postgres:16-alpine
+docker run --rm --name my-app -p 3000:3000 --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app
+curl -f http://127.0.0.1:3000/healthz
+```
 
-   ```sh title="Terminal — application root"
-   docker build -t my-app .
-   ```
-
-   The build runs `relkit build` inside the image. It never reads your `.env` files.
-
-3. **Run it with a local Postgres**
-
-   Apps with jobs, events or schedules need Postgres. Start one on a network the app joins:
-
-   ```sh title="Terminal — application root"
-   docker network create my-app
-   docker run -d --name my-app-db --network my-app -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=app postgres:16-alpine
-   docker run --rm --name my-app -p 3000:3000 --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app
-   ```
-
-   In another terminal:
-
-   ```sh title="Second terminal"
-   curl -f http://127.0.0.1:3000/healthz
-   ```
-
-   Expect `{"status":"ready","live":true,"ready":true}`. To run the stores while you develop, see [Run
-   local services with Docker](https://relkit.dev/docs/operate/local-services). An app with no stores needs only
-   `docker run --rm -p 3000:3000 my-app`. Inside a container, `127.0.0.1` is the container itself: use
-   the service's name on the network, as above, or the address your host gives.
+`{"status":"ready","live":true,"ready":true}`. No stores? `docker run --rm -p 3000:3000 my-app`.
 
 ### Migrations
 
-The server does not change a Postgres database. While a migration is pending it stays not ready,
-`/healthz` answers 503, and it logs `RELKIT_DB_MIGRATION_PENDING`. Run the build's migrate entry once,
-from the new image, as the host's pre-deploy step, before the new version takes traffic:
+The server never changes Postgres. A pending migration keeps `/healthz` at 503 and logs
+`RELKIT_DB_MIGRATION_PENDING`. Run this once per deploy, from the new image, before it takes traffic:
 
 ```sh title="Terminal — application root"
 docker run --rm --network my-app -e DATABASE_URL=postgres://postgres:dev@my-app-db:5432/app my-app node server/migrate.js
 ```
 
-`server/migrate.js` applies every pending migration of every database service. On Postgres it holds
-an advisory lock while it runs, so two replicas that run it at once apply each migration once. On a
-Bun image, run it with `bun` instead of `node`. The build stage, which has the CLI, can run
-`./node_modules/.bin/relkit db migrate up` instead.
+No pre-deploy step on your host? `sh -c "node server/migrate.js && node server/start.js"`. Bun
+image: `bun` for `node`.
 
-On Postgres, each migration runs in its own transaction. A migration that cannot run in a
-transaction, such as a concurrent vector index build, runs outside any. A failed migration stops the
-run: the migrations before it stay applied, and the failed one and those after it are not.
-
-A host with no pre-deploy step runs the migrate entry and then the server in one command:
-
-```sh
-sh -c "node server/migrate.js && node server/start.js"
-```
-
-A `sqlite()` database is a file on the runtime's volume. The image's start entry, `server/start.js`,
-applies its migrations before it starts the server, so a SQLite app needs no extra step. The
-`Dockerfile` is the same for every kind of entry. A server whose database holds migrations newer than
-the image starts and warns with `RELKIT_DB_MIGRATION_UNKNOWN`; it never runs `down`. See
-[migrations](https://relkit.dev/docs/build/database/migrations) for creating and reviewing them.
+| Case                | What happens                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Two replicas run it | Advisory lock: each migration applies once.                                                                               |
+| A migration fails   | Run stops. Earlier ones stay applied. Postgres: each in its own transaction, except one that cannot (a concurrent index). |
+| SQLite              | `server/start.js` applies them at start.                                                                                  |
+| Database is newer   | Starts, warns `RELKIT_DB_MIGRATION_UNKNOWN`. Never runs `down`.                                                           |
 
 ### Production mode
 
-`relkit start` runs the built server in production mode: it sets `RELKIT_ENV=production` unless
-you set `RELKIT_ENV` yourself, so a started build never depends on `NODE_ENV` to hide the
-development-only endpoints. Set `RELKIT_ENV=development` to start a build in development mode. A
-server started directly with `bun` or `node` reads `RELKIT_ENV` first and falls back to production
-only when `NODE_ENV=production`; the container image already sets production.
+`relkit start` and the image set `RELKIT_ENV=production` unless you set it. A direct `bun` or `node`
+start reads `RELKIT_ENV`, then `NODE_ENV=production`.
 
-Production mode turns off:
+| Off in production                         | Turn on with                              |
+| ----------------------------------------- | ----------------------------------------- |
+| API reference, `/_relkit/v1/openapi.json` | Config, behind authentication.            |
+| Other `/_relkit/v1/*`, graph probe        | A bearer token. Health shows status only. |
+| Failure cause in logs                     | Never. Log names the class only.          |
 
-- the API reference and the OpenAPI document served at `/_relkit/v1/openapi.json`, unless you
-  enable them in production behind authentication;
-- the other `/_relkit/v1/*` endpoints, including the graph probe, unless you enable them with a
-  bearer token. When they are on, `health/live` and `health/ready` answer status and readiness
-  only, without the generation identity;
-- the recorded cause of an internal failure: the log record names only the failure's class. No
-  mode puts the cause in a response; see
-  [HTTP responses](https://relkit.dev/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
+### Good to know
 
-`PORT` and `RELKIT_ENV` are reserved: configure the listener through `server.port`, and do not
-declare either name as a custom environment field.
-
-### Release a new version
-
-Deploy frontend and backend public-contract changes together. Even an additive public change blocks
-an older browser under exact fingerprint matching. Show an application-updated state, keep
-unknown-operation metadata, and do not reload automatically while a mutation or control is
-unresolved.
-
-A running job, agent or stream stays bound to the version that started it. Another version may serve
-compatible journal reads and store controls for its owner, but cannot take over its execution or
-continuation. When the old version is retired by force, the run reports `GENERATION_UNAVAILABLE`
-and is not replayed. Health checks and controls stay responsive while clients watch long-running
-work, and watching does not use up function concurrency.
+- Secrets: the build never reads `.env` files, and the image holds none. Set them in your host's
+  secret store. `compose.yaml` and `.env.local` are dev only. Keep entry keys and descriptor IDs
+  unchanged between dev and production.
+- Host must send SIGTERM and wait 70 s (the server drains for 60 s), health-check `/healthz`, and
+  serve HTTP on `PORT`: [What a host must provide](https://relkit.dev/docs/operate/runtimes#what-a-host-must-provide).
+- SQLite is a file on the runtime's volume. No volume, no data after the container goes.
+- In a container, `127.0.0.1` is the container. Use the store's network name or host address.
+- Ship frontend and backend contract changes together. A running job, agent or stream stays on its
+  version; forced retirement reports `GENERATION_UNAVAILABLE`, no replay.
 
 ## Run local services with Docker
 
@@ -154,17 +98,15 @@ work, and watching does not use up function concurrency.
 ```sh title="Terminal — application root"
 bun x relkit docker
 docker compose up -d --wait
+bun run relkit env check
+bun run dev
 ```
 
-`relkit docker` writes `compose.yaml` once from the entries of `defineApp`, with one service per
-kind of store, and puts their values in your untracked `.env.local`. The file is yours: edit it,
-commit it, and start it with `docker compose`. The command also writes the `Dockerfile` of [Deploy
-with Docker](https://relkit.dev/docs/operate/deploy-docker). Each service publishes its usual port on `127.0.0.1`
-and has a health check, so `docker compose up -d --wait` returns once the stores are usable.
+`relkit docker` writes `compose.yaml` once, with one service per kind of store, and puts the values
+in your untracked `.env.local`. The file is yours: edit and commit it. It also writes the
+`Dockerfile` for [Deploy with Docker](https://relkit.dev/docs/operate/deploy-docker).
 
-The services each entry gets:
-
-| Entry kind                   | Service                            | Values in `.env.local`                                                                                                          |
+| Entry                        | Service                            | Values in `.env.local`                                                                                                          |
 | ---------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `database` with `postgres()` | `db`: Postgres 16 with pgvector    | `DATABASE_URL`                                                                                                                  |
 | `database` with `mysql()`    | `mysql`: MySQL 8.4                 | `MYSQL_URL`                                                                                                                     |
@@ -172,14 +114,8 @@ The services each entry gets:
 | `cache` with `redis()`       | `redis`: Redis 7.4                 | `REDIS_URL`                                                                                                                     |
 | `storage` with `s3()`        | `s3`: MinIO, one folder per entry  | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `<KEY>_S3_BUCKET` for each other entry |
 
-A Postgres `database` entry also runs jobs, events and schedules; a Redis `cache` entry also serves
-realtime and agent state. Job services and models under `providers`, such as `inngest()`, have no
-service in the file: run their own development server and set their variables, such as
-`INNGEST_BASE_URL`. A config with no store gets no `compose.yaml`.
-
-For Postgres, `DATABASE_URL` is `postgres://postgres:dev@127.0.0.1:5432/app`. The password `dev` is
-for development only. If a port is taken on your machine, change it in `compose.yaml` and in
-`.env.local`.
+Each service has a health check and a port on `127.0.0.1`. `--wait` returns once they are usable.
+A missing variable stops `bun run dev` with `RELKIT_PROVIDER_ENV_MISSING` and names it.
 
 ## Runtimes
 
@@ -195,13 +131,15 @@ for development only. If a port is taken on your machine, change it in `compose.
 | WebSocket pass-through, when realtime is used                       | Long connections                                                |
 | `RELKIT_TRUST_PROXY=1`, only behind a trusted TLS proxy             | Otherwise clients could forge the scheme                        |
 
-Each `defineApp` entry reads its variables from the host: `DATABASE_URL` for `database.default`,
-`REDIS_URL` for `cache.default`, `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and
-`S3_SECRET_ACCESS_KEY` for `storage.default`, and the same names with the entry key in upper snake case
-for other entries. A missing one keeps `/healthz` at 503 and names the variable in the log. Set
-secrets in your host's secret store; the image holds no `.env` values.
+| Entry                         | Variables                                                                           |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| `database.default` (Postgres) | `DATABASE_URL`. `MYSQL_URL` or `MONGO_URL` for `mysql()` or `mongo()`.              |
+| `cache.default`               | `REDIS_URL`                                                                         |
+| `storage.default`             | `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` |
+| Other entries                 | Same names, prefixed with the entry key in upper snake case.                        |
 
-The image runs as a non-root user and needs no writable root file system. It answers `/healthz` with
-503 while providers start and while it drains, and reports the same through its Docker `HEALTHCHECK`.
-Two or more containers on one Postgres share the work: each job run, event delivery and schedule
-occurrence runs once.
+A missing variable keeps `/healthz` at 503 and names it in the log. The image holds no `.env`
+values: set secrets in your host's secret store. It runs as non-root, needs no writable root file
+system, and answers 503 while providers start and while it drains, also through `HEALTHCHECK`.
+Containers on one Postgres share work: each job run, event delivery and schedule occurrence runs
+once.

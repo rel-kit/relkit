@@ -2,9 +2,8 @@
 
 # @relkit/sentry
 
-`@relkit/sentry` is a telemetry exporter. You declare it under `telemetry.exporters` in `defineApp`,
-and RelKit sends sampled telemetry to Sentry through Sentry's Bun SDK. Handlers keep writing through
-`context.log`; they never import Sentry.
+Send sampled telemetry to Sentry through Sentry's Bun SDK. Handlers keep writing to `context.log`.
+Needs: a Sentry project DSN and [local capture and redaction](https://relkit.dev/docs/operate/observability).
 
 ```sh
 bun add @relkit/sentry @sentry/bun @sentry/node

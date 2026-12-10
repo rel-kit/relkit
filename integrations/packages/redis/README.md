@@ -2,8 +2,7 @@
 
 # @relkit/redis
 
-`@relkit/redis` connects three RelKit capabilities to Redis: cached values, realtime channel events
-and agent threads. One `redis()` entry under `cache` in `defineApp` serves all three.
+One `redis()` entry under `cache` holds cached values, realtime channel events and agent threads.
 
 ```sh
 bun add @relkit/redis

@@ -11,15 +11,7 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Routes
 
-A route connects an HTTP method and URL to an operation exposed by a service. A domain owns the
-business behavior; its [service](https://relkit.dev/docs/build/services) exposes public functions; a route connects a
-URL and method to one of those functions. Adding a public function alone does not publish an
-endpoint. Keeping these responsibilities apart lets the same operation serve an HTTP request, a
-scheduled job or an AI tool without copying its validation and business rules into each entry point.
-
-### Example
-
-The [Orders extension](https://relkit.dev/docs/learn/first-route) to the minimal app adds this route:
+A route maps an HTTP method and URL to a public function of a [service](https://relkit.dev/docs/build/services).
 
 ```ts title="src/routes/orders/route.ts"
 /** Maps the HTTP endpoint to its owning service's public member. */
@@ -31,65 +23,52 @@ export default defineServiceRoutes(orders, {
 });
 ```
 
-The directory supplies `/orders`, the named export supplies `POST`, and the service member selects
-the public `createOrder` function. Its object input comes from JSON; its validated output becomes a
-JSON `201` response. For a function-backed route, a request flows through these layers:
+The folder gives `/orders`. The key gives `POST`. `createOrder` takes its input from JSON and its
+output becomes a JSON `201`. From [Add an Orders endpoint](https://relkit.dev/docs/learn/first-route).
 
 ```text
-HTTP request
-  ↓ URL + method
-Route (src/routes/)
-  ↓ policy + input mapping
-Public function (src/services/<domain>/)
-  ↓ validated output
-HTTP response
+HTTP request → route (src/routes/) → public function (src/services/<domain>/) → HTTP response
 ```
 
-The route does not contain another business handler. It selects a public function and describes how
-HTTP values become that function's input. RelKit checks the descriptors, generates the OpenAPI
-document and the client contract, and registers the checked routes with the runtime. The browser
-calls the same route through the [typed client](https://relkit.dev/docs/build/client); see
-[Define a route](https://relkit.dev/docs/build/routes/define#use-from-the-frontend) for the frontend side.
+The route holds no business code. RelKit checks it, writes the OpenAPI document and client contract,
+and serves it. The browser calls it with the [typed client](https://relkit.dev/docs/build/client); see
+[Define a route](https://relkit.dev/docs/build/routes/define#use-from-the-frontend).
 
 ### What you can do
 
-| You want to change…                             | Edit…                                                         | Continue with…                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Business behavior, schemas, or declared errors  | `src/services/<domain>/functions/` and domain-local contracts | [Functions](https://relkit.dev/docs/concepts/functions)                                        |
-| Which functions other code may call             | `src/services/<domain>/service.ts`                            | [Define a service](https://relkit.dev/docs/build/services/define)                              |
-| Which function a method invokes                 | `src/routes/**/route.ts`                                      | [Define a route](https://relkit.dev/docs/build/routes/define)                                  |
-| A URL or path parameter                         | Directories underneath `src/routes/`                          | [Route file conventions](https://relkit.dev/docs/build/routes/file-conventions)                |
-| Headers, cookies, query fields, or body mapping | The route's `request` descriptor                              | [Map request input](https://relkit.dev/docs/build/routes/requests)                             |
-| Multipart parsing and upload limits             | The route plus the domain's file schema                       | [Accept file uploads](https://relkit.dev/docs/build/routes/uploads)                            |
-| HTTP authentication, CORS, or response headers  | `src/routes/middleware/`                                      | [Add HTTP middleware](https://relkit.dev/docs/build/routes/middleware)                         |
-| Request frequency limits                        | The function-backed route's `rateLimit`                       | [Rate limit a route](https://relkit.dev/docs/build/routes/rate-limits)                         |
-| Success status, headers or cookies              | The route's `successStatus` or `response`                     | [Set response status and headers](https://relkit.dev/docs/build/routes/set-status-and-headers) |
-| Error-to-HTTP mapping                           | The route and declared domain errors                          | [HTTP status and error responses](https://relkit.dev/docs/build/routes/responses)              |
-| Incremental results                             | A function with `streamOf` output                             | [Stream a response](https://relkit.dev/docs/build/routes/streaming)                            |
-| A native HTTP adapter                           | A raw route                                                   | [Mount a raw handler](https://relkit.dev/docs/build/routes/raw-handlers)                       |
-| Public API documentation                        | Checked artifacts, generated from source                      | [Generate OpenAPI and the API reference](https://relkit.dev/docs/build/routes/openapi)         |
-| A typed caller                                  | The frontend or script that calls the API                     | [Client](https://relkit.dev/docs/build/client)                                                 |
+| To change                               | Edit                                      | Page                                                                              |
+| --------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------- |
+| Business behavior, schemas, errors      | `src/services/<domain>/functions/`        | [Functions](https://relkit.dev/docs/concepts/functions)                           |
+| Which functions other code may call     | `src/services/<domain>/service.ts`        | [Defining services](https://relkit.dev/docs/build/services/define)                |
+| Which function a method calls           | `src/routes/**/route.ts`                  | [Defining routes](https://relkit.dev/docs/build/routes/define)                    |
+| A URL or path parameter                 | Folders under `src/routes/`               | [File conventions](https://relkit.dev/docs/build/routes/file-conventions)         |
+| Headers, cookies, query or body mapping | The route's `request`                     | [Requests](https://relkit.dev/docs/build/routes/requests)                         |
+| Multipart parsing and upload limits     | The route and the domain's file schema    | [File uploads](https://relkit.dev/docs/build/routes/uploads)                      |
+| HTTP auth, CORS or response headers     | `src/routes/middleware/`                  | [Middleware](https://relkit.dev/docs/build/routes/middleware)                     |
+| Request limits                          | The route's `rateLimit`                   | [Rate limiting](https://relkit.dev/docs/build/routes/rate-limits)                 |
+| Success status, headers or cookies      | The route's `successStatus` or `response` | [Status and headers](https://relkit.dev/docs/build/routes/set-status-and-headers) |
+| Error-to-HTTP mapping                   | The route and declared errors             | [Responses](https://relkit.dev/docs/build/routes/responses)                       |
+| Results sent bit by bit                 | A function with `streamOf` output         | [Streaming](https://relkit.dev/docs/build/routes/streaming)                       |
+| A native HTTP adapter                   | A raw route                               | [Raw handlers](https://relkit.dev/docs/build/routes/raw-handlers)                 |
+| Public API docs                         | Generated from source                     | [OpenAPI](https://relkit.dev/docs/build/routes/openapi)                           |
+| A typed caller                          | The frontend or script                    | [Client](https://relkit.dev/docs/build/client)                                    |
 
-Business rules that must apply to every caller belong in the function, not only in HTTP middleware.
-For agents, tools, jobs, events, caching, and storage, use the
-[domain organization guide](https://relkit.dev/docs/concepts/services-and-domains) to choose an owner.
+### Good to know
 
-### Limits
-
-These guides describe function-backed HTTP endpoints. Raw handlers opt out of that typed pipeline:
-they get no input validation, generated response contract or client operation. A route target must
-be a public function; an event contract, subscriber, tool or agent is not a route target.
-
-Core HTTP and JSON OpenAPI are available in the minimal app without optional packages.
-[MCP](https://relkit.dev/docs/build/agents/mcp), [AG-UI](https://relkit.dev/docs/build/agents/streaming#observe-durable-execution) and the
-[Scalar API reference](https://relkit.dev/docs/build/routes/openapi#open-the-interactive-reference) each have their own
-installation and are selected explicitly.
+- A public function alone is no endpoint. Add a route. Rules for every caller go in the function,
+  not only in middleware.
+- A target must be a public function. Not an event, subscriber, tool or agent.
+- [Raw handlers](https://relkit.dev/docs/build/routes/raw-handlers) skip the typed path: no input checks, no response
+  contract, no client operation.
+- Core HTTP and JSON OpenAPI need no extra package. [MCP](https://relkit.dev/docs/build/agents/mcp),
+  [AG-UI](https://relkit.dev/docs/build/agents/streaming#observe-durable-execution) and the
+  [Scalar reference](https://relkit.dev/docs/build/routes/openapi#open-the-interactive-reference) each install apart.
+- Reference: [Routes API](https://relkit.dev/docs/api/routes). Choosing an owner for agents, jobs or storage:
+  [Services and domains](https://relkit.dev/docs/concepts/services-and-domains).
 
 ## Define a route
 
 ### Expose one public function
-
-Use `defineRoute` for one method-to-function mapping:
 
 ```ts title="src/routes/echo/route.ts"
 /** Maps the HTTP endpoint to its owning service's public member. */
@@ -101,12 +80,7 @@ export const POST = defineRoute({
 });
 ```
 
-This is `POST /echo`. Omit `request` and `responses` when the input schema and output describe ordinary
-JSON correctly. The descriptor selects behavior; it does not call the `echo` function at module load.
-
-A target must be an ordinary callable function exposed by a service. An event contract, event-only
-subscriber, tool, or agent is not a route target. To expose agent behavior, use a public
-[function that calls the agent](https://relkit.dev/docs/concepts/services-and-domains#tools-and-agents-stay-with-their-business-domain).
+`POST /echo`. Plain JSON needs no `request` or `responses`.
 
 #### Use from the frontend
 
@@ -195,9 +169,6 @@ Reference: [`useRouteMutation`](https://relkit.dev/docs/api/client#useroutemutat
 
 #### Map a GET request with only a target
 
-The smallest function route names only its `target`. This `GET /hello` route from the minimal
-template uses inferred request and response mapping:
-
 ```ts title="src/routes/hello/route.ts"
 /** Maps the HTTP endpoint to its owning service's public member. */
 import { defineRoute } from "relkit/routes";
@@ -258,7 +229,7 @@ Reference: [`useRoute`](https://relkit.dev/docs/api/client#useroute),
 
 ### Export the methods you support
 
-Function-backed routes support `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, and `OPTIONS`:
+Function routes take `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD` and `OPTIONS`:
 
 ```ts title="src/routes/orders/[orderId]/route.ts"
 /** Maps order methods to service members, normalizing GET identifiers and preserving the deletion 202 response. */
@@ -281,28 +252,19 @@ export default defineServiceRoutes(orders, {
 });
 ```
 
-Each export is a separate operation, even when several exports select the same function.
-The `GET` above maps the dynamic parameter through an explicit transform; other methods use inference.
-Path properties map first, then remaining properties come from query or body according to the method.
-See [Requests](https://relkit.dev/docs/build/routes/requests).
-
-Every `GET` route also answers `HEAD`: the server runs the `GET` handler and drops the body. A plain
-`OPTIONS` request to a routed path answers `204` with an `Allow` header listing its methods. Export
-`HEAD` or `OPTIONS` only when that method must call a target of its own; the export then replaces the
-automatic answer for that path. An exported `HEAD` invokes its target and removes the response body,
-so it still performs the target's work. Neither is a CORS policy: use
-[middleware](https://relkit.dev/docs/build/routes/middleware) for CORS behavior. See
-[what the framework sends by itself](https://relkit.dev/docs/build/routes/responses#see-what-the-framework-sends-by-itself).
-
-Helper exports are allowed. A default route export, legacy `*.route.ts` layout, or explicit `path`/`method`
-configuration produces migration diagnostics. `ALL` is reserved for [raw handlers](https://relkit.dev/docs/build/routes/raw-handlers).
+| Export                                        | Behavior                                                                                                                   |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Any method                                    | Its own operation, even with the same function. Inputs: [Requests](https://relkit.dev/docs/build/routes/requests).         |
+| None for `HEAD`                               | Every `GET` answers `HEAD`: runs `GET`, drops the body.                                                                    |
+| None for `OPTIONS`                            | A plain `OPTIONS` answers `204` with `Allow`. Not CORS: use [middleware](https://relkit.dev/docs/build/routes/middleware). |
+| `HEAD` or `OPTIONS`                           | Replaces the automatic answer. An exported `HEAD` still runs its target.                                                   |
+| `ALL`                                         | [Raw handlers](https://relkit.dev/docs/build/routes/raw-handlers) only.                                                    |
+| Helpers                                       | Allowed.                                                                                                                   |
+| Default export, `*.route.ts`, `path`/`method` | Migration diagnostics.                                                                                                     |
 
 ## Mount a raw handler
 
 ### Mount an HTTP integration
-
-A raw route uses `defineRoute({ handler: ... })` with a named method export. The handler accepts a
-native `Request` and returns a `Response`, synchronously or asynchronously:
 
 ```ts title="src/routes/orders/export/route.ts"
 /**
@@ -322,19 +284,6 @@ export const POST = defineRoute({
 });
 ```
 
-This route reads the native body itself and returns `202` with the started run.
-
-A raw handler is not a function handler, so it has no `context.functions`. To call a function, use
-`getRelkit()` from `relkit`. It groups functions by service ID and member name:
-
-```ts
-import { getRelkit } from "relkit";
-
-const order = await getRelkit().functions.orders.getOrder({ orderId: "order-1" });
-```
-
-`getRelkit()` works only inside the running application. Elsewhere it throws
-[`RELKIT_APPLICATION_NOT_RUNNING`](https://relkit.dev/docs/errors/relkit-application-not-running).
-
-Do not combine `handler` and `target`, or pass a raw handler to `defineServiceRoutes`.
-`ALL` is reserved for mounting Better Auth yourself. Route file naming and collision checks still apply.
+It returns `202` with the started run. To call a function:
+`getRelkit().functions.orders.getOrder(...)` from `relkit`. It throws
+[`RELKIT_APPLICATION_NOT_RUNNING`](https://relkit.dev/docs/errors/relkit-application-not-running) outside the app.

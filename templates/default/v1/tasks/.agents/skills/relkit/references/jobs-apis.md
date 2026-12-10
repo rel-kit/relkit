@@ -11,15 +11,10 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Jobs
 
-A job runs work that continues after the request that started it has ended. You write the work as
-a typed task and expose it through a job; RelKit persists each run, retries transient failures and
-reports progress. A task is not a request handler: it may be resumed, retried, observed, or run
-after the original process exits. Use jobs for exports, emails, imports and any work a caller
-should not wait for.
+A job runs work that continues after the request that started it has ended. Exports, emails,
+imports: work a caller should not wait for.
 
-### Example
-
-A task owns the execution code, schemas, retry policy, limits and hooks:
+The task holds the work: schemas, retry policy, limits.
 
 ```ts title="src/services/orders/tasks/export-orders.task.ts"
 /** Produces demonstration CSV through the ordinary order helper and emits validated progress around the durable export. */
@@ -48,8 +43,7 @@ const exportOrders = defineTask({
 export default exportOrders;
 ```
 
-A job owns the public name, acceptance checks, schedules, service selection and what clients may
-do with a run:
+The job holds the public name, checks, schedules and what clients may do:
 
 ```ts title="src/services/orders/jobs/export-orders.job.ts"
 /** Registers the export task as a public job exposing trigger, get, list and watch with progress/output fields. */
@@ -70,9 +64,8 @@ const exportOrdersJob = defineJob({
 export default exportOrdersJob;
 ```
 
-The task ID, version, input schema, output schema and policy are part of the durable identity of a
-run. A browser triggers this job through the generated client; see
-[Trigger and watch jobs from a client](https://relkit.dev/docs/build/jobs/clients).
+RelKit stores each run, retries failures and reports progress. A browser triggers it through the
+generated client: [Job clients](https://relkit.dev/docs/build/jobs/clients).
 
 ### Set up
 
@@ -135,119 +128,42 @@ scheduler; every server on the same database shares the work. A job service such
    `bun run relkit jobs capabilities` shows the selected job service. Submit and watch a run:
    [Export orders in the background](https://relkit.dev/guides/jobs/export-orders-in-the-background).
 
-#### Run jobs locally
-
-Jobs on a Postgres `database` entry need only the `db` service of the `compose.yaml` that
-`relkit docker` writes. The server runs the workers and the scheduler; jobs, schedules and durable
-events keep their state in that database, and `docker compose down` keeps it in the volume. The
-`tasks` template starts this way.
-
-A job service under `providers` brings its own development server, and `relkit docker` writes no
-service for it. Run [Inngest](https://relkit.dev/docs/integrations/inngest)'s or
-[Trigger.dev](https://relkit.dev/docs/integrations/trigger)'s development server, or add it to your
-`compose.yaml`, and set the variable its entry reads, such as `INNGEST_BASE_URL`. The commerce
-example adds an Inngest service to its `compose.yaml`. See
-[Run local services with Docker](https://relkit.dev/docs/operate/local-services) to change the services.
-
-#### Bind jobs to a provider
-
-A job binding selects the provider that accepts and runs your tasks. With one job service under
-`providers`, that service runs the jobs that name no `connection`; `relkit check` prints which. A job
-that needs a different service names it with `connection`. The commerce example binds its jobs to
-Inngest:
-
-```ts title="relkit.config.ts"
-// The one job service runs every job; INNGEST_BASE_URL names its address.
-providers: { default: inngest() },
-```
-
-The binding is part of the compiled deployment plan: it records the provider, its capabilities,
-execution limits and the worker identity used for publication. The compiler rejects a job whose
-execution mode its binding does not provide. Run `bun run relkit jobs capabilities` after the
-backend starts to see the selected provider's actual limits.
-
-#### Job providers
-
-Choose a provider for the execution and recovery behavior your app needs. "Provider-dependent"
-means: check `relkit jobs capabilities` for your deployment, not a promise.
-
-| Capability                         | Postgres (default)            | Inngest            | Trigger.dev        |
-| ---------------------------------- | ----------------------------- | ------------------ | ------------------ |
-| Durable task execution             | Supported, with worker leases | Native Docker path | Provider-dependent |
-| Retry and cancellation             | Supported                     | Supported path     | Provider-dependent |
-| Run reads, listing and observation | Supported; observation polls  | Native subset      | Provider-dependent |
-| Durable sleep                      | Not supported                 | Supported path     | Not claimed        |
-| Cron schedules                     | Supported, with a timezone    | UTC cron           | Provider-dependent |
-| Interval schedules                 | Supported                     | Not emulated       | Provider-dependent |
-| Worker publication                 | The app's own server          | Inngest SDK        | Trigger SDK        |
-| Managed cloud deployment           | Your own database             | Not tested         | Not tested         |
-
-Read the provider page before you depend on a capability:
-[Postgres](https://relkit.dev/docs/integrations/postgres),
-[Inngest](https://relkit.dev/docs/integrations/inngest) and
-[Trigger.dev](https://relkit.dev/docs/integrations/trigger).
-
 ### What you can do
 
-**[Define tasks and jobs](https://relkit.dev/docs/build/jobs/define)**
+| Task                                   | Page                                                                            |
+| -------------------------------------- | ------------------------------------------------------------------------------- |
+| Scaffold a task, expose it as a job    | [Defining jobs](https://relkit.dev/docs/build/jobs/define)                      |
+| Run on a cron rule, sleep durably      | [Scheduling](https://relkit.dev/docs/build/jobs/schedule)                       |
+| Retry policy, time limits, idempotency | [Retry jobs safely](https://relkit.dev/docs/build/jobs/retry)                   |
+| Trigger, watch, authorize callers      | [Job clients](https://relkit.dev/docs/build/jobs/clients)                       |
+| Workers, secrets, roll out a change    | [Production](https://relkit.dev/docs/build/jobs/production)                     |
+| Test identity and triggers             | [Test jobs](https://relkit.dev/docs/build/jobs/testing)                         |
+| Runs that do not start or finish       | [Troubleshoot jobs](https://relkit.dev/docs/build/jobs/troubleshooting)         |
+| Full example from an endpoint          | [Export orders](https://relkit.dev/guides/jobs/export-orders-in-the-background) |
+| Run locally with Docker                | [Local services](https://relkit.dev/docs/operate/local-services)                |
 
-Scaffold a task, keep its identity stable and expose it through a job.
+### Good to know
 
-**[Schedule jobs and wait](https://relkit.dev/docs/build/jobs/schedule)**
-
-Start runs on a cron rule and pause a task with durable sleep.
-
-**[Retry jobs safely](https://relkit.dev/docs/build/jobs/retry)**
-
-Set the retry policy, time limits and idempotency keys.
-
-**[Trigger and watch jobs from a client](https://relkit.dev/docs/build/jobs/clients)**
-
-Trigger a run, follow its progress and authorize callers.
-
-**[Run jobs in production](https://relkit.dev/docs/build/jobs/production)**
-
-Start workers, roll out a changed job and protect provider credentials.
-
-**[Test jobs](https://relkit.dev/docs/build/jobs/testing)**
-
-Test task identity and the functions that trigger jobs.
-
-**[Troubleshoot jobs](https://relkit.dev/docs/build/jobs/troubleshooting)**
-
-Fix runs that do not start, progress or finish.
-
-**[Export orders in the background](https://relkit.dev/guides/jobs/export-orders-in-the-background)**
-
-Start an export from an endpoint and read the finished run.
-
-### Limits
-
-- A run accepts at most 1 MiB of input and returns at most 1 MiB of output.
-- A progress or stream item is limited to 64 KiB.
-- The default retry policy is three attempts, a one-second initial delay, a 30-second maximum
-  delay, factor two and no jitter.
-- Run lists return 25 runs by default and at most 100.
-- Delivery is at least once: a handler can run again after a retry or a crash. See
-  [Retry jobs safely](https://relkit.dev/docs/build/jobs/retry).
+- At least once: a handler can run again after a retry or a crash. Charges, emails: make them
+  safe to repeat. [Retry jobs safely](https://relkit.dev/docs/build/jobs/retry).
+- Local: Postgres jobs need only the `db` service from `relkit docker`; state stays in its volume.
+  A job service under `providers` brings its own dev server: run it, set its variable, such as
+  `INNGEST_BASE_URL`.
+- Run input and output: 1 MiB each. Progress or stream item: 64 KiB.
+- Default retry: three attempts, 1 s first delay, 30 s max, factor 2, no jitter.
+- Run lists: 25 runs by default, 100 at most. Reference: [Jobs API](https://relkit.dev/docs/api/jobs).
 
 ## Define tasks and jobs
 
 ### Keep the identity stable
 
-Use a stable task ID. The version identifies a compatible task definition, not a deployment build:
-change it only when the input or output contract changes incompatibly. Schema hashes and the client
-fingerprint are recorded with each job definition, so migration checks reject accidental contract
-changes. [Change a deployed job](https://relkit.dev/docs/build/jobs/production#change-a-deployed-job) covers a
-deliberate change.
+Change the version only when input or output changes in a breaking way. Schema hashes and the
+client fingerprint are saved with each job, so checks reject an accidental change. A planned one:
+[Change a deployed job](https://relkit.dev/docs/build/jobs/production#change-a-deployed-job).
 
 ## Schedule jobs and wait
 
 ### Declare the schedule on the job
-
-Schedules belong to jobs and use the same task input and acceptance rules as an on-demand trigger.
-Add `schedules`, an array of definitions with an explicit `id`, the canonical `input`, and either a
-cron and timezone pair or an interval:
 
 ```ts title="src/services/orders/jobs/cleanup-orders.job.ts"
 /** Schedules the cleanup task daily at midnight UTC with the established input and skip-misfire policy. */
@@ -272,47 +188,33 @@ const cleanupOrdersJob = defineJob({
 export default cleanupOrdersJob;
 ```
 
-Use an explicit job ID and keep schedule ownership in source control. Schedules are provider-backed:
-do not run a second process-local scheduler as a fallback, because it can trigger work twice after a
-restart.
+| Field                 | Does                                               |
+| --------------------- | -------------------------------------------------- |
+| `id`                  | Schedule name. Required.                           |
+| `input`               | Task input for each run. Same checks as a trigger. |
+| `cron` and `timezone` | When it runs. Or set an interval instead.          |
+| `misfire`             | What to do with a missed run. Provider-dependent.  |
 
 ## Retry jobs safely
 
 ### Set the retry policy on the task
 
-Execution policy belongs to the task, because it describes how the durable operation runs. Set
-`retry` on `defineTask` with `maxAttempts`, readable `initialDelay` and `maxDelay`, `factor` and
-`jitter`. Without it, a task makes three attempts with a one-second initial delay, a 30-second
-maximum delay, factor two and no jitter. A job can add an idempotency key and a retention policy,
-but it cannot multiply the task's retry budget.
-
-```ts title="src/services/orders/tasks/export-orders.task.ts"
-/** Produces demonstration CSV through the ordinary order helper and emits validated progress around the durable export. */
-import { defineTask } from "relkit/tasks";
-import { z } from "zod";
-import { exportOrderCsv } from "../helpers/fake-business.js";
-
-const exportOrders = defineTask({
-  id: "orders.export-orders",
-  version: "1",
-  execution: "durable",
-  input: z.object({ orderIds: z.array(z.string()) }),
-  output: z.object({ csv: z.string(), exported: z.number().int().nonnegative() }),
-  progress: z.object({
-    completed: z.number().int().nonnegative(),
-    total: z.number().int().positive(),
-  }),
-  handler: async ({ orderIds }, context) => {
-    await context.progress.emit({ completed: 0, total: orderIds.length });
-    const csv = exportOrderCsv(orderIds);
-    await context.progress.emit({ completed: orderIds.length, total: orderIds.length });
-    return { csv, exported: orderIds.length };
-  },
+```ts title="src/services/orders/jobs/charge-order.job.ts"
+export const chargeOrderTask = defineTask({
+  id: "orders.charge",
+  retry: { maxAttempts: 5, initialDelay: "1 second", maxDelay: "30 seconds", factor: 2 },
 });
-
-export default exportOrders;
 ```
 
-Classify permanent validation and authorization failures as terminal. Let transient network,
-rate-limit and provider failures retry. Never log credentials or full untrusted input while you
-diagnose a retry loop.
+| Option         | Does                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `maxAttempts`  | Most tries.                                                                                      |
+| `initialDelay` | Wait before the first retry, like `"1 second"`.                                                  |
+| `maxDelay`     | Longest wait between tries.                                                                      |
+| `factor`       | Growth of the wait per try.                                                                      |
+| `jitter`       | Random spread on the wait.                                                                       |
+| `maxDuration`  | On the task, beside `retry`: longest active time of one try. Sleep and retry waits do not count. |
+| `maxElapsed`   | On the task, beside `retry`: longest total time from accept, with waits, sleep and retries.      |
+
+No `retry`: three attempts, 1 s first delay, 30 s max, factor 2, no jitter. A job can add an
+idempotency key and retention, but it cannot multiply the task's retry budget.

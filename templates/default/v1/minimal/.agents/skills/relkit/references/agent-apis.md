@@ -9,22 +9,9 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Agents and tools
 
-An agent uses a language model to decide which steps and tools answer a request. A tool names an
-existing function so a model, or an MCP client, can call it with a description and an execution
-policy. Use an agent when the next step depends on the user's question. Use an ordinary function when
-you already know the steps, such as calculating a total or saving an order.
-
-RelKit runs the agent through an adapter: `langchain()` from `@relkit/langchain` or `aiSdk()` from
-`@relkit/ai-sdk` in the agent's `runtime` field. The adapter supplies the model turn. RelKit
-owns what surrounds it: tool validation, access rules, approvals, durable threads, run limits and
-the client contract. For an explicit workflow, use `defineGraph` and `defineGraphNode`. Adding
-subagents, skills, memory files or a backend to the LangChain options selects DeepAgents through the
-same declaration.
-
-### Example
-
-This agent answers greeting questions with one RelKit tool, on the model profile bound in
-`relkit.config.ts`:
+An agent lets a model pick the steps and tools that answer a request. A tool lets a model, or an MCP
+client, call one of your functions. Steps known up front, such as a total or saving an order? Use a
+function.
 
 ```ts title="src/services/hello/agents/assistant.agent.ts"
 /** Answers greeting questions with one RelKit tool, on the model profile bound in relkit.config.ts. */
@@ -49,6 +36,10 @@ export default defineAgent({
   limits: { maxSteps: 4, maxToolCalls: 4, timeoutMs: 10_000 },
 });
 ```
+
+`runtime` picks the adapter: `langchain()` from `@relkit/langchain` or `aiSdk()` from
+`@relkit/ai-sdk`. The adapter runs the model turn. RelKit keeps tool checks, access rules,
+approvals, durable threads, run limits and the client contract.
 
 Call the agent from React. Needs: [frontend setup and the greeting agent's contract](https://relkit.dev/guides/frontend/connect-react).
 Render under the provider. Pass a stable `threadId` your app owns, such as the ID of the open
@@ -108,75 +99,44 @@ Reference: [`useAgent`](https://relkit.dev/docs/api/client#useagent). Next: [str
 
 ### What you can do
 
-| API                 | What you use it for                                                      |
-| ------------------- | ------------------------------------------------------------------------ |
-| `defineAgent`       | Set the model, tools, limits and client behavior of an agent.            |
-| `defineGraph`       | Register a typed LangGraph workflow and its public result.               |
-| `defineGraphNode`   | Validate graph-node state updates, routes and human continuation.        |
-| `defineTool`        | Give an existing function a tool name, description and execution policy. |
-| `function.asTool()` | Turn a function into a tool directly.                                    |
+| Task                                    | Page                                                                          |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| Let a model call a function             | [Tools](https://relkit.dev/docs/build/agents/tools)                           |
+| Give a model a task, tools and limits   | [Defining agents](https://relkit.dev/docs/build/agents/agents)                |
+| Ask a person before a tool runs         | [Approvals](https://relkit.dev/docs/build/agents/approvals)                   |
+| Serve tools to MCP clients              | [MCP](https://relkit.dev/docs/build/agents/mcp)                               |
+| Stream, control and recover a run       | [Streaming](https://relkit.dev/docs/build/agents/streaming)                   |
+| Write a fixed workflow and resume it    | [Graphs](https://relkit.dev/docs/build/agents/graphs)                         |
+| Store checkpoints and memory            | [Checkpoints](https://relkit.dev/docs/build/agents/checkpoints)               |
+| Add subagents, skills and memory files  | [Deep agents](https://relkit.dev/docs/build/agents/deepagents)                |
+| Pick the SDK that runs an agent         | [Adapters](https://relkit.dev/docs/build/agents/adapters)                     |
+| Follow a full example with no model key | [Build an offline agent](https://relkit.dev/guides/ai/build-an-offline-agent) |
 
-**[Define a tool](https://relkit.dev/docs/build/agents/tools)**
+| API                 | Use                                                      |
+| ------------------- | -------------------------------------------------------- |
+| `defineAgent`       | Model, tools, limits and client behavior of an agent.    |
+| `defineGraph`       | A typed LangGraph workflow and its public result.        |
+| `defineGraphNode`   | Checks a node's state updates, routes and human replies. |
+| `defineTool`        | A tool name, description and policy for a function.      |
+| `function.asTool()` | Turns a function into a tool directly.                   |
 
-Turn a function into a tool a model can call.
+### Good to know
 
-**[Define an agent](https://relkit.dev/docs/build/agents/agents)**
-
-Give a model a task, tools and limits.
-
-**[Require approval for a tool](https://relkit.dev/docs/build/agents/approvals)**
-
-Ask for a decision before a sensitive action.
-
-**[Expose tools over MCP](https://relkit.dev/docs/build/agents/mcp)**
-
-Let an external AI client call your tools.
-
-**[Stream an agent run to a client](https://relkit.dev/docs/build/agents/streaming)**
-
-Observe, control and recover a thread from the frontend.
-
-**[Define a graph workflow](https://relkit.dev/docs/build/agents/graphs)**
-
-Describe state and control flow, then resume a waiting thread.
-
-**[Store agent checkpoints and memory](https://relkit.dev/docs/build/agents/checkpoints)**
-
-Declare the checkpoint and memory drivers of a graph.
-
-**[Add subagents, skills and memory with DeepAgents](https://relkit.dev/docs/build/agents/deepagents)**
-
-Delegate to subagents and keep files in a bucket.
-
-**[Choose an agent adapter](https://relkit.dev/docs/build/agents/adapters)**
-
-Select the SDK that runs an agent and bind its model.
-
-**[Build an offline agent](https://relkit.dev/guides/ai/build-an-offline-agent)**
-
-Follow a complete example that needs no model API key.
-
-With the separately installed and enabled [Inspector](https://relkit.dev/docs/operate/inspector), open
-**Agents** to review an agent's tools and limits, or **Tools** to review the functions each tool
-calls.
-
-### Limits
-
-- Pass LangChain models, tools and middleware in `langchain({ ... })`. The agent's own `tools` field
-  takes RelKit tools only.
-- LangGraph owns scheduling and control flow; RelKit validates the declared state and the public
-  output around it.
-- Agents run on Bun and Node.
-- MCP is disabled by default. When you enable it, every tool is exposed unless you set
-  `mcp: false`. An agent's `tools` list does not restrict the MCP endpoint, so review tool
-  visibility and protect `/mcp` before other people can reach your app.
+- MCP is off by default. Turned on, it exposes every tool unless the tool sets `mcp: false`. An
+  agent's `tools` list does not limit `/mcp`. Protect `/mcp` before others can reach your app.
+- The agent's `tools` field takes RelKit tools only. LangChain models, tools and middleware go in
+  `langchain({ ... })`.
+- Subagents, skills, memory files or a backend in the LangChain options select DeepAgents, in the
+  same declaration.
+- LangGraph owns scheduling and control flow. RelKit checks the declared state and the public
+  output. Agents run on Bun and Node.
+- [Inspector](https://relkit.dev/docs/operate/inspector), when installed and enabled: **Agents** shows tools and
+  limits, **Tools** the functions they call. Reference: [Agents](https://relkit.dev/docs/api/agents),
+  [Tools](https://relkit.dev/docs/api/tools), [LangChain](https://relkit.dev/docs/api/integrations/langchain).
 
 ## Define a tool
 
 ### Define the function
-
-Declare `input` and `output` on the function the tool calls. This small function returns a greeting;
-in a real app it might look up a product or fetch an order the current user may see.
 
 ```ts title="src/services/hello/functions/hello.function.ts"
 /** Returns a validated named greeting and logs each invocation through RelKit's request context. */
@@ -205,12 +165,9 @@ const hello = defineFunction({
 export default hello;
 ```
 
-The tool accepts `{ "name": "Ada" }` and returns `{ "message": "Hello, Ada!" }`. Use a normal
-`defineFunction`: an event-only function made with `defineEventFunction` cannot become a tool.
+Use `defineFunction`: an event-only function made with `defineEventFunction` cannot become a tool.
 
 ### Turn it into a tool
-
-Save the tool under the service's `tools` directory. Choose one form for each tool.
 
 **Function .asTool()**
 
@@ -246,15 +203,17 @@ export default defineTool({
 });
 ```
 
-The tool accepts the same input and returns the same output as `hello`, and the function stays
-callable by the rest of your app. `defineTool` has no `input` or `output` options: it inherits both
-from `target`. To expose a different input or output, define a function with those schemas and use
-it as the target.
+`defineTool` has no `input` or `output` options: it inherits both from `target`. Other shapes need
+another function.
 
-Give the tool a stable `id` and a specific `description` that says what it does, when to use it and
-what it returns. "Look up an order by ID" is more useful than "Handle orders."
+| Option        | Does                                                                                                                   |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `id`          | Stable tool name.                                                                                                      |
+| `description` | What it does, when to use it, what it returns. "Look up an order by ID", not "Handle orders".                          |
+| `sideEffect`  | `none`, `read`, `write` or `external`.                                                                                 |
+| `approval`    | Required. `never`, `on-write` or `always`. See [Approvals](https://relkit.dev/docs/build/agents/approvals).            |
+| `timeoutMs`   | Longest run. Optional here, required for [MCP](https://relkit.dev/docs/build/agents/mcp#choose-which-tools-to-expose). |
+| `mcp`         | `false` keeps it off MCP. Agents can still use it.                                                                     |
 
-A LangChain tool made with LangChain's own `tool()` helper does not go through this page: pass it in
-`langchain({ tools })`, as [Define an agent](https://relkit.dev/docs/build/agents/agents#add-langchain-native-tools-and-middleware)
-shows. The agent's own `tools` field takes RelKit tools only, and the policy fields below apply to
-RelKit tools.
+`bun run check` passes when the tool targets a function in the same app. Else:
+[`RELKIT_TOOL_TARGET_INCOMPATIBLE`](https://relkit.dev/docs/errors/relkit-tool-target-incompatible).

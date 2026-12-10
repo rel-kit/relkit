@@ -2,9 +2,9 @@
 
 # @relkit/inngest
 
-`@relkit/inngest` gives RelKit tasks a durable execution path on [Inngest](https://www.inngest.com).
-You declare an `inngest()` entry under `providers` in `defineApp`; RelKit registers each task as an
-Inngest function, and the Inngest server calls the app back to run it.
+Run tasks as durable [Inngest](https://www.inngest.com) functions, with UTC cron schedules and
+durable sleep. Needs: a task and a job,
+from [Define tasks and jobs](https://relkit.dev/docs/build/jobs/define).
 
 ```sh
 bun add @relkit/inngest inngest

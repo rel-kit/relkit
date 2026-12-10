@@ -13,34 +13,10 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Services
 
-A service groups related application behavior and exposes the operations other parts of the
-application can call. Start with the part of the product you are building, such as orders,
-invoices or accounts, not with the technology you will use to build it. Give that area a domain
-folder, keep its behavior and resources together, and expose its public operations through one
-`service.ts`. [Services and domains](https://relkit.dev/docs/concepts/services-and-domains) explains how to choose the
-boundaries.
+One `service.ts` per domain lists what other code may call. The rest stays private.
 
-### Example
-
-This is the larger commerce reference, whose resource/provider packages are already selected. For a
-lean first app, follow [Add an Orders endpoint](https://relkit.dev/docs/learn/first-route); install a capability from its
-linked guide before copying that capability's members into your own domain.
-
-```ts title="examples/commerce/src/services/orders/service.ts"
-/** Declares the orders service boundary without acquiring native clients. */
+```ts title="src/services/orders/service.ts"
 import { defineService } from "relkit/services";
-import createOrder from "./functions/create-order.function.js";
-import deleteOrder from "./functions/delete-order.function.js";
-import getOrder from "./functions/get-order.function.js";
-import searchOrders from "./functions/search-orders.function.js";
-import updateOrder from "./functions/update-order.function.js";
-import authorizeOrder from "./functions/authorize-order.function.js";
-import streamOrderReport from "./functions/stream-order-report.function.js";
-import cleanupOrders from "./jobs/cleanup-orders.job.js";
-import exportOrders from "./jobs/export-orders.job.js";
-import cleanupOrdersTask from "./tasks/cleanup-orders.task.js";
-import exportOrdersTask from "./tasks/export-orders.task.js";
-
 export default defineService({
   functions: {
     createOrder,
@@ -56,62 +32,41 @@ export default defineService({
 });
 ```
 
-Notice what is absent: the Orders cache, support agent, tools, and event subscribers. They still belong
-to Orders and are discovered from their own files. They are not public service members.
-
-A service has no browser API of its own. The service boundary is internal to the backend: expose its
-selected functions through a [route](https://relkit.dev/docs/build/routes/define) before calling them from the browser
-with the [typed client](https://relkit.dev/docs/build/client).
+A domain is a part of the product, such as orders, invoices or accounts. The Orders cache, agent,
+tools and event subscribers are not listed: they still belong to Orders and are found from their
+own files. [Services and domains](https://relkit.dev/docs/concepts/services-and-domains) helps you pick the domains.
 
 ### What you can do
 
-**[Define a service](https://relkit.dev/docs/build/services/define)**
+| Task                                        | Page                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| Scaffold a service, pick its public members | [Defining services](https://relkit.dev/docs/build/services/define)             |
+| Share named values and prompt text          | [Constants and prompts](https://relkit.dev/docs/build/services/context-values) |
+| Give a failure a stable code and status     | [Declaring errors](https://relkit.dev/docs/build/services/errors)              |
+| Call the app from middleware or a script    | [Scripts and startup](https://relkit.dev/docs/build/services/runtime-handle)   |
+| Return an Effect from a handler             | [Effect](https://relkit.dev/docs/build/services/effect)                        |
+| Check names, IDs and imports                | [Naming rules](https://relkit.dev/docs/build/services/naming-and-discovery)    |
+| Give a public function a method and URL     | [Defining routes](https://relkit.dev/docs/build/routes/define)                 |
 
-Scaffold a service, select its public members and call another domain.
+### Good to know
 
-**[Define constants and prompts](https://relkit.dev/docs/build/services/context-values)**
-
-Share named values and prompt text inside a domain.
-
-**[Write functions with Effect](https://relkit.dev/docs/build/services/effect)**
-
-Return an Effect from a function handler.
-
-**[Define a route](https://relkit.dev/docs/build/routes/define)**
-
-Give a public function an HTTP method and URL.
-
-### Limits
-
-A service does not create an HTTP endpoint automatically. Nor does adding a member grant a user
-permission to call it. Transport exposure and authorization remain explicit.
-
-There is no general service lifecycle, service middleware, or `context.service` API. Put HTTP policy in
-[route middleware](https://relkit.dev/docs/build/routes/middleware). Put rules that must apply to every invocation in function
-logic or [function hooks](https://relkit.dev/docs/concepts/functions#hooks-and-transport-policy). The specialized
-database and authentication services have their own integration APIs.
+- A service makes no HTTP endpoint and grants no permission. Add a
+  [route](https://relkit.dev/docs/build/routes/define) and check access yourself.
+- No browser API. Route a function, then call it with the [typed client](https://relkit.dev/docs/build/client).
+- No service lifecycle, service middleware or `context.service`. HTTP policy goes in
+  [route middleware](https://relkit.dev/docs/build/routes/middleware); rules for every call go in the function or its
+  [hooks](https://relkit.dev/docs/concepts/functions#hooks-and-transport-policy).
+- One layout for the whole app: flat or grouped. No aggregate `src/services/service.ts`. To move:
+  [grouped services](https://relkit.dev/guides/upgrade/grouped-services).
+- Reference: [`defineService`](https://relkit.dev/docs/api/services#defineservice). The database and auth services
+  have their own APIs.
 
 ## Define a service
 
 ### Select public members
 
-List the members in the domain's `service.ts`:
-
-```ts title="examples/commerce/src/services/orders/service.ts"
-/** Declares the orders service boundary without acquiring native clients. */
+```ts title="src/services/orders/service.ts"
 import { defineService } from "relkit/services";
-import createOrder from "./functions/create-order.function.js";
-import deleteOrder from "./functions/delete-order.function.js";
-import getOrder from "./functions/get-order.function.js";
-import searchOrders from "./functions/search-orders.function.js";
-import updateOrder from "./functions/update-order.function.js";
-import authorizeOrder from "./functions/authorize-order.function.js";
-import streamOrderReport from "./functions/stream-order-report.function.js";
-import cleanupOrders from "./jobs/cleanup-orders.job.js";
-import exportOrders from "./jobs/export-orders.job.js";
-import cleanupOrdersTask from "./tasks/cleanup-orders.task.js";
-import exportOrdersTask from "./tasks/export-orders.task.js";
-
 export default defineService({
   functions: {
     createOrder,
@@ -127,44 +82,32 @@ export default defineService({
 });
 ```
 
-`functions` contains ordinary callable function descriptors. `events` contains handler-free event
-contracts. `tasks` and `jobs` contain the task/job descriptors owned by the service. All maps are optional.
-They are **definition options**, not namespaces on the resulting
-service: callers use `orders.createOrder` and `orders.orderCreated`, not
-`orders.functions.createOrder` or `orders.events.orderCreated`.
+| Map         | Holds                        |
+| ----------- | ---------------------------- |
+| `functions` | Callable functions.          |
+| `events`    | Event contracts, no handler. |
+| `tasks`     | The domain's tasks.          |
+| `jobs`      | The domain's jobs.           |
 
-Members are the original descriptors, not copies. A function exposed through a service retains its
-identity, input and output schemas, declared errors, and call behavior. Changing the local import
-name does not create a new operation. To decide which functions stay out of the service, read
-[Decide what stays internal](https://relkit.dev/docs/concepts/services-and-domains#decide-what-stays-internal).
-
-To call these functions from the browser, give them a route first: see
-[Define a route](https://relkit.dev/docs/build/routes/define) and the [Client](https://relkit.dev/docs/build/client) group.
+All optional. Callers write `orders.createOrder`, with no map name. A member is the original
+descriptor.
 
 ## Service naming and discovery rules
 
 ### Naming and discovery rules
 
-Use a lowercase domain name beginning with a letter and containing only letters, digits, and hyphens,
-such as `orders` or `customer-support`. Technical layer names such as `functions`, `events`, and `tools`
-are reserved as legacy roots, not useful domain names.
+| Item           | Rule                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Domain name    | Lowercase, starts with a letter; letters, digits, hyphens. `orders`, `customer-support`.         |
+| Reserved names | `functions`, `events`, `tools` and other layer names (legacy roots).                             |
+| `service.ts`   | Default-exports exactly one service. No barrel.                                                  |
+| Service ID     | The domain folder name. An explicit ID must match it.                                            |
+| Descriptor IDs | Start with the domain prefix, `orders.`. Inferred IDs per capability guide.                      |
+| Member names   | Non-empty, normalized, unique across maps. Not `id`, `ref`, `functions`, `events`, `handler`.    |
+| Flat → grouped | `src/orders` → `src/services/orders` keeps IDs; no `services.` prefix. Paths show the real file. |
+| Other moves    | Can change inferred IDs. Review as a contract change.                                            |
 
-Each domain's `service.ts` must construct and export exactly one service runtime value. Follow the
-default-export form shown in [Define a service](https://relkit.dev/docs/build/services/define#select-public-members); do
-not use it as a general barrel of unrelated exports.
-
-The service ID is inferred from its domain directory. If you set it explicitly, it must equal that
-directory name. IDs of owned descriptors must start with the domain prefix, such as `orders.`.
-Capabilities that support inferred IDs can omit them; follow each capability's guide for its ID rules.
-
-Public member names must be nonempty, normalized, and distinct across both maps. Descriptor fields such
-as `id`, `ref`, `functions`, `events`, and `handler` are reserved member names. See the
-[Services API](https://relkit.dev/docs/api/services) for the full type and validation reference.
-
-The recognized flat-to-grouped move preserves explicit and inferred logical IDs: `src/orders` becomes
-`src/services/orders` without introducing a `services.` identity prefix. Diagnostics, source maps,
-manifests, and editor links retain the real physical path. Other file moves or renaming the domain can
-change inferred IDs and their required prefix; review those as contract migrations.
+Full checks: [Services API](https://relkit.dev/docs/api/services).
 
 ### Import rules
 
@@ -175,35 +118,18 @@ change inferred IDs and their required prefix; review those as contract migratio
 | Platform           | Other Platform modules, not domains or routes.               |
 | `relkit.config.ts` | Platform support, not domains or routes.                     |
 
-Generated projects map `@app/*` to `src/*`. Keep the `.js` extension in imports for emitted ESM.
-An import of another domain's service records a `depends-on-service` graph edge; there is no service
-`imports` option or service dependency container to configure.
-
-A service may expose only its **own** functions and events. To compose another service's behavior,
-write an operation in the consuming domain that calls it. Do not re-export another domain's descriptor
-as your own service member.
-
-Application code cannot depend on tests, migrations, scripts or other tooling. Tooling can import
-the application for testing and operational work.
-
-The compiler follows helper modules, re-exports, type-only edges and literal dynamic imports using
-the project's effective TypeScript aliases. A barrel cannot make a private cross-service import
-public. Computed dynamic imports and unresolved dynamic targets produce analysis-limit warnings;
-they are not proof that the target respects a boundary.
-
-Keep prompt text, JSON assets, schemas and local helper modules beside their consumer. Assets move
-with their service but do not become independently discovered descriptors.
+- `@app/*` maps to `src/*`. Keep `.js` in imports.
+- A service import records a `depends-on-service` edge. No `imports` option, no container.
+- A service exposes only its **own** functions and events. Never re-export another domain's.
+- App code cannot import tests, migrations or scripts. Tooling can import the app.
+- The compiler follows helpers, re-exports, type-only and literal dynamic imports. A barrel cannot
+  make a private import public. Computed dynamic imports only warn.
+- Assets, prompts and helpers live beside their consumer; they are not descriptors.
 
 ## Events
 
-An event records that something happened in your application, such as an order being created.
-Other functions subscribe and react: for example, they send a confirmation and record analytics
-after an order is created. The original operation does not wait for these reactions to finish. Use
-events for follow-up work; use a normal function call when you need the result before continuing.
-
-### Example
-
-`defineEvent` names the event and the data it carries:
+Say that something happened, such as a new order. Other functions react later; the publisher does
+not wait. Need the result now? Call a function instead.
 
 ```ts title="src/services/orders/events/order-created.event.ts"
 import { defineEvent } from "relkit/events";
@@ -222,48 +148,28 @@ const orderCreated = defineEvent({
 export default orderCreated;
 ```
 
-A `defineFunction` that declares the event under `dependencies.events` publishes it with
+`defineEvent` names it and its data. A `defineFunction` with it in `dependencies.events` calls
 `context.events.orderCreated.publish(data)`. A `defineEventFunction` with
-`event: "orders.created"` runs its handler when the event is published. Events have no generated
-browser API: a frontend learns about a change through a route or a
-[realtime channel](https://relkit.dev/docs/build/realtime).
+`event: "orders.created"` runs on each publish.
 
-### Limits
+### Good to know
 
-#### Delivery guarantees
-
-An event function chooses its `delivery`. The scaffold command calls the second choice `transient`;
-the `defineEventFunction` option is `"ephemeral"`.
-
-| Delivery            | Stored           | Survives a restart | Retried on failure | Duplicates possible |
-| ------------------- | ---------------- | ------------------ | ------------------ | ------------------- |
-| `durable` (default) | Yes, in Postgres | Yes                | Yes                | Yes                 |
-| `ephemeral`         | No               | No                 | No                 | No                  |
-
-**Durable delivery is at least once.** The Postgres `database`
-entry stores the event and one delivery per durable function in its database before any handler
-runs. Every running server shares the deliveries, and each delivery is leased by one of them at a
-time. A failed attempt is retried by the event function's `retry` policy, and a delivery that was
-running when the process stopped is made available again, so the same event can reach the handler
-more than once. There is no exactly-once guarantee and no ordering across events or by key. Make the
-handler idempotent, as [Consume an event](https://relkit.dev/docs/build/events/consume#make-the-handler-idempotent)
-shows.
-
-**Ephemeral delivery has no queue.** It runs the handler right away, in the process that published
-the event, and keeps nothing. It needs no store: an app with no `database` entry publishes events
-and runs their ephemeral functions in process. A handler that throws is not retried, and a restart
-loses any event that was running. Use `ephemeral` only for work you can afford to lose, such as
-cache invalidation or live notifications, and use `durable` for anything that must happen.
-
-Publishing an event and accepting a job are separate operations, not one atomic write. Publishing
-waits for the event to be accepted, not for its consumers to finish.
+- A durable event can reach a handler more than once: a failed try is retried by `retry`, and a
+  run cut by a stop runs again.
+- `ephemeral` keeps nothing. A throw is not retried; a restart loses a running event. Only for work
+  you can lose, like cache clears or live notices.
+- Durable needs the Postgres `database` entry. It stores the event and one delivery per function
+  before any handler runs. All servers share them, one lease at a time.
+- Publish waits for the event to be accepted, not for consumers. Publishing and accepting a job are
+  two writes, not one.
+- Events have no generated browser API. A frontend learns of a change through a route or a
+  [realtime channel](https://relkit.dev/docs/build/realtime). Reference: [Events API](https://relkit.dev/docs/api/events).
 
 ## Define and publish an event
 
 ### Define the event
 
-Use `defineEvent` to name an event and describe its data. Replace the scaffolded payload, or create
-`src/services/orders/events/order-created.event.ts`:
+Use `defineEvent`. Replace the scaffolded data:
 
 ```ts title="src/services/orders/events/order-created.event.ts"
 import { defineEvent } from "relkit/events";
@@ -282,75 +188,44 @@ const orderCreated = defineEvent({
 export default orderCreated;
 ```
 
-- `id` uniquely names the event. Use this same name when publishing and consuming it.
-- `input` describes the data to send with the event.
-- `version` is optional and defaults to `1`.
-
-Here, each order event carries an order ID, product code and total.
+| Option    | Does                                          |
+| --------- | --------------------------------------------- |
+| `id`      | Unique name. Publishers and consumers use it. |
+| `input`   | Schema of the data the event carries.         |
+| `version` | Optional. Default `1`.                        |
 
 ### Publish from a function
 
-Publish the event from the `defineFunction` that creates the order:
-
 ```ts title="src/services/orders/functions/create-order.function.ts"
-import { defineFunction } from "relkit/functions";
-import { z } from "zod";
 import orderCreated from "../events/order-created.event.js";
-
-const createOrder = defineFunction({
-  input: z.object({
-    orderId: z.string().min(1),
-    sku: z.string().min(1),
-    quantity: z.number().int().positive(),
-  }),
-  output: z.object({
-    orderId: z.string(),
-    sku: z.string(),
-    totalCents: z.number().int().nonnegative(),
-  }),
   dependencies: { events: { orderCreated } },
   handler: async (input, context) => {
     const order = { orderId: input.orderId, sku: input.sku, totalCents: input.quantity * 100 };
     await context.events.orderCreated.publish(order);
     return order;
   },
-});
-
-export default createOrder;
 ```
 
-This function uses the [Orders example's](https://relkit.dev/guides/events/react-to-order-events) `priceOrder`
-helper. To publish the event:
+The key in `dependencies.events` gives `context.events.orderCreated`. Only declared events are
+there. The data must match `input`. A `defineEventFunction` publishes the same way.
 
-1. Import the `orderCreated` event descriptor.
-2. Add `dependencies: { events: { orderCreated } }` to allow this function to publish the event.
-3. Call `await context.events.orderCreated.publish(order)` to send the order data.
+```sh title="Terminal"
+bun run check
+```
 
-The key you choose under `dependencies.events` becomes the name under `context.events`. The data
-must match the event's `input` schema. Only declared events are available through `context.events`.
-A `defineEventFunction` publishes events the same way.
-
-Publishing waits for the event to be accepted, not for its consumers to finish. Your function can
-return the order while confirmation runs separately.
+Passes when the event and the function's dependencies are valid. Next:
+[Consume an event](https://relkit.dev/docs/build/events/consume).
 
 ## Declare an error
 
 ### Scaffold a typed error
 
-From the application root, with an existing `orders` service:
-
 ```sh title="Terminal — application root"
 bun run relkit add error receipt-rejected --service orders
 ```
 
-The command creates `src/services/orders/errors/receipt-rejected.error.ts` with `{ message: string }`
-data and `retry: "never"`. It stays internal. Add it to the relevant function's `errors` list
-yourself; a service bundle containing an error wires it to the bundle's example function
-automatically. For every scaffolding flag, see the
-[error command reference](https://relkit.dev/docs/api/cli#relkit-add-error-name).
-
-Replace the placeholder with your failure's `id`, `data`, `message`, `http.status` and `retry`, as
-in this error from the commerce example:
+Creates `src/services/orders/errors/receipt-rejected.error.ts` with `{ message: string }` data and
+`retry: "never"`. Swap in your own fields:
 
 ```ts title="src/services/orders/errors/order-not-found.error.ts"
 /** Carries the missing order identity from lookup to an HTTP 404 with the established one-second retry hint. */
@@ -371,32 +246,26 @@ const orderNotFound = defineError({
 export default orderNotFound;
 ```
 
+| Field         | Does                                                                           |
+| ------------- | ------------------------------------------------------------------------------ |
+| `id`          | Stable code callers branch on.                                                 |
+| `data`        | Schema of the data sent with the error.                                        |
+| `message`     | Text for people, built from `data`.                                            |
+| `http.status` | Status on a route. `500` when left out.                                        |
+| `retry`       | Retry or not: `"never"` (default), `"later"`, or `{ kind: "later", afterMs }`. |
+
+What each field means: [Errors](https://relkit.dev/docs/concepts/errors). All flags:
+[error command](https://relkit.dev/docs/api/cli#relkit-add-error-name).
+
 ### Return the error from a function
 
-List the error in the function's `errors` and return the constructed error from the handler. The
-order lookup returns the declared error when no record exists:
+List it in `errors`. Return it from the handler:
 
 ```ts title="src/services/orders/functions/get-order.function.ts"
-/** Emits lookup progress and returns the demonstration order or its declared order-not-found error. */
-import { defineFunction } from "relkit/functions";
-import { z } from "zod";
-import orderNotFound from "../errors/order-not-found.error.js";
-import { orderLookupInput, orderLookupOutput } from "../../../platform/schemas.js";
-
 const getOrder = defineFunction({
-  input: orderLookupInput,
-  output: orderLookupOutput,
-  progress: z.object({
-    stage: z.union([z.literal("lookup-started"), z.literal("lookup-completed")]),
-  }),
   errors: [orderNotFound],
   handler: async (input, context) => {
-    await context.progress.emit({ stage: "lookup-started" });
     if (input.orderId === "missing") return new orderNotFound(input);
-    await context.progress.emit({ stage: "lookup-completed" });
-    return { orderId: input.orderId, status: "confirmed", totalCents: 1_000 };
   },
 });
-
-export default getOrder;
 ```

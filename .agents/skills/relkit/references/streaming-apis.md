@@ -8,46 +8,34 @@ A quick reference generated from these pages of the RelKit docs. The docs are au
 
 ## Stream a response
 
-Return a sequence of values when a response should arrive incrementally instead of as one completed JSON object.
+Send values one by one instead of one JSON object at the end.
 
-> **Before you begin**
->
-> You need a RelKit app with a service, as in [Define a route](https://relkit.dev/docs/build/routes/define). To use
-> the stream from React, also finish the [Client setup](https://relkit.dev/docs/build/client#pre-setup) in your
-> frontend.
+Needs: a service and a route, as in [Define a route](https://relkit.dev/docs/build/routes/define). From React, also
+[Client setup](https://relkit.dev/docs/build/client#pre-setup).
 
 ### Choose managed streaming
 
-Declare `output: streamOf(itemSchema)` and return an async generator. The iterator is lazy,
-single-consumer, schema-validates each item, and retains invocation scope until completion or
-cancellation. The queue is bounded to 32 items and 4 MiB; a fully encoded item over 1 MiB fails
-immediately.
+Set `output: streamOf(itemSchema)` and return an async generator:
 
 ```ts title="src/services/orders/functions/stream-order-report.function.ts"
-/** Supplies the report route with ten validated stream items, stopping when its invocation signal aborts. */
-import { defineFunction, streamOf } from "relkit/functions";
-import { z } from "zod";
-
 const streamOrderReport = defineFunction({
   input: z.object({ reportId: z.string().min(1) }),
   output: streamOf(z.object({ completed: z.number().int(), total: z.number().int() })),
   handler: async function* (_input, context) {
     for (let completed = 1; completed <= 10; completed += 1) {
-      // if (completed > 1) {
-      //   await Bun.sleep(1_000);
-      // }
       if (context.signal.aborted) return;
       yield { completed, total: completed };
     }
   },
 });
-
-export default streamOrderReport;
 ```
+
+Each item is checked against the schema. One reader only; it starts lazily and keeps its call alive
+until done or cancelled.
 
 ### Use from the frontend
 
-Expose that function through a route before pulling its contract:
+Route the function first:
 
 ```ts title="src/routes/reports/[reportId]/route.ts"
 /** Maps a report path identifier to the order stream and exposes its validated items as server-sent events. */
@@ -104,15 +92,13 @@ Reference: [`useStream`](https://relkit.dev/docs/api/client#usestream). Next:
 
 ### Start and cancel a stream
 
-`useStream` exposes `start`, `cancel`, and `reset`. Query-classified streams may opt into `autoStart`;
-mutation streams always require an explicit start. Classification controls start and retry policy
-only; it does not make a stream a finite cache query, and the finite route hooks do not accept
-streaming routes.
+`useStream` gives `start`, `cancel` and `reset`.
 
-Without React, the client returns a single-consumer `AsyncIterable`. Work starts on the first
-`next()`, and breaking iteration cancels upstream work and releases its pinned invocation generation.
+| Stream kind | Starts                                     |
+| ----------- | ------------------------------------------ |
+| Query       | On `start`, or by itself with `autoStart`. |
+| Mutation    | Only on `start`.                           |
 
-Use [`useAgent`](https://relkit.dev/docs/build/agents/streaming#use-from-the-frontend) for durable agent threads,
-[`useJobRun`](https://relkit.dev/docs/build/jobs/clients#use-from-react) for accepted jobs, and
-[`useChannel`](https://relkit.dev/docs/build/realtime/react) for shared application updates. Those have separate
-identity and recovery contracts.
+The kind sets start and retry only. A stream is never a cached query, and the finite route hooks
+refuse streaming routes. Without React, the client returns a one-reader `AsyncIterable`: work starts
+on the first `next()`; `break` cancels the work upstream and frees its call.
