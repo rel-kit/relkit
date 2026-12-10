@@ -35,8 +35,11 @@ user: { additionalFields: { locale: { type: "string", required: false } } },
 
 ## 2. Regenerate and migrate [#customize-the-persisted-data-model]
 
+Review the new migration before `up`: a removed plugin's migration drops its tables.
+
 ```sh title="Terminal"
 bun run relkit auth generate
+bun run relkit db migrate status
 bun run relkit db migrate up
 ```
 
@@ -64,6 +67,9 @@ deploy code that uses the field. [Migrations](/docs/build/database/migrations).
 
 ## Good to know
 
+- Never link accounts on a matching email in your own code. Use Better Auth's account linking.
+- Your own `users` entity is not `AuthUser`. Relate to it with `t.belongsTo(AuthUser)`; never reuse
+  old user rows or keys.
 - Never let public sign-up or profile input write a privileged field such as a role. Assign it on
   the server; prove it with a negative test.
 - Never log reset or verification URLs or tokens instead of sending them. Required email

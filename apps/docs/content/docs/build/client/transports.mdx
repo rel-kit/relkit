@@ -40,12 +40,12 @@ Channels, agents and jobs, which have no REST route, use RelKit's own endpoint a
 
 ## Choose a transport
 
-| Factory                                                           | Use for                          | Options                                                    |
-| ----------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
-| [`createApi`](/docs/api/client#createapi)                         | HTTP calls and HTTP streams      | `baseUrl`, `headers`, `credentials`, `fetch`               |
-| [`createClient`](/docs/api/client#createclient)                   | Tests and tools: raw oRPC client | Same. Keyed by route ID, such as `route.post.echo`         |
-| [`createWebSocketClient`](/docs/api/client#createwebsocketclient) | Backend with WebSocket RPC on    | `baseUrl`, WebSocket constructor, `establishmentTimeoutMs` |
-| [`createAutoClient`](/docs/api/client#createautoclient)           | WebSocket, HTTP fallback         | Both. Fallback on connect only, never a replay             |
+| Factory                                                           | Use for                          | Options                                                            |
+| ----------------------------------------------------------------- | -------------------------------- | ------------------------------------------------------------------ |
+| [`createApi`](/docs/api/client#createapi)                         | HTTP calls and HTTP streams      | `baseUrl`, `headers`, `credentials` (default `"include"`), `fetch` |
+| [`createClient`](/docs/api/client#createclient)                   | Tests and tools: raw oRPC client | Same. Keyed by route ID, such as `route.post.echo`                 |
+| [`createWebSocketClient`](/docs/api/client#createwebsocketclient) | Backend with WebSocket RPC on    | `baseUrl`, WebSocket constructor, `establishmentTimeoutMs`         |
+| [`createAutoClient`](/docs/api/client#createautoclient)           | WebSocket, HTTP fallback         | Both. Fallback on connect only, never a replay                     |
 
 `baseUrl`: the backend origin, no path.
 
@@ -63,8 +63,8 @@ A rejected call has `code`, `status` and `data`. Branch on `code`:
 ## Good to know
 
 - Server callers: one client per request. Never share one across users' credentials.
-- `createApi` does no identity handshake: the example loads it before the write. Never skip those
-  headers.
+- `createApi` skips the identity handshake. Before a write, load identity and send its headers, as
+  the example does. Server callers forward the request's credentials on both calls.
 - No answer to a write: [recover it](/docs/build/client/mutations#recover-an-uncertain-write) before
   you resend. Never retry it blind.
 - Route auth, middleware and rate limits apply. Test against a running server:

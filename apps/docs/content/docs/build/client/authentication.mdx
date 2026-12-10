@@ -40,6 +40,7 @@ anonymous caller.
 ## Good to know [#bootstrap-identity]
 
 - The provider follows the session. The server still decides access.
+- Never wrap private queries in a second, generic `RelkitClientProvider`.
 - An `identityKey` adds a partition. It never grants access.
 - Another origin: set cookies, trusted origins and CORS as in
   [Keep cookies and origins aligned](/docs/build/auth/clients#keep-cookies-and-origins-aligned).

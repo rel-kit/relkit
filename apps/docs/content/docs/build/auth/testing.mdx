@@ -78,6 +78,8 @@ Test anonymous, owner, other user. Assert a denied call touches no data.
   not set them. No parallel env changes in one process.
 - The test database proves the entities, not the migrations. Run
   `relkit db migrate status --check`.
+- Before production, also test hostile origins, revoked sessions, reset and verification links, and
+  rate limits.
 - Never point these tests at live customer accounts.
 
 <include>/_snippets/generated/related/docs-build-auth-testing.mdx</include>

@@ -45,8 +45,9 @@ No cookie: `200` with `{ "authenticated": false }`. Tests with a session:
 - Return only the fields the caller needs. A session can hold tokens and IP addresses.
 - A session is not a role or ownership check. Check permission before you read or change records.
   Handle `null` even behind a protected route: the function can get other callers.
-- Jobs and direct calls have no browser session: the lookup resolves to `null`. Put actor and
-  resource IDs in the job input. Never queue cookies, passwords or session tokens.
+- Jobs and direct calls have no browser session: the lookup resolves to `null`. Check permission
+  before you enqueue. Put actor and resource IDs in the job input, and decide what the job checks
+  again. Never queue cookies, passwords or session tokens.
 - One lookup per request, shared with route protection.
   It is not an application-wide identity cache: never keep it in module state or reuse it. It
   misses a sign-out later in the same request.

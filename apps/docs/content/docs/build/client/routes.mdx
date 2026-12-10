@@ -44,7 +44,7 @@ if (order.error?.code === "orders.not-found") {
 if (order.error) return <p role="alert">{order.error.message}</p>;
 ```
 
-Undeclared failures use a fixed list: `NOT_FOUND`, `UNAUTHORIZED`, `INTERNAL_SERVER_ERROR`, or
+Undeclared failures get a code named for the status, such as `NOT_FOUND` or `UNAUTHORIZED`, or
 `NETWORK_ERROR` when no response came.
 
 ## Choose query helpers [#choose-query-helpers]

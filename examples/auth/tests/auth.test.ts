@@ -26,6 +26,7 @@ test("auth supports sign-up, session lookup, sign-out, and sign-in", async () =>
     // #endregion harness
     const authentication = await assertSession(application);
     await assertSignIn(application, authentication);
+    // #region harness
   } finally {
     try {
       await application?.close();
@@ -36,6 +37,7 @@ test("auth supports sign-up, session lookup, sign-out, and sign-in", async () =>
       else process.env.BETTER_AUTH_URL = previousURL;
     }
   }
+  // #endregion harness
 });
 
 /** Exercises public signup, authenticated profile lookup and native session cookies. */

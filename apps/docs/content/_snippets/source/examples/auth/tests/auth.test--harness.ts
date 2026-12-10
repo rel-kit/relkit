@@ -13,3 +13,13 @@ try {
       BETTER_AUTH_URL: process.env.BETTER_AUTH_URL,
     },
   });
+} finally {
+  try {
+    await application?.close();
+  } finally {
+    if (previousSecret === undefined) delete process.env.BETTER_AUTH_SECRET;
+    else process.env.BETTER_AUTH_SECRET = previousSecret;
+    if (previousURL === undefined) delete process.env.BETTER_AUTH_URL;
+    else process.env.BETTER_AUTH_URL = previousURL;
+  }
+}
