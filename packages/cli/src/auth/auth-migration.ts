@@ -68,6 +68,14 @@ export async function createServiceMigration(
       await migrations.close();
     }
   } catch (error) {
+    // A database whose tables predate RelKit's migrations is adopted with --initial first; the
+    // refusal names tables only, so its message is reported.
+    if (error instanceof Error && error.name === "MigrationAdoptionRefused")
+      throw new AuthCommandFailure({
+        code: "RELKIT_DB_MIGRATE_FAILED",
+        exitCode: 1,
+        message: error.message,
+      });
     if (error instanceof MigrateFailure)
       throw new AuthCommandFailure({
         code: error.code as never,

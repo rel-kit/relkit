@@ -36,6 +36,24 @@ export async function adoptExisting(
   migrator: Migrator,
   first: string,
 ): Promise<CreatedMigration> {
+  const { tables, present } = await entityTables(orm);
+  if (present.length === 0) return { file: first, statements: 0, recorded: false, existing: true };
+  if (present.length !== tables.length)
+    throw adoptionRefused(
+      `Only some tables of the entities exist (${present.join(", ")}): create the missing ones, or remove these, before recording ${first} as applied.`,
+    );
+  await migrator.getStorage().logMigration({ name: first });
+  return { file: first, statements: 0, recorded: true, existing: true };
+}
+
+/**
+ * The tables of the service's entities, and those of them the database already holds.
+ * @param orm - The service's MikroORM instance.
+ * @returns Every entity table, and the ones that exist.
+ */
+export async function entityTables(
+  orm: MikroORM,
+): Promise<{ readonly tables: readonly string[]; readonly present: readonly string[] }> {
   const connection = orm.em.getConnection() as never;
   const helper = (orm.em.getPlatform() as { getSchemaHelper(): unknown }).getSchemaHelper() as {
     tableExists(connection: never, table: string, schema?: string): Promise<boolean>;
@@ -45,11 +63,5 @@ export async function adoptExisting(
     .map((meta) => meta.tableName);
   const present: string[] = [];
   for (const table of tables) if (await helper.tableExists(connection, table)) present.push(table);
-  if (present.length === 0) return { file: first, statements: 0, recorded: false, existing: true };
-  if (present.length !== tables.length)
-    throw adoptionRefused(
-      `Only some tables of the entities exist (${present.join(", ")}): create the missing ones, or remove these, before recording ${first} as applied.`,
-    );
-  await migrator.getStorage().logMigration({ name: first });
-  return { file: first, statements: 0, recorded: true, existing: true };
+  return { tables, present };
 }

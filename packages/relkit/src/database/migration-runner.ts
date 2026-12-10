@@ -17,7 +17,7 @@ import type { DatabaseActivation } from "./activate-database.types.js";
 import type { DatabaseService } from "./define-database.types.js";
 import { RelkitMigrationGenerator } from "./migration-generator.js";
 import { withMigrationLock } from "./migration-lock.js";
-import { adoptExisting, adoptionRefused } from "./migration-adopt.js";
+import { adoptExisting, adoptionRefused, entityTables } from "./migration-adopt.js";
 import type {
   CreatedMigration,
   Migrations,
@@ -138,6 +138,18 @@ export async function migrationsOf(
             `The database already records applied migrations (${current.executed.join(", ")}); --initial only adopts one with none. Run relkit db migrate create for a change.`,
           );
         if (current.pending.length > 0) return adoptExisting(orm, migrator, current.pending[0]!);
+      } else {
+        // A first migration diffs the live database: on tables made before RelKit's migrations it
+        // would rebuild them, so such a database is adopted first.
+        const current = await status();
+        const { present } =
+          current.executed.length + current.pending.length === 0
+            ? await entityTables(orm)
+            : { present: [] };
+        if (present.length > 0)
+          throw adoptionRefused(
+            `The database already has tables of the entities (${present.join(", ")}) and records no migration. Adopt it first with relkit db migrate create --initial, then create this migration.`,
+          );
       }
       const result = await migrator.create(folder, false, create.initial === true, create.name);
       if (result.fileName === "") return { statements: 0 };
