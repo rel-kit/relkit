@@ -11,51 +11,39 @@ sidebar:
   icon: terminal
 ---
 
-The RelKit CLI creates projects, adds application files, checks their connections, and runs your
-backend in development and production. Each generated app carries its own copy as a development
-dependency.
-
-## Run commands in the right place [#run-commands-in-the-right-place]
-
-Start with the [Quickstart](/docs/learn/create-an-app) to create and run an app. Use `bunx create-relkit@latest` in the parent directory when creating a project. Inside an installed application, use its local CLI through `bun run relkit`; no global installation is required.
+Create projects, add files, check them and run your backend. Each app has its own copy of the CLI.
 
 ```sh title="Terminal — application root"
 bun run relkit --help
 bun run relkit add route --help
 ```
 
-The first command lists available commands. The second shows the arguments and flags for adding a route without writing files. In an interactive terminal, `bun run relkit` opens an action menu; with redirected input it prints help. Supply explicit values for automation.
+The first lists commands. The second shows a command's flags and writes nothing. Bare
+`bun run relkit` opens a menu in a terminal and prints help elsewhere.
 
 ## Set up [#pre-setup]
 
-Use Bun 1.3.10 or later and install your application's dependencies before running its local CLI.
-Keep `relkit.config.ts` and the environment contract it passes to `defineApp`. New provider-backed
-modules start with [Run local services with Docker](/docs/operate/local-services); the CLI itself
-needs no extra `defineEnv` field. `relkit add` scaffolds selected configuration, but it does not
-apply database migrations or supply secrets on your behalf.
+Bun 1.3.10 or later, and the app's dependencies installed. No global install. To create an app, run
+`bunx create-relkit@latest` in the parent folder: [Quickstart](/docs/learn/create-an-app).
 
-## Follow the application lifecycle
+## Follow the application lifecycle [#follow-the-application-lifecycle]
 
-The generated project includes package scripts for common commands. Run these from the application root:
+| Stage              | Command              | Does                                        | Next                                                              |
+| ------------------ | -------------------- | ------------------------------------------- | ----------------------------------------------------------------- |
+| Add a capability   | `bun run relkit add` | Files, owning service, packages.            | [Add files with relkit add](/docs/operate/cli/add)                |
+| Validate structure | `bun run check`      | Descriptors and links. Runs top-level code. | [What `relkit check` runs and blocks](/docs/operate/cli/check)    |
+| Check TypeScript   | `bun run typecheck`  | Source and generated types.                 | [TypeScript versions](/docs/operate/runtimes#typescript-versions) |
+| Test behavior      | `bun run test`       | Your tests.                                 | [Test a RelKit app](/docs/operate/testing)                        |
+| Develop            | `bun run dev`        | Prepare, serve, watch.                      | [`relkit dev`](/docs/api/cli/dev)                                 |
+| Build              | `bun run build`      | Production output in `.relkit/build`.       | [`relkit build`](/docs/api/cli/build)                             |
+| Run the build      | `bun run start`      | Starts the built server.                    | [`relkit start`](/docs/api/cli/start)                             |
 
-| Stage              | Command              | What happens                                                      | Continue with                                                     |
-| ------------------ | -------------------- | ----------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Add a capability   | `bun run relkit add` | Choose files, their owning service, and any required packages.    | [Add files with relkit add](/docs/operate/cli/add)                |
-| Validate structure | `bun run check`      | Check application descriptors and their relationships.            | [What `relkit check` runs and blocks](/docs/operate/cli/check)    |
-| Check TypeScript   | `bun run typecheck`  | Check source and generated types with TypeScript.                 | [TypeScript versions](/docs/operate/runtimes#typescript-versions) |
-| Test behavior      | `bun run test`       | Run the application's tests.                                      | [Test a RelKit app](/docs/operate/testing)                        |
-| Develop            | `bun run dev`        | Prepare the application, start the server, and watch for changes. | [`relkit dev`](/docs/api/cli/dev)                                 |
-| Build              | `bun run build`      | Write the production output into `.relkit/build`.                 | [`relkit build`](/docs/api/cli/build)                             |
-| Run the build      | `bun run start`      | Start the built server.                                           | [`relkit start`](/docs/api/cli/start)                             |
-
-`check` validates structure and runs your modules' top-level code ([what it blocks](/docs/operate/cli/check)); `typecheck` checks types; tests verify behavior. Run all three when changing application code. Build before starting production output, and stop the development server before starting another server on the same port.
+Change code: run `check`, `typecheck` and `test`. Stop `dev` before starting another server on its
+port.
 
 ## Commands by artifact type [#commands-by-artifact-type]
 
-Each linked guide explains a runnable command and the files it creates. [Add files with relkit
-add](/docs/operate/cli/add) covers the shared flags and safe review.
-
-| Command                            | Detailed guide                                                                 |
+| Command                            | Guide                                                                          |
 | ---------------------------------- | ------------------------------------------------------------------------------ |
 | `relkit add service [name]`        | [Services](/docs/build/services/define#scaffold-a-service)                     |
 | `relkit add function [name]`       | [Functions](/docs/build/services/define#add-a-function)                        |
@@ -79,16 +67,12 @@ add](/docs/operate/cli/add) covers the shared flags and safe review.
 | `relkit add jobs`                  | [Postgres jobs](/docs/integrations/postgres#configure)                         |
 | `relkit add events`                | [Postgres events](/docs/integrations/postgres#configure)                       |
 
-Square brackets in usage mean the value can be prompted for, not that names are unnecessary in CI.
-Database, auth, Inspector, jobs and events take no name argument.
+`[name]` can be prompted for in a terminal. Pass it in CI.
 
 ## Drive the CLI from code [#drive-the-cli-from-code]
 
-Use the CLI commands for everyday development. Use the programmatic APIs when an editor, test
-harness or other tool needs to inspect or drive the same behavior.
-
-Install `create-relkit` and `@relkit/cli` as development dependencies in your tooling package.
-Call `previewOrders` with an existing parent directory that does not contain `relkit-orders`:
+For editors, test harnesses and other tools. Install `create-relkit` and `@relkit/cli` as dev
+dependencies:
 
 <include
   source="apps/docs/examples/public-api/tooling.ts"
@@ -98,68 +82,23 @@ Call `previewOrders` with an existing parent directory that does not contain `re
   /_snippets/source/apps/docs/examples/public-api/tooling.ts
 </include>
 
-The preview contains the destination, planned files, and dependency versions. It does not
-create the application, install packages, or initialize Git. `normalizeCreateOptions`
-validates the same explicit template and example choices as the command line.
-`findCliHelp` returns the command model used by terminal help and the
-[CLI reference](/docs/api/cli).
+The preview returns the destination, files and dependency versions. It creates, installs and
+initializes nothing.
 
-### Choose the package [#choose-the-package-and-operation]
+| Package            | For                                                            | Reference                                                   |
+| ------------------ | -------------------------------------------------------------- | ----------------------------------------------------------- |
+| `create-relkit`    | Normalize options, preview or generate a project.              | [Generator APIs](/docs/api/create-relkit#all-exported-apis) |
+| `@relkit/cli`      | Run commands with your own I/O and cancel, run dev, add files. | [CLI automation APIs](/docs/api/cli-api#all-exported-apis)  |
+| `@relkit/cli/help` | Command descriptions, arguments, flags, examples.              | [Help model](/docs/api/cli-api#public-imports)              |
 
-| Package            | Use it for                                                                          | Reference                                                   |
-| ------------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| `create-relkit`    | Normalize creation options, preview a project, or explicitly generate it            | [Generator APIs](/docs/api/create-relkit#all-exported-apis) |
-| `@relkit/cli`      | Invoke commands with controlled I/O/cancellation, run development, or add artifacts | [CLI automation APIs](/docs/api/cli-api#all-exported-apis)  |
-| `@relkit/cli/help` | Read command descriptions, arguments, flags, and examples                           | [Help model](/docs/api/cli-api#public-imports)              |
+## Good to know [#limits]
 
-Creation and scaffold execution write files; preview operations return plans. Keep the
-preview and execution boundaries explicit in your own tool. A development handle owns
-processes and watchers: await its stop operation when your tool is finished.
-
-## What you can do [#what-you-can-do]
-
-<CardGroup cols={2}>
-  <Card title="Add files with relkit add" href="/docs/operate/cli/add" icon="files">
-    Scaffold services, functions, routes and stores, by prompt or from automation.
-  </Card>
-  <Card
-    title="What relkit check runs and blocks"
-    href="/docs/operate/cli/check"
-    icon="shield-check"
-  >
-    See which top-level code check runs and which side effects it stops.
-  </Card>
-  <Card
-    title="Run local services with Docker"
-    href="/docs/operate/local-services"
-    icon="hard-drive"
-  >
-    Write `compose.yaml` with `relkit docker` and start Postgres, Redis or MinIO.
-  </Card>
-  <Card title="Create and apply migrations" href="/docs/build/database/migrations" icon="database">
-    Create, review and apply database migrations.
-  </Card>
-  <Card title="Deploy with Docker" href="/docs/operate/deploy-docker" icon="rocket">
-    Build one image and run it on any container host.
-  </Card>
-  <Card
-    title="Installation options"
-    href="/docs/learn/installation#install-dependencies-separately"
-    icon="folder-plus"
-  >
-    Control dependency installation and Git when you create a project.
-  </Card>
-</CardGroup>
-
-## Limits [#limits]
-
-The CLI never generates secrets, calls models, applies database migrations on `relkit add`, or
-provisions cloud resources. RelKit starts no containers: `relkit docker` writes `compose.yaml`, and
-`docker compose` runs it.
-
-## Reference [#reference]
-
-See the [command reference](/docs/api/cli) for every command, option and exit code, and the [CLI
-automation API reference](/docs/api/cli-api) for the JavaScript imports tool authors use.
+- The CLI never makes secrets, calls models, applies migrations on `relkit add`, or creates cloud
+  resources.
+- RelKit starts no containers. `relkit docker` writes `compose.yaml`;
+  [`docker compose`](/docs/operate/local-services) runs it.
+- A dev handle owns processes and watchers. Await its stop when your tool is done.
+- Install options when creating: [Installation](/docs/learn/installation#install-dependencies-separately).
+- Reference: [commands](/docs/api/cli), [CLI automation API](/docs/api/cli-api).
 
 <include>/_snippets/generated/related/docs-operate-cli-index.mdx</include>

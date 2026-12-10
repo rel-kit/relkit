@@ -9,8 +9,7 @@ sidebar:
   icon: bug
 ---
 
-Start from the first failing command and its diagnostic code. Collect structured output before you
-change anything:
+Find your symptom. Collect facts first:
 
 ```sh title="Terminal — my-app"
 bun run relkit --version
@@ -18,321 +17,174 @@ bun run relkit --json doctor
 bun run relkit --json check
 ```
 
-`--json` is a global option and goes before the command. `check` also writes
-`.relkit/generated/diagnostics.json` with stable codes, severity, source locations, descriptor IDs and
-suggested repairs. Do not delete or hand-edit `.relkit/generated` or `.relkit/build` to hide a
-failure: both are produced from your source, configuration and environment. Each code has its own
-page under [Error codes](/docs/errors); [`relkit doctor`](/docs/api/cli/doctor) lists exit codes.
+Each code has a page in [Error codes](/docs/errors). Never edit `.relkit/generated` or
+`.relkit/build` to hide a failure. Asking for help? Never share `.env`, credentials, tokens or
+whole headers.
 
 ## The CLI rejects a flag or prints `RELKIT_UNKNOWN_COMMAND` [#cli-rejects-a-flag]
 
-### Cause [#cli-rejects-a-flag-cause]
+**Cause:** wrong command, or a global flag after it.
 
-The flag belongs to another command, a global flag comes after the command, or the command does not
-exist. An unknown command exits with status `2`.
-
-### Fix [#cli-rejects-a-flag-fix]
-
-Run `bun run relkit <command> --help` for the command's own options, and put global flags such as
-`--json` before the command. `bun run relkit --help` lists the commands.
+**Fix:** put `--json` before the command. Options: `bun run relkit <command> --help`.
 
 ## `bun run check` fails to compile the graph [#graph-will-not-compile]
 
-### Cause [#graph-will-not-compile-cause]
+**Cause:** invalid config, ID, target, route or schema.
 
-A configuration, identity, target, route or schema in your source is invalid.
-
-### Fix [#graph-will-not-compile-fix]
-
-Run `bun run relkit --json check` and fix the first source-located diagnostic, then run the check
-again. For a graph mismatch, run `bun run relkit graph check --hash <expected-hash>` after `check`.
+**Fix:** fix the first diagnostic. Graph mismatch: `bun run relkit graph check --hash <expected-hash>`.
 
 ## `relkit env check` reports a missing value [#environment-is-incomplete]
 
-### Cause [#environment-is-incomplete-cause]
+**Cause:** a value your `defineEnv` declares is not set.
 
-A value your `defineEnv` contract declares is not set.
-
-### Fix [#environment-is-incomplete-fix]
-
-Run `bun run relkit env explain NAME` to read the declaration, then supply the value. Do not add a
-hidden runtime branch for it.
+**Fix:** `bun run relkit env explain NAME`, then set it.
 
 ## The start stops with `RELKIT_PROVIDER_ENV_MISSING` [#store-variable-missing]
 
-### Cause [#store-variable-missing-cause]
+**Cause:** a store entry, such as `database.default`, lacks its variable.
 
-A store entry, such as `database.default`, has no variable for its connection. The diagnostic names
-the variable.
-
-### Fix [#store-variable-missing-fix]
-
-In development, write and start the services, which puts their values in `.env.local`:
+**Fix:** in dev, start the services. In production, set it on the host.
 
 ```sh title="Terminal — my-app"
 bun x relkit docker
 docker compose up -d --wait
 ```
 
-In production, set the variable your host supplies. See [Run local services with
-Docker](/docs/operate/local-services).
-
 ## A store is not ready [#store-not-ready]
 
-### Cause [#store-not-ready-cause]
+**Cause:** its dev service is not running.
 
-The development service for the store is not running. RelKit starts no containers.
-
-### Fix [#store-not-ready-fix]
-
-Run `docker compose up -d` from the project root, then check `docker compose ps`. `relkit docker`
-writes the `compose.yaml`.
+**Fix:** `docker compose up -d`, then `docker compose ps`.
 
 ## A new version does not take over after a save [#generation-will-not-activate]
 
-### Cause [#generation-will-not-activate-cause]
+**Cause:** the change failed validation. The old version serves.
 
-The changed source failed graph, manifest, integration or readiness validation. The last valid
-version keeps serving.
-
-### Fix [#generation-will-not-activate-fix]
-
-Read the diagnostic in the development terminal, fix its source, and save again. An initial startup
-failure has no previous version to keep serving.
+**Fix:** fix the diagnostic, then save.
 
 ## A save restarts the server instead of reloading [#save-restarts]
 
-### Cause [#save-restarts-cause]
+**Cause:** you changed config, a binding, a route's shape or a dependency.
 
-The save changed something the server was started with: configuration, a binding, the shape of a
-route, or a dependency. Handler edits reload in place.
-
-### Fix [#save-restarts-fix]
-
-Nothing to fix. Run `bun run dev -- --verbose` to see the `dev.reload.restart` reason. [What a save
-does](/docs/operate/local-development#how-reloads-work) lists each case.
+**Fix:** none. `bun run dev -- --verbose` shows the `dev.reload.restart` reason.
 
 ## A route returns `404` or does not answer [#route-unavailable]
 
-### Cause [#route-unavailable-cause]
+**Cause:** wrong port or method, or no edge to its function.
 
-The request reached another project or port, used another method, or the route has no edge to its
-function.
-
-### Fix [#route-unavailable-fix]
-
-Open `/_relkit/v1/health/live` on the same address, then check the port, the method and the
-route-to-function edge with `bun run relkit graph print`.
+**Fix:** open `/_relkit/v1/health/live` there, then `bun run relkit graph print`.
 
 ## `bun run start` does not start the build [#build-will-not-start]
 
-### Cause [#build-will-not-start-cause]
+**Cause:** edited, incomplete or from another release.
 
-The build output was edited, is incomplete, or comes from another RelKit release. `relkit start`
-then says the built version is unsupported or reports a manifest or hash diagnostic.
-
-### Fix [#build-will-not-start-fix]
-
-Run `bun run build` again and start only that unedited output.
+**Fix:** `bun run build`, then start it unedited.
 
 ## The container image does not become ready [#image-will-not-start]
 
-### Cause [#image-will-not-start-cause]
+**Cause:** a missing host variable or a pending migration.
 
-The host does not supply a variable the app needs, or a migration is pending. `/healthz` answers
-`503` until it is fixed.
-
-### Fix [#image-will-not-start-fix]
-
-Read `docker logs` and `/_relkit/v1/health/ready`; the log names the missing variable or
-`RELKIT_DB_MIGRATION_PENDING`. See [Deploy with Docker](/docs/operate/deploy-docker).
+**Fix:** `docker logs` names the variable or `RELKIT_DB_MIGRATION_PENDING`.
+[Deploy with Docker](/docs/operate/deploy-docker).
 
 ## A dependency diagnostic appears after `relkit add` or `relkit check` [#dependency-diagnostic]
 
-### Cause [#dependency-diagnostic-cause]
+**Cause:** a package is missing or out of range: `RELKIT_DEPENDENCY_ADAPTER_MISSING`,
+`RELKIT_DEPENDENCY_MISSING`, `RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`. A clash with your code:
+`RELKIT_ADD_COLLISION`.
 
-A selected integration's package is missing or outside its supported range:
-`RELKIT_DEPENDENCY_ADAPTER_MISSING`, `RELKIT_DEPENDENCY_MISSING` or
-`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`. RelKit never downloads an SDK on its own. An incompatible
-declaration you wrote produces `RELKIT_ADD_COLLISION` instead.
-
-### Fix [#dependency-diagnostic-fix]
-
-Run the install command the diagnostic prints from the application root, in the runtime or
-development section it names. Resolve a collision by hand rather than overwriting the manifest or
-copying an example's dependencies. Reinstall after a patch or override change, then run
-`bun run check` and `bun run typecheck`.
+**Fix:** run the printed install command. Resolve a collision by hand.
 
 ## A test passes and fails without changes [#flaky-test]
 
-### Cause [#flaky-test-cause]
+**Cause:** the test waits a fixed time or calls a live service.
 
-The test waits a fixed time or depends on a live service.
-
-### Fix [#flaky-test-fix]
-
-Run the smallest test file alone. Use deterministic fakes and wait for explicit completion instead
-of sleeping. See [Test a RelKit app](/docs/operate/testing).
+**Fix:** use fakes. Wait for completion, not a sleep.
 
 ## The Inspector is disconnected [#the-inspector-is-disconnected]
 
-### Cause [#the-inspector-is-disconnected-cause]
+**Cause:** no dev session, inspection off, or several sessions.
 
-No compatible development session is running, inspection is not enabled, or several sessions are
-running. A full dev restart rotates the session's credentials; a reload keeps them.
-
-### Fix [#the-inspector-is-disconnected-fix]
-
-Confirm that `bun run dev` is running and `inspector: { enabled: true }` is set; the tool keeps
-retrying until a session appears. With several sessions, select one with `--connection-file`. The
-Inspector UI port (3210) is not the bridge port. See [Inspector](/docs/operate/inspector).
+**Fix:** run `bun run dev` with `inspector: { enabled: true }`. Several sessions:
+`--connection-file`. Port 3210 is the UI, not the bridge.
 
 ## Inspector history is locked or unavailable [#history-locked]
 
-### Cause [#history-locked-cause]
+**Cause:** another Inspector uses the directory, or a disk or permission failure.
 
-Another Inspector writes the same history directory, or a permission, disk or worker failure stopped
-it. Automatic history opening stops after three failures.
-
-### Fix [#history-locked-fix]
-
-Stop the other Inspector, fix the permission, disk or worker failure, then start the tool again.
-Never delete the database to clear a lock. Your application data is not in this history.
+**Fix:** stop it or fix the failure, restart. Never delete the database.
 
 ## The Inspector shows an old graph [#graph-looks-stale]
 
-### Cause [#graph-looks-stale-cause]
+**Cause:** a change failed activation.
 
-A changed version failed activation. The Inspector shows the last valid version until a replacement
-passes.
-
-### Fix [#graph-looks-stale-fix]
-
-Read the rejected version's diagnostic in the development terminal and fix its source.
+**Fix:** fix the diagnostic in the dev terminal.
 
 ## A value is missing from Inspector records [#sensitive-content-absent]
 
-### Cause [#sensitive-content-absent-cause]
+**Cause:** secrets are removed before storage.
 
-Secret values and protected content are removed before local storage and before they reach the
-Inspector.
-
-### Fix [#sensitive-content-absent-fix]
-
-Nothing to fix; this is expected. Do not turn off redaction to see a secret.
+**Fix:** none. Never turn off redaction to see a secret.
 
 ## The compiler rejects the auth registration [#auth-registration-rejected]
 
-### Cause [#auth-registration-rejected-cause]
+**Cause:** not exactly one default database service, auth service and auth mount.
 
-The app does not have exactly one default database service, one auth service and one auth mount.
-
-### Fix [#auth-registration-rejected-fix]
-
-Keep one of each, then run `bun run check`. See [Auth](/docs/build/auth).
+**Fix:** keep one of each. [Auth](/docs/build/auth).
 
 ## `RELKIT_AUTH_ENTITIES_STALE` [#auth-entities-stale]
 
-### Cause [#auth-entities-stale-cause]
+**Cause:** the Better Auth file changed after its entities were generated.
 
-The Better Auth file changed after the auth entities were generated.
-
-### Fix [#auth-entities-stale-fix]
-
-Run `bun run relkit auth generate`, then `bun run check`.
+**Fix:** `bun run relkit auth generate`, then `bun run check`.
 
 ## Auth tables are missing [#auth-tables-missing]
 
-### Cause [#auth-tables-missing-cause]
+**Cause:** `authEntities` not registered, two databases, or migrations not run.
 
-`authEntities` is not registered in the database service, the app and the migrations use different
-databases, or the migrations have not run.
-
-### Fix [#auth-tables-missing-fix]
-
-Register `authEntities` in the database service, use the same database for the app and the
-migrations, and run `bun run relkit db migrate up`.
+**Fix:** register `authEntities`, one database, `bun run relkit db migrate up`.
 
 ## `RELKIT_AUTH_SCHEMA_MISMATCH` at startup [#auth-schema-mismatch]
 
-### Cause [#auth-schema-mismatch-cause]
+**Cause:** a needed table or column is missing, or an extra one exists, such as
+[`account.issuer`](/guides/upgrade/relkit-0-9#better-auth-account-issuer).
 
-The database lacks a table or column Better Auth needs, or holds one Better Auth never writes, such
-as [`account.issuer`](/guides/upgrade/relkit-0-9#better-auth-account-issuer).
-
-### Fix [#auth-schema-mismatch-fix]
-
-Create and apply a migration that brings the auth tables to the generated entities.
+**Fix:** apply a migration that matches the generated entities.
 
 ## An auth service handler returns `503` [#auth-handler-503]
 
-### Cause [#auth-handler-503-cause]
+**Cause:** the auth service runs as its own server.
 
-The auth service runs as a standalone server instead of through the app.
-
-### Fix [#auth-handler-503-fix]
-
-Start the app with `bun run dev`, so the runtime activates the auth service.
+**Fix:** start the app with `bun run dev`.
 
 ## Sign-in succeeds but the profile returns `401` [#profile-returns-401]
 
-### Cause [#profile-returns-401-cause]
+**Cause:** the next request lacks the session cookie.
 
-The next request does not carry the session cookie: the hostname changed, or the public URL or
-cookie policy does not match the request.
-
-### Fix [#profile-returns-401-fix]
-
-Send the cookie on the next request, use one hostname, and check the public URL and cookie policy.
+**Fix:** use one hostname; check the public URL and cookie policy.
 
 ## The auth callback or origin is rejected [#auth-origin-rejected]
 
-### Cause [#auth-origin-rejected-cause]
+**Cause:** `baseURL`, mounted path, trusted origins or callback mismatch.
 
-The `baseURL`, mounted path, trusted origins or the provider's registered callback do not match the
-request.
-
-### Fix [#auth-origin-rejected-fix]
-
-Compare the actual `baseURL`, mounted path and exact trusted origins with the request, and update the
-callback registered with the provider.
+**Fix:** match them to the request and the provider's callback.
 
 ## `/session` reports signed out [#session-signed-out]
 
-### Cause [#session-signed-out-cause]
+**Cause:** no valid cookie. `/session` is public, session optional.
 
-`/session` is a public function with an optional session: without a valid cookie it answers as
-signed out.
-
-### Fix [#session-signed-out-fix]
-
-Check whether the request carries a valid session cookie.
+**Fix:** send a valid session cookie.
 
 ## The session type is missing [#session-type-missing]
 
-### Cause [#session-type-missing-cause]
+**Cause:** the generated registry is out of date.
 
-The generated registry is out of date.
-
-### Fix [#session-type-missing-fix]
-
-Run `bun run check`, look at the generated registry, then run `bun run typecheck`.
+**Fix:** `bun run check`, then `bun run typecheck`.
 
 ## A signed-in user sees another user's data [#user-sees-other-data]
 
-### Cause [#user-sees-other-data-cause]
+**Cause:** route protection checks sign-in only.
 
-Route protection checks only that a user is signed in, not what they may read.
-
-### Fix [#user-sees-other-data-fix]
-
-Add business authorization to the function and test it. See [Test authentication](/docs/build/auth/testing).
-
-Use status codes and redacted diagnostics while you investigate auth. Do not print passwords, auth
-tokens or whole request headers to troubleshoot a cookie problem.
-
-When you ask someone for help, include the exact command, exit code, diagnostic code, project-relative
-source location, Bun version, and whether the failure happened in development, tests, build or
-deployment. Do not share `.env`, credentials or unreviewed output from other tools.
+**Fix:** add authorization to the function. [Test authentication](/docs/build/auth/testing).
 
 <include>/_snippets/generated/related/docs-operate-troubleshooting.mdx</include>

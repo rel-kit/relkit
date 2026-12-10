@@ -9,27 +9,14 @@ sidebar:
   icon: activity
 ---
 
-import inspectorLogs from "../../../../../tests/e2e/logs.spec.ts-snapshots/logs-workspace-darwin.png";
-import inspectorTrace from "../../../../../tests/e2e/inspector-redesign.spec.ts-snapshots/trace-waterfall-darwin.png";
+Get correlated logs and traces for every request, redact them, and export a sample.
 
-Follow a request across routes, functions, and resources using RelKit's correlated logs and traces. Handlers write structured records through `context.log`; functions, providers, jobs, events, tools,
-and agents contribute correlated spans without importing a telemetry SDK.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app that runs with `bun run dev`. Core logging and bounded capture need no
-  exporter or Inspector. To read history and traces in a UI, set up the
-  [Inspector](/docs/operate/inspector) first.
-</Callout>
+Needs: an app that runs with `bun run dev`. A UI for history and traces:
+[Inspector](/docs/operate/inspector).
 
 <include>/_setup/telemetry.mdx</include>
 
-## Configure one pipeline
-
-Core logging and bounded capture need no exporter or Inspector installation. To export telemetry,
-install and configure each exporter you choose on its integration page: [Sentry](/docs/integrations/sentry)
-and [OTLP](/docs/integrations/otlp). Copying telemetry settings never installs their optional packages.
-
-The commerce application combines redacted local capture, bounded retention, export sampling, Sentry, and OTLP:
+## Configure one pipeline [#configure-one-pipeline]
 
 <include
   source="examples/commerce/relkit.config.ts#telemetry"
@@ -39,79 +26,24 @@ The commerce application combines redacted local capture, bounded retention, exp
   /_snippets/source/examples/commerce/relkit.config--telemetry.ts
 </include>
 
-Sentry and OTLP are independent integrations. Their credentials and endpoints use named binding references, so
-resolved values do not enter the application graph or Inspector payloads. Each integration page lists
-its options.
+| Part             | Does                                                                                                                    |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Capture          | Every event is captured, redacted, kept and streamed to the Inspector first.                                            |
+| `localRetention` | Caps count, age and bytes. Default memory store: 1,024 records, 4 MiB. Not for business data.                           |
+| `traceRate`      | Samples what exporters send, per root trace. Local capture keeps all. `1` for Collector tail sampling.                  |
+| Exporters        | [Sentry](/docs/integrations/sentry), [OTLP](/docs/integrations/otlp). Install each one. Credentials are named bindings. |
 
-## Understand capture order
+## Redact before storage or export [#redact-before-storage-or-export]
 
-Each runtime event is captured, redacted, kept in bounded local retention and streamed to the
-Inspector before root trace-consistent sampling chooses what independent exporters send. Local
-capture does not depend on export sampling: with `traceRate: 0.25` the Inspector can keep a complete
-redacted trace that is not exported; set `traceRate: 1` when a Collector does tail sampling.
+| Mode                   | Input and output                                                          |
+| ---------------------- | ------------------------------------------------------------------------- |
+| `development-redacted` | Captured. Protected keys and known secrets replaced. `maxBytes` required. |
+| `off`                  | Never captured.                                                           |
 
-`localRetention` bounds record count, age, and bytes. It is diagnostic evidence, not durable business storage.
+## Add application trace detail [#add-application-trace-detail]
 
-Application logging and production telemetry use bounded memory unless a storage capability is explicitly
-supplied. They do not install or open DuckDB. Normal console output and external exporters remain usable
-without development history. The default memory store keeps at most 1,024 records and 4 MiB of encoded
-record payloads; explicit retention settings can lower or change those bounds.
-
-## Read development logs
-
-`bun run dev` prints startup URLs, compilation and reload outcomes, HTTP completions, and application output.
-The default terminal level is INFO. Use `bun run dev -- --verbose` for DEBUG events and retained error details,
-`--log-level warn` to select an explicit threshold, `--no-color` for plain text, or `--json` for newline-delimited
-records on stderr. An explicit level overrides verbose's DEBUG selection. `NO_COLOR` and redirected output also
-disable color. Terminal filtering does not reduce captured history.
-
-Persistent development history, its location, its buffer and its retention belong to the separately
-installed [Inspector](/docs/operate/inspector#inspect-runtime-state). The backend-only workflow
-needs only Bun. If history storage fails, application requests continue and the Logs workspace
-reports degraded storage.
-
-## Redact before storage or export
-
-`development-redacted` allows bounded invocation and operation input/output capture while replacing protected keys and known secret values.
-`maxBytes` is required and prevents oversized content from being retained. Mode `off` omits protected payload
-content entirely.
-
-<Callout type="danger" title="UI masking is too late">
-  Authorization and cookie headers, environment secrets, provider credentials, request bodies,
-  prompts, and model results must be removed or redacted before persistence, streaming, or exporter
-  queues.
-</Callout>
-
-Use synthetic secrets in tests and assert that they do not appear in records, diagnostics, generated artifacts,
-or exporter payloads. Redaction is a safety boundary, not permission to log credentials.
-
-## Diagnose exporter health
-
-Exporter fan-out is isolated. A failed Sentry or OTLP exporter cannot block application work or the other
-exporter. Failures increment health counters and create redacted local-only diagnostics that are not sent back
-through the failed exporter.
-
-Start the app and follow one identifiable request:
-
-```sh title="Terminal — my-app"
-bun run dev
-curl http://localhost:3000/hello\?name=Telemetry \
-  -H "x-correlation-id: docs-telemetry"
-```
-
-After the separate [Inspector setup](/docs/operate/inspector), open **Requests**, select `/hello`, and follow its trace, logs, graph hash, generation, and
-activation fingerprint. The trace timeline numbers and connects spans and lifecycle events by their recorded
-date/time, labels each operation type, and keeps overlapping duration bars visible for concurrent work. Select
-a span to open the expanded sheet with separate input, output, outcome, and metadata sections alongside its
-resource attributes, events, links, correlated logs,
-and safe error details. Event and job continuations remain separate links because they can outlive the HTTP
-response. If remote telemetry is silent, inspect exporter health, queue depth, failure count, and drop count
-before assuming application capture failed.
-
-## Add application trace detail
-
-RelKit already creates spans for routes, functions, declared client operations, jobs, events, tools, and agents.
-Use `context.trace` only for application work that those boundaries do not describe:
+Routes, functions, client calls, jobs, events, tools and agents get spans already. Use
+`context.trace` for other work:
 
 <include
   source="examples/commerce/src/services/orders/functions/create-order.function.ts#explicit-tracing"
@@ -121,33 +53,20 @@ Use `context.trace` only for application work that those boundaries do not descr
   /_snippets/source/examples/commerce/src/services/orders/functions/create-order.function--explicit-tracing.ts
 </include>
 
-| Operation                                    | What it records                                                      |
-| -------------------------------------------- | -------------------------------------------------------------------- |
-| `span(name, callback)`                       | An `internal` child span around the callback                         |
-| `span(name, { attributes, kind }, callback)` | A child span with initial attributes and kind `internal` or `client` |
-| `event(name, attributes?)`                   | A point-in-time event on the active span                             |
-| `setAttributes({ key: value })`              | Additional attributes on the active span                             |
+| Call                                         | Records                                                |
+| -------------------------------------------- | ------------------------------------------------------ |
+| `span(name, callback)`                       | An `internal` child span. Ends on success or throw.    |
+| `span(name, { attributes, kind }, callback)` | Same, with attributes. `kind`: `internal` or `client`. |
+| `event(name, attributes?)`                   | A point-in-time event on the active span.              |
+| `setAttributes({ key: value })`              | Attributes on the active span.                         |
 
-The callback passed to `span` runs with a child span as the active span. RelKit ends it on success or failure and
-returns or rethrows the callback result unchanged. The default kind is `internal`; use `client` only for a custom
-outbound dependency RelKit does not already instrument. Nested and parallel callbacks keep the correct parent.
+Values: strings, finite numbers, booleans. `relkit.*`, `traceId`, `spanId` and `requestId` are
+reserved.
 
-`event` adds a point-in-time event to the active span. `setAttributes` adds facts to that same active span, so a
-call directly in a handler annotates the handler's invocation span while a call inside `span` annotates the child.
-There is no manual start or end API.
+## Trace database calls [#trace-database-calls]
 
-Attribute values are limited to strings, finite numbers, and booleans. Names beginning with `relkit.` and identity
-keys such as `traceId`, `spanId`, and `requestId` are reserved for the runtime. Recording is bounded; Inspector
-reports dropped or truncated data instead of implying that omitted telemetry was observed. Do not put secrets,
-payloads, or high-cardinality values such as random IDs into attributes.
-
-## Trace database calls
-
-Every repository method, `database.query` and transaction gets a `relkit.database.<operation>` span
-under its function, with the entry, the entity and OpenTelemetry's `db.*` attributes. A span lists
-the statement text of the call, never its parameter values, and the rows a write changed. A read
-takes `label`, which its statements carry as `relkit.database.label`. Set the limits in
-`telemetry.database` of `defineApp`:
+Each repository method, `database.query` and transaction gets a `relkit.database.<operation>` span
+with statement text, never parameter values.
 
 ```ts illustrative="true" title="relkit.config.ts"
 telemetry: {
@@ -160,30 +79,17 @@ telemetry: {
 },
 ```
 
-An invocation that runs the same statement shape more than 10 times logs
-`RELKIT_DB_REPEATED_STATEMENT`, a likely N+1 query. Bulk methods and `database.query` record the row
-count the database reports, not changes per entity. See [Transactions](/docs/build/database/transactions)
-for `longTransactionMs`.
+Same statement more than 10 times in one call: `RELKIT_DB_REPEATED_STATEMENT`, a likely N+1.
 
-## Inspect a trace and its logs
+## Good to know [#read-development-logs]
 
-The trace view keeps nesting and overlapping work visible. Open a span to inspect its attributes, events, links,
-correlated logs, captured redacted input/output, outcome, and safe error details.
-
-<img
-  src={inspectorTrace.src}
-  alt="RelKit Inspector trace waterfall showing the nested HTTP request, function, and cache spans"
-/>
-
-The Logs workspace preserves structured fields and correlation identities. Selecting a record keeps its associated
-trace beside it so developers and operations teams can move from a symptom to the surrounding execution.
-
-<img
-  src={inspectorLogs.src}
-  alt="RelKit Inspector Logs workspace with a selected structured log and its associated trace"
-/>
-
-AWS hosting routes redacted structured stdout to CloudWatch through the host integration. CloudWatch is host
-logging, not an application exporter, so it does not belong under `telemetry.exporters`.
+- Redact before storage. Auth and cookie headers, env secrets, credentials, bodies, prompts and
+  model results must go before storing, streaming or export queues. UI masking is too late.
+- No secrets, payloads or random IDs in attributes.
+- A failed exporter never blocks the app or the other exporter. Check its health, queue and drop
+  counts before blaming capture.
+- Terminal: `bun run dev -- --verbose`, `--log-level warn`, `--no-color`, `--json`. Filtering never
+  reduces captured history.
+- AWS hosting sends stdout to CloudWatch. That is host logging, not a `telemetry.exporters` entry.
 
 <include>/_snippets/generated/related/docs-operate-observability.mdx</include>

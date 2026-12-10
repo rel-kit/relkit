@@ -6,55 +6,28 @@ related:
   - /docs/api/cli/mcp
   - /docs/api/inspector-protocol
 sidebar:
+  label: MCP server
   icon: bot
 ---
 
-`relkit mcp` lets a coding agent work with your running application. It is an MCP server that
-talks to the agent over stdio. It finds the project's running `relkit dev` session and calls the
-[Inspector API](/docs/api/inspector-protocol) with that session's private token. The agent sees the
-same graph, diagnostics, logs and traces as the Inspector, and it can run `relkit check` and
-`relkit add` for you.
+Give your coding agent the graph, diagnostics, logs and traces of `relkit dev`.
 
-`relkit mcp` runs only in development. It is part of `@relkit/cli`, which production builds do not
-include, and it connects only to a local development session.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with the Inspector bridge enabled once: `relkit add inspector` sets
-  `inspector: { enabled: true }` in `relkit.config.ts` (see [Inspector](/docs/operate/inspector)).
-  Start the development server with `bun run dev` and leave it running, then configure your agent
-  to start `relkit mcp` in the project directory, as shown below.
-</Callout>
-
-If no session is running, `relkit mcp` exits with
-[`RELKIT_MCP_NO_SESSION`](/docs/errors/relkit-mcp-no-session) and tells you to start `relkit dev`.
-When `relkit dev` restarts, restart the MCP server from your agent so it connects to the new
-session.
+Needs: `inspector: { enabled: true }`, set once by `relkit add inspector`
+([Inspector](/docs/operate/inspector)), and `bun run dev` running.
 
 ## Add the server to your agent [#add-the-server]
 
-### Claude Code [#claude-code]
+<Tabs>
+<Tab title="Claude Code">
 
-Add the server from the project directory:
-
-```sh title="Terminal"
+```sh title="Terminal — project root"
 claude mcp add relkit --scope project -- bun run relkit mcp
 ```
 
-This writes `.mcp.json` in the project, which you can commit so the whole team gets the server:
+Writes `.mcp.json`. Commit it to share. `/mcp` shows `relkit` connected.
 
-```json title=".mcp.json"
-{
-  "mcpServers": {
-    "relkit": { "command": "bun", "args": ["run", "relkit", "mcp"] }
-  }
-}
-```
-
-Run `/mcp` in Claude Code to check that `relkit` is connected.
-
-### Cursor [#cursor]
-
-Create `.cursor/mcp.json` in the project:
+</Tab>
+<Tab title="Cursor">
 
 ```json title=".cursor/mcp.json"
 {
@@ -64,48 +37,45 @@ Create `.cursor/mcp.json` in the project:
 }
 ```
 
-Open **Cursor Settings → MCP** and check that `relkit` lists its tools.
+**Cursor Settings → MCP** lists the `relkit` tools.
 
-### Codex [#codex]
+</Tab>
+<Tab title="Codex">
 
-Codex keeps MCP servers in `~/.codex/config.toml`, outside the project, so give the project
-directory explicitly:
-
-```toml title="~/.codex/config.toml"
-[mcp_servers.relkit]
-command = "bun"
-args = ["run", "--cwd", "/path/to/your-app", "relkit", "mcp"]
-```
-
-Or add it from a terminal:
+Codex config lives outside the project. Give the path:
 
 ```sh title="Terminal"
 codex mcp add relkit -- bun run --cwd /path/to/your-app relkit mcp
 ```
 
-## Verify [#verify]
+Or add `[mcp_servers.relkit]` with the same `command` and `args` to `~/.codex/config.toml`.
 
-In your agent, list the `relkit` server's tools. You should see the seven tools below.
+</Tab>
+</Tabs>
 
 ## Tools [#tools]
 
-| Tool              | What it does                                                                                   |
-| ----------------- | ---------------------------------------------------------------------------------------------- |
-| `graph`           | Reads the whole graph, one collection (`routes`, `functions`, `events`, ...), or one entry.    |
-| `diagnostics`     | Reads the current generation's diagnostics, each with its `RELKIT_*` code and source location. |
-| `requests`        | Lists recent requests, newest first; `failedOnly` keeps failures only.                         |
-| `request_trace`   | Reads one request's record, logs and trace spans, by request ID or trace ID.                   |
-| `invoke_function` | Runs a function with an input through the same engine as a route.                              |
-| `check`           | Runs `relkit check` and returns its result or diagnostics.                                     |
-| `add`             | Runs `relkit add <kind> [name]`; when any step fails, every file it touched is restored.       |
+Your agent lists seven tools. Each returns JSON; a failure returns `isError` and a `RELKIT_*` code.
 
-Every tool returns JSON. A failed call returns `isError` with a `RELKIT_*` code the agent can look
-up. `requests` and `request_trace` see requests that the session still buffers when the server
-starts, and every request after that.
+| Tool              | Does                                                                       |
+| ----------------- | -------------------------------------------------------------------------- |
+| `graph`           | Reads the graph, one collection (`routes`, `functions`, ...) or one entry. |
+| `diagnostics`     | Current diagnostics, each with its `RELKIT_*` code and location.           |
+| `requests`        | Recent requests, newest first. `failedOnly` keeps failures.                |
+| `request_trace`   | One request's record, logs and spans, by request ID or trace ID.           |
+| `invoke_function` | Runs a function with an input, through the same engine as a route.         |
+| `check`           | Runs `relkit check`.                                                       |
+| `add`             | Runs `relkit add <kind> [name]`. On failure, restores every file.          |
 
-A typical loop for a failing route: the agent calls `requests` with `failedOnly`, reads the failure
-with `request_trace`, edits the code, then calls `check` and `invoke_function` to confirm the fix.
+Failing route loop: `requests` with `failedOnly`, `request_trace`, fix, `check`, `invoke_function`.
 
-To serve your own tools to AI clients from the running app, see [Expose tools over MCP](/docs/build/agents/mcp).
+## Good to know
+
+- Dev only. `relkit mcp` is part of `@relkit/cli`, which production builds leave out. It connects
+  only to a local session, with that session's private token.
+- No session: exits with [`RELKIT_MCP_NO_SESSION`](/docs/errors/relkit-mcp-no-session).
+- `relkit dev` restarted? Restart the MCP server from your agent.
+- `requests` sees what the session still buffers at start, then every new request.
+- Serve your own tools to AI clients: [Expose tools over MCP](/docs/build/agents/mcp).
 
 <include>/_snippets/generated/related/docs-operate-mcp.mdx</include>

@@ -9,33 +9,9 @@ sidebar:
   icon: scan-eye
 ---
 
-import inspectorShell from "../../../../../tests/e2e/inspector-redesign.spec.ts-snapshots/shell-dark-darwin.png";
+Browse your running app's requests, logs, traces, graph and history in a local UI. Off by default.
 
-The Inspector is an optional tool for browsing your running application's routes, resources, traces, and history. Inspection is optional and disabled by default.
-The separate `@relkit/inspector` package owns the UI and diagnostic history. `relkit add inspector`
-enables the application bridge and installs that package as a project devDependency; `relkit inspector`
-launches it. The tool requires Node.js 20.9.0 or newer on `PATH`: its interface and history worker run
-on a real Node.js, also when you start the launcher with `bun --bun run inspector`, where `node` is
-Bun's alias and RelKit looks for the next `node` on `PATH`. Without one, the Inspector stops with
-`ui.node-missing` or `ui.node-unsupported` and says what to install. The backend-only development
-workflow needs no Node.js installation.
-
-`relkit jobs` reads and controls live provider state on the application backend;
-it works independently of the Inspector UI and application inspection setting.
-Selected jobs retain their native authorization and operation IDs. If the backend
-sets `RELKIT_INTERNAL_ENDPOINT_TOKEN`, set that same admin token explicitly for
-the jobs CLI. Logs, request history and traces belong to the separate Inspector.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app that runs locally with `bun run dev` (see [Run the development
-  server](/docs/operate/local-development)) and Node.js 20.9.0 or newer on `PATH`. The steps below
-  install the `@relkit/inspector` package and enable its bridge through `defineApp`. The Inspector
-  needs no new `defineEnv` values or Docker service; keep the backend's environment and local
-  services.
-</Callout>
-
-<Steps>
-<Step>
+Needs: `bun run dev` working, and Node.js 20.9.0 or newer on `PATH`, also under `bun --bun`.
 
 ## Add the Inspector [#add-the-inspector]
 
@@ -43,173 +19,77 @@ the jobs CLI. Logs, request history and traces belong to the separate Inspector.
 bun run relkit add inspector --project-root .
 ```
 
-See the [`relkit add inspector` reference](/docs/api/cli#relkit-add-inspector) for its options. This sets `inspector: { enabled: true }` in `relkit.config.ts`, adds `@relkit/inspector` to
-`devDependencies`, installs it, and adds an `inspector` script that runs `relkit inspector`. Nothing is
-installed globally. An authored `inspector.enabled: false` is reported as a conflict, not overwritten.
+Sets `inspector: { enabled: true }`, adds `@relkit/inspector` to `devDependencies` and an
+`inspector` script. Options: [`relkit add inspector`](/docs/api/cli#relkit-add-inspector).
 
-To install the tool globally instead, the following command uses this checkout's tool version. Use the compatible published release
-containing the standalone Inspector; a successful local candidate check does not publish it. For an
-unpublished candidate, install its built `.tgz` artifact into an isolated tool environment instead of
-assuming that version is already on the registry. The backend keeps its lean installation.
+Or install the tool globally. Bun's global bin must be on `PATH`:
 
 <include>/_snippets/generated/installations/inspector.mdx</include>
 
-A global installation needs Bun's global binary directory on `PATH` and does not
-enable inspection. Node is required by the tool's Next UI/history worker, not by the backend-only app.
+## Enable the application bridge [#enable-the-application-bridge]
 
-</Step>
-<Step>
-
-## Enable the application bridge
-
-`relkit add inspector` already did this. To enable the bridge by hand, merge the explicit `inspector`
-setting into the existing `relkit.config.ts`, preserving its other options:
+`relkit add inspector` did this. By hand, merge into `relkit.config.ts`:
 
 <include source="apps/docs/examples/inspector/config.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/inspector/config.ts
 </include>
 
-The bridge defaults to `127.0.0.1` with an ephemeral port. Its optional
-`inspector.connection.host` and `inspector.connection.port` settings are separate from the tool's
-UI port, which defaults to 3210. Obsolete `inspector.port` configuration is rejected.
+| Setting                     | Default            |
+| --------------------------- | ------------------ |
+| `inspector.connection.host` | `127.0.0.1`        |
+| `inspector.connection.port` | Any free port      |
+| UI port, `--port`           | `3210`             |
+| `inspector.port`            | Removed. Rejected. |
 
-<img
-  src={inspectorShell.src}
-  alt="RelKit Inspector overview with navigation and application summary"
-/>
-
-</Step>
-<Step>
-
-## Follow a request
-
-### Start the development runtime
+## Follow a request [#follow-a-request]
 
 ```sh title="Terminal — my-app"
 bun run dev
 ```
 
-Keep the backend running. In a second terminal, launch the project-local tool (`--port` changes the UI port):
-
 ```sh title="Second terminal — my-app"
 bun run inspector
+curl -i http://localhost:3000/hello\?name=Inspector -H "x-correlation-id: docs-inspector"
 ```
 
-Open `http://127.0.0.1:3210`. The tool discovers and authenticates the
-running session without evaluating application configuration. Stopping it leaves the backend running. With several
-sessions running, select one with `--connection-file`.
-
-### Send an identifiable request
-
-```sh title="Terminal — my-app"
-curl -i http://localhost:3000/hello\?name=Inspector \
-  -H "x-correlation-id: docs-inspector"
-```
-
-### Inspect the complete path
-
-In **Requests**, select `/hello` and inspect its route, target function, status, duration, graph hash,
-correlation ID, logs, and trace. Follow the route and function links to their descriptor details.
-
-### Compare graph and HTTP contract
-
-In **Graph**, find the route-to-function edge. The relationship table provides the keyboard and screen-reader
-equivalent of the canvas. Inspect the HTTP contract at
-`http://localhost:3000/_relkit/v1/openapi.json`. New applications select the Scalar
-**API Reference** (`server.apiDocs.ui: "scalar"`) at `http://localhost:3000/_relkit/v1/api-reference`;
-for older applications, follow the [OpenAPI guide](/docs/build/routes/openapi) to install and select it.
-
-</Step>
-</Steps>
-
-## Verify [#verify]
-
-The `/hello` request appears in **Requests** with its status, logs and trace. If the header shows
-the Inspector disconnected, or history or the graph looks wrong, see
+Open `http://127.0.0.1:3210`. **Requests** shows `/hello`: route, function, status, duration, graph
+hash, correlation ID, logs and trace. Disconnected?
 [Troubleshooting](/docs/operate/troubleshooting#the-inspector-is-disconnected).
 
-## Inspect runtime state
+## Inspect runtime state [#inspect-runtime-state]
 
-The **Logs** workspace defaults to application and runtime logs at every level from the last 24 hours. Search
-redacted messages, components, identifiers, and metadata across retained history. Use **Filter** to narrow by
-level, service, function, request, trace, or source; RelKit lifecycle and Inspector process diagnostics are
-available through the source filter.
+| Area         | Shows                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------ |
+| **Requests** | Find one by request ID or trace ID. A `500` shows its redacted cause.                            |
+| **Logs**     | App and runtime logs, last 24 hours. Filter by level, service, function, request, trace, source. |
+| **Graph**    | Route-to-function edges. A table gives the same for keyboard and screen readers.                 |
+| Providers    | Profile, source and binding names. Never connection values.                                      |
+| Generations  | Activation fingerprint. A failed candidate leaves traffic on the last good one.                  |
 
-Select a row to read the full message, structured error, copyable correlation IDs, metadata, and associated trace.
-Desktop layouts keep details beside the table; smaller screens open a detail drawer. Arrow keys move between
-rows and Escape closes details. Missing or expired records are identified explicitly.
-
-Filters and the selected log are saved in the URL. Live replacement pauses while inspecting a record, scrolling
-away from the top, or viewing an older page. **New logs available** returns to the newest results. Backend reloads
-and dev restarts preserve committed history within the configured retention limits. History defaults to
-`.relkit/observability/observability.duckdb`; use the tool's `--history-directory` for a persistent override.
-Package-runner cache removal does not remove project history. The directory accepts one writer and is
-bound to one project identity.
-
-Before the tool connects, the bridge retains a bounded redacted buffer, initially 2,048 records/2 MiB.
-Overflow, producer delivery failures and interrupted flushing are reported as incomplete capture. The
-collector acknowledges a session/sequence only after committing it; replay does not duplicate history.
-Later span revisions remain distinct updates. Diagnostic history is separate from durable application data.
-
-The current store uses observability model v2. Incompatible development state is not reset
-automatically: RelKit reports `RELKIT_OBSERVABILITY_STATE_INCOMPATIBLE` and keeps the directory for
-diagnosis. If storage fails, application requests continue; the Logs workspace reports degraded
-storage and failed or dropped records. Restart the Inspector after fixing the cause; records that
-failed to commit are not saved.
-
-Search and detail views cover services, routes, functions, jobs, events, storage, cache, AI, middleware,
-integrations, environment contracts, diagnostics, requests, logs, traces, graph relationships, and API contracts.
-Provider pages show profile, source kind, integration provenance, and named binding values
-without exposing connection values.
-
-Generation views expose the composite activation fingerprint. If a new candidate fails graph, manifest,
-integration-plan, or readiness validation, traffic remains on the last known good
-generation and the Inspector continues to show that active state.
+History: `.relkit/observability/observability.duckdb`. Move it with `--history-directory`. One
+writer per directory, one project. Several sessions: pick one with `--connection-file`.
 
 ### Inspect jobs [#inspect-jobs]
 
-The Jobs area finds runs, shows their progress and requests the controls the job's provider supports.
-It keeps four views apart:
+| View        | Shows                                                                       |
+| ----------- | --------------------------------------------------------------------------- |
+| Definitions | Task and job IDs, versions, schema hashes, bindings, limits.                |
+| Runs        | Status, attempts, progress, output, errors, controls. 25 per page, 100 max. |
+| Schedules   | Definitions, pause state, next occurrence, owner.                           |
+| Services    | Worker generations, provider, readiness, rollout.                           |
 
-- **Definitions**: task and job IDs, versions, schema hashes, bindings and limits.
-- **Runs**: status, attempts, progress, output metadata, errors and controls.
-- **Schedules**: registered definitions, pause state, next occurrence and ownership.
-- **Services**: worker generations, provider identity, readiness and rollout state.
+Cancel, retry and schedule writes return an operation ID. Closing the Inspector never cancels work.
+`relkit jobs` works without it.
 
-Run lists return 25 runs by default and at most 100. Filter by service, job, status or time range
-before you load history. A provider that cannot be reached is shown as partial rather than as empty
-history. A run's detail keeps the accepted `runId`, task version, service generation, result
-availability, progress and provider diagnostics apart.
+## Good to know [#keep-inspection-private]
 
-Controls are asynchronous. A cancel, retry or schedule write returns an operation ID; the operation
-stays visible until the Inspector sees the resulting state. A control the provider does not support
-shows the provider's capability error instead of a success. Closing the Inspector or losing its
-connection never cancels accepted work. The `relkit jobs` commands work without the Inspector.
-
-## Know what the Inspector records and does
-
-- **Status.** The header shows three states apart: the page's stream to the Inspector, the
-  Inspector's session with your application, and history. When the application stops, pages say so
-  and keep showing retained history. The application's session state is separate from the
-  Inspector's own stream, so "stream connected" does not mean "application running".
-- **Actions run without a user session.** Invoking a function, sending a route request, connecting
-  to a channel and publishing an event act as an anonymous caller. A function or route that needs a
-  session answers `401`, and the Inspector shows that answer. Choosing a user to act as is not
-  supported.
-- **Captured content.** HTTP headers and raw request and response bodies are not recorded. A
-  request's function input and result are recorded when redacted capture is on, with secrets
-  removed before they are stored.
-- **Finding a request.** Paste a request ID or trace ID into the Requests page's text filter or the
-  command palette; see [Find a request](/docs/build/routes/responses#find-a-request).
-- **Failed requests.** A `500` request shows the redacted cause of the failure, which the response
-  itself never carries.
-
-## Keep inspection private [#keep-inspection-private]
-
-Inspection is development-only. Production builds exclude rich inspection regardless of development
-configuration or legacy environment overrides. Private descriptors contain session credentials: keep
-`.relkit/connections/` private and out of source control. The tool keeps credentials server-side and does
-not accept connection paths or network targets from browser requests. Controls retain native application
-authorization/operation identity and reject stale generations without blindly retrying mutations.
+- Dev only. The bridge is authenticated and bound to `127.0.0.1`. Nothing enables rich inspection
+  in production: not config, not legacy env flags.
+- `.relkit/connections/` holds session credentials. Keep it out of source control.
+- Actions run as an anonymous caller. A route that needs a session answers `401`.
+- Headers and raw bodies are never recorded. Function input and result: only with redacted capture,
+  secrets removed.
+- Stop the tool: the backend keeps serving. Until it connects, the bridge buffers 2,048 records or
+  2 MiB; overflow shows as incomplete capture.
 
 <include>/_snippets/generated/related/docs-operate-inspector.mdx</include>

@@ -7,58 +7,33 @@ sidebar:
   icon: wrench
 ---
 
-These pages cover a RelKit app once its code exists: run it and its stores on your machine, test
-it, watch what it does, ship it as a container and fix what goes wrong.
+Run, test, watch, ship and fix a RelKit app.
 
 ## Develop and test [#develop-and-test]
 
-<CardGroup cols={2}>
-  <Card title="Run the development server" href="/docs/operate/local-development" icon="monitor">
-    Start the app, read what a save does and prepare a project without serving it.
-  </Card>
-  <Card title="Run local services with Docker" href="/docs/operate/local-services" icon="container">
-    Start the Postgres, Redis and MinIO your stores need from `compose.yaml`.
-  </Card>
-  <Card title="Test a RelKit app" href="/docs/operate/testing" icon="flask-conical">
-    Test one function, the app in process and a running server.
-  </Card>
-  <Card title="Use the CLI" href="/docs/operate/cli" icon="terminal">
-    Run commands in the right place and follow the application lifecycle.
-  </Card>
-  <Card title="Verify a config change" href="/docs/operate/verify-config-change" icon="settings">
-    Change one setting in `relkit.config.ts` and check it without starting the app.
-  </Card>
-</CardGroup>
+| Page                                                           | What you get                                        |
+| -------------------------------------------------------------- | --------------------------------------------------- |
+| [Run the development server](/docs/operate/local-development)  | Start the app. See what a save does.                |
+| [Run local services with Docker](/docs/operate/local-services) | Postgres, Redis and MinIO from `compose.yaml`.      |
+| [Test a RelKit app](/docs/operate/testing)                     | Test a function, the app or a running server.       |
+| [Use the CLI](/docs/operate/cli)                               | Commands for each step of the app's life.           |
+| [Verify a config change](/docs/operate/verify-config-change)   | Check a `relkit.config.ts` change without a server. |
 
 ## Observe [#observe]
 
-<CardGroup cols={2}>
-  <Card title="Inspector" href="/docs/operate/inspector" icon="scan-search">
-    Follow requests through routes, functions, logs and traces.
-  </Card>
-  <Card title="Set up observability" href="/docs/operate/observability" icon="activity">
-    Configure redaction, local capture, sampling and exporters.
-  </Card>
-  <Card title="Connect a coding agent to your dev session" href="/docs/operate/mcp" icon="bot">
-    Give Claude Code, Cursor or Codex the graph, diagnostics and traces of `relkit dev`.
-  </Card>
-</CardGroup>
+| Page                                                            | What you get                                     |
+| --------------------------------------------------------------- | ------------------------------------------------ |
+| [Inspector](/docs/operate/inspector)                            | Follow requests through routes, logs and traces. |
+| [Set up observability](/docs/operate/observability)             | Redaction, capture, sampling and exporters.      |
+| [Connect a coding agent to your dev session](/docs/operate/mcp) | Your coding agent sees the graph and traces.     |
 
 ## Deploy and fix [#deploy-and-fix]
 
-<CardGroup cols={2}>
-  <Card title="Deploy with Docker" href="/docs/operate/deploy-docker" icon="cloud-upload">
-    Write a `Dockerfile` with `relkit docker`, build one image and run it on any host.
-  </Card>
-  <Card title="Run your app on Node" href="/docs/operate/node" icon="server">
-    Build the production server for Node and run it in a Node image.
-  </Card>
-  <Card title="Runtimes" href="/docs/operate/runtimes" icon="cpu">
-    Look up supported runtimes, host requirements and TypeScript versions.
-  </Card>
-  <Card title="Troubleshooting" href="/docs/operate/troubleshooting" icon="bug">
-    Find the symptom you see and its fix.
-  </Card>
-</CardGroup>
+| Page                                              | What you get                                      |
+| ------------------------------------------------- | ------------------------------------------------- |
+| [Deploy with Docker](/docs/operate/deploy-docker) | One image from `relkit docker`. Runs on any host. |
+| [Run your app on Node](/docs/operate/node)        | Build for Node and run it in a Node image.        |
+| [Runtimes](/docs/operate/runtimes)                | Runtimes, host needs and TypeScript versions.     |
+| [Troubleshooting](/docs/operate/troubleshooting)  | Find your symptom and its fix.                    |
 
 <include>/_snippets/generated/related/docs-operate-index.mdx</include>

@@ -7,69 +7,37 @@ related:
   - /docs/api/cli/graph
   - /docs/api/cli/env
 sidebar:
+  label: Config changes
   icon: settings
 ---
 
-Change one setting in your app's configuration and confirm the result before the app serves it.
+Change one setting in `relkit.config.ts` and check it before the app serves it.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a generated RelKit app, such as the one from the [Quickstart](/docs/learn/create-an-app).
-  [Application and config](/docs/concepts/application) explains what `relkit.config.ts` holds.
-</Callout>
-
-<Steps>
-<Step icon="pencil">
-
-## 1. Change one setting [#change-one-setting]
-
-Edit `server.maxBodyBytes`, a provider profile, or another configuration value. Keep credentials out
-of literals and pass named secret bindings to integrations.
-
-</Step>
-<Step icon="key-round">
-
-## 2. Check the environment [#check-the-environment]
+Edit one value, such as `server.maxBodyBytes` or a provider profile. Then:
 
 ```sh title="Terminal — my-app"
 bun run relkit env check
-bun run relkit env list
-bun run relkit env explain LOG_LEVEL
-bun run relkit env example
-```
-
-`check` validates the active values, `list` reports each value's status without printing secret
-contents, `explain` describes one declaration, and `example` renders a safe template.
-
-</Step>
-<Step icon="shield-check">
-
-## 3. Validate without starting the app [#validate-without-starting-the-app]
-
-```sh title="Terminal — my-app"
 bun run check
 bun run relkit graph print
 ```
 
-`check` evaluates configuration, discovers descriptors, validates graph relationships and refreshes
-generated contracts. `graph print` shows the resulting IDs and edges without starting the server or
-creating external resources.
+| Command                        | Does                                                                   |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| `relkit env check`             | Validates the active values.                                           |
+| `relkit env list`              | Status of each value. Never prints secrets.                            |
+| `relkit env explain LOG_LEVEL` | Describes one declaration.                                             |
+| `relkit env example`           | Prints a safe template.                                                |
+| `bun run check`                | Evaluates config, finds descriptors, checks the graph, refreshes code. |
+| `relkit graph print`           | Shows IDs and edges. Starts nothing, creates nothing.                  |
 
-</Step>
-<Step icon="refresh-cw">
+`bun run check` exits `0`. `graph print` shows one graph with your bindings.
 
-## 4. Restart listener changes [#restart-listener-changes]
+## Good to know [#restart-listener-changes]
 
-Development activates descriptor changes without dropping the last valid version. Port and listener
-changes may require stopping and restarting `bun run dev`.
-
-</Step>
-</Steps>
-
-## Verify [#verify]
-
-`bun run check` exits with status `0`, and `graph print` shows one application graph with the
-configured bindings and no external provisioning. A missing store variable stops the next start with
-`RELKIT_PROVIDER_ENV_MISSING` and names it. The `compose.yaml` services are for development; in
-production, your host supplies the stores.
+- Keep credentials out of literals. Pass named secret bindings to integrations.
+- Port or listener changed? Stop and restart `bun run dev`.
+- A missing store variable stops the next start with `RELKIT_PROVIDER_ENV_MISSING` and names it.
+- `compose.yaml` is for dev. In production, your host supplies the stores.
+- What the file holds: [Application and config](/docs/concepts/application).
 
 <include>/_snippets/generated/related/docs-operate-verify-config-change.mdx</include>

@@ -5,146 +5,87 @@ type: how-to
 related:
   - /docs/api/cli/add
 sidebar:
+  label: relkit add
   icon: files
 ---
 
-Use `relkit add` to create application files and connect them to an existing or new service. In a terminal, omit a kind or required
-value to choose from discovered services, public members, events, tools, prompts, and compatible provider
-profiles. In CI or redirected execution, provide the documented flags; ambiguous input exits with usage code
-`2` instead of prompting.
+Create app files and wire them to a new or existing service.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need an installed RelKit app, such as the one from the
-  [Quickstart](/docs/learn/create-an-app), and Bun 1.3.10 or later. Run every command from the
-  application root. [Use the CLI](/docs/operate/cli#commands-by-artifact-type) lists each kind you
-  can add and the guide for it.
-</Callout>
+Needs: an installed app and Bun 1.3.10 or later. Run from the app root. Every kind:
+[Use the CLI](/docs/operate/cli#commands-by-artifact-type).
 
-## Run the installed CLI
-
-Run commands from an installed application's root. `bun run relkit` uses its local CLI binary;
-`relkit` is equivalent when that binary is already on your `PATH`. No global installation is required.
+## Choose what to install [#choose-what-to-install]
 
 ```sh title="Terminal — application root"
-bun run relkit
 bun run relkit add
 bun run relkit add agent --help
 ```
 
-The first command opens the context-aware action menu in a TTY; the second opens the add-kind menu.
-Bare `relkit` prints help in CI, redirected execution, or JSON mode. Add `--help` to any command
-for its arguments and options. Start a new app with
-[`bunx create-relkit` or `relkit create`](/docs/learn/create-an-app) before adding artifacts.
+In a terminal, a missing kind or value opens a menu. In CI, pass flags: a vague command exits `2`.
 
-## Choose what to install [#commands-by-artifact-type]
+It previews the plan, installs, then runs `relkit check`.
 
-The minimal app stays lean until you select a feature. An add plan includes the selected adapter,
-native SDKs and tooling, manifest sections and required repairs; it normally installs them and runs
-`relkit check`. With `--no-install`, complete the printed `bun install` and check steps before running the feature.
-Adding an agent or resource never installs or starts the separate [Inspector tool](/docs/operate/inspector).
-
-## Add a domain
-
-The smallest service includes a public example function:
+## Add a domain [#add-a-domain]
 
 ```sh title="Terminal — application root"
 bun run relkit add service Billing
-```
-
-Choose a custom bundle with repeatable `--include`, or create every domain artifact with one command:
-
-```sh title="Terminal — application root"
 bun run relkit add service Billing --full
 ```
 
-The full bundle wires a public function and event, an event consumer, error, job, cache, bucket, tool,
-prompt, agent, constants, and `GET /billing` route. Missing event and job profiles use file-backed local
-providers; cache and bucket use Docker Redis and MinIO. Agent projects use native LangChain/LangGraph
-dependencies and keep deterministic tests offline; production model packages and credentials remain an
-explicit application choice. The CLI never generates secrets, calls models, runs migrations, or provisions
-cloud resources. Docker startup requires the separate approval below.
+| Flag               | Adds                                                                                                             |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| none               | A service with one public example function.                                                                      |
+| `--include <kind>` | Chosen parts. Repeat it.                                                                                         |
+| `--full`           | Function, event, consumer, error, job, cache, bucket, tool, prompt, agent, constants and a `GET /billing` route. |
 
-Friendly names are normalized before mutation. For example, `Send Receipt` previews
-`send-receipt.function.ts`, the `sendReceipt` binding, and its domain-qualified descriptor ID.
+`Send Receipt` becomes `send-receipt.function.ts` and the `sendReceipt` binding.
 
-## Add to an existing service
-
-Explicit flags make a command deterministic for scripts:
+## Add to an existing service [#add-to-an-existing-service]
 
 ```sh title="Terminal — application root"
 bun run relkit add function send-receipt --service billing
-bun run relkit add prompt receipt-policy --service billing \
-  --text "Summarize the receipt."
 bun run relkit add tool send-receipt --service billing \
   --target billing.send-receipt --side-effect external --approval on-write
 ```
 
-Use `--create-service orders` instead of `--service orders` when the domain does not exist. Generic service
-selection excludes the singleton auth and database services. Functions and events are public by default;
-pass `--internal` to keep one out of `defineService`.
+| Flag                      | Does                                             |
+| ------------------------- | ------------------------------------------------ |
+| `--service <name>`        | Use this service. Never auth or database.        |
+| `--create-service <name>` | Create the service first.                        |
+| `--internal`              | Keep a function or event out of `defineService`. |
 
-## Add routes
-
-Route paths are converted with the compiler's inverse convention:
+## Add routes [#add-routes]
 
 ```sh title="Terminal — application root"
 bun run relkit add route /users/:id/details \
   --mode service-route --service users --map GET=details
 ```
 
-This creates `src/routes/users/[id]/details/route.ts`. `*parts` and `*parts?` become `[...parts]` and
-`[[...parts]]`. Repeat `--map METHOD=member` for more methods. A standalone `--mode route` creates a raw
-`GET` handler returning `{ ok: true }`; service routes support `GET`, `POST`, `PUT`, `PATCH`, `DELETE`,
-`HEAD`, and `OPTIONS`. Both appear in OpenAPI/Scalar; only function-backed routes infer function schemas.
+Creates `src/routes/users/[id]/details/route.ts`. `*parts` becomes `[...parts]`; `*parts?` becomes
+`[[...parts]]`. Repeat `--map METHOD=member`. `--mode route` makes a raw `GET` returning
+`{ ok: true }`.
 
-## Script add commands [#shared-options-and-automation]
+## Review and apply safely [#review-and-apply-safely]
 
-The service-selection flags do not relocate singleton database/auth services, standalone routes,
-middleware, or transforms. Headless domain selection uses the only generic service when unambiguous;
-otherwise supply `--service` or `--create-service`. A feature that needs a store reuses the one entry
-of its kind, or adds one: `database: { default: postgres() }` for jobs and durable events,
-`cache: { default: redis() }`, `storage: { default: s3() }`. Required unresolved targets are
-usage errors, not guesses.
-
-For deterministic automation, create first and chain add commands. From an installed application:
-
-```sh
-bun run relkit --json add service Billing
-bun run relkit --json add function send-receipt --service billing
-bun run relkit --json add route /receipts --mode service-route --service billing \
-  --map GET=sendReceipt
-```
-
-Each command writes one JSON result to standard output. Inspect its verification and warnings even
-when scaffolding succeeds. The [`relkit add` reference](/docs/api/cli/add) lists every option, the
-JSON fields and the exit codes.
-
-## Review and apply safely
-
-Human output previews created and updated files, dependencies, profiles, and actionable warnings before
-mutation. Fully explicit commands proceed immediately; a prompted command asks for confirmation. Each add is
-one transaction: files and `bun.lock` are restored if installation or `relkit check` fails, while unrelated
-dirty files remain untouched.
-
-Use `--no-install` when another process owns installation. If a newly required package is unavailable, the
-result skips validation and prints the exact install and check commands. `--json` disables prompts, color,
-spinners, and progress, and writes one result object to standard output.
-
-A feature that needs a store also needs its development service: see [Run local services with
-Docker](/docs/operate/local-services).
-
-Scaffolding understands canonical static service/app/env object literals, including imported env
-definitions. Collisions and ambiguous dynamic source forms are rejected without overwriting files.
-A passing `check` verifies the graph, not live credentials or business behavior. Run `bun run typecheck`
-and your own tests after specializing the generated examples; the CLI generates no test files.
-
-## Verify [#verify]
+One transaction: a failed install or check restores files and `bun.lock`. Other dirty files stay.
+A prompted command asks first.
 
 ```sh title="Terminal — application root"
+bun run relkit --json add function send-receipt --service billing
 bun run check
 bun run typecheck
 ```
 
-Both commands exit with status `0`.
+`--json`: one result object, no prompts. Both checks exit `0`. Every flag and field:
+[`relkit add` reference](/docs/api/cli/add).
+
+## Good to know [#shared-options-and-automation]
+
+- The CLI never makes secrets, calls models, runs migrations or creates cloud resources.
+- A feature that needs a store reuses its entry or adds one, such as
+  `database: { default: postgres() }`. Start it: [Local services](/docs/operate/local-services).
+- `--no-install`: run the printed install and check commands yourself.
+- A collision or a source shape it cannot read is rejected. No file is overwritten.
+- `check` proves the graph, not credentials or behavior. The CLI writes no tests: write your own.
 
 <include>/_snippets/generated/related/docs-operate-cli-add.mdx</include>
