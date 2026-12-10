@@ -27,7 +27,7 @@ export interface InstallationSelection {
   readonly section?: "dependencies" | "devDependencies";
   /** False when a consumer selects only SDK metadata from this owner. */
   readonly includeOwner?: boolean;
-  /** Requirements the block leaves to its note, such as another runtime's SDK. */
+  /** Requirements the block leaves out: another runtime's SDK, or backend-only types. */
   readonly omit?: readonly string[];
 }
 
@@ -37,6 +37,8 @@ export interface InstallationRecipe {
   readonly selections: readonly InstallationSelection[];
   readonly tools?: readonly ScaffoldDependencyName[];
   readonly global?: boolean;
+  /** Shows the `@better-fetch/fetch` override that `relkit add auth` writes. */
+  readonly betterFetch?: boolean;
   /** One short line under the command, only when a real condition applies. */
   readonly note?: string;
 }

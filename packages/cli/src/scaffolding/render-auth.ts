@@ -82,6 +82,7 @@ const authEnvironmentEffect = Effect.fn("Scaffold.authEnvironment")(function* (
 ) {
   yield* builder.dependencyEffect("@relkit/better-auth");
   yield* builder.dependencyEffect("better-auth");
+  yield* builder.dependencyEffect("@cloudflare/workers-types");
   yield* ensureEnvironmentEffect(builder, "BETTER_AUTH_SECRET", "env.secret()");
   // Both are required: the server refuses to start without them, with RELKIT_ENVIRONMENT_INVALID.
   yield* ensureEnvironmentEffect(builder, "BETTER_AUTH_URL", "env.url()", "http://127.0.0.1:3000");

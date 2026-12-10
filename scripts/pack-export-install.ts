@@ -1,10 +1,11 @@
 /** Installs selected public entries through the existing isolated package manager and exact archive registry. */
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { consumerRegistry } from "./consumer-registry.js";
 import { consumerInstallCommand } from "./consumer-install-command.js";
 import { readManifests, readPackedManifest } from "./pack-and-smoke-create-relkit-pack.js";
+import { PackedTypeCatalog } from "./consumer-packed-type.schemas.js";
 import { exportNative } from "./pack-export-native.js";
 import type { ExportCommand } from "./pack-export.types.js";
 import { consumerInputFailure } from "./consumer-installation-native.js";
@@ -14,7 +15,7 @@ import { consumerInputFailure } from "./consumer-installation-native.js";
  * @param run - Existing finite child owner with joined output and shutdown.
  * @param temporary - Outer acceptance root owning the private registry and cache.
  * @param repository - Read-only workspace identities used to reject first-party registry fallback.
- * @param tarballs - Exact required archives.
+ * @param tarballs - Exact required archives, including creator-owned repair assets.
  * @returns An installation operation borrowing the registry until the enclosing Scope closes; a
  * production install selects only the named packages, without their peers or development dependencies.
  */
@@ -40,10 +41,21 @@ const exportInstallContext = Effect.fn("ExportSmoke.installContext")(function* (
   const manifests = new Map<string, Awaited<ReturnType<typeof readPackedManifest>>>();
   for (const [name, archive] of tarballs)
     manifests.set(name, yield* exportNative("packed.manifest", () => readPackedManifest(archive)));
+  const creator = tarballs.get("create-relkit");
+  if (creator === undefined)
+    return yield* consumerInputFailure(
+      "export.creator",
+      "Packed creator is required for selected SDK repairs",
+    );
+  const catalog = yield* Schema.decodeUnknownEffect(PackedTypeCatalog)(
+    manifests.get("create-relkit")?.relkit,
+  );
   return {
     registry: registry.url,
     cache: join(temporary, "install-cache"),
     manifests,
+    creator,
+    catalog,
   };
 });
 
@@ -67,7 +79,7 @@ const installSelection = Effect.fn("ExportSmoke.installSelection")(function* (
   yield* exportNative("selected.release-copy", () =>
     rm(join(root, "node_modules"), { recursive: true, force: true }),
   );
-  yield* writeSelection(root, dependencies);
+  yield* writeSelection(root, dependencies, context);
   const command = yield* consumerInstallCommand(
     "bun-isolated",
     { name: "public-exports", dependencies, devDependencies: {}, production },
@@ -82,7 +94,10 @@ const installSelection = Effect.fn("ExportSmoke.installSelection")(function* (
 const writeSelection = Effect.fn("ExportSmoke.selectionManifest")(function* (
   root: string,
   dependencies: Readonly<Record<string, string>>,
+  context: Effect.Success<ReturnType<typeof exportInstallContext>>,
 ) {
+  const catalog = context.catalog.buildCatalog;
+  const overrides = { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] };
   yield* exportNative("selected.manifest", async () => {
     await mkdir(root, { recursive: true });
     await writeFile(
@@ -91,6 +106,7 @@ const writeSelection = Effect.fn("ExportSmoke.selectionManifest")(function* (
         private: true,
         type: "module",
         dependencies,
+        ...(dependencies["better-auth"] === undefined ? {} : { overrides }),
       }),
     );
   });

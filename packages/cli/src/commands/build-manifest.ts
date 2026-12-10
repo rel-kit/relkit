@@ -10,6 +10,7 @@ import {
 } from "relkit/contracts";
 import { GENERATED_ARTIFACT_FILES } from "../compiler/index.js";
 import type { BuildManifestInputs } from "./build.types.js";
+import { repairSelectedAuthManifest } from "../scaffolding/auth-manifest-repair.js";
 
 /**
  * Serializes an accepted cohort's portable manifest without reading the environment.
@@ -49,6 +50,7 @@ export function buildProductionManifest(dependencies: Readonly<Record<string, st
     packageManager: "bun@1.3.10",
     dependencies,
   };
+  repairSelectedAuthManifest(manifest);
   return `${canonicalJson(manifest)}\n`;
 }
 

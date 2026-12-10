@@ -39,10 +39,14 @@
     "relkit": "workspace:*"
   },
   "peerDependencies": {
+    "@cloudflare/workers-types": "4.20250121.0",
     "better-auth": "catalog:",
     "react": "catalog:peer"
   },
   "peerDependenciesMeta": {
+    "@cloudflare/workers-types": {
+      "optional": true
+    },
     "better-auth": {
       "optional": true
     },
@@ -51,6 +55,7 @@
     }
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "4.20250121.0",
     "@effect/vitest": "catalog:",
     "@types/react": "catalog:",
     "better-auth": "catalog:",
@@ -78,6 +83,18 @@
             "check",
             "build",
             "runtime"
+          ]
+        },
+        {
+          "package": "@cloudflare/workers-types",
+          "supportedRange": "4.20250121.0",
+          "installSection": "devDependencies",
+          "capabilities": [
+            "better-auth"
+          ],
+          "phases": [
+            "check",
+            "build"
           ]
         }
       ]
