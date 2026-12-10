@@ -7,77 +7,38 @@ sidebar:
   icon: plug
 ---
 
-An integration is a package, such as `@relkit/redis`, that connects RelKit capabilities to one
-external system. Services, functions, routes and events depend on checked capability contracts; an
-integration connects those contracts to a store, a job service, a model SDK or a telemetry backend.
-Pick the capability you need in the table, then open its integration page.
+One package per external system. Install it, add its entry to `defineApp`, run `bun run check`.
 
 ## Catalog [#catalog]
 
-Each package has one page. Core packages are covered by the [stability policy](/docs/versioning);
-Labs packages can change in any release. The [maturity table](/docs/maturity) lists both.
+| Topic     | Integration                                                           | Connects                                                     | Entry in `defineApp`                                                     | Maturity |
+| --------- | --------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ | -------- |
+| Data      | [`@relkit/postgres`](/docs/integrations/postgres)                     | The database service, jobs, schedules and events to Postgres | `database: { default: postgres() }`                                      | Core     |
+| Data      | [`@relkit/mysql`](/docs/integrations/mysql)                           | The database service to MySQL                                | `database: { default: mysql() }`                                         | Core     |
+| Data      | [`@relkit/mongodb`](/docs/integrations/mongodb)                       | The database service to MongoDB                              | `database: { default: mongo() }`                                         | Core     |
+| Cache     | [`@relkit/redis`](/docs/integrations/redis)                           | Cache, realtime channels and agent state to Redis            | `cache: { default: redis() }`                                            | Core     |
+| Files     | [`@relkit/s3`](/docs/integrations/s3)                                 | Buckets to an S3-compatible store, with signed URLs          | `storage: { default: s3() }`                                             | Core     |
+| Agents    | [`@relkit/langchain`](/docs/integrations/langchain)                   | Agents and models to LangChain, DeepAgents and graphs        | `runtime: langchain()` on an agent; `langchainModel()` under `providers` | Core     |
+| Agents    | [`@relkit/ai-sdk`](/docs/integrations/ai-sdk)                         | Agents and models to the Vercel AI SDK                       | `runtime: aiSdk()` on an agent; `aiSdkModel()` under `providers`         | Core     |
+| Jobs      | [`@relkit/inngest`](/docs/integrations/inngest)                       | Tasks and jobs to Inngest                                    | `providers: { inngest: inngest() }`                                      | Labs     |
+| Jobs      | [`@relkit/trigger`](/docs/integrations/trigger)                       | Tasks and jobs to Trigger.dev                                | `providers: { trigger: trigger() }`                                      | Labs     |
+| Telemetry | [`@relkit/sentry`](/docs/integrations/sentry)                         | Telemetry to Sentry                                          | `telemetry.exporters: { errors: sentry({ dsn }) }`                       | Labs     |
+| Telemetry | [`@relkit/otlp`](/docs/integrations/otlp)                             | Telemetry to an OTLP/HTTP endpoint                           | `telemetry.exporters: { traces: otlp({ endpoint }) }`                    | Labs     |
+| Your own  | [Author a provider](/docs/integrations/author-a-provider)             | A store or service, with the conformance suites              | Your descriptor                                                          | Core     |
+| Your own  | [Author an agent adapter](/docs/integrations/author-an-agent-adapter) | Agents to another model SDK                                  | `runtime:` on an agent                                                   | Core     |
 
-| Integration                                         | Connects                                                            | Entry in `defineApp`                                                     | Maturity |
-| --------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------ | -------- |
-| [`@relkit/redis`](/docs/integrations/redis)         | Cache, realtime channels and agent state to Redis                   | `cache: { default: redis() }`                                            | Core     |
-| [`@relkit/s3`](/docs/integrations/s3)               | Buckets to an S3-compatible store, with signed URLs                 | `storage: { default: s3() }`                                             | Core     |
-| [`@relkit/postgres`](/docs/integrations/postgres)   | The database service, jobs, schedules and events to Postgres        | `database: { default: postgres() }`                                      | Core     |
-| [`@relkit/mysql`](/docs/integrations/mysql)         | The database service to MySQL                                       | `database: { default: mysql() }`                                         | Core     |
-| [`@relkit/mongodb`](/docs/integrations/mongodb)     | The database service to MongoDB                                     | `database: { default: mongo() }`                                         | Core     |
-| [`@relkit/langchain`](/docs/integrations/langchain) | Agents and models to LangChain, with DeepAgents and graph workflows | `runtime: langchain()` on an agent; `langchainModel()` under `providers` | Core     |
-| [`@relkit/ai-sdk`](/docs/integrations/ai-sdk)       | Agents and models to the Vercel AI SDK                              | `runtime: aiSdk()` on an agent; `aiSdkModel()` under `providers`         | Core     |
-| [`@relkit/inngest`](/docs/integrations/inngest)     | Tasks and jobs to Inngest                                           | `providers: { inngest: inngest() }`                                      | Labs     |
-| [`@relkit/trigger`](/docs/integrations/trigger)     | Tasks and jobs to Trigger.dev                                       | `providers: { trigger: trigger() }`                                      | Labs     |
-| [`@relkit/sentry`](/docs/integrations/sentry)       | Telemetry to Sentry                                                 | `telemetry.exporters: { errors: sentry({ dsn }) }`                       | Labs     |
-| [`@relkit/otlp`](/docs/integrations/otlp)           | Telemetry to an OTLP/HTTP endpoint                                  | `telemetry.exporters: { traces: otlp({ endpoint }) }`                    | Labs     |
+## Who runs what [#what-relkit-manages]
 
-`@relkit/better-auth` and `@relkit/inspector` are separate tools, not integrations of this
-catalog: see [Better Auth](/docs/build/auth/better-auth) and the
-[Inspector](/docs/operate/inspector).
-
-## Choose by role [#choose-by-role]
-
-<CardGroup cols={2}>
-  <Card title="Data" href="/docs/integrations/postgres" icon="database">
-    Postgres, MySQL and MongoDB open the database service. Only Postgres also runs jobs and events.
-  </Card>
-  <Card title="Cache, realtime and files" href="/docs/integrations/redis" icon="zap">
-    Redis serves cache, realtime and agent state. S3 serves buckets.
-  </Card>
-  <Card title="Agents" href="/docs/integrations/langchain" icon="bot">
-    Run agents on LangChain or on the Vercel AI SDK.
-  </Card>
-  <Card title="Jobs" href="/docs/integrations/inngest" icon="workflow">
-    Postgres runs jobs by default; Inngest and Trigger.dev are alternative job services.
-  </Card>
-  <Card title="Telemetry" href="/docs/integrations/sentry" icon="activity">
-    Export sampled telemetry to Sentry or an OTLP endpoint.
-  </Card>
-  <Card title="Write your own" href="/docs/integrations/author-a-provider" icon="package-check">
-    Author a provider, or an agent adapter for another SDK.
-  </Card>
-</CardGroup>
-
-## What RelKit manages [#what-relkit-manages]
-
-An entry connects to a service that already exists. In development that is the service of your
-`compose.yaml`; in production it is the store your host or provider gives you. RelKit never starts a
-store for the running application, and the image keeps no durable state: see
-[Deploy with Docker](/docs/operate/deploy-docker).
-
-| Integration                         | What RelKit manages                                                                                           | What you own                                                                               |
+| Integration                         | RelKit manages                                                                                                | You own                                                                                    |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | Redis, S3, Postgres, MySQL, MongoDB | The runtime connection, and in development a service in the `compose.yaml` that `relkit docker` writes        | The production service, its credentials, persistence, migrations and backups               |
 | Inngest, Trigger.dev                | The job service entry and worker publication through the package's deployment export; supported run semantics | The provider account or server and its keys; [job deployment](/docs/build/jobs/production) |
 | LangChain, AI SDK                   | The adapter and the loop around the model turn                                                                | The model account and the model-provider package                                           |
 | Sentry, OTLP                        | The exporter, its isolation and sampling                                                                      | The Sentry project or the Collector; no development service exists                         |
 
-Add an integration by installing its package and adding its entry to `defineApp` in
-`relkit.config.ts`. A package installation alone creates no entry or running service. Each entry
-reads its connection from variables named after its key; `binding.secret(...)` overrides the names.
-Run `bun run check` to validate the registration, the entries and each feature's `connection`
-before `bun run dev`. A missing store variable stops the start with
-[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names it. For the local
-services, see [Run local services with Docker](/docs/operate/local-services).
+An entry reads variables named after its key. A missing one stops the start with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing).
+[Stability](/docs/versioning) · [Maturity](/docs/maturity) ·
+[Local services](/docs/operate/local-services).
 
 <include>/_snippets/generated/related/docs-integrations-index.mdx</include>

@@ -10,55 +10,28 @@ sidebar:
   icon: database
 ---
 
-`@relkit/postgres` adds the `postgres()` entry of `defineApp`. One entry opens your
-[database service](/docs/build/database/define) and keeps jobs, schedules and events in Postgres
-tables. Pending work survives restarts and redeploys, and every instance that connects to the same
-database shares it. Workers lease runs and deliveries with `FOR UPDATE SKIP LOCKED`, so two workers
-never run the same attempt at the same time.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a Postgres database (the backend is tested on Postgres 16) and its connection string in
-  `DATABASE_URL`. For jobs, start from an app with a task and a job, as in [Export orders in the
-  background](/guides/jobs/export-orders-in-the-background). The runtime creates its tables,
-  prefixed `relkit_`, on first start. In development, `relkit docker` writes a Postgres service; see
-  [Run local services with Docker](/docs/operate/local-services).
-</Callout>
-
-## What it provides [#what-it-provides]
-
-| Role             | What Postgres does                                                            | Use it from                             |
-| ---------------- | ----------------------------------------------------------------------------- | --------------------------------------- |
-| Database service | Opens the `database` service with a pool of connections                       | [Database](/docs/build/database/define) |
-| Jobs             | Stores runs and schedules, leases them to workers and retries failed attempts | [Jobs](/docs/build/jobs)                |
-| Events           | Stores each event and one delivery per consumer, with a transactional outbox  | [Events](/docs/build/events)            |
-
-## Install [#install]
+One `postgres()` entry runs your [database service](/docs/build/database/define),
+[jobs](/docs/build/jobs), schedules and [events](/docs/build/events). Work survives restarts; every
+instance on the database shares it. Tested on Postgres 16.
 
 <include>/_snippets/generated/installations/postgres.mdx</include>
 
 ## Configure [#configure]
-
-Add a jobs profile, an events profile, or both. Each command edits `relkit.config.ts`, installs
-`@relkit/postgres` and declares the `DATABASE_URL` secret in one transaction; if any step fails,
-every file is restored.
 
 ```sh
 bun run relkit add jobs --provider postgres
 bun run relkit add events --provider postgres
 ```
 
-See [`relkit add jobs`](/docs/api/cli#relkit-add-jobs) and
-[`relkit add events`](/docs/api/cli#relkit-add-events) for every option. A new profile becomes the
-default only when the app has no default yet; otherwise the command warns and leaves the existing
-default in place. The result matches this configuration:
+Each edits `relkit.config.ts`, installs `@relkit/postgres` and declares `DATABASE_URL`, all or
+nothing. Options: [`add jobs`](/docs/api/cli#relkit-add-jobs),
+[`add events`](/docs/api/cli#relkit-add-events). Result:
 
 <include source="apps/docs/examples/postgres/config.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/postgres/config.ts
 </include>
 
-The entry `default` reads `DATABASE_URL`, and another key reads `<KEY>_DATABASE_URL`, then
-`DATABASE_URL`; no other variable stands in for it. The `database` entry alone, with a pool size,
-looks like this:
+Entry alone, with a pool:
 
 <include
   source="apps/docs/examples/setup/postgresql.ts"
@@ -72,54 +45,33 @@ looks like this:
   type={{
     url: {
       type: "string | binding",
-      description: "The connection string. Without it the entry reads its variable.",
+      description: "Connection string. Unset: the entry reads its variable.",
     },
     pool: {
       type: "{ max?: number }",
-      description:
-        "The most connections the database service opens. Jobs and events keep a pool of their own, so the entry opens up to both sizes together.",
+      description: "Most connections of the database service. Jobs and events have their own pool.",
     },
     jobs: {
       type: "{ leaseMs?, pollIntervalMs?, ... }",
-      description: "Lease, polling and limits of the jobs and schedules the entry runs.",
+      description: "Lease, polling and limits of jobs and schedules.",
     },
     events: {
       type: "{ leaseMs?, pollIntervalMs? }",
-      description: "Lease and polling of the event deliveries.",
+      description: "Lease and polling of event deliveries.",
     },
   }}
 />
 
-## Verify [#verify]
+Entry `default` reads `DATABASE_URL`. Another key reads `<KEY>_DATABASE_URL`, then `DATABASE_URL`.
 
-Run `bun run check`, then `bun run dev`. A missing `DATABASE_URL` stops the start with
-[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing). Follow
-[Export orders in the background](/guides/jobs/export-orders-in-the-background) to submit a run and read its status.
+Run `bun run check`, then `bun run dev`. First start makes `relkit_` tables. No
+`DATABASE_URL`: the start stops with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing).
 
-## Delivery is at least once [#delivery-is-at-least-once]
+## Publish with your writes [#events-and-the-transactional-outbox]
 
-A worker holds a lease on each run it executes and renews it while the task runs. If the worker
-stops, the lease expires (after `leaseMs`, 30 seconds by default) and another worker runs the
-attempt again under the task's retry policy. A worker that crashes after the task succeeded but
-before it recorded the result causes the same re-run. Make every side effect idempotent with a key
-derived from your data, as [Retries and idempotency](/docs/build/jobs/retry) shows.
-
-A run that fails on its last permitted attempt, or with an error that forbids retries, ends
-`failed` with the diagnostic code `RELKIT_JOB_DEAD_LETTERED`. List failed runs to inspect them and
-call `retry` to start a new run from the same input.
-
-## Schedules run once per occurrence [#schedules-run-once-per-occurrence]
-
-Every instance can run the scheduler. Each occurrence is claimed with a key on schedule ID and
-occurrence time, so exactly one run is enqueued per occurrence however many instances are running.
-The run carries `<schedule>@<occurrence time>` as its occurrence identity.
-
-## Events and the transactional outbox [#events-and-the-transactional-outbox]
-
-Publishing stores the event and one delivery per consumer. Each consumer's delivery is retried
-and dead-lettered on its own, so a failing consumer never re-runs the others. To publish an event
-together with your own writes, use `outbox(context.database)` from `@relkit/postgres`: it writes the
-event in the invocation's transaction, so consumers see it only if the transaction commits.
+`outbox(context.database)` writes the event in the call's transaction. Consumers see it only if the
+transaction commits.
 
 <include
   source="apps/docs/examples/postgres/place-order.ts"
@@ -129,33 +81,26 @@ event in the invocation's transaction, so consumers see it only if the transacti
   /_snippets/source/apps/docs/examples/postgres/place-order.ts
 </include>
 
-Pass the same `schema` and `tablePrefix` to `outbox` as to the provider when you change them.
+Custom `schema` or `tablePrefix`? Pass the same to `outbox`.
 
-## Workers in the web process or a separate role [#workers-in-the-web-process-or-a-separate-role]
+## Split web and workers [#workers-in-the-web-process-or-a-separate-role]
 
-A single instance runs everything: it serves requests, executes jobs, runs the scheduler and
-delivers events. To scale work separately, start the same build twice with different roles:
+One instance does all of it. To scale work apart, run the same build in two roles:
 
 | `RELKIT_WORKER_ROLE` | Serves requests | Runs jobs, schedules and event consumers |
 | -------------------- | --------------- | ---------------------------------------- |
 | `worker` (default)   | yes             | yes                                      |
 | `api`                | yes             | no                                       |
 
-Run web instances with `RELKIT_WORKER_ROLE=api` and one or more instances with
-`RELKIT_WORKER_ROLE=worker`. They coordinate only through the database.
+## Good to know [#limits]
 
-## Limits [#limits]
-
-- Delivery is at least once; side effects must be idempotent.
-- The pool of the database service and the pool of jobs and events are separate, so size the
-  database's connection limit for both.
-- Read replicas are Labs and can change in any release; see
+- At least once. A stopped worker loses its lease after `leaseMs` (30 s by default) and another
+  worker runs the attempt again. Make side effects idempotent: [Retries](/docs/build/jobs/retry).
+- Two pools: the database service and jobs with events. Size the connection limit for both.
+- One run per schedule occurrence, however many instances. One delivery per event consumer,
+  retried alone.
+- MySQL and MongoDB run no jobs or events: keep a `postgres()` entry. Read replicas are Labs:
   [Read replicas](/docs/build/database/read-replicas).
-- MySQL and MongoDB entries run no jobs or events. Keep a `postgres()` entry for them.
-
-## Reference [#reference]
-
-See the [Postgres API reference](/docs/api/integrations/postgres). Continue with
-[Jobs](/docs/build/jobs) or [Events](/docs/build/events).
+- Reference: [Postgres API](/docs/api/integrations/postgres).
 
 <include>/_snippets/generated/related/docs-integrations-postgres.mdx</include>

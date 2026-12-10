@@ -9,37 +9,21 @@ sidebar:
   icon: database
 ---
 
-`@relkit/mongodb` adds the `mongo()` entry of `defineApp`. A database service of `relkit/database`
-opens it with MikroORM's MongoDB driver, which the package carries. Entities, repositories,
-transactions and `relkit db migrate` work as on the SQL databases; [Limits](#limits) lists the
-differences.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Read [Define the database service](/docs/build/database/define) first; this page covers only what
-  changes on MongoDB. You need a running Docker daemon for the local MongoDB.
-</Callout>
-
-## What it provides [#what-it-provides]
-
-The `database` capability on MongoDB, through the `mongo()` entry, including
-[vector search](/docs/build/database/vector-search). It does not run jobs or events: add a
-[`postgres()`](/docs/integrations/postgres) entry for them.
-
-## Install [#install]
+Run the [database service](/docs/build/database/define) on MongoDB, with
+[vector search](/docs/build/database/vector-search). Entities, repositories, transactions and
+migrations work as on SQL.
 
 <include>/_snippets/generated/installations/mongodb.mdx</include>
 
 ## Configure [#configure]
 
-### Add the entry [#add-the-entry]
-
 ```sh
 relkit add database --driver mongo
 ```
 
-This writes `database: { default: mongo() }` in `relkit.config.ts`, an example entity, the database
-service and the `db:generate` and `db:migrate` scripts, and installs `@relkit/mongodb` only. To add
-MongoDB beside an existing entry, write the entry yourself and name it in the service:
+It writes `database: { default: mongo() }`, an example entity, the database service and the
+`db:generate` and `db:migrate` scripts, and installs `@relkit/mongodb` only. Beside another entry,
+write it yourself and name it in the service:
 
 <include source="apps/docs/examples/setup/mongodb.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/setup/mongodb.ts
@@ -49,31 +33,16 @@ MongoDB beside an existing entry, write the entry yourself and name it in the se
 export default defineDatabase({ entities: { products: Product }, connection: "catalog" });
 ```
 
-`relkit check` fails with `RELKIT_DB_DEPENDENCY` when the configuration uses `mongo()` and
-`@relkit/mongodb` is not installed.
+Entry `default` reads `MONGO_URL`; another key reads `<KEY>_MONGO_URL`, then `MONGO_URL`. Never
+`DATABASE_URL`. In code: `mongo({ url: env.secret("CATALOG_URL") })`. The URL is `mongodb:` or
+`mongodb+srv:` and names the database in its path: `mongodb://127.0.0.1:27017/app`.
 
-### Set the URL [#set-the-url]
-
-The entry `default` reads `MONGO_URL`; any other key reads `<KEY>_MONGO_URL`, then `MONGO_URL`. It
-never reads `DATABASE_URL`, which belongs to a Postgres entry. Pass `url` to set it in code:
-`mongo({ url: env.secret("CATALOG_URL") })`. The URL uses the `mongodb:` or `mongodb+srv:` protocol
-and names the database in its path, such as `mongodb://127.0.0.1:27017/app`.
-
-RelKit runs every invocation in a transaction, and MongoDB runs transactions only on a replica set. A
-single node is enough. A `mongo()` entry on a standalone server is refused at start with
-`RELKIT_DB_TRANSACTIONS_REQUIRED`, which names the entry. Every MongoDB Atlas cluster is a replica
-set.
-
-`relkit docker` writes a `mongo` service in `compose.yaml` and
-`MONGO_URL=mongodb://127.0.0.1:27017/app?directConnection=true` in `.env.local`. The service runs
-`mongodb/mongodb-atlas-local:8.0`, pinned by digest: a single-node replica set with `mongot`, so it
-also serves [vector search](/docs/build/database/vector-search). Use it for development and
+`relkit docker` writes a `mongo` service, `mongodb/mongodb-atlas-local:8.0` pinned by digest: a
+single-node replica set with `mongot`, so vector search works. It sets
+`MONGO_URL=mongodb://127.0.0.1:27017/app?directConnection=true` in `.env.local`. Development and
 evaluation only.
 
-### Declare the key [#declare-the-key]
-
-An entity of a `mongo()` entry takes the key `t.id("objectId")`. It is stored as `_id` and returned
-as the ObjectId's 24-character hex string under the field's name, so its type is `string`:
+## Declare the key [#declare-the-key]
 
 ```ts illustrative="true"
 export const Product = defineEntity("Product", (t) => ({
@@ -83,30 +52,17 @@ export const Product = defineEntity("Product", (t) => ({
 }));
 ```
 
-The service refuses a plain `t.id()` entity on a `mongo()` entry, and a `t.id("objectId")` entity on
-a SQL entry, when it opens. The repository methods are the same as on SQL. A relation is a reference
-between collections of one database.
+Stored as `_id`, returned as a 24-character hex `string`. A plain `t.id()` on `mongo()`, or
+`t.id("objectId")` on SQL: the service refuses to open.
 
-### Write migrations by hand [#write-migrations-by-hand]
+## Write migrations by hand [#write-migrations-by-hand]
 
-MongoDB has no schema to compare, so `relkit db migrate create` writes a blank migration and says to
-fill it in. The file imports `Migration` from `@relkit/mongodb/migrations`. It holds a
-`createSearchIndex` call for each vector index that no migration names yet:
+No schema to compare: `relkit db migrate create` writes a blank migration. It adds a
+`createSearchIndex` call for each vector index no migration names yet.
 
 <include source="apps/docs/examples/inline/add-status.migration.ts" lang="ts">
   /_snippets/source/apps/docs/examples/inline/add-status.migration.ts
 </include>
-
-`relkit db migrate up` first creates the entities' unique and plain indexes, then runs the pending
-migrations. A migration runs outside a transaction: if it fails, the writes before the failure stay.
-Two `up` runs at once wait on one lock document, and each migration is applied once.
-`relkit db migrate status --check` reports drift while a vector index has no migration that creates
-it. `createSearchIndex(index)` waits until the index is queryable, and
-`dropSearchIndex(collection, name)` drops one.
-
-## Verify [#verify]
-
-Start the service and apply a first migration:
 
 ```sh
 relkit docker
@@ -115,28 +71,27 @@ relkit db migrate create --name initial
 relkit db migrate up
 ```
 
-To test code against the replica set, use `createTestDatabase(service, { kind: "mongo" })` from
-`@relkit/testing`, or a test application on a `mongo()` entry. Either opens a fresh `relkit_test_…`
-database on the replica set of `MONGO_URL` and drops it after the test. When `MONGO_URL` is unset or
-the server is down, the test fails with `RELKIT_TEST_DATABASE_UNAVAILABLE`, which names the variable
-and the commands that start the server: `relkit docker` and `docker compose up -d --wait`.
+`up` creates the entities' unique and plain indexes, then runs pending migrations.
+`migrate status --check` reports drift while a vector index has no migration. Tests:
+`createTestDatabase(service, { kind: "mongo" })` from `@relkit/testing` opens a fresh `relkit_test_…`
+database and drops it after. No server: `RELKIT_TEST_DATABASE_UNAVAILABLE`.
 
-## Limits [#limits]
+## Good to know [#limits]
 
-| Topic                     | On MongoDB                                                                                                                                                                                                                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A failed write            | MongoDB has no savepoints. A failed write, such as a duplicate key, aborts the invocation's transaction: the invocation fails with `RELKIT_DB_TRANSACTION_ABORTED` even when the handler caught the error, and none of its writes are kept. Check before writing, such as reading the unique key first |
-| Nested calls              | A nested call joins its caller's transaction, so its failure after a write fails the caller too                                                                                                                                                                                                        |
-| `transaction: "per-call"` | Each write commits on its own, so a function can go on after a failed write                                                                                                                                                                                                                            |
-| Long transactions         | MongoDB ends a transaction after 60 seconds by default. `RELKIT_DB_LONG_TRANSACTION` warns at 5 seconds; set `"per-call"` on a function that waits on a model or an HTTP call                                                                                                                          |
-| `upsert`                  | `where` must be one complete primary or unique key. An existing document gets `update`; a missing one is inserted with `create` and the key                                                                                                                                                            |
-| `database.query`          | It runs SQL, so it fails with `RELKIT_DB_QUERY_DIALECT`. Use the repository methods                                                                                                                                                                                                                    |
-| Better Auth               | Needs a SQL database. On a MongoDB service it fails at start with `RELKIT_AUTH_CONFIG`                                                                                                                                                                                                                 |
-| Jobs and events           | Not on a MongoDB entry. Add a `postgres()` entry for them                                                                                                                                                                                                                                              |
+| Topic                     | On MongoDB                                                                                                                                                                                                                          |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Replica set               | Required: every call runs in a transaction. One node is enough; Atlas clusters are replica sets. A standalone server fails at start with `RELKIT_DB_TRANSACTIONS_REQUIRED`                                                          |
+| A failed migration        | Runs outside a transaction. Writes before the failure stay                                                                                                                                                                          |
+| A failed write            | No savepoints. A failed write, such as a duplicate key, aborts the transaction: the call fails with `RELKIT_DB_TRANSACTION_ABORTED` even if the handler caught it, and keeps no writes. Check first, such as reading the unique key |
+| Nested calls              | Join the caller's transaction. A nested failure after a write fails the caller                                                                                                                                                      |
+| `transaction: "per-call"` | Each write commits alone, so a function can go on after a failed write                                                                                                                                                              |
+| Long transactions         | MongoDB ends one after 60 s by default. `RELKIT_DB_LONG_TRANSACTION` warns at 5 s. Set `"per-call"` on a function that waits on a model or HTTP call                                                                                |
+| `upsert`                  | `where` is one complete primary or unique key. Existing: `update`. Missing: inserted with `create` and the key                                                                                                                      |
+| `database.query`          | Runs SQL, so fails with `RELKIT_DB_QUERY_DIALECT`. Use repository methods                                                                                                                                                           |
+| Better Auth               | Needs SQL. Fails at start with `RELKIT_AUTH_CONFIG`                                                                                                                                                                                 |
+| Jobs and events           | Not on a MongoDB entry. Add a [`postgres()`](/docs/integrations/postgres) entry                                                                                                                                                     |
+| Two `up` runs at once     | Wait on one lock document. Each migration applies once                                                                                                                                                                              |
 
-## Reference [#reference]
-
-See the [MongoDB API reference](/docs/api/integrations/mongodb). Continue with
-[Define the database service](/docs/build/database/define).
+Reference: [MongoDB API](/docs/api/integrations/mongodb).
 
 <include>/_snippets/generated/related/docs-integrations-mongodb.mdx</include>

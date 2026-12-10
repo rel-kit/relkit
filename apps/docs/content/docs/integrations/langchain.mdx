@@ -9,52 +9,19 @@ sidebar:
   icon: cpu
 ---
 
-`@relkit/langchain` is the LangChain adapter. It runs agents that declare `runtime: langchain({ ... })`
-and uses DeepAgents when the options select capabilities such as subagents, skills or memory files.
-Native LangChain values go in the adapter's options; [Choose an agent
-adapter](/docs/build/agents/adapters) explains what RelKit owns under every adapter.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need an app with an agent: see [Define an agent](/docs/build/agents/agents). The install below
-  also selects the local runtime profiles that the [first-agent
-  tutorial](/guides/ai/build-an-offline-agent#configure-the-runtime) uses.
-</Callout>
-
-## What it provides [#what-it-provides]
-
-- The `langchain()` agent runtime, with native models, tools, middleware and persistence in its
-  options.
-- `langchainModel`, which binds a model profile to a LangChain model ID.
-- Graph workflows (`defineGraph`) and the checkpointer and memory resources they use.
-- DeepAgents capabilities, through the `agent-deep` registration.
-- A `./testing` entry for offline tests.
-
-## Install [#install]
-
-Native execution belongs to the explicit `@relkit/langchain` integration. Its SDK versions come from
-that integration's dependency metadata.
+Run agents with `runtime: langchain({ ... })`. Native models, tools, middleware and persistence go in
+its options. Also: `langchainModel`, graph workflows (`defineGraph`), DeepAgents and a `./testing`
+entry. What RelKit owns: [Choose an agent adapter](/docs/build/agents/adapters).
 
 <include>/_snippets/generated/installations/agent.mdx</include>
 
-Import `langchain`, `langchainModel`, `defineGraph` and persistence resources from
-`@relkit/langchain`, and `defineAgent` with the public event and state contracts from
-`relkit/agents`. Install the model-provider package your application uses separately. DeepAgents is
-required only when a declaration selects a deep capability; AG-UI has its own independent
-[transport installation](/docs/build/agents/streaming#observe-durable-execution). Neither belongs in a
-tool-only MCP app.
+Install your model-provider package yourself. It also sets up the local runtime profiles of the
+[first-agent tutorial](/guides/ai/build-an-offline-agent#configure-the-runtime).
 
-If a deep capability is activated without that package, execution fails with
-`RELKIT_DEEPAGENTS_UNAVAILABLE` and names the required version. Optional model, saver, store and
-backend packages remain application dependencies; a missing import fails before execution, while an
-incompatible checkpointer or store fails protocol validation instead of being cast to a supported
-driver.
+## Configure [#combine-native-and-relkit-behavior]
 
-## Configure [#configure]
-
-### Combine native and RelKit behavior [#combine-native-and-relkit-behavior]
-
-This agent passes a native model, a native tool, a real `todoListMiddleware()` and persistence
-through `langchain({ ... })`, and RelKit function-backed tools through `tools`:
+A native model, a native tool, `todoListMiddleware()` and persistence in `langchain({ ... })`;
+RelKit function tools in `tools`:
 
 <include
   source="examples/commerce/src/services/orders/agents/order-support.agent.ts"
@@ -64,36 +31,19 @@ through `langchain({ ... })`, and RelKit function-backed tools through `tools`:
   /_snippets/source/examples/commerce/src/services/orders/agents/order-support.agent.ts
 </include>
 
-RelKit function tools still execute through the common function engine, including schema validation,
-authorization, cancellation, tracing, approval policy and output validation. Native tools execute
-through their native contract. Unknown native output remains `unknown` unless the declaration
-supplies output schema metadata; RelKit does not infer a contract by running the tool.
-
-Middleware state is private unless `client.state` selects a contributed key. In the example, `todos`
-is inferred from `todoListMiddleware()` and becomes a precise generated status union. `values` remains
-undefined until an authorized snapshot or state event arrives. Messages, tool calls, progress, custom
-events, waiting requests and final `output` remain separate client fields.
-
-Declared custom-event and tool schemas remain exact. Opaque native extensions use an explicit dynamic
-discriminator with `unknown` data instead of widening every known event or tool.
-
-### Add DeepAgents capabilities [#add-deepagents-capabilities]
+| Part             | Behavior                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| RelKit tools     | Run through the function engine: validation, authorization, cancellation, tracing, approvals                                           |
+| Native tools     | Run through their native contract. Output stays `unknown` without output schema metadata                                               |
+| Middleware state | Private unless `client.state` picks a key. `todos` becomes a typed status union; `values` stays undefined until an authorized snapshot |
+| Custom events    | Declared schemas stay exact. Opaque native extensions use an explicit dynamic discriminator with `unknown` data                        |
 
 The options `subagents`, `skills`, `memory`, `backend` and `interruptOn` run the agent with
-DeepAgents. See [Add subagents, skills and memory with DeepAgents](/docs/build/agents/deepagents)
-for its installation, a filesystem on a bucket, how skills and memory files load, interrupts and an
-offline test.
+DeepAgents: [Add subagents, skills and memory](/docs/build/agents/deepagents).
 
-## Verify [#verify]
+## Versions [#verify]
 
-Each adapter accepts a range of its SDK's versions. `relkit check`, `relkit build` and the server at
-start read the installed versions. From the app root, run:
-
-```sh title="Terminal — application root"
-bun run check
-```
-
-It passes when the adapter and its SDKs are installed inside the supported ranges:
+`bun run check`, `relkit build` and the server at start read the installed versions:
 
 | Package                | Supported        | Tested through |
 | ---------------------- | ---------------- | -------------- |
@@ -103,32 +53,25 @@ It passes when the adapter and its SDKs are installed inside the supported range
 | `deepagents`           | 1.13.3 up to 2.0 | 1.17.1         |
 | `langsmith`            | 0.10.8 up to 1.0 | 0.14.0         |
 
-- A version from the lower bound through "tested through" is accepted.
-- A newer version below the upper bound runs, with the warning
-  [`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested).
-- A version outside the range fails with
-  [`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
+Past "tested through", below the upper bound: runs, with
+[`RELKIT_DEPENDENCY_VERSION_UNTESTED`](/docs/errors/relkit-dependency-version-untested). Outside the
+range: fails with
+[`RELKIT_DEPENDENCY_VERSION_UNSUPPORTED`](/docs/errors/relkit-dependency-version-unsupported).
 
-## Limits [#limits]
+## Good to know [#limits]
 
-- Agents run on Bun and Node. Agent state uses the local provider or Redis; see [Agent state on
-  Redis](/docs/integrations/redis#agent-state-on-redis) for the load it is tested to handle.
-- CI runs the agent suites on Bun, Node 22 and Node 24 with the versions the installation snippet
-  installs. A daily job runs them with the lower bound and with the newest version in the range.
-  The LangGraph checkpointer and store drivers have ranges as well, but `relkit check` does not read
-  their versions.
-- The LangGraph checkpointer and store are your drivers. RelKit never calls a driver's `.setup()` and
-  never runs its migrations; a Redis memory store is not supported, Redis checkpointers are; and a
-  step resumed after an interrupt starts from its beginning. See [Store agent checkpoints and
-  memory](/docs/build/agents/checkpoints).
-- A value whose type comes from the SDK, such as a middleware or a saver, follows that SDK within the
-  supported versions.
-- For the public event sequence, reconnects and recovery, see [Stream an agent run to a
-  client](/docs/build/agents/streaming#observe-without-blocking-execution).
-
-## Reference [#reference]
-
-See the [LangChain API reference](/docs/api/integrations/langchain). To run an agent on the Vercel AI
-SDK instead, see [AI SDK](/docs/integrations/ai-sdk).
+- The checkpointer and store are your drivers. RelKit never calls `.setup()` or runs their
+  migrations, and `relkit check` does not read their versions. Redis memory store: not supported;
+  Redis checkpointers: yes. A step resumed after an interrupt starts over:
+  [Checkpoints](/docs/build/agents/checkpoints).
+- A deep option without `deepagents` installed fails with `RELKIT_DEEPAGENTS_UNAVAILABLE`, naming the
+  version. A missing optional import fails before execution; an incompatible saver or store fails
+  validation.
+- Agent state: local or Redis, on Bun and Node. Load figures:
+  [Agent state on Redis](/docs/integrations/redis#agent-state-on-redis).
+- Event order, reconnects and recovery:
+  [Stream a run](/docs/build/agents/streaming#observe-without-blocking-execution).
+- Reference: [LangChain API](/docs/api/integrations/langchain). Vercel AI SDK instead:
+  [AI SDK](/docs/integrations/ai-sdk).
 
 <include>/_snippets/generated/related/docs-integrations-langchain.mdx</include>

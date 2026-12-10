@@ -10,32 +10,13 @@ sidebar:
 labs: true
 ---
 
-`@relkit/inngest` gives RelKit tasks a durable execution path on [Inngest](https://www.inngest.com).
-You declare an `inngest()` entry under `providers` in `defineApp`; RelKit registers each task as an
-Inngest function, and the Inngest server calls the app back to run it.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need Bun 1.3.10, a running Docker daemon, and an app with a task and a job: see [Define tasks
-  and jobs](/docs/build/jobs/define). The walkthrough below uses the Orders export task, which
-  returns CSV text; it does not write a file or query a database.
-</Callout>
-
-## What it provides [#what-it-provides]
-
-- A job service for the `providers` entry. It runs every job that names no `connection`.
-- Durable execution of tasks, UTC cron schedules and durable sleep on Inngest.
-- A deployment engine export, `@relkit/inngest/deployment`.
-
-To compare what each job service supports, see [Job providers](/docs/build/jobs#job-providers).
-
-## Install [#install]
+Run tasks as durable [Inngest](https://www.inngest.com) functions, with UTC cron schedules and
+durable sleep. Needs: a task and a job,
+from [Define tasks and jobs](/docs/build/jobs/define).
 
 <include>/_snippets/generated/installations/inngest.mdx</include>
 
 ## Configure [#configure]
-
-The `providers` entry names one Inngest job service. Extend your existing config with it; keep the
-app ID and server settings you already have.
 
 <include
   source="apps/docs/examples/jobs/providers/inngest-config.ts"
@@ -45,7 +26,7 @@ app ID and server settings you already have.
   /_snippets/source/apps/docs/examples/jobs/providers/inngest-config.ts
 </include>
 
-The entry reads these variables:
+Runs every job with no `connection`. Reads:
 
 <TypeTable
   type={{
@@ -66,9 +47,8 @@ The entry reads these variables:
   }}
 />
 
-Run Inngest's self-hosted server for development. It calls the app back at
-`<serve origin>/api/inngest`, so it must reach the app. Add it to your `compose.yaml` as the commerce
-example does:
+In development, Inngest's own server runs from `compose.yaml`. It must reach
+`<serve origin>/api/inngest`.
 
 <include
   source="examples/commerce/compose.yaml"
@@ -78,15 +58,12 @@ example does:
   /_snippets/source/examples/commerce/compose.yaml
 </include>
 
-Set `INNGEST_BASE_URL=http://127.0.0.1:8288`, the same event and signing keys, and
-`INNGEST_SERVE_ORIGIN` to the app's address in `.env.local`. Do not paste the keys into source files.
+In `.env.local`: `INNGEST_BASE_URL=http://127.0.0.1:8288`, the same event and signing keys, and
+`INNGEST_SERVE_ORIGIN`.
 
-## Verify [#verify]
+## 1. Add a task and its input [#add-a-task-and-its-input]
 
-Add the task that the walkthrough runs. Its input describes order lines; the task calculates each
-line total, returns CSV text and a reconciled total, and emits progress after each row. The IDs and
-SKUs in the example have no commas or newlines, so add CSV escaping before accepting arbitrary
-text. A new app keeps task version `1`; bump it when you change a deployed task contract.
+It totals each order line and returns CSV. Name a public `exportOrders` job for it.
 
 <include
   source="apps/docs/examples/jobs/providers/inngest-task.ts"
@@ -96,10 +73,6 @@ text. A new app keeps task version `1`; bump it when you change a deployed task 
   /_snippets/source/apps/docs/examples/jobs/providers/inngest-task.ts
 </include>
 
-Name the public `exportOrders` job in `src/services/orders/jobs/export-orders.job.ts`, as
-[Define tasks and jobs](/docs/build/jobs/define) shows. Then create `examples/export-orders.json`.
-The two rows produce `orderCount: 2`, `totalCents: 2100`, and CSV lines with totals `900` and `1200`.
-
 <include
   source="apps/docs/examples/jobs/providers/export-orders.json"
   lang="json"
@@ -108,13 +81,7 @@ The two rows produce `orderCount: 2`, `totalCents: 2100`, and CSV lines with tot
   /_snippets/source/apps/docs/examples/jobs/providers/export-orders.json
 </include>
 
-<Steps>
-<Step icon="terminal">
-
-## 1. Start Inngest, then the app [#start-and-submit-a-run]
-
-Start Inngest **before** the backend so the worker can connect, and leave the development server
-running.
+## 2. Start Inngest, then the app [#start-and-submit-a-run]
 
 ```sh title="Terminal — relkit-inngest"
 bun run check
@@ -123,8 +90,7 @@ docker compose up -d --wait
 bun run dev
 ```
 
-Open the dashboard at `http://127.0.0.1:8288`. **Functions** must list the Orders export function
-after the backend starts.
+At `http://127.0.0.1:8288`, **Functions** lists the Orders export function.
 
 <Frame caption="The Inngest Functions page after the backend starts.">
   <img
@@ -133,14 +99,7 @@ after the backend starts.
   />
 </Frame>
 
-</Step>
-<Step icon="send">
-
-## 2. Submit a run [#submit-a-run]
-
-In a second terminal, first prove that RelKit registered `exportOrders` with task
-`orders.export-orders` on the `default` profile. Then trigger the job. The trigger response
-confirms acceptance, not execution. Copy its `runId` into the last command.
+## 3. Submit a run [#submit-a-run]
 
 ```sh title="Second terminal — relkit-inngest"
 bun run relkit jobs capabilities
@@ -149,13 +108,8 @@ bun run relkit --json jobs trigger --job exportOrders --input-file examples/expo
 bun run relkit jobs runs get --run-id <runId>
 ```
 
-Repeat the read until `run.status` is `completed`. The run moves from the `event:` acceptance ID to
-an Inngest-native run ID. The worker logs `Orders CSV prepared` with `orderCount: 2` and
-`totalCents: 2100`. If the run stays pending, inspect `docker compose ps`, Inngest's log and the
-backend terminal.
-
-Open **Runs** in the Inngest dashboard: a completed row for the Orders export function is the native
-run, not only RelKit's acceptance record.
+`trigger` means accepted. Read until `run.status` is `completed`. The worker logs
+`Orders CSV prepared` with `orderCount: 2` and `totalCents: 2100`. **Runs** shows the native run:
 
 <Frame caption="The Inngest Runs page with a completed Orders export run.">
   <img
@@ -164,23 +118,14 @@ run, not only RelKit's acceptance record.
   />
 </Frame>
 
-</Step>
-</Steps>
+## Good to know [#limits]
 
-## Limits [#limits]
-
-- The Inngest path supports UTC cron schedules and durable sleep. Interval schedules, arbitrary
-  timezones, overlap policies and historical-build resume are not established by this profile.
-- Input and output are limited to 1 MiB each, a progress item to 64 KiB and a run listing to 100
-  items. Check `jobs capabilities` for the selected environment before using an optional operation.
-- The run lookup may report `resultAvailability: "void"` even when the task returns CSV. Verify
-  totals in the worker log, and do not rely on the lookup to download the CSV.
-- The package accepts `inngest` 4.20.0 exactly, as its `package.json` declares.
-- The package is Labs and can change in any release.
-
-## Reference [#reference]
-
-See the [Inngest API reference](/docs/api/integrations/inngest). Continue with
-[job clients](/docs/build/jobs/clients) to trigger and observe runs from application code.
+- Not established here: interval schedules, other timezones, overlap policies, historical-build
+  resume.
+- Limits: input and output 1 MiB each, a progress item 64 KiB, a run listing 100 items.
+- The lookup may say `resultAvailability: "void"` though the task returns CSV. Check totals in the
+  worker log.
+- Accepts `inngest` 4.20.0 exactly. Deploy export: `@relkit/inngest/deployment`.
+- Reference: [Inngest API](/docs/api/integrations/inngest).
 
 <include>/_snippets/generated/related/docs-integrations-inngest.mdx</include>

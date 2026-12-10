@@ -10,36 +10,11 @@ sidebar:
   icon: database
 ---
 
-`@relkit/redis` connects three RelKit capabilities to Redis: cached values, realtime channel events
-and agent threads. One `redis()` entry under `cache` in `defineApp` serves all three.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app and a Redis your app can reach. In development, `relkit docker` writes a
-  Redis service to `compose.yaml` and its `REDIS_URL` to `.env.local`; see [Run local services with
-  Docker](/docs/operate/local-services).
-</Callout>
-
-## What it provides [#what-it-provides]
-
-| Capability  | What Redis holds                                                                   | Use it from                            |
-| ----------- | ---------------------------------------------------------------------------------- | -------------------------------------- |
-| Cache       | Typed values with an expiry, and an atomic increment                               | [Cache](/docs/build/cache)             |
-| Realtime    | A stream of retained events per partition, shared presence and idempotency records | [Realtime](/docs/build/realtime)       |
-| Agent state | One key per thread, with its runs, messages and journal                            | [Agents and tools](/docs/build/agents) |
-
-Channels use the `redis()` cache entry; in development it is the Redis of the generated
-`compose.yaml`. With more than one `cache` entry, a channel's `connection` names the one it uses.
-Agent threads use the separate `agent-state` capability, and a channel alone does not require
-`@relkit/langchain` or a model SDK.
-
-## Install [#install]
+One `redis()` entry under `cache` holds cached values, realtime channel events and agent threads.
 
 <include>/_snippets/generated/installations/redis.mdx</include>
 
 ## Configure [#configure]
-
-Add the entry under `cache` in `relkit.config.ts`. The entry `default` reads `REDIS_URL`, and another
-key reads `<KEY>_REDIS_URL`, then `REDIS_URL`. Pass `url` to name the variable yourself.
 
 <include source="apps/docs/examples/setup/caching.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/setup/caching.ts
@@ -49,19 +24,30 @@ key reads `<KEY>_REDIS_URL`, then `REDIS_URL`. Pass `url` to name the variable y
   type={{
     url: {
       type: "binding.secret(...)",
-      description:
-        "A named secret that holds the connection URL. Without it the entry reads its variable.",
+      description: "Named secret with the connection URL. Unset: the entry reads its variable.",
     },
     connectionTimeoutMs: {
       type: "number",
-      description: "Milliseconds to wait for a connection. A positive integer.",
+      description: "Milliseconds to wait for a connection. Positive integer.",
     },
   }}
 />
 
-The commerce application keeps realtime and agent state on their own Redis entries. A channel that
-names no `connection` uses the `default` entry, and a channel can name another entry when one
-application needs different retention, tenancy or infrastructure boundaries.
+Entry `default` reads `REDIS_URL`; another key reads `<KEY>_REDIS_URL`, then `REDIS_URL`.
+`relkit docker` writes a dev Redis: [Local services](/docs/operate/local-services).
+
+Run `bun run check`, then `bun run dev`. No `REDIS_URL`: the start stops with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing).
+
+| Role        | Redis holds                                                         | Use it from                            |
+| ----------- | ------------------------------------------------------------------- | -------------------------------------- |
+| Cache       | Typed values with an expiry, and an atomic increment                | [Cache](/docs/build/cache)             |
+| Realtime    | Retained events per partition, shared presence, idempotency records | [Realtime](/docs/build/realtime)       |
+| Agent state | One key per thread, with its runs, messages and journal             | [Agents and tools](/docs/build/agents) |
+
+## Realtime [#realtime]
+
+A channel uses `default`, or the entry its `connection` names. Own entries, from the commerce app:
 
 <include
   source="examples/commerce/relkit.config.ts#realtime-profiles"
@@ -71,56 +57,7 @@ application needs different retention, tenancy or infrastructure boundaries.
   /_snippets/source/examples/commerce/relkit.config--realtime-profiles.ts
 </include>
 
-## Verify [#verify]
-
-Run `bun run check` from the app root. It validates the entry and that `@relkit/redis` is installed.
-Then start the app with `bun run dev`: a missing `REDIS_URL` stops the start with
-[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names the variable.
-[Cache product prices](/guides/caching/cache-product-prices) shows a cached value end to end.
-
-## Limits [#limits]
-
-- **Runtimes.** RelKit tests the provider on Bun and on Node, in a server that keeps its process and
-  its WebSocket connections open: your own machine or the container image of
-  [`relkit docker`](/docs/operate/deploy-docker). Redis is the only realtime provider an application
-  selects.
-- **Acknowledgements.** `trigger()` acknowledges an atomic provider append and its confirmation, not
-  delivery to browser tabs. Redis durability is only as strong as the Redis persistence and
-  replication settings you choose. Document that choice instead of describing every Redis-backed
-  append as durable.
-- **Resets.** The provider exposes an epoch. If retained state is lost or replaced, the epoch
-  changes. Old checkpoints then produce a recovery gap, and a missing idempotency record is reported
-  as state loss rather than as permission to retry an uncertain publish.
-- **Capacity.** RelKit enforces limits on encoded event size, retained bytes, active partitions, live
-  connections, presence members and the idempotency window. Existing work is not evicted to admit a
-  new partition or event. Longer replay windows use more storage, while route recovery keeps short
-  windows safe.
-- **Overload.** The realtime endpoints answer a limit with a typed error:
-  `REALTIME_PROVIDER_OVERLOADED` with status 503 when application or provider capacity is full, and
-  `REALTIME_PRINCIPAL_OVERLOADED` with status 429 when a provider reports a limit for one principal.
-  RelKit's own provider enforces no per-principal limit. A publication that exceeds a limit rejects
-  `trigger()` with an error whose `code` names it, such as `REALTIME_EVENT_TOO_LARGE`; the route that
-  published decides its response.
-- **Fanout.** Redis uses a stream reader per gateway. Do not replace it with one shared consumer
-  group: consumer groups distribute records among gateways, while fanout requires every gateway with
-  interested subscribers to see the event.
-
-### Production checklist [#production-checklist]
-
-- Use a Redis `cache` entry reachable from every application instance, so subscriptions fan out
-  across them.
-- Configure Redis persistence and replication to match the acknowledgement guarantee your product
-  needs.
-- Monitor provider resets, rejected appends, slow consumers, expired grants, connection counts and
-  retained bytes.
-- Keep WebSocket upgrades and streaming responses enabled through the generated server and proxy
-  path.
-- Configure exact browser origins and credentialed CORS explicitly.
-
-## How Redis stores a realtime profile [#how-redis-stores-a-profile]
-
-Every key of a profile starts with `relkit:realtime:v3:{<profile>}`, so a Redis cluster keeps a
-profile on one slot:
+Keys start with `relkit:realtime:v3:{<profile>}`: one cluster slot per profile.
 
 | Key                                                    | Holds                                                                                             |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -131,21 +68,7 @@ profile on one slot:
 | `receipt:<operation ID>`                               | An idempotency record, which Redis expires at the end of its 24-hour window                       |
 | `epoch`, `sequence`, `revision`, `bytes`, `partitions` | The epoch, the last sequence, the presence revision, the retained bytes and the set of partitions |
 
-An append runs one script on its partition's keys and the profile's counters: it drops events past
-their retention or past the channel's `maxEvents`, checks the limits and adds the event. Appends to
-different partitions never retry against each other, and the cost of an append does not grow with
-what other partitions retain. A subscriber waits by blocking on its own partition's stream.
-
-Versions before layout 3 kept the whole profile in one JSON value under
-`relkit:realtime:<profile>`. That value is not read after an upgrade: the provider starts with a new
-epoch, so a subscriber's old checkpoint is a `provider-reset` gap. Delete the old keys once every
-instance runs the new version.
-
-## Measured load on Redis [#measured-load-on-redis]
-
-RelKit measures the provider with two application instances on one Redis 7, each append carrying an
-idempotency key. The measurement covers appends; it opens no subscriptions, and each waiting
-subscriber holds a Redis connection of its own. The provider is tested to handle:
+Tested, two app instances on one Redis 7, appends only:
 
 | Load                         | Tested figure |
 | ---------------------------- | ------------- |
@@ -156,24 +79,12 @@ subscriber holds a Redis connection of its own. The provider is tested to handle
 | Append time, 95th percentile | within 50 ms  |
 | Failed appends               | under 0.1 %   |
 
-This is half the highest level measured: 800 appends per second over 1 000 partitions holding
-100 000 retained events and 100 000 idempotency records, with a 95th percentile of at most 4 ms and
-no failures on Bun and on Node. Redis memory grows with what a profile retains, at about 1.7 KB per
-idempotency record and 0.5 KB per event of this size, so size Redis for your replay window and your
-idempotency keys rather than for your rate.
+Memory: about 1.7 KB per idempotency record, 0.5 KB per event. Each waiting subscriber holds a
+connection.
 
-## Agent state on Redis [#agent-state-on-redis]
+## Agent state [#agent-state-on-redis]
 
-Agent state has two providers, local and Redis, and runs on Bun and Node.
-
-The Redis agent-state provider stores each thread under a key of its own, with its runs, messages
-and journal. An update reads and writes only its thread, so runs on different threads never wait for
-each other, and idempotency records expire with their window. State written by an earlier RelKit
-version, which kept a profile in one value, is moved to this layout by the first instance that
-starts; stop the instances of the earlier version first, because they keep writing the old value.
-
-RelKit measures the provider with two application instances on one Redis 7, each update being one
-streamed event appended to a running agent's journal. The provider is tested to handle:
+Runs on different threads never wait. Tested, two app instances on one Redis 7:
 
 | Load                            | Tested figure |
 | ------------------------------- | ------------- |
@@ -185,18 +96,19 @@ streamed event appended to a running agent's journal. The provider is tested to 
 | Update time, 95th percentile    | within 50 ms  |
 | Failed updates                  | under 0.1 %   |
 
-This is half the highest level measured: 400 updates per second from 100 runs at once, over 1 000
-threads of 100 messages each, with a 95th percentile of at most 44 ms on Bun and on Node. The number
-of threads and of runs at once does not slow an update: 10 000 threads and 100 runs kept it under
-20 ms. A thread's own history does, because an update rewrites its thread: at 1 000 messages the
-95th percentile was 78 ms. Redis memory is what the threads hold, about 1.7 KB per message.
+Memory: about 1.7 KB per message. At 1 000 messages per thread, the 95th percentile was 78 ms. The
+first instance to start moves older state to this layout: stop old-version instances first.
 
-Every protected thread operation requires current resource authorization and verified ownership.
-Knowing a thread, run, checkpoint or operation ID grants nothing.
+## Good to know [#limits]
 
-## Reference [#reference]
-
-See the [Redis API reference](/docs/api/integrations/redis). Continue with
-[Realtime](/docs/build/realtime) to open a channel, or [Cache](/docs/build/cache) to cache a value.
+- Thread operations need current authorization and verified ownership. Knowing a thread, run,
+  checkpoint or operation ID grants nothing.
+- `trigger()` acknowledges the append, not delivery to browser tabs. Durability is your Redis
+  persistence and replication. Run one Redis every instance reaches, so subscriptions fan out.
+- Lost state changes the epoch: old checkpoints get a `provider-reset` gap. Layout 3 ignores old
+  `relkit:realtime:<profile>` keys; delete them once every instance is upgraded.
+- Limits reject, never evict: full capacity is `REALTIME_PROVIDER_OVERLOADED` (503); a publish over
+  a limit rejects `trigger()` with a `code` such as `REALTIME_EVENT_TOO_LARGE`.
+- Reference: [Redis API](/docs/api/integrations/redis).
 
 <include>/_snippets/generated/related/docs-integrations-redis.mdx</include>

@@ -10,34 +10,12 @@ sidebar:
 labs: true
 ---
 
-`@relkit/sentry` is a telemetry exporter. You declare it under `telemetry.exporters` in `defineApp`,
-and RelKit sends sampled telemetry to Sentry through Sentry's Bun SDK. Handlers keep writing through
-`context.log`; they never import Sentry.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app and a Sentry project with its DSN. Set up local capture and redaction first:
-  [Set up observability](/docs/operate/observability).
-</Callout>
-
-## What it provides [#what-it-provides]
-
-A Sentry exporter for the application's telemetry. Capture, redaction and local retention happen
-before export sampling chooses what the exporter sends, so local capture does not depend on Sentry.
-Exporters are isolated: a failed Sentry exporter cannot block application work or another exporter.
-
-## Install [#install]
-
-The install also selects Sentry's native SDKs:
+Send sampled telemetry to Sentry through Sentry's Bun SDK. Handlers keep writing to `context.log`.
+Needs: a Sentry project DSN and [local capture and redaction](/docs/operate/observability).
 
 <include>/_snippets/generated/installations/sentry.mdx</include>
 
-Copying telemetry settings never installs their optional packages.
-
 ## Configure [#configure]
-
-Declare the exporter under `telemetry.exporters`, with the DSN as a named binding so the resolved
-value does not enter the application graph or Inspector payloads. The commerce application combines
-Sentry with OTLP and redacted local capture:
 
 <include
   source="examples/commerce/relkit.config.ts#telemetry"
@@ -61,33 +39,23 @@ Sentry with OTLP and redacted local capture:
 
 Unknown options and empty text throw a `TypeError` when the config loads.
 
-## Verify [#verify]
-
-Start the app and send an identifiable request:
-
 ```sh title="Terminal — my-app"
 bun run dev
 curl http://localhost:3000/hello\?name=Telemetry \
   -H "x-correlation-id: docs-telemetry"
 ```
 
-If remote telemetry is silent, inspect exporter health, queue depth, failure count and drop count
-before you assume application capture failed. A failing exporter increments health counters and
-creates redacted local-only diagnostics that are not sent back through it. To follow the request in
-a UI, use the [Inspector](/docs/operate/inspector).
+The event reaches Sentry, if sampling picks it. Follow it locally in the
+[Inspector](/docs/operate/inspector).
 
-## Limits [#limits]
+## Good to know [#limits]
 
-- The package is Labs and can change in any release.
-- The install pins `@sentry/bun` and `@sentry/node` at 10.71.0, as the package declares.
-- Export sampling applies: with `traceRate: 0.25` the Inspector can keep a complete redacted trace
-  that Sentry never receives.
-- CloudWatch on AWS is host logging, not an application exporter, so it does not belong under
-  `telemetry.exporters`.
-
-## Reference [#reference]
-
-See the [Sentry API reference](/docs/api/integrations/sentry). Continue with
-[Set up observability](/docs/operate/observability).
+- Pass the DSN as a named binding: the value stays out of the app graph and Inspector payloads.
+- Sampling applies: with `traceRate: 0.25` the Inspector can keep a full redacted trace Sentry never
+  gets.
+- Isolated: a failing exporter blocks no app work and no other exporter. Silent? Check exporter
+  health, queue depth, failure and drop counts first.
+- Pins `@sentry/bun` and `@sentry/node` at 10.71.0. Copying telemetry settings installs neither.
+- Reference: [Sentry API](/docs/api/integrations/sentry).
 
 <include>/_snippets/generated/related/docs-integrations-sentry.mdx</include>

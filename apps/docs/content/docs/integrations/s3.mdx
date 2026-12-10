@@ -9,40 +9,16 @@ sidebar:
   icon: hard-drive
 ---
 
-`@relkit/s3` connects RelKit buckets to an S3-compatible store: AWS S3, MinIO or another service that
-speaks the S3 API. One `s3()` entry under `storage` in `defineApp` serves every bucket that selects
-it.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app. In development, `relkit docker` writes a MinIO service to `compose.yaml`
-  and its `S3_*` values to `.env.local`; see [Run local services with
-  Docker](/docs/operate/local-services). In production you bring the store.
-</Callout>
-
-## What it provides [#what-it-provides]
-
-- The `bucket` capability of [Buckets](/docs/build/buckets): the store behind every bucket you
-  declare.
-- Signed read and write URLs, which a function creates so a client downloads or uploads a file
-  without sending it through your route. The local MinIO supports them too.
-
-## Install [#install]
+Keep [bucket](/docs/build/buckets) files in AWS S3, MinIO or any store that speaks the S3 API, with
+signed upload and download URLs.
 
 <include>/_snippets/generated/installations/s3.mdx</include>
 
 ## Configure [#configure]
 
-Add the entry under `storage` in `relkit.config.ts`. The entry key names the store, and a bucket
-selects it with `connection`. With only one `storage` entry, a bucket needs no `connection`.
-
 <include source="apps/docs/examples/setup/storage.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/setup/storage.ts
 </include>
-
-Each connection field an option does not give reads a variable. The entry `default` reads
-`S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`; another key
-reads `<KEY>_S3_*`, then `S3_*`. No S3 secret belongs in `defineEnv`. `sessionToken` has no default
-variable: pass it through `credentials`.
 
 <TypeTable
   type={{
@@ -69,31 +45,28 @@ variable: pass it through `credentials`.
   }}
 />
 
-To name every variable yourself, pass bindings instead of relying on the defaults:
+A field you do not pass reads a variable. Entry `default`: `S3_ENDPOINT`, `S3_BUCKET`, `S3_REGION`,
+`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`. Another key: `<KEY>_S3_*`, then `S3_*`. A bucket picks
+the entry with `connection`; with one entry it needs none.
+
+To name every variable yourself:
 
 <include source="apps/docs/examples/setup/connected.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/setup/connected.ts
 </include>
 
-## Verify [#verify]
+Run `bun run check`, then `bun run dev`. A missing store variable stops the start with
+[`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names it.
 
-Run `bun run check` from the app root. It passes when each bucket's entry and options are valid and
-`@relkit/s3` is installed. Start the app with `bun run dev`: a missing store variable stops the start
-with [`RELKIT_PROVIDER_ENV_MISSING`](/docs/errors/relkit-provider-env-missing) and names it.
-[Upload product images](/guides/storage/upload-product-images) uploads a file to the store end to
-end.
+## Good to know [#limits]
 
-## Limits [#limits]
-
-- The integration is for stores that speak the S3 API. The local filesystem buckets of
-  `relkit/providers-local` do not create signed URLs; see
-  [Author a provider](/docs/integrations/author-a-provider#local-providers).
-- The generated MinIO service is for development and evaluation only.
-- RelKit connects to the store; it never starts one for the running application.
-
-## Reference [#reference]
-
-See the [S3 API reference](/docs/api/integrations/s3). Continue with
-[Buckets](/docs/build/buckets) to declare a bucket.
+- Keep S3 secrets out of `defineEnv`. `sessionToken` has no default variable: pass it in
+  `credentials`.
+- You bring the store. `relkit docker` writes a MinIO service and its `S3_*` values for development
+  and evaluation only.
+- Local filesystem buckets of `relkit/providers-local` make no signed URLs:
+  [Local providers](/docs/integrations/author-a-provider#local-providers).
+- Example: [Upload product images](/guides/storage/upload-product-images).
+- Reference: [S3 API](/docs/api/integrations/s3).
 
 <include>/_snippets/generated/related/docs-integrations-s3.mdx</include>
