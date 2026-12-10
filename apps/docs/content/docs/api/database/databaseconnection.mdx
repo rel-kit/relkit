@@ -28,9 +28,9 @@ export interface DatabaseConnection {
   readonly poolMax?: number;
   /** The prefix of RelKit's own tables on a Postgres entry (`relkit` by default), kept out of migrations. */
   readonly tablePrefix?: string;
-  /** The URLs of the entry's read replicas (Labs). */
+  /** The URLs of the entry's read replicas. */
   readonly replicas?: readonly string[];
-  /** How long a read waits for a replica to catch up, in milliseconds (Labs). */
+  /** How long a read waits for a replica to catch up, in milliseconds. */
   readonly replicaWaitMs?: number;
 }
 ```

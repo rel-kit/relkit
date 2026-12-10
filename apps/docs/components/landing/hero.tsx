@@ -5,6 +5,7 @@ import { Heading } from "fumadocs-ui/components/heading";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import * as motion from "motion/react-m";
+import { HeroLogo } from "./hero-logo";
 
 export function LandingHero() {
   return (
@@ -15,6 +16,7 @@ export function LandingHero() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45 }}
       >
+        <HeroLogo />
         <motion.p className="hero-eyebrow">OPEN SOURCE · MIT LICENSE</motion.p>
         <Heading as="h1" className="hero-title">
           <motion.span>The TypeScript</motion.span>

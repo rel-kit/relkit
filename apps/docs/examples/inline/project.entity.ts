@@ -1,4 +1,4 @@
-/** An entity with a default tenant filter and a default soft-delete filter. */
+/** An entity with a tenant filter and a soft-delete filter, both on by default. */
 import { defineEntity } from "relkit/database";
 
 export const Project = defineEntity(
@@ -15,9 +15,9 @@ export const Project = defineEntity(
         where: (params: { organizationId: string }) => ({
           organizationId: params.organizationId,
         }),
-        default: true,
+        enabled: true,
       },
-      live: { where: { archived: false }, default: true },
+      live: { where: { archived: false }, enabled: true },
     },
   },
 );

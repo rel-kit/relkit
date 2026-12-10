@@ -1,7 +1,7 @@
 /**
  * The worker of `relkit db migrate create | up | down | status`. It runs in the application's
  * root with its environment, loads the application and the chosen database service, checks the
- * migration folder, runs one subcommand through `relkit/database/migrations`, and writes one
+ * migration folder, runs one subcommand through `relkit/database/server`, and writes one
  * secret-safe result to the file the CLI staged. Expected failures carry their code and exit;
  * anything else is `RELKIT_DB_MIGRATE_FAILED` with no driver text.
  */
@@ -82,7 +82,7 @@ async function execute(root: string, args: MigrateArgs): Promise<MigrateResponse
   const migrationPath = relative(root, target.folder) || ".";
   const list = await preflightHistory(target.folder, migrationPath);
   const drivers = await driverSources(root, connection.adapterId);
-  const { openMigrations } = await appModule(root, "relkit/database/migrations", "relkit");
+  const { openMigrations } = await appModule(root, "relkit/database/server", "relkit");
   const migrations = await openMigrations(target.service, {
     connection,
     ...drivers,

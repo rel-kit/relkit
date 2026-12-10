@@ -20,6 +20,7 @@ export interface EntityOptions<
   Fields extends FieldMap,
   Keys extends readonly (readonly (keyof Fields & string)[])[],
   Methods,
+  Filters extends EntityFilters<Entity<Name, Fields, Keys>> = {},
 > {
   /** The table name; defaults to the snake-case plural of the entity name. */
   readonly table?: string;
@@ -39,24 +40,23 @@ export interface EntityOptions<
   )[];
   /**
    * Named filters that decide which rows every query of this entity, and every relation load of it,
-   * can see. A filter on by `default` applies until a call turns it off; a `where` callback takes
-   * the params that `database.withFilters` or a read's `filters` supplies, and a call without them
-   * fails with `RELKIT_DB_FILTER_PARAMS` instead of reading every row.
-   * @experimental Labs: filters can change in any release.
+   * can see. A filter with `enabled: true` applies until a call turns it off; a `where` callback
+   * takes the params that `database.withFilters` or a read's `filters` supplies, typed by the
+   * callback's parameter, and a call without them fails with `RELKIT_DB_FILTER_PARAMS` instead of
+   * reading every row.
    */
-  readonly filters?: Readonly<Record<string, EntityFilter<Entity<Name, Fields, Keys>>>>;
+  readonly filters?: Filters;
   /**
    * Lifecycle hooks of the key writes `insert`, `update`, `upsert` and `delete`. Each runs in the
    * write's savepoint: a hook that throws fails the write, which then writes nothing. Bulk methods
-   * and `database.query` run no hook. Each run is counted per entity and hook name.
-   * @experimental Labs: entity hooks can change in any release.
+   * and `database.query` run no hook. Each run is counted per entity and hook name. The arguments
+   * are typed from the entity.
    */
-  readonly hooks?: EntityHooks;
+  readonly hooks?: EntityHooks<Entity<Name, Fields, Keys>>;
   /**
    * Records each key write in the service's audit trail: who made it, from `context.auth`, the
    * entity, the action and the names of the fields it set, never their values. Bulk methods and
    * `database.query` write no audit record.
-   * @experimental Labs: the audit trail can change in any release.
    */
   readonly audit?: boolean;
   /**
@@ -64,9 +64,9 @@ export interface EntityOptions<
    * with the same signature, and any other name adds one.
    */
   readonly extend?: (
-    repo: Repository<Entity<Name, Fields, Keys>>,
-  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys>>;
+    repo: Repository<Entity<Name, Fields, Keys, {}, Filters>>,
+  ) => Methods & ExtendCheck<Entity<Name, Fields, Keys, {}, Filters>>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.types.ts#L19)

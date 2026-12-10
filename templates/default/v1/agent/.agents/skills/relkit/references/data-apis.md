@@ -96,7 +96,6 @@ entry also runs jobs, events and schedules. A MongoDB key is `t.id("objectId")`;
 - No transaction across two databases.
 - The database stores and enforces constraints. Who may do what lives in a domain function:
   table access grants no permission. See [Service organization](https://relkit.dev/docs/concepts/services-and-domains).
-- Filters, read replicas, views, hooks and audit are Labs: they can change in any release.
 - Reference: [Database API](https://relkit.dev/docs/api/database).
 
 ## Query data

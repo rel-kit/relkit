@@ -27,7 +27,7 @@ const BigOrder = defineView(
   (t) => ({ id: t.integer().primary(), customerId: t.string(), amount: t.float() }),
   {
     query: sql`select id, customer_id, amount from orders where amount >= 100`,
-    view: true,
+    kind: "view",
     reads: [Order],
   },
 );

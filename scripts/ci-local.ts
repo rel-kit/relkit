@@ -10,13 +10,14 @@
  *
  * No secret, token or .env file reaches the jobs, and no job publishes anything. Left to GitHub:
  * dependency review, the development-loop benchmark (it measures a quiet runner), and the feature
- * suites and the inspector container (a job container reaches neither the ports nor the files of the
- * containers it starts with Docker Desktop). Needs Docker and act.
+ * suites, the read replicas and the inspector container (a job container reaches neither the ports
+ * nor the files of the containers it starts with Docker Desktop). Needs Docker and act.
  */
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { LEFT_OUT } from "./ci-local-left-out.js";
 
 const WORKFLOW = ".github/workflows/checks.yml";
 const IMAGE = "ghcr.io/catthehacker/ubuntu:act-24.04";
@@ -74,16 +75,6 @@ export function selectJobs(workflow: string, mode: "all" | "base"): string {
     mode === "all" ? `${command} --all` : `${command} --base < "$RUNNER_TEMP/changed-paths"`,
   );
 }
-
-/** Conditions of the jobs the local run leaves to GitHub, by reusable workflow. */
-const LEFT_OUT: Readonly<Record<string, readonly string[]>> = {
-  ".github/workflows/core-runtimes.yml": ["if: inputs.suites != '[]'", "if: inputs.container"],
-  ".github/workflows/release-readiness.yml": [
-    "if: ${{ !inputs.version_only && !inputs.packaging_only && inputs.benchmark }}",
-    // Publishes container ports on the host, which a job container cannot reach.
-    "if: ${{ !inputs.packaging_only && !inputs.version_only }}",
-  ],
-};
 
 /**
  * Runs the legs of every matrix one after another, which `--concurrent-jobs` does not do, and leaves

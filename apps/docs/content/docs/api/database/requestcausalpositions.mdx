@@ -15,11 +15,14 @@ Import from `relkit/database/server`. The [subpath index](/docs/api/database) li
 ## Signature
 
 ```ts
-declare const requestCausalPositions: (request: Request) => CausalPositions;
+declare const requestCausalPositions: (
+  request: Request,
+  keys: CausalKeys,
+) => Promise<CausalPositions>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L114)
 
 ## Example
 
-[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/database/replicas.test.ts) shows this in context.
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/database/causal-token.test.ts) shows this in context.

@@ -42,6 +42,11 @@ export interface DatabaseActivationOptions {
   readonly mongoDriver?: () => Promise<DriverModule>;
   /** `telemetry.database`, the Effect instrumentation and the record writer of the runtime. */
   readonly telemetry?: DatabaseTelemetryOptions;
+  /**
+   * True when the server runs in production without `RELKIT_CAUSAL_SECRET`: an entry with replicas
+   * then fails to open with `RELKIT_DB_CAUSAL_SECRET`.
+   */
+  readonly requireCausalSecret?: boolean;
 }
 
 /**
@@ -57,7 +62,7 @@ export interface DatabaseActivation<S> {
   readonly context: Database<S>;
   /** Binds the repositories to another session, such as an invocation's. */
   readonly bind: (session: SessionPort) => Database<S>;
-  /** MikroORM's instance; internal to RelKit and `relkit/database/advanced`. */
+  /** MikroORM's instance; internal to RelKit. */
   readonly orm: MikroORM;
   /** The service's telemetry, for the invocation sessions' transaction spans. */
   readonly telemetry?: DatabaseTelemetry;
@@ -65,7 +70,7 @@ export interface DatabaseActivation<S> {
   readonly createSchema: () => Promise<void>;
   /** The run-time records of the service's entities. */
   readonly entities: readonly import("./define-entity.types.js").EntityRuntime[];
-  /** The entry's read replicas, each opened as its own MikroORM instance (Labs). */
+  /** The entry's read replicas, each opened as its own MikroORM instance. */
   readonly replicaSet?: import("./replica-session.js").ReplicaSet;
   /** The driver module the service opened with, for its own migrations. */
   readonly driverModule?: DriverModule;

@@ -149,10 +149,10 @@ Bun and on Node, measured by the release-readiness run, and SHALL NOT depend on 
 
 Core SHALL include functions, services, routes, schemas, env and config, events, jobs and schedules
 with the Postgres backend, cache, buckets, the database module (`relkit/database`) on SQLite, Postgres, MySQL
-and MongoDB with vector search on Postgres and MongoDB, Better Auth, built-in telemetry, the typed client,
-testing, the CLI, the Inspector, `relkit mcp`, agent declarations and tools, Bun and Node LTS, and the Docker
-image that `relkit docker` builds. `relkit/database/advanced`, read replicas, views, entity filters, entity
-hooks and the audit trail SHALL be Labs. Every other feature SHALL start in Labs. The maturity table SHALL be
+and MongoDB with vector search on Postgres and MongoDB, read replicas, views,
+entity filters, entity hooks and the audit trail, Better Auth, built-in telemetry, the typed client, testing, the CLI, the Inspector,
+`relkit mcp`, agent declarations and tools, Bun and Node LTS, and the Docker image that `relkit docker` builds.
+Every other feature SHALL start in Labs. The maturity table SHALL be
 the source of each feature's tier.
 
 #### Scenario: Maturity table is published
@@ -164,5 +164,10 @@ the source of each feature's tier.
 
 - **WHEN** the maturity table is read after `@relkit/drizzle` is removed
 - **THEN** it lists the database module on SQLite, Postgres, MySQL and MongoDB, and vector search, as Core,
-  `relkit/database/advanced`, read replicas, views, filters, hooks and the audit trail as Labs, and no Drizzle
-  row
+  and no Drizzle row
+
+#### Scenario: The database capabilities are Core
+
+- **WHEN** the maturity table is read after `0.14.0`
+- **THEN** it lists read replicas, views, filters, and hooks with the audit trail as Core, and no export of
+  `relkit/database` carries the `@experimental` tag

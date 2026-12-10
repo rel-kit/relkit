@@ -84,6 +84,33 @@ case "$suite" in
   mongodb-conformance)
     strip_types integrations/packages/mongodb/tests/conformance/mongodb-conformance.ts
     ;;
+  # The database capabilities of D4 (filters, views, hooks and the audit trail), one suite per
+  # database, each on the server of its leg; SQLite runs on the leg's own driver. The SQL suites also
+  # run the query builder's contract tests, on Postgres and MySQL through their own configs.
+  sqlite-capabilities)
+    strip_types packages/relkit/tests/database/conformance/labs-conformance.ts
+    strip_types packages/relkit/tests/database/conformance/views-conformance.ts
+    vitest packages/relkit/tests/database/contract/query-builder
+    ;;
+  postgres-capabilities)
+    strip_types integrations/packages/postgres/tests/conformance/labs-conformance.ts
+    vitest --config packages/relkit/tests/database/contract-postgres/vitest.config.ts
+    ;;
+  mysql-capabilities)
+    strip_types integrations/packages/mysql/tests/conformance/capabilities-conformance.ts
+    vitest --config packages/relkit/tests/database/contract-mysql/vitest.config.ts
+    ;;
+  mongodb-capabilities)
+    strip_types integrations/packages/mongodb/tests/conformance/capabilities-conformance.ts
+    ;;
+  database-replicas)
+    # The `database-replicas` job of core-runtimes.yml: each script starts its own pair in Docker
+    # (RELKIT_TEST_DOCKER=1). The served project's test is a `bun:test` suite; it runs on the Bun leg.
+    strip_types integrations/packages/postgres/tests/conformance/replica-conformance.ts
+    strip_types integrations/packages/mysql/tests/conformance/replica-conformance.ts
+    strip_types integrations/packages/mongodb/tests/conformance/replica-conformance.ts
+    if test "$runtime" = bun; then bun test tests/integration/database-replicas.test.ts; fi
+    ;;
   agent-conformance)
     strip_types integrations/packages/langchain/tests/conformance/agent-conformance.ts
     strip_types integrations/packages/ai-sdk/tests/conformance/agent-conformance.ts

@@ -1,6 +1,6 @@
 ---
 title: RELKIT_DB_QUERY_DIALECT
-description: "database.query runs SQL."
+description: "database.query and queryBuilder run SQL."
 type: reference
 pagination: false
 search:
@@ -13,11 +13,11 @@ sidebar:
 
 ## What happened
 
-`database.query` was called on a service of a `mongo()` entry. It runs a SQL statement, which MongoDB has none of. Nothing ran.
+`database.query` or `queryBuilder` was called on a service of a `mongo()` entry. Each runs a SQL statement, which MongoDB has none of. Nothing ran.
 
 ## What to do
 
-Use the repository methods, or MikroORM's MongoDB entity manager through `relkit/database/advanced`.
+Use the repository methods.
 
 Reported by `relkit/database`, `relkit/diagnostics`.
 

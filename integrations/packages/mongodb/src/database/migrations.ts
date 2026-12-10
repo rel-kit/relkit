@@ -13,7 +13,7 @@ import {
   type DatabaseActivation,
   type MongoSearchIndex,
 } from "relkit/database/server";
-import type { Migrations, MigrationStatus } from "relkit/database/migrations";
+import type { Migrations, MigrationStatus } from "relkit/database/server";
 import { withMongoLock } from "./migration-lock.js";
 import { RelkitMongoGenerator } from "./migration-generator.js";
 

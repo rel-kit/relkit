@@ -81,7 +81,6 @@ export const packageLeafExports: Readonly<Record<string, ReleaseExports>> = {
     "./node/sqlite": esm("node/sqlite-dialect"),
   },
   database: {
-    "./advanced": esm("advanced"),
     "./migrations": esm("migrations"),
     "./server": esm("server"),
   },

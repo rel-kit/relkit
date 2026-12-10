@@ -84,7 +84,8 @@ test("a failure is traced bounded and the caller gets the original error", async
     thrown = await db.users.insert({ data: { email: "dup@x" } }).catch((error: unknown) => error);
   });
   expect(String(thrown)).toMatch(/unique|constraint/i);
-  expect(failures).toContain("database.insert failed");
+  // Bounded: the operation and the coded failure, never a value.
+  expect(failures).toContain("database.insert failed: RELKIT_DB_UNIQUE_VIOLATION");
   expect(JSON.stringify(failures)).not.toContain("dup@x");
 });
 

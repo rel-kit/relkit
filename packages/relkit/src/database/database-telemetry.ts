@@ -5,6 +5,15 @@
  * `observeExecution`. The span sees neither the call's result nor a driver message: a failure is
  * traced as a bounded message and the caller still receives the original error. The statement
  * logger of `database-logger.ts` finds the call's state through the active span.
+ *
+ * The attributes of the database capabilities, which are part of the documented telemetry names:
+ * - `relkit.database.entity`: the entity of a repository call or of a hook run.
+ * - `relkit.database.target`: `primary` or `replica`, where the call's reads went.
+ * - `relkit.database.target_reason`: why, one of `write-function`, `no-replica`, `eventual`,
+ *   `no-token`, `caught-up` and `replica-behind`.
+ * - `relkit.database.replica`: the replica that served the read, as `<entry>.replicas[<index>]`.
+ * - `relkit.database.hook`: the hook name on a `relkit.database.hook` span, and `<Entity>.<hook>`
+ *   on the span of a write whose hook failed.
  */
 import { Context, Effect } from "effect";
 import { observeExecution } from "../contracts/operation-observer.js";

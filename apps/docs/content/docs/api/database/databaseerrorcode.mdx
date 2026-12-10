@@ -29,7 +29,17 @@ type DatabaseErrorCode =
   | "RELKIT_DB_QUERY_DIALECT"
   | "RELKIT_DB_FILTER_PARAMS"
   | "RELKIT_DB_READ_ONLY"
-  | "RELKIT_DB_HOOK_FAILED";
+  | "RELKIT_DB_HOOK_FAILED"
+  | "RELKIT_DB_CAUSAL_SECRET"
+  | "RELKIT_DB_VIEW_DIALECT"
+  | "RELKIT_DB_AUDIT_NAME"
+  | "RELKIT_DB_UNIQUE_VIOLATION"
+  | "RELKIT_DB_FOREIGN_KEY_VIOLATION"
+  | "RELKIT_DB_NOT_NULL_VIOLATION"
+  | "RELKIT_DB_CHECK_VIOLATION"
+  | "RELKIT_DB_LOCK_CONFLICT"
+  | "RELKIT_DB_CONNECTION_FAILED"
+  | "RELKIT_DB_STATEMENT_FAILED";
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L9)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/database-errors.ts#L10)

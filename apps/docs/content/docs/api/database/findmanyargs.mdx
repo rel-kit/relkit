@@ -26,8 +26,8 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly perPage?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
-  /** Filters this call turns on or off, or gives params (Labs). */
-  readonly filters?: FilterParams;
+  /** Filters this call turns on or off, or gives params. */
+  readonly filters?: FilterParams<E>;
 }
 ```
 

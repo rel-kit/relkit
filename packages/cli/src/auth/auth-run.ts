@@ -2,7 +2,7 @@
  * One run of the auth worker. `add` and `remove` edit the Better Auth config first; then every
  * action renders the entities from the config's tables. `check` only compares them with the file
  * on disk; the others write the file, register `authEntities` in the database service when it does
- * not yet, and create one migration with `relkit/database/migrations`. Nothing is ever applied.
+ * not yet, and create one migration with `relkit/database/server`. Nothing is ever applied.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative } from "node:path";

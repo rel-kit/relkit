@@ -1,6 +1,6 @@
 /**
  * A built application whose Postgres entry has a read replica (Labs): `notes.add` writes, and
- * `notes.get` and `notes.list` have `database: "read"`.
+ * `notes.get` and `notes.list` have `databaseAccess: "read"`.
  */
 import { mkdir, symlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -52,7 +52,7 @@ import { z } from "relkit/schema";
 
 export default defineFunction({
   id: "notes.get",
-  database: "read",
+  databaseAccess: "read",
   input: z.object({ id: z.number() }),
   output: z.object({ text: z.string().nullable() }),
   handler: async (input, context) => ({ text: (await context.database.notes.findOne({ where: { id: input.id } }))?.text ?? null }),
@@ -63,7 +63,7 @@ import { z } from "relkit/schema";
 
 export default defineFunction({
   id: "notes.list",
-  database: "read",
+  databaseAccess: "read",
   input: z.object({}),
   output: z.object({ texts: z.array(z.string()) }),
   handler: async (_input, context) => ({ texts: (await context.database.notes.findMany({ orderBy: { id: "asc" } })).map((note) => note.text) }),

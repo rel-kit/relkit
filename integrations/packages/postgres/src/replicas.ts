@@ -1,7 +1,6 @@
 /**
- * The `replicas` option of the `postgres()` entry (Labs): each replica is checked like the entry's own
+ * The `replicas` option of the `postgres()` entry: each replica is checked like the entry's own
  * URL and kept as a URL or a binding reference, resolved when the application starts.
- * @experimental Labs: read replicas can change in any release.
  */
 import type { PostgresUrlInput } from "./providers.types.js";
 

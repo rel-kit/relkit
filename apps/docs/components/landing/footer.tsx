@@ -1,5 +1,5 @@
 import { Link } from "fumadocs-core/framework";
-import { ArrowUpRight, Grid2X2 } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import system from "./landing-system.module.css";
 import styles from "./landing-footer.module.css";
 
@@ -8,7 +8,9 @@ export function LandingFooter() {
     <footer className={`${system.frame} ${styles.footer}`}>
       <div className={styles.footerTop}>
         <Link className={styles.brand} href="/" aria-label="RelKit home">
-          <Grid2X2 size={28} viewBox="3 3 18 18" strokeWidth={2} aria-hidden="true" />
+          <svg width={28} height={28} aria-hidden="true">
+            <use href="/logo.svg#relkit-mark" />
+          </svg>
           RelKit
         </Link>
         <p>The TypeScript backend framework.</p>

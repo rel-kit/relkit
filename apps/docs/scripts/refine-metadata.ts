@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 const root = new URL("../public/metadata/", import.meta.url);
 const mark = await readFile(new URL("mark.svg", root), "utf8");
 const favicon = mark.replace(
-  '<path fill="#171717"',
-  '<style>:root { --fg: #171717; } @media (prefers-color-scheme: dark) { :root { --fg: #fafafa; } }</style><path transform="translate(4 4) scale(.8)" fill="var(--fg)"',
+  ' color="#171717">',
+  ">\n  <style>svg { color: #171717; } @media (prefers-color-scheme: dark) { svg { color: #fafafa; } }</style>",
 );
 await writeFile(new URL("favicon.svg", root), favicon);

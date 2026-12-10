@@ -12,6 +12,7 @@ import { strict as assert } from "node:assert";
 import { defineDatabase, defineEntity } from "relkit/database";
 import {
   activateDatabaseService,
+  causalKeys,
   requestCausalPositions,
   runDatabaseInvocation,
   withCausalToken,
@@ -47,6 +48,9 @@ const waiting = await open(3_000);
 try {
   await active.createSchema();
 
+  // One server: the process's own key signs and checks the token.
+  const keys = await causalKeys();
+
   /** Runs one request: the token comes in on the cookie and goes out on `set-cookie`. */
   const request = async <Value>(
     access: "read" | "write",
@@ -57,7 +61,7 @@ try {
     const incoming = new Request("http://app.test/notes", {
       headers: cookie === undefined ? {} : { cookie },
     });
-    let positions = requestCausalPositions(incoming);
+    let positions = await requestCausalPositions(incoming, keys);
     let changed = false;
     const value = await runDatabaseInvocation(
       new Map([["main", activation]]) as never,
@@ -73,7 +77,9 @@ try {
       },
       (invocation) => handler(invocation.database("main") as unknown as Notes),
     );
-    const response = changed ? withCausalToken(new Response(), positions, incoming) : undefined;
+    const response = changed
+      ? await withCausalToken(new Response(), positions, incoming, keys)
+      : undefined;
     return { value, cookie: response?.headers.get("set-cookie")?.split(";")[0] ?? cookie };
   };
   const onReplica = async (id: string) => {

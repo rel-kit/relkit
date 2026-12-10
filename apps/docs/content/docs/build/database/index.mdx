@@ -62,10 +62,10 @@ entry also runs jobs, events and schedules. A MongoDB key is `t.id("objectId")`;
 | Change a built-in method         | [Replace built-in methods](/docs/build/database/overrides)              |
 | Commit writes together           | [Use transactions](/docs/build/database/transactions)                   |
 | Nearest rows to an embedding     | [Search with vectors](/docs/build/database/vector-search)               |
-| One tenant's rows only (Labs)    | [Filter rows by tenant](/docs/build/database/filters)                   |
-| Reads off the primary (Labs)     | [Read from replicas](/docs/build/database/read-replicas)                |
-| Query results as entities (Labs) | [Define views](/docs/build/database/views)                              |
-| Code around writes, audit (Labs) | [Entity hooks and audit](/docs/build/database/hooks-and-audit)          |
+| One tenant's rows only           | [Filter rows by tenant](/docs/build/database/filters)                   |
+| Reads off the primary            | [Read from replicas](/docs/build/database/read-replicas)                |
+| Query results as entities        | [Define views](/docs/build/database/views)                              |
+| Code around writes, audit        | [Entity hooks and audit](/docs/build/database/hooks-and-audit)          |
 | Test on a fresh database         | [Test database code](/docs/build/database/testing)                      |
 | Postgres for development         | [PostgreSQL in local Docker](/docs/operate/local-services)              |
 | Full walkthrough                 | [Your first database](/guides/database/register-users-in-a-transaction) |
@@ -76,7 +76,6 @@ entry also runs jobs, events and schedules. A MongoDB key is `t.id("objectId")`;
 - No transaction across two databases.
 - The database stores and enforces constraints. Who may do what lives in a domain function:
   table access grants no permission. See [Service organization](/docs/concepts/services-and-domains).
-- Filters, read replicas, views, hooks and audit are Labs: they can change in any release.
 - Reference: [Database API](/docs/api/database).
 
 <include>/_snippets/generated/related/docs-build-database-index.mdx</include>

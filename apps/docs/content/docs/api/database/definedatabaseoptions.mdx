@@ -16,8 +16,8 @@ Import from `relkit/database`. The [subpath index](/docs/api/database) lists the
 
 ```ts
 export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
-  /** The entities, by repository name; not empty. */
-  readonly entities: Entities;
+  /** The entities, by repository name; not empty. A view needs a SQL database. */
+  readonly entities: Entities & EntitiesCheck<Entities>;
   /**
    * The `database` entry of `defineApp` the service opens from; without it, the entry `default`,
    * else the only one.
@@ -41,4 +41,4 @@ export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L37)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-database.types.ts#L55)

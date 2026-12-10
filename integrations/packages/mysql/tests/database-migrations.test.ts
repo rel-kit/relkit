@@ -6,7 +6,7 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { defineDatabase, defineEntity } from "relkit/database";
-import { openMigrations } from "relkit/database/migrations";
+import { openMigrations } from "relkit/database/server";
 import { acquireMysql, mysqlAvailable } from "./mysql-harness.js";
 
 const Order = defineEntity("Order", (t) => ({ id: t.id(), number: t.string().unique() }));

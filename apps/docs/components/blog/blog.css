@@ -102,8 +102,7 @@
 
 .blog-logo {
   flex: none;
-  background: var(--blog-ink);
-  stroke: var(--blog-page);
+  color: var(--blog-ink);
 }
 
 .blog-button {

@@ -11,6 +11,20 @@ export { defineView } from "./define-view.js";
 export type { View, ViewOptions, ViewRepository } from "./define-view.types.js";
 export { DatabaseError } from "./database-errors.js";
 export { raw, sql } from "./sql.js";
+export { queryBuilder } from "./query-builder.js";
+export type { QueryBuilder } from "./query-builder.js";
+export { avg, count, max, min, sum } from "./query-aggregates.js";
+export type {
+  Aggregate,
+  AggregateKind,
+  Having,
+  QueryOrder,
+  QueryPath,
+  RelationTarget,
+  Selected,
+  Selection,
+  SqlEntity,
+} from "./query-builder.types.js";
 export type { SqlParameter, SqlStatement } from "./sql.types.js";
 export type { DatabaseErrorCode } from "./database-errors.js";
 export type {
@@ -19,7 +33,9 @@ export type {
   DatabaseService,
   DefineDatabaseOptions,
 } from "./define-database.types.js";
-export type { EntityFilter, EntityOptions, FilterParams } from "./define-entity.types.js";
+export type { EntityOptions, ViewKind } from "./define-entity.types.js";
+export type { EntityFilter, FilterParams } from "./entity-filters.types.js";
+export type { EntityHooks } from "./entity-hooks.types.js";
 export type { NearestRow } from "./nearest.types.js";
 export type {
   Entity,

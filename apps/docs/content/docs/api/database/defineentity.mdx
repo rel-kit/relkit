@@ -20,14 +20,15 @@ declare const defineEntity: <
   Fields extends FieldMap,
   const Keys extends readonly (readonly (keyof Fields & string)[])[] = readonly [],
   Methods = {},
+  Filters extends EntityFilters<Entity<Name, Fields, Keys>> = {},
 >(
   name: Name,
   fields: (t: FieldBuilder) => Fields,
-  options?: EntityOptions<Name, Fields, Keys, Methods>,
-) => Entity<Name, Fields, Keys, Methods>;
+  options?: EntityOptions<Name, Fields, Keys, Methods, Filters>,
+) => Entity<Name, Fields, Keys, Methods, Filters>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L44)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-entity.ts#L46)
 
 ## Throws
 

@@ -18,15 +18,15 @@ Import from `relkit/database`. The [subpath index](/docs/api/database) lists the
 declare const defineView: <
   const Name extends string,
   Fields extends FieldMap,
-  const Options extends ViewOptions,
+  const Kind extends ViewKind = "virtual",
 >(
   name: Name,
   fields: (t: FieldBuilder) => Fields,
-  options: Options,
-) => View<Name, Fields, ViewKindOf<Options>>;
+  options: ViewOptions<Kind>,
+) => View<Name, Fields, Kind>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.ts#L46)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/define-view.ts#L45)
 
 ## Throws
 

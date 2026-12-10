@@ -26,23 +26,23 @@ export type {
 export const CREATE_UNTESTED_CODE = "RELKIT_CREATE_UNTESTED" as const;
 /** Docs page for {@link CREATE_UNTESTED_CODE}. */
 export const CREATE_UNTESTED_DOCS =
-  "https://relkit.dev/docs/errors/relkit-create-untested" as const;
+  "https://relkit.dev/docs/modules/cli/relkit-create-untested" as const;
 
 const entries: readonly CreateCapabilityEvidence[] = Object.freeze([
   Object.freeze({
     template: "minimal",
     examples: true,
     identity: Object.freeze({
-      release: "0.13.1",
+      release: "0.14.1",
       bun: "1.3.10",
       typescript: "5.9.3",
       packageCatalogDigest: "574f742419fc7d6a6ce368af4bf98e0f17cebd12cb5ef5d70ae469e8f28419f9",
       template: "default/v1/minimal",
       snapshotProtocol: 1,
     }),
-    templateDigest: "d556796d9735394e40c46748da8c9378ed5e0cf9c43f6dea0bf1c56b50a0c89a",
-    freshEvidence: "create-capabilities/0.13.1/fresh.json",
-    restartEvidence: "create-capabilities/0.13.1/restart.json",
+    templateDigest: "4777c98a88fe37cd236d97545169830f7b5c0c201bd478194da987873fef7d8d",
+    freshEvidence: "create-capabilities/0.14.1/fresh.json",
+    restartEvidence: "create-capabilities/0.14.1/restart.json",
   }),
 ]);
 

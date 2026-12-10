@@ -20,7 +20,8 @@ let pair: PostgresReplicaPair | undefined;
 afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
-afterAll(async () => pair?.close());
+// Stopping the two containers takes longer than the default hook limit of 5 s.
+afterAll(async () => pair?.close(), 120_000);
 
 test.skipIf(process.env.RELKIT_TEST_DOCKER !== "1")(
   "a read in the request after a write sees it while the replica lags",
@@ -37,6 +38,8 @@ test.skipIf(process.env.RELKIT_TEST_DOCKER !== "1")(
         NODE_ENV: "production",
         DATABASE_URL: pair.primary,
         MAIN_REPLICA_URL: pair.replica,
+        // Production refuses replicas without the key that signs the causal token.
+        RELKIT_CAUSAL_SECRET: "a-secret-shared-by-every-server-of-the-test",
         RELKIT_WORKER_ROLE: "api",
       },
     });

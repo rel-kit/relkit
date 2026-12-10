@@ -22,7 +22,7 @@ Needs: the [database service](/docs/build/database/define) and `@relkit/testing`
 </include>
 
 `createTestDatabase(service, { kind })` opens one service on a new database with every table of its
-entities. Returns `{ context, close }`. `close()` drops it. `kind`: `"sqlite"` (default),
+entities. Returns a `TestDatabase`: `{ dialect, context, close }`. `close()` drops it. `kind`: `"sqlite"` (default),
 `"postgres"`, `"mysql"`, `"mongo"`.
 
 For HTTP tests, `createTestApplication` from `@relkit/testing` opens each database service the same

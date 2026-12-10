@@ -130,6 +130,11 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["/docs/build/agents/graphs"],
     "With the checkpoint and memory drivers the guide lists as supported",
   ),
+  // The four capabilities of the Core database module, tested on every database that offers them.
+  core("Database filters", [], ["/docs/build/database/filters"]),
+  core("Read replicas", [], ["/docs/build/database/read-replicas"]),
+  core("Database views", [], ["/docs/build/database/views"]),
+  core("Entity hooks and audit trail", [], ["/docs/build/database/hooks-and-audit"]),
   core("Docker image of relkit docker", ["@relkit/cli"], ["/docs/operate/deploy-docker"]),
   labs(
     "Inngest job adapter",
@@ -141,11 +146,6 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
     ["@relkit/trigger"],
     ["/docs/integrations/trigger", "/docs/api/integrations/trigger"],
   ),
-  // The Labs capabilities of the Core database module: their sources are in LABS_SOURCES_BY_FEATURE.
-  labs("Database filters", [], ["/docs/build/database/filters"]),
-  labs("Read replicas", [], ["/docs/build/database/read-replicas"]),
-  labs("Database views", [], ["/docs/build/database/views"]),
-  labs("Entity hooks and audit trail", [], ["/docs/build/database/hooks-and-audit"]),
   labs(
     "Sentry telemetry",
     ["@relkit/sentry"],
@@ -158,49 +158,13 @@ export const MATURITY_FEATURES: readonly MaturityFeature[] = [
   ),
 ];
 
-const DATABASE = "packages/relkit/src/database";
-const FUNCTIONS = "packages/relkit/src/functions";
-const replicaEntry = (name: string) => [
-  `integrations/packages/${name}/src/replicas.ts`,
-  `integrations/packages/${name}/src/providers.types.ts`,
-];
-
 /**
  * Labs sources inside Core packages, by the feature that owns them: their declarations carry
  * `@experimental`. A file is exempt from the Core tag check only while one of its features is Labs,
- * so moving a feature to Core fails the check until its tags go, in the same change. A key that is
- * no row of the table, such as `relkit/database/advanced`
- * (docs/adr/0010-mikroorm-database-module.md), stays Labs. Option and context types shared with
- * Core carry the tag on their Labs members only.
+ * so moving a feature to Core fails the check until its tags go, in the same change. Option and
+ * context types shared with Core carry the tag on their Labs members only.
  */
-export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {
-  "relkit/database/advanced": [`${DATABASE}/advanced.ts`, `${DATABASE}/advanced-orm.ts`],
-  "Database filters": [
-    `${DATABASE}/entity-filters.ts`,
-    `${DATABASE}/define-entity.types.ts`,
-    `${DATABASE}/define-database.types.ts`,
-  ],
-  "Read replicas": [
-    `${DATABASE}/replica-session.ts`,
-    `${DATABASE}/replica-positions.ts`,
-    `${DATABASE}/replica-activation.ts`,
-    `${DATABASE}/causal-token.ts`,
-    "packages/client/src/causal-fetch.ts",
-    `${FUNCTIONS}/function-descriptor.types.ts`,
-    `${FUNCTIONS}/function-context.types.ts`,
-    `${FUNCTIONS}/define-function-inference.types.ts`,
-    ...replicaEntry("postgres"),
-    ...replicaEntry("mysql"),
-    ...replicaEntry("mongodb"),
-  ],
-  "Database views": [`${DATABASE}/define-view.ts`, `${DATABASE}/define-view.types.ts`],
-  "Entity hooks and audit trail": [
-    `${DATABASE}/entity-lifecycle.ts`,
-    `${DATABASE}/entity-lifecycle-options.ts`,
-    `${DATABASE}/audit-entity.ts`,
-    `${DATABASE}/define-entity.types.ts`,
-  ],
-};
+export const LABS_SOURCES_BY_FEATURE: Readonly<Record<string, readonly string[]>> = {};
 
 /**
  * The Labs sources inside Core packages for a maturity table.

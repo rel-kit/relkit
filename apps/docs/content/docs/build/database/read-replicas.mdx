@@ -7,10 +7,7 @@ related:
 sidebar:
   label: Read replicas
   icon: copy
-labs: true
 ---
-
-<Badge variant="warning">Labs</Badge> Read replicas can change in any release.
 
 Move reads off the primary, and still see your own writes.
 
@@ -26,7 +23,7 @@ Needs: the [database service](/docs/build/database/define).
 
 ```ts illustrative="true" title="src/services/orders/functions/list-orders.function.ts"
 export default defineFunction({
-  database: "read",
+  databaseAccess: "read",
   input: z.object({}),
   output: z.array(z.object({ id: z.number(), number: z.string() })),
   handler: async (_input, context) => context.database.orders.findMany(),
@@ -37,19 +34,22 @@ export default defineFunction({
 | ------------------------- | -------------------------------------------------------- |
 | `replicas`                | URLs or env bindings. Same on `mysql()` and `mongo()`.   |
 | `replicaWaitMs`           | Wait for a replica to catch up. Default 0, at most 5000. |
-| `database: "read"`        | No writes, `transaction` or `query`.                     |
-| `consistency: "eventual"` | Always a replica, may be a little behind.                |
+| `databaseAccess: "read"`  | No writes, `transaction` or `query`.                     |
+| `consistency: "eventual"` | Always a replica, may be a little behind. Read only.     |
 
 A write commits → the response carries a causal token (`relkit-causal-token` header, HTTP-only
 `relkit_causal` cookie). The generated client sends it back. A read uses a replica only once it has
-passed that point; else the primary.
+passed that point; else the primary. The token is signed with `RELKIT_CAUSAL_SECRET`; a bad
+signature counts as no token.
 
 Result: each read's span has `relkit.database.target` (`primary` or `replica`) and
-`relkit.database.target.reason`: `write-function`, `no-replica`, `eventual`, `no-token`,
+`relkit.database.target_reason`: `write-function`, `no-replica`, `eventual`, `no-token`,
 `caught-up` or `replica-behind`.
 
 ## Good to know [#know-the-limits]
 
+- Production needs `RELKIT_CAUSAL_SECRET`, or an entry with `replicas` does not open:
+  `RELKIT_DB_CAUSAL_SECRET`. To rotate it, move the old value to `RELKIT_CAUSAL_SECRET_PREVIOUS`.
 - A write in a read function, through a cast or `extend`, fails with `RELKIT_DB_READ_ONLY`.
 - Cross-origin browser: expose the `relkit-causal-token` header in CORS, or the cookie must be
   sent. Else reads can miss the caller's last write.

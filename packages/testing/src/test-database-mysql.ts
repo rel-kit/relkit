@@ -6,23 +6,7 @@
  */
 import type { DatabaseService } from "relkit/database";
 import { activateDatabaseService, type DatabaseActivation } from "relkit/database/server";
-
-/** Fails when no test database server can be reached, naming the variable and the two commands. */
-export class TestDatabaseUnavailableError extends Error {
-  readonly code = "RELKIT_TEST_DATABASE_UNAVAILABLE";
-  /**
-   * Creates the failure.
-   * @param reason - What is missing.
-   * @param variable - The variable that names the server: `MYSQL_URL` or `MONGO_URL`.
-   * @param server - The server it names.
-   */
-  constructor(reason: string, variable = "MYSQL_URL", server = "a MySQL server") {
-    super(
-      `RELKIT_TEST_DATABASE_UNAVAILABLE: ${reason}. Set ${variable} to ${server}, or start the development one with \`relkit docker\` and \`docker compose up -d --wait\`.`,
-    );
-    this.name = "TestDatabaseUnavailableError";
-  }
-}
+import { TestDatabaseUnavailableError } from "./test-database-errors.js";
 
 /**
  * Opens a service on a fresh MySQL database and creates its tables.

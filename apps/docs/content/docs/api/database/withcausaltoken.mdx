@@ -19,11 +19,12 @@ declare const withCausalToken: (
   response: Response,
   positions: CausalPositions,
   request: Request,
-) => Response;
+  keys: CausalKeys,
+) => Promise<Response>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L78)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/causal-token.ts#L136)
 
 ## Example
 
-[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/database/replicas.test.ts) shows this in context.
+[A maintained usage in the repository](https://github.com/rel-kit/relkit/blob/main/packages/relkit/tests/database/causal-token.test.ts) shows this in context.

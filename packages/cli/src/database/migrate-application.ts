@@ -73,7 +73,7 @@ async function importPath(root: string, specifier: string): Promise<string> {
 /**
  * Imports a module of the application's dependencies.
  * @param root - The application root.
- * @param specifier - The module, such as `relkit/database/migrations`.
+ * @param specifier - The module, such as `relkit/database/server`.
  * @param name - The package to install when it is missing.
  * @returns The module namespace.
  * @throws MigrateFailure `RELKIT_DB_DEPENDENCY` when the package is not installed.

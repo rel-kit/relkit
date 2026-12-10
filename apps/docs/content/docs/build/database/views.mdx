@@ -6,10 +6,7 @@ related:
   - /docs/api/database
 sidebar:
   icon: eye
-labs: true
 ---
-
-<Badge variant="warning">Labs</Badge> Views can change in any release.
 
 Read a query's results as an entity.
 
@@ -26,11 +23,11 @@ Needs: the [database service](/docs/build/database/define).
 Register it in `entities` like an entity. Its repository has `findOne`, `findOneOrFail`, `findMany`
 and `count`. No writes.
 
-| `view`                   | Kind                                      | Rows                       | Migration |
-| ------------------------ | ----------------------------------------- | -------------------------- | --------- |
-| none                     | Subquery on each read                     | Always current             | No        |
-| `true`                   | Database view. Needs a primary key field. | Always current             | Yes       |
-| `{ materialized: true }` | Postgres materialized view                | As of the last `refresh()` | Yes       |
+| `kind`                        | Is                                        | Rows                       | Migration |
+| ----------------------------- | ----------------------------------------- | -------------------------- | --------- |
+| `"virtual"` (default)         | Subquery on each read                     | Always current             | No        |
+| `"view"`                      | Database view. Needs a primary key field. | Always current             | Yes       |
+| `"materialized"`              | Postgres materialized view                | As of the last `refresh()` | Yes       |
 
 `reads` lists the entities the query reads. Each must be in the same service.
 
@@ -40,8 +37,10 @@ await context.database.dailyCounts.refresh();
 
 ## Good to know
 
-- `refresh()` is a write in the call's transaction. A `database: "read"` function cannot call it.
+- `refresh()` is a write in the call's transaction. A `databaseAccess: "read"` function cannot call it.
 - The query cannot bind values. Write constants into the SQL.
+- No views on `mongo()`, and `"materialized"` only on Postgres: the service does not open,
+  `RELKIT_DB_VIEW_DIALECT`.
 - After adding or changing a database or materialized view, run `relkit db migrate create` and review it.
 
 <include>/_snippets/generated/related/docs-build-database-views.mdx</include>

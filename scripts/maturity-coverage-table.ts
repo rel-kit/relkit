@@ -1,5 +1,6 @@
 /** The Core coverage table; see `scripts/maturity-coverage.ts` for what a row means. */
 import * as files from "./maturity-coverage-files.js";
+import { DATABASE_CAPABILITIES } from "./maturity-coverage-database.js";
 import type { FeatureCoverage } from "./maturity-coverage.types.js";
 
 const { core, tool, api, relkit, app, everywhere } = files;
@@ -12,6 +13,9 @@ const {
   DATABASE_DRIVERS,
   S3,
   AGENT_CONFORMANCE,
+  DATABASE_CAPABILITY_SUITES,
+  QUERY_BUILDER_CONTRACT,
+  QUERY_BUILDER_FILES,
 } = files;
 const NODE_24_IMAGE = "The generated Node image is Node 24 (packages/cli build-container.ts).";
 
@@ -71,6 +75,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   "Postgres durable backend": {
     kind: "provider",
     tests: everywhere(POSTGRES, core("schedules")),
+    suites: ["postgres-capabilities", "database-replicas"],
     paths: ["integrations/packages/postgres/", core("schedules")],
   },
   Cache: {
@@ -95,7 +100,9 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
   },
   "Database module": {
     kind: "runtime",
-    tests: everywhere(core("better-auth")),
+    tests: everywhere(core("better-auth"), ...QUERY_BUILDER_FILES),
+    databases: QUERY_BUILDER_CONTRACT,
+    suites: [...DATABASE_CAPABILITY_SUITES],
     paths: [...relkit("database"), ...app("services/database")],
   },
   ...DATABASE_DRIVERS,
@@ -223,6 +230,7 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
       "tests/restart/agent-graph",
     ],
   },
+  ...DATABASE_CAPABILITIES,
   "Docker image of relkit docker": {
     kind: "deploy",
     tests: {
@@ -233,3 +241,6 @@ export const CORE_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {
     paths: ["packages/cli/src/commands/docker", "tests/container/"],
   },
 };
+
+/** Rows of Labs features that are moving to Core: none today; a feature enters here before it moves. */
+export const LABS_COVERAGE: Readonly<Record<string, FeatureCoverage>> = {};

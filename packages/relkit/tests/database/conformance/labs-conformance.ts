@@ -2,11 +2,13 @@
  * Conformance of the Labs capabilities of `relkit/database` for one Tier 1 runtime, on that
  * runtime's own SQLite driver: run it with `bun` on Bun and with `node --experimental-strip-types`
  * on Node 22 and Node 24. It imports the built package. Each capability is a section: filters
- * (tenant first) on reads, pages, counts, relation loads and writes.
+ * (tenant first) on reads, pages, counts, relation loads and writes; hooks and the audit trail (a
+ * throwing hook undoes its write and its record, an audited write records the actor, the key and
+ * the field names, never a value).
  */
 import { strict as assert } from "node:assert";
-import { defineDatabase, defineEntity } from "relkit/database";
-import { activateDatabaseService } from "relkit/database/server";
+import { defineDatabase, defineEntity, sql } from "relkit/database";
+import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 
 const bun = typeof (process.versions as { bun?: string }).bun === "string";
 const runtime = bun
@@ -34,13 +36,32 @@ const Project = defineEntity(
     filters: {
       tenant: {
         where: (params: { tenantId: string }) => ({ tenantId: params.tenantId }),
-        default: true,
+        enabled: true,
       },
-      live: { where: { archived: false }, default: true },
+      live: { where: { archived: false }, enabled: true },
     },
   },
 );
 const database = defineDatabase({ entities: { organizations: Organization, projects: Project } });
+const Account = defineEntity(
+  "Account",
+  (t) => ({ id: t.id(), email: t.string().unique(), plan: t.string() }),
+  {
+    audit: true,
+    hooks: {
+      beforeInsert: ({ data }) => {
+        if (String(data.email).endsWith("@blocked.test")) throw new Error("blocked");
+      },
+    },
+  },
+);
+const accounts = defineDatabase({ entities: { accounts: Account } });
+type Rows = Record<
+  "insert" | "update" | "find" | "findOne" | "count",
+  (...args: any[]) => Promise<any>
+> & {
+  [method: string]: (...args: any[]) => Promise<any>;
+};
 
 const active = await activateDatabaseService(database, {
   connection: { entry: "default", adapterId: "sqlite", path: ":memory:" },
@@ -82,4 +103,47 @@ try {
   console.log(`filters: pass on ${runtime}`);
 } finally {
   await active.close();
+}
+
+const audited = await activateDatabaseService(accounts, {
+  connection: { entry: "default", adapterId: "sqlite", path: ":memory:" },
+  sqliteDialect,
+});
+try {
+  await audited.createSchema();
+  await assert.rejects(
+    audited.context.accounts.insert({ data: { email: "x@blocked.test", plan: "free" } }),
+    /RELKIT_DB_HOOK_FAILED/u,
+  );
+  assert.equal(await audited.context.accounts.count(), 0);
+  await runDatabaseInvocation(
+    new Map([["main", audited]]) as never,
+    { routing: { access: "write", actor: async () => "user_7" } },
+    async (invocation) => {
+      const db = invocation.database("main") as { accounts: Rows };
+      const row = await db.accounts.insert({ data: { email: "a@acme.test", plan: "free" } });
+      await db.accounts.update({ where: { id: row.id }, data: { plan: "pro" } });
+    },
+  );
+  const records = (await audited.context.query(
+    sql`select actor, entity, action, key, fields from relkit_audit_records order by rowid`,
+  )) as Array<Record<string, unknown>>;
+  const account = await audited.context.accounts.findOneOrFail({
+    where: { email: "a@acme.test" },
+  });
+  // Each record names its row by the primary key, and by nothing else.
+  for (const record of records)
+    assert.deepEqual(JSON.parse(String(record.key)), { id: account.id });
+  assert.deepEqual(
+    records.map((record) => [record.actor, record.entity, record.action]),
+    [
+      ["user_7", "Account", "insert"],
+      ["user_7", "Account", "update"],
+    ],
+  );
+  assert.deepEqual(JSON.parse(String(records[1]!.fields)), ["plan"]);
+  assert.ok(!JSON.stringify(records).includes("acme.test"), "no value is recorded");
+  console.log(`hooks and audit: pass on ${runtime}`);
+} finally {
+  await audited.close();
 }

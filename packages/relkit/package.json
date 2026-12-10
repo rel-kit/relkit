@@ -1,6 +1,6 @@
 {
   "name": "relkit",
-  "version": "0.13.1",
+  "version": "0.14.1",
   "description": "The TypeScript backend framework where you write the business logic.",
   "license": "MIT",
   "repository": {
@@ -151,10 +151,6 @@
     "./database": {
       "types": "./dist/database/index.d.ts",
       "import": "./dist/database/index.js"
-    },
-    "./database/advanced": {
-      "types": "./dist/database/advanced.d.ts",
-      "import": "./dist/database/advanced.js"
     },
     "./database/migrations": {
       "types": "./dist/database/migrations.d.ts",

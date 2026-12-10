@@ -94,6 +94,33 @@ test("preserves concurrent announcements", async () => {
   expect(result.messages.sort()).toEqual(messages.sort());
 });
 
+test("places orders per store and reads the store's sales and customer revenue", async () => {
+  const place = (storeId: string, email: string, totalCents: number) =>
+    application.http.post(`/stores/${storeId}/orders`, {
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, totalCents, status: "paid" }),
+    });
+  for (const response of await Promise.all([
+    place("north", "ada@example.com", 2_500),
+    place("north", "bo@example.com", 1_000),
+    place("south", "cy@example.com", 7_000),
+  ]))
+    expect(response.status).toBe(200);
+  expect(await (await place("north", "ada@example.com", 500)).json()).toMatchObject({
+    customerId: expect.any(Number),
+  });
+  expect(await (await application.http.get("/stores/north/sales")).json()).toEqual([
+    { status: "paid", orders: 3, revenueCents: 4_000 },
+  ]);
+  expect(await (await application.http.get("/stores/north/customers/revenue")).json()).toEqual([
+    { email: "ada@example.com", orders: 2, revenueCents: 3_000 },
+    { email: "bo@example.com", orders: 1, revenueCents: 1_000 },
+  ]);
+  expect(
+    await (await application.http.get("/stores/south/customers/revenue?minimumCents=8000")).json(),
+  ).toEqual([]);
+});
+
 afterAll(async () => {
   await application.close();
   await rm(stateRoot, { recursive: true, force: true });

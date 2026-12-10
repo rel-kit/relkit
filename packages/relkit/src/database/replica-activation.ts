@@ -1,9 +1,8 @@
 /**
- * Opens the read replicas of an entry (Labs): one MikroORM instance per replica URL, with the
+ * Opens the read replicas of an entry: one MikroORM instance per replica URL, with the
  * primary's driver and pool settings and its own entity schemas, so a read function's entity
  * manager runs on that replica's connection only. The replicas are opened with the primary, and a
  * replica that cannot connect fails the activation.
- * @experimental Labs: read replicas can change in any release.
  */
 import type { EntitySchema, MikroORM, Options } from "@mikro-orm/core";
 import type { DatabaseConnection } from "./database-connection.js";

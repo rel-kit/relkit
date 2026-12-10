@@ -1,5 +1,5 @@
 /**
- * Creates the migration of an auth change through `relkit/database/migrations`, as
+ * Creates the migration of an auth change through `relkit/database/server`, as
  * `relkit db migrate create --name <name>` would: the service is loaded only now, after the
  * generated entities are on disk, so the migration holds them. It applies nothing.
  */
@@ -52,7 +52,7 @@ export async function createServiceMigration(
     )
       await mkdir(dirname(resolve(root, connection.path)), { recursive: true });
     const list = await preflightHistory(target.folder, relative(root, target.folder) || ".");
-    const { openMigrations } = await appModule(root, "relkit/database/migrations", "relkit");
+    const { openMigrations } = await appModule(root, "relkit/database/server", "relkit");
     const migrations = await openMigrations(target.service, {
       connection,
       ...(await driverSources(root, connection.adapterId)),

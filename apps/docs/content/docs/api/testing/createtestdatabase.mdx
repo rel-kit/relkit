@@ -18,10 +18,10 @@ Import from `@relkit/testing`. The [subpath index](/docs/api/testing) lists the 
 declare const createTestDatabase: <S extends DatabaseService<any, any>>(
   service: S,
   options?: TestDatabaseOptions,
-) => Promise<DatabaseActivation<S>>;
+) => Promise<TestDatabase<S>>;
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L60)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/testing/src/test-database.ts#L73)
 
 ## Example
 

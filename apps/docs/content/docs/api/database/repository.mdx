@@ -37,7 +37,7 @@ export interface Repository<E> {
   count(args?: {
     readonly where?: Where<E>;
     readonly label?: string;
-    readonly filters?: FilterParams;
+    readonly filters?: FilterParams<E>;
   }): Promise<number>;
   /**
    * The rows nearest to a vector, nearest first, by the field's vector index. On Postgres
@@ -51,7 +51,7 @@ export interface Repository<E> {
     /** At most this many rows; 10 by default, up to 1000. */
     readonly limit?: number;
     readonly label?: string;
-    readonly filters?: FilterParams;
+    readonly filters?: FilterParams<E>;
   }): Promise<NearestRow<E>[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;

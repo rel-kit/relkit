@@ -55,6 +55,20 @@ test("the initial assignment puts the plan's Labs features in Labs", () => {
   expect(tierOf.get("Built-in telemetry")).toBe("core");
 });
 
+test("the four database capabilities are Core in the table and their guides carry no Labs flag", () => {
+  const tierOf = new Map(MATURITY_FEATURES.map(({ name, tier }) => [name, tier]));
+  for (const name of [
+    "Database filters",
+    "Read replicas",
+    "Database views",
+    "Entity hooks and audit trail",
+  ])
+    expect(tierOf.get(name)).toBe("core");
+  expect(
+    readLabsRoutes(root).filter((route) => route.startsWith("/docs/modules/database")),
+  ).toEqual([]);
+});
+
 test("Realtime is Core in the table and in the relkit manifest", () => {
   const row = MATURITY_FEATURES.find(({ name }) => name === "Realtime");
   expect(row?.tier).toBe("core");

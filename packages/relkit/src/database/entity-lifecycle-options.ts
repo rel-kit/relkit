@@ -1,8 +1,7 @@
 /**
- * Checks the `hooks` and `audit` options of an entity (Labs).
- * @experimental Labs: entity hooks and the audit trail can change in any release.
+ * Checks the `hooks` and `audit` options of an entity.
  */
-import type { EntityHooks } from "./define-entity.types.js";
+import type { EntityHooksRuntime } from "./entity-hooks.types.js";
 
 /** The hook names an entity may declare. */
 export const HOOK_NAMES = new Set([
@@ -21,7 +20,7 @@ export const HOOK_NAMES = new Set([
 export function entityLifecycleOptions(
   name: string,
   options: { readonly hooks?: unknown; readonly audit?: unknown },
-): { readonly hooks?: EntityHooks; readonly audit?: true } {
+): { readonly hooks?: EntityHooksRuntime; readonly audit?: true } {
   const { hooks, audit } = options;
   if (audit !== undefined && typeof audit !== "boolean")
     throw new TypeError(`Entity ${name} audit must be true or false`);
@@ -38,7 +37,7 @@ export function entityLifecycleOptions(
     }
   }
   return {
-    ...(hooks === undefined ? {} : { hooks: Object.freeze({ ...hooks }) as EntityHooks }),
+    ...(hooks === undefined ? {} : { hooks: Object.freeze({ ...hooks }) as EntityHooksRuntime }),
     ...(audit === true ? { audit: true as const } : {}),
   };
 }

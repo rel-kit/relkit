@@ -1,11 +1,14 @@
 /**
- * The audit trail's own entity (Labs): one `audit_records` row per audited key write, opened with a
+ * The audit trail's own entity: one `relkit_audit_records` row per audited key write, opened with a
  * service that registers an entity with `audit: true` and created by its migrations. It holds the
- * actor, the entity name, the action, the field names, the function and invocation, and the time;
- * never a field value. A `mongo()` entry gets an ObjectId key.
- * @experimental Labs: the audit trail can change in any release.
+ * actor, the entity name, the action, the row's primary key, the field names, the function and
+ * invocation, and the time; never another value. `key` is nullable, so records written before the
+ * column existed stay readable. A `mongo()` entry gets an ObjectId key.
  */
 import { defineEntity } from "./define-entity.js";
+
+/** The audit trail's table, or collection on MongoDB. */
+export const AUDIT_TABLE = "relkit_audit_records";
 
 /**
  * The audit trail's entity for a dialect.
@@ -19,6 +22,7 @@ export function auditEntity(document: boolean): object {
 const fields = (t: Parameters<Parameters<typeof defineEntity>[1]>[0]) => ({
   entity: t.string(),
   action: t.string(),
+  key: t.json().nullable(),
   fields: t.json(),
   actor: t.string().nullable(),
   functionId: t.string().nullable(),
@@ -27,8 +31,8 @@ const fields = (t: Parameters<Parameters<typeof defineEntity>[1]>[0]) => ({
 });
 
 const SQL_AUDIT = defineEntity("AuditRecord", (t) => ({ id: t.id("uuid"), ...fields(t) }), {
-  table: "audit_records",
+  table: AUDIT_TABLE,
 });
 const MONGO_AUDIT = defineEntity("AuditRecord", (t) => ({ id: t.id("objectId"), ...fields(t) }), {
-  table: "audit_records",
+  table: AUDIT_TABLE,
 });

@@ -1,6 +1,6 @@
 {
   "name": "create-relkit",
-  "version": "0.13.1",
+  "version": "0.14.1",
   "description": "The TypeScript backend framework where you write the business logic.",
   "license": "MIT",
   "repository": {
@@ -207,17 +207,17 @@
       "effectVersion": "4.0.1"
     },
     "providerVersions": {
-      "@relkit/langchain": "0.13.1",
-      "@relkit/ai-sdk": "0.13.1",
-      "@relkit/inngest": "0.13.1",
-      "@relkit/trigger": "0.13.1",
-      "@relkit/postgres": "0.13.1",
-      "@relkit/mysql": "0.13.1",
-      "@relkit/mongodb": "0.13.1",
-      "@relkit/better-auth": "0.13.1",
-      "@relkit/redis": "0.13.1",
-      "@relkit/s3": "0.13.1",
-      "@relkit/inspector": "0.13.1"
+      "@relkit/langchain": "0.14.1",
+      "@relkit/ai-sdk": "0.14.1",
+      "@relkit/inngest": "0.14.1",
+      "@relkit/trigger": "0.14.1",
+      "@relkit/postgres": "0.14.1",
+      "@relkit/mysql": "0.14.1",
+      "@relkit/mongodb": "0.14.1",
+      "@relkit/better-auth": "0.14.1",
+      "@relkit/redis": "0.14.1",
+      "@relkit/s3": "0.14.1",
+      "@relkit/inspector": "0.14.1"
     },
     "integrations": [
       {

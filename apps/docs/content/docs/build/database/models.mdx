@@ -52,7 +52,7 @@ A list method takes `Pagination` and passes it on:
   logic across entities goes in a function.
 - In a relation cycle, an entity's own `extend` cannot read its row fields. Use the service-level
   `extend`.
-- Methods run in the call's transaction. MikroORM's query builder: `entityManager(database)` from
-  `relkit/database/advanced` (Labs).
+- Methods run in the call's transaction. For joins, groups and totals, use `queryBuilder` from
+  `relkit/database`; for anything else, `database.query` with `sql`.
 
 <include>/_snippets/generated/related/docs-build-database-models.mdx</include>

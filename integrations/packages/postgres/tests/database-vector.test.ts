@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { defineFunction } from "relkit";
 import { defineDatabase, defineEntity, sql } from "relkit/database";
 import { s } from "relkit/schema";
-import { openMigrations } from "relkit/database/migrations";
+import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService } from "relkit/database/server";
 import { createSpanId, createTraceId } from "relkit/contracts";
 import { runInExecutionContext, SpanRuntime, spanSnapshot, startRootSpan } from "relkit/invocation";

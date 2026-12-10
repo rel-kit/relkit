@@ -16,7 +16,7 @@ Import from `relkit/database/server`. The [subpath index](/docs/api/database) li
 
 ```ts
 export interface InvocationRouting {
-  /** `"read"` for a function with `database: "read"`. */
+  /** `"read"` for a function with `databaseAccess: "read"`. */
   readonly access: "read" | "write";
   /** `"eventual"` reads from a replica without checking its position. */
   readonly consistency?: "causal" | "eventual";
@@ -29,4 +29,4 @@ export interface InvocationRouting {
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/replica-session.ts#L30)

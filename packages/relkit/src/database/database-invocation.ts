@@ -20,7 +20,7 @@ import { routedSession, type InvocationRouting } from "./replica-session.js";
  * @param activations - The open database services, by service id.
  * @param parent - The caller's sessions, for a nested call.
  * @param settled - Receives the outcome of each held send.
- * @param routing - The function's database access and the caller's causal token (Labs).
+ * @param routing - The function's database access and the caller's causal token.
  * @returns The invocation's sessions.
  */
 export function openDatabaseInvocation(

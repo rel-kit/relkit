@@ -36,6 +36,30 @@ Pins that cannot move yet:
 | `effect` and `@effect/*` | 4.0.1  | 4.1.2     | With 4.1.2, six package tests fail that pass on 4.0.1: error tags in operation logs (`ConnectionError` where `TypeError` was recorded), primary-failure and finalizer-defect retention in `@relkit/better-auth` and `@relkit/testing`, and abort handling of pending pulls in `relkit/engine` invocation metrics. Moving needs those runtime paths adapted to Effect 4.1's cause and interruption behavior. `@effect/docgen` moves with Effect; its patch also needs porting, because the 4.0.1 patch does not apply cleanly to 4.1.2.                                                                                                                                                                                                                                                                                                                                                                                                                                  | @mustafaskyer |
 | `better-auth`            | 1.7.7  | 1.7.25    | 1.7.7 is the first release without the advisories `npm audit` reports for 1.7.1 (GHSA-r4xp-prcw-77qf, GHSA-965c-763c-88jm, GHSA-44jh-23m7-hpcf) and the release the auth suites, the generated project and `examples/auth` were verified on (2026-11-15). From 1.7.3 Better Auth checks the database schema at startup; RelKit's adapter registers that check, and `relkit auth generate` writes entities without the `account.issuer` column 1.7.0–1.7.2 required. RelKit loads `@better-auth/core/db/internal` from beside the installed `better-auth` for the check, so `better-auth` stays pinned exactly and an upgrade re-runs `packages/better-auth/tests/relkit-database.test.ts`. Later 1.7 patches change startup schema validation (PostgreSQL schema lookup in 1.7.21, Cloudflare Workers validation on first use in 1.7.21–1.7.22); move to the latest 1.7 patch once the Better Auth package suite and `tests/generator/auth-runtime.test.ts` pass on it. | @mustafaskyer |
 
+## MikroORM
+
+`relkit/database` and the database drivers `@relkit/postgres`, `@relkit/mysql` and `@relkit/mongodb`
+run on MikroORM. It is an implementation detail of RelKit, not a dependency of an application.
+
+- The root `catalog` pins one exact MikroORM version for every `@mikro-orm/*` package (7.2.13 on
+  `0.14.0`). `relkit` and the three drivers depend on it through `catalog:`, so a published release
+  names that exact version.
+- An application never installs, imports or upgrades MikroORM. No Core declaration names a
+  MikroORM type: entities, repositories, the query builder, migration files, database errors and
+  returned rows are RelKit's own (`scripts/orm-declarations.ts`, part of `bun run check`, fails on
+  one that does). A database failure reaches a handler as a `DatabaseError` with a `RELKIT_DB_*`
+  code, never as a MikroORM class.
+- The pin is RelKit's to move. A MikroORM patch or minor moves in a RelKit patch or minor release.
+  A MikroORM major moves the same way, in any RelKit release, because nothing of MikroORM reaches
+  an application; it is never a reason for a RelKit major.
+- Every move needs, on Bun, Node 22 and Node 24: the package and integration database suites, the
+  capability conformance of SQLite, Postgres, MySQL and MongoDB and the replica conformance (the
+  `features` and `database-replicas` jobs of `core-runtimes.yml`), and the database contract tests
+  in `packages/relkit/tests/database/contract`, whose recorded migration fixture must still produce
+  no new migration. A major also needs a changelog line that names it and says what an application
+  sees change, if anything; a change an application would see is a RelKit change and follows the
+  stability policy, whatever its cause.
+
 ## Upstream packages of the agent adapters
 
 `@relkit/langchain` and `@relkit/ai-sdk` accept a range of each upstream package they run, and say

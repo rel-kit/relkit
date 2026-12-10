@@ -38,7 +38,7 @@ export const createFunctionDescriptorEffect = Effect.fn("functions.function.crea
       validateLimit(options.timeoutMs, "timeoutMs");
       validateLimit(options.concurrency, "concurrency");
       const transaction = transactionMode(options);
-      const reads = databaseAccess(options);
+      const reads = readAccess(options);
       const access = copyAccess(options.access);
       if (options.invocationMode === "event-only" && options.tool !== undefined) {
         throw new FunctionInputError("Event functions cannot declare tool metadata");
@@ -92,24 +92,24 @@ function transactionMode(
 }
 
 /**
- * The database access of a function (Labs): `database: "read"` and its `consistency`.
+ * The database access of a function: `databaseAccess: "read"` and its `consistency`.
  * @param options - The authored options.
  * @returns The descriptor fields; empty for the default `"write"`.
- * @throws FunctionInputError for another value, or `consistency` without `database: "read"`.
+ * @throws FunctionInputError for another value, or `consistency` without `databaseAccess: "read"`.
  */
-function databaseAccess(options: FunctionDescriptorFactoryOptions): {
-  readonly database?: "read";
+function readAccess(options: FunctionDescriptorFactoryOptions): {
+  readonly databaseAccess?: "read";
   readonly consistency?: "eventual";
 } {
-  const { database, consistency } = options;
-  if (database !== undefined && database !== "read" && database !== "write")
-    throw new FunctionInputError('Function database must be "read" or "write"');
+  const { databaseAccess, consistency } = options;
+  if (databaseAccess !== undefined && databaseAccess !== "read" && databaseAccess !== "write")
+    throw new FunctionInputError('Function databaseAccess must be "read" or "write"');
   if (consistency !== undefined && consistency !== "causal" && consistency !== "eventual")
     throw new FunctionInputError('Function consistency must be "causal" or "eventual"');
-  if (consistency !== undefined && database !== "read")
-    throw new FunctionInputError('Function consistency needs database: "read"');
+  if (consistency !== undefined && databaseAccess !== "read")
+    throw new FunctionInputError('Function consistency needs databaseAccess: "read"');
   return {
-    ...(database === "read" ? { database } : {}),
+    ...(databaseAccess === "read" ? { databaseAccess } : {}),
     ...(consistency === "eventual" ? { consistency } : {}),
   };
 }

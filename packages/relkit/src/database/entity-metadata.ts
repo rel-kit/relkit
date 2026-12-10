@@ -149,8 +149,11 @@ function fieldProperty(
     throw new TypeError(
       `Entity ${record.name} field "${key}" is a vector, which needs MikroORM's Type`,
     );
+  // A view's `count(*)` or `sum()` comes back as a string on Postgres; `double` reads a number.
+  const view = record.view !== undefined && spec.kind === "integer";
   return {
-    type: spec.kind === "vector" ? vectorType(Base!, spec) : COLUMN_TYPES[spec.kind],
+    type:
+      spec.kind === "vector" ? vectorType(Base!, spec) : view ? "double" : COLUMN_TYPES[spec.kind],
     ...(spec.primary ? { primary: true } : {}),
     ...(spec.generated === "increment" ? { autoincrement: true } : {}),
     ...(spec.unique && !spec.primary ? { unique: true } : {}),

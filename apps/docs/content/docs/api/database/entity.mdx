@@ -20,19 +20,21 @@ export interface Entity<
   Fields extends FieldMap = FieldMap,
   Keys extends readonly (readonly string[])[] = readonly [],
   Methods = {},
+  Filters = {},
 > {
   readonly kind: "entity";
   /** The entity name, such as `User`. */
   readonly name: Name;
-  /** Type-level fields, keys and methods; never present at run time. */
+  /** Type-level fields, keys, methods and filters; never present at run time. */
   readonly "~entity"?: {
     readonly fields: Fields;
     readonly keys: Keys;
     readonly methods: Methods;
+    readonly filters: Filters;
   };
   /** Standard Schema values of its row, insert, update, key and page payloads. */
   readonly schema: EntitySchemas<Entity<Name, Fields, Keys, Methods>>;
 }
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L31)
+[Source](https://github.com/rel-kit/relkit/blob/main/packages/relkit/src/database/entity.types.ts#L32)

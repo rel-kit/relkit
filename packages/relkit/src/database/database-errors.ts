@@ -1,7 +1,8 @@
 /**
  * The coded failure of the database module. Repository methods reject with it before any statement
- * runs when a key or filter breaks a rule, and the invocation session rejects with it when a commit
- * fails. Its `code` is one of the `RELKIT_DB_*` codes documented in `diagnostics/codes/database.ts`.
+ * runs when a key or filter breaks a rule, when the database refuses a statement, such as a write
+ * that breaks a unique key, and the invocation session rejects with it when a commit fails. Every
+ * database failure that reaches application code is this error. Its `code` is one of the `RELKIT_DB_*` codes documented in `diagnostics/codes/database.ts`.
  */
 import { Data } from "effect";
 
@@ -20,9 +21,19 @@ export type DatabaseErrorCode =
   | "RELKIT_DB_QUERY_DIALECT"
   | "RELKIT_DB_FILTER_PARAMS"
   | "RELKIT_DB_READ_ONLY"
-  | "RELKIT_DB_HOOK_FAILED";
+  | "RELKIT_DB_HOOK_FAILED"
+  | "RELKIT_DB_CAUSAL_SECRET"
+  | "RELKIT_DB_VIEW_DIALECT"
+  | "RELKIT_DB_AUDIT_NAME"
+  | "RELKIT_DB_UNIQUE_VIOLATION"
+  | "RELKIT_DB_FOREIGN_KEY_VIOLATION"
+  | "RELKIT_DB_NOT_NULL_VIOLATION"
+  | "RELKIT_DB_CHECK_VIOLATION"
+  | "RELKIT_DB_LOCK_CONFLICT"
+  | "RELKIT_DB_CONNECTION_FAILED"
+  | "RELKIT_DB_STATEMENT_FAILED";
 
-/** A database rule was broken, or a commit failed. */
+/** A database rule was broken, the database refused a statement, or a commit failed. */
 export class DatabaseError extends Data.TaggedError("DatabaseError")<{
   /** The stable `RELKIT_DB_*` code. */
   readonly code: DatabaseErrorCode;
@@ -30,7 +41,10 @@ export class DatabaseError extends Data.TaggedError("DatabaseError")<{
   readonly message: string;
   /** The entity the call ran on, when there is one. */
   readonly entity?: string;
-  /** The driver failure that caused it, for a failed commit. */
+  /**
+   * What caused it: the hook's own error, or the database driver's failure as a plain `Error` with
+   * the driver's message and, when the driver gives one, its `code`.
+   */
   readonly cause?: Error;
 }> {}
 

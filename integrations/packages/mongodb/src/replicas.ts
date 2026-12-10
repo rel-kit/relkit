@@ -1,7 +1,6 @@
 /**
- * The `replicas` option of the `mongo()` entry (Labs): each replica is checked like the entry's own
+ * The `replicas` option of the `mongo()` entry: each replica is checked like the entry's own
  * URL and kept as a URL or a binding reference, resolved when the application starts.
- * @experimental Labs: read replicas can change in any release.
  */
 import type { MongoUrlInput } from "./providers.types.js";
 
