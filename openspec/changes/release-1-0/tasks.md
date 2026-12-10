@@ -10,7 +10,7 @@
 
 ## 1. The logistics trial on `0.14.0`
 
-- [ ] 1.1 Upgrade the logistics application to `0.14.0` from npm: apply the seven renames, give one entity a tenant filter and an audit trail, write one of its reports with the query builder, and use it for a day. Record every problem; fix each in RelKit before section 2. Continue with section 2 after that and after the nightly and the creation canary passed on `0.14.0`.
+- [x] 1.1 Upgrade the logistics application to `0.14.0` from npm: apply the seven renames, give one entity a tenant filter and an audit trail, write one of its reports with the query builder, and use it for a day. Record every problem; fix each in RelKit before section 2. Continue with section 2 after that and after the nightly and the creation canary passed on `0.14.0`.
 
 ## 2. The 1.0 wording and checks
 
