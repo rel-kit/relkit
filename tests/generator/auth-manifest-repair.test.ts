@@ -6,7 +6,7 @@ import { SCAFFOLD_DEPENDENCIES } from "../../packages/create-relkit/src/scaffold
 function merge(value: object, auth = true) {
   return mergeScaffoldManifest(
     JSON.stringify(value),
-    new Set(auth ? ["@relkit/better-auth", "better-auth", "@cloudflare/workers-types"] : []),
+    new Set(auth ? ["@relkit/better-auth", "better-auth"] : []),
     new Map(),
   );
 }
@@ -24,7 +24,7 @@ test("unselected auth adds no SDK, type package or override", () => {
   expect(result.pnpm).toEqual(source.pnpm);
 });
 
-test("selected auth emits exact official fetch repair for Bun, npm and pnpm with native types", () => {
+test("selected auth emits exact official fetch repair for Bun, npm and pnpm", () => {
   const source = {
     overrides: { unrelated: { ".": "2.0.0", child: "3.0.0" } },
     pnpm: { settings: { preserve: true }, overrides: { other: "4.0.0" } },
@@ -32,7 +32,6 @@ test("selected auth emits exact official fetch repair for Bun, npm and pnpm with
   const first = merge(source);
   const result = JSON.parse(first.content);
   expect(result.dependencies["better-auth"]).toBe(SCAFFOLD_DEPENDENCIES["better-auth"].version);
-  expect(result.devDependencies["@cloudflare/workers-types"]).toBe("4.20250121.0");
   expect(result.overrides).toEqual({ ...source.overrides, "@better-fetch/fetch": "1.3.2" });
   expect(result.pnpm).toEqual({
     ...source.pnpm,
@@ -41,7 +40,7 @@ test("selected auth emits exact official fetch repair for Bun, npm and pnpm with
   expect(result.dependencies["better-auth"]).toBe(SCAFFOLD_DEPENDENCIES["better-auth"].version);
   const again = mergeScaffoldManifest(
     first.content,
-    new Set(["@relkit/better-auth", "better-auth", "@cloudflare/workers-types"]),
+    new Set(["@relkit/better-auth", "better-auth"]),
     new Map(),
   );
   expect(again.content).toBe(first.content);

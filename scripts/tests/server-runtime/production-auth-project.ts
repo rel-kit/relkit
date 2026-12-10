@@ -104,7 +104,6 @@ export async function preparePackedAuth(
         "@relkit/cli": manifests.get("@relkit/cli")!.manifest.version,
         typescript: catalog.dependencies.typescript,
         "@types/bun": catalog.dependencies["@types/bun"],
-        "@cloudflare/workers-types": catalog.dependencies["@cloudflare/workers-types"],
       },
       overrides: { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] },
     }),

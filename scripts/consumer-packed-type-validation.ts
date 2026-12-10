@@ -49,14 +49,7 @@ export const writePackedTypeFixture = Effect.fn("PackedTypes.write")(function* (
           private: true,
           type: "module",
           dependencies: fixture.dependencies,
-          devDependencies: {
-            ...fixture.devDependencies,
-            ...(fixture.auth
-              ? {
-                  "@cloudflare/workers-types": catalog.dependencies["@cloudflare/workers-types"],
-                }
-              : {}),
-          },
+          devDependencies: fixture.devDependencies,
           ...(fixture.auth ? { overrides, pnpm: { overrides } } : {}),
         },
         null,
