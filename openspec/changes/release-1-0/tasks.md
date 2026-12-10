@@ -38,7 +38,7 @@
 - [x] 5.1 Take the head of the branch as the candidate once sections 1 to 3 are done. On the quiet reference machine, take the container measurement at the candidate (three runs); verify the reload and memory budgets hold at 100 functions.
 - [x] 5.2 Dispatch the Core nightly and the creation canary on the branch at the candidate and verify both passed; verify the criteria table shows every criterion met and that `metrics.yml` passes with `strict`. A failure is fixed on the branch, and the gate starts again on the new head.
 - [x] 5.3 Commit the gate record alone: the candidate's commit, the links of the four runs, the measurement report and the hash of the published packages' source files; verify `scripts/release-gate.ts` passes, and that it fails again when a source file of a package is changed after the record.
-- [ ] 5.4 Run `bun run prepush` and `bun scripts/ci-local.ts` on the commit; verify both pass.
+- [x] 5.4 Run `bun run prepush` and `bun scripts/ci-local.ts` on the commit; verify both pass.
 - [ ] 5.5 Review the complete diff, verify every task above on the pull request, sync the specifications and archive the change. Tell the owner that merging this pull request publishes `1.0.0`: the version pull request merges by itself.
 
 After the owner merges the version pull request, outside this change's boxes because the change is archived by then: check that every package is `1.0.0` on npm with `latest`, and that a project created with `create-relkit` from npm passes check, test and build on Bun and Node.
