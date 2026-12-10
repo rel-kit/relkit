@@ -8,92 +8,52 @@ sidebar:
   icon: braces
 ---
 
-## What a function is [#what-it-is]
-
-A function contains a piece of application behavior, such as calculating a price or creating an
-order. It declares runtime input and output schemas, expected errors, the dependencies its handler
-uses, and one handler. Routes, jobs, event consumers, tools, agents and direct calls all enter the
-same invocation engine.
-
-Functions remain request- or event-scoped operations. When work must outlive the initiating
-request, define a [task](/docs/build/jobs/define) and run it through a [job](/docs/build/jobs).
-
-### Read a complete function [#read-a-complete-function]
+A function holds one piece of behavior, such as pricing or creating an order. Routes, jobs, event
+consumers, tools, agents and direct calls all enter the same invocation engine.
 
 <include
   source="templates/default/v1/api/src/services/orders/functions/create-order.function.ts"
   lang="ts"
-  meta='title="templates/default/v1/api/src/services/orders/functions/create-order.function.ts"'
+  meta='title="src/services/orders/functions/create-order.function.ts"'
 >
   /_snippets/source/templates/default/v1/api/src/services/orders/functions/create-order.function.ts
 </include>
 
-The handler receives validated input. Its return value is validated before the invocation
-succeeds. The example declares `priceOrder` under `dependencies.functions` and calls it with
-`context.functions.priceOrder(...)`. A function calls another function only through a declaration
-like this one. The nested call keeps validation, deadlines, cancellation, tracing and causation.
+The handler gets checked input. Its result is checked before the call succeeds. A function calls
+another function only through a declaration like this one. The nested call keeps validation,
+deadlines, cancellation, tracing and causation.
 
-## Why it works this way [#why]
+| Part                  | Holds                                                               |
+| --------------------- | ------------------------------------------------------------------- |
+| `input`, `output`     | [Schemas](/docs/concepts/schemas) for the call.                     |
+| `errors`              | [Failures](/docs/concepts/errors) callers handle.                   |
+| `dependencies`        | Everything the handler calls, on [context](/docs/concepts/context). |
+| `handler`             | The behavior. Gets input and `context`.                             |
+| `onBefore`, `onAfter` | [Hooks](#hooks-and-transport-policy) for every caller.              |
 
-A function is the boundary of one operation. Each part of its definition answers one question, so
-every entry point gets the same behavior.
+## Hooks and transport policy [#hooks-and-transport-policy]
 
-### Start with input and output [#start-with-input-and-output]
-
-Put a schema beside its only consumer. Move it into the owning domain when several descriptors
-share it. Keep transport fields such as cookies and raw headers in the route unless they are
-genuine domain input.
-
-### Declare failures and capabilities [#declare-failures-and-capabilities]
-
-List only the [errors](/docs/concepts/errors) callers are expected to handle. Declare everything
-the handler calls under `dependencies` and reach it through `context`, such as
-`context.events.orderCreated.publish(order)`. [Context](/docs/concepts/context) lists every
-dependency kind and its client.
-
-### Implement transport-independent behavior [#implement-transport-independent-behavior]
-
-Use the supplied context, honor its abort signal, and return the declared output. Let unexpected
-defects cross RelKit's safe boundary rather than converting them into unstable public errors.
-
-### Hooks and transport policy [#hooks-and-transport-policy]
-
-`onBefore` transforms validated input before the handler. `onAfter` transforms successful output
-before final output validation. Hooks hold function policy that applies to every invocation
-source. Policy that depends on the HTTP request, such as headers or cookies, belongs in
+`onBefore` changes checked input before the handler. `onAfter` changes the result before the final
+output check. Hooks run for every caller. Policy that reads headers or cookies goes in
 [HTTP middleware](/docs/build/routes/middleware).
 
-## How it relates to its neighbours [#neighbours]
+## How it ties to its neighbours [#neighbours]
 
-| Neighbour      | How it uses a function                                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Service        | Selects which functions other domains and routes may call.                                                        |
-| Route          | Maps an endpoint, such as `POST /orders`, to a public function.                                                   |
-| Task and job   | Runs work that must outlive the request that started it.                                                          |
-| Event          | A `defineEventFunction` subscriber reacts to an event; it is not a public callable member.                        |
-| Tool and agent | A tool targets a function, so a model calls the same validated operation.                                         |
-| Test           | `invokeFunction` runs the function through an isolated engine, without a transport.                               |
-| Raw code       | Routes, middleware, startup code and scripts call it through the [runtime handle](/docs/concepts/runtime-handle). |
+| Neighbour      | Uses a function                                                                     |
+| -------------- | ----------------------------------------------------------------------------------- |
+| Service        | Picks which functions other domains and routes may call.                            |
+| Route          | Maps an endpoint, such as `POST /orders`, to a public function.                     |
+| Task and job   | Runs work that must outlive the request that started it.                            |
+| Event          | A `defineEventFunction` subscriber reacts to it. Not callable from outside.         |
+| Tool and agent | A tool targets a function, so a model calls the same checked operation.             |
+| Test           | `invokeFunction` runs the function through an isolated engine, without a transport. |
+| Raw code       | Calls it through the [runtime handle](/docs/concepts/runtime-handle).               |
 
-## Related tasks [#related-tasks]
+## Good to know
 
-<CardGroup cols={2}>
-  <Card title="Define a service" href="/docs/build/services/define#add-a-function" icon="box">
-    Scaffold a function in a service and choose its public members.
-  </Card>
-  <Card title="Call a defined route" href="/docs/build/client/mutations" icon="mouse-pointer-click">
-    Call a public function from the frontend through its route.
-  </Card>
-  <Card
-    title="Test one function"
-    href="/docs/operate/testing#test-one-function"
-    icon="flask-conical"
-  >
-    Run a function with `invokeFunction` and test fakes.
-  </Card>
-  <Card title="Declare an error" href="/docs/build/services/errors" icon="circle-alert">
-    Give an expected failure a stable code and HTTP status.
-  </Card>
-</CardGroup>
+- Work that must outlive the request: a [task](/docs/build/jobs/define) run by a
+  [job](/docs/build/jobs).
+- Honor `context.signal`. Let unexpected defects throw; RelKit keeps them out of public errors.
+- Keep cookies and raw headers in the route unless the domain needs them.
 
 <include>/_snippets/generated/related/docs-concepts-functions.mdx</include>

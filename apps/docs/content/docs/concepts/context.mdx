@@ -8,30 +8,19 @@ sidebar:
   icon: workflow
 ---
 
-## What context is [#what-it-is]
-
-A function's second parameter, `context`, gives that invocation access to logging, time,
-cancellation and the resources it declares. RelKit builds it from the checked graph for each
-invocation. Never store context in a module variable or reuse it after the invocation completes.
-
-### Declare dependencies, then call through context [#use-declared-clients]
-
-A function lists everything its handler calls under `dependencies`. Each key you choose becomes a client
-with the same name under `context`:
+`context` is a function's second parameter. It holds what one call needs: logging, time,
+cancellation and the clients the function declares.
 
 <include
-  source="apps/docs/examples/context/create-order.function.ts"
+  source="apps/docs/examples/context/create-order.function.ts#declare"
   lang="ts"
   meta='title="src/services/orders/functions/create-order.function.ts"'
 >
-  /_snippets/source/apps/docs/examples/context/create-order.function.ts
+  /_snippets/source/apps/docs/examples/context/create-order.function--declare.ts
 </include>
 
-`priceOrder` is declared under `functions`, so the handler calls `context.functions.priceOrder(...)`. The
-call keeps validation, deadlines, cancellation, tracing, and causation. `relkit check` draws a graph edge
-for every declaration, and the type check fails when a handler reaches for something it did not declare.
-
-Each dependency kind has one client shape:
+Each key under `dependencies` becomes a client of the same name on `context`. `relkit check` draws
+a graph edge for each. The type check fails on a client you did not declare.
 
 | Declare under | Call it from the handler                                                  |
 | ------------- | ------------------------------------------------------------------------- |
@@ -45,65 +34,37 @@ Each dependency kind has one client shape:
 | `databases`   | `context.databases.analytics`, the models of that database service        |
 | `agents`      | `await context.agents.orderSupport(input)`                                |
 
-The application's default database is `context.database`. It needs no declaration. Declare other database
-services under `databases`.
+The default database is `context.database`, with no declaration.
 
-### Know the common context [#know-the-common-context]
+## Always there [#know-the-common-context]
 
-Every invocation also receives these values, with no declaration:
+| Value                                      | Use it for                                                                                                                      |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `invocation`                               | ID, trace, correlation, source, attempt, timing, deadline, and service metadata                                                 |
+| `signal`                                   | Cancelling work and passing cancellation to lower-level calls                                                                   |
+| `env`                                      | Values from the typed [environment contract](/docs/concepts/environment)                                                        |
+| `log`                                      | Structured records tied to this call                                                                                            |
+| `trace`                                    | Child spans, point-in-time events, and attributes on the active span                                                            |
+| `time`                                     | Testable `now()` and abort-aware `sleep()`                                                                                      |
+| `database`, `auth`, `constants`, `prompts` | Set by [Database](/docs/build/database), [Auth](/docs/build/auth/sessions) and [constants](/docs/build/services/context-values) |
 
-| Value                                      | Use it for                                                                      |
-| ------------------------------------------ | ------------------------------------------------------------------------------- |
-| `invocation`                               | ID, trace, correlation, source, attempt, timing, deadline, and service metadata |
-| `signal`                                   | Cancelling work and passing cancellation to lower-level calls                   |
-| `env`                                      | Values resolved by the application's typed environment contract                 |
-| `log`                                      | Structured, invocation-correlated records                                       |
-| `trace`                                    | Child spans, point-in-time events, and attributes on the active span            |
-| `time`                                     | Testable `now()` and abort-aware `sleep()` behavior                             |
-| `database`, `auth`, `constants`, `prompts` | Registered application context supplied by specialized integrations             |
+## How it ties to its neighbours [#neighbours]
 
-## Why it works this way [#why]
-
-Context holds only what the function declares, so the graph shows every client a function can
-reach. Declaring a dependency does not install an adapter or native SDK: each capability still
-needs its integration installed and bound in `relkit.config.ts`.
-
-There is no service middleware or `context.service`. A service exposes public functions and events; it does not
-inject handler state. Database and Auth are specialized application context integrations, documented in
-[Database](/docs/build/database) and [Auth sessions](/docs/build/auth/sessions).
-
-RelKit traces routes, functions, declared clients, jobs, events, tools, and agents automatically. Use
-`context.trace` only for application work the runtime cannot infer. See [Observability](/docs/operate/observability#add-application-trace-detail)
-for the three tracing operations and an executable example.
-
-Raw routes, middleware, startup code and scripts have no `context`. They reach the same clients through a
-runtime handle; see [Runtime handle](/docs/concepts/runtime-handle).
-
-## How it relates to its neighbours [#neighbours]
-
-| Neighbour      | How it relates to context                                                                |
+| Neighbour      | Relates to context                                                                       |
 | -------------- | ---------------------------------------------------------------------------------------- |
-| Function       | Declares its clients under `dependencies` and receives them on `context`.                |
-| Service        | Selects public members; it does not grant a function any client.                         |
+| Function       | Declares its clients under `dependencies` and gets them on `context`.                    |
+| Service        | Picks public members. Grants a function no client.                                       |
 | Runtime handle | Gives code outside handlers the same clients, through `getRelkit()` or `createRelkit()`. |
-| Test           | Passes explicit, deterministic fakes for the declared clients.                           |
+| Test           | Passes fixed fakes for the declared clients.                                             |
 
-## Related tasks [#related-tasks]
+## Good to know
 
-<CardGroup cols={2}>
-  <Card title="Cache product prices" href="/guides/caching/cache-product-prices" icon="zap">
-    Declare a cache dependency and call it through `context`.
-  </Card>
-  <Card
-    title="Test one function"
-    href="/docs/operate/testing#test-one-function"
-    icon="flask-conical"
-  >
-    Pass test clients for a function's declared capabilities.
-  </Card>
-  <Card title="Define constants and prompts" href="/docs/build/services/context-values" icon="box">
-    Register constants and prompts every function can read.
-  </Card>
-</CardGroup>
+- Never keep `context` in a module variable or use it after the call ends.
+- Declaring a client installs nothing. Its integration still needs an entry in `relkit.config.ts`.
+- No `context.service` and no service middleware.
+- RelKit traces routes, functions, clients, jobs, events, tools and agents. Use `context.trace` for
+  the rest: [Observability](/docs/operate/observability#add-application-trace-detail).
+- Raw routes, middleware, startup code and scripts have no `context`. They use the
+  [runtime handle](/docs/concepts/runtime-handle).
 
 <include>/_snippets/generated/related/docs-concepts-context.mdx</include>

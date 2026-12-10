@@ -9,76 +9,51 @@ sidebar:
   icon: key-round
 ---
 
-## What an environment contract is [#what-it-is]
-
-An environment contract turns process values, such as a log level or database URL, into validated
-application settings. Every process value starts as text; the contract parses it, applies
-intentional defaults, identifies secrets, and controls the values available through `context.env`.
-
-[defineEnv](/docs/api/config#defineenv) declares these settings in `src/platform/env.ts`. The
-[env builders](/docs/api/config#env) describe each field. Pass the declaration to
-[defineApp](/docs/api/app#defineapp) in `relkit.config.ts` to make it part of your application.
-Declaring the contract does not read environment values; RelKit resolves them when starting the
-runtime.
-
-### Declare values with defineEnv [#define-application-values]
+An environment contract turns process values, always text, into typed settings.
+[defineEnv](/docs/api/config#defineenv) declares it in `src/platform/env.ts`. Pass it to
+[defineApp](/docs/api/app#defineapp) as `env`.
 
 <include
   source="templates/default/v1/api/src/platform/env.ts"
   lang="ts"
-  meta='title="templates/default/v1/api/src/platform/env.ts"'
+  meta='title="src/platform/env.ts"'
 >
   /_snippets/source/templates/default/v1/api/src/platform/env.ts
 </include>
 
-Builders such as `env.string()`, `env.url()`, `env.boolean()`, numeric variants, and
-`env.literal(...)` define the accepted runtime value. Defaults are useful for harmless local policy
-such as log level. Credentials and other required production values should fail clearly when
-absent instead of receiving placeholder defaults.
+| [Builder](/docs/api/config#env)                 | Accepts                          |
+| ----------------------------------------------- | -------------------------------- |
+| `env.string()`, `env.url()`, `env.json()`       | Text, a URL, JSON.               |
+| `env.number()`, `env.port()`, `env.boolean()`   | A number, a port, true or false. |
+| `env.literal(...)`                              | One of the listed values.        |
+| `env.secret()`                                  | Text marked as sensitive.        |
+| `.default()`, `.optional()`, `.requiredIn(...)` | Change when a value must be set. |
 
-`env.secret()` marks a value as sensitive so generated output, diagnostics, telemetry, and
-Inspector payloads can redact it. Secret marking is a safety boundary, not permission to log the
-value.
+Handlers read the values on `context.env`. Declaring the contract does not read environment
+values; RelKit resolves them when starting the runtime. A missing or bad value fails before any
+handler runs.
 
-## Why it works this way [#why]
+## Binding references [#separate-environment-from-binding-references]
 
-Resolving every value through one contract means a missing or malformed value fails before
-handlers run, and secrets are known by name wherever RelKit writes output. `PORT` and `RELKIT_ENV`
-are reserved for RelKit; `defineEnv` rejects them as custom fields.
+An integration entry reads its own variables, named after its key, or binding references such as
+`binding.string(...)` and `binding.secret(...)`. Those wire an adapter. They reach `context.env`
+only if the contract declares them too.
 
-### Separate environment from binding references [#separate-environment-from-binding-references]
+## How it ties to its neighbours [#neighbours]
 
-The contract passed as `defineApp({ env })` resolves values available to application handlers.
-Integration configuration also uses named binding references such as `binding.string(...)` and
-`binding.secret(...)`. Those references describe runtime wiring for an adapter; they are not
-additional `context.env` fields unless the application environment contract declares them too.
+| Neighbour          | Relates to the environment contract                                                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------- |
+| `relkit.config.ts` | Gets the contract as `env`. Holds stable topology and policy.                                             |
+| Function           | Reads resolved values through `context.env`.                                                              |
+| Integration entry  | Reads its own connection variables, named after its key, or binding references.                           |
+| Dotenv files       | Supply values. The [configuration reference](/docs/api/configuration-file#dotenv-files) lists which wins. |
 
-Use source-controlled configuration for stable topology and policy. Use environment values for
-machine-, stack-, or secret-specific data. Never place resolved credentials in source, graphs,
-manifests, deployment plans, or test snapshots.
+## Good to know
 
-## How it relates to its neighbours [#neighbours]
-
-| Neighbour          | How it relates to the environment contract                                                                     |
-| ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `relkit.config.ts` | Receives the contract as `env` and holds stable topology and policy.                                           |
-| Function           | Reads resolved values through `context.env`.                                                                   |
-| Integration entry  | Reads its own connection variables, named after its key, or binding references.                                |
-| Dotenv files       | Supply values; the [configuration reference](/docs/api/configuration-file#dotenv-files) lists which file wins. |
-
-## Related tasks [#related-tasks]
-
-<CardGroup cols={2}>
-  <Card title="Verify a config change" href="/docs/operate/verify-config-change" icon="settings">
-    Check the environment with `relkit env` and validate the graph without starting the app.
-  </Card>
-  <Card
-    title="Deploy with Docker"
-    href="/docs/operate/deploy-docker#production-mode"
-    icon="container"
-  >
-    See what production mode turns off.
-  </Card>
-</CardGroup>
+- Never put resolved credentials in source, graphs, manifests, deployment plans or test snapshots.
+- `env.secret()` marks a value as sensitive, so output, diagnostics, telemetry and Inspector
+  payloads redact it. Still never log it.
+- No placeholder defaults for credentials. Let a missing one fail.
+- `PORT` and `RELKIT_ENV` are reserved for RelKit; `defineEnv` rejects them as custom fields.
 
 <include>/_snippets/generated/related/docs-concepts-environment.mdx</include>
