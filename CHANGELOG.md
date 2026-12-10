@@ -149,15 +149,15 @@ extensions, schemas and the service are declared. `database` below is `context.d
 
 **Queries**
 
-| Method                                         | Call site                                                              | What changes                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `findOne({ where })`                           | unchanged                                                              | `where` takes MikroORM's operators and related fields; `populate` loads relations   |
-| `findMany({ where, orderBy, limit, offset })`  | unchanged; the default limit stays 100                                 | ordering by several fields, and pages with `page` and `perPage`                     |
-| `insert({ data })`                             | unchanged                                                              | can insert related rows in one call                                                 |
-| `update({ where, data })`, `delete({ where })` | unchanged                                                              | `where` must still be one complete primary or unique key, see below                 |
-| `upsert({ where, create, update })`            | unchanged                                                              | atomic, one `insert … on conflict` on the `where` key, instead of select-then-write |
-| `transaction(async (tx) => …)`                 | unchanged                                                              | optional in most functions: the invocation is already one transaction               |
-| a loop of single writes                        | `insertMany`, `updateMany`, `deleteMany`, and `count`, `findOneOrFail` | new on every repository                                                             |
+| Method                                         | Call site                                                                                                                            | What changes                                                                        |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| `findOne({ where })`                           | unchanged                                                                                                                            | `where` takes MikroORM's operators and related fields; `populate` loads relations   |
+| `findMany({ where, orderBy, limit, offset })`  | unchanged except `orderBy`: `{ field: "createdAt", direction: "desc" }` becomes `{ createdAt: "desc" }`; the default limit stays 100 | ordering by several fields, and pages with `page` and `perPage`                     |
+| `insert({ data })`                             | unchanged                                                                                                                            | can insert related rows in one call                                                 |
+| `update({ where, data })`, `delete({ where })` | unchanged                                                                                                                            | `where` must still be one complete primary or unique key, see below                 |
+| `upsert({ where, create, update })`            | unchanged                                                                                                                            | atomic, one `insert … on conflict` on the `where` key, instead of select-then-write |
+| `transaction(async (tx) => …)`                 | unchanged                                                                                                                            | optional in most functions: the invocation is already one transaction               |
+| a loop of single writes                        | `insertMany`, `updateMany`, `deleteMany`, and `count`, `findOneOrFail`                                                               | new on every repository                                                             |
 
 **Tooling and dependent packages**
 
@@ -168,6 +168,8 @@ extensions, schemas and the service are declared. `database` below is `context.d
 | `RELKIT_DB_CONFIG`, `RELKIT_DB_DEPENDENCY`, `RELKIT_DB_HISTORY`, `RELKIT_DB_MIGRATE_FAILED`   | the same codes, with messages that name the new commands                                                                |
 | `@relkit/better-auth` on the Drizzle runtime, Better Auth's tables written by hand            | RelKit's Better Auth adapter on `relkit/database`, with the auth entities generated by `relkit auth generate`           |
 | `@relkit/better-auth/drizzle`                                                                 | `@relkit/better-auth`                                                                                                   |
+| the `user`, `session`, `account` and `verification` repositories of Better Auth's tables      | `authUsers`, `authSessions`, `authAccounts` and `authVerifications`, the keys of the generated `authEntities`           |
+| an `account.issuer` column that is `not null`, from a Better Auth database made before 0.9    | a migration you write that drops it; until then sign-up fails and `relkit dev` reports `RELKIT_AUTH_SCHEMA_MISMATCH`    |
 | `outbox(tx).publish(event, payload)` from `@relkit/postgres/drizzle` on a Drizzle transaction | `outbox(database)` from `@relkit/postgres`                                                                              |
 | `createTestApplication` from `@relkit/testing/drizzle`, the Drizzle test services             | `createTestApplication` from `@relkit/testing`: tables created from the entities in a test database of the entry's kind |
 | the graph capability `drizzle`, with a dialect                                                | the capability `database`, with a driver                                                                                |
