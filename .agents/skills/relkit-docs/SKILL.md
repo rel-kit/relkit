@@ -24,8 +24,8 @@ win. Report the conflict instead of resolving it silently.
 
 ## Scope
 
-- Docs pages in `apps/docs/content` (Learn, Concepts, Modules, Guides, blog) and the generators,
-  catalogs and redirects under `apps/docs`.
+- Docs pages in `apps/docs/content` (every Docs sidebar section, the guides and the blog) and the
+  generators, catalogs and redirects under `apps/docs`.
 - Repository Markdown a user reads: `README.md`, package and template READMEs, `CHANGELOG.md`,
   `WRITING.md`, `CONTRIBUTING.md`, `apps/docs/CONTRIBUTING.md`.
 - Skill text: `.agents/skills/relkit` (the app skill and its only hand-edited copy; `bun
@@ -49,9 +49,11 @@ scripts/sync-app-skill.ts` copies it into every template under
    `// #region <name>` and `// #endregion <name>` in the file and include `<file>#<name>`
    (the "Focused snippets" section of `apps/docs/CONTRIBUTING.md`). Do not paste code that an
    include can supply.
-4. Place the page through the catalogs in `apps/docs/scripts` (`guide-catalog.ts` and the
-   `*-guide-catalog.ts` files), never by editing a `meta.ts` file. Record its installation
-   disposition in `apps/docs/scripts/installation-coverage.json`.
+4. Place the page in its sidebar group (the "Which section a page belongs in" table of
+   `apps/docs/CONTRIBUTING.md`) through the catalogs in `apps/docs/scripts`: `guide-catalog.ts` and
+   the `*-guide-catalog.ts` files, plus `sidebar-catalog.ts` for Getting started, Development,
+   Deployment, integration pages and About, which list their pages by hand. Never edit a `meta.ts`
+   file. Record its installation disposition in `apps/docs/scripts/installation-coverage.json`.
 5. Add a redirect in `apps/docs/redirects.json` for any changed URL, pointing straight at the final
    URL. Update older entries so that no redirect chains.
 6. Run the noise checklist from [style](references/style.md) on every page you touched, and log

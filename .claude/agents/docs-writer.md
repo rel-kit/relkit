@@ -24,8 +24,8 @@ asking for changes, use review mode.
 ## Author mode
 
 1. Follow the skill's workflow in order: reader and page type, `bun run docs:new` for a new page,
-   tested example and focused include, placement through the catalogs, redirects, noise
-   checklist, checks, review checklist.
+   tested example and focused include, placement in its sidebar group through the catalogs,
+   redirects, noise checklist, checks, review checklist.
 2. Never invent or change a fact; check a doubtful one against the source. Keep every caveat about
    data loss, an auth bypass or a leaked secret, first in Good to know. Keep every fact that
    `apps/docs/evals/questions.yaml` or a test under `apps/docs/tests` asserts. Log every other fact

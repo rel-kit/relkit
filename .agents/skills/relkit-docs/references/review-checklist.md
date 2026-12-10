@@ -22,7 +22,8 @@ not apply says why. A check that could not run says which one and why; never tic
 - [ ] A task that fails without setup has a `Needs:` line linking the setup; no "Before you begin" block.
 - [ ] Code comes from `<include>` of tested example files, cut to the lines that matter with a region where the file holds more; no new inline code where an include is possible; a fence that cannot compile alone carries `illustrative="true"`.
 - [ ] Changed or dropped headings keep their old anchor with the `[#anchor]` form, on the heading that now holds the content.
-- [ ] Pages are placed through the catalogs, not `meta.ts`.
+- [ ] Pages are placed in their sidebar group through the catalogs (and `sidebar-catalog.ts` for
+      groups that list pages by hand), not `meta.ts`.
 - [ ] A breaking change before 1.0 has a changelog entry with `Before:` and `After:` code spans.
 - [ ] New pages come from `bun run docs:new`, and no `TODO` title, description or template comment is left.
 - [ ] A change to `WRITING.md`, `apps/docs/CONTRIBUTING.md`, a template or the pipeline updates the `relkit-docs` skill in the same pull request.

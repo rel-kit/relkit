@@ -84,21 +84,33 @@ gold example, with several steps.
 
 ## Which section a page belongs in
 
-Start with the reader's task. One page serves one reader goal.
+Start with the reader's task. One page serves one reader goal. The Docs sidebar runs Getting started,
+The basics, Digging deeper, Develop and ship, then More; `scripts/sidebar-catalog.ts` lists its
+groups in order.
 
-| The reader wants to                       | Section and folder                                   | Page type              |
-| ----------------------------------------- | ---------------------------------------------------- | ---------------------- |
-| Get a first app running                   | Learn, `content/docs/learn`                          | `quickstart`           |
-| Build the Orders app step by step         | Learn, `content/docs/learn`                          | `tutorial`             |
-| Understand an idea                        | Concepts, `content/docs/concepts`                    | `concept`              |
-| See what a capability is and set it up    | Modules, `content/docs/modules/<capability>`         | `overview`             |
-| Do one thing with a capability            | Modules, `content/docs/modules/<capability>`         | `how-to`               |
-| Finish a complete task in an existing app | Guides, `content/guides/<topic>`                     | `how-to`               |
-| Move from one release to the next         | Guides, `content/guides/upgrade`                     | `upgrade`              |
-| Fix a problem                             | Beside the capability it belongs to                  | `troubleshooting`      |
-| Look up an API, a command or an error     | Reference, `content/docs/api`, `content/docs/errors` | `reference`, generated |
-| Choose among pages                        | The section's `index.mdx`                            | `index`                |
-| Learn about RelKit itself                 | `content/docs`                                       | `project`              |
+| The reader wants to                       | Sidebar group                                            | Folder                                        | Page type              |
+| ----------------------------------------- | -------------------------------------------------------- | --------------------------------------------- | ---------------------- |
+| Get a first app running                   | Getting started                                          | `content/docs/learn`                          | `quickstart`           |
+| Build the Orders app step by step         | Getting started > Tutorial: Orders API                   | `content/docs/learn`                          | `tutorial`             |
+| Understand an idea                        | The basics > Core concepts                               | `content/docs/concepts`                       | `concept`              |
+| See what a capability is and set it up    | The capability's group, such as The basics > Routes      | `content/docs/build/<capability>`             | `overview`             |
+| Do one thing with a capability            | The capability's group                                   | `content/docs/build/<capability>`             | `how-to`               |
+| Test one capability                       | Develop and ship > Testing                               | `content/docs/build/<capability>/testing.mdx` | `how-to`               |
+| Connect one integration package           | The topic's group, after its own pages, such as Database | `content/docs/integrations`                   | `overview`             |
+| Run, debug or deploy the app              | Develop and ship > Development, Testing or Deployment    | `content/docs/operate`                        | `how-to`               |
+| Finish a complete task in an existing app | More > Guides                                            | `content/guides/<topic>`                      | `how-to`               |
+| Move from one release to the next         | More > Upgrading                                         | `content/guides/upgrade`                      | `upgrade`              |
+| Fix a problem                             | Beside the capability it belongs to                      | That capability's folder                      | `troubleshooting`      |
+| Look up an API, a command or an error     | API reference tab, Reference                             | `content/docs/api`, `content/docs/errors`     | `reference`, generated |
+| Choose among pages                        | The group's own row                                      | The folder's `index.mdx`                      | `index`                |
+| Learn about RelKit itself                 | More > About                                             | `content/docs`                                | `project`              |
+
+A page in a capability, concept, tutorial, upgrade or guide folder joins its group through the
+folder's catalog (`scripts/*-guide-catalog.ts`, `scripts/guide-catalog.ts`). Getting started, the
+Development and Deployment groups, integration pages and About list their pages by hand: add the
+route to `scripts/sidebar-catalog.ts` in its place. A sidebar label has at most three words; set
+`sidebar.label` when the title is longer. `tests/sidebar-labels.test.ts` fails on a page that is in
+the sidebar twice or not at all.
 
 A page for an integration package, such as `@relkit/redis`, is an `overview` and follows the
 integration variant at the end of the overview template. Blog posts keep `type: blog`, which is a
@@ -161,9 +173,9 @@ bun run docs:new how-to docs/build/cache/purge-a-key
 ```
 
 The first argument is a page type from the table above (not `reference`, which is generated). The
-second is the page path under `content`, without `.mdx`. The directory must be a Learn, Concepts,
-Build, Run and operate, Integrations or Guides directory that already has a group in
-`scripts/*-guide-catalog.ts` or `scripts/guide-catalog.ts`. The command:
+second is the page path under `content`, without `.mdx`. The directory must be one of the folders
+in the table above that already has a group in `scripts/*-guide-catalog.ts` or
+`scripts/guide-catalog.ts`. The command:
 
 - writes `content/<path>.mdx` from the type's template, with `type` set and a `TODO` title and
   description;
@@ -176,8 +188,10 @@ Build, Run and operate, Integrations or Guides directory that already has a grou
 `TODO` title and description, follow the template, delete its comments, and set the `title` column
 of the page's inventory row. `check:inventory` compares the `lines` column with the file; after an
 edit, `bun run scripts/check-inventory.ts --write-lines` sets it for every row. The catalog lists
-the page last; move it to its place in the order.
-A page directly under `content/docs` is listed by hand in `scripts/project-pages-catalog.ts`.
+the page last; move it to its place in the order. A page in a group listed by hand also needs its
+route in `scripts/sidebar-catalog.ts`.
+A page directly under `content/docs` is listed by hand in `scripts/project-pages-catalog.ts` and in
+the About group of `scripts/sidebar-catalog.ts`.
 
 ## Authoring rules
 
@@ -186,9 +200,10 @@ A check enforces each rule in this list. The check is named in brackets.
 Pages and navigation:
 
 - Give every page an allowed `type`. [`check:types`]
-- Add the page to `scripts/guide-catalog.ts` or its capability catalog. The generator owns every
-  `meta.ts` file and the related-page lists; never edit them by hand. [`generate:check`,
-  `tests/navigation.test.ts`]
+- Add the page to `scripts/guide-catalog.ts` or its capability catalog, and to
+  `scripts/sidebar-catalog.ts` when its group lists pages by hand. The generator owns every
+  `meta.ts` file, the sidebar and the related-page lists; never edit them by hand.
+  [`generate:check`, `tests/navigation.test.ts`, `tests/sidebar-labels.test.ts`]
 - Record the page's installation disposition in `scripts/installation-coverage.json`.
   [`tests/installation-coverage.test.ts`]
 - Add the page's row to `data/docs-inventory.csv`. [`check:inventory`]
