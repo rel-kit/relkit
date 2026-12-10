@@ -11,13 +11,11 @@ sidebar:
 
 Mount a native `Request`-to-`Response` handler from an integration.
 
-Needs: [Routes setup](/docs/build/routes#pre-setup). Scaffold one with
-[`relkit add route --mode route`](/docs/build/routes/define#scaffold-a-route); for Better Auth, use
+Needs: [Routes setup](/docs/build/routes#pre-setup). Scaffold with
+[`relkit add route --mode route`](/docs/build/routes/define#scaffold-a-route), or for Better Auth
 [`relkit add auth`](/docs/build/auth/better-auth#scaffold-the-auth-baseline).
 
 ## Mount an HTTP integration [#mount-an-http-integration]
-
-`defineRoute({ handler })` on a named method export. Sync or async:
 
 <include
   source="examples/commerce/src/routes/orders/export/route.ts"
@@ -27,14 +25,9 @@ Needs: [Routes setup](/docs/build/routes#pre-setup). Scaffold one with
   /_snippets/source/examples/commerce/src/routes/orders/export/route.ts
 </include>
 
-It reads the body itself and returns `202` with the started run. No `context.functions`: call
-functions with `getRelkit()` from `relkit`:
-
-```ts illustrative="true"
-import { getRelkit } from "relkit";
-
-const order = await getRelkit().functions.orders.getOrder({ orderId: "order-1" });
-```
+It returns `202` with the started run. To call a function:
+`getRelkit().functions.orders.getOrder(...)` from `relkit`. It throws
+[`RELKIT_APPLICATION_NOT_RUNNING`](/docs/errors/relkit-application-not-running) outside the app.
 
 ## Understand the boundary [#understand-the-boundary]
 
@@ -46,35 +39,25 @@ const order = await getRelkit().functions.orders.getOrder({ orderId: "order-1" }
 | Function invocation context and declared dependencies | Available inside the target                        | No automatic function invocation        |
 | Route `rateLimit`, `request`, and `responses` options | Supported                                          | Not part of the raw-handler API         |
 | OpenAPI and generated-client operation                | Generated                                          | Excluded                                |
-
-Request setup and matching HTTP middleware still run around a raw route.
+| HTTP middleware                                       | Runs                                               | Runs                                    |
 
 ## Mount Better Auth yourself [#mount-better-auth-yourself]
 
-RelKit mounts Better Auth at its `basePath`, so most apps need no auth route. To mount it yourself:
-
 1. Pass `mount: false` to `defineBetterAuthService`.
 2. Export `ALL = defineRoute({ handler: auth.handler })` from an optional catch-all route.
-3. Set `auth: "required"` on each function route that needs a signed-in caller.
+3. Set `auth: "required"` on each function route that needs a session.
 
-Full setup: [Better Auth service](/docs/build/auth/better-auth). Sessions and access:
-[Protect routes](/docs/build/auth/protect-routes).
+Setup: [Better Auth service](/docs/build/auth/better-auth).
 
 ## Verify the adapter separately [#verify-the-adapter-separately]
 
-Run `bun run check`. Then test the adapter's paths, a method it does not take, and its failures.
-Assert its real statuses, headers and cookies; no generated contract covers them.
-[Testing guide](/docs/operate/testing).
+Run `bun run check`, then test the adapter's real statuses, headers and cookies.
 
 ## Good to know
 
-- RelKit checks no raw payload and bounds no adapter body read. Set the adapter's own limits,
-  signature checks, session security and error handling.
-- Better Auth endpoints never require a session. Guard each function route with `auth: "required"`.
-- `ALL` is reserved for mounting Better Auth yourself. Never mix `handler` and `target`, or pass a
-  raw handler to `defineServiceRoutes`. File naming and collision checks still apply.
-- `getRelkit()` works only in the running app. Elsewhere:
-  [`RELKIT_APPLICATION_NOT_RUNNING`](/docs/errors/relkit-application-not-running).
-- Transport policy the raw API lacks: middleware or a gateway in front.
+- RelKit checks no raw payload and bounds no body read. Set the adapter's own limits and
+  signature checks.
+- Better Auth endpoints never require a session. Guard function routes with `auth: "required"`.
+- `ALL` is reserved for mounting Better Auth yourself. Never mix `handler` and `target`.
 
 <include>/_snippets/generated/related/docs-build-routes-raw-handlers.mdx</include>

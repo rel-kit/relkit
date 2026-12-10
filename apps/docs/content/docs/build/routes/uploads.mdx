@@ -12,12 +12,9 @@ sidebar:
 
 Take multipart files into a function, with size and type limits.
 
-Needs: the bucket, adapter and provider from [Upload product images](/guides/storage/upload-product-images).
-Multipart parsing sets up no bucket.
+Needs: the bucket setup from [Upload product images](/guides/storage/upload-product-images).
 
 ## Model the upload operation [#model-the-upload-operation]
-
-The function declares the files with `s.file` from `relkit/schema`:
 
 <include
   source="examples/commerce/src/services/assets/functions/upload-assets.function.ts#file-schema"
@@ -27,8 +24,6 @@ The function declares the files with `s.file` from `relkit/schema`:
   /_snippets/source/examples/commerce/src/services/assets/functions/upload-assets.function--file-schema.ts
 </include>
 
-The route accepts multipart and caps the body:
-
 <include
   source="examples/commerce/src/routes/uploads/route.ts"
   lang="ts"
@@ -37,14 +32,9 @@ The route accepts multipart and caps the body:
   /_snippets/source/examples/commerce/src/routes/uploads/route.ts
 </include>
 
-The handler gets each file's checked name, media type, size and bytes, never the raw request. The
-schema sets which fields are one file, many files or text. Names differ? Map them with
-`http.multipart` and `http.multipartAll` in `http.input`.
+`s.file` comes from `relkit/schema`. Other field names: `http.multipart` in `http.input`.
 
 ## Send a complete multipart request [#upload-every-required-field]
-
-Two small PNGs, `primary.png` and `detail.png`, under `maxBodyBytes`. App on `bun run dev` with its
-local bucket running:
 
 ```sh title="Terminal"
 curl -i -X POST http://localhost:3000/uploads \
@@ -53,11 +43,8 @@ curl -i -X POST http://localhost:3000/uploads \
   -F "attachments=@detail.png;type=image/png"
 ```
 
-`200` and JSON listing `primary.png` and `detail.png`. Repeat `attachments` for more files. Let curl
-set the multipart `Content-Type`; never set a bare one yourself.
-
-Wrong media type, such as `primary=@primary.png;type=text/plain`: `422`, and the handler does not
-run. Also test missing and repeated scalar fields.
+`200` with both names. `type=text/plain`: `422`; the handler does not run. Let curl set
+`Content-Type`.
 
 ## Set every relevant limit [#set-every-relevant-limit]
 
@@ -67,21 +54,14 @@ run. Also test missing and repeated scalar fields.
 | Route `maxBodyBytes`   | By the request mapper. Else the server or default limit. |
 | `maxBytes` on `s.file` | Per file, by the schema.                                 |
 
-Raising a lower limit never gets past a higher one: a 10 MiB route still fails above
-`server.maxBodyBytes: 1_048_576`. A request limit counts multipart framing and every field; size it
-for several max-size files. Over a limit: `413`
-([responses](/docs/build/routes/responses)). Test with and without `Content-Length`.
+A lower earlier limit always wins. Over a limit: `413`.
 
 ## Good to know [#security-checklist]
 
-- Never log file bytes, access tokens or multipart bodies. Keep private buckets private; give
-  signed URLs only after an access check.
-- Media type is what the caller claims. The schema does not read file bytes.
-- File names are untrusted. Make your own storage keys when overwrites matter: the demo uses the
-  name, so the same name replaces the file.
-- Uploads are held in memory, so limits protect memory too. Large media, resumable or
-  direct-to-store uploads need their own flow, such as a signed upload URL plus a later request
-  that records the metadata.
-- Test missing and repeated fields, zero-byte files, media mismatch and both size limits.
+- Never log file bytes, tokens or multipart bodies. Give signed URLs only after an access check.
+- Media type is the caller's claim; bytes are not checked.
+- File names are untrusted. The demo keys by name, so the same name overwrites.
+- Uploads sit in memory. Large or resumable uploads need a signed upload URL flow.
+- The request limit counts framing and every field. Size it for all files.
 
 <include>/_snippets/generated/related/docs-build-routes-uploads.mdx</include>

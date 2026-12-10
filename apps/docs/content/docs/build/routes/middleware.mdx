@@ -12,7 +12,7 @@ sidebar:
 Run HTTP policy, such as CORS, cookies or early rejection, on a set of paths.
 
 Put it under `src/routes/middleware/`. There is no service-middleware layer or `middleware` option
-on `defineService`. Needs: [Routes setup](/docs/build/routes#pre-setup).
+on `defineService`.
 
 ## Scaffold middleware [#scaffold-middleware]
 
@@ -20,8 +20,7 @@ on `defineService`. Needs: [Routes setup](/docs/build/routes#pre-setup).
 bun run relkit add middleware order-policy --path /orders/\*
 ```
 
-Creates `src/routes/middleware/order-policy.middleware.ts` that only calls `next()`. No auth. No
-service needed. `--path` is required headless; the prompt suggests `*`. All flags:
+Creates `src/routes/middleware/order-policy.middleware.ts`, which only calls `next()`. Flags:
 [middleware command](/docs/api/cli#relkit-add-middleware-name).
 
 ## Define path-scoped policy [#define-path-scoped-policy]
@@ -34,19 +33,7 @@ service needed. `--path` is required headless; the prompt suggests `*`. All flag
   /_snippets/source/examples/commerce/src/routes/middleware/order-auth.middleware.ts
 </include>
 
-Denied: `401`, no `next()`. Middleware has no `context.functions`; it calls public functions with
-`getRelkit()`, grouped by service ID and member. `getRelkit()` works only inside the running
-application.
-
-| Handler argument | Holds                                      |
-| ---------------- | ------------------------------------------ |
-| `context`        | The Hono context.                          |
-| `next`           | Runs the next step.                        |
-| RelKit context   | `signal`, `env`, `auth`, `log` and `time`. |
-
-No validated input and no dependency clients.
-
-## Choose the match scope [#choose-the-match-scope]
+`getRelkit()` works only inside the running application.
 
 | Pattern            | Intended scope         |
 | ------------------ | ---------------------- |
@@ -55,13 +42,13 @@ No validated input and no dependency clients.
 | `/orders/:orderId` | A named path parameter |
 | `/orders/*`        | An Orders path subtree |
 
-`:parameter` and a trailing `*`, never `[folder]` syntax. Only the pattern scopes it, not the file's
-folder. Use the narrowest one. Test the subtree's base path and its children, plus callback and
-preflight requests, so broad auth does not block them.
+| Handler gets   | Holds                                             |
+| -------------- | ------------------------------------------------- |
+| `context`      | The Hono context.                                 |
+| `next`         | Runs the next step.                               |
+| RelKit context | `signal`, `env`, `auth`, `log`, `time`. No input. |
 
 ## Provide typed data to routes [#provide-typed-data-to-routes]
-
-Declare `provides` and call `relkit.provide(data)`:
 
 <include
   source="apps/docs/examples/inline/tenant.middleware.ts"
@@ -71,22 +58,7 @@ Declare `provides` and call `relkit.provide(data)`:
   /_snippets/source/apps/docs/examples/inline/tenant.middleware.ts
 </include>
 
-A route reads it with `http.from(middleware, field)`:
-
-```ts illustrative="true" title="src/routes/orders/[orderId]/route.ts"
-import { defineRoute, http } from "relkit/routes";
-import tenant from "@app/routes/middleware/tenant.middleware.js";
-import orders from "@app/services/orders/service.js";
-
-export default defineRoute(orders.getOrder, {
-  method: "GET",
-  request: http.input({ tenantId: http.from(tenant, "tenantId"), orderId: http.path("orderId") }),
-});
-```
-
-Data that fails `provides`: `500`, since the server made it. The function's input schema checks it
-again. Clients never send these fields; the client and OpenAPI leave them out. Middleware with a
-plain handler keeps the Hono signature and provides nothing.
+A route maps it with `http.from(tenant, "tenantId")`. Clients never send it. Bad data: `500`.
 
 ## Know when middleware runs [#understand-execution-order]
 
@@ -94,33 +66,25 @@ plain handler keeps the Hono signature and provides nothing.
 auth → middleware (ID order) → rate limit → request mapping → input check → function
 ```
 
-Code after `await next()` runs in reverse order. Return a `Response` without `next()` to skip the
-route. Input is not checked yet. Leave the raw body stream to the route when it parses it.
+After `await next()`: reverse order. A `Response` without `next()` skips the route.
 
 ## Verify short-circuit and pass-through [#verify-short-circuit-and-pass-through]
 
-With the policy on `/orders/*`, an `/orders/:orderId` route, and `bun run dev`:
-
 ```sh title="Terminal"
 curl -i http://localhost:3000/orders/order-1
-curl -i http://localhost:3000/orders/order-1 \
-  -H 'authorization: Bearer example'
+curl -i http://localhost:3000/orders/order-1 -H 'authorization: Bearer example'
 ```
 
-`401`, then the route's own answer (maybe a declared not-found). Add tests for a denied request, an
-accepted one, a path outside the scope, and headers set after `next()`. Assert that denial stops the
-target.
+`401`, then the route's own answer.
 
 ## Good to know
 
 - This example is not token verification: it only checks for a `Bearer ` prefix. Use a verified
-  session or credential check for real access control.
-- Rules that must hold for jobs, tools and direct calls go in the function too.
-- `createTestApplication` does not run HTTP middleware. Test policy on the real server pipeline.
-- A [raw handler](/docs/build/routes/raw-handlers) or a second route to the same function is
-  another way in: cover it in policy tests. The
-  [typed client](/docs/build/client/transports) calls the REST URL, so middleware runs for it.
-- Middleware-only statuses are not in the OpenAPI contract. Document them with your
-  [responses](/docs/build/routes/responses).
+  session for real access control.
+- Rules for jobs, tools and direct calls go in the function too. Raw handlers and second routes
+  are other ways in.
+- `createTestApplication` skips HTTP middleware. Test on the real server.
+- Only the pattern scopes it, not the folder. `:param` and `*`, never `[folder]`.
+- Middleware-only statuses are not in OpenAPI.
 
 <include>/_snippets/generated/related/docs-build-routes-middleware.mdx</include>

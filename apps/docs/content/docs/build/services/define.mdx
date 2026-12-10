@@ -11,21 +11,16 @@ sidebar:
 
 Make a service, pick what it shares, call it from another domain.
 
-`defineService` is available from `relkit/services`. Needs: an
-[app](/docs/learn/create-an-app). Adding a database, cache or agent to it: see
-[Services setup](/docs/build/services#pre-setup).
+`defineService` is available from `relkit/services`. Needs: an [app](/docs/learn/create-an-app).
 
 ## 1. Scaffold a service [#scaffold-a-service]
-
-From the app root:
 
 ```sh title="Terminal — application root"
 bun run relkit add service Billing
 ```
 
-This creates `src/services/billing/service.ts` and `functions/example.function.ts` beside it, shared
-as `example`. Asked which contents? Pick the simple service. Then swap the placeholder schemas and
-handler for yours.
+This creates `src/services/billing/service.ts` and `functions/example.function.ts`, shared as
+`example`. Swap in your schemas and handler.
 
 <Accordion>
 <AccordionItem title="Custom and full bundles" icon="package-plus">
@@ -39,12 +34,10 @@ bun run relkit add service Shipping --full
 | -------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `--include`    | One artifact. Repeat it. Artifacts it needs come too, wired up. Not with `--full`.                                       |
 | `--full`       | Function, event-only function, error, event, task, job, cache, bucket, tool, prompt, agent, constants and `GET /<name>`. |
-| `--no-install` | Skips installs. Run the `bun install` and check steps it prints.                                                         |
+| `--no-install` | Skips the adapter and SDK installs a bundle makes. Run the steps it prints.                                              |
 
-The simple service installs nothing. A custom or full bundle installs its adapters, SDKs and local
-tools. `--full` skips auth, database, middleware and transforms; read its
-[prerequisites](/docs/operate/cli/add#add-a-domain) before you start its providers. All flags:
-[CLI reference](/docs/api/cli#relkit-add-service-name).
+Before `--full`: [prerequisites](/docs/operate/cli/add#add-a-domain). Flags:
+[service command](/docs/api/cli#relkit-add-service-name).
 
 </AccordionItem>
 </Accordion>
@@ -55,15 +48,14 @@ tools. `--full` skips auth, database, middleware and transforms; read its
 bun run relkit add function send-receipt --service orders
 ```
 
-Creates `src/services/orders/functions/send-receipt.function.ts`, shares it as `sendReceipt` and
-gives it the ID `orders.send-receipt`. The placeholder takes and returns a string `value`.
+| Result or flag            | Does                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| Creates                   | `functions/send-receipt.function.ts`, shared as `sendReceipt`.      |
+| ID                        | `orders.send-receipt`. Takes and returns a string `value`. No test. |
+| `--internal`              | Keeps it out of the service.                                        |
+| `--create-service orders` | Use instead of `--service` when the service is new.                 |
 
-| Flag                      | Does                                                |
-| ------------------------- | --------------------------------------------------- |
-| `--internal`              | Keeps it out of the service.                        |
-| `--create-service orders` | Use instead of `--service` when the service is new. |
-
-No test file is made. All flags: [function command](/docs/api/cli#relkit-add-function-name).
+All flags: [CLI reference](/docs/api/cli#relkit-add-function-name).
 
 ## 2. Select public members [#select-public-members]
 
@@ -82,13 +74,10 @@ No test file is made. All flags: [function command](/docs/api/cli#relkit-add-fun
 | `tasks`     | The domain's tasks.          |
 | `jobs`      | The domain's jobs.           |
 
-All maps are optional. Callers write `orders.createOrder` and `orders.orderCreated`, with no map
-name in between. A member is the original descriptor: same ID, schemas, errors and behavior.
-What to keep private: [Decide what stays internal](/docs/concepts/services-and-domains#decide-what-stays-internal).
+All optional. Callers write `orders.createOrder`, with no map name. A member is the original
+descriptor.
 
 ## 3. Use another domain's service [#use-another-domains-service]
-
-Import the service, declare the member under `dependencies.functions`, call it on `context`:
 
 ```ts illustrative="true" title="src/services/billing/functions/charge.function.ts"
 import orders from "@app/services/orders/service.js";
@@ -101,19 +90,16 @@ const charge = defineFunction({
 });
 ```
 
-`context.functions` runs the call through the same checks as any call. Raw routes and middleware
-use `await getRelkit().functions.orders.getOrder({ orderId: "order-1" })` from `relkit`.
-
 ## Verify [#verify-the-boundary]
 
 ```sh title="Terminal — application root"
 bun run check
 bun run typecheck
+bun test tests/unit/orders.function.test.ts
 ```
 
-`check` reports missing or duplicate services, bad domain IDs, foreign members and banned imports.
-A unit test calls a service function with no server. This one tests the Orders functions from
-[Add an Orders endpoint](/docs/learn/first-route):
+`check` flags bad IDs, foreign members and banned imports. The test, from
+[Add an Orders endpoint](/docs/learn/first-route), needs no server:
 
 <include
   source="templates/default/v1/api/tests/unit/orders.function.test.ts"
@@ -123,15 +109,12 @@ A unit test calls a service function with no server. This one tests the Orders f
   /_snippets/source/templates/default/v1/api/tests/unit/orders.function.test.ts
 </include>
 
-Run `bun test tests/unit/orders.function.test.ts`: it passes. Next:
-[give the function a route](/docs/build/routes/define).
-
 ## Good to know
 
-- A function calls another only through `dependencies.functions`. Never call `.handler()` directly.
-- Inside Orders, import Orders modules directly, not the Orders service. Across domains, import the
-  service, never a private file. [Import rules](/docs/build/services/naming-and-discovery#import-rules).
-- To call from the browser, add a [route](/docs/build/routes/define), then use the
-  [client](/docs/build/client).
+- Call other functions only through `dependencies.functions`, never `.handler()`.
+- Raw routes and middleware use `getRelkit().functions.orders.getOrder(...)`.
+- Across domains, import the service, never a private file.
+  [Import rules](/docs/build/services/naming-and-discovery#import-rules).
+- Browser calls need a [route](/docs/build/routes/define).
 
 <include>/_snippets/generated/related/docs-build-services-define.mdx</include>
