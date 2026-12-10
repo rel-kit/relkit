@@ -6,32 +6,16 @@ sidebar:
   icon: graduation-cap
 ---
 
-Build one Orders API, chapter by chapter. Each chapter continues the last one, in the same project.
+Build one Orders API, chapter by chapter, in the same project. Needs: Bun 1.3.10 or later.
 
-Needs: Bun 1.3.10 or later, basic TypeScript, a terminal. No database or cloud account to start.
+| Chapter                                                   | You add                                   |
+| --------------------------------------------------------- | ----------------------------------------- |
+| [Quickstart](/docs/learn/create-an-app)                   | A server that answers `GET /hello`.       |
+| [Add an Orders endpoint](/docs/learn/first-route)         | `POST /orders`, with input checks.        |
+| [Save and retrieve orders](/docs/learn/save-orders)       | SQLite and `GET /orders/:orderId`.        |
+| [Protect your orders](/docs/learn/protect-orders)         | Sign-in and a session on each route.      |
+| [Test the Orders API](/docs/learn/test-orders)            | Unit and HTTP tests.                      |
+| [Inspect the running API](/docs/learn/local-development)  | Reloads, diagnostics, optional Inspector. |
+| [Build and run for production](/docs/learn/build-and-run) | The built server, checked.                |
 
-<CardGroup cols={2}>
-  <Card title="Quickstart" href="/docs/learn/create-an-app" icon="rocket">
-    Start the server. Get a greeting.
-  </Card>
-  <Card title="Add an Orders endpoint" href="/docs/learn/first-route" icon="route">
-    Create an order. Reject bad input.
-  </Card>
-  <Card title="Save and retrieve orders" href="/docs/learn/save-orders" icon="database">
-    Store orders in SQLite. Read them back.
-  </Card>
-  <Card title="Protect your orders" href="/docs/learn/protect-orders" icon="shield-check">
-    Add sign-in. Require a session.
-  </Card>
-  <Card title="Test the Orders API" href="/docs/learn/test-orders" icon="flask-conical">
-    Test success and failure paths.
-  </Card>
-  <Card title="Inspect the running API" href="/docs/learn/local-development" icon="monitor">
-    Reloads, diagnostics, optional Inspector.
-  </Card>
-  <Card title="Build and run for production" href="/docs/learn/build-and-run" icon="package-check">
-    Run the built server. Check it still works.
-  </Card>
-</CardGroup>
-
-Want the why behind functions, schemas and services? Read [Concepts](/docs/concepts) any time.
+The why behind each step: [Concepts](/docs/concepts).

@@ -9,10 +9,9 @@ sidebar:
   icon: download
 ---
 
-Create an app from a <Tooltip tip="A template is one of the project layouts `create-relkit` generates an application from: `minimal`, `api`, `agent`, `fullstack` or `tasks`." headline="Template" cta="Open the glossary" href="/docs/glossary#template">template</Tooltip>, or add RelKit to a Bun project you have.
+Create an app from a template, or add RelKit to a Bun project.
 
-Needs: Bun 1.3.10 or later (`bun --version`). Docker too for `agent`, `fullstack` and `tasks`:
-it runs their local Redis or Postgres.
+Needs: Bun 1.3.10 or later. Docker too for `agent`, `fullstack` and `tasks`.
 
 ## Create an app [#create-an-app]
 
@@ -22,97 +21,65 @@ bunx create-relkit@latest my-app --template api
 
 ## Choose a template [#choose-a-template]
 
-| Template    | You get                                                      | Pick it for                 |
-| ----------- | ------------------------------------------------------------ | --------------------------- |
-| `minimal`   | One function and `GET /hello`. The default.                  | Learning. The smallest app. |
-| `api`       | `minimal` plus JSON `POST /echo` and an orders service.      | An HTTP API.                |
-| `agent`     | A native LangChain agent, a LangGraph review flow, Redis.    | An agent.                   |
-| `fullstack` | The agent backend plus a Next.js app on the typed client.    | Backend and frontend.       |
-| `tasks`     | An orders service with a task and a durable job on Postgres. | Background work.            |
+| Template                                                                                            | You get                                                      | Pick it for                 |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------- |
+| [`minimal`](https://github.com/rel-kit/relkit/blob/main/templates/default/v1/minimal/README.md)     | One function and `GET /hello`. The default.                  | Learning. The smallest app. |
+| [`api`](https://github.com/rel-kit/relkit/blob/main/templates/default/v1/api/README.md)             | `minimal` plus JSON `POST /echo` and an orders service.      | An HTTP API.                |
+| [`agent`](https://github.com/rel-kit/relkit/blob/main/templates/default/v1/agent/README.md)         | A native LangChain agent, a LangGraph review flow, Redis.    | An agent.                   |
+| [`fullstack`](https://github.com/rel-kit/relkit/blob/main/templates/default/v1/fullstack/README.md) | The agent backend plus a Next.js app on the typed client.    | Backend and frontend.       |
+| [`tasks`](https://github.com/rel-kit/relkit/blob/main/templates/default/v1/tasks/README.md)         | An orders service with a task and a durable job on Postgres. | Background work.            |
 
-Each template's README is in
-[`templates/default/v1`](https://github.com/rel-kit/relkit/tree/main/templates/default/v1). It
-lists any service to start before `bun run dev`.
-
-| Option         | Does                                                               |
-| -------------- | ------------------------------------------------------------------ |
-| `--template`   | The template. Asked for when missing.                              |
-| `--no-git`     | Skip `git init`. Git is on by default.                             |
-| `--no-install` | Skip `bun install`. See [below](#install-dependencies-separately). |
-
-`relkit create` takes the same options. All of them: [CLI reference](/docs/api/cli).
+| Option or command | Does                                                               |
+| ----------------- | ------------------------------------------------------------------ |
+| `--template`      | The template. Asked for in a terminal when missing.                |
+| `--no-git`        | Skip `git init`. On by default.                                    |
+| `--no-install`    | Skip `bun install`. See [below](#install-dependencies-separately). |
+| `relkit create`   | Same options as `create-relkit`.                                   |
+| All options       | [CLI reference](/docs/api/cli).                                    |
 
 ## Result [#result]
 
-The command creates `my-app`, installs its dependencies and checks the app. `minimal` looks like
-this:
+`my-app`, with dependencies installed and the app checked:
 
-<FileTree>
-
-- my-app/
-  - src/
-    - platform/
-      - env.ts
-    - routes/
-      - hello/
-        - route.ts
-    - services/
-      - hello/
-        - service.ts
-        - functions/
-          - hello.function.ts
-  - tests/
-    - integration/
-    - unit/
-  - .env.example
-  - package.json
-  - relkit.config.ts
-  - tsconfig.json
-
-</FileTree>
-
-A <Tooltip tip="A service groups the functions and resources of one part of your application in `service.ts` and exposes the ones other parts may call." headline="Service" cta="Open the glossary" href="/docs/glossary#service">service</Tooltip> lives in `src/services/<name>/`; `service.ts` is its public face. Routes in
-`src/routes`, environment contracts in `src/platform`. `bun run dev` adds `.relkit` for generated
-output, builds and local state.
+| Path                              | Holds                                                         |
+| --------------------------------- | ------------------------------------------------------------- |
+| `src/services/<name>/service.ts`  | A service. `service.ts` is its public face.                   |
+| `src/routes`                      | Routes.                                                       |
+| `src/platform`                    | Environment contracts, such as `env.ts`.                      |
+| `tests/unit`, `tests/integration` | Tests.                                                        |
+| `relkit.config.ts`                | The app config.                                               |
+| `.relkit`                         | Made by `bun run dev`: generated output, builds, local state. |
 
 ## Install dependencies separately [#install-dependencies-separately]
 
-With `--no-install`, run this in the new project:
+After `--no-install`, in the new project:
 
 ```sh title="Terminal — generated project"
 bun install
 bunx --no-install relkit dev --prepare
 ```
 
-`relkit dev --prepare` checks the project and exits. It opens no port. `bun run dev` needs
-nothing it writes.
+`--prepare` checks the project and exits. No port opens.
 
 ## Add only the capabilities you use [#add-only-the-capabilities-you-use]
 
-A template installs the app API, the CLI and test tools. Database and auth adapters, agent
-engines, provider SDKs, exporters, extra HTTP protocols and the Inspector come later.
-[`relkit add`](/docs/operate/cli/add) installs what it adds. Copying example files by hand?
-Do the module's install and config steps first, and keep the overrides and patches they give.
+A template ships the app API, CLI and test tools. Database, auth, agents, providers and the
+Inspector come later, with [`relkit add`](/docs/operate/cli/add).
 
 ## Add RelKit to an existing Bun project [#existing-project]
 
-From the project root:
-
 <include>/_snippets/generated/installations/core.mdx</include>
 
-Then add a `relkit.config.ts` that calls `defineApp` (see [Application](/docs/concepts/application)),
-and the `package.json` scripts `dev` (`relkit dev`) and `check` (`relkit check`).
+Then add `relkit.config.ts` with `defineApp` ([Application](/docs/concepts/application)), and the
+scripts `dev` (`relkit dev`) and `check` (`relkit check`).
 
 ## Good to know
 
-- Inspection is disabled by default. The [Inspector](/docs/operate/inspector) is a separate,
-  optional tool.
-- Port `3000` taken? Set another `PORT` in `.env`.
-- [`RELKIT_CREATE_UNTESTED`](/docs/errors/relkit-create-untested): CI has not tested your template
-  and options on your RelKit and Bun versions. That page says what to do.
-- In a terminal, a missing name is asked for, and the folder is confirmed before writing.
+- Inspection is disabled by default. The [Inspector](/docs/operate/inspector) is a separate, optional tool.
+- Port `3000` taken? Set `PORT` in `.env`.
+- [`RELKIT_CREATE_UNTESTED`](/docs/errors/relkit-create-untested): CI has not tested this template on your versions.
+- Copying example files by hand? Do the module's install and config steps first.
 
-Next: [add files with `relkit add`](/docs/operate/cli/add), or continue the tutorial at
-[Add an Orders endpoint](/docs/learn/first-route).
+Next: [Add an Orders endpoint](/docs/learn/first-route).
 
 <include>/_snippets/generated/related/docs-learn-installation.mdx</include>
