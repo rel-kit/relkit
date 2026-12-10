@@ -11,8 +11,8 @@ Render under the provider with your app's stable `threadId`:
 
 `defineGraph` generates an agent client too. The first `run` takes `{ orderId }`. The review
 node's `resume: z.boolean()` makes the continuation take a boolean: resume the same thread with
-`{ resume: true }`, then show `output.result`. To answer an interrupt or replay an uncertain
-submission, resume; never send a new first run.
+`{ resume: true }`, then show `output.result`. Never send a new first run to answer an interrupt
+or to replay an uncertain submission.
 
 Reference: [`useAgent`](/docs/api/client#useagent). Next:
 [recover a thread](/docs/build/agents/streaming#reconnect-and-recover-a-thread).
