@@ -7,6 +7,7 @@ export default defineMeta({
     "index",
     "create-an-app",
     "installation",
+    "project-structure",
     "coding-agents",
     "first-route",
     "save-orders",

@@ -1,0 +1,64 @@
+---
+title: Project structure
+description: The folders and files of a new RelKit app, and where each kind of code goes.
+type: concept
+related:
+  - /docs/build/services/naming-and-discovery
+  - /docs/operate/cli/add
+sidebar:
+  icon: folder-tree
+---
+
+The files of a new app, and where your code goes.
+
+```txt title="my-app (Minimal template)"
+my-app/
+├── relkit.config.ts            app config: env, server, providers
+├── package.json
+├── tsconfig.json               @app/* maps to src/*
+├── .env.example
+├── src/
+│   ├── platform/
+│   │   └── env.ts              environment contract
+│   ├── routes/
+│   │   └── hello/
+│   │       └── route.ts        GET /hello
+│   └── services/
+│       └── hello/
+│           ├── service.ts      the service's public boundary
+│           └── functions/
+│               └── hello.function.ts
+├── tests/
+│   ├── unit/hello.function.test.ts
+│   └── integration/hello.route.test.ts
+├── .agents/skills/relkit/      app skill for coding agents
+└── .relkit/                    written by RelKit
+```
+
+## What goes where [#what-goes-where]
+
+| Path                                     | Holds                                                                                                     |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `src/services/<name>/service.ts`         | One service. Default-exports `defineService` with its public members.                                     |
+| `src/services/<name>/<kind>/`            | Descriptors, one per file: `functions/create-order.function.ts`, `errors/`, `events/`, `jobs/`, `tools/`. |
+| Beside the file that uses them           | Schemas, helpers, prompts and assets, inside the same service. Plain TypeScript.                          |
+| `src/services/database/`                 | The database service: `service.ts`, `entities/`, `migrations/`.                                           |
+| `src/routes/<path>/route.ts`             | HTTP endpoints. Named exports per method: `GET`, `POST`.                                                  |
+| `src/platform/`                          | The environment contract (`env.ts`) and config pieces `relkit.config.ts` imports.                         |
+| `relkit.config.ts`                       | `defineApp`: env, server, providers.                                                                      |
+| `tests/unit/`, `tests/integration/`      | Function tests and HTTP tests. `bun run test` runs both.                                                  |
+| `.relkit/generated`                      | Graph and manifest outputs. Do not edit.                                                                  |
+| `.relkit/build`                          | The server build from `bun run build`. `bun run start` runs it.                                           |
+| `.relkit/state`, `.relkit/observability` | Local runtime data, such as SQLite files. Git ignores them.                                               |
+
+## Good to know [#good-to-know]
+
+- One service root per app. New apps use `src/services/<name>/service.ts`. Never mix it with flat
+  `src/<name>/service.ts`, never nest services, and never add `src/services/service.ts`.
+- Import another service, or a service from a route, through its `service.ts` only.
+- Platform imports neither services nor routes. `relkit.config.ts` imports Platform, not services.
+- [`relkit add`](/docs/operate/cli/add) writes each new file in its folder. Full placement map:
+  [naming rules](/docs/build/services/naming-and-discovery#the-placement-map).
+- The other templates add services and routes in the same layout.
+
+<include>/_snippets/generated/related/docs-learn-project-structure.mdx</include>

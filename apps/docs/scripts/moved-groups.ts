@@ -11,12 +11,6 @@ import { realtimeGuideGroup } from "./realtime-guide-catalog.js";
 import { serviceGuideGroup } from "./service-guide-catalog.js";
 import { storageGuideGroup } from "./storage-guide-catalog.js";
 
-/** A group's pages that have not moved yet, in the Modules directory that still holds them. */
-export interface InterimGroup {
-  readonly directory: string;
-  readonly pages: readonly string[];
-}
-
 /** Interim groups that the guide catalog lists after the CLI group, for their meta and coverage. */
 export const interimGuideGroups = [] as const;
 
@@ -34,6 +28,3 @@ export const movedGroups: Readonly<Record<string, string>> = {
   "docs/modules/caching": cachingGuideGroup.directory,
   "docs/modules/events": eventGuideGroup.directory,
 };
-
-/** Pages a moved group still lists at the end of its sidebar group, keyed by its Build directory. */
-export const interimGroups: Readonly<Record<string, InterimGroup>> = {};

@@ -78,8 +78,7 @@ export const guideGroups = [
   group("guides/auth", "Auth", "ShieldCheck", ["email-password-sign-in"]),
   group("guides/ai", "Agents and tools", "Bot", ["build-an-offline-agent"]),
 ] as const;
-export { interimGroups, movedGroups } from "./moved-groups.js";
-export { operateGroups } from "./operate-guide-catalog.js";
+export { movedGroups } from "./moved-groups.js";
 const relations = [
   relation("docs/index", ["app", "routes", "testing"], ["templates/default/v1/api/README.md"]),
   relation("docs/build/index", ["app"], []),

@@ -5,6 +5,7 @@ export const learnGuideGroup = group("docs/learn", "Build the Orders API", "Rock
   "index",
   "create-an-app",
   "installation",
+  "project-structure",
   "coding-agents",
   "first-route",
   "save-orders",
@@ -20,4 +21,9 @@ export const learnGuideRelations = [
   relation("docs/learn/next-steps", ["app"], []),
   relation("docs/learn/coding-agents", ["app"], []),
   relation("docs/learn/installation", ["app"], ["templates/default/v1/minimal/README.md"]),
+  relation(
+    "docs/learn/project-structure",
+    ["app", "services", "routes"],
+    ["templates/default/v1/minimal/src/services/hello/service.ts"],
+  ),
 ];

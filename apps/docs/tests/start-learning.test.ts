@@ -16,8 +16,9 @@ test("keeps a single ordered Orders journey with optional scaffolding last", asy
     ...startJourney.map((path) => path.slice("docs/learn/".length)),
     "next-steps",
   ];
-  // Installation and the coding-agents page sit right after the Quickstart; neither is a tutorial chapter.
-  pages.splice(2, 0, "installation", "coding-agents");
+  // Installation, Project structure and the coding-agents page sit right after the Quickstart;
+  // none is a tutorial chapter.
+  pages.splice(2, 0, "installation", "project-structure", "coding-agents");
   expect(guideGroups.find(({ directory }) => directory === "docs/learn")?.pages).toEqual(pages);
   expect((await import("../content/docs/learn/meta.js")).default).toMatchObject({
     title: "Build the Orders API",

@@ -279,5 +279,6 @@
     "update",
     "continuation",
     "/docs/build/agents/adapters"
-  ]
+  ],
+  "docs/learn/project-structure": ["update", "concept", ""]
 }

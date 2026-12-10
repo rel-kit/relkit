@@ -17,24 +17,6 @@ export const operateGuideGroup = group("docs/operate", "Run and operate", "Wrenc
   "troubleshooting",
 ]);
 
-/** Sidebar groups of the Run and operate pages, by task, in sidebar order. */
-export const operateGroups = (
-  [
-    [
-      "Develop",
-      "code",
-      ["local-development", "local-services", "testing", "verify-config-change", "mcp"],
-    ],
-    ["Observe", "activity", ["inspector", "observability"]],
-    ["Deploy", "cloud-upload", ["deploy-docker", "node", "runtimes"]],
-  ] as const
-).map(([label, icon, pages]) => ({
-  label,
-  icon,
-  display: "flat" as const,
-  items: pages.map((page) => `/docs/operate/${page}`),
-}));
-
 export const operateCliGroup = group("docs/operate/cli", "Use the CLI", "Terminal", [
   "index",
   "add",

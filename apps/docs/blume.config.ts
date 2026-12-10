@@ -66,12 +66,12 @@ export default defineConfig({
     fonts: { display: sans, body: sans, mono },
   },
   navigation: {
-    // The root tab owns every group the other tabs do not: Learn, Core concepts and Modules.
+    // The root tab owns every group the other tabs do not: the whole Docs sidebar, guides included.
     tabs: [
       { label: "Docs", path: "/", href: "/docs" },
-      { label: "Guides", path: "/guides" },
-      { label: "Reference", path: "/docs/api" },
+      { label: "API reference", path: "/docs/api" },
       { label: "Blog", path: "/blog" },
+      { label: "Changelog", path: "/docs/changelog" },
     ],
     actions: [{ label: "GitHub", href: "https://github.com/rel-kit/relkit" }],
     sidebar: { display: "flat", items: documentationSidebar },
