@@ -37,7 +37,7 @@ not wait. Need the result now? Call a function instead.
 
 ## Choose a delivery [#understand-delivery-guarantees]
 
-Set on each event function with `delivery`. The scaffold calls `ephemeral` `transient`.
+Set on each event function with `delivery`. The CLI flag `--delivery transient` means `delivery: "ephemeral"`.
 
 | Delivery            | Stored           | Survives a restart | Retried on failure | Duplicates possible |
 | ------------------- | ---------------- | ------------------ | ------------------ | ------------------- |

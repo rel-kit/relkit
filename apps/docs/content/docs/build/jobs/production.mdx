@@ -75,7 +75,7 @@ Reports identity, binding, schema, history, schedule, dedupe and fingerprint cha
 - Run the [Inspector](/docs/operate/inspector) only on a protected local or operator network. Never
   expose its admin endpoint without an authenticated proxy.
 - Breaking input or output change? New task version or new public job ID.
-- Rollback keeps run history. A job service's SDK stays in production
-  dependencies.
+- Rollback starts the previous build; it does not rewrite run history.
+- A job service's SDK stays in production dependencies.
 
 <include>/_snippets/generated/related/docs-build-jobs-production.mdx</include>

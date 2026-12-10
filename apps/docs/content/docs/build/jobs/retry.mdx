@@ -23,15 +23,15 @@ Needs: a task and a job from [Define tasks and jobs](/docs/build/jobs/define) an
   /_snippets/source/apps/docs/examples/postgres/charge-order.job--retry.ts
 </include>
 
-| Option         | Does                                                                |
-| -------------- | ------------------------------------------------------------------- |
-| `maxAttempts`  | Most tries.                                                         |
-| `initialDelay` | Wait before the first retry, like `"1 second"`.                     |
-| `maxDelay`     | Longest wait between tries.                                         |
-| `factor`       | Growth of the wait per try.                                         |
-| `jitter`       | Random spread on the wait.                                          |
-| `maxDuration`  | Longest active time of one try. Sleep and retry waits do not count. |
-| `maxElapsed`   | Longest total time from accept, with waits, sleep and retries.      |
+| Option         | Does                                                                                             |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `maxAttempts`  | Most tries.                                                                                      |
+| `initialDelay` | Wait before the first retry, like `"1 second"`.                                                  |
+| `maxDelay`     | Longest wait between tries.                                                                      |
+| `factor`       | Growth of the wait per try.                                                                      |
+| `jitter`       | Random spread on the wait.                                                                       |
+| `maxDuration`  | On the task, beside `retry`: longest active time of one try. Sleep and retry waits do not count. |
+| `maxElapsed`   | On the task, beside `retry`: longest total time from accept, with waits, sleep and retries.      |
 
 No `retry`: three attempts, 1 s first delay, 30 s max, factor 2, no jitter. A job can add an
 idempotency key and retention, but it cannot multiply the task's retry budget.
@@ -59,7 +59,8 @@ Pass a business key to every outside write:
 </include>
 
 A repeated key returns the first run: `duplicate: true`, same `runId`. Scope: app,
-environment, scope and job. Survives a restart. On the job instead:
+environment, scope and job. Survives a restart. Or on the job: repeated triggers with the same `orderId` reuse the first run for the `retention`
+time.
 
 <include
   source="apps/docs/examples/postgres/charge-order.job.ts#admission"

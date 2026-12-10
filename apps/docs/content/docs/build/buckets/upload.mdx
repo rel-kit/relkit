@@ -59,10 +59,11 @@ The uploader must send exactly that `Content-Type` and `Content-Length`. Else th
 
 ## Good to know
 
+- Check the user may upload before you call `put`.
 - No `contentType` or `contentLength` on `createWriteUrl` = any type, any size. Bucket limits not
   enforced on that upload. Pass both when the bucket has limits.
-- Anyone with a URL can use it until it expires. Check permission first; never log it. Expiry is
-  set in your storage provider.
+- Anyone with a URL can use it until it expires. Check permission first; never log it. Expiry:
+  `signedUrlTtlSeconds` on `s3()`, default 900 seconds.
 - Delete is permanent unless your store has recovery. Check the user may delete. Fix rows that
   point to the key.
 - Same key = replaced file. Multi-user apps: make keys on the server, like

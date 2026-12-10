@@ -61,7 +61,8 @@ curl -f http://127.0.0.1:3000/healthz
 
 **Cause:** progress and stream items expire.
 
-**Fix:** reload the latest run snapshot, then watch. Keep results in the output.
+**Fix:** reload the latest run snapshot, then watch. Keep results that must last in the task
+output, not in progress items.
 
 ## A schedule fires twice [#a-schedule-fires-twice]
 
@@ -69,9 +70,10 @@ curl -f http://127.0.0.1:3000/healthz
 scope.
 
 **Fix:** remove the local scheduler; pause before you remove a registration; keep the dedupe scope.
+See [Scheduling](/docs/build/jobs/schedule#manage-schedules).
 
 ```sh title="Terminal"
-bun run relkit jobs schedules pause
+bun run relkit jobs schedules pause --schedule-id <schedule-id>
 ```
 
 ## An old build cannot be retired [#deployment-rollback-is-blocked]

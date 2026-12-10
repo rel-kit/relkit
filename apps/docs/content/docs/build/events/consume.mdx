@@ -27,7 +27,7 @@ Not callable from the service.
 | Flag         | Does                                                                             |
 | ------------ | -------------------------------------------------------------------------------- |
 | `--event`    | The event, by ID, binding or filename. Scaffolded? `orders.order-created-event`. |
-| `--delivery` | `durable` or `transient`.                                                        |
+| `--delivery` | `durable` or `transient` (`delivery: "ephemeral"` in code).                      |
 | `--profile`  | The `database` entry that stores deliveries. Adds one if the app has none.       |
 
 Omitted choices are asked in a terminal. Headless runs need a clear event. All flags:
