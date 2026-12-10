@@ -27,15 +27,11 @@ The TypeScript backend framework where you write the business logic. RelKit wire
 
 ## Who it is for [#who-it-is-for]
 
-RelKit is for TypeScript developers who build backends and want typed contracts from the first route to
-background work. Your coding agent can work in the same project through the live map; [Use RelKit with coding agents](/docs/learn/coding-agents) shows how to set it up.
+TypeScript developers who build backends and want typed contracts from the first route to
+background work. Your coding agent works in the same project: see
+[Coding agents](/docs/learn/coding-agents).
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need **Bun 1.3.10 or later** and basic TypeScript. The first app needs no database, Docker or
-  cloud account.
-</Callout>
-
-To try it, create an app and start its server. The [Quickstart](/docs/learn/create-an-app) explains each step.
+Needs: Bun 1.3.10 or later and basic TypeScript. No database, Docker or cloud account.
 
 ```sh title="Terminal"
 bunx create-relkit@latest my-app
@@ -46,18 +42,24 @@ bun run dev
 ## Status before 1.0 [#status]
 
 Until <Tooltip tip="Core features are covered by the stability policy." headline="Core" cta="Open the glossary" href="/docs/glossary#core">Core</Tooltip> reaches 1.0, interfaces may change. <Tooltip tip="Labs features carry no compatibility promise and can change or be removed in any release." headline="Labs" cta="Open the glossary" href="/docs/glossary#labs">Labs</Tooltip> features can change in any release.
-[Core and Labs](/docs/maturity) lists which is which, and [Versioning and upgrades](/docs/versioning)
-holds the stability policy.
+[Core and Labs](/docs/maturity) lists which is which. [Versioning and upgrades](/docs/versioning)
+has the stability policy.
 
-## How these docs are organised [#how-the-docs-are-organised]
+## Where to go [#how-the-docs-are-organised]
 
-Start with the [Quickstart](/docs/learn/create-an-app), choose a template on [Installation](/docs/learn/installation), then follow the
-[Orders tutorial](/docs/learn). [Concepts](/docs/concepts) explains the ideas behind RelKit, the
-[Build](/docs/build) pages describe one capability each, the [Guides](/guides) complete one task, and the
-[Reference](/docs/api) lists every API and CLI command. The [Glossary](/docs/glossary) defines the terms RelKit uses.
+| Section                                  | For                                        |
+| ---------------------------------------- | ------------------------------------------ |
+| [Quickstart](/docs/learn/create-an-app)  | A running app in one minute.               |
+| [Installation](/docs/learn/installation) | Pick a template.                           |
+| [Orders tutorial](/docs/learn)           | Build an API: data, sign-in, tests, build. |
+| [Concepts](/docs/concepts)               | The ideas behind RelKit.                   |
+| [Build](/docs/build)                     | One capability per page.                   |
+| [Guides](/guides)                        | One task, start to finish.                 |
+| [Reference](/docs/api)                   | Every API and CLI command.                 |
+| [Glossary](/docs/glossary)               | RelKit terms.                              |
 
-If a step does not work, [report the command and its diagnostic](https://github.com/rel-kit/relkit/issues)
-with your package versions and a small reproduction.
+Stuck? [Report the command and its error](https://github.com/rel-kit/relkit/issues) with your
+package versions and a small repro.
 
 </div>
 </div>

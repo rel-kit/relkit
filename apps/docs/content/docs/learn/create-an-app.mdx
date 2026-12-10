@@ -9,47 +9,19 @@ sidebar:
   icon: rocket
 ---
 
-Create a RelKit app, start its server and get a response from your first route in about a minute.
+Create an app and get a response from its first route. About a minute.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Install **Bun 1.3.10 or later**. The app needs no database, Docker or cloud account.
-</Callout>
-
-<Steps>
-<Step icon="folder-plus">
+Needs: Bun 1.3.10 or later. No database, Docker or cloud account.
 
 ## 1. Create the app [#create-the-project]
-
-Run this in the directory where you want the project:
 
 ```sh title="Terminal — parent directory"
 bunx create-relkit@latest my-app
 cd my-app
 ```
 
-In a terminal, RelKit asks for a template and a destination, then asks you to confirm. Press
-Enter to accept **Minimal** and `my-app`. The command creates `my-app`, installs its dependencies
-and checks the app. You now have these files:
-
-<FileTree>
-
-- my-app/
-  - src/
-    - routes/
-      - hello/
-        - route.ts
-    - services/
-      - hello/
-        - service.ts
-        - functions/
-    - platform/
-  - relkit.config.ts
-  - package.json
-
-</FileTree>
-
-</Step>
-<Step icon="terminal">
+Press Enter at each prompt: template **Minimal**, folder `my-app`, confirm. It installs the
+dependencies and checks the app.
 
 ## 2. Start the server [#run-it-and-make-a-request]
 
@@ -57,42 +29,26 @@ and checks the app. You now have these files:
 bun run dev
 ```
 
-Keep this terminal running. The server listens on `http://localhost:3000`.
-
-</Step>
-<Step icon="send">
+Listens on `http://localhost:3000`. Keep it running.
 
 ## 3. Send a request [#send-a-request]
-
-Open a second terminal and send:
 
 ```sh title="Second terminal"
 curl -i http://localhost:3000/hello\?name=RelKit
 ```
 
-</Step>
-</Steps>
-
 ## Expected output [#expected-output]
 
-The response has status `200` and this body:
+Status `200` and this body:
 
 ```json
 { "message": "Hello, RelKit!" }
 ```
 
-Your app is responding to HTTP requests. `src/routes/hello/route.ts` defines the <Tooltip tip="A route connects an HTTP method and path to a function or a raw handler." headline="Route" cta="Open the glossary" href="/docs/glossary#route">route</Tooltip>, and
-`src/services/hello/service.ts` exposes the <Tooltip tip="A function holds one piece of application behavior with an input schema, an output schema and a handler." headline="Function" cta="Open the glossary" href="/docs/glossary#function">function</Tooltip> it calls.
+The <Tooltip tip="A route connects an HTTP method and path to a function or a raw handler." headline="Route" cta="Open the glossary" href="/docs/glossary#route">route</Tooltip> is in `src/routes/hello/route.ts`. The <Tooltip tip="A function holds one piece of application behavior with an input schema, an output schema and a handler." headline="Function" cta="Open the glossary" href="/docs/glossary#function">function</Tooltip> it calls is exposed by
+`src/services/hello/service.ts`.
 
-## Next [#next]
-
-<CardGroup cols={2}>
-  <Card title="Add an Orders endpoint" href="/docs/learn/first-route" icon="route">
-    Continue with the tutorial, which builds on this app.
-  </Card>
-  <Card title="What to build next" href="/docs/learn/next-steps" icon="compass">
-    Pick the capability your app needs.
-  </Card>
-</CardGroup>
+Next: [add an Orders endpoint](/docs/learn/first-route), or pick a goal in
+[What to build next](/docs/learn/next-steps).
 
 <include>/_snippets/generated/related/docs-learn-create-an-app.mdx</include>

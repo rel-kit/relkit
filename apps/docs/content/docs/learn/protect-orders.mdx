@@ -3,35 +3,29 @@ title: Protect your orders
 description: Add email and password sign-in, bind new orders to the session, and keep each customer's orders private.
 type: tutorial
 sidebar:
+  label: Protect orders
   icon: shield-check
 ---
 
-This chapter extends the same SQLite-backed `my-app` app. You will add a local Better Auth
-service, then require a session for both Orders routes. A caller cannot choose an order owner in
-request JSON; the server gets that identity from the session. Stop `bun run dev` before migrating.
+Add sign-in and require a session on both Orders routes. The owner comes from the session, never
+from the request body.
 
-<Steps>
-<Step icon="shield-check">
+Start from the SQLite `my-app` after [Save and retrieve orders](/docs/learn/save-orders). Stop
+`bun run dev` first.
 
 ## 1. Add authentication to the existing database [#add-authentication-to-the-existing-database]
 
-The auth scaffold installs Better Auth and creates its Better Auth file and service; RelKit serves
-the auth endpoints at `/api/auth`. It reuses the database service already in the app. It does not
-create the auth entities, apply a migration or create a secret.
+Installs Better Auth, its SDK and the Better Fetch declaration fix, and creates the Better Auth
+file and service. It reuses your database service. RelKit serves auth at `/api/auth`.
 
 ```sh title="Terminal — my-app"
 bun run relkit add auth --adapter better-auth
 ```
 
-This includes the native SDK and the Better Fetch declaration repair. If you pass
-`--no-install`, finish with `bun install` and `bun run check` before continuing. The
-[manual auth setup](/docs/build/auth/better-auth) is an alternative, not another required installation.
+It creates no auth entities, no migration and no secret. With `--no-install`, run `bun install`
+and `bun run check` first. Manual route instead: [Set up Better Auth](/docs/build/auth/better-auth).
 
-Application HTTP fixtures must now import `createTestApplication` from
-`@relkit/testing/better-auth`, including the existing Hello test. That helper opens auth on the
-test database; see [the complete updated fixtures](/docs/learn/test-orders).
-
-Replace `src/platform/env.ts` with the existing fields plus the auth secret and base URL:
+Add the auth secret and base URL to `src/platform/env.ts`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/auth/src/platform/env.ts"
@@ -41,8 +35,8 @@ Replace `src/platform/env.ts` with the existing fields plus the auth secret and 
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/auth/src/platform/env.ts
 </include>
 
-Set a stable local secret in the terminal that starts the app, then append it to the ignored
-`.env` for later restarts. Never commit that file.
+Set a stable local secret in the terminal that runs the app, and append it to the ignored `.env`
+for restarts:
 
 ```sh title="Terminal — my-app"
 export BETTER_AUTH_URL=http://127.0.0.1:3000
@@ -51,8 +45,8 @@ printf 'BETTER_AUTH_URL=%s\nBETTER_AUTH_SECRET=%s\n' \
   "$BETTER_AUTH_URL" "$BETTER_AUTH_SECRET" >> .env
 ```
 
-Review the Better Auth file `src/services/auth/better-auth.ts` and make it match the email/password
-configuration below. Better Auth's own options go here:
+Better Auth's own options go in `src/services/auth/better-auth.ts`. Match it to this email and
+password setup:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/auth/src/services/auth/better-auth.ts"
@@ -62,7 +56,7 @@ configuration below. Better Auth's own options go here:
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/auth/src/services/auth/better-auth.ts
 </include>
 
-`src/services/auth/service.ts` serves that instance; RelKit adds the database and mounts it at `/api/auth`:
+`src/services/auth/service.ts` serves it. RelKit adds the database and mounts it at `/api/auth`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/auth/src/services/auth/service.ts"
@@ -72,8 +66,8 @@ configuration below. Better Auth's own options go here:
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/auth/src/services/auth/service.ts
 </include>
 
-Then protect both Orders routes. Each takes one line on the route, `auth: "required"`, and a
-signed-out request gets `401` before any middleware or the function runs:
+Protect both routes with `auth: "required"`. Signed out = `401`, before any middleware or
+function runs:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/auth/src/routes/orders/route.ts"
@@ -91,17 +85,16 @@ signed-out request gets `401` before any middleware or the function runs:
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/auth/src/routes/orders/[orderId]/route.ts
 </include>
 
-Better Auth stores users, sessions, accounts and verifications in tables of its own. You do not
-write those entities: generate them from the Better Auth file, then apply the migration:
+Better Auth keeps users, sessions, accounts and verifications in its own tables. Generate their
+entities from the Better Auth file:
 
 ```sh title="Terminal — my-app"
 bun run relkit auth generate
 ```
 
-This writes `src/services/database/entities/auth.entities.ts`, registers its `authEntities` in the
-database service, and creates a second migration that adds the auth tables and keeps the Orders
-table. Review that migration; do not edit the generated entities or the initial migration. The
-database service now reads:
+It writes `src/services/database/entities/auth.entities.ts`, registers `authEntities` in the
+database service, and creates a second migration that adds the auth tables. Review it. Leave the
+generated entities and the first migration as they are. The database service now reads:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/auth/src/services/database/service.ts"
@@ -116,18 +109,14 @@ bun run relkit db migrate up
 bun run check
 ```
 
-When you change `better-auth.ts` later, run `bun run relkit auth generate` again. Until you do,
-`relkit check` and `relkit dev` fail with `RELKIT_AUTH_ENTITIES_STALE`. See
-[Set up Better Auth](/docs/build/auth/better-auth).
-
-</Step>
-<Step icon="user-round">
-
 ## 2. Associate orders with the signed-in user [#associate-orders-with-the-signed-in-user]
 
-Replace the two Orders functions below. `createOrder` obtains the user ID from the session
-and stores it with the row. `getOrder` matches both `orderId` and the session's user ID;
-someone else's order returns `found: false`.
+```text
+request cookie → session → user ID → Orders query → owner-matching row
+```
+
+`createOrder` stores the session's user ID with the row. `getOrder` matches `orderId` and the
+session's user ID, so another user's order gives `found: false`. Replace both:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/auth/src/services/orders/functions/create-order.function.ts"
@@ -145,21 +134,11 @@ someone else's order returns `found: false`.
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/auth/src/services/orders/functions/get-order.function.ts
 </include>
 
-```text
-request cookie → session → user ID → Orders query → owner-matching row
-```
-
-Rows created in the previous chapter have no owner. These protected reads do not reveal them to
-new accounts; this tutorial does not guess who owned an anonymous order.
-
-</Step>
-<Step icon="key-round">
-
 ## 3. Sign in and verify access [#sign-in-and-verify-access]
 
-Run `bun run typecheck` and `bun run dev` in the terminal with the auth environment set. In
-another terminal, first call `GET /orders/saved-1` without a cookie; expect HTTP `401`.
-Then create a local account and save its cookie:
+Run `bun run typecheck`, then `bun run dev` in the terminal with the auth variables set. In a
+second terminal, `GET /orders/saved-1` with no cookie gives `401`. Now sign up and save the
+cookie:
 
 ```sh title="Second terminal — my-app"
 auth_cookies=$(mktemp -t my-app-cookies)
@@ -172,10 +151,21 @@ curl -i -b "$auth_cookies" -X POST http://127.0.0.1:3000/orders \
 curl -b "$auth_cookies" http://127.0.0.1:3000/orders/private-1
 ```
 
-Expect sign-up and POST success, followed by `found: true`. A different signed-in account
-receives `found: false` for `private-1`.
+Sign-up and POST succeed. GET gives `found: true`. Another signed-in account gets `found: false`
+for `private-1`.
 
-</Step>
-</Steps>
+## Good to know
+
+- Never commit `.env`: it holds `BETTER_AUTH_SECRET`. Keep the same secret, or existing sessions
+  break.
+- HTTP test fixtures, Hello test too, now import `createTestApplication` from
+  `@relkit/testing/better-auth`, which opens auth on the test database. The full fixtures are in
+  [Test the Orders API](/docs/learn/test-orders).
+- Changed `better-auth.ts`? Run `bun run relkit auth generate` again. Until then, `relkit check`
+  and `relkit dev` fail with `RELKIT_AUTH_ENTITIES_STALE`.
+- Orders from the last chapter have no owner. No new account can read them; the tutorial does not
+  guess an owner.
+
+Next: [test the Orders API](/docs/learn/test-orders).
 
 <include>/_snippets/generated/related/docs-learn-protect-orders.mdx</include>

@@ -4,38 +4,38 @@ description: Choose your next goal for the Orders API and open the page that tak
 type: index
 pagination: false
 sidebar:
+  label: Next steps
   icon: signpost
 ---
 
-You have an Orders API that saves orders, checks who is signed in, has tests, and runs from a
-production build. Pick the goal that matches what your app needs next. Each page states what you
-need before you start.
+Your Orders API saves orders, checks sign-in, has tests and runs from a build. Pick what it needs
+next.
 
 <CardGroup cols={2}>
   <Card title="Add a database" href="/docs/build/database" icon="database">
-    Define entities, query them from your functions, and create migrations.
+    Entities, queries, migrations.
   </Card>
   <Card title="Protect routes" href="/docs/build/auth/protect-routes" icon="shield-check">
-    Require a signed-in user on a route and check who owns the data.
+    Require sign-in. Check who owns the data.
   </Card>
   <Card title="Run background work" href="/docs/build/jobs" icon="list-todo">
-    Move slow work into jobs that retry, run on a schedule, and report progress.
+    Slow work in jobs: retries, schedules, progress.
   </Card>
   <Card title="Upload files" href="/guides/storage/upload-product-images" icon="hard-drive">
-    Accept a file in a route and store it in a bucket.
+    Take a file in a route. Store it in a bucket.
   </Card>
   <Card
     title="Call the API from React"
     href="/guides/frontend/connect-react"
     icon="panels-top-left"
   >
-    Generate a typed client and call your routes from React components.
+    A typed client for your routes, in React.
   </Card>
   <Card title="Deploy" href="/docs/operate/deploy-docker" icon="cloud-upload">
-    Build a container image with `relkit docker` and run it on your host.
+    Build an image with `relkit docker`. Run it on your host.
   </Card>
   <Card title="Use a coding agent" href="/docs/learn/coding-agents" icon="bot">
-    Give Claude Code, Cursor or Codex the docs, rules and live map for your app.
+    Docs, rules and a live map for Claude Code, Cursor or Codex.
   </Card>
 </CardGroup>
 

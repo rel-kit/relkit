@@ -3,37 +3,36 @@ title: Save and retrieve orders
 description: Add a local SQLite database, persist POST /orders, and read a saved order after restart.
 type: tutorial
 sidebar:
+  label: Save orders
   icon: database
 ---
 
-The Orders route from [the previous chapter](/docs/learn/first-route) only calculates a response.
-Here you will store that result in SQLite and add `GET /orders/:orderId`. Stop `bun run dev`
-before changing the database. Keep working in the same `my-app` application.
+Store each order in SQLite and add `GET /orders/:orderId`.
 
-<Steps>
-<Step icon="database">
+Start from `my-app` after [Add an Orders endpoint](/docs/learn/first-route). Stop `bun run dev`
+first.
 
 ## 1. Add the local database [#add-the-local-database]
 
-Scaffold the database service. SQLite is part of `relkit`, so this installs no package. It
-creates an `Item` placeholder entity. **Replace** that placeholder with the Orders entity below;
-do not keep both.
+SQLite ships with `relkit`, so nothing new is installed:
 
 ```sh title="Terminal — my-app"
 bun run relkit add database --driver sqlite
 ```
 
-The command adds a `database` entry to `relkit.config.ts`, creates
-`src/services/database/entities/item.entity.ts` and `src/services/database/service.ts`, and adds
-the `db:generate` and `db:migrate` scripts. It opens no database and applies no migration. If you
-pass `--no-install`, run `bun install` and `bun run check` before the next step. For a
-manual alternative, follow [database setup](/docs/build/database/define); do not run both setup
-paths.
+| It adds                                         | For                                   |
+| ----------------------------------------------- | ------------------------------------- |
+| A `database` entry in `relkit.config.ts`        | The connection.                       |
+| `src/services/database/service.ts`              | The database service.                 |
+| `src/services/database/entities/item.entity.ts` | A placeholder entity. You replace it. |
+| `db:generate` and `db:migrate` scripts          | Migrations.                           |
 
-Delete `src/services/database/entities/item.entity.ts` and create
-`src/services/database/entities/order.entity.ts` with one Orders entity. `orderId` is the primary
-key; `ownerId` is empty until the next chapter adds sign-in. Existing anonymous demonstration
-orders will not become anyone's private orders automatically.
+It opens no database and applies no migration. With `--no-install`, run `bun install` and
+`bun run check` first.
+
+Delete `item.entity.ts`. Create `src/services/database/entities/order.entity.ts` instead; keep
+one entity, not both. `orderId` is the primary key. `ownerId` stays empty until sign-in, next
+chapter.
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/services/database/entities/order.entity.ts"
@@ -43,11 +42,10 @@ orders will not become anyone's private orders automatically.
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/src/services/database/entities/order.entity.ts
 </include>
 
-Each field becomes a column, named in snake case: `orderId` is stored as `order_id`. See
-[Define entities](/docs/build/database/schema) for the field builders.
+Each field is a column in snake case: `orderId` → `order_id`. Field builders:
+[Define entities](/docs/build/database/schema).
 
-Replace `src/services/database/service.ts` so it registers that entity. The key `orders` becomes
-`context.database.orders`:
+Register the entity. The key `orders` becomes `context.database.orders`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/services/database/service.ts"
@@ -57,9 +55,8 @@ Replace `src/services/database/service.ts` so it registers that entity. The key 
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/src/services/database/service.ts
 </include>
 
-The scaffold pinned the file to `./.relkit/state/app.sqlite`. This tutorial keeps it beside the
-app instead: change the entry to `sqlite()`, which reads the file path from `DATABASE_PATH`.
-The complete `relkit.config.ts`:
+The scaffold pins the file to `./.relkit/state/app.sqlite`. Change the entry to `sqlite()`, which
+reads the path from `DATABASE_PATH`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/relkit.config.ts"
@@ -69,11 +66,7 @@ The complete `relkit.config.ts`:
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/relkit.config.ts
 </include>
 
-The same database service runs on Bun and on Node.js: RelKit uses the runtime's built-in SQLite
-driver. See [Runtimes](/docs/operate/runtimes).
-
-Update `tsconfig.json` so TypeScript loads the context registry produced by `relkit check`.
-Keep the template's `@app/*` alias; the complete config below adds the generated declaration.
+Let TypeScript load the context types `relkit check` writes. Keep the `@app/*` alias:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/tsconfig.json"
@@ -83,22 +76,17 @@ Keep the template's `@app/*` alias; the complete config below adds the generated
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/tsconfig.json
 </include>
 
-Add the SQLite path to the ignored `.env` file, preserving its existing settings. The same path will be loaded when you
-restart the app, migrate, or run the production build. Keep the database out of source control too.
+Set the path in the ignored `.env`, keeping what is there, and keep the file out of Git. Dev,
+migrations and the production build all read it:
 
 ```sh title="Terminal — my-app"
 printf '\nDATABASE_PATH=./orders.sqlite\n' >> .env
 printf '\norders.sqlite\n' >> .gitignore
 ```
 
-</Step>
-<Step icon="save">
-
 ## 2. Save an order [#save-an-order]
 
-The existing `createOrder` function already validates input and calls `priceOrder`. Replace
-`src/services/orders/functions/create-order.function.ts` so it inserts the calculated result into the
-Orders entity's table. The response now includes the original `quantity` as well as the price.
+`createOrder` now inserts the priced order. The response adds `quantity`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/services/orders/functions/create-order.function.ts"
@@ -108,20 +96,14 @@ Orders entity's table. The response now includes the original `quantity` as well
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/src/services/orders/functions/create-order.function.ts
 </include>
 
-</Step>
-<Step icon="search">
-
 ## 3. Add a read operation [#add-a-read-operation]
-
-From the application root, scaffold the read function:
 
 ```sh title="Terminal — my-app"
 bun run relkit add function get-order --service orders
 ```
 
-This creates `src/services/orders/functions/get-order.function.ts` and exposes `getOrder` through
-the service. Replace its placeholder with the lookup below. It returns `found: false` when there
-is no row, so callers receive no fabricated order. For manual setup, create the same file instead.
+Replace `src/services/orders/functions/get-order.function.ts`. No row gives `found: false`, never
+a made-up order:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/services/orders/functions/get-order.function.ts"
@@ -131,7 +113,7 @@ is no row, so callers receive no fabricated order. For manual setup, create the 
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/src/services/orders/functions/get-order.function.ts
 </include>
 
-Replace `src/services/orders/service.ts` to expose that operation alongside the existing two functions:
+Expose it beside the other two:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/services/orders/service.ts"
@@ -141,16 +123,15 @@ Replace `src/services/orders/service.ts` to expose that operation alongside the 
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/src/services/orders/service.ts
 </include>
 
-Scaffold the read route after updating the function and service:
+Then the route:
 
 ```sh title="Terminal — my-app"
 bun run relkit add route /orders/:orderId \
   --mode service-route --service orders --map GET=getOrder
 ```
 
-This creates `src/routes/orders/[orderId]/route.ts`. Its directory supplies the URL parameter;
-the named `GET` export selects the public `getOrder` member. The generated shorthand and the
-explicit mapping below select the same operation; use this source to match the tutorial:
+The folder `src/routes/orders/[orderId]` gives the URL parameter. Replace the scaffold's shorthand
+with this explicit mapping; both pick `getOrder`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/routes/orders/[orderId]/route.ts"
@@ -160,17 +141,11 @@ explicit mapping below select the same operation; use this source to match the t
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/src/routes/orders/[orderId]/route.ts
 </include>
 
-</Step>
-<Step icon="flask-conical">
-
 ## 4. Keep existing HTTP tests compatible [#keep-existing-http-tests-compatible]
 
-Application test fixtures load the app's declared services, even when a test only calls `/hello`.
-`createTestApplication` from `@relkit/testing` opens the database service on a fresh in-memory
-test database with the Orders table, so tests need no migration and never touch `orders.sqlite`.
-Keep `invokeFunction` unit tests as they are.
-
-Update the existing Hello HTTP test:
+Test apps load every declared service, even for `/hello`. `createTestApplication` from
+`@relkit/testing` opens the database on a fresh in-memory copy with the Orders table: no
+migration, and `orders.sqlite` is never touched. Update the Hello test:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/tests/integration/hello.route.test.ts"
@@ -180,20 +155,18 @@ Update the existing Hello HTTP test:
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/tests/integration/hello.route.test.ts
 </include>
 
-</Step>
-<Step icon="list-checks">
+Leave `invokeFunction` unit tests as they are.
 
 ## 5. Migrate, run, and check [#migrate-run-and-check]
 
-Create the initial migration from the Orders entity, then review the file it writes:
+Create the first migration from the entity:
 
 ```sh title="Terminal — my-app"
 bun run relkit db migrate create --name initial
 ```
 
-The migration is a TypeScript file in `src/services/database/migrations`, beside the database
-service, with a `.snapshot.json` of the schema. Commit both. Nothing has changed in the database
-yet. Apply the migration, then check and start the app:
+It writes a TypeScript file and a `.snapshot.json` in `src/services/database/migrations`. Review
+and commit both. The database is unchanged until you apply it:
 
 ```sh title="Terminal — my-app"
 bun run relkit db migrate up
@@ -202,11 +175,7 @@ bun run typecheck
 bun run dev
 ```
 
-`check`, `dev` and `build` never apply a migration. A server whose database still has a pending
-migration does not report ready and logs `RELKIT_DB_MIGRATION_PENDING`. See
-[Migrations](/docs/build/database/migrations) for the other commands.
-
-In another terminal, submit a new order and read it back:
+Save an order and read it back:
 
 ```sh title="Second terminal — my-app"
 curl -i -X POST http://localhost:3000/orders \
@@ -215,13 +184,19 @@ curl -i -X POST http://localhost:3000/orders \
 curl http://localhost:3000/orders/saved-1
 ```
 
-Expect HTTP `201` with `totalCents: 900`; the GET response has `found: true` and the same
-order. Restart `bun run dev` and repeat the GET: the result remains. Use a new `orderId` for
-another POST because the database enforces uniqueness.
+POST gives `201` and `totalCents: 900`. GET gives `found: true` and the same order. Restart
+`bun run dev` and GET again: still there.
 
-This chapter's API has no access control yet.
+## Good to know
 
-</Step>
-</Steps>
+- No access control yet. Anyone can read any order until the next chapter.
+- `check`, `dev` and `build` never apply a migration. A pending one keeps the server from ready and
+  logs `RELKIT_DB_MIGRATION_PENDING`. More: [Migrations](/docs/build/database/migrations).
+- `orderId` is unique. Use a new one for each POST.
+- Orders saved now get no owner later. Sign-in does not claim them.
+- Same database service on Bun and Node.js: each runtime's built-in SQLite. See
+  [Runtimes](/docs/operate/runtimes).
+
+Next: [protect your orders with sign-in](/docs/learn/protect-orders).
 
 <include>/_snippets/generated/related/docs-learn-save-orders.mdx</include>
