@@ -55,7 +55,8 @@ Result: each read's span has `relkit.database.target` (`primary` or `replica`) a
   sent. Else reads can miss the caller's last write.
 - MySQL needs `gtid_mode=ON`. A MongoDB replica URL names one secondary, with
   `directConnection=true&readPreference=secondary`. `sqlite()` has no replicas.
-- Streaming output or `transaction: "per-call"`: reads the primary. Called functions cannot write.
+- A read function with streaming output or `"per-call"` reads the primary.
+- A function called by a read function joins its session and cannot write either.
 - No token (jobs, event functions): reads a replica.
 
 <include>/_snippets/generated/related/docs-build-database-read-replicas.mdx</include>

@@ -30,6 +30,8 @@ built-in. Runs in the call's transaction.
   `repo.findOne` still see inactive users. This is
   not a complete soft-delete or access-control policy: enforce tenants and soft deletes on every
   read and write path.
+- A replacement that skips `repo.<method>` skips its checks too, such as the key rule. Add them
+  yourself.
 - No request context. Never keep the current user in a module variable.
 - Replacements of single-row methods skip `insertMany`, `updateMany` and `deleteMany`.
 - Generated auth entities: replace in `defineDatabase`'s `extend`, their file is regenerated.

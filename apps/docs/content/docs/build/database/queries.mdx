@@ -83,6 +83,8 @@ text, such as a table name. Runs in the invocation's transaction.
 
 ## Good to know
 
+- The example checks no permission. Check that the caller may edit that user before you put it on a
+  route.
 - In a read's `where`, an `undefined` key is dropped. `where: { status }` with no `status` returns
   every row. `null` means `is null`.
 - In a write's `where`, `undefined` fails before any statement: the key error, or

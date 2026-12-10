@@ -54,7 +54,7 @@ build's migrate entry before traffic: [Deploy with Docker](/docs/operate/deploy-
 ## Adopt existing tables [#adopt-a-database-whose-tables-exist]
 
 Tables from another tool: `columns: "preserve"` or `.column(name)`, then
-`relkit db migrate create --initial`. Marks the current schema applied. Never a plain initial
+`relkit db migrate create --initial`. Marks it applied when all its tables exist; refuses when only some do. Never a plain initial
 migration or a reset.
 
 ## Good to know
