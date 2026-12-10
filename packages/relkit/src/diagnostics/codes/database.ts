@@ -93,6 +93,13 @@ export const databaseCodes = [
     fix: "Rename the entity, and give it another `table` if it is on `relkit_audit_records`.",
   },
   {
+    code: "RELKIT_DB_WHERE_OPERATOR",
+    title: "A where uses an operator RelKit does not declare",
+    happened:
+      "A `where` holds a `$` key outside the declared operators: `$eq`, `$ne`, `$in`, `$nin`, `$gt`, `$gte`, `$lt`, `$lte`, `$like`, `$ilike` and `$exists` on a field, and `$and`, `$or` and `$not` around conditions. It can be a repository read or bulk write, a filter's `where`, a read of a view, the query builder's `where` or a join condition. Nothing was read or written. The message names the entity, the operator and the field.",
+    fix: 'Write the condition with the declared operators, such as `{ total: { $gte: 10 } }` or `{ $or: [{ status: "open" }, { status: "paid" }] }`. For anything they cannot say, use the query builder or `database.query` with `sql`.',
+  },
+  {
     code: "RELKIT_DB_HOOK_FAILED",
     title: "An entity hook failed",
     happened:

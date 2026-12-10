@@ -94,7 +94,7 @@ export class QueryBuilder<
 
   /** Keeps the rows that match: the repositories' `where`; a second call adds with `and`. */
   where(where: Where<E>): QueryBuilder<E, Joined, Left, Result> {
-    const condition = readFilter(where as FilterRecord);
+    const condition = readFilter(where as FilterRecord, this.#run.record.name);
     return this.#next({ conditions: [...this.#state.conditions, condition] });
   }
 
@@ -108,7 +108,7 @@ export class QueryBuilder<
       throw new TypeError(`queryBuilder(${this.#run.record.name}) joins "${relation}" once`);
     const record = entityRuntimeOf(target.target);
     const filters = activeFilterWhere(record, this.#source.filters);
-    const own = where === undefined ? [] : [readFilter(where as FilterRecord)];
+    const own = where === undefined ? [] : [readFilter(where as FilterRecord, record.name)];
     return { relation, left, conditions: [...filters, ...own] };
   }
 

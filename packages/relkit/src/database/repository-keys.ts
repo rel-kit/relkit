@@ -7,6 +7,7 @@
 import type { EntityRuntime } from "./define-entity.types.js";
 import { databaseError, type DatabaseErrorCode } from "./database-errors.js";
 import type { AnyField } from "./fields.types.js";
+import { checkWhereOperators } from "./where-operators.js";
 
 /** A filter as the run time sees it. */
 export type FilterRecord = Readonly<Record<string, FilterValue>>;
@@ -15,18 +16,31 @@ export type FilterRecord = Readonly<Record<string, FilterValue>>;
 type FilterValue = string | number | bigint | boolean | Date | null | undefined | object;
 
 /**
+ * Checks a read filter's operators, then drops the keys whose value is `undefined`, recursively
+ * inside `$and`, `$or` and `$not`.
+ * @param where - The read filter.
+ * @param entity - The entity it filters, named in a failure.
+ * @returns A new filter without them.
+ * @throws DatabaseError `RELKIT_DB_WHERE_OPERATOR` for a `$` key RelKit does not declare.
+ */
+export function readFilter(where: FilterRecord | undefined, entity: string): FilterRecord {
+  checkWhereOperators(where, entity);
+  return defined(where);
+}
+
+/**
  * Drops the keys whose value is `undefined`, recursively inside `$and`, `$or` and `$not`.
  * @param where - The read filter.
  * @returns A new filter without them.
  */
-export function readFilter(where: FilterRecord | undefined): FilterRecord {
+function defined(where: FilterRecord | undefined): FilterRecord {
   const result: Record<string, FilterValue> = {};
   for (const [key, value] of Object.entries(where ?? {})) {
     if (value === undefined) continue;
     if ((key === "$and" || key === "$or") && Array.isArray(value))
-      result[key] = value.map((part: FilterRecord) => readFilter(part));
+      result[key] = value.map((part: FilterRecord) => defined(part));
     else if (key === "$not" && typeof value === "object" && value !== null)
-      result[key] = readFilter(value as FilterRecord);
+      result[key] = defined(value as FilterRecord);
     else result[key] = value;
   }
   return result;
