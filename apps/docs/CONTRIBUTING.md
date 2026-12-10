@@ -276,7 +276,8 @@ is regenerated from the file, so it cannot drift.
    file order.
 3. Include it with `source="<file>#<name>"`. The copy is `<file without extension>--<name>.<ext>`
    under `/_snippets/source/`.
-4. Run `bun run generate` (or the part-session command that writes only source snippets).
+4. Run `bun run generate`, or `bun run scripts/generate.ts --snippets-only`, which writes only the
+   copies under `content/_snippets/source` in about a second.
 
 ```ts title="examples/commerce/src/routes/orders/route.ts"
 export default defineServiceRoutes(orders, {

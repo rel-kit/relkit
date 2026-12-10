@@ -77,6 +77,24 @@ words in user-facing text; `bun run lint` runs it. It also counts the words that
 location. Take a term's meaning from that file. If a check cannot run, say which one and why;
 do not claim it passed.
 
+## Fast checks while editing pages
+
+When several writers edit pages in one checkout, a full `bun run generate` rewrites outputs built
+from every page: the app skill references, the template copies, package READMEs and the template
+digest. Run it once, at the end. While editing pages, run these from `apps/docs` instead:
+
+```sh
+bun run scripts/generate.ts --snippets-only
+bun run check:types && bun run check:components && bun run check:inline-code && bun run check:next-links
+bun run check:links
+bun run test
+```
+
+`--snippets-only` writes only the source-include copies; add `--check` to verify them. Skip
+`generate:check` and `check:inventory` until the final regeneration: both fail on page edits by
+design. A heading named in `apps/docs/data/derived-outputs.json` that a page renames or drops is
+fixed in that file before the final `bun run generate`.
+
 ## How coding agents find this skill
 
 The repository keeps skills in `.agents/skills`. Checked on 8 December 2026 against each tool's
