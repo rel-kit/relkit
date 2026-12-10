@@ -23,9 +23,9 @@ glossary and changelog). Project pages stay outside the sections. One page SHALL
 
 Every routed page outside the blog SHALL declare one `type` from the list `quickstart`, `tutorial`,
 `how-to`, `concept`, `overview`, `reference`, `troubleshooting`, `upgrade`, `index` and `project`, and SHALL
-follow that type's template in section order. Pages SHALL have at least 50 lines unless they are index pages
-or carry a recorded reason. A page SHALL show TypeScript through an include of a tested example, or mark the
-fence as illustrative.
+follow that type's template. Pages SHALL have at least 20 lines unless they are index pages or carry a
+recorded reason. A page SHALL show TypeScript through an include of a tested example, or mark the fence as
+illustrative.
 
 #### Scenario: A page has no or an unknown type
 
@@ -36,6 +36,17 @@ fence as illustrative.
 
 - **WHEN** an authored page has a `ts` or `tsx` fence that is neither an include nor marked illustrative
 - **THEN** `bun run check` in `apps/docs` fails and names the page
+
+### Requirement: Pages lead with the answer
+
+Every authored page SHALL follow the page shape in `apps/docs/CONTRIBUTING.md`: one line on what the page
+does, then the code, options in a table, the result and at most five "Good to know" items. Code SHALL be the
+lines that matter, taken from a tested file by a named region.
+
+#### Scenario: A page shows part of a tested file
+
+- **WHEN** a page includes `<file>#<region>` and the file marks that region in one or more parts
+- **THEN** `bun run generate` copies only those lines, and `bun run check` in `apps/docs` fails when the copy is stale
 
 ### Requirement: Generated documentation outputs are not edited by hand
 
