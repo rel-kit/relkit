@@ -219,9 +219,10 @@ questions:
       - "@relkit/drizzle gives way to relkit/database"
 
   - id: upgrade-policy
-    question: Before 1.0, how are breaking changes announced, and which release has relkit migrate rules?
+    question: From 1.0, how does a breaking change of Core ship?
     routes: /docs/versioning
     expected:
-      - Before 1.0, a breaking change ships with a changelog entry that shows the old and the new form
-      - only 0.9 has relkit migrate rules
+      - Every breaking change of Core waits for a major release
+      - a deprecated Core API keeps working for at least one minor release
+      - relkit migrate
       - update the relkit and @relkit/* packages together

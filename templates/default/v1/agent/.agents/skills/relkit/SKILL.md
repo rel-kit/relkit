@@ -82,7 +82,7 @@ Infer the kind of request; do not ask the user to classify it.
    - `src/platform` holds environment contracts and explicitly imported configuration. It cannot
      import services or routes.
    - Other services and routes import only a service's `service.ts`. Import RelKit APIs from
-     `relkit/*`, not from `@relkit/app/*`, which is deprecated. Do not import compiler or runtime
+     `relkit` and `relkit/*`; `@relkit/app` was removed in 1.0. Do not import compiler or runtime
      internals or edit `.relkit/generated` and `.relkit/build`.
    - A flat `src/<name>/service.ts` app keeps its layout; `relkit add` follows the layout it
      detects, and an empty project is grouped. Never mix layouts, nest services or add

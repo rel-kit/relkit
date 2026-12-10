@@ -26,6 +26,7 @@ export const databaseGuideGroup = {
     "generated-schemas",
     "queries",
     "models",
+    "query-builder",
     "overrides",
     "transactions",
     "vector-search",
@@ -42,6 +43,11 @@ export const databaseGuideRelations = [
     path: "docs/build/database/vector-search",
     api: ["database", "functions"],
     examples: ["apps/docs/examples/setup/vector-search.ts"],
+  },
+  {
+    path: "docs/build/database/query-builder",
+    api: ["database"],
+    examples: ["examples/commerce/src/services/sales/helpers/customer-revenue.ts"],
   },
   {
     path: "docs/build/database/filters",

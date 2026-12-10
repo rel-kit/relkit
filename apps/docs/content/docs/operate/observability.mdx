@@ -84,6 +84,14 @@ telemetry: {
 
 Same statement more than 10 times in one call: `RELKIT_DB_REPEATED_STATEMENT`, a likely N+1.
 
+| Attribute                       | Holds                                                                                  |
+| ------------------------------- | -------------------------------------------------------------------------------------- |
+| `relkit.database.entity`        | The entity of a repository call or a hook run.                                         |
+| `relkit.database.target`        | `primary` or `replica`.                                                                |
+| `relkit.database.target_reason` | `write-function`, `no-replica`, `eventual`, `no-token`, `caught-up`, `replica-behind`. |
+| `relkit.database.replica`       | `<entry>.replicas[<index>]`.                                                           |
+| `relkit.database.hook`          | The hook on its span; `<Entity>.<hook>` on a write whose hook failed.                  |
+
 ## Good to know [#read-development-logs]
 
 - Redact before storage. Auth and cookie headers, env secrets, credentials, bodies, prompts and

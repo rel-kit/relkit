@@ -12,6 +12,7 @@ Keep records, such as users and orders, after the request ends. One entity = one
 on `context.database`.
 
 RelKit runs MikroORM inside the module and manages it: an application never installs or imports it.
+A new MikroORM version, a major one too, comes in an ordinary RelKit release.
 
 <include
   source="examples/data-model/src/services/database/entities/user.entity.ts#users-entity"
@@ -59,6 +60,7 @@ entry also runs jobs, events and schedules. A MongoDB key is `t.id("objectId")`;
 | Read and write rows              | [Query data](/docs/build/database/queries)                              |
 | Reuse entity shapes in contracts | [Entity schemas](/docs/build/database/generated-schemas)                |
 | Add a named query                | [Add repository methods](/docs/build/database/models)                   |
+| Joins, groups and totals         | [Query builder](/docs/build/database/query-builder)                     |
 | Change a built-in method         | [Replace built-in methods](/docs/build/database/overrides)              |
 | Commit writes together           | [Use transactions](/docs/build/database/transactions)                   |
 | Nearest rows to an embedding     | [Search with vectors](/docs/build/database/vector-search)               |

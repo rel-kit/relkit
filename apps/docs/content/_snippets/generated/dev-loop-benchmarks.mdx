@@ -2,7 +2,7 @@
 
 ## Reference machine
 
-Measured 2026-12-02 at commit `0d715e63affe` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, Docker 29.8.2 on Docker Desktop.
+Measured 2026-12-10 at commit `4df8d80ce78c` on Apple M1 Pro (10 cores, 16384 MiB), darwin 24.6.0 arm64, Docker 29.8.2 on Docker Desktop.
 
 Every run read these limits back from its own control group: 4 CPUs on cores 0-3, 6144 MiB of memory without swap, and 100 MiB/s for reads and for writes on `/dev/vda`.
 
@@ -10,23 +10,23 @@ The median of 3 runs:
 
 | Functions | Reload p95 | Budget                 | `relkit check` peak | `tsc` peak | Ratio | Added     | Budget               |
 | --------- | ---------- | ---------------------- | ------------------- | ---------- | ----- | --------- | -------------------- |
-| 10        | 502 ms     | under 300 ms: not met  | 441 MiB             | 220 MiB    | 1.96× | 214.9 MiB | at most 260 MiB: met |
-| 100       | 909 ms     | under 1000 ms: met     | 519 MiB             | 315 MiB    | 1.63× | 198.8 MiB | at most 260 MiB: met |
-| 500       | 3219 ms    | under 2000 ms: not met | 747 MiB             | 651 MiB    | 1.13× | 87.8 MiB  | at most 150 MiB: met |
+| 10        | 528 ms     | under 300 ms: not met  | 431 MiB             | 214 MiB    | 2.01× | 216.8 MiB | at most 260 MiB: met |
+| 100       | 961 ms     | under 1000 ms: met     | 516 MiB             | 310 MiB    | 1.65× | 201.1 MiB | at most 260 MiB: met |
+| 500       | 2909 ms    | under 2000 ms: not met | 755 MiB             | 693 MiB    | 1.09× | 61.7 MiB  | at most 150 MiB: met |
 
 Each run:
 
 | Run | Functions | Reload p95 | Added memory | Other work on the host |
 | --- | --------- | ---------- | ------------ | ---------------------- |
-| 1   | 10        | 546 ms     | 243.9 MiB    | 1.75 of 10 CPUs        |
-| 1   | 100       | 956 ms     | 219.9 MiB    | 1.75 of 10 CPUs        |
-| 1   | 500       | 3422 ms    | 70.0 MiB     | 1.75 of 10 CPUs        |
-| 2   | 10        | 488 ms     | 210.1 MiB    | 1.35 of 10 CPUs        |
-| 2   | 100       | 909 ms     | 197.8 MiB    | 1.35 of 10 CPUs        |
-| 2   | 500       | 2985 ms    | 87.8 MiB     | 1.35 of 10 CPUs        |
-| 3   | 10        | 502 ms     | 214.9 MiB    | 0.42 of 10 CPUs        |
-| 3   | 100       | 852 ms     | 198.8 MiB    | 0.42 of 10 CPUs        |
-| 3   | 500       | 3219 ms    | 95.8 MiB     | 0.42 of 10 CPUs        |
+| 1   | 10        | 540 ms     | 229.3 MiB    | 0.54 of 10 CPUs        |
+| 1   | 100       | 1006 ms    | 201.1 MiB    | 0.54 of 10 CPUs        |
+| 1   | 500       | 2903 ms    | 102.0 MiB    | 0.54 of 10 CPUs        |
+| 2   | 10        | 487 ms     | 209.0 MiB    | 0.50 of 10 CPUs        |
+| 2   | 100       | 961 ms     | 197.8 MiB    | 0.50 of 10 CPUs        |
+| 2   | 500       | 3099 ms    | 61.7 MiB     | 0.50 of 10 CPUs        |
+| 3   | 10        | 528 ms     | 216.8 MiB    | 0.46 of 10 CPUs        |
+| 3   | 100       | 935 ms     | 222.2 MiB    | 0.46 of 10 CPUs        |
+| 3   | 500       | 2909 ms    | 58.6 MiB     | 0.46 of 10 CPUs        |
 
 ## GitHub runner
 

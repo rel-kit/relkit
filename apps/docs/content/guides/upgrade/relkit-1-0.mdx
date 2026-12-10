@@ -1,0 +1,110 @@
+---
+title: Upgrade to RelKit 1.0
+description: Upgrade an app from RelKit 0.14 to 1.0, which removes every deprecated API and refuses an undeclared where operator; relkit migrate rewrites most of it.
+type: upgrade
+since: 1.0.0
+sidebar:
+  label: "1.0"
+  icon: arrow-up-circle
+---
+
+1.0 removes every API deprecated since 0.9. `relkit migrate` rewrites most uses. From 1.0, Core
+follows [semantic versioning](/docs/versioning).
+
+## Who must act [#who-must-act]
+
+Your app, on 0.14, imports `@relkit/app`, imports `z` from `relkit/schema`, passes Better Auth
+options to `defineBetterAuthService`, sets `logging` on `defineTask`, reads `dropped` or
+`producerDropped` from `/_relkit/v1/storage`, or puts a `$` key outside the list below in a `where`.
+Else: nothing to do.
+
+## Run the migration [#run-relkit-migrate]
+
+Commit your work first. `relkit migrate --write` skips a file with uncommitted changes.
+
+```sh title="Terminal"
+bun add relkit@1
+bun add -d @relkit/cli@1
+bunx relkit migrate
+bunx relkit migrate --write
+```
+
+`relkit migrate` lists each file it would change and each place you fix by hand. `--write` applies
+it.
+
+## Breaking changes [#breaking-changes]
+
+### `@relkit/app` is gone [#app-package]
+
+`relkit migrate` rewrites the imports. Then `bun remove @relkit/app`.
+
+<Diff
+  lang="ts"
+  old={`import { defineFunction } from "@relkit/app";`}
+  new={`import { defineFunction } from "relkit";`}
+/>
+
+### The schema builder is `s` only [#schema-builder]
+
+`relkit migrate` rewrites the import. `ZBuilder` stays the builder's type.
+
+<Diff
+  lang="ts"
+  old={`import { z } from "relkit/schema";`}
+  new={`import { s } from "relkit/schema";`}
+/>
+
+### `defineBetterAuthService` takes `{ auth }` [#better-auth-options]
+
+`relkit migrate` writes the `auth` file. The options form throws a `TypeError`.
+
+<Diff
+  lang="ts"
+  old={`defineBetterAuthService({ emailAndPassword: { enabled: true } })`}
+  new={`defineBetterAuthService({ auth })`}
+/>
+
+### `logging` of `defineTask` is gone [#task-logging]
+
+By hand: delete the option. It never had an effect; `defineTask` now throws
+`` `logging` was removed in 1.0.0 ``. To keep a key out of telemetry, use
+`telemetry.redaction.redactKeys` of `defineApp`.
+
+### The Inspector storage answer [#inspector-storage]
+
+By hand, in a script that reads `/_relkit/v1/storage`:
+
+| Before            | After                                            |
+| ----------------- | ------------------------------------------------ |
+| `dropped`         | `recordsLostBeforeHistory.byInspectionBuffer`    |
+| `producerDropped` | `recordsLostBeforeHistory.byApplicationProducer` |
+
+### An undeclared `where` operator is refused [#where-operator]
+
+By hand. `where` takes `$eq`, `$ne`, `$in`, `$nin`, `$gt`, `$gte`, `$lt`, `$lte`, `$like`, `$ilike`,
+`$exists`, and `$and`, `$or`, `$not` around conditions. Another `$` key fails with
+`RELKIT_DB_WHERE_OPERATOR` before any statement, in a read, a bulk write, a filter, a view read and
+the query builder.
+
+<Diff
+  lang="ts"
+  old={`where: { email: { $regex: "@acme" } }`}
+  new={`where: { email: { $like: "%@acme%" } }`}
+/>
+
+## Verify [#verify]
+
+```sh title="Terminal"
+bun run check
+bun run typecheck
+bun run test
+```
+
+Each exits with code `0`. An old `RELKIT_DEPRECATED_*` code still has its [error page](/docs/errors).
+
+## Related tasks
+
+- [Versioning and upgrades](/docs/versioning): what 1.0 promises.
+- [0.14](/guides/upgrade/relkit-0-14): the release before.
+
+<include>/_snippets/generated/related/guides-upgrade-relkit-1-0.mdx</include>

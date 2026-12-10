@@ -645,6 +645,11 @@
       "api": ["database", "functions"],
       "examples": ["apps/docs/examples/setup/vector-search.ts"]
     },
+    {
+      "path": "docs/build/database/query-builder",
+      "api": ["database"],
+      "examples": ["examples/commerce/src/services/sales/helpers/customer-revenue.ts"]
+    },
     { "path": "docs/build/database/filters", "api": ["database"], "examples": [] },
     {
       "path": "docs/build/database/read-replicas",
@@ -1235,6 +1240,8 @@
       "path": "guides/upgrade/grouped-services",
       "api": ["services", "functions"],
       "examples": ["packages/cli/tests/migration/layout.probe.ts"]
-    }
+    },
+    { "path": "guides/upgrade/relkit-1-0", "api": ["app"], "examples": [] },
+    { "path": "guides/upgrade/relkit-0-14", "api": ["app"], "examples": [] }
   ]
 }

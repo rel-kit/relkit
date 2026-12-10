@@ -8,10 +8,10 @@ sidebar:
 
 Every RelKit package, integration and runtime is **Core** or **Labs**.
 
-| Tier | Tested                     | Promise                                                                     | Marked                                                                                                         |
-| ---- | -------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Core | On every supported runtime | From 1.0, semantic versioning: incompatible changes only in a major release | —                                                                                                              |
-| Labs | —                          | None. Can change or be removed in any release                               | `@experimental` tag (editor hover); <Badge variant="warning">Labs</Badge> badge on the page and in the sidebar |
+| Tier | Tested                     | Promise                                                           | Marked                                                                                                         |
+| ---- | -------------------------- | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Core | On every supported runtime | Semantic versioning: incompatible changes only in a major release | —                                                                                                              |
+| Labs | —                          | None. Can change or be removed in any release                     | `@experimental` tag (editor hover); <Badge variant="warning">Labs</Badge> badge on the page and in the sidebar |
 
 | Kept in line by                                                                                                                                                               | A check fails when                                                                    |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
@@ -29,9 +29,9 @@ A Labs feature inside a Core package, such as the Labs parts of `relkit/database
 under its row in `scripts/maturity-features.ts`. Once the row is Core, checks fail until its
 `@experimental` tags and Labs badges are gone and its tests run on every supported runtime.
 
-## No new feature areas before 1.0
+## New feature areas start in Labs [#new-feature-areas]
 
-Until Core reaches 1.0: no new feature area (descriptor kind, provider family, integration) unless
-an approved OpenSpec change lists it. Bug fixes and hardening stay welcome in Core and Labs.
+A new feature area (descriptor kind, provider family, integration) starts in Labs, from an approved
+OpenSpec change. Bug fixes and hardening stay welcome in Core and Labs.
 
 <include>/_snippets/generated/related/docs-maturity.mdx</include>

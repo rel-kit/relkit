@@ -24,8 +24,8 @@ Needs: the [database service](/docs/build/database/define).
 ```ts illustrative="true" title="src/services/orders/functions/list-orders.function.ts"
 export default defineFunction({
   databaseAccess: "read",
-  input: z.object({}),
-  output: z.array(z.object({ id: z.number(), number: z.string() })),
+  input: s.object({}),
+  output: s.array(s.object({ id: s.number(), number: s.string() })),
   handler: async (_input, context) => context.database.orders.findMany(),
 });
 ```
@@ -39,8 +39,9 @@ export default defineFunction({
 
 A write commits → the response carries a causal token (`relkit-causal-token` header, HTTP-only
 `relkit_causal` cookie). The generated client sends it back. A read uses a replica only once it has
-passed that point; else the primary. The token is signed with `RELKIT_CAUSAL_SECRET`; a bad
-signature counts as no token.
+passed that point; else the primary. The token is `v1.<payload>.<signature>`, an HMAC-SHA256 with
+`RELKIT_CAUSAL_SECRET`. A bad signature, an unknown version or an unreadable payload counts as no
+token: a replica, no wait.
 
 Result: each read's span has `relkit.database.target` (`primary` or `replica`) and
 `relkit.database.target_reason`: `write-function`, `no-replica`, `eventual`, `no-token`,
@@ -48,8 +49,10 @@ Result: each read's span has `relkit.database.target` (`primary` or `replica`) a
 
 ## Good to know [#know-the-limits]
 
-- Production needs `RELKIT_CAUSAL_SECRET`, or an entry with `replicas` does not open:
-  `RELKIT_DB_CAUSAL_SECRET`. To rotate it, move the old value to `RELKIT_CAUSAL_SECRET_PREVIOUS`.
+- Production needs `RELKIT_CAUSAL_SECRET` (a long random value, the same on every server), or an
+  entry with `replicas` does not open: `RELKIT_DB_CAUSAL_SECRET`. To rotate, move the old value to
+  `RELKIT_CAUSAL_SECRET_PREVIOUS`; drop it once old tokens no longer matter. Development signs with a
+  random key per process.
 - A write in a read function, through a cast or `extend`, fails with `RELKIT_DB_READ_ONLY`.
 - Cross-origin browser: expose the `relkit-causal-token` header in CORS, or the cookie must be
   sent. Else reads can miss the caller's last write.

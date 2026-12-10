@@ -1,17 +1,17 @@
 ---
 title: Roadmap
-description: What RelKit is working on next, which features are Core and which are Labs, and what the project will not do before 1.0.
+description: What RelKit is working on next, which features are Core and which are Labs, and how a new feature area starts.
 type: project
 sidebar:
   icon: map
 ---
 
-Where RelKit is, what comes next, and what it will not do before 1.0. The [metrics
-page](/docs/metrics) shows how close each target is.
+Where RelKit is and what comes next. The [metrics page](/docs/metrics) shows how close each target
+is.
 
 ## Where RelKit is today
 
-Every feature is **Core** (tested on every supported runtime, semantic versioning from 1.0) or
+Every feature is **Core** (tested on every supported runtime, semantic versioning) or
 **Labs** (can change in any release). [Core and Labs](/docs/maturity) has the tiers and packages.
 
 <include>/_snippets/generated/roadmap-status.mdx</include>
@@ -39,7 +39,7 @@ features and moving them to Core. No dates promised; this page changes when the 
 | Typed client      | [Route calls](/docs/build/client) go to their REST endpoints, the requests the OpenAPI document describes. Channels, agents and jobs still use RPC. Your call sites did not change.                                        | Core       |
 | Agents            | [LangChain and Vercel AI SDK adapters](/docs/build/agents/adapters) run through `defineAgent({ runtime })`. The adapters, graph workflows and DeepAgents are Core, tested on Bun and Node against a range of SDK versions. | Core       |
 | Provider kit      | The [guide](/docs/integrations/author-a-provider), the provider starter and the conformance suites in `@relkit/testing` are published.                                                                                     | Core       |
-| Stability and 1.0 | The stability policy and the criteria for 1.0 are on the [versioning page](/docs/versioning).                                                                                                                              | Published  |
+| Stability and 1.0 | RelKit is at 1.0. The stability policy and the 1.0 criteria as measured are on the [versioning page](/docs/versioning).                                                                                                    | Published  |
 
 ### 1.0 criteria
 
@@ -51,11 +51,12 @@ Status of each 1.0 criterion, from the latest measurements:
 | Reload time           | Met on the reference machine. The GitHub runner is slower, over the limit, and does not decide. |
 | Railway newcomer test | Value from a run on a developer's machine. Not yet run in CI.                                   |
 
-## What RelKit will not do before 1.0
+## How a new feature area starts [#new-feature-areas]
 
-- Add feature areas outside the approved plan.
-- Refuse to create a project on a setup it has not tested. It warns instead.
-- Add a fast path that helps only one example application.
+In Labs, from an approved plan. It moves to Core once it meets the [Core bar](/docs/maturity#moving-a-feature-to-core).
+
+- Creating a project on an untested setup warns; it does not refuse.
+- No fast path that helps only one example application.
 
 ## Help with the roadmap
 

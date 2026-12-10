@@ -1,0 +1,70 @@
+---
+title: Join and group with the query builder
+description: Read joins, groups and totals of an entity with queryBuilder, inside the invocation's transaction and its filters.
+type: how-to
+related:
+  - /docs/api/database
+sidebar:
+  label: Query builder
+  icon: table
+---
+
+Join, group and total rows in one typed read.
+
+Needs: the [database service](/docs/build/database/define). Not on `mongo()`.
+
+<include
+  source="examples/commerce/src/services/sales/helpers/customer-revenue.ts#report"
+  lang="ts"
+  meta='title="src/services/sales/helpers/customer-revenue.ts"'
+>
+  /_snippets/source/examples/commerce/src/services/sales/helpers/customer-revenue--report.ts
+</include>
+
+`queryBuilder(database, Entity)` from `relkit/database`. Each method returns a new builder.
+
+| Method                    | Does                                                                        |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `select({ name: field })` | Picks the outputs. A field, `"relation.field"` or a helper. None: the rows. |
+| `where(condition)`        | Filters. A second `where` adds with `and`.                                  |
+| `join(relation, where?)`  | Inner join on a declared relation. Without `select` it only filters.        |
+| `leftJoin(relation, w?)`  | Keeps rows with no match: their outputs are `0` or `null`.                  |
+| `groupBy(...fields)`      | One output row per group.                                                   |
+| `having(condition)`       | Filters groups. Names the outputs of `select`.                              |
+| `orderBy(order)`          | `{ field: "asc" }` or a list of them.                                       |
+| `limit(n)`, `offset(n)`   | Page the rows. `limit(0)` is a `TypeError`.                                 |
+| `all()`                   | The rows.                                                                   |
+| `one()`                   | The first row, or `null`.                                                   |
+| `count()`                 | Rows `all()` returns, without `limit` and `offset`. Grouped: the groups.    |
+
+| Helper                     | Result                                   |
+| -------------------------- | ---------------------------------------- |
+| `count()`, `count("o.id")` | A number                                 |
+| `sum(field)`, `avg(field)` | A number, or `null` over no rows         |
+| `min(field)`, `max(field)` | The field's type, or `null` over no rows |
+
+```ts illustrative="true"
+const page = queryBuilder(db, Order)
+  .orderBy({ total: "desc" })
+  .select({ total: "total" })
+  .limit(2)
+  .offset(1);
+await page.all(); // [{ total: 70 }, { total: 50 }]
+await page.count(); // 4
+```
+
+Result: plain objects typed from `select`. A field the entity lacks, a relation not joined, or a
+`having` name `select` does not return: type error, and a `TypeError` before any statement.
+
+## Good to know
+
+- Read only. It runs in the invocation's transaction and sees its writes.
+- Enabled filters apply, to joined entities too. A filter without its params:
+  `RELKIT_DB_FILTER_PARAMS`, before any statement.
+- `mongo()` has no query builder: a type error, and `RELKIT_DB_QUERY_DIALECT` from untyped code.
+- Pick the tool: a read by key or a plain list, the repository; a join, a group or a total, the
+  builder; anything else, `database.query` with `sql`.
+- MySQL orders an enum field by the order its values are declared; SQLite and Postgres by the text.
+  The same holds for a repository `orderBy`.
+
+<include>/_snippets/generated/related/docs-build-database-query-builder.mdx</include>
