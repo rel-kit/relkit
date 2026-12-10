@@ -70,3 +70,10 @@ test("several services need --database", async () => {
   const chosen = await run(root, ["db", "migrate", "status", "--database", "billing"], env);
   expect(chosen).toMatchObject({ code: 0, json: { database: "billing" } });
 }, 60_000);
+
+test("a missing subcommand is RELKIT_DB_CONFIG that names the subcommands", async () => {
+  const root = await databaseApp();
+  const result = await run(root, ["db", "migrate"], {});
+  expect(result).toMatchObject({ code: 2, json: { error: { code: "RELKIT_DB_CONFIG" } } });
+  expect(result.json.error.message).toContain("create | up | down | status");
+}, 60_000);
