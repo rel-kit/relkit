@@ -31,15 +31,15 @@ It returns `202` with the started run. To call a function:
 
 ## Understand the boundary [#understand-the-boundary]
 
-| Behavior                                              | Function-backed route                              | Raw route                               |
-| ----------------------------------------------------- | -------------------------------------------------- | --------------------------------------- |
-| Entry point                                           | Public service function                            | Native HTTP handler                     |
-| Input parsing and validation                          | Inferred or explicit mapping, then function schema | Owned by the adapter                    |
-| Response construction                                 | Function output and declared response contract     | Adapter returns the complete `Response` |
-| Function invocation context and declared dependencies | Available inside the target                        | No automatic function invocation        |
-| Route `rateLimit`, `request`, and `responses` options | Supported                                          | Not part of the raw-handler API         |
-| OpenAPI and generated-client operation                | Generated                                          | Excluded                                |
-| HTTP middleware                                       | Runs                                               | Runs                                    |
+| Behavior                                              | Function-backed route                              | Raw route                                                                    |
+| ----------------------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Entry point                                           | Public service function                            | Native HTTP handler                                                          |
+| Input parsing and validation                          | Inferred or explicit mapping, then function schema | Owned by the adapter                                                         |
+| Response construction                                 | Function output and declared response contract     | Adapter returns the complete `Response`                                      |
+| Function invocation context and declared dependencies | Available inside the target                        | No automatic function invocation                                             |
+| Route `rateLimit`, `request`, and `responses` options | Supported                                          | Not part of the raw-handler API                                              |
+| OpenAPI and generated-client operation                | Generated from the function                        | OpenAPI: one generic `default` response; `ALL` left out. No client operation |
+| HTTP middleware                                       | Runs                                               | Runs                                                                         |
 
 ## Mount Better Auth yourself [#mount-better-auth-yourself]
 

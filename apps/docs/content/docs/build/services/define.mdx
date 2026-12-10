@@ -80,6 +80,7 @@ descriptor.
 ## 3. Use another domain's service [#use-another-domains-service]
 
 ```ts illustrative="true" title="src/services/billing/functions/charge.function.ts"
+import { defineFunction } from "relkit/functions";
 import orders from "@app/services/orders/service.js";
 
 const charge = defineFunction({
@@ -113,7 +114,8 @@ bun test tests/unit/orders.function.test.ts
 
 - Call other functions only through `dependencies.functions`, never `.handler()`.
 - Raw routes and middleware use `getRelkit().functions.orders.getOrder(...)`.
-- Across domains, import the service, never a private file.
+- Across domains, import the service, never a private file. Inside a domain, import its modules
+  directly, never its own `service.ts`.
   [Import rules](/docs/build/services/naming-and-discovery#import-rules).
 - Browser calls need a [route](/docs/build/routes/define).
 

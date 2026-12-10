@@ -45,6 +45,8 @@ Over limit: `429`, a [problem](/docs/build/routes/responses#read-an-error-respon
 ## Good to know
 
 - Key not hashed. Keep secrets out of it. Guard the counter store like the key.
+- The store's cache provider must share counters across replicas, or each replica counts alone.
+  Check it under concurrency and restarts.
 - Caller can fake or drop a header. No key = one shared bucket. Check who calls in middleware.
 - Only this method and path are limited. A [raw handler](/docs/build/routes/raw-handlers) or
   another route to the same function is not.

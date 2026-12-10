@@ -36,6 +36,9 @@ Needs: the bucket setup from [Upload product images](/guides/storage/upload-prod
 
 ## Send a complete multipart request [#upload-every-required-field]
 
+Run from a folder holding `primary.png` and `detail.png`, with `bun run dev` and the local bucket
+running.
+
 ```sh title="Terminal"
 curl -i -X POST http://localhost:3000/uploads \
   -F label=receipts \
@@ -54,7 +57,8 @@ curl -i -X POST http://localhost:3000/uploads \
 | Route `maxBodyBytes`   | By the request mapper. Else the server or default limit. |
 | `maxBytes` on `s.file` | Per file, by the schema.                                 |
 
-A lower earlier limit always wins. Over a limit: `413`.
+The smallest limit applies. Over `server.maxBodyBytes` or the route's `maxBodyBytes`: `413`. A
+file over its `maxBytes`: `422`.
 
 ## Good to know [#security-checklist]
 

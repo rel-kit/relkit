@@ -35,7 +35,7 @@ bun run relkit add route /status --mode route
 | `/files/*parts`      | `src/routes/files/[...parts]/route.ts`   |
 | `/files/*parts?`     | `src/routes/files/[[...parts]]/route.ts` |
 
-Escape shell wildcards: `/files/\*parts`. Existing files are never overwritten. Flags:
+Escape shell wildcards: `/files/\*parts`, `/files/\*parts\?`. Existing files are never overwritten. Flags:
 [route command](/docs/api/cli#relkit-add-route-path).
 
 ## Expose one public function [#expose-one-public-function]

@@ -3,7 +3,9 @@
  * and rate-limit policies. The rate-limit reference addresses the declared cache
  * by its stable identity without importing a private service implementation.
  */
+// #region service-routes
 import { defineServiceRoutes, http } from "relkit/routes";
+// #endregion service-routes
 import { z } from "zod";
 // #region service-routes
 import orders from "../../services/orders/service.js";

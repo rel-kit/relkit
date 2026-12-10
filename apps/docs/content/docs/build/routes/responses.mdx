@@ -23,7 +23,8 @@ What a function route sends for each outcome, and what RelKit sends by itself.
 | Invalid function output or an internal defect | Problem `500` without internal detail    |
 
 Also possible: `502` (provider failure), `504` (timeout). Undeclared exceptions are never a public
-contract. Response-schema checks run in dev and test only.
+contract. An explicit `responses` schema is checked in dev and test only. In production only the
+function's `output` schema guards the result.
 
 ## Read an error response [#read-an-error-response]
 

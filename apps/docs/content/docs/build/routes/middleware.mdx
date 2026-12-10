@@ -70,6 +70,8 @@ After `await next()`: reverse order. A `Response` without `next()` skips the rou
 
 ## Verify short-circuit and pass-through [#verify-short-circuit-and-pass-through]
 
+With `bun run dev` running and the policy on `/orders/*`:
+
 ```sh title="Terminal"
 curl -i http://localhost:3000/orders/order-1
 curl -i http://localhost:3000/orders/order-1 -H 'authorization: Bearer example'
@@ -81,9 +83,11 @@ curl -i http://localhost:3000/orders/order-1 -H 'authorization: Bearer example'
 
 - This example is not token verification: it only checks for a `Bearer ` prefix. Use a verified
   session for real access control.
-- Rules for jobs, tools and direct calls go in the function too. Raw handlers and second routes
-  are other ways in.
-- `createTestApplication` skips HTTP middleware. Test on the real server.
+- Never read the raw body. The route still parses it.
+- Rules for jobs, tools and direct calls go in the function too. A raw handler or a second route
+  to the same function needs its own policy and tests.
+- `createTestApplication` skips HTTP middleware. Test on the real server: the base path, its
+  children, callbacks and preflight. Check a denial stops the route.
 - Only the pattern scopes it, not the folder. `:param` and `*`, never `[folder]`.
 - Middleware-only statuses are not in OpenAPI.
 
