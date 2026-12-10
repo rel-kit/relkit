@@ -5,7 +5,9 @@ import { nextFenceState, type FenceState } from "blume/core/code-fences.ts";
 import { Effect } from "effect";
 import type { Emit, SourceInclude } from "./generation.types.js";
 
-/** Selects one named region, failing rather than publishing an incomplete example.
+/** Selects one named region, failing rather than publishing an incomplete example. A region may
+ * have several parts (marker pairs with the same name); they join in file order, so a snippet can
+ * skip the lines between them.
  * @param source - Original repository file. @param region - Optional named region.
  * @returns Source bytes suitable for a native code include. */
 export function sourceRegion(source: string, region?: string): string {
@@ -17,9 +19,12 @@ export function sourceRegion(source: string, region?: string): string {
     const ends = lines.flatMap((line, index) =>
       line.trim() === `// #endregion ${region}` ? [index] : [],
     );
-    if (starts.length !== 1 || ends.length !== 1 || starts[0]! >= ends[0]!)
-      throw new Error(`Missing, incomplete, or ambiguous source region: ${region}`);
-    lines = lines.slice(starts[0]! + 1, ends[0]);
+    const paired =
+      starts.length > 0 &&
+      starts.length === ends.length &&
+      starts.every((start, at) => start < ends[at]! && (at === 0 || ends[at - 1]! < start));
+    if (!paired) throw new Error(`Missing, incomplete, or ambiguous source region: ${region}`);
+    lines = starts.flatMap((start, at) => lines.slice(start + 1, ends[at]));
   }
   lines = lines.filter((line) => !/^\s*\/\/ #(?:end)?region\b/.test(line));
   const indent = Math.min(...lines.filter((line) => line.trim()).map((line) => line.search(/\S/)));

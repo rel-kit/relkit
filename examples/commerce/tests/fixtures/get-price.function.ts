@@ -9,6 +9,7 @@ const getPrice = defineFunction({
   input: z.object({ sku: z.string().min(1) }),
   output: z.object({ sku: z.string(), unitPriceCents: z.number().int().nonnegative() }),
 
+  // #region get-or-set
   dependencies: { cache: { prices } },
 
   handler: async ({ sku }, context) => {
@@ -20,6 +21,7 @@ const getPrice = defineFunction({
 
     return { sku, unitPriceCents };
   },
+  // #endregion get-or-set
 });
 
 export default getPrice;

@@ -9,14 +9,17 @@ import orders from "../../services/orders/service.js";
 
 export default defineServiceRoutes(orders, {
   GET: "searchOrders",
+  // #region rate-limit
   POST: {
     member: "createOrder",
+    // #endregion rate-limit
     request: http.input({
       orderId: http.header("idempotency-key"),
       customerEmail: http.header("x-customer-email"),
       sku: http.body("sku"),
       quantity: http.body("quantity"),
     }),
+    // #region rate-limit
     rateLimit: {
       limit: 20,
       windowMs: 60_000,
@@ -27,7 +30,10 @@ export default defineServiceRoutes(orders, {
         value: z.number().int().nonnegative(),
       },
     },
+    // #endregion rate-limit
     successStatus: 201,
     response: (order) => ({ headers: { location: `/orders/${order.orderId}` } }),
+    // #region rate-limit
   },
+  // #endregion rate-limit
 });

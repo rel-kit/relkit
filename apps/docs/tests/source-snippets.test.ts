@@ -17,10 +17,33 @@ test("extracts one complete named region and preserves its code", () => {
   expect(() => sourceRegion("// #region setup\nconst a = 1;", "setup")).toThrow("setup");
   expect(() =>
     sourceRegion(
-      "// #region setup\na\n// #endregion setup\n// #region setup\nb\n// #endregion setup",
+      "// #region setup\n// #region setup\na\n// #endregion setup\n// #endregion setup",
       "setup",
     ),
   ).toThrow("setup");
+  expect(() =>
+    sourceRegion("// #region setup\na\n// #endregion setup\n// #region setup\nb", "setup"),
+  ).toThrow("setup");
+});
+
+test("joins the parts of one region in file order and drops the lines between them", () => {
+  const route = [
+    "export default routes({",
+    "  // #region limit",
+    "  POST: {",
+    '    member: "createOrder",',
+    "    // #endregion limit",
+    "    request: mapping,",
+    "    // #region limit",
+    "    rateLimit: { limit: 20 },",
+    "  },",
+    "  // #endregion limit",
+    "});",
+  ].join("\n");
+  expect(sourceRegion(route, "limit")).toBe(
+    'POST: {\n  member: "createOrder",\n  rateLimit: { limit: 20 },\n},\n',
+  );
+  expect(sourceRegion(route)).not.toContain("#region");
 });
 
 test("ignores include examples inside native Markdown fences", () => {
