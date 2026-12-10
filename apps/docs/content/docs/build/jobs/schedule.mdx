@@ -45,6 +45,8 @@ restart. Do not use `setTimeout` in a worker process: a restart loses the contin
 `relkit jobs schedules list|get|upsert|pause|resume|delete`. Each write returns an operation ID to
 audit. It does not report that a provider accepted a write when the outcome is unknown.
 
+Pausing a schedule prevents new runs from being accepted and does not cancel runs already accepted.
+
 ```sh title="Terminal"
 bun run relkit jobs schedules list
 ```
@@ -55,8 +57,6 @@ With `bun run dev` running, lists `dailyCleanup`. Read a run with
 ## Good to know
 
 - Never add a process-local scheduler as a fallback. After a restart it can run the work twice.
-- Pausing a schedule prevents new runs from being accepted and does not cancel runs already
-  accepted.
 - Before you delete or change a schedule, check its running runs and its dedupe keys.
 - Durable sleep: Inngest yes; Postgres no; Trigger.dev on Docker not claimed. A retryable task has
   no durable sleep. See the [provider table](/docs/build/jobs#job-providers).
