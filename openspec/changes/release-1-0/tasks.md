@@ -18,7 +18,7 @@
 - [x] 2.2 Rewrite for a project at 1.0: `README.md` and `AGENTS.md` (the repository section and the rule for breaking changes); verify `bun scripts/user-text.ts`. For the versioning and roadmap pages, change only what a check forces and bring their lines in `docs-notes.md` up to date.
 - [x] 2.3 Add a test that `breakingMigrationProblems` at version `1.0.0` refuses a breaking changeset without a migration guide link and a `relkit migrate` rule, and accepts one with both; verify it runs in `bun run check`.
 - [x] 2.4 Add the major changeset for the fixed group by hand and the `1.0.0` changelog entry (what the version means, what moved to Core since `0.9.0`, every rename of the surface review of `stabilize-database` and every removal of 2.1); verify `bun run changeset status` and that the CI gate's release rehearsal versions every package to `1.0.0`.
-- [ ] 2.5 Add `scripts/release-gate.ts` to `bun run check` (D10): a major changeset of the fixed group is refused unless the gate record exists and its hash equals the hash of the source files of every published package at the head. Add tests: no record, package code changed after the record, and a valid record; verify the check fails on this branch until 5.3.
+- [x] 2.5 Add `scripts/release-gate.ts` to `bun run check` (D10): a major changeset of the fixed group is refused unless the gate record exists and its hash equals the hash of the source files of every published package at the head. Add tests: no record, package code changed after the record, and a valid record; verify the check fails on this branch until 5.3.
 
 ## 3. Follow-ups of `stabilize-database`, before the gate
 

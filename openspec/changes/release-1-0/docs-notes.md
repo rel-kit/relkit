@@ -126,6 +126,12 @@ Every deprecated API was removed by `release-1-0` task 2.1. Each line names a pa
 | The answer of `/_relkit/v1/storage` has `recordsLostBeforeHistory` (`byApplicationProducer`, `byInspectionBuffer`, `byHistoryStore`) and no `dropped` or `producerDropped`. | `api/inspector.mdx` | `release-1-0` task 2.1 | ready |
 | The error pages of `RELKIT_DEPRECATED_APP_PACKAGE`, `RELKIT_DEPRECATED_BETTER_AUTH_OPTIONS` and `RELKIT_DEPRECATED_TASK_LOGGING` stay, so an old code still resolves; each now says the API was removed in `1.0.0` and how to move (generated from the catalog). | `errors/relkit-deprecated-*.mdx`, `errors/index.mdx` | `release-1-0` task 2.1 | ready |
 
+### Release guide
+
+| What it must say | From | Status |
+| --- | --- | --- |
+| A major release has a gate (D10): on a candidate commit the criteria are met, the Core nightly and the creation canary passed, the reference machine measured the budgets, and `metrics.yml` passes in strict mode; then one commit adds `.changeset/release-gate.json` (candidate, run links, measurement, `sourceHash` from `bun scripts/release-gate.ts --hash`). `bun run check` refuses a pending major changeset without that record, or when a published package's source changed after it. | `release-1-0` task 2.5 | ready |
+
 ### Development loop
 
 | What it must say | From | Status |
