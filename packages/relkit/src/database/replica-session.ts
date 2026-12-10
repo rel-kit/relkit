@@ -122,14 +122,16 @@ export function routedSession(
       'this function has databaseAccess: "read", which cannot write; nothing was written',
     );
   };
-  const port: SessionPort = Object.freeze({
-    ...base.port,
-    ...(routing.actor === undefined ? {} : { actor: routing.actor }),
-    read,
-    ...(routing.access === "read"
-      ? { write: async () => readOnly(), transaction: async () => readOnly() }
-      : {}),
-  });
+  const port: SessionPort = withActor(
+    {
+      ...base.port,
+      read,
+      ...(routing.access === "read"
+        ? { write: async () => readOnly(), transaction: async () => readOnly() }
+        : {}),
+    },
+    routing.actor,
+  );
   return Object.freeze({
     port,
     wrote: base.wrote,
@@ -147,5 +149,21 @@ export function routedSession(
       const { record: _record, ...nested } = routing;
       return routedSession(base.child(), set, nested);
     },
+  });
+}
+
+/**
+ * Gives a session, and the session of every transaction it opens, the audit trail's actor.
+ * @param session - The session.
+ * @param actor - The signed-in user's id, if the invocation has one.
+ * @returns The session.
+ */
+function withActor(session: SessionPort, actor: SessionPort["actor"]): SessionPort {
+  if (actor === undefined) return Object.freeze(session);
+  return Object.freeze({
+    ...session,
+    actor,
+    transaction: <Value>(run: (inner: SessionPort) => Promise<Value>) =>
+      session.transaction((inner) => run(withActor(inner, actor))),
   });
 }
