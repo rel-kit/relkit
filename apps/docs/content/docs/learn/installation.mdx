@@ -19,6 +19,8 @@ Needs: Bun 1.3.10 or later. Docker too for `agent`, `fullstack` and `tasks`.
 bunx create-relkit@latest my-app --template api
 ```
 
+Replace `api` with a template from the table below.
+
 ## Choose a template [#choose-a-template]
 
 | Template                                                                                            | You get                                                      | Pick it for                 |
@@ -32,7 +34,7 @@ bunx create-relkit@latest my-app --template api
 | Option or command | Does                                                               |
 | ----------------- | ------------------------------------------------------------------ |
 | `--template`      | The template. Asked for in a terminal when missing.                |
-| `--no-git`        | Skip `git init`. On by default.                                    |
+| `--no-git`        | Skip `git init`, which runs by default.                            |
 | `--no-install`    | Skip `bun install`. See [below](#install-dependencies-separately). |
 | `relkit create`   | Same options as `create-relkit`.                                   |
 | All options       | [CLI reference](/docs/api/cli).                                    |
@@ -49,6 +51,15 @@ bunx create-relkit@latest my-app --template api
 | `tests/unit`, `tests/integration` | Tests.                                                        |
 | `relkit.config.ts`                | The app config.                                               |
 | `.relkit`                         | Made by `bun run dev`: generated output, builds, local state. |
+
+Start it:
+
+```sh title="Terminal — parent directory"
+cd my-app
+bun run dev
+```
+
+`agent`, `fullstack` and `tasks`: run `docker compose up -d` first. See the template's README.
 
 ## Install dependencies separately [#install-dependencies-separately]
 

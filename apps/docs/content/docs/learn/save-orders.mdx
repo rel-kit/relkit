@@ -91,7 +91,7 @@ Insert the priced order. The response adds `quantity`:
 bun run relkit add function get-order --service orders
 ```
 
-No row → `found: false`:
+Replace the placeholder. No row → `found: false`:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/services/orders/functions/get-order.function.ts"
@@ -100,6 +100,8 @@ No row → `found: false`:
 >
   /_snippets/source/apps/docs/examples/orders-tutorial/steps/database/src/services/orders/functions/get-order.function.ts
 </include>
+
+Replace `service.ts` to expose `getOrder` too:
 
 <include
   source="apps/docs/examples/orders-tutorial/steps/database/src/services/orders/service.ts"

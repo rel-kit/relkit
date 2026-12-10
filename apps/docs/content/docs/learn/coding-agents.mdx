@@ -106,8 +106,9 @@ grep -c "relkit:start" AGENTS.md
 ls node_modules/relkit/docs/llms.txt .agents/skills/relkit/SKILL.md
 ```
 
-`grep` prints `1`; `ls` lists both. The agent lists the `relkit` server's tools: `graph`,
-`diagnostics`, `requests`, `request_trace`, `invoke_function`, `check`, `add`.
+`grep` prints `1`; `ls` lists both. Start `bun run dev`, then ask the agent to
+list the `relkit` server's tools. Expect `graph`, `diagnostics`, `requests`, `request_trace`,
+`invoke_function`, `check`, `add`.
 
 ## Good to know
 
