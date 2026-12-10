@@ -29,3 +29,17 @@ Verification that was skipped during the sections and runs once at the end (see 
 | Gate record (5.3) | `.changeset/release-gate.json`, commit `ed27b27d0`: candidate `4df8d80ce`, the three run links, the measurement report and `sourceHash` `sha256:9a2b3533…1ead` | `bun scripts/release-gate.ts` passes; fails when a package source file changes |
 | `bun run prepush` (5.4) | at `2e0f16677`, then `bun run check` at `a241c882a` (only a changeset added between) | passed. The first run at the record's commit `ed27b27d0` failed twice: an empty untracked `.agents/skills/relkit-docs/references/` folder left on this machine tripped the agent-skills check (removed; a clone never has it), and `tests/unit/metrics.test.ts` found `apps/docs/data/metrics.json` still counting 19 published packages after 2.1 removed `@relkit/app`; fixed in `2e0f16677` with the generated metrics and database API pages (forced edits in `docs-notes.md`; `apps/docs` is outside the gate's hash) |
 | `bun scripts/ci-local.ts` (5.4) | at `2e0f16677`, then at `a241c882a`; failed jobs repeated by name | passed at `a241c882a`: scope, static checks, changeset coverage, workspace type-checks on TypeScript 7, types and focused tests. Changeset coverage failed at `2e0f16677` for real (`@relkit/client`, `@relkit/mongodb`, `@relkit/mysql`, `@relkit/postgres`, `@relkit/testing` changed without a changeset naming them; fixed by `.changeset/release-1-0-package-tests.md` in `a241c882a`). The other failures were this machine, not the code: `bun install` stalled twice in the act container and four TypeScript 5.9 language-service tests timed out (137 s against 120 s) at a host load of 12 to 19 with 13 GB of swap in use; on the host the slowest of them takes 7 s, and the repeated jobs passed. CI on GitHub stays the authority (arm64 here) |
+
+## The gate again at the rebased candidate `7018bb313`
+
+The branch was rebased on `main` (lead decisions 31 and 32), which changed files the hash covers, so the gate ran again.
+
+| Proof | Run or command | Result |
+| --- | --- | --- |
+| Core nightly | [48534057168](https://github.com/rel-kit/relkit/actions/runs/48534057168) | passed, every job |
+| Creation canary | [48534062897](https://github.com/rel-kit/relkit/actions/runs/48534062897) | passed |
+| `metrics.yml` with `strict` | [48534173557](https://github.com/rel-kit/relkit/actions/runs/48534173557) | passed: every launch checklist item done |
+| Reference measurement | kept from `4df8d80ce` (lead decision 32) | 100 functions: reload p95 960.7 ms, check adds 201.1 MiB |
+| Gate record (5.3) | `.changeset/release-gate.json`, commit `759986c22`, `sourceHash` `sha256:0463bad0…b7d3` | `bun scripts/release-gate.ts` passes; fails (exit 1) with a line appended to `packages/relkit/src/agent-adapters/adapter-bridge.ts`; restored |
+| `bun run prepush` (5.4) | at `759986c22`, then `bun run check` at `7097d371d` (only a changeset added between) | passed. The first run failed once: `release-staging-completeness.test.ts` timed out at 30 s at a host load of 15 (the docs rewrite was building beside it); alone it passes in 91 ms, and the repeated run passed |
+| `bun scripts/ci-local.ts` (5.4) | at `759986c22`, then in full at `7097d371d` | passed at `7097d371d`, every job and the CI Gate. At `759986c22` changeset coverage failed for real: 0.14.0 had consumed the changesets that named `@relkit/ai-sdk`, `@relkit/langchain`, `@relkit/otlp`, `@relkit/redis`, `@relkit/s3`, `@relkit/sentry`, `@relkit/trigger` and `create-relkit`; fixed by `.changeset/release-1-0-workspace.md` in `7097d371d` |
