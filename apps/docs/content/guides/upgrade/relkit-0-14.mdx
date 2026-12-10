@@ -59,7 +59,7 @@ Old records have `key` `null`.
 Causal tokens are signed now. In production an entry with `replicas` needs `RELKIT_CAUSAL_SECRET`,
 or it does not open: `RELKIT_DB_CAUSAL_SECRET`. Use a long random value, the same on every server.
 Tokens from 0.13 are unsigned and ignored, so the first read after the upgrade may miss a write made
-just before it.
+before the upgrade.
 
 ## Verify [#verify]
 
