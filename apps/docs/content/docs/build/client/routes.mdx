@@ -5,25 +5,13 @@ type: how-to
 related:
   - /docs/api/client#useroute
 sidebar:
+  label: Calling routes
   icon: route
 ---
 
-Call a backend operation from React using the contract generated from your application's routes.
+Read a backend route from React with typed input and data.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Finish the [Client setup](/docs/build/client#pre-setup) in your frontend: it installs the React
-  client with its query peers and pulls your backend's contract.
-</Callout>
-
-## Query finite routes
-
-`useRoute`, `useInfiniteRoute`, `useSuspenseRoute`, and `useRouteUtils` take a route from the
-generated `api` object. They accept only finite exposed routes. Inputs, outputs, errors, selection,
-page parameters, signals, and query options are inferred from generated declarations.
-
-The `minimal` template's Hello route targets the function `hello.greet`, so its `api` property is
-`api.hello.greet`. Import `api` from `@relkit/client` and the hooks from `@relkit/client/react`, then
-render this component under the provider from the [Frontend guide](/guides/frontend/connect-react):
+Needs: [Client setup](/docs/build/client#pre-setup) in your frontend.
 
 <include
   source="apps/docs/examples/frontend/app.tsx#greeting"
@@ -33,28 +21,19 @@ render this component under the provider from the [Frontend guide](/guides/front
   /_snippets/source/apps/docs/examples/frontend/app--greeting.tsx
 </include>
 
-The input and `data.message` follow the backend's schemas. An unknown route or invalid input fails
-typechecking after the generated declarations are included. The hook sends the route's REST request,
-with each input field where the route's request mapping reads it.
+Imports: `api` from `@relkit/client`, hooks from `@relkit/client/react`. Render it under the
+provider. It shows `Hello, RelKit!` after loading. A wrong route or input fails typechecking.
 
 ## Name routes
 
-A route's `api` path is its target function ID with each part in camelCase. The first part is the
-service: `orders.search-orders` becomes `api.orders.searchOrders`.
+A route's `api` path is its target function ID in camelCase: `orders.search-orders` becomes
+`api.orders.searchOrders`. Several routes on one function: the first, by method then path, keeps the
+name. The others add their method (`api.orders.getOrderHead`), or their static path segments if the
+method repeats (`GET /orders/search` → `api.orders.searchOrdersSearch`).
 
-When several routes target one function, the first one keeps the name. Routes are ordered by
-method (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `HEAD`, `OPTIONS`) and then by path. The others
-add their method, such as `api.orders.getOrderHead`. When the method repeats, they add their static
-path segments without a leading service name instead: `GET /orders/search` becomes
-`api.orders.searchOrdersSearch`.
+## Handle errors [#handle-errors]
 
-## Handle errors
-
-A route's error is a union keyed by `code`. Each error the route declares has its own `code`,
-`status`, and `data`. Anything else has a `code` from a fixed list, such as `NOT_FOUND`,
-`UNAUTHORIZED`, or `INTERNAL_SERVER_ERROR`, or `NETWORK_ERROR` when no response arrived. Check `code`
-to narrow `status` and `data`. In the commerce example, `api.orders.getOrder` declares
-`orders.not-found` with status 404 and `{ orderId }` data:
+The error is a union keyed by `code`. Narrow on `code`, not `instanceof ORPCError`:
 
 ```tsx illustrative="true" title="src/Order.tsx — component body"
 const order = useRoute(api.orders.getOrder, { input: { orderId } });
@@ -65,39 +44,29 @@ if (order.error?.code === "orders.not-found") {
 if (order.error) return <p role="alert">{order.error.message}</p>;
 ```
 
-Narrow on `code` rather than `instanceof ORPCError`. The union names every code the route can fail
-with, and TypeScript checks each comparison.
+Undeclared failures use a fixed list: `NOT_FOUND`, `UNAUTHORIZED`, `INTERNAL_SERVER_ERROR`, or
+`NETWORK_ERROR` when no response came.
 
-## Choose query helpers
+## Choose query helpers [#choose-query-helpers]
 
-| API                                                              | Use it when                                                                                                                                         |
-| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`useRoute`](/docs/api/client#useroute)                          | The component renders loading, error, and success states.                                                                                           |
-| [`useSuspenseRoute`](/docs/api/client#usesuspenseroute)          | A ready provider and your Suspense/error boundaries own loading and failure. It throws while the provider is not ready.                             |
-| [`useInfiniteRoute`](/docs/api/client#useinfiniteroute)          | The backend already accepts pagination input; supply `initialPageParam`, `input(page)`, and `getNextPageParam`. It does not add backend pagination. |
-| [`useRouteUtils`](/docs/api/client#userouteutils)                | You need the selected procedure's underlying query/mutation option builders.                                                                        |
-| [`createTanstackQueryUtils`](/docs/api/client#all-exported-apis) | An application outside the RelKit React hooks owns its QueryClient and identity lifecycle. Import it from `@relkit/client/tanstack-query`.          |
+| API                                                              | Use when                                                                             |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [`useRoute`](/docs/api/client#useroute)                          | The component shows loading, error and data.                                         |
+| [`useSuspenseRoute`](/docs/api/client#usesuspenseroute)          | Suspense and error boundaries own them. Throws while the provider is not ready.      |
+| [`useInfiniteRoute`](/docs/api/client#useinfiniteroute)          | The backend takes page input: `initialPageParam`, `input(page)`, `getNextPageParam`. |
+| [`useRouteUtils`](/docs/api/client#userouteutils)                | You need the raw query and mutation option builders.                                 |
+| [`createTanstackQueryUtils`](/docs/api/client#all-exported-apis) | Your own QueryClient, outside the hooks. From `@relkit/client/tanstack-query`.       |
 
-For the standalone query adapter, install its selected peers in the caller package:
+Query helpers outside React need their own peers:
 
 <include>/_snippets/generated/installations/client-query.mdx</include>
 
-The React installation already includes these peers. Its managed hooks use identity-scoped
-[`relkitKey`](/docs/api/client#relkitkey) keys. The underlying option builders do not automatically
-produce those keys: use a managed query's `refetch()` for a simple refresh, or preserve the full
-provider scope when interacting with its cache. See [server rendering](/docs/build/client/ssr)
-for the same requirement when prefetching.
+## Good to know
 
-## Keep streams separate
-
-These hooks do not accept routes with streaming output. Pass those to `useStream`, as in
-[Stream a response](/docs/build/routes/streaming#use-from-the-frontend). Routes marked
-`client: false` have no `api` property.
-
-## Verify [#verify]
-
-Start the backend with `bun run dev` and the frontend's development server, then open the page that
-renders `Greeting`. It shows `Hello, RelKit!` after the loading state. If it shows the connection
-error instead, check the backend URL and the development proxy.
+- Managed hooks key the cache with [`relkitKey`](/docs/api/client#relkitkey), scoped to the
+  identity. Raw option builders do not: refresh with `refetch()`, or keep the full scope.
+- Streaming routes go to `useStream`: [Stream a response](/docs/build/routes/streaming#use-from-the-frontend).
+- `client: false` routes have no `api` property.
+- Connection error instead of data? Check the backend URL and the dev proxy.
 
 <include>/_snippets/generated/related/docs-build-client-routes.mdx</include>

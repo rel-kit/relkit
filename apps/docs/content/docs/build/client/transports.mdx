@@ -5,27 +5,13 @@ type: how-to
 related:
   - /docs/api/client
 sidebar:
+  label: Transports
   icon: cable
 ---
 
-Use `@relkit/client` when a browser, script, or application already owns its request lifecycle.
-The client returns typed results and rejects on failures. React applications can use the
-[provider and hooks](/docs/build/client) to manage loading, caching, and identity state.
+Call your routes from TypeScript with `@relkit/client`.
 
-Each route appears on the `api` tree under its target function's ID, in camelCase:
-`orders.create-order` becomes `api.orders.createOrder`. Input, output, and declared application
-errors come from the target functions. A call sends the route's own REST request, the one the
-[OpenAPI document](/docs/build/routes/openapi) describes, so curl can reproduce any call. Channels,
-agents and jobs, which have no REST route, use RelKit's own endpoint at `/_relkit/v1/rpc`.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a running RelKit backend with at least one route, as in [Define a
-  route](/docs/build/routes/define), and a separate caller package. Run the install command below in
-  the caller package, not the backend.
-</Callout>
-
-<Steps>
-<Step icon="package">
+Needs: a running backend and a separate caller package. React: [Client](/docs/build/client).
 
 ## 1. Install the client [#install-the-caller]
 
@@ -33,137 +19,57 @@ In the caller package:
 
 <include>/_snippets/generated/installations/client.mdx</include>
 
-The client brings `@opentelemetry/api` with it as a dependency: the oRPC packages it is built on
-import that package's types in their declarations, and nothing in your frontend calls it.
-
-</Step>
-<Step icon="file-code">
-
 ## 2. Load your contract [#install-and-load-your-contract]
 
-In the backend, `bun run check` writes `.relkit/generated/contract.ts` and
-`.relkit/generated/client.ts`, alongside the graph, OpenAPI and JSON client-contract artifacts. Never
-hand-edit them. A separate caller pulls the public contract instead: use the
-[Frontend guide](/guides/frontend/connect-react#2-pull-the-backend-contract) to install the
-development CLI and run `relkit client pull`.
+`bun run check` writes `.relkit/generated/contract.ts` and `.relkit/generated/client.ts`. A
+separate caller [pulls them](/guides/frontend/connect-react#2-pull-the-backend-contract). Add
+`contract.ts` and `client-registry.d.ts` to its TypeScript program.
 
-Include `contract.ts` and `client-registry.d.ts` in the caller's TypeScript program. The contract
-augments the default client registry so the `api` tree and its inputs are typed. The generated
-`client.ts` also imports its contract; installing the package alone cannot infer the backend's
-operations. Regenerate and review the files when route identities, input, output, or errors change.
-
-The same contract includes public jobs under `jobs.<name>`. A job trigger returns an accepted
-`runId`; watch and control the run through [job clients](/docs/build/jobs/clients) rather than
-treating the trigger response as the task output.
-
-</Step>
-<Step icon="send">
-
-## 3. Call a function-backed route [#call-a-function-backed-route]
-
-With the [Echo route](/docs/build/routes/define#expose-one-public-function) on the backend and its
-contract pulled into the caller, this function sends domain input and returns `{ message: string }`:
+## 3. Call a route [#call-a-function-backed-route]
 
 <include source="apps/docs/examples/frontend/rpc.ts" lang="ts" meta='title="src/echo-client.ts"'>
   /_snippets/source/apps/docs/examples/frontend/rpc.ts
 </include>
 
-Call `echoMessage(window.location.origin, "Hello from the frontend")` behind a same-origin proxy,
-or pass your configured backend origin. Handle the returned Promise's rejection in your UI.
-`createApi` returns the same tree as the `api` object, with every route callable. The Echo route
-targets the function `echo.echo`, so you call `backend.echo.echo(input)`. React hooks take the same
-`api.echo.echo` property. The call sends the route's REST request and returns the function output; it does not return an
-HTTP `Response`.
+A route's property is its target function's ID in camelCase: `orders.create-order` becomes
+`api.orders.createOrder`. It sends the route's own REST request and returns the function output.
+Channels, agents and jobs, which have no REST route, use RelKit's own endpoint at `/_relkit/v1/rpc`.
 
-You pass the function's input; the client places each field where the route's request mapping reads
-it, in the path, query, headers, body or multipart form. For example, the commerce Orders route reads
-`orderId` from the `idempotency-key` header, so `backend.orders.createOrder({ orderId, ... })` sends
-that header. A catch-all input is an array the client expands into path segments. The client does not
-send fields a route maps from cookies, middleware or constants.
-
-`createApi` configures transport; it does not perform the identity handshake. This example first
-loads the current browser identity, validates its scope and session epoch, and sends them with the
-mutation. The React provider manages that handshake for hooks. Server callers must forward the same
-request credentials to both requests; [the server context](/docs/build/client/ssr) does this for you.
-If the identity changes between requests, surface the rejection and reconcile the outcome before
-submitting again. Do not bypass the identity headers or automatically retry a write.
-
-</Step>
-</Steps>
+`echoMessage(window.location.origin, "Hello from the frontend")` resolves to
+`{ message: "Hello from the frontend" }`. An empty message rejects with `UNPROCESSABLE_CONTENT`.
 
 ## Choose a transport
 
-These factories are exported from `@relkit/client` and use the same generated contract:
+| Factory                                                           | Use for                          | Options                                                    |
+| ----------------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
+| [`createApi`](/docs/api/client#createapi)                         | HTTP calls and HTTP streams      | `baseUrl`, `headers`, `credentials`, `fetch`               |
+| [`createClient`](/docs/api/client#createclient)                   | Tests and tools: raw oRPC client | Same. Keyed by route ID, such as `route.post.echo`         |
+| [`createWebSocketClient`](/docs/api/client#createwebsocketclient) | Backend with WebSocket RPC on    | `baseUrl`, WebSocket constructor, `establishmentTimeoutMs` |
+| [`createAutoClient`](/docs/api/client#createautoclient)           | WebSocket, HTTP fallback         | Both. Fallback on connect only, never a replay             |
 
-| Factory                                                           | Use it for                                   | Configuration and behavior                                                                                         |
-| ----------------------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| [`createApi`](/docs/api/client#createapi)                         | Finite HTTP calls and supported HTTP streams | `baseUrl`, request-time `headers`, `credentials`, and an optional `fetch`.                                         |
-| [`createClient`](/docs/api/client#createclient)                   | Tests and tools that need the raw client     | The same options. Returns the low-level oRPC client, keyed by route ID such as `route.post.echo`.                  |
-| [`createWebSocketClient`](/docs/api/client#createwebsocketclient) | A backend with WebSocket RPC enabled         | `baseUrl`, an optional WebSocket constructor, and `establishmentTimeoutMs`. Connection establishment is lazy.      |
-| [`createAutoClient`](/docs/api/client#createautoclient)           | WebSocket preference with HTTP fallback      | Combines the transport options. Fallback applies to connection establishment, not replay of an accepted operation. |
-
-Pass the backend origin, without a path suffix. A custom transport still needs the backend's
-matching configuration and authentication. Use [Stream a response](/docs/build/routes/streaming) for
-stream contracts, including the `useStream` hook when React owns them.
-
-`headers` may be a header collection or an asynchronous provider evaluated for future requests.
-Use request-scoped credentials for server callers; do not mutate one shared instance with different
-users' credentials in a server process. A custom `fetch` is supported. Browser requests include credentials by default;
-separate origins need [matching cookie and CORS configuration](/docs/build/auth/clients#keep-cookies-and-origins-aligned).
-
-## Add query utilities or server tracing
-
-| Entry point                            | API                                                                                                | Owner                                                                                 |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `@relkit/client/tanstack-query`        | [`createTanstackQueryUtils`](/docs/api/client#all-exported-apis)                                   | [Query options and cache integration](/docs/build/client/routes#choose-query-helpers) |
-| `@relkit/client/server`                | [`createServerClient`](/docs/api/client#createserverclient)                                        | [Server calls and tracing](/docs/build/client/ssr)                                    |
-| `@relkit/client/server/tanstack-query` | [`createRelkitServerContext`](/docs/api/client#createrelkitservercontext)                          | [Request-scoped hydration](/docs/build/client/ssr)                                    |
-| `@relkit/client/jobs`                  | [`watchJobRun`](/docs/api/client#watchjobrun), [`watchJobStream`](/docs/api/client#watchjobstream) | [Accepted job runs](/docs/build/jobs/clients)                                         |
-
-The server leaves are exported for Bun and Node. Use `createApi` in other server runtimes.
-Query integration is opt-in and has its own [peer installation](/docs/build/client/routes#choose-query-helpers).
+`baseUrl`: the backend origin, no path.
 
 ## Handle failures by contract [#handle-failures-by-contract]
 
-A rejected call has a `code`, `status`, and `data`. Declared application errors keep their stable
-error ID as `code`, such as `orders.not-found`, with their validated data. Other failures use a code
-named after the HTTP status, such as `UNAUTHORIZED` for `401`, `TOO_MANY_REQUESTS` for `429` or
-`INTERNAL_SERVER_ERROR` for `500`, and `NETWORK_ERROR` when no response arrived. A validation `422`
-becomes `UNPROCESSABLE_CONTENT` with the `issues` in `data`. Checking `code` narrows `status` and
-`data`, so branch on it rather than on `instanceof ORPCError` or a formatted message. See
-[handle errors](/docs/build/client/routes#handle-errors).
+A rejected call has `code`, `status` and `data`. Branch on `code`:
 
-A response returned by HTTP middleware is not a declared function error: the client gives it the code
-for its status in the same way. Test these cases if middleware protects the operation.
+| Failure                  | `code`                                                                             |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| Declared error           | Its ID, such as `orders.not-found`, with `data`                                    |
+| Invalid input (`422`)    | `UNPROCESSABLE_CONTENT`, `issues` in `data`                                        |
+| Other status, middleware | Named for the status: `UNAUTHORIZED`, `TOO_MANY_REQUESTS`, `INTERNAL_SERVER_ERROR` |
+| No response              | `NETWORK_ERROR`                                                                    |
 
-Do not treat a missing response to a write as proof that the write failed. Follow
-[Recover an uncertain write](/docs/build/client/mutations#recover-an-uncertain-write) before
-resubmitting. Pass cancellation signals to calls that need them, finish or cancel stream iteration,
-and dispose job watchers when their owner closes. A reconnect resumes observation; it is not
-permission to repeat a mutation.
+## Good to know
 
-## Test security at both entry points [#test-security-at-both-entry-points]
-
-The client calls the route's canonical method and path, so registered Better Auth protection, route
-middleware and rate limits apply as for any request. A route marked `client: false` stays out of the
-generated client and its routes document; raw handlers never become client operations.
-
-Point the client at a running local test server. The current `createTestApplication` HTTP helper does
-not serve the client routes document, so connecting it through a custom `fetch` is not a client
-integration test. Cover success, invalid input, a declared error, missing credentials, and any quota
-policy.
-
-## Verify [#verify]
-
-Run the `echoMessage` example against the running backend. It resolves to `{ message: "Hello from the
-frontend" }`; calling it with an empty message rejects with `UNPROCESSABLE_CONTENT`.
-
-## Review compatibility changes [#review-compatibility-changes]
-
-Changing an inferred route ID renames the client operation. A required input field, a removed error
-code, or a narrowed output can break consumers even if the server compiles. Compare generated
-artifacts in review and version shared contracts with their callers; use
-[`relkit client check`](/docs/build/client/build-integration#coordinate-updates) before shipping a
-frontend.
+- Server callers: one client per request. Never share one across users' credentials.
+- `createApi` does no identity handshake: the example loads it before the write. Never skip those
+  headers.
+- No answer to a write: [recover it](/docs/build/client/mutations#recover-an-uncertain-write) before
+  you resend. Never retry it blind.
+- Route auth, middleware and rate limits apply. Test against a running server:
+  `createTestApplication` does not serve the client routes document.
+- A renamed route ID renames the call. Run
+  [`relkit client check`](/docs/build/client/build-integration#coordinate-updates) before you ship.
 
 <include>/_snippets/generated/related/docs-build-client-transports.mdx</include>

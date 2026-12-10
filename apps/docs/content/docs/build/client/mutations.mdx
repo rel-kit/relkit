@@ -5,48 +5,30 @@ related:
   - /docs/api/client#useroutemutation
 type: how-to
 sidebar:
+  label: Mutations
   icon: send
 ---
 
-Use a mutation for a request that changes application state, and track whether the server accepted it.
+Send a write from React and know whether the server took it.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Finish the [Client setup](/docs/build/client#pre-setup) in your frontend: it installs the React
-  client with its query peers and pulls your backend's contract.
-</Callout>
-
-## Submit once
-
-`useRouteMutation` never runs on mount and defaults to no retry. Known-offline work fails as
-`not-sent`; after a request is handed to `fetch`, timeout or disconnect is conservatively `unknown`.
-RelKit stores only scoped reconciliation metadata in `sessionStorage`, never variables or retry
-payloads. Application mutations need an application-owned status endpoint to reconcile an unknown
-outcome.
-
-Every managed write carries the rendered identity scope and session epoch as a precondition. The
-server authenticates independently and compares them before application code runs.
-
-## Call a defined route
-
-The backend's [Echo `defineRoute`](/docs/build/routes/define#expose-one-public-function) targets the
-function `echo.echo`, so its `api` property is `api.echo.echo`. Render this component under the
-provider after pulling that backend's contract:
+Needs: [Client setup](/docs/build/client#pre-setup) in your frontend.
 
 <include source="apps/docs/examples/frontend/echo.tsx" lang="tsx" meta='title="src/EchoButton.tsx"'>
   /_snippets/source/apps/docs/examples/frontend/echo.tsx
 </include>
 
-The hook infers `{ message }` input and `data.message` from the target function. For a real write,
-refresh the affected [`useRoute` query](/docs/build/client/routes) in `onSuccess`. Reconcile an
-uncertain result before retrying a non-idempotent operation. See
-[`useRouteMutation`](/docs/api/client#useroutemutation) for all options and
-[Recover an uncertain write](#recover-an-uncertain-write) below.
+`useRouteMutation` never runs on mount and never retries by default. Click: it shows the echoed
+message. For a real write, refresh the affected [`useRoute`](/docs/build/client/routes) query in
+`onSuccess`. Options: [`useRouteMutation`](/docs/api/client#useroutemutation).
 
 ## Handle errors
 
-A mutation's error is a union keyed by `code`, like a [query's error](/docs/build/client/routes#handle-errors).
-It also includes a write error whose `code` is `WRITE_NOT_SENT` when the request never left the
-browser, or `WRITE_OUTCOME_UNKNOWN` when it left but no answer arrived:
+Errors are keyed by `code`, as for [queries](/docs/build/client/routes#handle-errors), plus two:
+
+| `code`                  | Means                  | Do              |
+| ----------------------- | ---------------------- | --------------- |
+| `WRITE_NOT_SENT`        | Never left the browser | Retry freely    |
+| `WRITE_OUTCOME_UNKNOWN` | Left, no answer        | Reconcile first |
 
 ```tsx illustrative="true" title="src/CreateOrder.tsx — component body"
 const create = useRouteMutation(api.orders.createOrder);
@@ -54,26 +36,12 @@ const create = useRouteMutation(api.orders.createOrder);
 if (create.error?.code === "WRITE_OUTCOME_UNKNOWN") {
   return <p role="alert">Check the order list before you try again.</p>;
 }
-if (create.error?.code === "TOO_MANY_REQUESTS") {
-  return <p role="alert">Too many orders. Wait a minute and try again.</p>;
-}
 ```
-
-Retry a `WRITE_NOT_SENT` failure freely. Reconcile a `WRITE_OUTCOME_UNKNOWN` failure first.
 
 ## Recover an uncertain write [#recover-an-uncertain-write]
 
-RelKit has no implicit offline write queue, and the client cannot infer whether a disconnected write
-reached your backend. For ordinary route mutations, check an application-owned status endpoint
-before resubmitting. Agent runs, controls, and continuations use scoped operation IDs and a durable
-lookup of the accepted operation after refresh. Do not resubmit an uncertain external effect
-automatically.
-
-Job submissions also keep the original operation ID, idempotency key, request digest, and any
-provider-supported recovery window. A recovered job must use the same request; discarding the `runId`
-is not a safe recovery strategy. The public `isJobUnknownOutcome` guard tells you whether a caught
-value includes a job recovery action. Show that action to the user or use it in an explicit
-reconciliation flow:
+Route writes: check a status endpoint your app owns, then resend. Jobs keep their operation ID,
+idempotency key and request; `isJobUnknownOutcome` tells you a caught value has a recovery action:
 
 <include
   source="apps/docs/examples/jobs/reconcile-unknown.ts"
@@ -83,10 +51,15 @@ reconciliation flow:
   /_snippets/source/apps/docs/examples/jobs/reconcile-unknown.ts
 </include>
 
-## Verify [#verify]
+## Good to know
 
-Render the `EchoButton` under the provider and click it: it shows the echoed message. Stop the
-backend and click again: the mutation fails with `WRITE_NOT_SENT` or `WRITE_OUTCOME_UNKNOWN` and is not
-retried automatically.
+- Never resend an uncertain write with an outside effect automatically. Recover a job with the same
+  request; never drop the `runId`.
+- No offline write queue. Offline before sending: `not-sent`. Timeout or disconnect after `fetch`:
+  `unknown`.
+- Only scoped recovery data goes to `sessionStorage`, never inputs or retry payloads.
+- Each write carries the identity scope and session epoch. The server checks the caller itself and
+  compares them before your code runs.
+- Agent runs, controls and continuations recover by scoped operation ID after a refresh.
 
 <include>/_snippets/generated/related/docs-build-client-mutations.mdx</include>

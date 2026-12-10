@@ -9,17 +9,12 @@ sidebar:
   icon: shield-check
 ---
 
-Authentication tells your application who is making a request. A session lets that caller make
-later requests without entering credentials again. Authorization decides what that identity may
-do: read an order, join an organization, or change another user's settings. Signing in does not
-grant those permissions. [Better Auth](https://www.better-auth.com) is the supported auth
-integration: it stores its tables as generated entities in your database service, RelKit mounts its
-HTTP handler at `/api/auth`, and functions read the caller with `context.auth.getSession()`.
-[Set up Better Auth](/docs/build/auth/better-auth) adds it to an app.
+Sign users in, know who calls, decide what they may do.
 
-## Example [#example]
-
-The auth service serves a plain Better Auth instance:
+[Better Auth](https://www.better-auth.com) is the supported auth integration. RelKit mounts its HTTP
+handler at `/api/auth` and keeps its tables as generated entities in your database service.
+Functions read the caller with `context.auth.getSession()`. Authorization decides what that caller
+may do. Signing in grants no permission.
 
 <include
   source="examples/auth/src/services/auth/service.ts"
@@ -39,59 +34,44 @@ A route that sets `auth: "required"` answers `401` until the caller signs in:
   /_snippets/source/examples/auth/src/routes/account/profile/route.ts
 </include>
 
-The auth endpoints are Better Auth's native API, not generated RelKit operations: a browser calls
-them with Better Auth's client. See [Use auth from the frontend](/docs/build/auth/clients).
+The browser calls the auth endpoints with Better Auth's own client.
 
 <include>/_setup/auth.mdx</include>
 
-### Know which settings RelKit owns [#know-which-settings-relkit-owns]
+### Who owns which setting [#know-which-settings-relkit-owns]
 
-| Setting                       | Owner and behavior                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------- |
-| `database`                    | Yours to set; when unset, RelKit adds the default database service            |
-| `basePath`                    | Yours to set; RelKit mounts the handler there, `/api/auth` by default         |
-| `baseURL`                     | Your public backend origin; configure it for each environment                 |
-| `secret`, native auth options | Better Auth settings; this example uses its environment lookup for the secret |
-| Connection disposal           | RelKit closes the database service at shutdown, when it adds the adapter      |
+| Setting            | Owner                                                                     |
+| ------------------ | ------------------------------------------------------------------------- |
+| `database`         | You. Unset: RelKit adds the default database service and closes it later. |
+| `basePath`         | You. RelKit mounts the handler there. Default `/api/auth`.                |
+| `baseURL`          | You. Your public backend origin, per environment.                         |
+| `secret`, the rest | Better Auth. The example reads the secret from the environment.           |
 
-Set these in the Better Auth file. The auth service's own `database` and `basePath` options are
-reserved: set `basePath` in the Better Auth file to change the mount, and `database` there only to
-bring your own adapter.
+Set them in the Better Auth file. The auth service's own `database` and `basePath` options are
+reserved.
 
-## What you can do [#what-you-can-do]
+## What you can do
 
-| What you need to add                          | Where it belongs                                               | Continue with                                                                          |
-| --------------------------------------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| Sign-in methods, session policy, auth plugins | `src/services/auth/better-auth.ts`, served by the auth service | [Set up Better Auth](/docs/build/auth/better-auth)                                     |
-| Auth tables, connection, schema changes       | Generated entities in the database service, and its migrations | [Generate the auth tables](/docs/build/auth/better-auth#add-the-authentication-tables) |
-| A route only signed-in callers reach          | A filesystem route under `src/routes/`                         | [Protect routes](/docs/build/auth/protect-routes)                                      |
-| The current caller in a business operation    | The owning domain's function                                   | [Read sessions](/docs/build/auth/sessions)                                             |
-| Ownership, roles, organization access         | The business operation that reads or changes the resource      | [Add an access rule](/docs/build/auth/protect-routes#add-an-access-rule-to-a-function) |
-| Sign-up forms and sign-in state               | Your frontend and the auth client's public configuration       | [Use auth from the frontend](/docs/build/auth/clients)                                 |
-| Providers, plugins, fields, production policy | The Better Auth file, then a reviewed migration                | [Customize authentication](/docs/build/auth/customization)                             |
-| Tests of sign-in and protected routes         | Your app's tests, with `@relkit/testing/better-auth`           | [Test auth](/docs/build/auth/testing)                                                  |
-| Background work on behalf of a user           | The owning job or function, with an explicit trusted identity  | [Limits of a session lookup](/docs/build/auth/sessions#limits)                         |
+| Task                                 | Page                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------- |
+| Install, write the file, make tables | [Set up Better Auth](/docs/build/auth/better-auth)                    |
+| Read the caller in a function        | [Read sessions](/docs/build/auth/sessions)                            |
+| Require sign-in, add access rules    | [Protect routes](/docs/build/auth/protect-routes)                     |
+| Sign up and sign in from the browser | [Use auth from the frontend](/docs/build/auth/clients)                |
+| Add providers, plugins, fields       | [Customize authentication](/docs/build/auth/customization)            |
+| Test sign-in and protected routes    | [Test auth](/docs/build/auth/testing)                                 |
+| Whole flow in an existing app        | [Add email and password sign-in](/guides/auth/email-password-sign-in) |
 
-For a complete flow in an existing app, follow
-[Add email and password sign-in](/guides/auth/email-password-sign-in).
+## Good to know [#limits]
 
-## Limits [#limits]
-
-- An app has one auth service and one mount of its handler, on the default database service. With
-  several database services, the one marked `default: true` holds the auth tables.
-- Better Auth is the only auth integration with this wiring. Another auth library does not gain it
-  because its file is named `service.ts`.
-- Protecting a route does not secure jobs, tools or direct calls of the same function. Put the
-  permission decision on the function with an access rule.
-- Better Auth writes through RelKit's adapter on the database service, not through the repositories
-  of `context.database`, so an `extend` method on an auth entity does not change what Better Auth
-  writes. Let Better Auth own password hashing, account linking and session lifecycle, and do not
-  publish generic read or write routes for account, session or verification records: their rows can
-  contain credentials and tokens.
-
-## Reference [#reference]
-
-See the [Better Auth reference](/docs/api/better-auth) for the integration's exact options and
-types.
+- A protected route does not guard jobs, tools or direct calls of the same function. Put the check
+  on the function with an [access rule](/docs/build/auth/protect-routes#add-an-access-rule-to-a-function).
+- Never publish generic read or write routes for account, session or verification records. Their
+  rows hold credentials and tokens.
+- One auth service, one mount. Its tables live on the default database service (`default: true`
+  when there are several).
+- Better Auth writes through its own adapter, not `context.database`. An `extend` method on an auth
+  entity does not change what it writes.
+- Reference: [Better Auth API](/docs/api/better-auth).
 
 <include>/_snippets/generated/related/docs-build-auth-index.mdx</include>

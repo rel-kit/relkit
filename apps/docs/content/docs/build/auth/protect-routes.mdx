@@ -6,22 +6,13 @@ related:
   - /docs/api/better-auth
   - /docs/api/functions
 sidebar:
+  label: Protecting routes
   icon: lock-keyhole
 ---
 
-Require a signed-in caller on selected routes, then decide who may call each function. A route's
-session check answers “is the caller signed in?” It does not answer “may this caller access this
-order?”
+Require sign-in on a route. Limit who may call a function.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need Better Auth set up and its migration applied, as in [Set up Better
-  Auth](/docs/build/auth/better-auth). RelKit mounts its handler at `/api/auth`. Those are Better
-  Auth's native endpoints, not typed function routes, so they do not become RelKit OpenAPI or client
-  operations. Auth endpoints never require a session, so callers can always sign in.
-</Callout>
-
-<Steps>
-<Step icon="lock-keyhole">
+Needs: [Better Auth set up](/docs/build/auth/better-auth), its migration applied.
 
 ## 1. Require a session on a route [#require-a-session-on-a-route]
 
@@ -35,29 +26,8 @@ Set `auth: "required"` on each function route that needs a signed-in caller:
   /_snippets/source/examples/auth/src/routes/account/profile/route.ts
 </include>
 
-RelKit checks the session before the route's middleware and its function run. Routes without the option
-stay public. The middleware and the function then read the same session: RelKit looks it up once per
-request. If the application mounts no Better Auth route, `relkit check` reports
-[`RELKIT_ROUTE_AUTH_UNAVAILABLE`](/docs/errors/relkit-route-auth-unavailable), and such a route answers every
-request with `401`.
-
-The [MCP endpoint](/docs/build/agents/mcp) is not a route. To limit it to signed-in callers, set
-`server.mcp` in `relkit.config.ts`:
-
-<include
-  source="apps/docs/examples/inline/protect-mcp.config.ts"
-  lang="ts"
-  meta='title="relkit.config.ts"'
->
-  /_snippets/source/apps/docs/examples/inline/protect-mcp.config.ts
-</include>
-
-</Step>
-<Step icon="circle-alert">
-
-## 2. Handle an unauthenticated request [#handle-an-unauthenticated-request]
-
-A request without a valid session receives a `401` [problem](/docs/build/routes/responses#read-an-error-response):
+No session: `401` [problem](/docs/build/routes/responses#read-an-error-response), before middleware
+and function run.
 
 ```json
 {
@@ -70,17 +40,21 @@ A request without a valid session receives a `401` [problem](/docs/build/routes/
 }
 ```
 
-RelKit does not redirect the browser to a login page. Your frontend handles the response and offers a
-sign-in flow. Keep a safe, validated return destination if you redirect after authentication;
-do not turn arbitrary input into an open redirect.
+Auth endpoints never require a session. The [MCP endpoint](/docs/build/agents/mcp) needs its own
+guard:
 
-</Step>
-<Step icon="shield-check">
+<include
+  source="apps/docs/examples/inline/protect-mcp.config.ts"
+  lang="ts"
+  meta='title="relkit.config.ts"'
+>
+  /_snippets/source/apps/docs/examples/inline/protect-mcp.config.ts
+</include>
 
-## 3. Add an access rule to a function [#add-an-access-rule-to-a-function]
+## 2. Add an access rule to a function [#add-an-access-rule-to-a-function]
 
-Route protection applies to HTTP requests, not every direct invocation of its target. To decide who may
-call a function from anywhere, give the function an `access` rule:
+Route protection guards HTTP requests, not every direct invocation of its target. An `access` rule
+guards every caller:
 
 <include
   source="apps/docs/examples/auth/refund-order.function.ts"
@@ -90,77 +64,36 @@ call a function from anywhere, give the function an `access` rule:
   /_snippets/source/apps/docs/examples/auth/refund-order.function.ts
 </include>
 
-Every part you set must pass: the caller needs at least one of `roles`, every `resource:action` entry in
-`permissions`, and `allow` must return `true`. `allow` receives the session (or `null`), the validated input
-and the caller. RelKit checks the rule before the function's handler for every caller: HTTP routes, jobs,
-tasks, event consumers, tools, agent tool calls, MCP and the runtime handle. A call from inside another
-function, such as `ctx.functions.refundOrder(...)`, is checked as the caller of the outer function.
+| Part          | Passes when                                                   |
+| ------------- | ------------------------------------------------------------- |
+| `roles`       | The caller has at least one.                                  |
+| `permissions` | The caller has every `resource:action`.                       |
+| `allow`       | It returns `true`. Gets the session or `null`, input, caller. |
 
-| Caller                            | Outcome when the rule fails                                    |
-| --------------------------------- | -------------------------------------------------------------- |
-| Signed-in user without the rule   | `access-denied`: HTTP `403`, the coded error for other callers |
-| No session                        | `unauthenticated`: HTTP `401`, the coded error otherwise       |
-| `getRelkit()` or `createRelkit()` | Runs as `system`, which passes every rule                      |
-| `relkit.as(session).functions...` | Decided by that session's roles and permissions                |
+| Caller                            | Rule fails or passes                |
+| --------------------------------- | ----------------------------------- |
+| Signed in, rule fails             | `access-denied`: HTTP `403`         |
+| No session                        | `unauthenticated`: HTTP `401`       |
+| `getRelkit()` or `createRelkit()` | Runs as `system`: passes every rule |
+| `getRelkit().as(session)`         | Decided by that session             |
 
-Roles and permissions come from Better Auth. With the
-[organization plugin](https://www.better-auth.com/docs/plugins/organization), the roles are the user's member
-role in the session's active organization, and permissions are checked against the plugin's access control.
-Without it, roles come from the admin plugin's `user.role`, and no permission is granted.
+Checked for routes, jobs, tasks, event consumers, tools, agent tool calls, MCP and the runtime
+handle. A nested call is checked as the outer caller.
 
-With the organization plugin, `roles` and `permissions` accept only the names of its access control:
-the keys of the plugin's `roles` and each `resource:action` pair of its statements, or the plugin's
-defaults when you pass neither. Your editor suggests them, and a misspelled name is a type error
-instead of a `403` for every caller. The names reach the rule through
-`.relkit/generated/context-registry.d.ts`, which `bun run dev` and `bun run check` write; run
-`bun run check` after you change the access control. With `dynamicAccessControl`, roles are created
-at run time and `roles` accepts any string. For a name you build in code, use the types
-`AccessRoleName` and `AccessPermissionName` from `relkit/contracts`.
+Roles and permissions: the [organization plugin](https://www.better-auth.com/docs/plugins/organization)'s
+member role and access control. Without it: the admin plugin's `user.role`, no permissions. Run
+`bun run check` after you change them; a misspelled name is a type error.
 
-Jobs, tasks and event deliveries run without a session, so a function with an access rule fails with
-`unauthenticated` when they call it. Call it through `getRelkit()` to act as the application, or through
-`relkit.as(session)` to act as a user:
+## Good to know [#check-ownership-in-the-function]
 
-```ts illustrative="true"
-import { getRelkit } from "relkit/functions";
-
-await getRelkit().as(session).functions.orders.refundOrder({ orderId });
-```
-
-</Step>
-<Step icon="user-check">
-
-## 4. Check ownership in the function [#check-ownership-in-the-function]
-
-An access rule decides who may call the function. A request for another user's order still needs an
-ownership or membership check: read the verified identity with [session lookup](/docs/build/auth/sessions),
-or use `allow`, and constrain the query to rows the caller owns. Derive the caller's identity from the
-session, not from an input such as `userId`, `organizationId`, or `role`. Keep privileged role assignment
-server-owned. A generated database client is not row-level authorization, and a service export is not an
-access-control rule.
-
-</Step>
-</Steps>
-
-## See protection in OpenAPI and the Inspector [#see-protection-in-openapi-and-the-inspector]
-
-A route with `auth: "required"`, or one whose function has an access rule, declares the `session` cookie
-security requirement and `401` and `403` problem responses in OpenAPI, with the rule under `x-relkit.access`.
-The graph records the rule on the function node, and the Inspector shows it next to the route's auth
-requirement in its graph and route views.
-
-## Verify [#verify]
-
-With the app running, call a protected route and a public one from another terminal:
-
-```sh title="Terminal"
-curl -i http://127.0.0.1:3000/account/profile
-curl -i http://127.0.0.1:3000/session
-```
-
-Expect `401` for the protected profile and `200` with `authenticated: false` for the public session
-operation. Then follow [Add email and password sign-in](/guides/auth/email-password-sign-in) to repeat
-the protected request with a valid cookie. To check an access rule without a server, see
-[Test business permissions](/docs/build/auth/testing#test-business-permissions-separately).
+- A rule does not check ownership. Read the [session](/docs/build/auth/sessions) or use `allow`, and
+  limit the query to the caller's rows. Never trust an input `userId`, `organizationId` or `role`.
+- A route without `auth: "required"` is public. No auth mount:
+  [`RELKIT_ROUTE_AUTH_UNAVAILABLE`](/docs/errors/relkit-route-auth-unavailable), and every request
+  gets `401`.
+- Jobs, tasks and event deliveries have no session: a function with a rule fails with
+  `unauthenticated`. Call it through `getRelkit()` or `getRelkit().as(session)`.
+- No login redirect: your frontend handles `401`. Validate any return URL.
+- OpenAPI shows the `session` cookie, `401`, `403` and `x-relkit.access`. So does the Inspector.
 
 <include>/_snippets/generated/related/docs-build-auth-protect-routes.mdx</include>

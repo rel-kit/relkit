@@ -6,74 +6,30 @@ related:
   - /docs/api/better-auth
   - /guides/auth/email-password-sign-in
 sidebar:
+  label: Better Auth
   icon: settings
 ---
 
-Add Better Auth sign-up, sign-in and sessions to your app, with its tables in your existing
-database service and its endpoints under `/api/auth`. RelKit discovers the service, opens the
-application's default database service first and gives Better Auth its own adapter on that service.
+Add sign-up, sign-in and sessions to your app.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with a database service. For a new app, complete [PostgreSQL in local
-  Docker](/docs/operate/local-services) first; authentication shares that database service. An app
-  on a `sqlite()` entry keeps it and its applied migration history. See [Database
-  setup](/docs/build/database/define).
-</Callout>
-
-<Steps>
-<Step icon="package">
+Needs: a database service, such as [PostgreSQL in local Docker](/docs/operate/local-services).
 
 ## 1. Install the packages [#install-compatible-packages]
 
-Choose one setup path from the application root.
-
-<Tabs sync={false} hash={false}>
-<Tab title="CLI" icon="terminal">
-
-### Scaffold the auth baseline
+### Scaffold the auth baseline [#scaffold-the-auth-baseline]
 
 ```sh title="Terminal"
 bun run relkit add auth --adapter better-auth
 ```
 
-The command creates the Better Auth file `src/services/auth/better-auth.ts` and its service
-`src/services/auth/service.ts`, merges auth environment declarations, and installs the adapter,
-native SDKs and declaration peers. `--base-path` changes the default `/api/auth` mount. It does
-not generate a secret, create tables, apply migrations or protect your business routes; the next
-steps do that.
+Writes the file and service below, merges the env fields, installs. Run once. `--base-path`
+changes `/api/auth`. [Options](/docs/api/cli#relkit-add-auth-name).
 
-Run it once when the app has no auth service. If it already exists, edit its Better Auth file.
-With `--no-install`, run `bun install` and `bun run check` before continuing. See the
-[auth command reference](/docs/api/cli#relkit-add-auth-name).
-
-</Tab>
-<Tab title="Manual" icon="file-code">
-
-Install the following packages before creating the Better Auth file and service in the next step:
+### Or install by hand [#install-by-hand]
 
 <include>/_snippets/generated/installations/auth.mdx</include>
 
-</Tab>
-</Tabs>
-
-These are tested package versions, not a claim about the latest upstream release.
-
-The backend requires no React package. `@relkit/better-auth` contains lazy declarations and session
-types. React belongs to `@relkit/better-auth/react` and is installed only for a selected React
-client. Better Auth remains an application-owned SDK dependency. RelKit carries the database layer,
-so the app installs no ORM for auth.
-
-The generated setup includes the Better Fetch declaration override. `relkit add auth` plans it
-automatically; with the manual path, merge it and reinstall. The Cloudflare package above supplies
-the real `D1Database` type imported by this SDK's declarations; it is a development requirement, not
-a Cloudflare runtime selection.
-
-</Step>
-<Step icon="file-code">
-
 ## 2. Write the Better Auth file and the service [#write-the-better-auth-file-and-the-service]
-
-Configure Better Auth with its own API in `src/services/auth/better-auth.ts`:
 
 <include
   source="examples/auth/src/services/auth/better-auth.ts"
@@ -83,10 +39,6 @@ Configure Better Auth with its own API in `src/services/auth/better-auth.ts`:
   /_snippets/source/examples/auth/src/services/auth/better-auth.ts
 </include>
 
-This enables email and password sign-in. Everything Better Auth's documentation shows, such as
-plugins, social providers and additional user fields, goes in this file. Then serve the instance
-from `src/services/auth/service.ts`:
-
 <include
   source="examples/auth/src/services/auth/service.ts"
   lang="ts"
@@ -95,14 +47,7 @@ from `src/services/auth/service.ts`:
   /_snippets/source/examples/auth/src/services/auth/service.ts
 </include>
 
-When the server starts, RelKit rebuilds the instance from its options. It adds the default database
-service when the options set no `database`, and mounts the handler at `basePath`, `/api/auth` by
-default. Set your own `database` in the Better Auth file to use another adapter: RelKit then uses
-the instance unchanged and generates no entities for it. The session type that handlers read comes
-from this instance. The service exposes a stable `handler`; it does not expose `auth.api` or a login
-function to call through `context.services`.
-
-Add the environment fields to your existing configuration without replacing other settings:
+Plain Better Auth, not an `({ env })` factory. Env fields:
 
 <include
   source="apps/docs/examples/setup/auth.ts"
@@ -112,125 +57,65 @@ Add the environment fields to your existing configuration without replacing othe
   /_snippets/source/apps/docs/examples/setup/auth.ts
 </include>
 
-Keep these fields in the existing `src/platform/env.ts` when the app imports its environment
-instead of declaring it inline. SQLite apps keep `DATABASE_PATH` instead of the PostgreSQL
-`DATABASE_URL` field. Generate a secret once:
+Put a secret and your backend origin in the untracked `.env.local`:
 
 ```sh title="Terminal"
-openssl rand -base64 32
+echo "BETTER_AUTH_SECRET=$(openssl rand -base64 32)" >> .env.local
+echo "BETTER_AUTH_URL=http://127.0.0.1:3000" >> .env.local
 ```
 
-Add `BETTER_AUTH_SECRET=<generated value>` and `BETTER_AUTH_URL=http://127.0.0.1:3000`, your
-backend origin, to your untracked `.env.local`. Keep the same secret across restarts; in a
-deployment, store it in your secret manager and use the same value on every replica. Never put it
-in a browser bundle, a public environment variable, source control or logs.
-
-The Better Auth file is plain Better Auth, not an `({ env })` factory. Declaring a field in `defineEnv`
-validates the RelKit environment, and the server refuses to start without either value; it does not
-inject parsed values into the file or replace `process.env`. The URL fallback in the file only serves
-`relkit check`, which imports the file without your environment. The secret uses Better Auth's native
-process-environment lookup, so a test harness `env` override alone does not set it; see
-[Test auth](/docs/build/auth/testing).
-
-</Step>
-<Step icon="database">
-
 ## 3. Generate the auth tables [#add-the-authentication-tables]
-
-Auth tables are entities generated from the Better Auth file. You never look up which tables or
-fields a plugin needs. Run:
 
 ```sh title="Terminal"
 bun run relkit auth generate
 ```
 
-The command reads `src/services/auth/better-auth.ts` and writes
-`src/services/database/entities/auth.entities.ts`. For Better Auth `1.7.7` with email and password
-sign-in, the generated file is:
+Writes `src/services/database/entities/auth.entities.ts` and one migration, and registers
+`authEntities`. Repositories: `context.database.authUsers`.
 
 <include
-  source="examples/auth/src/services/database/entities/auth.entities.ts"
-  lang="ts"
-  meta='title="src/services/database/entities/auth.entities.ts"'
->
-  /_snippets/source/examples/auth/src/services/database/entities/auth.entities.ts
-</include>
-
-Never edit this file: the next `relkit auth generate` rewrites it. Its header records a hash of the
-Better Auth tables it came from. The command also registers `authEntities` in the database service
-when it is missing, beside your own entities. Its keys become the repository names, such as
-`context.database.authUsers`:
-
-<include
-  source="examples/commerce/src/services/database/service.ts"
+  source="examples/auth/src/services/database/service.ts"
   lang="ts"
   meta='title="src/services/database/service.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/database/service.ts
+  /_snippets/source/examples/auth/src/services/database/service.ts
 </include>
 
-To relate your own entities to the auth user or add query methods to it, see
-[Customize the persisted data model](/docs/build/auth/customization#customize-the-persisted-data-model).
-
-</Step>
-<Step icon="git-compare">
+Never edit the entities file: the next run rewrites it.
 
 ## 4. Apply the migration [#generate-and-apply-the-schema-changes]
-
-`relkit auth generate` also creates one migration from the entity diff in the database service's
-`migrations` folder. Auth and business entities share that one ordered history. Review it, then
-apply it before starting the app:
 
 ```sh title="Terminal"
 bun run relkit db migrate status
 bun run relkit db migrate up
 ```
 
-Nothing applies migrations for you: `relkit add auth`, `relkit auth generate` and the server only
-write files or check them. A server with a pending migration does not report ready and names it
-with `RELKIT_DB_MIGRATION_PENDING`. See the [migration workflow](/docs/build/database/migrations).
+Nothing applies it for you. Pending: server not ready, `RELKIT_DB_MIGRATION_PENDING`.
 
-</Step>
-<Step icon="globe">
-
-## 5. Reach the auth endpoints [#reach-the-auth-endpoints]
-
-Start the app:
+## 5. Start the app [#reach-the-auth-endpoints]
 
 ```sh title="Terminal"
 bun run dev
 ```
 
-RelKit mounts the handler at `/api/auth` and preserves Better Auth's native responses, including
-cookies; you add no route file. Pass `mount: false` to `defineBetterAuthService` to mount it yourself
-with a raw `ALL` route instead. To require a session on an application route, set `auth: "required"`
-on that route; see [Protect routes](/docs/build/auth/protect-routes).
-
-You do not call `activateBetterAuthService` in normal application startup. Calling the service's
-handler before the server activates it returns HTTP `503`; importing the service is not a standalone
-auth server.
-
-</Step>
-</Steps>
-
-## Verify [#verify]
-
-Check the environment, the graph, the types and the migrations from the application root:
+Endpoints at `/api/auth`, with Better Auth's own responses and cookies. Guard your routes:
+[Protect routes](/docs/build/auth/protect-routes).
 
 ```sh title="Terminal"
 bun run relkit env check
-bun run check
-bun run typecheck
 bun run relkit db migrate status --check
 ```
 
-Each command passes. `relkit db migrate status --check` fails when a migration is pending or the
-entities differ from the last recorded schema. If the auth tables are missing, check that
-`authEntities` is registered in the database service, that the migration and the app use the same
-database, and that `relkit auth generate` ran after the last change to the Better Auth file.
+Both pass. `--check` fails on a pending migration or changed entities.
 
-These checks do not sign anyone in. Sign up a user and call a protected route with
-[Add email and password sign-in](/guides/auth/email-password-sign-in), then connect your frontend
-with [Use auth from the frontend](/docs/build/auth/clients).
+## Good to know
+
+- Never put the secret in a browser bundle, a public env var, source control or logs. Keep it in
+  your secret manager, the same on every replica and across restarts.
+- No env value: the server refuses to start. `defineEnv` only validates. The secret comes from
+  `process.env`: a test `env` override alone does not set it.
+- The service exposes only `handler`: no `auth.api` through `context.services`. Before
+  activation it answers `503`.
+- `mount: false` on `defineBetterAuthService`: mount it yourself with a raw `ALL` route.
 
 <include>/_snippets/generated/related/docs-build-auth-better-auth.mdx</include>

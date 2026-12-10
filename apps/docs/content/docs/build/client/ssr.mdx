@@ -5,42 +5,13 @@ type: how-to
 related:
   - /docs/api/client#createrelkitservercontext
 sidebar:
+  label: SSR
   icon: server
 ---
 
-Fetch backend data during server rendering, then hydrate the matching frontend client.
+Fetch backend data while you render on the server, then hydrate the browser client.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Finish the [Client setup](/docs/build/client#pre-setup) in your frontend: it installs the React
-  client with its query peers and pulls your backend's contract.
-</Callout>
-
-## Select the server entry point
-
-[`createApi`](/docs/api/client#createapi) from `@relkit/client` works in a server runtime with
-`fetch`. On Bun and Node servers, [`createServerClient`](/docs/api/client#createserverclient) from
-`@relkit/client/server` adds operation-time trace propagation, and
-[`createRelkitServerContext`](/docs/api/client#createrelkitservercontext) from
-`@relkit/client/server/tanstack-query` prepares identity-bound query hydration. The two `/server`
-leaves are exported for Bun and Node only, so a browser bundle cannot include them.
-
-Create clients and caches per incoming request when forwarding user credentials. A browser cookie
-jar is not inherited by server-side fetch, and one user's headers must not be shared with another.
-`createServerClient` adds tracing, while `createRelkitServerContext` also loads identity. With the
-base client or tracing-only client, [load identity and supply its headers](/docs/build/client/transports)
-before a mutation, forwarding the incoming credentials to both requests.
-
-## Create request scope
-
-In a Bun or Node server, prefetch the same route and input used by the
-[React example](/guides/frontend/connect-react). The hooks key a route's query by its `api` path,
-so `api.hello.greet` uses `"hello.greet"`. The query key also includes the server-derived identity
-scope so it matches the managed hook during hydration:
-
-This example assumes the incoming request already carries the backend's session or anonymous
-identity cookie. For a first visit without that cookie, let the browser provider establish identity
-before loading private data. The server context does not forward new `Set-Cookie` headers to your
-framework's response; custom server-side identity bootstrapping must handle that separately.
+Needs: [Client setup](/docs/build/client#pre-setup) in your frontend.
 
 <include
   source="apps/docs/examples/frontend/ssr.ts"
@@ -50,22 +21,29 @@ framework's response; custom server-side identity bootstrapping must handle that
   /_snippets/source/apps/docs/examples/frontend/ssr.ts
 </include>
 
-Pass the returned state to `RelkitClientProvider` through its `hydratedState` prop, using the same
-`baseUrl` and any `identityKey` partition on both sides. Give the browser's Hello query a matching
-`staleTime: 30_000` when you want to reuse this prefetched value for 30 seconds.
-Hydration installs only when backend, opaque identity scope, session epoch, public fingerprint,
-operation, and canonical key match. A fresh hydrated query avoids unintended duplicate requests
-within its configured `staleTime`; stale-query revalidation remains intentional.
+Pass the result to `RelkitClientProvider` as `hydratedState`, with the same `baseUrl` and
+`identityKey` on both sides. Give the browser query the same `staleTime: 30_000` to reuse it.
 
-The generated client supplies the typed query function; `relkitKey` adds the managed hook's cache
-identity. Using an unrelated query key can make a successful prefetch invisible to the browser
-hook. Keep framework serialization and response-cookie handling in the server layer.
+| Entry point                                                               | Gives                               | Runs on                  |
+| ------------------------------------------------------------------------- | ----------------------------------- | ------------------------ |
+| [`createApi`](/docs/api/client#createapi)                                 | Plain calls                         | Any runtime with `fetch` |
+| [`createServerClient`](/docs/api/client#createserverclient)               | Calls with trace propagation        | Bun, Node                |
+| [`createRelkitServerContext`](/docs/api/client#createrelkitservercontext) | Identity, calls and query hydration | Bun, Node                |
 
-## Verify [#verify]
+The greeting comes in the server's HTML. The browser sends no `GET /hello` within the `staleTime`.
+A request on load: the key, `baseUrl` or identity partition differs.
 
-Load the page with the browser's network panel open. The greeting renders from the server's HTML,
-and the browser sends no `GET /hello` request while the hydrated query is within its
-`staleTime`. A request on load means the query key, `baseUrl` or identity partition differs between
-the server and the browser.
+## Good to know
+
+- One client and cache per incoming request. A server fetch has no browser cookie jar. Never share
+  one user's headers with another.
+- Hydration installs only when backend, identity scope, session epoch, fingerprint, operation and
+  key all match. Key with `relkitKey` and the server scope, or the browser never sees the prefetch.
+- The incoming request must already carry the backend's identity cookie. First visit: let the
+  browser provider set it before private data.
+- The server context does not forward new `Set-Cookie` headers. Your server layer handles response
+  cookies.
+- `createApi` or `createServerClient` before a write: [load identity and send its headers](/docs/build/client/transports),
+  forwarding the request's credentials both times.
 
 <include>/_snippets/generated/related/docs-build-client-ssr.mdx</include>

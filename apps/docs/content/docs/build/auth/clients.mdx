@@ -6,29 +6,19 @@ related:
   - /docs/build/client/authentication
   - /guides/frontend/connect-react
 sidebar:
+  label: Auth clients
   icon: panels-top-left
 ---
 
-Sign users up, sign them in and manage their sessions from the browser with Better Auth's client.
-Use the [RelKit generated client](/docs/build/client/transports) for your application's
-function-backed routes: mounting auth does not generate typed RelKit methods for its endpoints.
+Sign users up and in from the browser with Better Auth's own client.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a backend with Better Auth running at `/api/auth`, as in [Set up Better
-  Auth](/docs/build/auth/better-auth). The commands below install the client SDK in the separate
-  frontend package; they do not install a backend or enable authentication by themselves.
-</Callout>
-
-<Steps>
-<Step icon="package">
+Needs: Better Auth running at `/api/auth`, from [Set up Better Auth](/docs/build/auth/better-auth).
 
 ## 1. Create a browser auth client [#create-a-browser-auth-client]
 
-Install the native client SDK and its declaration requirements in the frontend package:
+In the frontend package:
 
 <include>/_snippets/generated/installations/auth-client.mdx</include>
-
-Create the client and a sign-in action:
 
 <include
   source="examples/auth/src/platform/auth-client.ts"
@@ -38,144 +28,58 @@ Create the client and a sign-in action:
   /_snippets/source/examples/auth/src/platform/auth-client.ts
 </include>
 
-`emailAndPassword` in the Better Auth file enables this `signIn.email` operation. Use your actual
-public backend origin instead of the loopback URL. `basePath` on this **client** must match the
-auth mount; it is not the reserved server-service option. Do not import
-`src/services/auth/service.ts`, database code or server secrets into the browser. A public backend
-URL is configuration, not a credential.
+`basePath` must match the auth mount. React: [Authentication](/docs/build/client/authentication).
 
-The action checks Better Auth's returned `error` before using `data`. Your UI should also handle
-rejected requests, show a failure and clear its loading state after both success and failure. Do
-not log passwords, cookies or the complete auth response.
+## 2. Call the auth endpoints [#build-the-account-flow]
 
-For React, the [React authentication setup](/docs/build/client/authentication) adds a copyable
-`AuthProvider` and
-[`BetterAuthRelkitClientProvider`](/docs/api/better-auth#betterauthrelkitclientprovider), which
-connect the native session hook to RelKit's route hooks. Auth endpoints themselves keep using the
-native client.
+| Action       | Client method             | Endpoint under `/api/auth` | Input                       |
+| ------------ | ------------------------- | -------------------------- | --------------------------- |
+| Sign up      | `authClient.signUp.email` | `POST /sign-up/email`      | `name`, `email`, `password` |
+| Sign in      | `authClient.signIn.email` | `POST /sign-in/email`      | `email`, `password`         |
+| Read session | `authClient.getSession`   | `GET /get-session`         | None                        |
+| Sign out     | `authClient.signOut`      | `POST /sign-out`           | None                        |
 
-</Step>
-<Step icon="user-plus">
-
-## 2. Build the account flow [#build-the-account-flow]
-
-With email and password enabled, the native client maps these operations to the mounted API:
-
-| User action             | Client method             | Native endpoint under `/api/auth` | Main input                  |
-| ----------------------- | ------------------------- | --------------------------------- | --------------------------- |
-| Create an account       | `authClient.signUp.email` | `POST /sign-up/email`             | `name`, `email`, `password` |
-| Sign in                 | `authClient.signIn.email` | `POST /sign-in/email`             | `email`, `password`         |
-| Read the native session | `authClient.getSession`   | `GET /get-session`                | No credentials in the body  |
-| Sign out                | `authClient.signOut`      | `POST /sign-out`                  | No account password         |
-
-The example signs a user in after a successful sign-up and does not require email verification.
-If you change those policies, show the verification or sign-in step instead of assuming every
-successful sign-up already has an active session. See
-[Customize authentication](/docs/build/auth/customization).
-
-Let the browser store and send the session cookie. Do not copy the session token into local storage
-or build a `Cookie` header in browser JavaScript. Use Better Auth's sign-out endpoint to invalidate
-the session; clearing a UI flag does not sign a user out on the server.
-
-</Step>
-<Step icon="globe">
+The browser keeps the cookie. Only `signOut` ends the session on the server.
 
 ## 3. Keep cookies and origins aligned [#keep-cookies-and-origins-aligned]
 
-The shortest local flow serves the page and API from `http://127.0.0.1:3000`. Use that hostname
-consistently: switching between `localhost` and `127.0.0.1` changes the host to which cookies belong.
+Never mix `localhost` and `127.0.0.1`: a cookie belongs to one host. Separate frontend origin? Set
+all three:
 
-For a separate frontend origin, configure all three boundaries:
+| Where                        | Set                                               |
+| ---------------------------- | ------------------------------------------------- |
+| The auth client              | Public backend URL, `credentials: "include"`      |
+| Better Auth `trustedOrigins` | The exact frontend origin                         |
+| Server or gateway            | Credentialed CORS for that origin, with preflight |
 
-1. The client sends requests to the public backend URL with credentials included.
-2. Better Auth's `trustedOrigins` allows the exact frontend origin for the auth flow.
-3. The HTTP server or gateway supplies credentialed CORS for that origin, including preflight handling.
-
-`trustedOrigins` is not CORS configuration, and CORS does not override cookie domain, `SameSite`, or
-secure-cookie rules. Do not use a wildcard allowed origin with credentialed requests or disable
-CSRF or origin checks to work around a configuration error. Test real browser requests over your
-intended HTTPS domains; the in-process test harness does not enforce browser cookie policy.
-
-With server-side rendering, forward only the current incoming request's relevant credentials to the
-correct backend. A server-side fetch does not inherit the user's browser cookie jar. Likewise, any
-auth response cookies must reach the browser through your framework's supported response handling.
-Never share a mutable cookie or header object across users in a long-lived server client.
-
-</Step>
-</Steps>
-
-## Do not confuse bearer headers with authentication [#do-not-confuse-bearer-headers-with-authentication]
-
-After [installing the RelKit client](/docs/build/client), its transport can change request headers:
-
-<include
-  source="examples/auth/src/platform/browser-client.ts"
-  lang="ts"
-  meta='title="src/platform/browser-client.ts — transport headers only"'
->
-  /_snippets/source/examples/auth/src/platform/browser-client.ts
-</include>
-
-This example does **not** enable Better Auth bearer-token support. Adding an `Authorization` header
-does not teach the server to validate it, and a Better Auth session is not automatically a JWT.
-If you need non-cookie clients, configure and test the corresponding native auth capability on the
-server and its client integration.
-
-## Find the auth operations in the API reference [#read-the-authentication-operations-in-the-api-reference]
-
-The served document at `/_relkit/v1/openapi.json` and the API reference include the mounted Better
-Auth operations under the Authentication tag. Better Auth generates them, and RelKit corrects what
-it can verify from Better Auth's source: `nullable: true` becomes OpenAPI 3.1 nullability, so a new
-user's `image` validates as `null`. The corrections also fix the success answers of
-`organization/delete`, `organization/has-permission`, `organization/check-slug`,
-`organization/list-invitations` and `organization/list-members`. Every operation that takes a body
-also declares 413 and 415.
-
-The reference lists an operation only when your configuration serves it. An endpoint of a plugin
-you did not add is absent, and so is `POST /api/auth/get-session` unless you set
-`session.deferSessionRefresh`, because Better Auth answers 405 to it otherwise. An endpoint that is
-served is listed whether or not your application calls it.
-
-These differences between the reference and the server remain:
-
-- Some operations declare no success answer, such as `organization/leave`,
-  `organization/cancel-invitation` and `organization/get-active-member-role`.
-- A failed `organization/set-active` for an unknown organization clears the active organization;
-  this is Better Auth's behavior.
+`trustedOrigins` is not CORS. CORS does not override cookie domain, `SameSite` or secure-cookie
+rules.
 
 ## Read an authentication error [#read-an-authentication-error]
 
-Better Auth answers every request under its mount, and its errors keep Better Auth's format. They
-are not [Problem Details](/docs/build/routes/responses#read-an-error-response):
+Auth errors keep Better Auth's format:
 
 ```json
 { "message": "Invalid email or password", "code": "INVALID_EMAIL_OR_PASSWORD" }
 ```
 
-- `message` is text for people. `code` is Better Auth's code for the error; branch on it. A few
-  errors carry `message` alone.
-- A validation failure has the code `VALIDATION_ERROR` and adds `issues`, one entry per failing
-  field with its `path` and `message`.
-- Some errors have no body, such as the 401 of an organization endpoint called without a session.
-  Read the status first.
+Branch on `code`. `VALIDATION_ERROR` adds `issues`. Some have no body: read the status first.
 
-RelKit does not convert these errors, because Better Auth's own client reads this format. The
-reference declares it as the `BetterAuthError` schema on every error response of these operations.
+| RelKit answers first, as a [problem](/docs/build/routes/responses#read-an-error-response) | Status and code                      |
+| ----------------------------------------------------------------------------------------- | ------------------------------------ |
+| State change from another origin, transport security on                                   | `403` `origin-denied`, `csrf-denied` |
+| Body over the limit                                                                       | `413` `payload-too-large`            |
 
-RelKit answers two cases itself, before Better Auth runs, and those are Problem Details:
+## Good to know
 
-- State-changing operations, such as `POST /api/auth/organization/set-active`, answer 403 with
-  `application/problem+json` (code `origin-denied` or `csrf-denied`) when the request comes from
-  another origin and transport security is on. The reference lists both media types for the 403 of
-  these operations.
-- A body over the server's limit answers 413 with the code `payload-too-large`.
-
-## Verify [#verify]
-
-Sign up and sign in from your page, then call your application's public `/session` operation or a
-protected route such as `/account/profile`. Both should see the same user. `GET /session` is the
-example's small application response; `GET /api/auth/get-session` is Better Auth's native session
-response. They are not interchangeable shapes. For a command-line run of the same flow, follow
-[Add email and password sign-in](/guides/auth/email-password-sign-in).
+- Never import `src/services/auth/service.ts`, database code or secrets into the browser. Never log
+  passwords, cookies or auth responses. Never put the session token in local storage.
+- No wildcard origin with credentials. Never turn off CSRF or origin checks. Test real browsers on
+  your HTTPS domains: the test harness has no cookie policy.
+- Server rendering: forward only the current request's credentials. Never share one cookie or
+  header object across users.
+- An `Authorization` header on the RelKit client transport
+  does **not** enable Better Auth bearer-token support. A Better Auth session is not a JWT.
+- `/_relkit/v1/openapi.json` lists the served auth operations under the Authentication tag.
 
 <include>/_snippets/generated/related/docs-build-auth-clients.mdx</include>

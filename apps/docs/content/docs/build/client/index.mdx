@@ -9,89 +9,68 @@ sidebar:
   icon: panels-top-left
 ---
 
-The client calls your backend from a frontend or script with typed inputs, results, and application
-errors. `relkit client pull` writes your API's public contract into the frontend, and `@relkit/client`
-turns it into an `api` object that mirrors your services and routes: a route's property is its target
-function ID with each part in camelCase, so `orders.search-orders` becomes `api.orders.searchOrders`.
-Each call sends the route's own REST request. React apps add a provider and hooks that manage loading,
-caching and identity.
+Call your backend routes from a frontend or script, with typed input, output and errors.
+
+`relkit client pull` writes your API's contract into the frontend. `@relkit/client` turns it into
+an `api` object: a route's property is its target function ID in camelCase, so
+`orders.search-orders` becomes `api.orders.searchOrders`. Each call sends the route's own REST
+request.
 
 ## Example [#example]
-
-Wrap your React tree in [`RelkitClientProvider`](/docs/api/client#relkitclientprovider) and pass a
-route from `api` to a hook. This component calls the `minimal` template's Hello route through a
-same-origin development proxy:
 
 <include source="apps/docs/examples/frontend/app.tsx" lang="tsx" meta='title="src/App.tsx"'>
   /_snippets/source/apps/docs/examples/frontend/app.tsx
 </include>
 
-For a separate backend origin, set `baseUrl` on the provider and configure its cookie and CORS
-boundary. The provider defaults to the same-origin backend, credentialed requests, a 30-second finite
-request timeout, and a 10-second stream-establishment timeout. An established healthy stream is not
-capped by the finite timeout.
+| Provider default     | Value                                       |
+| -------------------- | ------------------------------------------- |
+| Backend              | Same origin. Else set `baseUrl`.            |
+| Credentials          | Included                                    |
+| Request timeout      | 30 seconds                                  |
+| Stream setup timeout | 10 seconds. A healthy stream is not capped. |
 
 ## Set up [#pre-setup]
 
-Run the [backend locally](/docs/build/routes#pre-setup) and complete the setup for each capability
-you expose. The typed client needs no `defineApp` or `defineEnv` entry, and Docker belongs to those
-backend providers. Keep backend secrets and descriptors out of the frontend.
-
-In the **frontend package root**, install the React client and the CLI that pulls the contract:
+Run the [backend locally](/docs/build/routes#pre-setup). Then, in the **frontend package root**:
 
 <include>/_snippets/generated/installations/client-react.mdx</include>
 
 <include>/_snippets/generated/installations/client-cli.mdx</include>
 
-The displayed React and query ranges are the supported peer ranges. Keep framework versions that are
-already compatible and commit the resolved lockfile. The recipe declares `@opentelemetry/api`, the
-required oRPC peer, so setup does not depend on whether your package manager installs required peers.
-For a caller without React, install [the base client](/docs/build/client/transports#install-the-caller)
-instead.
-
-With the backend running, pull its public contract into the frontend:
+Pull the contract while the backend runs:
 
 ```sh title="Terminal — frontend root"
 bun run relkit client pull http://127.0.0.1:3000 --out .relkit/generated
 ```
 
-This writes `contract.ts`, `client.ts`, `client-registry.d.ts`, and `client-manifest.json`. Include
-`.relkit/generated/**/*.ts` in the frontend's TypeScript project. Do not import backend source into a
-browser bundle. [Call your API from React](/guides/frontend/connect-react) walks through these steps
-with the proxy, TypeScript configuration and the first rendered response, and
-[Add the client to your Vite or Next.js build](/docs/build/client/build-integration) covers the
-contract check before a production build.
+Writes `contract.ts`, `client.ts`, `client-registry.d.ts` and `client-manifest.json`. Add
+`.relkit/generated/**/*.ts` to the frontend's TypeScript project. No React?
+[Install the base client](/docs/build/client/transports#install-the-caller). Step by step:
+[Call your API from React](/guides/frontend/connect-react).
 
-## What you can do [#what-you-can-do]
+## What you can do
 
-| Task                                          | API                                                         | Guide                                                                                |
-| --------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Call without React                            | `createApi`, `createWebSocketClient`, `createAutoClient`    | [Call your API without React](/docs/build/client/transports)                         |
-| Provide clients and inspect connection status | `RelkitClientProvider`, `useRelkitClient`                   | The example above                                                                    |
-| Read a route                                  | `useRoute`, `useSuspenseRoute`, `useInfiniteRoute`          | [Query routes from React](/docs/build/client/routes)                                 |
-| Submit a change                               | `useRouteMutation`, `useRouteUtils`                         | [Submit changes from React](/docs/build/client/mutations)                            |
-| Observe a response stream                     | `useStream`                                                 | [Stream a response](/docs/build/routes/streaming#use-from-the-frontend)              |
-| Run or observe an agent                       | `useAgent`                                                  | [Agent streaming](/docs/build/agents/streaming#use-from-the-frontend)                |
-| Trigger, observe, or control a job            | `useJobRun`, `useJobTrigger`, `useJobCancel`, `useJobRetry` | [Job clients](/docs/build/jobs/clients#use-from-react)                               |
-| Connect a signed-in session                   | `BetterAuthRelkitClientProvider`                            | [Connect the client to your auth session](/docs/build/client/authentication)         |
-| Render on the server                          | `createServerClient`, `createRelkitServerContext`           | [Fetch data during server rendering](/docs/build/client/ssr)                         |
-| Subscribe to channels                         | `useRealtime`, `useChannel`                                 | [Realtime React clients](/docs/build/realtime/react)                                 |
-| Embed the public fingerprint                  | `withRelkit`, `relkit`                                      | [Add the client to your Vite or Next.js build](/docs/build/client/build-integration) |
+| Task                           | API                                                         | Page                                                                  |
+| ------------------------------ | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| Call without React             | `createApi`, `createWebSocketClient`, `createAutoClient`    | [Transports](/docs/build/client/transports)                           |
+| Read a route                   | `useRoute`, `useSuspenseRoute`, `useInfiniteRoute`          | [Query routes](/docs/build/client/routes)                             |
+| Submit a change                | `useRouteMutation`, `useRouteUtils`                         | [Mutations](/docs/build/client/mutations)                             |
+| Follow the signed-in session   | `BetterAuthRelkitClientProvider`                            | [Authentication](/docs/build/client/authentication)                   |
+| Render on the server           | `createServerClient`, `createRelkitServerContext`           | [SSR](/docs/build/client/ssr)                                         |
+| Embed the contract fingerprint | `withRelkit`, `relkit`                                      | [Build integration](/docs/build/client/build-integration)             |
+| Watch a response stream        | `useStream`                                                 | [Streaming](/docs/build/routes/streaming#use-from-the-frontend)       |
+| Run or watch an agent          | `useAgent`                                                  | [Agent streaming](/docs/build/agents/streaming#use-from-the-frontend) |
+| Trigger or control a job       | `useJobRun`, `useJobTrigger`, `useJobCancel`, `useJobRetry` | [Job clients](/docs/build/jobs/clients#use-from-react)                |
+| Subscribe to channels          | `useRealtime`, `useChannel`                                 | [Realtime React](/docs/build/realtime/react)                          |
 
-[`useRelkitClient`](/docs/api/client#userelkitclient) must run inside the provider. It exposes the
-client runtime and a `status` of `loading`, `ready`, `error`, or `application-updated`.
+## Good to know [#limits]
 
-## Limits [#limits]
-
-Only routes reach the browser: a service member, event, tool or agent needs a client-exposed route or
-its own hook first. Raw handlers and routes with `client: false` have no client operation. Outside
-`relkit dev`, a backend whose public contract no longer matches the frontend's fingerprint puts the
-provider in `application-updated` and blocks new typed work until both are updated; pending mutation
-metadata is kept, not retried. The client has no offline write queue.
-
-## Reference [#reference]
-
-The [Client reference](/docs/api/client) lists every helper and hook, and the
-[client export index](/docs/api/client#all-exported-apis) lists every import path and companion type.
+- Keep backend source, secrets and descriptors out of the browser bundle.
+- Only routes reach the browser. Raw handlers and `client: false` routes have no client call.
+- [`useRelkitClient`](/docs/api/client#userelkitclient) runs inside the provider. Its `status`:
+  `loading`, `ready`, `error` or `application-updated`.
+- Outside `relkit dev`, a changed backend contract puts the provider in `application-updated`. New
+  typed work stops until both sides update. Pending mutation data is kept, not retried.
+- No offline write queue. Reference: [Client API](/docs/api/client).
 
 <include>/_snippets/generated/related/docs-build-client-index.mdx</include>
