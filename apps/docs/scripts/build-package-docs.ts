@@ -20,15 +20,15 @@ import { indexLine, segments } from "./build-markdown.js";
 
 const root = resolve(import.meta.dir, "..");
 
-/** Sidebar sections that ship in the package: a group's overview route, or its label. */
+/** Sidebar sections that ship in the package: a group's overview route, or its label. The Basics
+ * section links `/docs/build` and Develop and ship links `/docs/operate`; About stays out. */
 const sections = [
-  "Get started",
-  "/docs/learn",
-  "/docs/concepts",
+  "Getting started",
   "/docs/build",
+  "Digging deeper",
   "/docs/operate",
-  "/docs/integrations",
   "/guides",
+  "/guides/upgrade",
 ];
 const errorsRoute = "/docs/errors";
 const referenceRoute = "/docs/api";

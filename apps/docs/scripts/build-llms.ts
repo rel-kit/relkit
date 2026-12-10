@@ -9,10 +9,11 @@ import { cleanMarkdownMirror } from "./build-markdown.js";
 
 const root = resolve(import.meta.dir, "..");
 
-/** Sections listed in `llms.txt`, in navigation order: a sidebar group by the route of its overview, or by its label when it has none. */
-const indexSections = ["Get started", "/docs/learn", "/docs/concepts", "/docs/build", "/guides"];
-/** Sections whose full pages make up `llms-full.txt`. */
-const bundleSections = ["Get started", "/docs/learn", "/docs/concepts", "/guides"];
+/** Sections listed in `llms.txt`, in navigation order: a sidebar group by the route of its overview,
+ * or by its label when it has none. The Basics section links `/docs/build`. */
+const indexSections = ["Getting started", "/docs/build", "Digging deeper", "/guides"];
+/** Groups whose full pages make up `llms-full.txt`: Getting started holds the tutorial. */
+const bundleSections = ["Getting started", "/docs/concepts", "/guides"];
 const referenceSection = "/docs/api";
 const errorsRoute = "/docs/errors";
 
@@ -52,13 +53,22 @@ export async function readLlmsSource(): Promise<LlmsSource> {
   };
 }
 
-/** Finds a top-level sidebar group by the route of its overview page, or by its label.
+type NavGroup = Extract<NavNode, { kind: "group" }>;
+
+/** Finds a sidebar group, at any depth, by the route of its overview page or by its label.
  * @param source - Sidebar and pages. @param route - Overview route or label. @returns The group. */
-export function section(source: LlmsSource, route: string): Extract<NavNode, { kind: "group" }> {
-  const group = source.sidebar.find(
-    (node) => node.kind === "group" && (node.route === route || node.label === route),
-  );
-  if (!group || group.kind !== "group") throw new Error(`Sidebar has no section at ${route}`);
+export function section(source: LlmsSource, route: string): NavGroup {
+  const find = (nodes: readonly NavNode[]): NavGroup | undefined => {
+    for (const node of nodes) {
+      if (node.kind !== "group") continue;
+      if (node.route === route || node.label === route) return node;
+      const nested = find(node.children);
+      if (nested) return nested;
+    }
+    return undefined;
+  };
+  const group = find(source.sidebar);
+  if (!group) throw new Error(`Sidebar has no section at ${route}`);
   return group;
 }
 
@@ -124,7 +134,7 @@ export function renderLlmsIndex(source: LlmsSource): string {
   return `${blocks.join("\n\n")}\n`;
 }
 
-/** Builds `llms-full.txt` from the built Markdown mirrors of Learn, Concepts and Guides.
+/** Builds `llms-full.txt` from the built Markdown mirrors of Getting started, Concepts and Guides.
  * @param source - Sidebar and pages. @param readMirror - Reads a route's built `.md` mirror.
  * @returns The file content, in navigation order. */
 export function renderLlmsBundle(

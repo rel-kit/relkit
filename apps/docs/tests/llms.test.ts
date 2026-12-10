@@ -29,10 +29,9 @@ test("llms.txt links only Markdown pages, the API index and no blog post", () =>
 test("llms.txt lists the sections in navigation order with one line for error codes", () => {
   const headings = [...index.matchAll(/^## (.+)$/gmu)].map((match) => match[1]);
   expect(headings).toEqual([
-    "Get started",
-    "Build the Orders API",
-    "Concepts",
-    "Build",
+    "Getting started",
+    "The basics",
+    "Digging deeper",
     "Guides",
     "Error codes",
     "Reference",
@@ -43,7 +42,7 @@ test("llms.txt lists the sections in navigation order with one line for error co
   expect(index).toContain("`relkit deploy` is removed");
 });
 
-test("llms-full.txt bundles Get started, Concepts and Guides in navigation order", () => {
+test("llms-full.txt bundles Getting started, Core concepts and Guides in navigation order", () => {
   const bundle = renderLlmsBundle(
     source,
     (route) => `---\ntitle: x\n---\n\n{/* Generated. */}\n\nBody of ${route}\n`,
@@ -53,7 +52,8 @@ test("llms-full.txt bundles Get started, Concepts and Guides in navigation order
   expect(routes[0]).toBe("/docs");
   expect(
     routes.every((route) =>
-      /^\/(?:docs|(?:docs\/learn|docs\/concepts|guides)(?:\/.*)?)$/u.test(route),
+      // Core concepts holds the glossary.
+      /^\/(?:docs|docs\/glossary|(?:docs\/learn|docs\/concepts|guides)(?:\/.*)?)$/u.test(route),
     ),
   ).toBe(true);
   expect(routes.indexOf("/docs/concepts")).toBeLessThan(routes.indexOf("/guides"));
