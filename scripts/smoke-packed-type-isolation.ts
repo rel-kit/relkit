@@ -43,7 +43,7 @@ export const smokePackedTypeIsolation = Effect.fn("PackedTypes.smoke")(function*
       Effect.gen(function* () {
         const root = join(output, manager, fixture.name);
         yield* inspectionNative("fixture.create", () => mkdir(root));
-        yield* writePackedTypeFixture(root, fixture, catalog.buildCatalog);
+        yield* writePackedTypeFixture(root, fixture);
         const command = yield* consumerInstallCommand(
           manager,
           fixture,

@@ -11,10 +11,6 @@ export { bundledIntegration, bundledIntegrations } from "./integration-catalog.j
 
 /** Versions copied into generated projects from each package's own release metadata. */
 export const SCAFFOLD_DEPENDENCIES = Object.freeze({
-  "@cloudflare/workers-types": {
-    version: buildCatalogDependency("@cloudflare/workers-types"),
-    section: "devDependencies",
-  },
   "@relkit/better-auth": {
     version: buildCatalogProvider("@relkit/better-auth"),
     section: "dependencies",
