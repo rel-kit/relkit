@@ -68,8 +68,29 @@ export const databaseCodes = [
     code: "RELKIT_DB_READ_ONLY",
     title: "A read function tried to write",
     happened:
-      'A function with `database: "read"` called a write method, `transaction` or `database.query`. Its context has no write method in its type, so the call came through a cast or an `extend` method that writes. Nothing was written.',
-    fix: 'Move the write to a function without `database: "read"`, or remove `database: "read"` from this one.',
+      'A function with `databaseAccess: "read"` called a write method, `transaction` or `database.query`. Its context has no write method in its type, so the call came through a cast or an `extend` method that writes. Nothing was written.',
+    fix: 'Move the write to a function without `databaseAccess: "read"`, or remove `databaseAccess: "read"` from this one.',
+  },
+  {
+    code: "RELKIT_DB_CAUSAL_SECRET",
+    title: "Read replicas need a causal secret",
+    happened:
+      "The server runs in production, a `database` entry declares `replicas`, and `RELKIT_CAUSAL_SECRET` is not set. RelKit signs the causal token with that key, and servers that do not share a key drop each other's tokens, so a read after a write could miss it. RelKit refused to open the entry and the application did not become ready. The message names the entry.",
+    fix: "Set `RELKIT_CAUSAL_SECRET` to the same random value on every server, such as the output of `openssl rand -base64 32`. To rotate it, move the old value to `RELKIT_CAUSAL_SECRET_PREVIOUS` and set the new one; remove the old value after a day.",
+  },
+  {
+    code: "RELKIT_DB_VIEW_DIALECT",
+    title: "The database cannot hold this view",
+    happened:
+      "A service declares a view its `database` entry cannot hold: any view on a `mongo()` entry, whose database runs no SQL, or a `materialized` view on a `sqlite()` or `mysql()` entry, which have no materialized views. The service did not open, no migration was written, and the application did not become ready. The message names the view and the entry.",
+    fix: 'Move the view to a service of a `postgres()` entry, or use `kind: "view"` or `kind: "virtual"` on SQLite and MySQL. On MongoDB, read the entity with the repository methods.',
+  },
+  {
+    code: "RELKIT_DB_AUDIT_NAME",
+    title: "An entity takes the audit trail's name",
+    happened:
+      "A service with an entity that sets `audit: true` also declares an entity named `AuditRecord` or on the table `relkit_audit_records`, which are the audit trail's own. The service did not open, and the application did not become ready. The message names the entity.",
+    fix: "Rename the entity, and give it another `table` if it is on `relkit_audit_records`.",
   },
   {
     code: "RELKIT_DB_HOOK_FAILED",
@@ -101,10 +122,10 @@ export const databaseCodes = [
   },
   {
     code: "RELKIT_DB_QUERY_DIALECT",
-    title: "database.query runs SQL",
+    title: "database.query and queryBuilder run SQL",
     happened:
-      "`database.query` was called on a service of a `mongo()` entry. It runs a SQL statement, which MongoDB has none of. Nothing ran.",
-    fix: "Use the repository methods, or MikroORM's MongoDB entity manager through `relkit/database/advanced`.",
+      "`database.query` or `queryBuilder` was called on a service of a `mongo()` entry. Each runs a SQL statement, which MongoDB has none of. Nothing ran.",
+    fix: "Use the repository methods.",
   },
   {
     code: "RELKIT_DB_LONG_TRANSACTION",
@@ -161,5 +182,54 @@ export const databaseCodes = [
     happened:
       "A handler wrote to two database services. Each commits on its own, so if the second commit fails the first database keeps its writes.",
     fix: "Write to one database per invocation, or make the second write safe to repeat and retry it, such as through a job.",
+  },
+  {
+    code: "RELKIT_DB_UNIQUE_VIOLATION",
+    title: "A write breaks a unique key",
+    happened:
+      "An insert, update or upsert, or a statement of `database.query`, would give two rows the same value in a unique key, and the database refused it. The message names the entity and the method, and `cause` holds the driver's message. The write was not kept.",
+    fix: "Catch the error by its code where a duplicate is expected, such as an email that is already registered, or use `upsert` with the unique key in `where`.",
+  },
+  {
+    code: "RELKIT_DB_FOREIGN_KEY_VIOLATION",
+    title: "A write breaks a foreign key",
+    happened:
+      "A write refers to a row that does not exist, or deletes a row that another row still refers to, and the database refused it. The message names the entity and the method. The write was not kept.",
+    fix: "Insert the row it refers to first, or delete or update the rows that refer to it; set `onDelete` on the relation to let the database do so.",
+  },
+  {
+    code: "RELKIT_DB_NOT_NULL_VIOLATION",
+    title: "A required column has no value",
+    happened:
+      "A write left a column without a value that the table requires, and the database refused it. The entity's types catch this at compile time, so the table and the entity likely differ, or the statement came from `database.query`.",
+    fix: "Pass the value, or run `relkit db migrate status --check` and apply the pending migrations so the table matches the entity.",
+  },
+  {
+    code: "RELKIT_DB_CHECK_VIOLATION",
+    title: "A write breaks a check constraint",
+    happened:
+      "A write holds a value the table's check constraint refuses, such as a text outside the values of a `t.enum` field. The write was not kept.",
+    fix: "Pass a value the field allows, or apply the pending migrations when the entity's values changed.",
+  },
+  {
+    code: "RELKIT_DB_LOCK_CONFLICT",
+    title: "A deadlock or a lock wait timeout",
+    happened:
+      "The database ended the statement because two transactions waited for each other, or because it waited too long for a lock another transaction holds. The invocation's transaction was rolled back.",
+    fix: "Run the function again: the conflict is usually gone. If it repeats, write the rows in the same order in every function, and keep transactions short.",
+  },
+  {
+    code: "RELKIT_DB_CONNECTION_FAILED",
+    title: "The database could not be reached",
+    happened:
+      "A database call failed because the connection could not be opened or was lost: the server is down, the URL or the credentials are wrong, or the pool has no free connection in time. `cause` holds the driver's message.",
+    fix: "Check that the database runs and that the entry's URL is right, then run the call again.",
+  },
+  {
+    code: "RELKIT_DB_STATEMENT_FAILED",
+    title: "The database refused a statement",
+    happened:
+      "A database call failed for a reason with no code of its own, such as a table that does not exist yet, a syntax error in a `database.query` statement, or a value the column cannot hold. The message names what ran, and `cause` holds the driver's message.",
+    fix: "Read `cause.message`. For a missing table or column, apply the pending migrations; for a `database.query` statement, correct its SQL.",
   },
 ] as const satisfies readonly DiagnosticCodeEntry[];

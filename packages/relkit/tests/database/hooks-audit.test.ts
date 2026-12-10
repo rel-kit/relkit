@@ -46,7 +46,7 @@ async function open() {
 async function audits(active: Awaited<ReturnType<typeof open>>) {
   return (await active.orm.em
     .getConnection()
-    .execute("select * from audit_records order by at")) as Record<string, unknown>[];
+    .execute("select * from relkit_audit_records order by at")) as Record<string, unknown>[];
 }
 
 test("hooks run around key writes and are counted per entity and hook", async () => {

@@ -9,8 +9,10 @@ import type { ConnectionName } from "../contracts/profile.types.js";
 import type { AnyEntity, Simplify } from "./entity.types.js";
 import type { EntityRepository, ExtendCheck, Repository } from "./repository.types.js";
 import type { SqlStatement } from "./sql.types.js";
-import type { FilterParams, ViewKind } from "./define-entity.types.js";
+import type { ViewKind } from "./define-entity.types.js";
+import type { ServiceFilterParams } from "./entity-filters.types.js";
 import type { ViewRepository } from "./define-view.types.js";
+import type { HasObjectId } from "./query-builder.types.js";
 
 /** The entities a service registers, by repository name. */
 export type EntityMap = Readonly<Record<string, AnyEntity>>;
@@ -26,6 +28,22 @@ export type ServiceExtend<Entities extends EntityMap, Extend> = {
   ) => Extend[K] & ExtendCheck<Entities[K & keyof Entities]>;
 };
 
+/**
+ * The entities of a service, checked against what their database holds. An entity with an ObjectId
+ * key opens only on a `mongo()` entry, which runs no SQL, so a view beside it is typed as a message.
+ * Where the types cannot tell the database, opening the service refuses with `RELKIT_DB_VIEW_DIALECT`.
+ * @typeParam Entities - The registered entities.
+ */
+export type EntitiesCheck<Entities extends EntityMap> = true extends {
+  [K in keyof Entities]: HasObjectId<Entities[K]>;
+}[keyof Entities]
+  ? {
+      readonly [
+        K in keyof Entities as Entities[K] extends { readonly view: ViewKind } ? K : never
+      ]: "A view runs SQL: a service of a mongo() entry holds no view. Read the entity with the repository methods.";
+    }
+  : unknown;
+
 /** A removed option, typed as the message that replaces it. */
 type Removed<Message extends string> = Message;
 
@@ -35,8 +53,8 @@ type Removed<Message extends string> = Message;
  * @typeParam Extend - The service-level `extend` callbacks.
  */
 export interface DefineDatabaseOptions<Entities extends EntityMap, Extend> {
-  /** The entities, by repository name; not empty. */
-  readonly entities: Entities;
+  /** The entities, by repository name; not empty. A view needs a SQL database. */
+  readonly entities: Entities & EntitiesCheck<Entities>;
   /**
    * The `database` entry of `defineApp` the service opens from; without it, the entry `default`,
    * else the only one.
@@ -89,7 +107,7 @@ export interface DatabaseEntityNode {
   }[];
   /** The names of its `extend` methods. */
   readonly methods: readonly string[];
-  /** For a view (Labs): how it is stored and the entities its query reads, the view's edges. */
+  /** For a view: how it is stored and the entities its query reads, the view's edges. */
   readonly view?: { readonly kind: ViewKind; readonly reads: readonly string[] };
 }
 
@@ -140,9 +158,9 @@ export type Database<S> =
         /**
          * The same database, on the same session and transaction, with filter params on every
          * repository call: `false` turns a filter off, `true` on, an object on with its params.
-         * @experimental Labs: filters can change in any release.
+         * The names and params are those the service's entities declare.
          */
-        withFilters(params: FilterParams): Database<S>;
+        withFilters(params: ServiceFilterParams<Entities>): Database<S>;
         /** Removed: an entity's payload schemas are on the entity. */
         readonly zodSchemas: "zodSchemas is removed: use Entity.schema.insert, Entity.schema.update or Entity.schema.row";
       }

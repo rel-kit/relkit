@@ -1,6 +1,6 @@
 /**
- * The repository of one entity: RelKit's method names and arguments, with
- * MikroORM's `where`, `orderBy` and `populate` formats. `update`, `delete` and `upsert` take a
+ * The repository of one entity: RelKit's method names and arguments, and the `where`, `orderBy`
+ * and `populate` shapes RelKit declares and tests. `update`, `delete` and `upsert` take a
  * complete unique key (`KeyWhere`); reads take any filter. `extend` methods are typed against this
  * interface, and a replacement must keep the built-in method's signature.
  */
@@ -17,9 +17,9 @@ import type {
 } from "./entity.types.js";
 import type { BelongsTo, Field, HasMany } from "./fields.types.js";
 import type { NearestRow } from "./nearest.types.js";
-import type { FilterParams } from "./define-entity.types.js";
+import type { FilterParams } from "./entity-filters.types.js";
 
-/** Comparison operators on one field, in MikroORM's format. */
+/** Comparison operators on one field: the complete list a `where` takes. */
 export interface FieldOperators<Value> {
   readonly $eq?: Value;
   readonly $ne?: Value;
@@ -46,7 +46,7 @@ export type Where<E> = {
   readonly $not?: Where<E>;
 };
 
-/** Ordering by one or more fields, in MikroORM's format. */
+/** Ordering by one or more fields of the entity. */
 export type OrderBy<E> = { readonly [K in keyof Row<E>]?: "asc" | "desc" };
 
 /** The names of an entity's relations. */
@@ -73,8 +73,8 @@ export interface FindOneArgs<E, P extends RelationNames<E>> {
   readonly populate?: readonly P[];
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
-  /** Filters this call turns on or off, or gives params (Labs). */
-  readonly filters?: FilterParams;
+  /** Filters this call turns on or off, or gives params. */
+  readonly filters?: FilterParams<E>;
 }
 
 /** The arguments of `findMany` that return rows. */
@@ -89,8 +89,8 @@ export interface FindManyArgs<E, P extends RelationNames<E>> {
   readonly perPage?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
-  /** Filters this call turns on or off, or gives params (Labs). */
-  readonly filters?: FilterParams;
+  /** Filters this call turns on or off, or gives params. */
+  readonly filters?: FilterParams<E>;
 }
 
 /** The page props of `findMany`: `page` from 1, `perPage` up to 100 and 20 by default. */
@@ -112,8 +112,8 @@ export interface FindPageArgs<E, P extends RelationNames<E>> {
   readonly offset?: never;
   /** Shown with the call's statements in the trace, such as `"orders.overdue"`. */
   readonly label?: string;
-  /** Filters this call turns on or off, or gives params (Labs). */
-  readonly filters?: FilterParams;
+  /** Filters this call turns on or off, or gives params. */
+  readonly filters?: FilterParams<E>;
 }
 
 /**
@@ -184,7 +184,7 @@ export interface Repository<E> {
   count(args?: {
     readonly where?: Where<E>;
     readonly label?: string;
-    readonly filters?: FilterParams;
+    readonly filters?: FilterParams<E>;
   }): Promise<number>;
   /**
    * The rows nearest to a vector, nearest first, by the field's vector index. On Postgres
@@ -198,7 +198,7 @@ export interface Repository<E> {
     /** At most this many rows; 10 by default, up to 1000. */
     readonly limit?: number;
     readonly label?: string;
-    readonly filters?: FilterParams;
+    readonly filters?: FilterParams<E>;
   }): Promise<NearestRow<E>[]>;
   /** Inserts one row and returns it with its generated values. */
   insert(args: { readonly data: Insert<E> }): Promise<Row<E>>;

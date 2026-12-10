@@ -3,10 +3,18 @@
  * so `relkit db migrate create` writes a blank class to fill by hand, with the search index of each
  * new vector index. A migration runs outside a transaction, since MongoDB builds indexes and search
  * indexes outside one. `createSearchIndex` waits until the index is queryable: MongoDB builds it in
- * the `mongot` process, and a search before then fails.
+ * the `mongot` process, and a search before then fails. The class is declared by RelKit and wraps
+ * MikroORM's own migration in a private field, so a migration file compiles against RelKit and the
+ * MongoDB driver alone.
  */
 import { Migration as MikroMigration } from "@mikro-orm/migrations-mongodb";
+import type { Collection, Db, Document } from "mongodb";
 import type { MongoSearchIndex } from "relkit/database/server";
+
+/** MikroORM's migration, with the `up` it requires; RelKit's migration holds the real one. */
+class WrappedMigration extends MikroMigration {
+  override async up(): Promise<void> {}
+}
 
 /** How long `createSearchIndex` waits for an index to become queryable, in milliseconds. */
 const QUERYABLE_TIMEOUT_MS = 300_000;
@@ -27,10 +35,64 @@ const POLL_MS = 1_000;
  * @category Database
  * @since 0.13.0
  */
-export abstract class Migration extends MikroMigration {
-  /** MongoDB migrations run outside a transaction. */
-  override isTransactional(): boolean {
+export abstract class Migration {
+  /** The name the migration log records; the generator sets it to the class name. */
+  name?: string;
+  readonly #wrapped: MikroMigration;
+
+  /**
+   * RelKit constructs a migration when it runs it; a migration file declares no constructor.
+   * @param runtime - What RelKit passes to the migration it runs.
+   */
+  constructor(...runtime: readonly unknown[]) {
+    const wrapped = new WrappedMigration(runtime[0] as never, runtime[1] as never);
+    this.#wrapped = wrapped;
+    // What MikroORM's runner calls on a migration, kept off the declared class.
+    const hidden = { enumerable: false, configurable: true, writable: true };
+    Object.defineProperties(this, {
+      reset: { ...hidden, value: () => wrapped.reset() },
+      setTransactionContext: {
+        ...hidden,
+        value: (context: never) => wrapped.setTransactionContext(context),
+      },
+    });
+  }
+
+  /** Applies the migration. */
+  abstract up(): Promise<void>;
+
+  /**
+   * Reverts the migration. Without an override, the migration cannot be reverted.
+   * @throws Error when the migration has no `down`.
+   */
+  async down(): Promise<void> {
+    throw new Error("This migration cannot be reverted");
+  }
+
+  /**
+   * MongoDB migrations run outside a transaction.
+   * @returns `false`.
+   */
+  isTransactional(): boolean {
     return false;
+  }
+
+  /**
+   * The MongoDB driver's database of the service's entry.
+   * @returns The `Db` of the `mongodb` package.
+   */
+  getDb(): Db {
+    return this.#wrapped.getDb();
+  }
+
+  /**
+   * A collection of the service's database.
+   * @typeParam Schema - The shape of its documents.
+   * @param name - The collection name.
+   * @returns The `Collection` of the `mongodb` package.
+   */
+  getCollection<Schema extends Document = Document>(name: string): Collection<Schema> {
+    return this.#wrapped.getCollection<Schema>(name);
   }
 
   /**

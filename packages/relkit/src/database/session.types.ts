@@ -29,7 +29,7 @@ export interface SessionPort {
   write<Value>(run: (em: SqlEntityManager) => Promise<Value>): Promise<Value>;
   /** Forgets the rows the session has loaded, after a write that bypassed it. */
   clear(): void;
-  /** MikroORM's entity manager of the session, for `relkit/database/advanced`. */
+  /** MikroORM's entity manager of the session; internal to RelKit, never handed to an application. */
   entityManager(): SqlEntityManager;
   /**
    * Runs the callback in a transaction, or in a savepoint inside the session's transaction.
@@ -37,7 +37,7 @@ export interface SessionPort {
    * @returns The callback's result, after the commit.
    */
   transaction<Value>(run: (session: SessionPort) => Promise<Value>): Promise<Value>;
-  /** The signed-in user's id for the audit trail, from `context.auth` (Labs). */
+  /** The signed-in user's id for the audit trail, from `context.auth`. */
   readonly actor?: () => Promise<string | null>;
 }
 
@@ -49,8 +49,8 @@ export interface RepositoryBinding {
   readonly schema: import("@mikro-orm/core").EntitySchema;
   /** The session the repository runs on. */
   readonly session: SessionPort;
-  /** The audit trail's schema, for an entity with `audit: true` (Labs). */
+  /** The audit trail's schema, for an entity with `audit: true`. */
   readonly audit?: import("@mikro-orm/core").EntitySchema;
-  /** The filter params of `database.withFilters`, for every call of the repository (Labs). */
-  readonly filters?: import("./define-entity.types.js").FilterParams;
+  /** The filter params of `database.withFilters`, for every call of the repository. */
+  readonly filters?: import("./entity-filters.types.js").FilterSettings;
 }

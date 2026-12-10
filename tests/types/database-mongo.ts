@@ -2,7 +2,8 @@
  * Type fixtures of the `mongo()` entry: it is a `database` entry beside Postgres, its key is a
  * `connection` name of the `database` kind and never of jobs or events, a wrong option or URL type
  * is a type error, `t.id("objectId")` is a string key, and `findNearest` on an entity with an
- * ObjectId key returns rows with `score`, where a SQL entity's carry `distance`.
+ * ObjectId key returns rows with `score`, where a SQL entity's carry `distance`. A view beside an
+ * entity with an ObjectId key is a type error: a `mongo()` entry runs no SQL.
  */
 import {
   defineApp,
@@ -10,7 +11,7 @@ import {
   env as bindings,
   type ApplicationConnectionsOf,
 } from "relkit/config";
-import { defineDatabase, defineEntity, type Database, type Row } from "relkit/database";
+import { defineDatabase, defineEntity, defineView, type Database, type Row } from "relkit/database";
 import { mongo } from "@relkit/mongodb";
 import { postgres } from "@relkit/postgres";
 
@@ -60,3 +61,13 @@ defineApp({ env, database: { default: mongo({ url: bindings.secret("MONGO_URL") 
 mongo({ replicaSet: "rs0" });
 // @ts-expect-error the URL is a string or a binding, not a number
 mongo({ url: 27017 });
+
+const Summary = defineView("Summary", (t) => ({ team: t.string(), total: t.integer() }), {
+  query: "select team, count(*) as total from articles group by team",
+});
+// @ts-expect-error a service of a mongo() entry holds no view
+defineDatabase({ entities: { articles: Article, summaries: Summary }, connection: "documents" });
+const sqlViews = defineDatabase({ entities: { chunks: Chunk, summaries: Summary } });
+declare const viewDb: Database<typeof sqlViews>;
+const total: number = (await viewDb.summaries.findMany())[0]!.total;
+void total;

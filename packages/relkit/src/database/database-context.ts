@@ -17,8 +17,11 @@ import { isStatement, type SqlStatement } from "./sql.js";
 import { observeDatabaseCall } from "./database-telemetry.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
 import { databaseError } from "./database-errors.js";
+import { withCodedFailure } from "./database-failure.js";
 import { autoMongoSession } from "./mongo-session.js";
-import type { FilterParams } from "./define-entity.types.js";
+import type { FilterSettings } from "./entity-filters.types.js";
+import { queryCount, queryRows } from "./query-builder-sql.js";
+import { QUERY, type QuerySource } from "./query-source.js";
 
 const SESSION = Symbol.for("relkit.database.session");
 
@@ -44,7 +47,7 @@ export interface DatabaseState {
   readonly dialect: DatabaseDialect;
   /** The service's telemetry; repositories, `query` and `transaction` record spans with it. */
   readonly telemetry?: DatabaseTelemetry;
-  /** The audit trail's schema, when an entity has `audit: true` (Labs). */
+  /** The audit trail's schema, when an entity has `audit: true`. */
   readonly auditSchema?: EntitySchema;
 }
 
@@ -52,13 +55,13 @@ export interface DatabaseState {
  * The database context on a session: one repository per entity and `transaction`.
  * @param state - The activation's record and schemas.
  * @param session - The session the repositories run on.
- * @param filters - The filter params of `database.withFilters` (Labs).
+ * @param filters - The filter params of `database.withFilters`.
  * @returns The frozen context.
  */
 export function bindDatabase(
   state: DatabaseState,
   session: SessionPort,
-  filters?: FilterParams,
+  filters?: FilterSettings,
 ): object {
   const repositories: Record<string, object> = {};
   for (const [name, entity] of Object.entries(state.declaration.entities)) {
@@ -88,10 +91,15 @@ export function bindDatabase(
     ...repositories,
     transaction: <Value>(run: (tx: object) => Promise<Value> | Value) =>
       observe("transaction", () =>
-        session.transaction(async (inner) => run(bindDatabase(state, inner, filters))),
+        // The callback is application code: only a driver failure, as at the commit, is recoded.
+        withCodedFailure(
+          "database.transaction",
+          () => session.transaction(async (inner) => run(bindDatabase(state, inner, filters))),
+          { driverOnly: true },
+        ),
       ),
-    // The same session with filter params on every repository call (Labs).
-    withFilters: (params: FilterParams) => {
+    // The same session with filter params on every repository call.
+    withFilters: (params: FilterSettings) => {
       if (typeof params !== "object" || params === null)
         throw new TypeError("database.withFilters takes filter params by name");
       return bindDatabase(state, session, { ...filters, ...params });
@@ -107,23 +115,38 @@ export function bindDatabase(
       return observe(
         "query",
         async () => {
-          const rows = await session.write((em) =>
-            em.execute(
-              statement.text,
-              [...statement.parameters],
-              "all",
-              em.getTransactionContext(),
+          const rows = await withCodedFailure("database.query", () =>
+            session.write((em) =>
+              em.execute(
+                statement.text,
+                [...statement.parameters],
+                "all",
+                em.getTransactionContext(),
+              ),
             ),
           );
           // The statement went around the session, so later reads must not see stale loaded rows.
           session.clear();
-          return rows;
+          // A driver may return rows without a prototype (`node:sqlite`): a row is a plain object.
+          return Array.isArray(rows)
+            ? rows.map((row: object) =>
+                Object.getPrototypeOf(row) === Object.prototype ? row : { ...row },
+              )
+            : rows;
         },
         true,
       );
     },
   };
   Object.defineProperty(database, SESSION, { value: session });
+  const source: QuerySource = {
+    session,
+    schemas: state.schemas,
+    ...(filters === undefined ? {} : { filters }),
+    rows: queryRows,
+    count: queryCount,
+  };
+  Object.defineProperty(database, QUERY, { value: source });
   return Object.freeze(database);
 }
 

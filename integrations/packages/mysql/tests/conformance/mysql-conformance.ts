@@ -10,7 +10,7 @@ import { strict as assert } from "node:assert";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defineDatabase, defineEntity } from "relkit/database";
-import { openMigrations } from "relkit/database/migrations";
+import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService } from "relkit/database/server";
 import { acquireMysql } from "../mysql-harness.ts";
 

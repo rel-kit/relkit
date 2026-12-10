@@ -40,7 +40,7 @@ RelKit currently maintains its own query layer on top of Drizzle, and that layer
 
 - Entities, relations and migrations from one definition, imported only from `relkit/database`.
 - Queries that cover real cases without dropping to custom extensions.
-- Database behaviour declared on the function (`database: "read"`), which RelKit can check.
+- Database behaviour declared on the function (`databaseAccess: "read"`), which RelKit can check.
 
 ## Costs and risks
 
@@ -142,7 +142,7 @@ The existing names stay: `context.database` for the default service and `context
 
 ```ts
 defineFunction({
-  database: "write",                               // or "read" for replicas
+  databaseAccess: "write",                               // or "read" for replicas
   dependencies: { databases: { main, billing } },
   handler: async ({ orderId }, { databases }) => {
     const order = await databases.main.orders.findOne({ where: { id: orderId } });
@@ -689,7 +689,7 @@ The work runs in nine phases, numbered 0 to 8, and nothing new is added until pa
 | 4. Migrations | `relkit db migrate` commands, one folder per database, static migration list in `relkit build`, readiness check for pending migrations | `examples/data-model/tests/migrations.test.ts` passes on the new commands |
 | 5. Dependents | Better Auth adapter, entity generation and the auth CLI commands, `@relkit/testing`, the Postgres outbox, `relkit add`, templates and their agent skill references, docs | `bun run prepush:full` is green |
 | 6. Migration path | The `relkit migrate` rule, the guide, the deprecation warning; the three samples converted by the command | Release check finds the guide link and rule; samples keep their data and history |
-| 7. New capabilities | MongoDB, vector search, replicas with `database: "read"`, views, events after commit, filters, audit; each ships as Labs first | Each has tests on every Tier 1 runtime and a docs guide before moving to Core |
+| 7. New capabilities | MongoDB, vector search, replicas with `databaseAccess: "read"`, views, events after commit, filters, audit; each ships as Labs first | Each has tests on every Tier 1 runtime and a docs guide before moving to Core |
 | 8. Removal | Delete `@relkit/drizzle` one minor release after phase 6; add the MySQL driver | No package, template or doc mentions Drizzle outside the migration guide |
 
 Phases 2 to 6 are one breaking release. Phase 7 items are independent and can ship in any order afterwards.

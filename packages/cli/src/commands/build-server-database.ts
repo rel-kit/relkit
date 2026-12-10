@@ -37,14 +37,14 @@ async function withDatabaseSessions(request, run) {
 }
 
 /**
- * How an invocation reaches its databases (Labs): a function with database: "read" reads from a
+ * How an invocation reaches its databases: a function with databaseAccess: "read" reads from a
  * replica that has replayed the caller's causal token, and a write function's commit records the
  * primary's position for the response's token.
  */
 function databaseRouting(node) {
   const causal = causalStorage.getStore();
   return {
-    access: node?.database === "read" ? "read" : "write",
+    access: node?.databaseAccess === "read" ? "read" : "write",
     ...(node?.consistency === "eventual" ? { consistency: "eventual" } : {}),
     ...(causal === undefined ? {} : { positions: causal.positions }),
     // The audit trail's actor: the signed-in user of the request, when there is one.
@@ -62,15 +62,19 @@ function databaseRouting(node) {
 
 /**
  * Runs one HTTP request with its causal token: the positions of the relkit-causal-token header or
- * the relkit_causal cookie go to the request's read functions, and when a write commits, the
- * response carries the new token in both.
+ * the relkit_causal cookie go to the request's read functions when this application signed them,
+ * and when a write commits, the response carries the new signed token in both.
  */
 async function withCausalToken(request, run) {
   if (databaseNodes.length === 0) return run();
-  const causal = { positions: relkitDatabase.requestCausalPositions(request), changed: false };
+  const keys = await (causalKeys ??= relkitDatabase.causalKeys({ secret: process.env.RELKIT_CAUSAL_SECRET, previous: process.env.RELKIT_CAUSAL_SECRET_PREVIOUS }));
+  const causal = { positions: await relkitDatabase.requestCausalPositions(request, keys), changed: false };
   const response = await causalStorage.run(causal, run);
-  return causal.changed ? relkitDatabase.withCausalToken(response, causal.positions, request) : response;
+  return causal.changed ? relkitDatabase.withCausalToken(response, causal.positions, request, keys) : response;
 }
+
+/** The keys that sign the causal token: RELKIT_CAUSAL_SECRET, or a key of this process. */
+let causalKeys;
 
 /**
  * The sessions an invocation's context binds to: the top-level invocation's own, or, for a
@@ -150,6 +154,8 @@ function openRelkitDatabase(node, service) {
     mysqlDriver: () => import(["@relkit/mysql", "database"].join("/")),
     mongoDriver: () => import(["@relkit/mongodb", "database"].join("/")),
     telemetry: databaseTelemetryOptions(),
+    // In production an entry with replicas does not open without the key that signs the causal token.
+    requireCausalSecret: environment === "production" && (process.env.RELKIT_CAUSAL_SECRET ?? "") === "",
   });
 }
 

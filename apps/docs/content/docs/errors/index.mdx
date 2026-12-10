@@ -131,31 +131,41 @@ Every error and warning RelKit prints starts with a `RELKIT_*` code and ends wit
 | [`RELKIT_CREATE_UNTESTED`](/docs/modules/cli/relkit-create-untested)                                                      | Project combination has not been tested                              |
 | [`RELKIT_CREATE_USAGE`](/docs/errors/relkit-create-usage)                                                                 | Invalid create arguments                                             |
 | [`RELKIT_DATABASE_SHARED`](/docs/errors/relkit-database-shared)                                                           | Two database services use one database                               |
+| [`RELKIT_DB_AUDIT_NAME`](/docs/errors/relkit-db-audit-name)                                                               | An entity takes the audit trail's name                               |
+| [`RELKIT_DB_CAUSAL_SECRET`](/docs/errors/relkit-db-causal-secret)                                                         | Read replicas need a causal secret                                   |
+| [`RELKIT_DB_CHECK_VIOLATION`](/docs/errors/relkit-db-check-violation)                                                     | A write breaks a check constraint                                    |
 | [`RELKIT_DB_COMMIT_FAILED`](/docs/errors/relkit-db-commit-failed)                                                         | The invocation's transaction failed to commit                        |
 | [`RELKIT_DB_CONFIG`](/docs/errors/relkit-db-config)                                                                       | Invalid database migration configuration                             |
+| [`RELKIT_DB_CONNECTION_FAILED`](/docs/errors/relkit-db-connection-failed)                                                 | The database could not be reached                                    |
 | [`RELKIT_DB_CROSS_DATABASE`](/docs/errors/relkit-db-cross-database)                                                       | One invocation wrote to two databases                                |
 | [`RELKIT_DB_DEPENDENCY`](/docs/errors/relkit-db-dependency)                                                               | A database package is not installed                                  |
 | [`RELKIT_DB_FILTER_PARAMS`](/docs/errors/relkit-db-filter-params)                                                         | A filter is on without its params                                    |
 | [`RELKIT_DB_FILTER_UNDEFINED`](/docs/errors/relkit-db-filter-undefined)                                                   | A bulk write filter holds undefined                                  |
+| [`RELKIT_DB_FOREIGN_KEY_VIOLATION`](/docs/errors/relkit-db-foreign-key-violation)                                         | A write breaks a foreign key                                         |
 | [`RELKIT_DB_HELD_SEND_FAILED`](/docs/errors/relkit-db-held-send-failed)                                                   | A publish or trigger failed after the commit                         |
 | [`RELKIT_DB_HISTORY`](/docs/errors/relkit-db-history)                                                                     | Migration history is missing or unreadable                           |
 | [`RELKIT_DB_HOOK_FAILED`](/docs/errors/relkit-db-hook-failed)                                                             | An entity hook failed                                                |
+| [`RELKIT_DB_LOCK_CONFLICT`](/docs/errors/relkit-db-lock-conflict)                                                         | A deadlock or a lock wait timeout                                    |
 | [`RELKIT_DB_LONG_TRANSACTION`](/docs/errors/relkit-db-long-transaction)                                                   | A transaction stayed open too long                                   |
 | [`RELKIT_DB_MIGRATE_FAILED`](/docs/errors/relkit-db-migrate-failed)                                                       | Database migration failed                                            |
 | [`RELKIT_DB_MIGRATION_PENDING`](/docs/errors/relkit-db-migration-pending)                                                 | A migration is pending                                               |
 | [`RELKIT_DB_MIGRATION_UNKNOWN`](/docs/errors/relkit-db-migration-unknown)                                                 | The database has a migration this build does not know                |
 | [`RELKIT_DB_NOT_FOUND`](/docs/errors/relkit-db-not-found)                                                                 | No row matched                                                       |
+| [`RELKIT_DB_NOT_NULL_VIOLATION`](/docs/errors/relkit-db-not-null-violation)                                               | A required column has no value                                       |
 | [`RELKIT_DB_PAGE`](/docs/errors/relkit-db-page)                                                                           | Invalid page arguments                                               |
-| [`RELKIT_DB_QUERY_DIALECT`](/docs/errors/relkit-db-query-dialect)                                                         | database.query runs SQL                                              |
+| [`RELKIT_DB_QUERY_DIALECT`](/docs/errors/relkit-db-query-dialect)                                                         | database.query and queryBuilder run SQL                              |
 | [`RELKIT_DB_READ_ONLY`](/docs/errors/relkit-db-read-only)                                                                 | A read function tried to write                                       |
 | [`RELKIT_DB_REPEATED_STATEMENT`](/docs/errors/relkit-db-repeated-statement)                                               | One invocation repeated a statement                                  |
 | [`RELKIT_DB_SCHEMA_DRIFT`](/docs/errors/relkit-db-schema-drift)                                                           | The entities differ from the recorded schema                         |
 | [`RELKIT_DB_SLOW_QUERY`](/docs/errors/relkit-db-slow-query)                                                               | A statement was slow                                                 |
+| [`RELKIT_DB_STATEMENT_FAILED`](/docs/errors/relkit-db-statement-failed)                                                   | The database refused a statement                                     |
 | [`RELKIT_DB_TRANSACTION_ABORTED`](/docs/errors/relkit-db-transaction-aborted)                                             | A failed write aborted the MongoDB transaction                       |
 | [`RELKIT_DB_TRANSACTIONS_REQUIRED`](/docs/errors/relkit-db-transactions-required)                                         | MongoDB needs a replica set                                          |
+| [`RELKIT_DB_UNIQUE_VIOLATION`](/docs/errors/relkit-db-unique-violation)                                                   | A write breaks a unique key                                          |
 | [`RELKIT_DB_UPSERT_KEY`](/docs/errors/relkit-db-upsert-key)                                                               | Upsert needs a unique key                                            |
 | [`RELKIT_DB_VECTOR_FIELD`](/docs/errors/relkit-db-vector-field)                                                           | findNearest needs a vector field                                     |
 | [`RELKIT_DB_VECTOR_VERSION`](/docs/errors/relkit-db-vector-version)                                                       | pgvector is too old for a filtered search                            |
+| [`RELKIT_DB_VIEW_DIALECT`](/docs/errors/relkit-db-view-dialect)                                                           | The database cannot hold this view                                   |
 | [`RELKIT_DB_WRITE_KEY`](/docs/errors/relkit-db-write-key)                                                                 | Update and delete need a unique key                                  |
 | [`RELKIT_DEPENDENCY_ADAPTER_MISSING`](/docs/errors/relkit-dependency-adapter-missing)                                     | Integration package is not installed                                 |
 | [`RELKIT_DEPENDENCY_INITIALIZATION_FAILED`](/docs/errors/relkit-dependency-initialization-failed)                         | Integration package failed to start                                  |

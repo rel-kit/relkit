@@ -1,13 +1,12 @@
 /**
- * Read replicas and read-your-writes for one invocation (Labs). A function with `database: "read"`
+ * Read replicas and read-your-writes for one invocation. A function with `databaseAccess: "read"`
  * cannot write: a write method, `transaction` or `query` fails with `RELKIT_DB_READ_ONLY` before
  * any statement runs. Its reads go to a replica only when that replica has replayed the caller's
  * last write, the position its causal token carries for the entry; otherwise they go to the
  * primary. The choice is made once per invocation, at its first read, and every read records it on
- * its span as `relkit.database.target` with `relkit.database.target.reason`. A write function reads
+ * its span as `relkit.database.target` with `relkit.database.target_reason`. A write function reads
  * and writes on the primary, so every read after its first write sees it; when it commits a write,
  * the primary's position is recorded for the caller's next token.
- * @experimental Labs: read replicas can change in any release.
  */
 import type { MikroORM } from "@mikro-orm/core";
 import type { SqlEntityManager } from "@mikro-orm/sql";
@@ -29,7 +28,7 @@ export interface ReplicaSet {
 
 /** How one invocation reaches its databases. */
 export interface InvocationRouting {
-  /** `"read"` for a function with `database: "read"`. */
+  /** `"read"` for a function with `databaseAccess: "read"`. */
   readonly access: "read" | "write";
   /** `"eventual"` reads from a replica without checking its position. */
   readonly consistency?: "causal" | "eventual";
@@ -111,7 +110,7 @@ export function routedSession(
     if (observed)
       frameworkTrace.setAttributes({
         "relkit.database.target": chosen.target,
-        "relkit.database.target.reason": chosen.reason,
+        "relkit.database.target_reason": chosen.reason,
         ...(chosen.replica === undefined ? {} : { "relkit.database.replica": chosen.replica }),
       });
     if (chosen.orm === undefined) return base.port.read(run);
@@ -120,7 +119,7 @@ export function routedSession(
   const readOnly = (): never => {
     throw databaseError(
       "RELKIT_DB_READ_ONLY",
-      'this function has database: "read", which cannot write; nothing was written',
+      'this function has databaseAccess: "read", which cannot write; nothing was written',
     );
   };
   const port: SessionPort = Object.freeze({

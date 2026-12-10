@@ -7,9 +7,10 @@
 import { wrap } from "@mikro-orm/core";
 import type { FindOptions } from "@mikro-orm/core";
 import { databaseError } from "./database-errors.js";
+import { withCodedFailure } from "./database-failure.js";
 import { readFilter, type FilterRecord } from "./repository-keys.js";
 import { filterOption, withActiveFilters } from "./entity-filters.js";
-import type { FilterParams } from "./define-entity.types.js";
+import type { FilterSettings } from "./entity-filters.types.js";
 import { writeMethods } from "./repository-writes.js";
 import { lifecycleWrites } from "./entity-lifecycle.js";
 import { findPage } from "./repository-page.js";
@@ -33,8 +34,8 @@ export interface ReadArgs {
   readonly offset?: number;
   readonly page?: number;
   readonly perPage?: number;
-  /** Filters this call turns on, off or gives params (Labs). */
-  readonly filters?: FilterParams;
+  /** Filters this call turns on, off or gives params. */
+  readonly filters?: FilterSettings;
 }
 
 /**
@@ -68,7 +69,7 @@ function hexIds(value: unknown): unknown {
  * @param context - The filter params of `database.withFilters`.
  * @returns Options that bypass the identity map, so each read returns current values.
  */
-export function findOptions(args: ReadArgs, context?: FilterParams): FindOptions<object> {
+export function findOptions(args: ReadArgs, context?: FilterSettings): FindOptions<object> {
   const filters = filterOption(context, args.filters);
   return {
     disableIdentityMap: true,
@@ -108,7 +109,7 @@ function readMethods(binding: RepositoryBinding): RuntimeRepository {
     withActiveFilters(
       record,
       readFilter(args.where as FilterRecord | undefined),
-      filterOption(binding.filters, (args as { filters?: FilterParams }).filters),
+      filterOption(binding.filters, (args as { filters?: FilterSettings }).filters),
     ) as FilterRecord;
   const findOne = (args: ReadArgs) =>
     session.read(async (em) =>
@@ -181,7 +182,7 @@ export function builtInRepository(binding: RepositoryBinding): RuntimeRepository
   const view = binding.record.view;
   if (view === undefined)
     return Object.freeze({ ...readMethods(binding), ...lifecycleWrites(binding, writeMethods) });
-  // A view (Labs) is read-only; a materialized view also recomputes its rows.
+  // A view is read-only; a materialized view also recomputes its rows.
   const { findOne, findOneOrFail, findMany, count } = readMethods(binding);
   const refresh = () =>
     binding.session.write(async (em) => {
@@ -199,6 +200,21 @@ export function builtInRepository(binding: RepositoryBinding): RuntimeRepository
 }
 
 /**
+ * Gives every built-in method RelKit's error for a failure of the ORM or the driver. The `extend`
+ * methods are application code and are left as they are; the built-ins they call are covered.
+ * @param repository - The built-in repository.
+ * @param entity - The entity's name.
+ * @returns The frozen repository with the same methods.
+ */
+function codedRepository(repository: RuntimeRepository, entity: string): RuntimeRepository {
+  const coded: RuntimeRepository = {};
+  for (const [method, run] of Object.entries(repository))
+    coded[method] = (...args: unknown[]) =>
+      withCodedFailure(`${entity} ${method}`, () => run(...args), { entity });
+  return Object.freeze(coded);
+}
+
+/**
  * Builds an entity's repository with its `extend` methods, and a service-level `extend` after it.
  * With telemetry, the built-ins the `extend` callbacks receive are already traced, so a custom
  * method's span holds the spans of the built-ins it calls.
@@ -212,7 +228,7 @@ export function bindRepository(
   serviceExtend?: (repo: object) => object,
   telemetry?: DatabaseTelemetry,
 ): RuntimeRepository {
-  const plain = builtInRepository(binding);
+  const plain = codedRepository(builtInRepository(binding), binding.record.name);
   const observe = (repository: RuntimeRepository) =>
     telemetry === undefined
       ? repository

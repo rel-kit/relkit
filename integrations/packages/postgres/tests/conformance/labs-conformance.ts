@@ -5,14 +5,16 @@
  * Views: a generated migration creates a database view and a materialized view from their queries;
  * a virtual entity, the view and the materialized view return their rows, the materialized view
  * changes only after `refresh`, and no view has a write method. Hooks and audit: the migration
- * creates `audit_records`; a throwing hook fails the write with `RELKIT_DB_HOOK_FAILED` and keeps no
+ * creates `relkit_audit_records`; a throwing hook fails the write with `RELKIT_DB_HOOK_FAILED` and keeps no
  * row or record; an audited update records the actor and the field names, never a value.
+ * Filters: a tenant filter on reads, counts, pages, relation loads and writes, failing closed
+ * without its params.
  */
 import { strict as assert } from "node:assert";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { defineDatabase, defineEntity, defineView, sql } from "relkit/database";
-import { openMigrations } from "relkit/database/migrations";
+import { openMigrations } from "relkit/database/server";
 import { activateDatabaseService, runDatabaseInvocation } from "relkit/database/server";
 import { acquirePostgres } from "../postgres-harness.ts";
 
@@ -38,7 +40,7 @@ const BigOrder = defineView(
   (t) => ({ id: t.integer().primary(), customerId: t.string(), amount: t.float() }),
   {
     query: sql`select id, customer_id, amount from orders where amount >= 100`,
-    view: true,
+    kind: "view",
     reads: [Order],
   },
 );
@@ -46,8 +48,8 @@ const DailyCount = defineView(
   "DailyCount",
   (t) => ({ customerId: t.string().primary(), orders: t.integer() }),
   {
-    query: sql`select customer_id, count(*)::int as orders from orders group by customer_id`,
-    view: { materialized: true },
+    query: sql`select customer_id, count(*) as orders from orders group by customer_id`,
+    kind: "materialized",
     reads: [Order],
   },
 );
@@ -68,6 +70,31 @@ const Account = defineEntity(
   },
 );
 const accounts = defineDatabase({ entities: { accounts: Account } });
+const Organization = defineEntity("Organization", (t) => ({
+  id: t.id(),
+  name: t.string(),
+  projects: () => t.hasMany(Project, "organization"),
+}));
+const Project = defineEntity(
+  "Project",
+  (t) => ({
+    id: t.id(),
+    tenantId: t.string(),
+    name: t.string(),
+    archived: t.boolean().default(false),
+    organization: () => t.belongsTo(Organization),
+  }),
+  {
+    filters: {
+      tenant: {
+        where: (params: { tenantId: string }) => ({ tenantId: params.tenantId }),
+        enabled: true,
+      },
+      live: { where: { archived: false }, enabled: true },
+    },
+  },
+);
+const projects = defineDatabase({ entities: { organizations: Organization, projects: Project } });
 
 const database = await acquirePostgres();
 assert.ok(database, "Set RELKIT_TEST_POSTGRES_URL or RELKIT_TEST_DOCKER=1");
@@ -111,6 +138,42 @@ try {
   } finally {
     await active.close();
   }
+  const filtered = await activateDatabaseService(projects, { connection, postgresDriver });
+  try {
+    await filtered.createSchema();
+    const all = filtered.context.withFilters({ tenant: false, live: false });
+    const org = await all.organizations.insert({ data: { name: "Acme" } });
+    await all.projects.insertMany({
+      data: [
+        { tenantId: "a", name: "a-live", organization: org.id },
+        { tenantId: "a", name: "a-archived", archived: true, organization: org.id },
+        { tenantId: "b", name: "b-live", organization: org.id },
+      ],
+    });
+    const tenant = filtered.context.withFilters({ tenant: { tenantId: "a" } });
+    assert.deepEqual(
+      (await tenant.projects.findMany()).map((row) => row.name),
+      ["a-live"],
+    );
+    assert.equal(await tenant.projects.count(), 1);
+    assert.equal((await tenant.projects.findMany({ page: 1 })).total, 1);
+    const loaded = await tenant.organizations.findOneOrFail({
+      where: { id: org.id },
+      populate: ["projects"],
+    });
+    assert.deepEqual(
+      loaded.projects.map((row) => row.name),
+      ["a-live"],
+    );
+    const other = await all.projects.findOneOrFail({ where: { name: "b-live" } });
+    const renamed = await tenant.projects.update({ where: { id: other.id }, data: { name: "x" } });
+    assert.equal(renamed, null);
+    assert.equal(await tenant.projects.deleteMany({ where: {} }), 1);
+    await assert.rejects(filtered.context.projects.findMany(), /RELKIT_DB_FILTER_PARAMS/u);
+    console.log(`filters: pass on ${runtime}`);
+  } finally {
+    await filtered.close();
+  }
   const auditFolder = await mkdtemp(join(base, "audit-"));
   try {
     const auditMigrations = await openMigrations(accounts, {
@@ -121,7 +184,7 @@ try {
     const auditMigration = await auditMigrations.create({ name: "audit" });
     assert.match(
       await readFile(join(auditFolder, auditMigration.file!), "utf8"),
-      /create table "audit_records"/u,
+      /create table "relkit_audit_records"/u,
     );
     await auditMigrations.up();
     await auditMigrations.close();
@@ -145,8 +208,14 @@ try {
       },
     );
     const records = await database.query(
-      "select actor, entity, action, fields::text as fields from audit_records order by at",
+      "select actor, entity, action, key::text as key, fields::text as fields from relkit_audit_records order by at",
     );
+    // Each record names its row by the primary key, and by nothing else.
+    const account = await audited.context.accounts.findOneOrFail({
+      where: { email: "a@acme.test" },
+    });
+    for (const record of records)
+      assert.deepEqual(JSON.parse(String(record.key)), { id: account.id });
     assert.deepEqual(
       records.map((record) => [record.actor, record.entity, record.action]),
       [

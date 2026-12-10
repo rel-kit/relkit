@@ -143,15 +143,13 @@ export interface MysqlOptions {
   readonly url?: MysqlUrlInput;
   /**
    * Read replicas of this entry, each a connection string or an environment binding such as
-   * `binding.secret("MAIN_REPLICA_URL")`. A function with `database: "read"` reads from one
+   * `binding.secret("MAIN_REPLICA_URL")`. A function with `databaseAccess: "read"` reads from one
    * when it has caught up with the caller's last write.
-   * @experimental Labs: read replicas can change in any release.
    */
   readonly replicas?: readonly MysqlUrlInput[];
   /**
    * How long a read function waits for a replica to replay the caller's last write before it reads
    * from the primary, in milliseconds: 0, the default, checks once; at most 5000.
-   * @experimental Labs: read replicas can change in any release.
    */
   readonly replicaWaitMs?: number;
   /** The pool of the database service: at most `max` connections. */
@@ -178,7 +176,7 @@ type MysqlUrlInput =
 
 ## `replicas.ts`
 
-The `replicas` option of the `mysql()` entry (Labs): each replica is checked like the entry's own
+The `replicas` option of the `mysql()` entry: each replica is checked like the entry's own
 URL and kept as a URL or a binding reference, resolved when the application starts.
 
 ### replicaOptions
@@ -199,4 +197,4 @@ declare const replicaOptions: (
 ) => { readonly replicas?: readonly MysqlUrlInput[]; readonly replicaWaitMs?: number };
 ```
 
-[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/replicas.ts#L16)
+[Source](https://github.com/rel-kit/relkit/blob/main/integrations/packages/mysql/src/replicas.ts#L15)

@@ -12,6 +12,7 @@
 import type { MikroORM } from "@mikro-orm/core";
 import type { SqlEntityManager } from "@mikro-orm/sql";
 import { DatabaseError } from "./database-errors.js";
+import { driverCause } from "./database-failure.js";
 import type { SessionPort } from "./session.types.js";
 import type { InvocationSession } from "./invocation-session.types.js";
 import type { DatabaseTelemetry } from "./database-telemetry.types.js";
@@ -156,7 +157,7 @@ export function openMongoInvocationSession(
         code: "RELKIT_DB_COMMIT_FAILED",
         message:
           "RELKIT_DB_COMMIT_FAILED: the invocation's transaction failed to commit; none of its writes were kept",
-        cause: cause instanceof Error ? cause : new Error(String(cause)),
+        cause: driverCause(cause),
       });
     }
   };

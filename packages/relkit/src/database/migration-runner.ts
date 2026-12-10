@@ -12,6 +12,7 @@
  */
 import type { Migrator } from "@mikro-orm/migrations";
 import { activateDatabaseService } from "./activate-database.js";
+import { AUDIT_TABLE } from "./audit-entity.js";
 import type { DatabaseActivation } from "./activate-database.types.js";
 import type { DatabaseService } from "./define-database.types.js";
 import { RelkitMigrationGenerator } from "./migration-generator.js";
@@ -27,11 +28,14 @@ import type {
 /**
  * Tables no generated migration creates, changes or drops: RelKit's jobs and events tables under the
  * entry's prefix, and `__drizzle_migrations`, the log of a database Drizzle created before adoption.
+ * The audit trail's table carries RelKit's prefix too, and is the exception: it is an entity of the
+ * service, so the application's migrations create and change it.
  * @param prefix - The entry's table prefix.
  * @returns MikroORM's `skipTables`.
  */
-function skippedTables(prefix = "relkit"): (string | RegExp)[] {
-  return [new RegExp(`^${prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}_`), "__drizzle_migrations"];
+export function skippedTables(prefix = "relkit"): (string | RegExp)[] {
+  const escaped = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return [new RegExp(`^(?!${AUDIT_TABLE}$)${escaped}_`), "__drizzle_migrations"];
 }
 
 /**

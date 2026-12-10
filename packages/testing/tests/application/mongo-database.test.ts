@@ -13,6 +13,7 @@ import { mongo } from "@relkit/mongodb";
 import { defineApp, defineEnv } from "relkit/config";
 import { createTestApplication } from "../../src/application.js";
 import { createTestDatabase } from "../../src/test-database.js";
+import { openMongoTestDatabase } from "../../src/test-database-mongo.js";
 import { addNote, database } from "../fixtures/relkit-mongo-resource.js";
 
 type Notes = {
@@ -42,8 +43,9 @@ describe.skipIf(server === undefined)("on a live MongoDB replica set", () => {
   test("a fresh database per test, dropped after it; the developer's database is untouched", async () => {
     const own = new URL(server!);
     own.pathname = "/relkit_developer";
+    // The first is opened as `createTestDatabase` opens it, kept whole for its admin connection.
     const [first, second] = await Promise.all([
-      createTestDatabase(database, { kind: "mongo", url: own.toString() }),
+      openMongoTestDatabase(database, own.toString()),
       createTestDatabase(database, { kind: "mongo", url: own.toString() }),
     ]);
     const admin = (first.orm.em.getConnection() as unknown as Admin).getDb().admin();

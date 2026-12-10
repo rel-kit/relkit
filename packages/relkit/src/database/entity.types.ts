@@ -27,24 +27,31 @@ export type Simplify<T> = { [K in keyof T]: T[K] } & {};
  * @typeParam Fields - The field map its callback returns.
  * @typeParam Keys - The composite unique keys of `options.uniques`.
  * @typeParam Methods - The methods its `extend` returns.
+ * @typeParam Filters - The named filters of `options.filters`.
  */
 export interface Entity<
   Name extends string = string,
   Fields extends FieldMap = FieldMap,
   Keys extends readonly (readonly string[])[] = readonly [],
   Methods = {},
+  Filters = {},
 > {
   readonly kind: "entity";
   /** The entity name, such as `User`. */
   readonly name: Name;
-  /** Type-level fields, keys and methods; never present at run time. */
-  readonly "~entity"?: { readonly fields: Fields; readonly keys: Keys; readonly methods: Methods };
+  /** Type-level fields, keys, methods and filters; never present at run time. */
+  readonly "~entity"?: {
+    readonly fields: Fields;
+    readonly keys: Keys;
+    readonly methods: Methods;
+    readonly filters: Filters;
+  };
   /** Standard Schema values of its row, insert, update, key and page payloads. */
   readonly schema: EntitySchemas<Entity<Name, Fields, Keys, Methods>>;
 }
 
 /** Any entity. */
-export type AnyEntity = Entity<string, any, any, any>;
+export type AnyEntity = Entity<string, any, any, any, any>;
 
 /** The field map of an entity. */
 export type FieldsOf<E> = E extends { readonly "~entity"?: { readonly fields: infer F } }
@@ -58,6 +65,11 @@ export type KeysOf<E> = E extends { readonly "~entity"?: { readonly keys: infer 
 export type MethodsOf<E> = E extends { readonly "~entity"?: { readonly methods: infer M } }
   ? M
   : never;
+
+/** The named filters of an entity. */
+export type FiltersOf<E> = E extends { readonly "~entity"?: { readonly filters: infer F } }
+  ? F
+  : {};
 
 /** The keys of a field map whose entries are plain fields. */
 type PlainKeys<F> = { [K in keyof F]: F[K] extends AnyField ? K : never }[keyof F];

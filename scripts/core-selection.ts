@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { SHARED_PATHS } from "./maturity-coverage-paths.js";
-import { CORE_COVERAGE } from "./maturity-coverage-table.js";
+import { CORE_COVERAGE, LABS_COVERAGE } from "./maturity-coverage-table.js";
 import { TIER_1, type FeatureCoverage } from "./maturity-coverage.types.js";
 import { runsFile, suiteLines, suiteNames } from "./maturity-workflows.js";
 
@@ -27,6 +27,9 @@ export interface CoreSelection {
   readonly coreTests: readonly string[];
 }
 
+/** The rows a change can select: the Core rows and the Labs rows moving to Core. */
+const ROWS: Readonly<Record<string, FeatureCoverage>> = { ...CORE_COVERAGE, ...LABS_COVERAGE };
+
 /** @returns Whether a path is below one of the prefixes. */
 const below = (path: string, prefixes: readonly string[]): boolean =>
   prefixes.some((prefix) => path.startsWith(prefix));
@@ -37,8 +40,7 @@ const below = (path: string, prefixes: readonly string[]): boolean =>
  */
 export function isCorePath(path: string): boolean {
   return (
-    below(path, SHARED_PATHS) ||
-    Object.values(CORE_COVERAGE).some((feature) => below(path, feature.paths))
+    below(path, SHARED_PATHS) || Object.values(ROWS).some((feature) => below(path, feature.paths))
   );
 }
 
@@ -50,7 +52,7 @@ export function isCorePath(path: string): boolean {
  */
 export function selectCore(root: string, paths: readonly string[] | undefined): CoreSelection {
   const known = suiteNames(root);
-  const features = Object.entries(CORE_COVERAGE);
+  const features = Object.entries(ROWS);
   if (paths === undefined || paths.some((path) => below(path, SHARED_PATHS)))
     return { features: features.map(([name]) => name), suites: known, coreTests: [] };
   const selected = features.filter(([, feature]) =>

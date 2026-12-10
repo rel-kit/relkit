@@ -1,10 +1,9 @@
 /**
- * Read-your-writes across requests for the generated client (Labs). The server returns a causal
+ * Read-your-writes across requests for the generated client. The server returns a causal
  * token in the `relkit-causal-token` header after a request's write commits; this fetch keeps the
  * latest one per client and sends it on every later request, so a function with
- * `database: "read"` reads from a replica only once it has the client's writes. A browser also
+ * `databaseAccess: "read"` reads from a replica only once it has the client's writes. A browser also
  * carries the token in the `relkit_causal` cookie.
- * @experimental Labs: read replicas can change in any release.
  */
 
 /** The request and response header of the token. */
