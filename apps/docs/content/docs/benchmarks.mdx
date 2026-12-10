@@ -6,38 +6,40 @@ sidebar:
   icon: gauge
 ---
 
-RelKit measures its development loop on generated applications with 10, 100 and 500 functions, one
-route each. A measurement is three runs in one
-[container](https://github.com/rel-kit/relkit/blob/main/scripts/dev-loop-benchmark/Dockerfile) with
-fixed limits for CPU, memory and disk, and the median of the three decides. A run counts only when
-the container enforced every limit and the machine was otherwise quiet. For every size a run records:
+Dev-loop speed and memory, per release, on generated apps with 10, 100 and 500 functions, one route
+each.
 
-- **Reload p95**: the 95th percentile, over 20 saves, of the time from writing a handler file to the
-  first response that serves the new code, under `relkit dev`.
-- **`relkit check` peak memory** against plain `tsc` on the same sources: the largest resident
-  memory of each command's whole process tree. The difference is what `relkit check` adds to your
-  own compiler; the ratio is shown beside it.
+## How it is measured
 
-The same container runs on two hosts. The **reference machine** decides whether a budget is met: a
-release needs a valid measurement from it. The **GitHub runner** measures every release candidate
-beside the previous release, and fails when reload or memory at 100 functions is more than 15% worse.
+Three runs in one [container](https://github.com/rel-kit/relkit/blob/main/scripts/dev-loop-benchmark/Dockerfile)
+with fixed CPU, memory and disk limits. The median decides. A run counts only when the container
+enforced every limit and the machine was otherwise quiet.
 
-The budgets are reload p95 under 300 ms, 1 s and 2 s, and a limit for each size on the memory
-`relkit check` adds. The budgets for 100 functions decide whether a release is ready; a miss at 10
-or 500 functions is reported. [How the dev loop reloads](/docs/operate/local-development#how-reloads-work)
-explains what a reload does.
+| Measure                    | What                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reload p95                 | 95th percentile, over 20 saves, from writing a handler file to the first response that serves the new code, under `relkit dev`.             |
+| `relkit check` peak memory | Largest resident memory of the whole process tree, against plain `tsc` on the same sources. Shows the difference and, beside it, the ratio. |
+
+| Host              | Role                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Reference machine | Decides whether a budget is met. A release needs a valid measurement from it.                                                 |
+| GitHub runner     | Measures every release candidate beside the previous release. Fails when reload or memory at 100 functions is over 15% worse. |
+
+Budgets: reload p95 under 300 ms, 1 s and 2 s, and a limit per size on the memory `relkit check`
+adds. The 100-function budgets decide whether a release is ready; a miss at 10 or 500 is reported.
+What a reload does: [How reloads work](/docs/operate/local-development#how-reloads-work).
 
 <include>/_snippets/generated/dev-loop-benchmarks.mdx</include>
 
 ## Run it yourself
 
-With Docker running and nothing else busy, from a checkout:
+Docker running, nothing else busy, from a checkout:
 
-```sh
+```sh title="Terminal"
 bun scripts/benchmark-dev-loop.ts --container --runs 3
 bun scripts/check-dev-loop-budgets.ts --report test-results/dev-loop-benchmark/report.json
 ```
 
-The first command writes the report and the second judges it. `--sizes 10,100` limits the sizes.
-Without `--container` the benchmark runs directly on your machine, after `bun run build`; such a
-report is useful for comparing two changes and is not judged.
+The first writes the report, the second judges it. `--sizes 10,100` limits the sizes. Without
+`--container` it runs on your machine, after `bun run build`: good for comparing two changes, not
+judged.

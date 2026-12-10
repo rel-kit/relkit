@@ -6,9 +6,8 @@ sidebar:
   icon: chart-no-axes-combined
 ---
 
-Each RelKit release publishes the same eleven metrics. A job in CI builds this page from the outputs
-of the jobs that measure them and from the reference measurement of the release, so a number here comes from a run, not from an estimate. A metric
-whose CI output is not available to the run shows "no data" instead of a value.
+Eleven metrics per release, built in CI from the measuring jobs and the release's reference
+measurement. Missing output: "no data".
 
 <include>/_snippets/generated/metrics.mdx</include>
 
@@ -27,16 +26,14 @@ whose CI output is not available to the run shows "no data" instead of a value.
 | Outside contributions                | Issues and pull requests opened in the last 30 days by people outside the organization. The target applies after launch.                                                                                                |
 | Publishable packages                 | The non-private packages in the repository. See [Core and Labs](/docs/maturity).                                                                                                                                        |
 
-The same data is published as `metrics.json`, a workflow artifact of every CI run and an asset of
-every release. The [release notes](https://github.com/rel-kit/relkit/blob/main/RELEASE_NOTES.md)
-link to this page.
+Also `metrics.json`: artifact of every CI run, asset of every release.
 
 ## Produce the report yourself
 
-Download the artifacts of a run into a folder and build the report from them:
+Download a run's artifacts into a folder:
 
-```sh
+```sh title="Terminal"
 bun scripts/metrics.ts --inputs path/to/artifacts --summary
 ```
 
-The report is written to `test-results/metrics/metrics.json`.
+Writes `test-results/metrics/metrics.json`.

@@ -5,24 +5,22 @@ type: upgrade
 search:
   keywords: [relkit migrate layout, grouped services, flat layout, src/services, rollback]
 sidebar:
+  label: Grouped services
   icon: folder-input
 ---
 
-New apps keep each service in `src/services/<name>/service.ts`, and `relkit add` keeps the layout it detects in an existing app. `relkit migrate layout` moves an older flat app, with `src/<name>/service.ts`, to the grouped layout. The move is optional at every version, and it changes source files only: it leaves service APIs, logical IDs, provider profiles and task versions as they are.
+Move a flat app (`src/<name>/service.ts`) to grouped services (`src/services/<name>/service.ts`).
+Optional at every version. Source files only: service APIs, logical IDs, provider profiles and task
+versions stay.
 
 ## Who must act [#who-must-act]
 
-Nobody must act. Move an app when the grouped layout helps you organize it. An app that already uses `src/services/<name>/service.ts` has nothing to move, and a flat app keeps working.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Commit your work, install the app's dependencies, and run every command from the application root.
-  Stop this app's development session and any external file watchers before you write.
-</Callout>
+Nobody. Flat apps keep working. `relkit add` keeps the layout it detects.
 
 ## Move the layout [#move]
 
-<Steps>
-<Step icon="eye">
+Commit first, install dependencies, run from the app root. Stop this app's dev session and any
+outside file watchers before you write.
 
 ### 1. Preview before applying [#preview]
 
@@ -31,41 +29,46 @@ bun run relkit migrate layout
 bun run relkit --json migrate layout
 ```
 
-The preview inventories complete service roots, including helpers and assets, and reports exact moves, syntax-aware rewrites, conflicts, and references you must change by hand. It leaves source, lockfiles, generated output, database migration history, credentials, runtime state and observability data unchanged. An already grouped app has no moves.
+Lists moves, rewrites, conflicts and references to fix by hand, per service root. Writes nothing.
 
-Static imports, re-exports, type-only imports and literal dynamic imports use the effective TypeScript configuration and the resolved target. The preview plans supported literal paths in tests, database configuration, package and operational scripts, code-generation configuration, Markdown code spans and links, and local agent guidance. Comments and unrelated data strings stay intact. Ambiguous prose, interpolated paths and computed affected references need your review before you write.
+| Rewritten                                                                                                                                     | You review                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Static imports, re-exports, type-only imports, literal dynamic imports (by the effective TypeScript config and resolved target)               | Ambiguous prose                         |
+| Literal paths in tests, database config, package and ops scripts, code-generation config, Markdown code spans and links, local agent guidance | Interpolated paths, computed references |
 
-</Step>
-<Step icon="pencil">
+Comments and unrelated data strings stay.
 
 ### 2. Apply a checked candidate [#apply]
 
-Resolve occupied destinations, mixed, duplicate or nested service boundaries, case collisions, symlinks and tracked changes in the files the move touches. Unrelated dirty files and untracked service contents stay as they are.
+Resolve first: occupied destinations; mixed, duplicate or nested service boundaries; case
+collisions; symlinks; tracked changes in touched files. Other dirty files and untracked service
+contents stay.
 
 ```sh title="Terminal"
 bun run relkit migrate layout --write
 ```
 
-The write uses separate owned staging directories with the installed dependency identity. Both the baseline and the candidate must pass check and typecheck, and the logical graph and offline deployment comparisons must keep IDs, ownership, contracts, exposure, policies, bindings and resources before anything is published. Missing validation is a refusal, not a pass. The command does not install packages, run SQL migrations or seeds, acquire providers, provision cloud infrastructure, or edit global skills.
+Before and after both must pass check and typecheck (in staging folders) and keep IDs, ownership,
+contracts, exposure, policies, bindings and resources. Missing validation = refusal. Installs,
+SQL migrations, seeds, providers, cloud and global skills: never touched.
 
-Publication is coordinated across files. A restricted local recovery record keeps the before and after bytes, permissions and created-directory ownership for interruption or crash recovery; it does not promise that all files change atomically. Keep the returned `.relkit/migrations/<id>/receipt.json` private. Failure recovery restores only matching transaction-owned states and preserves later edits.
-
-</Step>
-</Steps>
+The returned `.relkit/migrations/<id>/receipt.json` holds the before and after bytes: keep it
+private. It covers interruption and crash recovery; files do not all change atomically. Failure
+recovery restores only matching owned states and keeps later edits.
 
 ## Roll back with the recovery record [#rollback]
-
-Use the path the write result returned:
 
 ```sh title="Terminal"
 bun run relkit migrate layout --rollback .relkit/migrations/RECEIPT_ID/receipt.json
 ```
 
-Rollback rejects foreign, redirected, tampered or permissive recovery records. Later edits and occupied original locations are conflicts, and it refuses to overwrite them. Inspect a retained recovery-required record and resolve its reported conflict before you retry. Never delete runtime state or migration history to force a rollback.
+Use the path the write returned. Refused: foreign, redirected, tampered or permissive records. Later
+edits and occupied paths are conflicts, never overwritten: resolve, then retry. Never delete runtime
+state or migration history to force a rollback.
 
 ## Verify [#verify]
 
-After the move or a rollback, prepare a fresh development build:
+After a move or rollback:
 
 ```sh title="Terminal"
 bun run check
@@ -74,15 +77,25 @@ bun run relkit dev --prepare
 bun run dev
 ```
 
-Each command exits with code `0`. Then check the app's public responses and authorization before you accept the new build.
+Each exits with code `0`. Then check public responses and authorization before you accept the build.
 
-Graph and build hashes and source links can change; that physical provenance is distinct from the stable logical contracts. Accepted jobs and agent threads can stay pinned to immutable older executable builds, so keep their owned artifacts and test native recovery before you claim continuity across the source move. Stable IDs alone do not prove that a provider can resume incompatible or unavailable historical executables.
+| Exit  | Means                                       |
+| ----- | ------------------------------------------- |
+| `0`   | Preview, write, no-op or rollback succeeded |
+| `1`   | Operational refusal                         |
+| `2`   | Usage error                                 |
+| `130` | You cancelled                               |
 
-The CLI exits with `0` for a successful preview, write, no-op or rollback, `1` for an operational refusal, `2` for a usage error, and `130` when you cancel the migration. The JSON output on stdout is one result without secrets; diagnostic logging goes to stderr.
+`--json`: one result on stdout, no secrets; logs on stderr.
+
+Graph and build hashes and source links can change; logical contracts stay. Accepted jobs and agent
+threads can stay pinned to older immutable builds: keep their owned artifacts and test native
+recovery before you claim continuity. Stable IDs alone do not prove a provider can resume old or
+missing executables.
 
 ## Related tasks
 
-- [Define a service](/docs/build/services/define) and [Service naming and discovery rules](/docs/build/services/naming-and-discovery) for the layouts.
-- [Upgrade guides](/guides/upgrade) for release upgrades.
+- [Define a service](/docs/build/services/define), [Service naming and discovery rules](/docs/build/services/naming-and-discovery)
+- [Upgrade guides](/guides/upgrade)
 
 <include>/_snippets/generated/related/guides-upgrade-grouped-services.mdx</include>

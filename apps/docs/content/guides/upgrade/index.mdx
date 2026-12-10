@@ -7,26 +7,56 @@ sidebar:
   icon: arrow-up-circle
 ---
 
-Upgrade one release at a time, starting with the one after your version. Each guide says who must act, shows each breaking change as before and after, and ends with a check. Before 1.0, a breaking change has no deprecation window and no `relkit migrate` rule, except for 0.9, where `relkit migrate` rewrites most changes. [Versioning and upgrades](/docs/versioning) explains the policy.
+One release at a time, from the one after yours. [Versioning](/docs/versioning).
 
 <CardGroup cols={2}>
-  <Card title="Upgrade to RelKit 0.13" href="/guides/upgrade/relkit-0-13" icon="arrow-up-circle" arrow>
-    Replace Drizzle with `relkit/database`, group `defineApp` entries by kind, and swap deploy targets for `relkit docker`.
+  <Card
+    title="Upgrade to RelKit 0.13"
+    href="/guides/upgrade/relkit-0-13"
+    icon="arrow-up-circle"
+    arrow
+  >
+    Drizzle out, entries by kind, `relkit docker`.
   </Card>
-  <Card title="Upgrade to RelKit 0.12" href="/guides/upgrade/relkit-0-12" icon="arrow-up-circle" arrow>
-    No breaking changes; see what changes in `relkit check` and the test application.
+  <Card
+    title="Upgrade to RelKit 0.12"
+    href="/guides/upgrade/relkit-0-12"
+    icon="arrow-up-circle"
+    arrow
+  >
+    No breaking changes.
   </Card>
-  <Card title="Upgrade to RelKit 0.11" href="/guides/upgrade/relkit-0-11" icon="arrow-up-circle" arrow>
-    Change imports of agent adapter internals, and move Redis agent state and native thread IDs.
+  <Card
+    title="Upgrade to RelKit 0.11"
+    href="/guides/upgrade/relkit-0-11"
+    icon="arrow-up-circle"
+    arrow
+  >
+    Agent adapter imports, agent state.
   </Card>
-  <Card title="Upgrade to RelKit 0.10" href="/guides/upgrade/relkit-0-10" icon="arrow-up-circle" arrow>
-    Change imports from `relkit/realtime` and `@relkit/postgres`, and move Redis realtime state.
+  <Card
+    title="Upgrade to RelKit 0.10"
+    href="/guides/upgrade/relkit-0-10"
+    icon="arrow-up-circle"
+    arrow
+  >
+    Realtime and Postgres imports.
   </Card>
-  <Card title="Upgrade to RelKit 0.9" href="/guides/upgrade/relkit-0-9" icon="arrow-up-circle" arrow>
-    Run `relkit migrate` to move from `@relkit/app` to `relkit` and rewrite most changes.
+  <Card
+    title="Upgrade to RelKit 0.9"
+    href="/guides/upgrade/relkit-0-9"
+    icon="arrow-up-circle"
+    arrow
+  >
+    `relkit migrate` from `@relkit/app`.
   </Card>
-  <Card title="Move a flat app to grouped services" href="/guides/upgrade/grouped-services" icon="folder-input" arrow>
-    Preview and apply the optional source-only move to `src/services/<name>/service.ts`.
+  <Card
+    title="Move a flat app to grouped services"
+    href="/guides/upgrade/grouped-services"
+    icon="folder-input"
+    arrow
+  >
+    Optional move to `src/services`.
   </Card>
 </CardGroup>
 

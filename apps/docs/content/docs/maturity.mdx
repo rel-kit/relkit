@@ -6,35 +6,32 @@ sidebar:
   icon: flask-conical
 ---
 
-Every RelKit package, integration and runtime is either **Core** or **Labs**.
+Every RelKit package, integration and runtime is **Core** or **Labs**.
 
-- **Core** features are tested on every supported runtime. From 1.0 they follow semantic versioning:
-  an incompatible change ships only in a major release.
-- **Labs** features carry no compatibility promise. They can change or be removed in any release.
-  Their APIs carry the `@experimental` tag, so your editor shows it on hover, and their docs pages show
-  a <Badge variant="warning">Labs</Badge> badge on the page and in the sidebar.
+| Tier | Tested                     | Promise                                                                     | Marked                                                                                                         |
+| ---- | -------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Core | On every supported runtime | From 1.0, semantic versioning: incompatible changes only in a major release | —                                                                                                              |
+| Labs | —                          | None. Can change or be removed in any release                               | `@experimental` tag (editor hover); <Badge variant="warning">Labs</Badge> badge on the page and in the sidebar |
 
-Each package declares its tier in the `relkit.maturity` field of its `package.json`. A repository
-check fails when that field, the `@experimental` tags and the docs badges disagree with the tables
-below. A second table,
-[`scripts/maturity-coverage-table.ts`](https://github.com/rel-kit/relkit/blob/main/scripts/maturity-coverage-table.ts),
-names the tests of each Core feature on Bun, Node 22 and Node 24. A check fails when a Core feature has
-no test for one of them, or when no nightly run executes a listed test.
+| Kept in line by                                                                                                                                                               | A check fails when                                                                    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `relkit.maturity` in each package's `package.json`, the `@experimental` tags, the docs badges                                                                                 | They disagree with the table below.                                                   |
+| [`scripts/maturity-coverage-table.ts`](https://github.com/rel-kit/relkit/blob/main/scripts/maturity-coverage-table.ts): each Core feature's tests on Bun, Node 22 and Node 24 | A Core feature has no test for one of them, or no nightly run executes a listed test. |
 
 <include>/_snippets/generated/maturity.mdx</include>
 
 ## Moving a feature to Core
 
-A Labs feature moves to Core when it meets the Core bar: tests on every supported runtime and a docs
-guide. The move is a change to this table, the package's `relkit.maturity` field, its tags and its docs badges, made in one pull
-request. A Labs feature inside a Core package, such as the Labs capabilities of `relkit/database`, lists
-its sources under its row in `scripts/maturity-features.ts`: once the row is Core, the checks fail until
-the feature's `@experimental` tags and Labs badges are gone and its tests run on every supported runtime.
+Core bar: tests on every supported runtime and a docs guide. One pull request changes this table,
+the package's `relkit.maturity` field, its tags and its docs badges.
+
+A Labs feature inside a Core package, such as the Labs parts of `relkit/database`, lists its sources
+under its row in `scripts/maturity-features.ts`. Once the row is Core, checks fail until its
+`@experimental` tags and Labs badges are gone and its tests run on every supported runtime.
 
 ## No new feature areas before 1.0
 
-Until Core reaches 1.0, RelKit adds no new feature area, such as a descriptor kind, a provider
-family or an integration, unless an approved OpenSpec change lists it. Bug fixes and hardening
-remain welcome in both Core and Labs.
+Until Core reaches 1.0: no new feature area (descriptor kind, provider family, integration) unless
+an approved OpenSpec change lists it. Bug fixes and hardening stay welcome in Core and Labs.
 
 <include>/_snippets/generated/related/docs-maturity.mdx</include>

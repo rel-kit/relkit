@@ -6,89 +6,76 @@ since: 0.9.0
 search:
   keywords: [upgrade, "0.9", relkit migrate, codemod, breaking changes, "@relkit/app"]
 sidebar:
+  label: "0.9"
   icon: arrow-up-circle
 ---
 
-RelKit 0.9 is one breaking release: the `relkit` package replaces `@relkit/app`, each concept keeps one spelling, handlers call what they declare through `ctx`, and error responses use Problem Details. `relkit migrate` rewrites almost all of it for you. This guide shows what it changes, section by section, and what you change by hand.
+One breaking release. `relkit migrate` rewrites almost all of it.
 
 ## Who must act [#who-must-act]
 
-Every app on RelKit 0.8 must upgrade, and `relkit migrate` does most of the work. An app created on 0.9 or later needs no change. `relkit migrate` has rules for this release only: later releases, from [0.10](/guides/upgrade/relkit-0-10) on, have none, and you rewrite those changes by hand.
+Every app on RelKit 0.8. Created on 0.9 or later: nothing to do. Only 0.9 has `relkit migrate`
+rules; from [0.10](/guides/upgrade/relkit-0-10) on, you rewrite by hand.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Commit or stash your work first: `relkit migrate --write` refuses to change a file with
-  uncommitted changes. The code blocks marked 0.9 on this page are what `relkit migrate` writes from
-  the 0.8 files shown above them.
-</Callout>
+Commit or stash first: `--write` refuses a file with uncommitted changes. Each 0.9 block is what
+`relkit migrate` writes from the 0.8 block above it.
 
 ## Run the migration [#run-relkit-migrate]
 
-<Steps>
-<Step icon="package">
-
 ### Upgrade the packages
 
-In your project folder, install 0.9 of `relkit` and the CLI:
-
-```sh
+```sh title="Terminal"
 bun add relkit@0.9
 bun add -d @relkit/cli@0.9
 ```
 
-Keep `@relkit/app` installed for now; `relkit migrate` removes it from `package.json`.
-
-</Step>
-<Step icon="eye">
+Keep `@relkit/app` installed; `relkit migrate` removes it from `package.json`.
 
 ### Preview the changes
 
-```sh
+```sh title="Terminal"
 bunx relkit migrate
 ```
 
-The preview lists every file it would change and the rules that change it, then every place it cannot change, as `file:line` with what to do. It writes nothing.
-
-</Step>
-<Step icon="pencil">
+Lists files and rules, then each place to fix by hand as `file:line`. Writes nothing.
 
 ### Apply them
 
-```sh
+```sh title="Terminal"
 bunx relkit migrate --write
 ```
 
-It prints the path of a migration record under `.relkit/migrations`. Change the places listed under "Change these by hand", then run:
+Prints a migration record path under `.relkit/migrations`. Fix the places under "Change these by
+hand", then:
 
-```sh
+```sh title="Terminal"
 bun install
 bun run check
 bun run typecheck
 bun run test
 ```
 
-</Step>
-<Step icon="undo-2">
-
 ### Undo, if you need to
 
-```sh
+```sh title="Terminal"
 bunx relkit migrate --rollback .relkit/migrations/<id>/receipt.json
 ```
 
-Rollback restores every file the migration changed and deletes the files it created. If you edited one of them afterwards, it changes nothing and names the file.
+Restores changed files, deletes created ones. If you edited one since, nothing changes and the file
+is named.
 
-</Step>
-</Steps>
+Frontend in its own folder (such as Next.js on `@relkit/client`): run `relkit check` in the backend,
+then pass its client contract so hook keys get renamed:
 
-A frontend in its own folder, such as a Next.js app that uses `@relkit/client`, needs the backend's client contract to rename hook keys. Run `relkit check` in the backend, then pass the contract:
-
-```sh
+```sh title="Terminal"
 bunx relkit migrate --contract ../api/.relkit/generated/client-contract.json
 ```
 
 ## Packages and imports [#packages-and-imports]
 
-`relkit` is the core package, and `@relkit/app` only re-exports it. The 25 packages it replaced, such as `@relkit/functions`, and the tool packages merged into `@relkit/cli`, `@relkit/inspector` and `@relkit/pulumi` are no longer published. `relkit migrate` rewrites imports and `package.json`:
+`@relkit/app` only re-exports `relkit`. No longer published: the 25 packages `relkit` replaced, such
+as `@relkit/functions`, and the tool packages merged into `@relkit/cli`, `@relkit/inspector` and
+`@relkit/pulumi`. `relkit migrate` rewrites imports and `package.json`.
 
 ```ts illustrative="true" title="src/services/orders/functions/price-order.function.ts — 0.8"
 import { defineFunction } from "@relkit/app/functions";
@@ -103,11 +90,24 @@ import { z } from "@relkit/app/schema";
   /_snippets/source/apps/docs/examples/migrate-0-9/src/services/orders/functions/price-order.function.ts
 </include>
 
-The `relkit` root exports only the Promise APIs an application writes against. An import from the `@relkit/app` root of any other name stays on `@relkit/app` and is listed: import it from its `relkit/<area>` subpath, or from `relkit/effect` for the Effect forms such as `failEffect` and `defineFunctionEffect`. Subpaths lose their `internal` segment, and `relkit/runtime-hono/bun` becomes `relkit/runtime/bun`. `@relkit/integrations`, `@relkit/providers-standard` and `@relkit/cloud-aws` have no replacement import and are listed.
+| Listed for you to fix                                                     | Fix                                                                                                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| A name from the `@relkit/app` root that the `relkit` root does not export | Import it from its `relkit/<area>` subpath, or from `relkit/effect` for Effect forms such as `failEffect` and `defineFunctionEffect` |
+| `@relkit/integrations`, `@relkit/providers-standard`, `@relkit/cloud-aws` | No replacement import                                                                                                                |
+
+The `relkit` root exports only the Promise APIs an app writes against. Subpaths lose their
+`internal` segment; `relkit/runtime-hono/bun` becomes `relkit/runtime/bun`.
 
 ## The schema builder is `s` [#schema-builder]
 
-`relkit/schema` exports the built-in builder as `s`; `z` still works as a deprecated alias. `relkit migrate` renames the import and every use, and leaves `z` from `zod` alone. If your file already uses the name `s`, it imports `s as z` instead.
+`relkit migrate` renames the import and each use; `z` from `zod` stays. A file already using `s` gets
+`s as z`. Old `z` still works, deprecated.
+
+<Diff
+  lang="ts"
+  old={`import { z } from "relkit/schema";`}
+  new={`import { s } from "relkit/schema";`}
+/>
 
 ## One spelling for each concept [#one-spelling]
 
@@ -122,11 +122,13 @@ The `relkit` root exports only the Promise APIs an application writes against. A
 | `tool.invokeEffect(input)`            | `callToolEffect(tool, input)`      |
 | `node.invokeEffect(input)` on a graph | `callGraphNodeEffect(node, input)` |
 
-`relkit migrate` makes each change. When both spellings are already set, it lists the line instead of choosing one, and it lists `invokeEffect` calls on anything other than a tool imported from a `.tool` file.
+`relkit migrate` makes each change. Listed instead: a line with both spellings set, and
+`invokeEffect` on anything other than a tool imported from a `.tool` file.
 
 ## Legacy jobs [#legacy-jobs]
 
-The function-target `defineJob` from `relkit/jobs/legacy` and its queue runtime were removed. `relkit migrate` lists each legacy job, because the task that replaces it needs an output and retry policy you choose. Define a task for the work and a task-backed job:
+Function-target `defineJob` from `relkit/jobs/legacy` and its queue runtime are removed. Each legacy
+job is listed: you choose its task's output and retry policy.
 
 ```ts illustrative="true" title="src/services/receipts/jobs/send-receipt.job.ts — 0.9"
 import { defineJob, defineTask } from "relkit/jobs";
@@ -143,11 +145,13 @@ export const sendReceiptTask = defineTask({
 export default defineJob({ name: "sendReceipt", task: sendReceiptTask, service: "queue" });
 ```
 
-`relkit migrate` rewrites `ctx.jobs.<name>.enqueue(input)` to `trigger(input)`. A run reports `runId` instead of `instanceId`, and the places that read `instanceId` are listed.
+`ctx.jobs.<name>.enqueue(input)` becomes `trigger(input)`. Runs report `runId`, not `instanceId`;
+reads of `instanceId` are listed.
 
 ## Explicit error IDs [#error-ids]
 
-An error's ID is its public `code`, so `defineError` needs an `id`. Earlier versions inferred it from the file path and the error's name; `relkit migrate` writes exactly that ID, so your API's error codes do not change:
+`defineError` needs an `id`: its public `code`. `relkit migrate` writes the ID 0.8 inferred from file
+path and name, so error codes stay the same.
 
 ```ts illustrative="true" title="src/services/orders/errors/order-not-found.error.ts — 0.8"
 const OrderNotFound = defineError({
@@ -165,15 +169,19 @@ const OrderNotFound = defineError({
   /_snippets/source/apps/docs/examples/migrate-0-9/src/services/orders/errors/order-not-found.error.ts
 </include>
 
-An error created without a name, such as `defineError({ … })` inside an `errors` array, had no stable code and is listed.
+Listed: an unnamed error, such as `defineError({ … })` in an `errors` array (no stable code).
 
 ## Declare what a handler publishes [#dependency-declarations]
 
-`publishes: ["orders.placed"]` is gone. Declare the event under `dependencies.events` and publish through its name on `ctx`. `relkit migrate` finds each event's `defineEvent({ id })`, imports it, and rewrites `context.events["orders.placed"]` to `context.events.orderPlaced`. An event ID it cannot find is listed.
+`publishes: ["orders.placed"]` is gone: declare the event under `dependencies.events`. `relkit
+migrate` finds and imports each `defineEvent({ id })`; an ID it cannot find is listed.
+
+<Diff lang="ts" old={`context.events["orders.placed"]`} new={`context.events.orderPlaced`} />
 
 ## Call functions and channels through `ctx` [#context-calls]
 
-Function descriptors lost `invoke()` and channels lost `trigger()` and `getPresence()`. Inside a handler, `relkit migrate` declares the descriptor under `dependencies` and calls it through `ctx`:
+Functions lose `invoke()`; channels lose `trigger()` and `getPresence()`. In a handler, `relkit
+migrate` declares them under `dependencies` and calls them through `ctx`.
 
 ```ts illustrative="true" title="src/services/orders/functions/place-order.function.ts — 0.8"
 const placeOrder = defineFunction({
@@ -197,7 +205,8 @@ const placeOrder = defineFunction({
   /_snippets/source/apps/docs/examples/migrate-0-9/src/services/orders/functions/place-order.function.ts
 </include>
 
-Outside a handler, in raw routes, middleware and scripts, `orders.priceOrder.invoke(…)` becomes a call on the [runtime handle](/docs/concepts/runtime-handle):
+Outside a handler (raw routes, middleware, scripts), `orders.priceOrder.invoke(…)` moves to the
+[runtime handle](/docs/concepts/runtime-handle):
 
 <include
   source="apps/docs/examples/migrate-0-9/src/routes/middleware/price-header.middleware.ts"
@@ -207,15 +216,25 @@ Outside a handler, in raw routes, middleware and scripts, `orders.priceOrder.inv
   /_snippets/source/apps/docs/examples/migrate-0-9/src/routes/middleware/price-header.middleware.ts
 </include>
 
-Other calls outside a handler, such as a channel trigger, are listed. Tool descriptors and graph nodes keep `invoke()`, so `relkit migrate` only rewrites descriptors imported from `.function` and `.channel` files, created with `defineFunction` or `defineChannel`, or read from an imported service.
+Other calls outside a handler, such as a channel trigger, are listed. Tools and graph nodes keep
+`invoke()`. Rewritten: descriptors from `.function` and `.channel` files, from `defineFunction` or
+`defineChannel`, or read from an imported service.
 
 ## Export service route maps [#service-routes]
 
-A route module exports its `defineServiceRoutes` map as the default export instead of destructuring methods. `relkit migrate` rewrites `export const { POST } = defineServiceRoutes(…)` and lists a module that already has a default export or reads a destructured handler.
+A route module default-exports its `defineServiceRoutes` map. Listed: a module that already has a
+default export or reads a destructured handler.
+
+<Diff
+  lang="ts"
+  old={`export const { POST } = defineServiceRoutes(…)`}
+  new={`export default defineServiceRoutes(…)`}
+/>
 
 ## Require sessions per route [#route-auth]
 
-The Better Auth route's `auth: { protected: [...] }` list is gone; each route that needs a session sets `auth: "required"`. `relkit migrate` adds it to every route module the list covered and removes the list:
+`auth: { protected: [...] }` on the Better Auth route is gone. `relkit migrate` sets
+`auth: "required"` on each route the list covered.
 
 ```ts illustrative="true" title="src/routes/api/auth/[[...auth]]/route.ts — 0.8"
 export const ALL = defineRoute({
@@ -240,11 +259,13 @@ export const ALL = defineRoute({
   /_snippets/source/apps/docs/examples/migrate-0-9/src/routes/orders/[orderId]/route.ts
 </include>
 
-A protected path with no route module is listed. To keep requiring a session on the MCP endpoint, set `server.mcp: { auth: "required" }` in `defineApp`.
+Listed: a protected path with no route module. Session on the MCP endpoint: set
+`server.mcp: { auth: "required" }` in `defineApp`.
 
 ## Move Better Auth options into a Better Auth file [#better-auth-file]
 
-`defineBetterAuthService` takes the instance from your own Better Auth file. `relkit migrate` writes `better-auth.ts` next to the service with your options and the imports they use:
+`defineBetterAuthService` takes the instance from your Better Auth file. `relkit migrate` writes
+`better-auth.ts` beside the service, with your options and their imports.
 
 ```ts illustrative="true" title="src/services/auth/service.ts — 0.8"
 export default defineBetterAuthService({
@@ -269,11 +290,12 @@ export default defineBetterAuthService({
   /_snippets/source/apps/docs/examples/migrate-0-9/src/services/auth/service.ts
 </include>
 
-Options that read something declared in the service file are listed. New projects declare `BETTER_AUTH_URL` and `BETTER_AUTH_SECRET` with `defineEnv`; if your project never mentions `BETTER_AUTH_URL`, that is listed too.
+Listed: options that read something declared in the service file, and a project that never
+mentions `BETTER_AUTH_URL`. New projects declare it and `BETTER_AUTH_SECRET` with `defineEnv`.
 
 ## Pass `api` properties to hooks [#client-hooks]
 
-Route hooks take a property of the generated `api` object instead of a string key:
+Route hooks take a property of the generated `api` object, not a string key.
 
 ```tsx illustrative="true" title="app/orders.tsx — 0.8"
 const orders = useRoute("GET /orders", { input: {} });
@@ -285,11 +307,13 @@ import { api } from "@relkit/client";
 const orders = useRoute(api.orders.searchOrders, { input: {} });
 ```
 
-`relkit migrate` names each property with the same rule the client generator uses, from the client contract. A key that is not a route, such as a job ID passed to `useRouteMutation`, is listed: start jobs with `useJobTrigger`.
+Property names come from the client contract, by the client generator's rule. Listed: a key that is
+not a route, such as a job ID in `useRouteMutation`; start jobs with `useJobTrigger`.
 
 ## Choose an agent runtime [#agent-runtime]
 
-`defineAgent` from `@relkit/langchain` was removed. Agents use `defineAgent` from `relkit/agents` and select LangChain with `runtime: langchain({ … })`, which holds LangChain's own options:
+`defineAgent` moves from `@relkit/langchain` to `relkit/agents`. LangChain's options go in
+`runtime: langchain({ … })`.
 
 ```ts illustrative="true" title="src/services/hello/agents/assistant.agent.ts — 0.8"
 import { defineAgent } from "@relkit/langchain";
@@ -318,17 +342,27 @@ export default defineAgent({
 });
 ```
 
-A model given as a string stays a model profile name. RelKit tools stay in `tools` and LangChain tools move into `langchain({ tools })`; when an array mixes them in a way the imports do not show, it is listed.
+A string model stays a profile name. RelKit tools stay in `tools`; LangChain tools move to
+`langchain({ tools })`. Listed: a mixed array the imports do not explain.
 
 ## Read Problem Details errors [#problem-details]
 
-Every HTTP error response is now [RFC 9457 Problem Details](/docs/build/routes/responses) with the error's ID in `code`. Code that reads the old `error` field cannot be told apart from other objects, so `relkit migrate` changes nothing here and lists the usual places: comparisons such as `body.error === "not-found"` and expectations such as `toEqual({ error: "not-found" })`. Read `body.code` instead, with `status`, `detail` and `data`.
+HTTP errors are [RFC 9457 Problem Details](/docs/build/routes/responses), the ID in `code`. Not
+rewritten; listed: places like `body.error === "not-found"` and `toEqual({ error: "not-found" })`.
+Read `body.code`, `status`, `detail` and `data`.
+
+<Diff lang="ts" old={`body.error === "not-found"`} new={`body.code === "not-found"`} />
 
 ## Remove the account issuer column [#better-auth-account-issuer]
 
-RelKit 0.9.1 installs Better Auth 1.7.7, which never writes the `issuer` column that Better Auth 1.7.1 required on the `account` table and refuses to start while the database declares it required. The `relkit migrate` rule that rewrote the old table declarations was removed together with them in [0.13](/guides/upgrade/relkit-0-13#drizzle), when the [database module](/docs/build/database/define) replaced them: remove the column with a database migration instead.
+Who: projects created with Better Auth 1.7.1. Better Auth 1.7.0 to 1.7.2 required an `issuer`
+column on `account` and a unique index on `issuer` and `accountId`. RelKit 0.9.1 installs Better Auth
+1.7.7. From 1.7.3, Better Auth never writes `issuer`, identifies an account by `providerId` and
+`accountId`, checks the schema at start, and refuses to start while the column is required.
 
-Better Auth 1.7.0 to 1.7.2 required the `issuer` column and a unique index on `issuer` and `accountId`, and projects created with Better Auth 1.7.1 declare both. From 1.7.3, Better Auth identifies an account by `providerId` and `accountId` again and checks the database schema when it starts. With the old column, authentication does not start and the server prints:
+Fix: a database migration. The `relkit migrate` rule went with the old table declarations in
+[0.13](/guides/upgrade/relkit-0-13#drizzle) ([database module](/docs/build/database/define)). With
+the old column, auth does not start:
 
 ```txt title="Terminal"
 RELKIT_AUTH_SCHEMA_MISMATCH: The database schema does not match the installed Better Auth release, so every sign-up and sign-in would fail.
@@ -337,40 +371,36 @@ RELKIT_AUTH_SCHEMA_MISMATCH: The database schema does not match the installed Be
   docs: https://relkit.dev/docs/errors/relkit-auth-schema-mismatch
 ```
 
-No account, user or session is lost: Better Auth 1.7.3 and later never read `issuer`, and the other columns stay as they are. The entities that `relkit auth generate` writes have no `issuer` field.
+No account, user or session is lost: `issuer` is never read; other columns stay.
 
-Before you migrate, check that no two accounts share a provider and account ID, which Better Auth 1.7.3 and later reject. On PostgreSQL:
+First check that no two accounts share a provider and account ID; 1.7.3 and later reject that. On
+PostgreSQL:
 
 ```sql
 SELECT "providerId", "accountId", count(*) FROM account GROUP BY 1, 2 HAVING count(*) > 1;
 ```
 
-The migration drops the index before the column:
+The migration drops the index, then the column:
 
 ```sql title="migration.sql"
 DROP INDEX "account_issuer_account_id";
 ALTER TABLE "account" DROP COLUMN "issuer";
 ```
 
-To upgrade a project whose database still has the column:
+1. Install `better-auth@1.7.7` with the RelKit packages that need it. RelKit names a different
+   installed version.
+2. Run the duplicate query.
+3. `bun run relkit auth generate`: auth entities without `issuer`, plus a migration for any other
+   change. No generated migration drops `issuer`.
+4. Add a migration to `src/services/database/migrations` with the SQL above, index first. Shape of
+   a generated file: a class extending `Migration` from `relkit/database/migrations`, one
+   `this.addSql(...)` per statement in `up`. `bun run relkit db migrate status` lists it as pending.
+5. `bun run db:migrate` (`relkit db migrate up`) in every environment before the new release serves
+   requests. Sign up a new user; sign in with an old one.
 
-1. Install `better-auth@1.7.7` together with the RelKit packages that require it. RelKit checks the
-   installed version and names it when it differs.
-2. Check that no two accounts share a provider and account ID with the query above.
-3. Run `bun run relkit auth generate`. It writes the auth entities from the Better Auth file, without
-   `issuer`, and creates a migration for any other change.
-4. The entities never held `issuer`, so no generated migration drops it. Add a migration file to
-   `src/services/database/migrations` that drops the `account_issuer_account_id` index first and the
-   `issuer` column second, as above. Copy the shape of a generated file: a class that extends
-   `Migration` from `relkit/database/migrations`, with one `this.addSql(...)` call per statement in
-   `up`. Review it, then confirm `bun run relkit db migrate status` lists it as pending.
-5. Apply it with `bun run db:migrate` (`relkit db migrate up`) in every environment before the new
-   release serves requests, then sign up a new user and sign in with an existing one.
-
-To keep the column's values, make it nullable in that migration instead and keep the index:
-Better Auth accepts a nullable column it does not write. Setting
-`advanced.database.validateSchema: false` in the Better Auth file turns the startup check off;
-inserts into a table with a required `issuer` column still fail.
+Keep the values: make the column nullable and keep the index; Better Auth accepts that.
+`advanced.database.validateSchema: false` turns the start check off, but inserts with a required
+`issuer` still fail.
 
 ## Verify [#verify]
 
@@ -380,13 +410,13 @@ bun run typecheck
 bun run test
 ```
 
-Each command exits with code `0`. Search your tests for `body.error`, which `relkit migrate` lists but cannot rewrite.
+Each exits with code `0`. Search your tests for `body.error`: listed, not rewritten.
 
 ## Related tasks
 
-- [Runtime handle](/docs/concepts/runtime-handle) for calls outside handlers.
-- [Set up Better Auth](/docs/build/auth/better-auth) for the Better Auth file and route sessions.
-- [HTTP responses](/docs/build/routes/responses) for the Problem Details format.
-- [Agent adapters](/docs/build/agents/adapters) for `runtime: langchain()` and the AI SDK.
+- [Runtime handle](/docs/concepts/runtime-handle)
+- [Set up Better Auth](/docs/build/auth/better-auth)
+- [HTTP responses](/docs/build/routes/responses)
+- [Agent adapters](/docs/build/agents/adapters)
 
 <include>/_snippets/generated/related/guides-upgrade-relkit-0-9.mdx</include>

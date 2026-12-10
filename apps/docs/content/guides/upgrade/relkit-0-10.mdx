@@ -15,28 +15,27 @@ search:
       layout version 3,
     ]
 sidebar:
+  label: "0.10"
   icon: arrow-up-circle
 ---
 
-RelKit 0.10 makes realtime and the Postgres durable backend Core and removes the Labs exports that only RelKit itself used. An app that publishes through `context.channels.<name>` and selects Postgres with `postgresJob()` and `postgresEvent()` needs no code change. An app that imports a removed name, or that runs the Redis realtime provider, needs the steps below. There is no `relkit migrate` rule for this release: before 1.0 a removed export has no deprecation window, so you change each import by hand.
+Realtime and the Postgres durable backend become Core; Labs exports only RelKit used are removed.
+No `relkit migrate` rule: before 1.0 a removed export has no deprecation window, so you change each
+import by hand.
 
 ## Who must act [#who-must-act]
 
-- You import a name that this page lists as removed or moved from `relkit/realtime`, `@relkit/app/realtime` or `@relkit/postgres`.
-- You run the Redis realtime provider, whose stored state changes layout.
+- You import a name this page lists as removed or moved from `relkit/realtime`, `@relkit/app/realtime` or `@relkit/postgres`.
+- You run the Redis realtime provider: its stored state changes layout.
 - Your clients read the status of a realtime limit error: `REALTIME_PROVIDER_OVERLOADED` and `REALTIME_PRINCIPAL_OVERLOADED` answer 503 and 429 where they answered 500.
 
-Every other app can upgrade and run `relkit check`.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Commit your work. If you use the Redis realtime provider, know which instances run it, because you
-  delete the old `relkit:realtime:*` keys after every instance runs 0.10.
-</Callout>
+Publishing through `context.channels.<name>` and `postgresJob()` / `postgresEvent()` alone: no code
+change. Upgrade and run `relkit check`.
 
 ## Upgrade [#upgrade]
 
-<Steps>
-<Step icon="package">
+Commit first. With the Redis realtime provider, know which instances run it: you delete the old
+`relkit:realtime:*` keys after every instance runs 0.10.
 
 ### 1. Upgrade the packages [#upgrade-the-packages]
 
@@ -45,25 +44,22 @@ bun add relkit@0.10
 bun add -d @relkit/cli@0.10
 ```
 
-</Step>
-<Step icon="search">
-
 ### 2. Find the removed imports [#find-imports]
 
 ```sh title="Terminal"
 bun run typecheck
 ```
 
-A removed name is a type error. Change each one with the tables below.
-
-</Step>
-</Steps>
+Each removed name is a type error. Fix it with the tables below.
 
 ## Breaking changes [#breaking-changes]
 
 ### `relkit/realtime` exports what an app uses [#realtime-exports]
 
-`relkit/realtime` exports `defineChannel`, `createOperationId`, `ChannelValidationError` and the types of channel declarations, publication confirmations, checkpoints and presence. The realtime provider contract has its own entry, `relkit/realtime/provider`, as the jobs adapter contract has `relkit/jobs/adapter`. The deprecated `@relkit/app/realtime` re-exports `relkit/realtime`, so it loses the same names and the same replacements apply to it.
+Kept: `defineChannel`, `createOperationId`, `ChannelValidationError` and the types of channel
+declarations, publication confirmations, checkpoints and presence. The provider contract moves to
+`relkit/realtime/provider`. The deprecated `@relkit/app/realtime` re-exports `relkit/realtime`: same
+removals, same fixes.
 
 <Diff
   lang="ts"
@@ -81,13 +77,53 @@ import { parseOperationId, OperationIdError } from "relkit/realtime/operation-id
 | `parseOperationId`, `OperationIdError`                                                                                                                                                                                                                                                                                                                | import them from `relkit/realtime/operation-id`, which also exports `createOperationId`                                             |
 | `createProviderRealtimeDispatcher`, `setActiveRealtimeDispatcher`, `runWithRealtimeDispatcher`, `RealtimeDispatcher`, `ProviderRealtimeDispatcherOptions`                                                                                                                                                                                             | only RelKit's generated server and `@relkit/testing` use them, from `relkit/host`; publish with `context.channels.<name>.trigger()` |
 
-These names have no replacement. Publish with `context.channels.<name>.trigger()`, read presence with `.getPresence()`, and check an operation ID with `parseOperationId`:
+No replacement for these. Publish with `context.channels.<name>.trigger()`, read presence with
+`.getPresence()`, check an operation ID with `parseOperationId`:
 
-`currentRealtimeDispatcher`, `currentRealtimeDispatcherEffect`, `setActiveRealtimeDispatcherEffect`, `runWithRealtimeDispatcherEffect`, `RealtimeDispatcherService`, `RealtimeDispatcherLive`, `RealtimeProviderSource`, `RealtimeProviderSourceService`, `providerSourceLayer`, `limitsForEffect`, `triggerProviderEffect`, `readProviderPresenceEffect`, `createProviderRealtimeDispatcherEffect`, `RealtimeTelemetry`, `RealtimeTelemetryLive`, `RealtimeTelemetryService`, `RealtimeOperation`, `observeRealtime`, `triggerChannelEffect`, `getChannelPresenceEffect`, `isChannelDescriptor`, `isChannelDescriptorEffect`, `ChannelDescriptorAny`, `ChannelDescriptorData`, `ChannelClientFor`, `ChannelClients`, `ChannelGrant`, `RealtimeDispatcherError`, `RealtimeActionError`, `RealtimeProviderError`, `OperationIdFailure`, `operationIdTimestamp`, `createOperationIdEffect`, `parseOperationIdEffect`, `operationIdTimestampEffect`, `OperationIdEntropy` and `OperationIdEntropyLive`.
+```txt
+currentRealtimeDispatcher
+currentRealtimeDispatcherEffect
+setActiveRealtimeDispatcherEffect
+runWithRealtimeDispatcherEffect
+RealtimeDispatcherService
+RealtimeDispatcherLive
+RealtimeProviderSource
+RealtimeProviderSourceService
+providerSourceLayer
+limitsForEffect
+triggerProviderEffect
+readProviderPresenceEffect
+createProviderRealtimeDispatcherEffect
+RealtimeTelemetry
+RealtimeTelemetryLive
+RealtimeTelemetryService
+RealtimeOperation
+observeRealtime
+triggerChannelEffect
+getChannelPresenceEffect
+isChannelDescriptor
+isChannelDescriptorEffect
+ChannelDescriptorAny
+ChannelDescriptorData
+ChannelClientFor
+ChannelClients
+ChannelGrant
+RealtimeDispatcherError
+RealtimeActionError
+RealtimeProviderError
+OperationIdFailure
+operationIdTimestamp
+createOperationIdEffect
+parseOperationIdEffect
+operationIdTimestampEffect
+OperationIdEntropy
+OperationIdEntropyLive
+```
 
 ### `@relkit/postgres` no longer exports its internals [#postgres-exports]
 
-These Labs exports were used only by the package itself, so nothing replaces them. Select the backend with `postgresJob()` and `postgresEvent()` and set the role with `RELKIT_WORKER_ROLE`, as before.
+Labs exports only the package used. No replacement. Keep `postgresJob()`, `postgresEvent()` and
+`RELKIT_WORKER_ROLE` as before.
 
 <Diff
   lang="ts"
@@ -96,15 +132,20 @@ import { openPostgresDatabase, PostgresBackendError, PostgresRunNotFoundError, o
   new={`// removed: no replacement`}
 />
 
-The removed names are `postgresIntegration`, `postgresConnectionContract`, `postgresTables`, `postgresBackendSql` and `createEventEnvelope` from `@relkit/postgres`, and `openPostgresDatabase`, `PostgresBackendError`, `PostgresRunNotFoundError`, `occurrenceIdentity`, `workerRole` and `PostgresWorkerRole` from `@relkit/postgres/runtime`.
+| Package                    | Removed                                                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `@relkit/postgres`         | `postgresIntegration`, `postgresConnectionContract`, `postgresTables`, `postgresBackendSql`, `createEventEnvelope`                   |
+| `@relkit/postgres/runtime` | `openPostgresDatabase`, `PostgresBackendError`, `PostgresRunNotFoundError`, `occurrenceIdentity`, `workerRole`, `PostgresWorkerRole` |
 
 ### The Redis realtime provider has a new layout [#redis-realtime-layout]
 
-The Redis realtime provider stores each partition's retained events in a Redis stream of its own, with presence leases, idempotency records and counters under their own keys (layout version 3, `REALTIME_LAYOUT_VERSION`). It does not read state written by the previous layout, which kept one JSON value under `relkit:realtime:<profile>`.
+One Redis stream per partition for retained events; presence leases, idempotency records and
+counters under their own keys (layout version 3, `REALTIME_LAYOUT_VERSION`). Old state, one JSON value
+under `relkit:realtime:<profile>`, is not read.
 
-- The provider starts with a new epoch. A subscriber holding an old checkpoint receives a `provider-reset` gap and recovers as after any provider reset.
+- New epoch: a subscriber with an old checkpoint gets a `provider-reset` gap and recovers as after any provider reset.
 - An uncertain publish looked up by its idempotency key reports `state-lost`.
-- The package-internal `createRedisRealtimeStore` and `RedisRealtimeStore` are removed; agent state keeps its store.
+- Package-internal `createRedisRealtimeStore` and `RedisRealtimeStore` are removed; agent state keeps its store.
 
 <Diff
   lang="txt"
@@ -112,11 +153,19 @@ The Redis realtime provider stores each partition's retained events in a Redis s
   new={`one Redis stream per partition, layout version 3`}
 />
 
-Delete the old `relkit:realtime:*` keys once every instance runs the new version.
+Delete the old `relkit:realtime:*` keys once every instance runs 0.10.
 
 ## Behavior changes [#behavior]
 
-The realtime subscribe and presence endpoints answer a limit with a typed status, as the agent endpoints do: `REALTIME_PROVIDER_OVERLOADED` with 503 when the application or provider capacity is full, and `REALTIME_PRINCIPAL_OVERLOADED` with 429 when a provider reports a limit for one principal. Both were internal errors (500) before. Change a client or alert that matches on 500. A publication that exceeds a limit still rejects `trigger()` with an error whose `code` names the limit.
+Realtime subscribe and presence endpoints answer a limit with a typed status, like the agent
+endpoints. Both were 500 before: change a client or alert that matches on 500.
+
+| Code                            | Status | When                                          |
+| ------------------------------- | ------ | --------------------------------------------- |
+| `REALTIME_PROVIDER_OVERLOADED`  | 503    | Application or provider capacity is full.     |
+| `REALTIME_PRINCIPAL_OVERLOADED` | 429    | A provider reports a limit for one principal. |
+
+A publication over a limit still rejects `trigger()` with an error whose `code` names the limit.
 
 ## Verify [#verify]
 
@@ -126,12 +175,13 @@ bun run typecheck
 bun run test
 ```
 
-Each command exits with code `0`. With the Redis realtime provider, open a channel from a client and publish one event to confirm it arrives.
+Each exits with code `0`. Redis realtime provider: open a channel from a client, publish one event,
+see it arrive.
 
 ## Related tasks
 
-- [Realtime](/docs/build/realtime) and [Recover a view after a disconnect](/docs/build/realtime/recovery) for the checkpoint and gap behavior.
-- [Postgres](/docs/integrations/postgres) and [Redis](/docs/integrations/redis) for the integrations.
-- [Upgrade to RelKit 0.11](/guides/upgrade/relkit-0-11) for the next release.
+- [Realtime](/docs/build/realtime), [Recover a view after a disconnect](/docs/build/realtime/recovery): checkpoints and gaps.
+- [Postgres](/docs/integrations/postgres), [Redis](/docs/integrations/redis).
+- Next: [0.11](/guides/upgrade/relkit-0-11).
 
 <include>/_snippets/generated/related/guides-upgrade-relkit-0-10.mdx</include>

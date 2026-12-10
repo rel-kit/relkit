@@ -6,37 +6,32 @@ sidebar:
   icon: map
 ---
 
-RelKit reaches 1.0 when Core is complete on the runtimes it supports, a newcomer can create an app and
-run its container image, and the creation canary stays green. This page says where the
-project is, what comes next, and what it will not do on the way. The
-[metrics page](/docs/metrics) shows how close each target is.
+Where RelKit is, what comes next, and what it will not do before 1.0. The [metrics
+page](/docs/metrics) shows how close each target is.
 
 ## Where RelKit is today
 
-Every feature is either **Core** or **Labs**. Core features are tested on every supported runtime and
-follow semantic versioning from 1.0. Labs features can change in any release.
-[Core and Labs](/docs/maturity) explains the tiers and the packages behind each feature.
+Every feature is **Core** (tested on every supported runtime, semantic versioning from 1.0) or
+**Labs** (can change in any release). [Core and Labs](/docs/maturity) has the tiers and packages.
 
 <include>/_snippets/generated/roadmap-status.mdx</include>
 
 ## Next: launch
 
-RelKit launches when a newcomer's path works end to end. The five launch items are done:
+RelKit launches when a newcomer's path works end to end. All five launch items are done.
 
-- `create-relkit` creates every template on the latest Bun, and on Node 22 and 24, every night in
-  the [creation canary](https://github.com/rel-kit/relkit/blob/main/.github/workflows/creation-canary.yml).
-- The [Why RelKit](/docs/why-relkit) page and the [FAQ](/docs/faq) describe RelKit in plain
-  language.
-- Contracts accept [Zod 4, ArkType, Effect Schema and Valibot](/docs/concepts/schemas#choose-a-schema-library).
-- [Core and Labs](/docs/maturity) gives the tier of every feature.
-- A newcomer builds and runs the app's container image: [`relkit docker`](/docs/operate/deploy-docker)
-  writes its files, and the image runs on any container host. The deploy targets are removed.
+| Item                                                                                                                                                                                                      | Status |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `create-relkit` creates every template on the latest Bun, and on Node 22 and 24, every night in the [creation canary](https://github.com/rel-kit/relkit/blob/main/.github/workflows/creation-canary.yml). | Done   |
+| [Why RelKit](/docs/why-relkit) and the [FAQ](/docs/faq) describe RelKit in plain language.                                                                                                                | Done   |
+| Contracts accept [Zod 4, ArkType, Effect Schema and Valibot](/docs/concepts/schemas#choose-a-schema-library).                                                                                             | Done   |
+| [Core and Labs](/docs/maturity) gives the tier of every feature.                                                                                                                                          | Done   |
+| A newcomer builds and runs the app's container image: [`relkit docker`](/docs/operate/deploy-docker) writes its files, and it runs on any container host. The deploy targets are removed.                 | Done   |
 
 ## Next quarter
 
-This table covers the quarter after `0.9.0`. Most of what it planned shipped in `0.9.0`; what is
-left is proving those features and moving them to Core. Dates are not promised; this page changes
-when the plan does.
+The quarter after `0.9.0`. Most of its plan shipped in `0.9.0`; what is left is proving those
+features and moving them to Core. No dates promised; this page changes when the plan does.
 
 | Area              | Where it stands                                                                                                                                                                                                            | Tier today |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
@@ -48,22 +43,21 @@ when the plan does.
 
 ### 1.0 criteria
 
-The [versioning page](/docs/versioning#where-each-criterion-stands) lists the status of every 1.0
-criterion, generated from the latest measurements. Two things to know when you read it:
+Status of each 1.0 criterion, from the latest measurements:
+[versioning page](/docs/versioning#where-each-criterion-stands).
 
-- **Reload time.** The target is met on the reference machine. The GitHub runner is slower, is over
-  the limit, and does not decide.
-- **The Railway newcomer test.** The value comes from a run on a developer's machine. The test has
-  not run in CI yet, as the launch section says.
+| Criterion             | Read it as                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------- |
+| Reload time           | Met on the reference machine. The GitHub runner is slower, over the limit, and does not decide. |
+| Railway newcomer test | Value from a run on a developer's machine. Not yet run in CI.                                   |
 
 ## What RelKit will not do before 1.0
 
 - Add feature areas outside the approved plan.
-- Refuse to create a project on a setup it has not tested; it warns instead.
+- Refuse to create a project on a setup it has not tested. It warns instead.
 - Add a fast path that helps only one example application.
 
 ## Help with the roadmap
 
 Issues labeled `good first issue` are small and say what done looks like.
-[CONTRIBUTING](https://github.com/rel-kit/relkit/blob/main/CONTRIBUTING.md) explains how to set up
-the repository and run the checks.
+[CONTRIBUTING](https://github.com/rel-kit/relkit/blob/main/CONTRIBUTING.md) covers setup and checks.
