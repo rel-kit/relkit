@@ -137,6 +137,7 @@ Every deprecated API was removed by `release-1-0` task 2.1. Each line names a pa
 | What it must say | From | Status |
 | --- | --- | --- |
 | `relkit dev` picks up a change to the project root's `tsconfig*.json`, `jsconfig.json`, `package.json` or `bunfig.toml` on the next save, such as a new path alias in a file `tsconfig.json` extends; no restart is needed. | `release-1-0` task 3.4 | ready |
+| The reference measurement of `1.0.0` is `openspec/changes/release-1-0/evidence/dev-loop-reference.json` (the archive path after 5.5): copy it over `apps/docs/data/dev-loop-reference.json` so the criteria table and the benchmarks page show it (100 functions: reload p95 961 ms, `relkit check` adds 201.1 MiB; measured 2026-12-10 at `4df8d80ce`). | `release-1-0` task 5.1 | ready |
 
 ### Upgrading an application from Drizzle (logistics trial, task 1.1)
 
