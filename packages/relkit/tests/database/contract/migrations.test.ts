@@ -1,17 +1,23 @@
 /**
  * The migration contract: entities that did not change produce no new migration. The folder under
- * `fixtures/migrations` holds a migration and the recorded schema an earlier RelKit wrote for the
- * contract entities. A release that moves the ORM beneath must still read them as up to date, so an
- * application's next `relkit db migrate create` writes nothing.
+ * `fixtures/migrations` (SQLite), `fixtures/migrations-postgres` or `fixtures/migrations-mysql`
+ * holds a migration and the recorded schema an earlier RelKit wrote for the contract entities on
+ * that database. A release that moves the ORM beneath must still read them as up to date, so an
+ * application's next `relkit db migrate create` writes nothing. `RELKIT_CONTRACT_DATABASE` picks the
+ * database (`harness.ts`).
  */
 import { cp, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { defineDatabase, defineEntity } from "../../../src/database/index.js";
 import { contractDatabase, Customer } from "./entities.js";
-import { openContractMigrations } from "./harness.js";
+import { contractDialect, openContractMigrations } from "./harness.js";
 
-const recorded = join(import.meta.dirname, "fixtures/migrations");
+const dialect = contractDialect();
+const recorded = join(
+  import.meta.dirname,
+  dialect === "sqlite" ? "fixtures/migrations" : `fixtures/migrations-${dialect}`,
+);
 let root: string;
 beforeEach(async () => {
   // Inside the repository, so a migration file's `relkit` import resolves.

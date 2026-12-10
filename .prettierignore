@@ -19,3 +19,5 @@ tests/fixtures/metrics/partial/broken.json
 # Written by `relkit db migrate create`; an applied migration is never edited.
 **/migrations/.snapshot.json
 **/migrations/Migration*.ts
+packages/relkit/tests/database/contract/fixtures/migrations-*/.snapshot.json
+packages/relkit/tests/database/contract/fixtures/migrations-*/Migration*.ts
