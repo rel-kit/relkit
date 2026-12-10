@@ -105,7 +105,6 @@ export async function preparePackedAuth(
         typescript: catalog.dependencies.typescript,
         "@types/bun": catalog.dependencies["@types/bun"],
       },
-      overrides: { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] },
     }),
   );
   await install(developer, registry, join(root, "auth-developer-cache"), false);

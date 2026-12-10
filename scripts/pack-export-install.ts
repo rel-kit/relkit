@@ -79,7 +79,7 @@ const installSelection = Effect.fn("ExportSmoke.installSelection")(function* (
   yield* exportNative("selected.release-copy", () =>
     rm(join(root, "node_modules"), { recursive: true, force: true }),
   );
-  yield* writeSelection(root, dependencies, context);
+  yield* writeSelection(root, dependencies);
   const command = yield* consumerInstallCommand(
     "bun-isolated",
     { name: "public-exports", dependencies, devDependencies: {}, production },
@@ -94,10 +94,7 @@ const installSelection = Effect.fn("ExportSmoke.installSelection")(function* (
 const writeSelection = Effect.fn("ExportSmoke.selectionManifest")(function* (
   root: string,
   dependencies: Readonly<Record<string, string>>,
-  context: Effect.Success<ReturnType<typeof exportInstallContext>>,
 ) {
-  const catalog = context.catalog.buildCatalog;
-  const overrides = { "@better-fetch/fetch": catalog.dependencies["@better-fetch/fetch"] };
   yield* exportNative("selected.manifest", async () => {
     await mkdir(root, { recursive: true });
     await writeFile(
@@ -106,7 +103,6 @@ const writeSelection = Effect.fn("ExportSmoke.selectionManifest")(function* (
         private: true,
         type: "module",
         dependencies,
-        ...(dependencies["better-auth"] === undefined ? {} : { overrides }),
       }),
     );
   });

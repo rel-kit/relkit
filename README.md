@@ -78,7 +78,7 @@ Optional integrations such as `@relkit/client`, `@relkit/postgres`,
 core API does not install the full Next.js or testing stack.
 
 Follow the selected capability's [installation guide](apps/docs/content/docs/integrations/index.mdx)
-before copying source. Native SDKs and declaration repairs remain application-owned;
+before copying source. Native SDKs remain application-owned;
 `relkit add` normally installs the requirements it selects, while `--no-install`
 leaves explicit install/check next steps. All RelKit packages share one version.
 

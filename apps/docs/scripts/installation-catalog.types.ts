@@ -34,7 +34,6 @@ export interface InstallationRecipe {
   readonly title: string;
   readonly selections: readonly InstallationSelection[];
   readonly tools?: readonly ScaffoldDependencyName[];
-  readonly betterFetch?: boolean;
   readonly global?: boolean;
 }
 

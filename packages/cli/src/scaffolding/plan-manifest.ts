@@ -9,7 +9,6 @@ import {
   type ScaffoldDependencyName,
 } from "create-relkit/scaffold-catalog";
 import type { ScaffoldManifest, ScaffoldManifestMerge } from "./plan-manifest.types.js";
-import { repairSelectedAuthManifest } from "./auth-manifest-repair.js";
 
 /** First-party tools that `relkit add` installs but that are not integrations. */
 const TOOL_PACKAGES: ReadonlySet<string> = new Set(["@relkit/inspector"]);
@@ -65,7 +64,6 @@ export function mergeScaffoldManifest(
   if (manifest.dependencies) manifest.dependencies = sort(manifest.dependencies);
   if (manifest.devDependencies) manifest.devDependencies = sort(manifest.devDependencies);
   manifest.scripts = sort(scripts);
-  repairSelectedAuthManifest(manifest);
   return { content: `${JSON.stringify(manifest, null, 2)}\n`, added };
 }
 

@@ -16,14 +16,12 @@ export const installationRecipes = {
   auth: {
     title: "Better Auth backend",
     selections: [{ name: "@relkit/better-auth", capabilities: ["better-auth"] }],
-    betterFetch: true,
   },
   "auth-client": {
     title: "Native Better Auth browser client",
     selections: [
       { name: "@relkit/better-auth", capabilities: ["better-auth"], includeOwner: false },
     ],
-    betterFetch: true,
   },
   agent: { title: "Native agent", selections: [nativeAgent, agentState] },
   "ai-sdk-agent": {
