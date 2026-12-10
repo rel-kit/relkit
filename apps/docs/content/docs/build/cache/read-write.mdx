@@ -23,8 +23,9 @@ Needs: a cache from [Define a cache](/docs/build/cache/define) and a `cache` ent
   /_snippets/source/examples/commerce/tests/fixtures/get-price.function--get-or-set.ts
 </include>
 
-The `prices` key in `dependencies.cache` gives `context.cache.prices`. `getOrSet()` returns the
-saved value (a **hit**), or runs the callback, saves its result and returns it (a **miss**).
+Import your cache and list it in `dependencies.cache`: the `prices` key gives
+`context.cache.prices`. `getOrSet()` returns the saved value (a **hit**), or runs the callback,
+saves its result and returns it (a **miss**).
 
 ## Read or write directly [#read-or-write-directly]
 

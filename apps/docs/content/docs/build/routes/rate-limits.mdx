@@ -11,6 +11,9 @@ sidebar:
 
 Cap requests per key on one route.
 
+Needs: a function-backed route ([Define a route](/docs/build/routes/define)); in production, a cache
+entry ([Cache setup](/docs/build/cache#pre-setup)).
+
 <include
   source="examples/commerce/src/routes/orders/route.ts#rate-limit"
   lang="ts"
@@ -51,7 +54,6 @@ Over limit: `429`, a [problem](/docs/build/routes/responses#read-an-error-respon
 - Only this method and path are limited. A [raw handler](/docs/build/routes/raw-handlers) or
   another route to the same function is not.
 - No `store` = memory counters per process, reset on restart. Dev only: a production build
-  rejects it.
-- `createTestApplication` skips limits.
+  rejects it, and `createTestApplication` skips limits.
 
 <include>/_snippets/generated/related/docs-build-routes-rate-limits.mdx</include>
