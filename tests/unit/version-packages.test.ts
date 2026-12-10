@@ -31,6 +31,12 @@ test("the release train promotes Unreleased into Breaking, New and Fixed groups"
   );
 });
 
+test("the release heading carries the release date the docs read", () => {
+  expect(renderChangelog("# Changelog\n\n## Unreleased\n\n- A.\n", "1.0.0", [], "2026-12-11")).toBe(
+    "# Changelog\n\n## Unreleased\n\n## 1.0.0 (2026-12-11)\n\n- A.\n",
+  );
+});
+
 test("changesets are grouped by prefix, then by bump, and kept on one line", () => {
   expect(
     classifyChange({
