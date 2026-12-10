@@ -53,6 +53,22 @@ describe("package-imports", () => {
       });
   });
 
+  test("reports the packages removed after 0.9 with their replacement", () => {
+    const result = packageImportsRule.apply(
+      {
+        path: "relkit.config.ts",
+        text: 'import { localEvent } from "@relkit/local";\nimport { sqlite } from "@relkit/drizzle/sqlite";\n',
+      },
+      testContext(),
+    );
+    expect(result.findings.map((finding) => [finding.line, finding.message])).toEqual([
+      [1, expect.stringContaining("@relkit/local is removed.")],
+      [2, expect.stringContaining("defineDatabase from relkit/database")],
+    ]);
+    for (const name of ["effect-mq", "docker", "aws", "pulumi", "cloudflare"])
+      expect(packageTarget(`@relkit/${name}`)).toMatchObject({ kind: "removed" });
+  });
+
   test("maps every former package to an export the 0.9 packages publish", () => {
     const manifests: Record<string, string> = {
       relkit: "relkit",
