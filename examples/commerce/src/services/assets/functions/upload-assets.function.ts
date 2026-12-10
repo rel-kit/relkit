@@ -1,7 +1,9 @@
 /** Validates multipart image files, writes them through the declared assets bucket and returns their uploaded names. */
 import { defineFunction } from "relkit/functions";
 import { s } from "relkit/schema";
+// #region put
 import assets from "../buckets/assets.bucket.js";
+// #endregion put
 
 // #region file-schema
 const uploadedFile = s.file({
@@ -24,6 +26,7 @@ const uploadAssets = defineFunction({
     files: s.array(s.string()),
   }),
 
+  // #region put
   dependencies: { buckets: { assets } },
 
   handler: async ({ label, primary, attachments }, context) => {
@@ -40,6 +43,7 @@ const uploadAssets = defineFunction({
 
     return { label, files: files.map(({ name }) => name) };
   },
+  // #endregion put
   // #region file-schema
 });
 // #endregion file-schema

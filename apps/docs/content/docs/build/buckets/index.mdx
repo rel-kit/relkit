@@ -9,13 +9,8 @@ sidebar:
   icon: hard-drive
 ---
 
-A bucket stores files such as product images and invoices. Its definition gives the bucket a stable
-identity, selects the store that holds its files and sets the files it accepts. Functions read and
-write a bucket through `context.buckets` after declaring it as a dependency.
-
-## Example [#example]
-
-This bucket accepts images and JSON files, with a maximum size of 5 MB per object:
+Store files, such as product images and invoices. A function reads and writes them through
+`context.buckets`.
 
 <include
   source="examples/commerce/src/services/assets/buckets/assets.bucket.ts"
@@ -25,43 +20,29 @@ This bucket accepts images and JSON files, with a maximum size of 5 MB per objec
   /_snippets/source/examples/commerce/src/services/assets/buckets/assets.bucket.ts
 </include>
 
-`id` identifies this bucket in RelKit; keep it stable when you move or rename the file.
-`connection` selects the `storage` entry named `assets` in your application configuration, which
-determines the store that holds the files. `visibility` controls object visibility; authentication
-for an upload endpoint is configured separately. Buckets have no generated browser API: a frontend
-uploads through a route, or through a signed URL that a function creates.
+`connection` picks the `storage` entry that holds the files. No browser API: a frontend uploads
+through a route, or a signed URL a function makes.
 
 <include>/_setup/storage.mdx</include>
 
 ## What you can do [#what-you-can-do]
 
-<CardGroup cols={2}>
-  <Card title="Define a bucket" href="/docs/build/buckets/define" icon="settings">
-    Choose the store, size limit, media types and visibility.
-  </Card>
-  <Card title="Upload, read and delete files" href="/docs/build/buckets/upload" icon="upload">
-    Write files from a function, read them back, share download links and delete them.
-  </Card>
-  <Card title="Configure local storage" href="/docs/operate/local-services" icon="container">
-    Run MinIO from the generated `compose.yaml`.
-  </Card>
-  <Card title="Upload product images" href="/guides/storage/upload-product-images" icon="image">
-    Follow a complete example with an HTTP endpoint.
-  </Card>
-</CardGroup>
+| Task                                | Page                                                           |
+| ----------------------------------- | -------------------------------------------------------------- |
+| Pick the store, size, types, access | [Defining buckets](/docs/build/buckets/define)                 |
+| Save, read, share and delete files  | [Uploads](/docs/build/buckets/upload)                          |
+| Run MinIO from `compose.yaml`       | [Local services](/docs/operate/local-services)                 |
+| Full example with an HTTP endpoint  | [Upload product images](/guides/storage/upload-product-images) |
 
-## Limits [#limits]
+## Good to know [#limits]
 
-- S3-compatible stores, through `@relkit/s3`, are the storage integration. A bucket descriptor
-  alone does not select one; the `storage` entry in `relkit.config.ts` does.
-- `get()` loads a whole file into memory. Uploads through a route are buffered; for large media,
-  use a signed upload URL instead of raising a route's body limit.
-- Signed URLs need a store that supports them. `s3()` does, including the local MinIO. The test
-  bucket of `@relkit/testing` does not, and rejects with `RELKIT_BUCKET_CAPABILITY_UNSUPPORTED`.
-
-## Reference [#reference]
-
-See the [Buckets reference](/docs/api/buckets) for `defineBucket` and the bucket client's exact
-operations.
+- `visibility` sets who sees objects. Upload endpoint auth is set apart, on the route.
+- Store = any S3-compatible service, through `@relkit/s3`. The `storage` entry picks it, not the
+  bucket file.
+- `get()` loads a whole file into memory. Route uploads are buffered: for big media, use a signed
+  upload URL, not a bigger body limit.
+- Signed URLs: `s3()` and local MinIO, yes. The `@relkit/testing` test bucket rejects them with
+  `RELKIT_BUCKET_CAPABILITY_UNSUPPORTED`.
+- Reference: [Buckets API](/docs/api/buckets).
 
 <include>/_snippets/generated/related/docs-build-buckets-index.mdx</include>
