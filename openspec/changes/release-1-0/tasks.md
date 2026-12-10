@@ -29,7 +29,7 @@
 
 ## 4. Docs notes
 
-- [ ] 4.1 Keep `docs-notes.md` current as sections 1 to 3 change names: each removal, rename and new code gets its line, and a line whose names changed is brought up to date, in the commit that lands the code.
+- [x] 4.1 Keep `docs-notes.md` current as sections 1 to 3 change names: each removal, rename and new code gets its line, and a line whose names changed is brought up to date, in the commit that lands the code.
 - [ ] 4.2 After the docs rewrite is merged, apply every `ready` line of `docs-notes.md` to the rewritten pages and sync them with the code (names, examples, the per-database tables and the generated files); verify the docs build and its checks, and mark each line applied. If the rewrite has not merged when section 5 is ready, the owner decides whether the release waits (`design.md`, "Constraint").
 - [ ] 4.3 Make the versioning page state the date `1.0.0` was released in place of the target date, as "Published 1.0 criteria" requires, taken from the release itself (such as the date of the `1.0.0` changelog entry) so that no page edit is needed after the version pull request merges; verify with a fixture entry.
 
