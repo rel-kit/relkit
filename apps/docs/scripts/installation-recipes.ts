@@ -9,6 +9,9 @@ const nativeAgent = { name: "@relkit/langchain", capabilities: ["agent-execution
 // Channels and agent threads use a Redis `cache` entry.
 const agentState = { name: "@relkit/redis" } as const;
 const client = { name: "@relkit/client", peers: [] } as const;
+// LangChain installs its own newer langsmith; relkit check reads the application's copy.
+const langsmithNote =
+  "Without `langsmith`, `relkit check` warns that the copy LangChain pulls in is untested.";
 
 export const installationRecipes = {
   // A sqlite() entry needs no package beyond relkit; a postgres() entry needs its package.
@@ -23,7 +26,7 @@ export const installationRecipes = {
       { name: "@relkit/better-auth", capabilities: ["better-auth"], includeOwner: false },
     ],
   },
-  agent: { title: "Native agent", selections: [nativeAgent, agentState] },
+  agent: { title: "Native agent", selections: [nativeAgent, agentState], note: langsmithNote },
   "ai-sdk-agent": {
     title: "AI SDK agent",
     selections: [
@@ -37,6 +40,7 @@ export const installationRecipes = {
       { name: "@relkit/langchain", capabilities: ["agent-execution", "agent-deep"] },
       agentState,
     ],
+    note: langsmithNote,
   },
   // The authoring API and the CLI an existing Bun project adds before it has a relkit.config.ts.
   core: {
