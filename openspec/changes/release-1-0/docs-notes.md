@@ -138,6 +138,20 @@ Every deprecated API was removed by `release-1-0` task 2.1. Each line names a pa
 | --- | --- | --- |
 | `relkit dev` picks up a change to the project root's `tsconfig*.json`, `jsconfig.json`, `package.json` or `bunfig.toml` on the next save, such as a new path alias in a file `tsconfig.json` extends; no restart is needed. | `release-1-0` task 3.4 | ready |
 
+### Upgrading an application from Drizzle (logistics trial, task 1.1)
+
+| What it must say | From | Status |
+| --- | --- | --- |
+| Adopting a database Drizzle made: run `relkit db migrate create --initial` first, then `relkit db migrate up`; only then `relkit auth generate` or `relkit db migrate create` for a change. Without the adoption they refuse with "Adopt it first with relkit db migrate create --initial". | `release-1-0` task 1.1 | ready |
+| A Better Auth database made before 0.9 can keep `account.issuer` as `not null`, which RelKit's entities do not have: sign-up fails and `relkit dev` reports `RELKIT_AUTH_SCHEMA_MISMATCH`. `relkit db migrate create` sees no change and `status --check` passes, because neither compares columns the entities do not declare; write a migration that drops the column (and its index), with an example. | `release-1-0` task 1.1 | ready |
+| The same adoption page shows the migration that turns Better Auth's second timestamps from Drizzle (`integer` mode `timestamp`) into the milliseconds `t.datetime()` reads, next to the `issuer` drop. | `release-1-0` task 1.1 | ready |
+| `findMany` `orderBy` moved from `{ field: "createdAt", direction: "desc" }` to `{ createdAt: "desc" }`, and Better Auth's repositories are `authUsers`, `authSessions`, `authAccounts` and `authVerifications` (the keys of `authEntities`), not `user`, `session`, `account`, `verification`. | `release-1-0` task 1.1 | ready |
+| An application on SQLite whose event functions were on `@relkit/local`: each event function needs `delivery: "ephemeral"` or a Postgres `database` entry, and channels and agent state need `cache: { default: redis() }` from `@relkit/redis`; say both in the upgrade guide, with the error each gives when missing. | `release-1-0` task 1.1 | ready |
+| A database service may keep several entities in one `entities/<name>.entities.ts` file, as `relkit auth generate` does with `auth.entities.ts`; other services and routes may import it like `entities/<name>.entity.ts`. | `release-1-0` task 1.1 | ready |
+| `relkit db migrate create --initial` adopts a database that matches the entities. With only some of their tables (an entity or `audit: true` added before adoption) it refuses and names the missing tables: adopt without them, then add them back and run `relkit db migrate create`. | `release-1-0` task 1.1 | ready |
+| `relkit db migrate` without a subcommand fails with `RELKIT_DB_CONFIG` and lists `create \| up \| down \| status`. | `release-1-0` task 1.1 | ready |
+| An audited write inside `database.transaction(...)` names the signed-in user as its actor, like any other write of the function. | `release-1-0` task 1.1 | ready |
+
 ## Forced edits
 
 Edits this change made in `apps/docs` because a check failed without them.
