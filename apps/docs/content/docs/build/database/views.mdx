@@ -23,11 +23,11 @@ Needs: the [database service](/docs/build/database/define).
 Register it in `entities` like an entity. Its repository has `findOne`, `findOneOrFail`, `findMany`
 and `count`. No writes.
 
-| `kind`                        | Is                                        | Rows                       | Migration |
-| ----------------------------- | ----------------------------------------- | -------------------------- | --------- |
-| `"virtual"` (default)         | Subquery on each read                     | Always current             | No        |
-| `"view"`                      | Database view. Needs a primary key field. | Always current             | Yes       |
-| `"materialized"`              | Postgres materialized view                | As of the last `refresh()` | Yes       |
+| `kind`                | Is                                        | Rows                       | Migration |
+| --------------------- | ----------------------------------------- | -------------------------- | --------- |
+| `"virtual"` (default) | Subquery on each read                     | Always current             | No        |
+| `"view"`              | Database view. Needs a primary key field. | Always current             | Yes       |
+| `"materialized"`      | Postgres materialized view                | As of the last `refresh()` | Yes       |
 
 `reads` lists the entities the query reads. Each must be in the same service.
 
