@@ -132,7 +132,10 @@ test("auth generate on tables made before RelKit's migrations asks to adopt them
   db.run("create table items (id integer primary key, title text not null)");
   db.close();
   const generated = await run(root, ["auth", "generate"], env);
-  expect(generated).toMatchObject({ code: 1, json: { error: { code: "RELKIT_DB_MIGRATE_FAILED" } } });
+  expect(generated).toMatchObject({
+    code: 1,
+    json: { error: { code: "RELKIT_DB_MIGRATE_FAILED" } },
+  });
   expect(generated.json.error.message).toContain("(items)");
   expect(generated.json.error.message).toContain("relkit db migrate create --initial");
   expect(await migrations(root).catch(() => [])).toEqual([]);
