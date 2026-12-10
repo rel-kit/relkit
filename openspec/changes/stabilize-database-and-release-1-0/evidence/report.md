@@ -195,3 +195,12 @@ One run each on 2026-12-09 at `8c71a8653`, on Bun `1.3.10` and on Node `24.22.2`
 | Replica (8.3): after replay resumes and catches up, a read with the token goes to the replica (it returns a value changed on the primary alone while replay is paused again) | pass | pass | pass | pass |
 
 **Fix found by the proof (`8c71a8653`).** On Postgres a view's `count(*)` and `sum()` come back as strings, so the commerce `StoreSales` view returned `"2"` for a `t.integer()` field and its route failed its output schema with a 500. A view's integer field is now read through MikroORM's `double` type, which returns a number. The Postgres `labs-conformance.ts` had cast `count(*)::int`, which hid it; the cast is gone, and the script fails without the fix and passes with it. Rerun with the fix: the Postgres `labs-conformance.ts` on Bun and Node 24, the MySQL `capabilities-conformance.ts` on Bun and Node 24, the SQLite `views-conformance.ts` on Bun and Node 24, and the `packages/relkit` database tests (132).
+
+## The GitHub run of task 5.3
+
+Dispatched on 2026-12-10 on `ec6bc4052`, after the push. Run 48470883835 of `core-nightly.yml` passed. Run 48470898351, with `failing_fixture=true`, failed at its step "Fail on purpose for the failing fixture", as it must. Every leg is under eight minutes, so the replica job stays one job (decision 33).
+
+| Job | Bun 1.3.10 | Node 22 | Node 24 |
+| --- | --- | --- | --- |
+| Runtime features (the four capability suites and the query builder contract) | 6 min 7 s | 5 min 14 s | 5 min 27 s |
+| Read replicas | 1 min 53 s | 1 min 42 s | 1 min 35 s |

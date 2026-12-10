@@ -46,7 +46,7 @@
 
 - [x] 5.1 Add the capability conformance scripts to the legs of `core-runtimes.yml` that start SQLite, Postgres, MySQL and MongoDB, limited by path on pull requests in `scripts/ci-scope-table.ts`; verify with `actionlint` and with `bun scripts/ci-local.ts` on the job.
 - [x] 5.2 Add the replica job of D5: a Postgres primary with a streaming replica, a MySQL source and replica with `gtid_mode=ON`, a MongoDB replica set with a secondary; run the three `replica-conformance.ts` scripts and `tests/integration/database-replicas.test.ts` on Bun, Node 22 and Node 24, with a 120-second `afterEach` limit where a test stops a container.
-- [ ] 5.3 Verify on GitHub, through a dispatched run of the branch, that both pass on the three runtimes and that a deliberately failing step fails the gate; record the time of each leg and split the job by database if a leg passes eight minutes.
+- [x] 5.3 Verify on GitHub, through a dispatched run of the branch, that both pass on the three runtimes and that a deliberately failing step fails the gate; record the time of each leg and split the job by database if a leg passes eight minutes.
   Waits for the owner's push; runs in phase 8.
 - [x] 5.4 Add the four rows to `scripts/maturity-coverage-table.ts` with a test for each database the row is offered on (D4); verify `bun scripts/maturity-coverage.ts` reports each row covered on Bun, Node 22 and Node 24 by a nightly workflow, and that it fails and names the database when the test of one database is removed.
 - [x] 5.5 Run the contract tests of 3.6 in the legs of `core-runtimes.yml` that start SQLite, Postgres and MySQL, on Bun, Node 22 and Node 24, and name them in the coverage of the "Database module" row; verify the coverage check fails when they are removed.
