@@ -1,4 +1,4 @@
-Write and start the development services, then check and run the app from the app root:
+Start the development services, then check and run the app, from the app root:
 
 ```sh title="Terminal — application root"
 bun x relkit docker
@@ -8,8 +8,11 @@ bun run typecheck
 bun run dev
 ```
 
-`relkit docker` writes a `compose.yaml` with one service per kind of store in `defineApp` and puts
-their values in `.env.local`. `check` validates the graph and starts nothing. `dev` reads `.env.local`;
-a missing store variable stops it with `RELKIT_PROVIDER_ENV_MISSING`. `docker compose down` stops the
-services and keeps their volumes. [Run local services with Docker](/docs/operate/local-services)
-covers changing them.
+| Command               | Does                                                                         |
+| --------------------- | ---------------------------------------------------------------------------- |
+| `relkit docker`       | Writes `compose.yaml`, one service per kind of store, and `.env.local`.      |
+| `check`               | Validates the graph. Starts nothing.                                         |
+| `dev`                 | Reads `.env.local`. A missing store variable: `RELKIT_PROVIDER_ENV_MISSING`. |
+| `docker compose down` | Stops the services. Keeps their volumes.                                     |
+
+To change the services: [Run local services with Docker](/docs/operate/local-services).

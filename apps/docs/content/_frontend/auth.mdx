@@ -1,5 +1,5 @@
-Once the service and `/api/auth` mount are running, use Better Auth's browser client for sign-in.
-First complete the [frontend auth installation](/docs/build/auth/clients#create-a-browser-auth-client):
+Sign in from the browser with Better Auth's client. Needs: the service and its `/api/auth` mount
+running, and the [frontend auth install](/docs/build/auth/clients#create-a-browser-auth-client).
 
 <include
   source="examples/auth/src/platform/auth-client.ts"
@@ -9,12 +9,11 @@ First complete the [frontend auth installation](/docs/build/auth/clients#create-
   /_snippets/source/examples/auth/src/platform/auth-client.ts
 </include>
 
-`emailAndPassword` on the service enables this `signIn.email` operation. Keep the public URL and
-mount aligned with your backend, allow the browser to manage session cookies, and handle rejected
-requests in the calling UI. These native auth endpoints are not RelKit-generated RPC operations.
-Never import the server service, database, or secret into the browser.
+`emailAndPassword` on the service turns on `signIn.email`. Keep the public URL and mount the same
+as the backend. Let the browser manage session cookies. Handle a rejected request in the UI. These
+are Better Auth's own endpoints, not generated RelKit operations.
 
-For application route hooks after sign-in, use
-[`BetterAuthRelkitClientProvider`](/docs/api/better-auth#betterauthrelkitclientprovider) as shown in
-[React authentication](/docs/build/client/authentication). Follow the
-[sign-in guide](/guides/auth/email-password-sign-in) for the complete flow.
+- Never import the server service, database or secret into the browser.
+- Route hooks after sign-in: [`BetterAuthRelkitClientProvider`](/docs/api/better-auth#betterauthrelkitclientprovider),
+  as in [React authentication](/docs/build/client/authentication).
+- Whole flow: [sign-in guide](/guides/auth/email-password-sign-in).

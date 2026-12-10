@@ -1,7 +1,7 @@
 ## Set up [#pre-setup]
 
-Durable application events are stored in a Postgres `database` entry. An app whose event functions
-are all ephemeral needs no store: they run in the publishing process.
+Durable events live in a Postgres `database` entry. Only ephemeral event functions? No store: they
+run in the publishing process.
 
 <Steps>
 <Step title="Install the event provider" icon="package">
@@ -17,19 +17,19 @@ are all ephemeral needs no store: they run in the publishing process.
   /_snippets/source/apps/docs/examples/setup/events.ts
 </include>
 
-The entry reads `DATABASE_URL`; `relkit docker` writes a Postgres service and the local value, so
-this path needs no new `defineEnv` fields. The same entry runs jobs and schedules. A scaffold may
-already have added it; reuse it instead of adding a second entry.
+Reads `DATABASE_URL`. `relkit docker` writes a Postgres service and the local value: no new
+`defineEnv` fields. The same entry runs jobs and schedules. A scaffold may have added it already;
+reuse it, never add a second.
 
 </Step>
 <Step title="Validate the event and consumer" icon="terminal">
 
-After registering the event and listener:
+After you register the event and its listener:
 
 <include>/_setup/docker-run.mdx</include>
 
-Follow [Handle order events](/guides/events/react-to-order-events) to publish
-an event and verify its consumer. Defining an event alone does not run a listener.
+Defining an event runs no listener. Publish one and check its consumer:
+[Handle order events](/guides/events/react-to-order-events).
 
 </Step>
 </Steps>

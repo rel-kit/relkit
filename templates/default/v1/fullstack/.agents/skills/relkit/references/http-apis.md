@@ -110,14 +110,13 @@ subscriber, tool, or agent is not a route target. To expose agent behavior, use 
 
 #### Use from the frontend
 
-After [frontend installation, contract pull, and provider setup](https://relkit.dev/guides/frontend/connect-react),
-call this `POST /echo` route with its domain input. The route targets the function `echo.echo`, so
-both React and TypeScript callers reach it as `api.echo.echo`.
+Call `POST /echo` with its domain input. Needs: [frontend install, contract pull and provider](https://relkit.dev/guides/frontend/connect-react).
+The route targets the function `echo.echo`, so React and TypeScript both call `api.echo.echo`.
 
 **React**
 
-Render this component under `RelkitClientProvider`. Clicking the button sends `{ message }` and
-displays the inferred `{ message: string }` result:
+Render under `RelkitClientProvider`. The button sends `{ message }` and shows the inferred
+`{ message: string }` result:
 
 ```tsx title="src/EchoButton.tsx"
 "use client";
@@ -150,7 +149,8 @@ export function EchoButton() {
 
 **TypeScript**
 
-Without React, load the browser identity before the mutation and call the generated operation:
+Without React, load the browser identity before the mutation, then call the generated operation.
+The React provider does this step for hooks.
 
 ```ts title="src/echo-client.ts"
 /** Calls the Echo route from a TypeScript browser frontend without React or backend source imports. */
@@ -185,14 +185,13 @@ export async function echoMessage(baseUrl: string, message: string) {
 }
 ```
 
-The React provider performs this identity step for hooks.
-
-These calls send the route's own REST request, the one the OpenAPI document describes, with the same authorization and policy. Pass domain input rather
-than assembling the route's REST mapping. Raw handlers and routes with `client: false` do not
-generate these operations. Never import the backend descriptor into the browser.
+These calls send the route's own REST request, the one in the OpenAPI document, with the same
+authorization and policy. Pass domain input; never build the REST mapping yourself. Raw handlers
+and routes with `client: false` generate no operation. Never import the backend descriptor into
+the browser.
 
 Reference: [`useRouteMutation`](https://relkit.dev/docs/api/client#useroutemutation),
-[`createApi`](https://relkit.dev/docs/api/client#createapi). Continue with [mutations](https://relkit.dev/docs/build/client/mutations).
+[`createApi`](https://relkit.dev/docs/api/client#createapi). Next: [mutations](https://relkit.dev/docs/build/client/mutations).
 
 #### Map a GET request with only a target
 
@@ -209,11 +208,7 @@ export const GET = defineRoute({
 });
 ```
 
-After [frontend setup and contract pull](https://relkit.dev/guides/frontend/connect-react), render the Hello route
-through `api.hello.greet`. The route's `target` is the service member `hello.hello`; the `api`
-property comes from the ID of the function behind it, `hello.greet`, set in
-`src/services/hello/functions/hello.function.ts`.
-`name` and `data.message` are inferred from the backend function's schemas:
+Call the Hello route from React as `api.hello.greet`. Needs: [frontend setup and contract pull](https://relkit.dev/guides/frontend/connect-react).
 
 ```tsx title="src/App.tsx — frontend"
 "use client";
@@ -248,9 +243,13 @@ export default function App() {
 }
 ```
 
-Keep function calls and service imports on the backend. A function or service needs a client-exposed
-route before the browser can call it. The provider handles identity and query state; the
-[Frontend guide](https://relkit.dev/guides/frontend/connect-react) also shows where this component belongs in Next.js.
+The route's `target` is the service member `hello.hello`. The `api` name comes from the ID of the
+function behind it, `hello.greet`, in `src/services/hello/functions/hello.function.ts`. `name` and
+`data.message` are inferred from that function's schemas.
+
+Function calls and service imports stay on the backend. A function or service needs a
+client-exposed route before the browser can call it. The provider handles identity and query
+state. Where this goes in Next.js: [Frontend guide](https://relkit.dev/guides/frontend/connect-react).
 
 Reference: [`useRoute`](https://relkit.dev/docs/api/client#useroute),
 [`RelkitClientProvider`](https://relkit.dev/docs/api/client#relkitclientprovider).

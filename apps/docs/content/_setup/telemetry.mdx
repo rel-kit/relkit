@@ -1,17 +1,17 @@
-## Pre-setup
+## Set up [#pre-setup]
 
-Start with local logging and bounded capture; neither requires a telemetry account, exporter,
-new `defineEnv` fields, or a Docker service. Merge these settings into your existing `defineApp`
-configuration, retaining its environment contract:
+Start with local logs and bounded capture. No telemetry account, exporter, `defineEnv` field or
+Docker service needed. Merge into your `defineApp`, keeping its environment contract:
 
 <include source="apps/docs/examples/setup/telemetry.ts" lang="ts" meta='title="relkit.config.ts"'>
   /_snippets/source/apps/docs/examples/setup/telemetry.ts
 </include>
 
-Run `bun run check` and `bun run dev`, then send a request to an existing route to produce
-correlated logs. For a UI, complete the separate [Inspector setup](/docs/operate/inspector):
-installation alone does not enable its bridge. Run your application's Postgres, Redis and MinIO from the
-[development services](/docs/operate/local-services).
+Run `bun run check` and `bun run dev`, then call a route: you get correlated logs.
 
-Remote Sentry/OTLP export is optional. Their integrations have no development service; configure a reachable service and supply its named endpoint/secret bindings only when
-selecting that exporter. Those binding references are distinct from application `context.env` fields.
+- A UI needs its own [Inspector setup](/docs/operate/inspector). Installing it does not turn on
+  its bridge.
+- Postgres, Redis and MinIO for your app: [development services](/docs/operate/local-services).
+- Sentry and OTLP export are optional and have no development service. Point them at a reachable
+  service and give their endpoint and secret bindings only when you pick that exporter. Those
+  bindings are separate from your app's `context.env` fields.

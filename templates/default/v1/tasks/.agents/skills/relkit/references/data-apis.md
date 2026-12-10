@@ -72,18 +72,19 @@ and a [route](https://relkit.dev/docs/build/routes) exposes the ones callers may
 
 ### Set up
 
-Add the database service from the application root:
+From the app root:
 
 ```sh title="Terminal — application root"
 bun run relkit add database --driver postgres
 ```
 
-The command adds the `database` entry to `relkit.config.ts`, installs `@relkit/postgres`, and creates
-the service, an example entity and the migration scripts. Use `--driver sqlite` for a SQLite file; it
-installs nothing, because `relkit` carries the SQLite support. For Postgres in development, start the
-database with [PostgreSQL in local Docker](https://relkit.dev/docs/operate/local-services). Then follow [Define
-the database service](https://relkit.dev/docs/build/database/define) and [Create and apply
-migrations](https://relkit.dev/docs/build/database/migrations).
+Adds the `database` entry to `relkit.config.ts`, installs `@relkit/postgres`, and creates the
+service, an example entity and the migration scripts.
+
+`--driver sqlite` uses a SQLite file and installs nothing: `relkit` carries SQLite. Postgres in
+development: [PostgreSQL in local Docker](https://relkit.dev/docs/operate/local-services). Next:
+[Define the database service](https://relkit.dev/docs/build/database/define) and
+[Create and apply migrations](https://relkit.dev/docs/build/database/migrations).
 
 #### Choose an entry
 

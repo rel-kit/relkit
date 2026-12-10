@@ -1,6 +1,6 @@
-After [frontend setup and pulling the greeting agent's contract](/guides/frontend/connect-react),
-render this component under the provider. Supply a stable business `threadId` owned by your
-application, such as the ID of the conversation the user opened:
+Call the agent from React. Needs: [frontend setup and the greeting agent's contract](/guides/frontend/connect-react).
+Render under the provider. Pass a stable `threadId` your app owns, such as the ID of the open
+conversation:
 
 <include
   source="apps/docs/examples/frontend/assistant.tsx"
@@ -10,10 +10,14 @@ application, such as the ID of the conversation the user opened:
   /_snippets/source/apps/docs/examples/frontend/assistant.tsx
 </include>
 
-This is the same `hello.assistant` declaration: `client.public` exposes it, `chat.input: "message"`
-makes `send` accept a string, and `chat.output: "answer"` selects its typed answer. Mounting
-`useAgent` does not start a run. The backend owns models, credentials, tools, and authorization.
+| Declaration on `hello.assistant` | Gives the browser      |
+| -------------------------------- | ---------------------- |
+| `client.public`                  | The agent client.      |
+| `chat.input: "message"`          | `send` takes a string. |
+| `chat.output: "answer"`          | The typed answer.      |
 
-Reference: [`useAgent`](/docs/api/client#useagent).
-Continue with [streaming and controls](/docs/build/agents/streaming) or
+Mounting `useAgent` starts no run. Models, credentials, tools and authorization stay on the
+backend.
+
+Reference: [`useAgent`](/docs/api/client#useagent). Next: [streaming and controls](/docs/build/agents/streaming),
 [recover a thread](/docs/build/agents/streaming#reconnect-and-recover-a-thread).

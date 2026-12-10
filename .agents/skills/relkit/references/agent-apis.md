@@ -50,9 +50,9 @@ export default defineAgent({
 });
 ```
 
-After [frontend setup and pulling the greeting agent's contract](https://relkit.dev/guides/frontend/connect-react),
-render this component under the provider. Supply a stable business `threadId` owned by your
-application, such as the ID of the conversation the user opened:
+Call the agent from React. Needs: [frontend setup and the greeting agent's contract](https://relkit.dev/guides/frontend/connect-react).
+Render under the provider. Pass a stable `threadId` your app owns, such as the ID of the open
+conversation:
 
 ```tsx title="src/Assistant.tsx"
 "use client";
@@ -94,12 +94,16 @@ export function Assistant({ threadId }: { readonly threadId: string }) {
 }
 ```
 
-This is the same `hello.assistant` declaration: `client.public` exposes it, `chat.input: "message"`
-makes `send` accept a string, and `chat.output: "answer"` selects its typed answer. Mounting
-`useAgent` does not start a run. The backend owns models, credentials, tools, and authorization.
+| Declaration on `hello.assistant` | Gives the browser      |
+| -------------------------------- | ---------------------- |
+| `client.public`                  | The agent client.      |
+| `chat.input: "message"`          | `send` takes a string. |
+| `chat.output: "answer"`          | The typed answer.      |
 
-Reference: [`useAgent`](https://relkit.dev/docs/api/client#useagent).
-Continue with [streaming and controls](https://relkit.dev/docs/build/agents/streaming) or
+Mounting `useAgent` starts no run. Models, credentials, tools and authorization stay on the
+backend.
+
+Reference: [`useAgent`](https://relkit.dev/docs/api/client#useagent). Next: [streaming and controls](https://relkit.dev/docs/build/agents/streaming),
 [recover a thread](https://relkit.dev/docs/build/agents/streaming#reconnect-and-recover-a-thread).
 
 ### What you can do

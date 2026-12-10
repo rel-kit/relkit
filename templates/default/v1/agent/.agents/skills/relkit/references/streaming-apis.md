@@ -62,9 +62,9 @@ export const GET = defineRoute({
 });
 ```
 
-After [frontend setup and pulling the commerce contract](https://relkit.dev/guides/frontend/connect-react), render
-this component under the provider. The `GET /reports/:reportId` route exposes the streaming function `orders.stream-order-report`, so
-the hook takes `api.orders.streamOrderReport`:
+Stream an order report from React. Needs: [frontend setup and the commerce contract](https://relkit.dev/guides/frontend/connect-react).
+Render under the provider. `GET /reports/:reportId` exposes the streaming function
+`orders.stream-order-report`, so the hook takes `api.orders.streamOrderReport`:
 
 ```tsx title="src/Report.tsx"
 "use client";
@@ -95,12 +95,12 @@ export function Report() {
 }
 ```
 
-`streamOf` supplies the item type, so `report.items` exposes each item's `completed` field.
-`start({ reportId })` begins the request; `cancel()` releases it. Use the domain input even when
-REST places a field in the URL. Streaming operations are excluded from finite `useRoute` queries.
+`streamOf` gives the item type, so `report.items` has each item's `completed` field.
+`start({ reportId })` sends the request; `cancel()` releases it. Pass the domain input even when
+REST puts a field in the URL. Finite `useRoute` queries leave streaming operations out.
 
-Reference: [`useStream`](https://relkit.dev/docs/api/client#usestream).
-Continue with [start, cancel and reset a stream](https://relkit.dev/docs/build/routes/streaming#start-and-cancel-a-stream).
+Reference: [`useStream`](https://relkit.dev/docs/api/client#usestream). Next:
+[start, cancel and reset a stream](https://relkit.dev/docs/build/routes/streaming#start-and-cancel-a-stream).
 
 ### Start and cancel a stream
 

@@ -1,7 +1,6 @@
 <Callout type="note" title="Merge with your application" icon="settings">
-  The root configuration helper is [`defineApp`](/docs/concepts/application), not `defineConfig`.
-  Merge the entries below into your existing `relkit.config.ts`; keep its ID, environment, other
-  entries and settings. Each entry reads its connection from variables named after its key, so the
-  empty `defineEnv({})` in a standalone example needs no new application variables. Keep your
-  existing environment contract.
+  Merge the entries below into your `relkit.config.ts`, inside
+  [`defineApp`](/docs/concepts/application). Keep its ID, environment contract and other entries.
+  Each entry reads its connection from variables named after its key, so the example's empty
+  `defineEnv({})` adds no app variables.
 </Callout>

@@ -1,5 +1,5 @@
-After [frontend setup and pulling the commerce contract](/guides/frontend/connect-react), render
-this component under the provider. It selects this job's public `exportOrders` name:
+Trigger and watch the `exportOrders` job from React. Needs: [frontend setup and the commerce contract](/guides/frontend/connect-react).
+Render under the provider:
 
 <include
   source="apps/docs/examples/frontend/export-orders.tsx"
@@ -9,10 +9,14 @@ this component under the provider. It selects this job's public `exportOrders` n
   /_snippets/source/apps/docs/examples/frontend/export-orders.tsx
 </include>
 
-The task determines the `orderIds` input. The job's `client.operations` permits triggering and
-observation, while `client.fields` selects public run data. The returned `runId` confirms that
-the provider accepted the run; completion and output arrive through the run observer. The example keeps uncertain
-submissions visible instead of automatically sending them again.
+| On the job          | Does                            |
+| ------------------- | ------------------------------- |
+| Task input          | Sets the `orderIds` input.      |
+| `client.operations` | Allows trigger and observation. |
+| `client.fields`     | Picks the public run data.      |
+
+The returned `runId` means the provider accepted the run. Completion and output come through the
+run observer. The example shows an uncertain submission; it never sends it again on its own.
 
 Reference: [`useJobTrigger`](/docs/api/client#usejobtrigger), [`useJobRun`](/docs/api/client#usejobrun).
-Continue with [Trigger and watch jobs from a client](/docs/build/jobs/clients).
+Next: [Trigger and watch jobs from a client](/docs/build/jobs/clients).

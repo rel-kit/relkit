@@ -76,10 +76,10 @@ run. A browser triggers this job through the generated client; see
 
 ### Set up
 
-Jobs and schedules run on a Postgres `database` entry: the server runs the workers and the
-scheduler, and every server on the same database shares the work. Native job services,
-[Inngest](https://relkit.dev/docs/integrations/inngest) and [Trigger.dev](https://relkit.dev/docs/integrations/trigger),
-go under `providers` instead. Compare their capabilities in [Job providers](https://relkit.dev/docs/build/jobs#job-providers).
+Jobs and schedules run on a Postgres `database` entry. The server runs the workers and the
+scheduler; every server on the same database shares the work. A job service such as
+[Inngest](https://relkit.dev/docs/integrations/inngest) or [Trigger.dev](https://relkit.dev/docs/integrations/trigger) goes under
+`providers` instead. Compare them: [Job providers](https://relkit.dev/docs/build/jobs#job-providers).
 
 1. **Install Postgres jobs**
 
@@ -93,8 +93,8 @@ go under `providers` instead. Compare their capabilities in [Job providers](http
 
 2. **Add the database entry**
 
-   Merge `database` into your root configuration. Keep your existing ID, `env` import and other
-   settings; `relkit add job` adds this entry when the app has none.
+   Merge `database` into your root configuration. Keep your ID, `env` import and other settings.
+   `relkit add job` adds this entry when the app has none.
 
    ```ts title="relkit.config.ts"
    /** Durable application events are stored in the Postgres database entry, which reads DATABASE_URL. */
@@ -107,13 +107,13 @@ go under `providers` instead. Compare their capabilities in [Job providers](http
    });
    ```
 
-   The entry reads `DATABASE_URL`; there are no new `defineEnv` secrets. The same entry stores
-   durable events. With one job service under `providers` beside it, that service runs the jobs that
-   name no `connection`; `relkit check` prints which.
+   Reads `DATABASE_URL`: no new `defineEnv` secrets. The same entry stores durable events. With one
+   job service under `providers` beside it, that service runs the jobs that name no `connection`;
+   `relkit check` prints which.
 
 3. **Check and start after registering the task and job**
 
-   Write and start the development services, then check and run the app from the app root:
+   Start the development services, then check and run the app, from the app root:
 
    ```sh title="Terminal — application root"
    bun x relkit docker
@@ -123,14 +123,17 @@ go under `providers` instead. Compare their capabilities in [Job providers](http
    bun run dev
    ```
 
-   `relkit docker` writes a `compose.yaml` with one service per kind of store in `defineApp` and puts
-   their values in `.env.local`. `check` validates the graph and starts nothing. `dev` reads `.env.local`;
-   a missing store variable stops it with `RELKIT_PROVIDER_ENV_MISSING`. `docker compose down` stops the
-   services and keeps their volumes. [Run local services with Docker](https://relkit.dev/docs/operate/local-services)
-   covers changing them.
+   | Command               | Does                                                                         |
+   | --------------------- | ---------------------------------------------------------------------------- |
+   | `relkit docker`       | Writes `compose.yaml`, one service per kind of store, and `.env.local`.      |
+   | `check`               | Validates the graph. Starts nothing.                                         |
+   | `dev`                 | Reads `.env.local`. A missing store variable: `RELKIT_PROVIDER_ENV_MISSING`. |
+   | `docker compose down` | Stops the services. Keeps their volumes.                                     |
 
-   Use `bun run relkit jobs capabilities` to inspect the selected job service, then follow
-   [Export orders in the background](https://relkit.dev/guides/jobs/export-orders-in-the-background) to submit and observe a run.
+   To change the services: [Run local services with Docker](https://relkit.dev/docs/operate/local-services).
+
+   `bun run relkit jobs capabilities` shows the selected job service. Submit and watch a run:
+   [Export orders in the background](https://relkit.dev/guides/jobs/export-orders-in-the-background).
 
 #### Run jobs locally
 

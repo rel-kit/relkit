@@ -1,5 +1,5 @@
-After [frontend setup and pulling the commerce contract](/guides/frontend/connect-react), render
-this component under the provider with your application's stable business `threadId`:
+Run and resume the order review graph from React. Needs: [frontend setup and the commerce contract](/guides/frontend/connect-react).
+Render under the provider with your app's stable `threadId`:
 
 <include
   source="apps/docs/examples/frontend/order-review.tsx"
@@ -9,10 +9,10 @@ this component under the provider with your application's stable business `threa
   /_snippets/source/apps/docs/examples/frontend/order-review.tsx
 </include>
 
-`defineGraph` generates an agent client too. The initial `run` receives `{ orderId }`; the review
-node's `resume: z.boolean()` makes the continuation accept a boolean. Resume the same thread with
-`{ resume: true }`, and show the final `output.result`. Do not send a replacement initial run to
-answer an interrupt or replay an uncertain submission.
+`defineGraph` generates an agent client too. The first `run` takes `{ orderId }`. The review
+node's `resume: z.boolean()` makes the continuation take a boolean: resume the same thread with
+`{ resume: true }`, then show `output.result`. To answer an interrupt or replay an uncertain
+submission, resume; never send a new first run.
 
-Reference: [`useAgent`](/docs/api/client#useagent).
-Continue with [recover a thread](/docs/build/agents/streaming#reconnect-and-recover-a-thread).
+Reference: [`useAgent`](/docs/api/client#useagent). Next:
+[recover a thread](/docs/build/agents/streaming#reconnect-and-recover-a-thread).

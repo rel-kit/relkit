@@ -1,14 +1,14 @@
-After [frontend setup and pulling the commerce contract](/guides/frontend/connect-react), render
-this component under the provider. The `GET /reports/:reportId` route exposes the streaming function `orders.stream-order-report`, so
-the hook takes `api.orders.streamOrderReport`:
+Stream an order report from React. Needs: [frontend setup and the commerce contract](/guides/frontend/connect-react).
+Render under the provider. `GET /reports/:reportId` exposes the streaming function
+`orders.stream-order-report`, so the hook takes `api.orders.streamOrderReport`:
 
 <include source="apps/docs/examples/frontend/report.tsx" lang="tsx" meta='title="src/Report.tsx"'>
   /_snippets/source/apps/docs/examples/frontend/report.tsx
 </include>
 
-`streamOf` supplies the item type, so `report.items` exposes each item's `completed` field.
-`start({ reportId })` begins the request; `cancel()` releases it. Use the domain input even when
-REST places a field in the URL. Streaming operations are excluded from finite `useRoute` queries.
+`streamOf` gives the item type, so `report.items` has each item's `completed` field.
+`start({ reportId })` sends the request; `cancel()` releases it. Pass the domain input even when
+REST puts a field in the URL. Finite `useRoute` queries leave streaming operations out.
 
-Reference: [`useStream`](/docs/api/client#usestream).
-Continue with [start, cancel and reset a stream](/docs/build/routes/streaming#start-and-cancel-a-stream).
+Reference: [`useStream`](/docs/api/client#usestream). Next:
+[start, cancel and reset a stream](/docs/build/routes/streaming#start-and-cancel-a-stream).

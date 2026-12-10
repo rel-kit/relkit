@@ -1,15 +1,14 @@
 ## Set up [#pre-setup]
 
-Authentication needs a database service; for a new app, complete
-[PostgreSQL in local Docker](/docs/operate/local-services) first. Then scaffold the auth
-service from the application root, once:
+Needs a database. New app: do [PostgreSQL in local Docker](/docs/operate/local-services) first.
+Then, once, from the app root:
 
 ```sh title="Terminal"
 bun run relkit add auth --adapter better-auth
 ```
 
-The command installs `@relkit/better-auth` and `better-auth`, writes the Better Auth file
-`src/services/auth/better-auth.ts` and its service, which RelKit mounts at `/api/auth`, and merges
-environment declarations. It does not generate a secret, create tables, apply migrations or protect
-your business endpoints. [Set up Better Auth](/docs/build/auth/better-auth) walks through those
-steps and the manual installation.
+Installs `@relkit/better-auth` and `better-auth`. Writes `src/services/auth/better-auth.ts` and
+its service, mounted at `/api/auth`. Merges the environment fields.
+
+It does not create a secret, create tables, run migrations or protect your routes.
+[Set up Better Auth](/docs/build/auth/better-auth) covers those steps and the manual install.

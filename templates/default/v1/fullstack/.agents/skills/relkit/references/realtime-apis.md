@@ -38,9 +38,9 @@ export default announcements;
 
 #### Subscribe from the frontend
 
-After [frontend setup and pulling the commerce contract](https://relkit.dev/guides/frontend/connect-react), render
-this component under the provider. It subscribes to this declaration's `announcements.feed` channel and reads messages through
-`api.announcements.getAnnouncements`, the `GET /announcements` route:
+Subscribe to `announcements.feed` from React. Needs: [frontend setup and the commerce contract](https://relkit.dev/guides/frontend/connect-react).
+Render under the provider. Messages load through `api.announcements.getAnnouncements`, the
+`GET /announcements` route:
 
 ```tsx title="src/Announcements.tsx"
 "use client";
@@ -83,12 +83,13 @@ export function Announcements() {
 }
 ```
 
-`params: {}` selects the channel's empty partition schema. `posted` is a declared event, so its
-callback is checked against the event map. The route query restores the authoritative messages
-after updates, catch-up, or replay gaps. A backend function publishes with `ctx.channels.<name>.trigger()`; the browser subscribes.
+`params: {}` picks the channel's empty partition schema. `posted` is a declared event, so its
+callback is checked against the event map. The route query reloads the true messages after
+updates, catch-up or replay gaps. A backend function publishes with
+`ctx.channels.<name>.trigger()`; the browser subscribes.
 
 Reference: [`useChannel`](https://relkit.dev/docs/api/client#usechannel), [`useRealtime`](https://relkit.dev/docs/api/client#userealtime).
-Continue with [subscription and recovery](https://relkit.dev/docs/build/realtime/react).
+Next: [subscription and recovery](https://relkit.dev/docs/build/realtime/react).
 
 ### What you can do
 

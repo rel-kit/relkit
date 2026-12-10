@@ -1,6 +1,7 @@
 ## Set up [#pre-setup]
 
-Use Redis from the generated `compose.yaml` for replay, fanout, and presence. Start from an existing RelKit app and a running Docker daemon.
+Redis from the generated `compose.yaml` runs replay, fanout and presence. Needs: a RelKit app and
+Docker running.
 
 <Steps>
 <Step title="Install Redis support" icon="package">
@@ -16,10 +17,9 @@ Use Redis from the generated `compose.yaml` for replay, fanout, and presence. St
   /_snippets/source/apps/docs/examples/setup/realtime.ts
 </include>
 
-Channels use the `redis()` cache entry; with more than one, a channel's `connection` names it. The
-entry reads `REDIS_URL`, which `relkit docker` writes for development, so there are no additional
-application environment fields. Agent checkpoints need the separate
-[agent-state configuration](/docs/build/agents#pre-setup).
+Channels use the `redis()` cache entry. More than one entry: a channel's `connection` names it.
+Reads `REDIS_URL`, which `relkit docker` writes for development: no new app environment fields.
+Agent checkpoints need their own [agent-state setup](/docs/build/agents#pre-setup).
 
 </Step>
 <Step title="Check and start after declaring a channel" icon="terminal">
