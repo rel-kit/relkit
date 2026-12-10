@@ -39,15 +39,15 @@ output check. Hooks run for every caller. Policy that reads headers or cookies g
 
 ## How it ties to its neighbours [#neighbours]
 
-| Neighbour      | Uses a function                                                                     |
-| -------------- | ----------------------------------------------------------------------------------- |
-| Service        | Picks which functions other domains and routes may call.                            |
-| Route          | Maps an endpoint, such as `POST /orders`, to a public function.                     |
-| Task and job   | Runs work that must outlive the request that started it.                            |
-| Event          | A `defineEventFunction` subscriber reacts to it. Not callable from outside.         |
-| Tool and agent | A tool targets a function, so a model calls the same checked operation.             |
-| Test           | `invokeFunction` runs the function through an isolated engine, without a transport. |
-| Raw code       | Calls it through the [runtime handle](/docs/concepts/runtime-handle).               |
+| Neighbour                       | Uses a function                                                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------- |
+| Service                         | Picks which functions other domains and routes may call.                            |
+| Route                           | Maps an endpoint, such as `POST /orders`, to a public function.                     |
+| Task and job                    | Runs work that must outlive the request that started it.                            |
+| Event                           | A `defineEventFunction` subscriber reacts to it. Not callable from outside.         |
+| Tool and agent                  | A tool targets a function, so a model calls the same checked operation.             |
+| Test                            | `invokeFunction` runs the function through an isolated engine, without a transport. |
+| Raw routes, middleware, scripts | Call it through the [runtime handle](/docs/concepts/runtime-handle).                |
 
 ## Good to know
 

@@ -66,14 +66,14 @@ later. The event lives in the producer's `events/`, the subscriber in the receiv
 
 ## How it ties to its neighbours [#neighbours]
 
-| Concept        | Ties to the domain                                                  |
-| -------------- | ------------------------------------------------------------------- |
-| Function       | Does the work. Declares what it calls.                              |
-| Context        | Gives a function only what it declares. Same folder grants nothing. |
-| Route          | Imports `@app/services/orders/service.js`, never private files.     |
-| Task and job   | Live in the domain that owns the long-running work.                 |
-| Database, auth | Own services: `defineDatabase` and `defineBetterAuthService`.       |
-| Platform       | Shared by all domains. Cannot import domains or routes.             |
+| Concept        | Ties to the domain                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------- |
+| Function       | Does the work. Declares what it calls.                                                              |
+| Context        | Gives a function the clients it declares, plus the always-there values. Same folder grants nothing. |
+| Route          | Imports `@app/services/orders/service.js`, never private files.                                     |
+| Task and job   | Live in the domain that owns the long-running work.                                                 |
+| Database, auth | Own services: `defineDatabase` and `defineBetterAuthService`.                                       |
+| Platform       | Shared by all domains. Cannot import domains or routes.                                             |
 
 ## Good to know
 
