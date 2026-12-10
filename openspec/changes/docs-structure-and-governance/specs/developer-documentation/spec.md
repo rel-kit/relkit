@@ -4,20 +4,37 @@
 
 ### Requirement: Documentation sections follow the reader's task
 
-The documentation SHALL group authored pages into these sections, in reader order: Learn (Get started and
-the Orders tutorial), Concepts, Build (one group per capability), Run and operate, Integrations, Guides
-(including one Upgrade page per release) and Reference (generated API, CLI and error pages, plus the
-glossary and changelog). Project pages stay outside the sections. One page SHALL serve one reader goal.
+The documentation SHALL show its authored pages in one Docs sidebar in reader order: the Getting started
+group (Introduction, Quickstart, Installation, Project structure, Coding agents, then the Orders tutorial
+as a nested group), then four sections, each a plain heading over collapsible groups: The basics, Digging
+deeper, Develop and ship, and More. One page SHALL serve one reader goal.
 
 #### Scenario: A reader looks for how to run an app
 
 - **WHEN** a reader wants to start, test, inspect or deploy an application
-- **THEN** the pages are under Run and operate, and the capability pages under Build link to them instead of repeating them
+- **THEN** the pages are under Develop and ship, and the capability pages link to them instead of repeating them
 
 #### Scenario: A reader upgrades between releases
 
 - **WHEN** a reader moves from one release to the next
-- **THEN** Guides holds one Upgrade page for that release with the breaking changes shown before and after
+- **THEN** the Upgrading group under More holds one Upgrade page for that release, newest first, with the breaking changes shown before and after
+
+### Requirement: The Docs sidebar holds every page once
+
+Only Getting started SHALL start open. An integration page SHALL sit under its topic, after the topic's
+own pages; every testing page SHALL sit in the Testing group; the guides SHALL form one flat list. Every
+authored page SHALL appear exactly once, with a label of at most three words. The header SHALL link Docs,
+API reference, Blog and Changelog; the API reference and the changelog keep their own sidebars.
+
+#### Scenario: A reader opens the docs
+
+- **WHEN** a reader opens `/docs`
+- **THEN** only Getting started is open, every other group is collapsed, and the group that holds a page opens when the reader lands on that page
+
+#### Scenario: A page is missing from the sidebar
+
+- **WHEN** an authored page appears in the sidebar twice or not at all
+- **THEN** the docs tests fail and name the page
 
 ### Requirement: Every page declares one page type
 

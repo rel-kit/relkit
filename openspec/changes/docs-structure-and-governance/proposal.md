@@ -8,8 +8,10 @@ outputs agents read, or how a docs change is reviewed. Without it, nothing state
 
 ## What Changes
 
-- The spec names the sections in reader order: Learn (Get started), Concepts, Build, Run and operate,
-  Integrations, Guides (including Upgrade), Reference, and the Project pages.
+- The spec names the content folders and the one Docs sidebar the owner accepted on 2026-12-10: Getting
+  started, then The basics, Digging deeper, Develop and ship and More, with only Getting started open,
+  integrations under their topic, one Testing group and one flat list of guides. The header links Docs,
+  API reference, Blog and Changelog.
 - Every authored page declares one page type from a fixed list and follows that type's template.
 - The spec lists the generated outputs that are never edited by hand: navigation, API and CLI reference,
   error pages, shared snippets, `llms.txt`, per-page Markdown and the docs bundled in the `relkit` package.
