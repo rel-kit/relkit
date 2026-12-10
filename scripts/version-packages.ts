@@ -175,13 +175,14 @@ async function main(): Promise<void> {
   await run(process.execPath, [changesetCli, "version"]);
   await run("bun", ["run", "scripts/sync-release.ts", "--write"]);
   await run("bun", ["install", "--lockfile-only"]);
-  // Docs first: the templates carry skill references generated from the docs, and their install
+  // The changelog first: the docs site renders its changelog pages from this file.
+  await writeFile(changelogPath, changelog);
+  // Docs next: the templates carry skill references generated from the docs, and their install
   // commands name the new version. Certifying before that pins template bytes that then change.
   await run("bun", ["run", "version:docs"]);
   // The fixed group always includes the generator.
   await run("bun", ["run", "scripts/certify-create.ts"]);
   await writeFile(join(root, ".changeset/release.json"), `${JSON.stringify(plan, null, 2)}\n`);
-  await writeFile(changelogPath, changelog);
   await run("bun", [
     "run",
     "scripts/release-check.ts",
