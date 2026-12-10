@@ -117,7 +117,9 @@ export const installationRecipes = {
   otlp: { title: "OTLP export", selections: [{ name: "@relkit/otlp" }] },
   sentry: {
     title: "Sentry export",
-    selections: [{ name: "@relkit/sentry", capabilities: ["telemetry"] }],
+    // The exporter loads @sentry/bun on Bun and @sentry/node on Node, so a block installs one.
+    selections: [{ name: "@relkit/sentry", capabilities: ["telemetry"], omit: ["@sentry/node"] }],
+    note: "On Node, install `@sentry/node` at the same version instead of `@sentry/bun`.",
   },
   inspector: {
     title: "Standalone Inspector",

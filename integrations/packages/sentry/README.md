@@ -6,7 +6,7 @@ Send sampled telemetry to Sentry through Sentry's Bun SDK. Handlers keep writing
 Needs: a Sentry project DSN and [local capture and redaction](https://relkit.dev/docs/operate/observability).
 
 ```sh
-bun add @relkit/sentry @sentry/bun @sentry/node
+bun add @relkit/sentry @sentry/bun
 ```
 
 relkit.config.ts, telemetry:
