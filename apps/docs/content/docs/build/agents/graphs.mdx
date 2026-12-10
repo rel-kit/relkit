@@ -8,25 +8,14 @@ prerequisites:
 related:
   - /docs/api/integrations/langchain
 sidebar:
+  label: Graphs
   icon: workflow
 ---
 
-Describe a workflow whose steps and branching rules belong to your application, run it as a graph and
-resume it when it waits for a reply. RelKit registers the declared topology and compiles a native
-LangGraph, keeping native reducers, parallel scheduling, conditional edges, loops, `Send`, subgraphs,
-retry behavior and pending writes.
+Run a workflow whose steps and branches your app owns, and resume it when it waits for a reply.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Finish [agent setup](/docs/build/agents#pre-setup) and declare a checkpointer as [Store agent
-  checkpoints and memory](/docs/build/agents/checkpoints) describes. The [offline agent
-  guide](/guides/ai/build-an-offline-agent) shows the runtime bindings. For a browser caller, also
-  set up the [client](/docs/build/client) in its own package.
-</Callout>
-
-## Define state and control flow
-
-The commerce review graph runs two branches, joins them, loops once, interrupts for a boolean, and returns
-only its selected output:
+Needs: [agent setup](/docs/build/agents#pre-setup) and a
+[checkpointer](/docs/build/agents/checkpoints).
 
 <include
   source="examples/commerce/src/services/orders/agents/order-review.agent.ts#review-graph"
@@ -36,48 +25,42 @@ only its selected output:
   /_snippets/source/examples/commerce/src/services/orders/agents/order-review.agent--review-graph.ts
 </include>
 
-### Run and resume this graph from the frontend
+| Piece                    | Does                                                                     |
+| ------------------------ | ------------------------------------------------------------------------ |
+| `StateSchema`            | Native state and reducers.                                               |
+| `defineGraphNode` input  | The fields that node can read.                                           |
+| `defineGraphNode` output | Checks the node's partial update.                                        |
+| `ends`                   | Every possible `Command` target.                                         |
+| `resume`                 | The reply schema after `interrupt()`. Here `z.boolean()`.                |
+| Edge builder             | Registered node IDs plus `START` and `END`. Stale targets fail to build. |
+
+RelKit compiles a native LangGraph. Reducers, parallel steps, conditional edges, loops, `Send`,
+subgraphs, retries and pending writes stay native.
+
+## Run and resume this graph from the frontend [#run-and-resume-this-graph-from-the-frontend]
 
 <include>/_frontend/graph.mdx</include>
 
-`StateSchema` owns native state and reducer behavior. A `defineGraphNode` input schema projects the fields
-that node can read; its output validates an object partial update. Declare every possible `Command`
-destination in `ends`. The edge builder accepts only registered node IDs plus valid `START` and `END`
-sentinels, so stale destinations fail type checking and compilation.
+## Resume the same business thread [#resume-the-same-business-thread]
 
-`interrupt()` is graph control flow, not a normal function failure. The review node declares
-`resume: z.boolean()`, then returns a native `Command` that applies the validated reply and routes to
-`finish`. A resumed node starts again according to LangGraph semantics. Put the interrupt before an
-irreversible effect, or make that effect idempotent with a durable business key or application-owned
-transaction.
+Each run, observe, stop, steer, follow-up, approval and resume takes a caller-owned `threadId`.
+RelKit never derives, remembers or invents one.
 
-## Resume the same business thread
+Run until the interrupt: status `waiting`, and the waiting request names the reply schema. Send the
+exact declared reply on the same thread with `{ resume: true }`. The graph continues from its
+checkpoint and returns its selected output.
 
-Agent graph state and checkpoint resources stay the authority for continuation. A task may invoke an
-agent, but task retries do not silently replace the graph's thread or checkpoint identity; use the
-existing agent continuation contract.
+## Good to know
 
-Every initial run, observation, stop, steering operation, follow-up, approval, and continuation supplies a
-caller-owned `threadId`. RelKit never derives one from input, remembers an implicit current thread, or
-generates a fallback. Internal run, task, attempt, and operation IDs are separate.
-
-The server does not hand that `threadId` to the saver as it is. A checkpoint is stored under a native thread
-ID derived from the application, environment, state profile, agent, owner and `threadId`, so two users or two
-agents that choose the same `threadId` never share a checkpoint, even on one database. A direct
-`invokeAgent` call passes its `threadId` to the saver unchanged.
-
-After the graph persists its checkpoint and waiting contract, submit the exact declared reply on the same
-thread with `{ resume: true }`. A boolean wait rejects text such as `"yes"`; RelKit does not interpret it.
-The runtime binds the continuation to the waiting revision, scope, action, policy, and response schema,
-deduplicates an accepted resume request, and fences competing workers.
-
-See [Stream an agent run to a client](/docs/build/agents/streaming#reconnect-and-recover-a-thread) for restart and
-external-effect safety and for the public event sequence.
-
-## Verify [#verify]
-
-Run the graph with a `threadId` until it interrupts: the thread's status becomes `waiting` and its
-waiting request names the reply schema. Submit the declared reply on the same thread with
-`{ resume: true }`: the graph continues from the checkpoint and returns its selected output.
+- A resumed node starts again from the top. Put the interrupt before an irreversible effect, or make
+  the effect idempotent with a durable business key or your own transaction.
+- A boolean wait rejects text such as `"yes"`. RelKit does not interpret replies.
+- Checkpoints are saved under a thread ID built from app, environment, state profile, agent, owner
+  and `threadId`. Two users with one `threadId` never share a checkpoint. A direct `invokeAgent`
+  call passes `threadId` to the saver unchanged.
+- The reply is bound to the waiting revision, scope, action, policy and schema. Repeat resumes are
+  dropped. Competing workers are fenced.
+- Task retries never replace an agent's thread or checkpoint. Restart safety:
+  [Streaming](/docs/build/agents/streaming#reconnect-and-recover-a-thread).
 
 <include>/_snippets/generated/related/docs-build-agents-graphs.mdx</include>

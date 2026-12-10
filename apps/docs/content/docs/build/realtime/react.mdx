@@ -6,87 +6,57 @@ related:
   - /docs/api/client
   - /docs/api/realtime
 sidebar:
+  label: React
   icon: panels-top-left
 ---
 
-Subscribe a React component to one channel partition with `useChannel()`, and keep the page's
-current data in an ordinary route query.
+Watch one channel partition with `useChannel()`. Keep the page's data in a route query.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need [frontend client setup](/docs/build/client) with a pulled contract, and a backend channel
-  from [Declare a channel and publish updates](/docs/build/realtime/channels) with the Redis entry
-  from [Realtime setup](/docs/build/realtime#pre-setup). The frontend client does not install the
-  backend's Redis integration or an agent engine.
-</Callout>
+Needs: [client setup](/docs/build/client) with a pulled contract, and a
+[channel](/docs/build/realtime/channels). The frontend client installs no Redis and no agent engine.
 
-<Steps>
-<Step icon="panels-top-left">
-
-## 1. Subscribe to a channel [#subscribe-to-a-channel]
-
-The announcements channel generates `announcements.feed`, its empty partition parameters and the
-`posted` event. This component combines that subscription with the authoritative
-`GET /announcements` query:
+## Subscribe to a channel [#subscribe-to-a-channel]
 
 <include
-  source="apps/docs/examples/frontend/announcements.tsx"
+  source="apps/docs/examples/frontend/announcements.tsx#use-channel"
   lang="tsx"
   meta='title="src/Announcements.tsx"'
 >
-  /_snippets/source/apps/docs/examples/frontend/announcements.tsx
+  /_snippets/source/apps/docs/examples/frontend/announcements--use-channel.tsx
 </include>
 
-The generated registry determines the allowed channel names, partition parameters, event names,
-payloads and presence result. Misspelled events and invalid payload assumptions fail during type
-checking. RelKit shares equivalent subscriptions by channel name and canonical parameters, so
-several components do not create duplicate transport subscriptions.
+Render under the [React provider](/guides/frontend/connect-react). `messages` is the
+`GET /announcements` route query.
 
-Render the component under the [React provider](/guides/frontend/connect-react) after pulling a
-contract that contains those operations. [`useChannel`](/docs/api/client#usechannel) lists every
-option and result field: `params`, `on`, `onCaughtUp` and `onGap`, and `status`, `checkpoint`,
-`caughtUp`, `gap` and `presence`.
+| Option       | Does                                                          |
+| ------------ | ------------------------------------------------------------- |
+| `params`     | Picks the partition.                                          |
+| `on`         | One callback per declared event.                              |
+| `onCaughtUp` | Runs once the handoff is done. Last refetch point.            |
+| `onGap`      | Runs when events were lost. Restore fully before it resolves. |
 
-</Step>
-<Step icon="git-compare">
+Returns `status`, `checkpoint`, `caughtUp`, `gap` and `presence`. `caughtUp` = handoff done, not
+"query loaded". Full list: [`useChannel`](/docs/api/client#usechannel).
 
-## 2. Patch or invalidate [#patch-or-invalidate]
+Post an announcement, as in [Channels](/docs/build/realtime/channels#verify). It appears without a
+reload.
 
-The component still owns its application state. A channel callback may patch local state, update
-the TanStack Query cache or invalidate an ordinary route query. Patch local state when an event
-carries the complete change and applying it is simple and deterministic. Invalidate the route query
-when permissions, derived fields, ordering or server-side calculations could make a local patch
-incomplete.
+## Patch or invalidate [#patch-or-invalidate]
 
-`onCaughtUp` is a useful final invalidation point: load the route, attach the channel, then confirm
-that no update was missed between those operations. `onGap` must perform a full restoration before
-it resolves. `caughtUp` does not mean your query has loaded; it means RelKit has completed the
-subscription handoff, so coordinate it with the loading state of the route query.
+| The event                                                   | Do                                             |
+| ----------------------------------------------------------- | ---------------------------------------------- |
+| Carries the full change, simple to apply                    | Patch local state or the TanStack Query cache. |
+| Can touch permissions, derived fields, order or server math | Invalidate the route query.                    |
 
-</Step>
-<Step icon="settings">
+## Good to know
 
-## 3. Use the lower-level manager when you need it [#use-the-lower-level-manager]
-
-Prefer `useChannel()` for components, because it handles subscription cleanup and exposes catch-up
-state. Use [`useRealtime`](/docs/api/client#userealtime) for an application-level adapter or store
-that already owns its own lifecycle: it exposes the shared connection status and `subscribe`,
-`unsubscribe` and their aliases `bind` and `unbind`.
-
-</Step>
-</Steps>
-
-## Mount and identity behavior [#mount-and-identity-behavior]
-
-The hook waits until `RelkitClientProvider` has a compatible contract and resolved identity.
-`identityKey: null` blocks private restoration while application identity is unknown. Changing
-identity or session aborts the old subscription and rejects late frames from it. Unmounting the
-final listener releases the shared subscription; it does not delete authoritative application data
-from your QueryClient.
-
-## Verify [#verify]
-
-Run your frontend's type check, then open the page and post an announcement, as
-[Declare a channel and publish updates](/docs/build/realtime/channels#verify) shows. The new message
-appears without a reload.
+- New identity or session: the old subscription aborts and its late frames are dropped.
+  `identityKey: null` blocks private restore while identity is unknown.
+- The hook waits until `RelkitClientProvider` has a matching contract and a known identity.
+- Same channel and params in many components = one shared subscription. Wrong event names or
+  payloads fail the type check.
+- Unmounting the last listener frees the subscription. QueryClient data stays.
+- A store with its own lifecycle: [`useRealtime`](/docs/api/client#userealtime). Shared status,
+  `subscribe`, `unsubscribe`, and their aliases `bind` and `unbind`.
 
 <include>/_snippets/generated/related/docs-build-realtime-react.mdx</include>

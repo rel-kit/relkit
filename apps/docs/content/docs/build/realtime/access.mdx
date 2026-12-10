@@ -5,40 +5,14 @@ type: how-to
 related:
   - /docs/api/realtime
 sidebar:
+  label: Access control
   icon: shield-check
 ---
 
-Authorize each realtime channel subscription on the server before sending application data.
+Choose who may subscribe to each channel partition.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a channel from [Declare a channel and publish updates](/docs/build/realtime/channels) and
-  the Redis entry from [Realtime setup](/docs/build/realtime#pre-setup). Browser consumers also need
-  [frontend client setup](/docs/build/client).
-</Callout>
-
-Channel access is decided on the server for each validated partition. A channel ID, its parameters
-or a replay checkpoint never grants access by itself.
-
-<Steps>
-<Step icon="list-checks">
-
-## 1. Choose an exposure policy [#choose-an-exposure-policy]
-
-| Declaration                | Who can subscribe                                                             |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| Omit `client`              | Backend code only. The channel is absent from the generated browser registry. |
-| `client: { public: true }` | Any client that can reach the application endpoint.                           |
-| `client: { authorize }`    | Only clients whose current trusted server context passes the guard.           |
-
-Use public access only for data you would return from an unauthenticated route. Protected channels
-are the normal choice for account, tenant, order and user-specific updates.
-
-</Step>
-<Step icon="shield-check">
-
-## 2. Add an authorization guard [#add-an-authorization-guard]
-
-The commerce example protects each order partition:
+Needs: a [channel](/docs/build/realtime/channels) and
+[Realtime setup](/docs/build/realtime#pre-setup).
 
 <include
   source="examples/commerce/src/services/orders/channels/order-updates.channel.ts"
@@ -48,52 +22,37 @@ The commerce example protects each order partition:
   /_snippets/source/examples/commerce/src/services/orders/channels/order-updates.channel.ts
 </include>
 
-The guard receives validated channel parameters and trusted server context. It answers one
-question: may this principal observe this partition now? Authentication alone is often not enough;
-an order channel also checks that the principal can read that order in the active tenant. A missing
-session, thrown error, timeout, malformed result or unavailable authorization dependency denies
-access.
+| `client`           | Who can subscribe                                      |
+| ------------------ | ------------------------------------------------------ |
+| Omitted            | Backend only. Not in the browser registry.             |
+| `{ public: true }` | Any client that reaches the app.                       |
+| `{ authorize }`    | Clients whose trusted server context passes the guard. |
 
-RelKit keeps no authorization grant. It runs the guard when the client subscribes, reconnects or
-replays, again for every page of events it reads and before every frame it sends, so keep the guard
-fast. When the guard starts to deny an open subscription, RelKit:
+The guard gets checked params and trusted server context. A missing session, a throw, a timeout, a
+bad result or a down dependency = deny.
 
-- sends no event appended after the denial;
-- ends the subscription with `NOT_FOUND` at its next read, at the latest when its 15-second wait for
-  new events ends;
-- releases its presence lease when the subscription ends; and
-- refuses a later subscription whose guard denies, whatever checkpoint it carries.
+Denied: the subscription ends with `NOT_FOUND`.
 
-Frames that were authorized and sent before the denial can still reach the client. The client treats
-the channel as unavailable until its authoritative route query succeeds under the new identity.
+## Allow your browser origins [#browser-transport-requirements]
 
-</Step>
-<Step icon="globe">
+A WebSocket upgrade passes when its `Origin` is the app's own or listed in
+`RELKIT_ALLOWED_ORIGINS`. Else: `403` with the `origin-denied` problem, before any channel opens.
+Cross-origin with credentials: list each origin.
 
-## 3. Allow your browser origins [#browser-transport-requirements]
+No `Origin` = not a browser. Production refuses it. Other environments, such as `bun run dev`,
+accept it as a service call. Each subscribe still passes the session check and the guard.
 
-A browser sends `Origin` on every WebSocket upgrade. RelKit accepts the upgrade when that origin is
-the application's own or one named in `RELKIT_ALLOWED_ORIGINS`; any other origin is refused with
-`403` and the `origin-denied` Problem before a channel opens. For a credentialed cross-origin
-deployment, name each allowed origin in `RELKIT_ALLOWED_ORIGINS`. CORS headers do not replace
-authentication or channel authorization.
+## Good to know
 
-An upgrade without `Origin` comes from a client that is not a browser. Production refuses it; any
-other environment, such as `bun run dev`, accepts it as a service call. Every subscribe call on an
-accepted connection still passes the session check and the channel's guard.
-
-</Step>
-</Steps>
-
-## Verify [#verify]
-
-From your app's root, run:
-
-```sh title="Terminal"
-bun run check
-```
-
-The check passes when the channel's `client` declaration is valid. A subscription whose guard denies
-ends with `NOT_FOUND`; a subscription from an origin you did not allow is refused with `403`.
+- Public = anyone who reaches the endpoint reads every payload. Use it only for data an
+  unauthenticated route would return.
+- Guard starts to deny an open subscription: frames sent before the denial can still arrive. Newer
+  events are not sent. It ends with `NOT_FOUND` at its next read, within 15 seconds, and frees its
+  presence lease.
+- No grant is kept. The guard runs on subscribe, reconnect and replay, for each page of events and
+  before each frame. Keep it fast.
+- Signed in is often not enough. Also check the caller may read that order in the active tenant.
+- A channel ID, params or checkpoint never grants access. CORS headers replace neither auth nor the
+  guard.
 
 <include>/_snippets/generated/related/docs-build-realtime-access.mdx</include>

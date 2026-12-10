@@ -9,11 +9,14 @@ import { useState } from "react";
  * @returns A send action, observed answer, and visible submission failure. */
 export function OrderSupport({ threadId }: { readonly threadId: string }) {
   const { status } = useRelkitClient();
+  // #region use-agent
   const support = useAgent("orders.order-support");
+  // #endregion use-agent
   const [failure, setFailure] = useState("");
 
   /** Submits once; uncertain acceptance stays visible for explicit recovery.
    * @returns Completion after acceptance or displaying the failure. */
+  // #region use-agent
   async function askSupport() {
     setFailure("");
     try {
@@ -22,6 +25,7 @@ export function OrderSupport({ threadId }: { readonly threadId: string }) {
       setFailure(String(error));
     }
   }
+  // #endregion use-agent
 
   return (
     <section>

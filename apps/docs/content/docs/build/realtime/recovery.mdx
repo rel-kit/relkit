@@ -6,77 +6,55 @@ related:
   - /docs/api/realtime
   - /docs/api/client
 sidebar:
+  label: Recovery
   icon: rotate-ccw
 ---
 
-Recover a disconnected client by combining current application state with channel updates.
+Keep a live view right across mount, reconnect, refresh and lost history.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a channel from [Declare a channel and publish updates](/docs/build/realtime/channels) and
-  the Redis entry from [Realtime setup](/docs/build/realtime#pre-setup). Browser consumers also need
-  [frontend client setup](/docs/build/client).
-</Callout>
-
-Realtime events describe changes; they do not contain a complete application snapshot. Reliable recovery therefore combines an authoritative route query with a gap-free channel handoff.
-
-## What happens during each lifecycle
-
-| Situation                      | RelKit behavior                                                                            | Application behavior                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| Fresh mount                    | Creates a live tail fence and reports `caughtUp`; it does not replay all retained history. | Load authoritative state from a route, then use `onCaughtUp` to check or invalidate it. |
-| Brief reconnect with replay    | Reauthorizes and consumes records after the last applied checkpoint.                       | Continue applying events.                                                               |
-| Brief reconnect without replay | Reports a gap and establishes a new live fence.                                            | Reload authoritative state in `onGap`.                                                  |
-| Full page refresh              | Starts from a new live fence; raw callback cursors are not persisted by default.           | Reload authoritative state.                                                             |
-| Invalid or expired checkpoint  | Reports a typed gap and refuses the checkpoint.                                            | Replace derived state from its authoritative source.                                    |
-
-A cursor without the state it represents is not recovery. RelKit does not persist component state merely because it has persisted or observed a channel position.
-
-## Implement gap recovery
-
-Use `onGap` to refetch the route query or load another authoritative snapshot. The callback may be asynchronous, and `caughtUp` remains false until it resolves. This prevents the UI from presenting partially restored state as current.
-
-Common gap reasons include expired retention, a checkpoint from another identity or session, a policy change, a provider reset, or a future or foreign checkpoint. Do not branch into separate repair algorithms unless your product needs different user messaging; refetching the authoritative view is usually enough.
-
-Use `onCaughtUp` for the final revision check after the live tail is attached. This closes the window in which application data may change between the initial route response and subscription establishment.
-
-## Decide what to retain
-
-Add `replay` when clients benefit from applying a short sequence of missed events after a transient disconnect. Set both:
-
-| Option        | Effect                                        |
-| ------------- | --------------------------------------------- |
-| `retentionMs` | Maximum age of replayable events.             |
-| `maxEvents`   | Maximum retained event count for a partition. |
-
-The order-updates channel keeps a bounded five-minute replay window:
+Needs: a [channel](/docs/build/realtime/channels) and
+[Realtime setup](/docs/build/realtime#pre-setup).
 
 <include
-  source="examples/commerce/src/services/orders/channels/order-updates.channel.ts"
-  lang="ts"
-  meta='title="src/services/orders/channels/order-updates.channel.ts"'
+  source="apps/docs/examples/frontend/announcements.tsx#use-channel"
+  lang="tsx"
+  meta='title="src/Announcements.tsx"'
 >
-  /_snippets/source/examples/commerce/src/services/orders/channels/order-updates.channel.ts
+  /_snippets/source/apps/docs/examples/frontend/announcements--use-channel.tsx
 </include>
 
-Retention is bounded by provider and application-wide storage limits. Reaching a limit does not silently evict unrelated unexpired work; the append fails with a typed overload response.
+Events carry changes, not snapshots. Recover from the route query. `onGap` may be async;
+`caughtUp` stays false until it resolves.
 
-Replay should be an optimization, not the only way to rebuild a page. Keep an authoritative query even when the retention window is generous.
+| Situation                  | RelKit                                                      | You                                    |
+| -------------------------- | ----------------------------------------------------------- | -------------------------------------- |
+| Fresh mount                | New live fence, then `caughtUp`. Old history not replayed.  | Load the route. Check in `onCaughtUp`. |
+| Short reconnect, replay on | Re-checks access. Applies events after the last checkpoint. | Keep applying events.                  |
+| Short reconnect, no replay | Reports a gap. New live fence.                              | Reload in `onGap`.                     |
+| Page refresh               | New live fence. Cursors not saved by default.               | Reload.                                |
+| Bad or expired checkpoint  | Typed gap. Checkpoint refused.                              | Rebuild from the route.                |
 
-## Delivery guarantees
+## Keep events for reconnects [#decide-what-to-retain]
 
-The journal is the source of truth. Notifications only wake readers. Providers read after the current checkpoint, register their wait, read again, then wait with a bounded polling fallback. An event appended during replay-to-live attachment is therefore delivered from replay or the next live read rather than falling into a handoff gap.
+| `replay` option | Does                            |
+| --------------- | ------------------------------- |
+| `retentionMs`   | Oldest event kept, in ms.       |
+| `maxEvents`     | Most events kept per partition. |
 
-A provider epoch change signals that retained state may have been reset. RelKit reports the gap instead of claiming that an absent event or publish confirmation never existed.
+The order channel keeps five minutes: `replay: { retentionMs: 300_000, maxEvents: 10_000 }`.
 
-## Verify [#verify]
+Refresh the page: the view reloads from its route query and starts at a new live fence.
 
-From your app's root, run:
+## Good to know
 
-```sh title="Terminal"
-bun run check
-```
-
-The check passes when the channel's `replay` options are valid. Then refresh the page: the view
-reloads from its route query and starts from a new live fence, as the table above describes.
+- Missed events outside the replay window are gone. The client gets a gap: expired retention, a
+  checkpoint from another identity or session, a policy change, a provider reset, or a future or
+  foreign checkpoint. Refetch the route for all of them.
+- Replay is a speed-up. Keep a route query however long the window.
+- Retention full: the append fails with a typed overload. Nothing unexpired is evicted to make room.
+- Provider epoch changed = retained state may be reset. RelKit reports a gap; it never claims an
+  event did not exist.
+- No gap at handoff: the provider reads, registers its wait, reads again. An event appended during
+  replay arrives by replay or the next live read.
 
 <include>/_snippets/generated/related/docs-build-realtime-recovery.mdx</include>

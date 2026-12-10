@@ -9,7 +9,9 @@ import { createCommerceModel } from "./commerce-model.js";
 import { orderCheckpoints, orderMemory } from "./order-agent-persistence.js";
 import { orderStatus } from "./order-native-tool.js";
 
+// #region client
 const orderSupport = defineAgent({
+  // #endregion client
   // LangChain runs the agent; its native model, tool, middleware and persistence stay in its options.
   runtime: langchain({
     model: createCommerceModel("support"),
@@ -26,10 +28,12 @@ const orderSupport = defineAgent({
   tools: [lookupOrder, cancelOrder],
   // Bound both tool use and total execution time.
   limits: { maxSteps: 4, maxToolCalls: 4, timeoutMs: 60_000 },
+  // #region client
   state: "agents",
   client: { public: true, state: ["todos"] },
   chat: { input: "message", output: "answer" },
   controls: ["steer", "follow-up", "stop", "approve"],
 });
+// #endregion client
 
 export default orderSupport;

@@ -5,25 +5,16 @@ type: how-to
 related:
   - /docs/api/realtime
 sidebar:
+  label: Channels
   icon: send
 ---
 
-Declare a channel with its partitions and events, then publish an update from the function that
-makes the application change.
+Declare a channel, then publish to it from a function.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a RelKit app with the Redis `cache` entry from [Realtime
-  setup](/docs/build/realtime#pre-setup) and a running Docker daemon. For a browser consumer, also
-  complete [frontend client setup](/docs/build/client) in its own package.
-</Callout>
-
-<Steps>
-<Step icon="radio">
+Needs: the Redis `cache` entry from [Realtime setup](/docs/build/realtime#pre-setup) and Docker
+running. Browser side: [client setup](/docs/build/client).
 
 ## 1. Declare a channel [#declare-a-channel]
-
-Create a channel file with `defineChannel`. This public announcements channel has one partition
-because its parameter schema is empty:
 
 <include
   source="examples/commerce/src/services/announcements/channels/announcements.channel.ts"
@@ -33,74 +24,45 @@ because its parameter schema is empty:
   /_snippets/source/examples/commerce/src/services/announcements/channels/announcements.channel.ts
 </include>
 
-The declaration controls both publication and generated client types:
+| Option     | Does                                                                                                           |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| `id`       | Stable name for backend and generated clients.                                                                 |
+| `params`   | Schema for one partition, such as one `orderId`.                                                               |
+| `events`   | Event names and payload schemas. Empty only on a presence-only channel.                                        |
+| `client`   | Browser access, and the only source of it. Omit = backend only. [Access control](/docs/build/realtime/access). |
+| `replay`   | Optional. Keeps recent events for reconnects.                                                                  |
+| `presence` | Optional. Connection count or member list.                                                                     |
+| `profile`  | Provider profile. Default: the app's.                                                                          |
 
-| Option     | Meaning                                                                           |
-| ---------- | --------------------------------------------------------------------------------- |
-| `id`       | Stable channel name used by backend and generated clients.                        |
-| `params`   | Schema that identifies a partition, such as one `orderId`.                        |
-| `events`   | Map of event names to their payload schemas.                                      |
-| `client`   | Omit for backend-only use, set `public: true`, or provide an authorization guard. |
-| `replay`   | Optional retention window and maximum event count for reconnects.                 |
-| `presence` | Optional connection count or protected member projection.                         |
-| `profile`  | Provider profile; otherwise the application default is used.                      |
-
-An empty `events` map is valid only for a presence-only channel. Event binding is never an
-access-control boundary; browser access always comes from `client`, as
-[Control who can subscribe to a channel](/docs/build/realtime/access) shows. This declaration
-generates the browser selector `announcements.feed`, which
-[Subscribe to a channel from React](/docs/build/realtime/react#subscribe-to-a-channel) uses.
-
-</Step>
-<Step icon="send">
+Browser selector: `announcements.feed`.
 
 ## 2. Publish an update [#publish-an-update]
 
-Declare the channel under `dependencies.channels`, then call
-`context.channels.announcements.trigger()` after the application change succeeds:
+List the channel in `dependencies.channels`. Call `trigger()` after the change succeeds.
 
 <include
-  source="examples/commerce/src/services/announcements/functions/post-announcement.function.ts"
+  source="examples/commerce/src/services/announcements/functions/post-announcement.function.ts#publish"
   lang="ts"
   meta='title="src/services/announcements/functions/post-announcement.function.ts"'
 >
-  /_snippets/source/examples/commerce/src/services/announcements/functions/post-announcement.function.ts
+  /_snippets/source/examples/commerce/src/services/announcements/functions/post-announcement.function--publish.ts
 </include>
 
-The key under `dependencies.channels` becomes the name under `context.channels`. Code outside a
-function handler, such as a raw route or middleware, uses `getRelkit()` from `relkit` instead. It
-keys channels by their ID:
-`await getRelkit().channels["announcements.feed"].trigger({}, "posted", payload)`.
+Outside a handler, such as a raw route or middleware, key by channel ID:
+`await getRelkit().channels["announcements.feed"].trigger({}, "posted", payload)`, from `relkit`.
 
-RelKit validates the partition parameters and payload before appending the event. The returned
-confirmation contains the event ID, checkpoint, provider profile and epoch, and whether an idempotent
-request was a duplicate. `accepted: true` means the provider stored the append and its confirmation
-atomically. It does not mean every subscriber received the event; a subscriber that disconnects
-recovers according to the channel's replay policy.
+Params and payload are checked first. The confirmation holds the event ID, checkpoint, profile,
+epoch, and whether a keyed retry was a duplicate. `accepted: true` = the provider stored it. Some
+subscribers may still miss it; they recover by the channel's replay.
 
-For a retryable publish, pass an `idempotencyKey` created by RelKit. Reusing the same UUIDv7 key with
-the same channel, partition, event and payload during the 24-hour idempotency window returns the
-original confirmation. Reusing it for different content fails. Without a key, retrying after a lost
-response may append the event twice; RelKit never retries it automatically.
-
-If a database update and publication must succeed together, write an outbox entry in the same
-database transaction and publish from the outbox. Calling `trigger()` after a database write does not
-make the two operations atomic.
-
-</Step>
-</Steps>
-
-## Verify [#verify]
-
-Check the app, then start it:
+## 3. Try it [#verify]
 
 ```sh title="Terminal"
 bun run check
 bun run dev
 ```
 
-With a route that targets the function, as `src/routes/announcements/route.ts` does in the commerce
-example, post one announcement:
+The commerce route `src/routes/announcements/route.ts` targets the function:
 
 ```sh title="Terminal"
 curl -i -X POST http://localhost:3000/announcements \
@@ -108,8 +70,15 @@ curl -i -X POST http://localhost:3000/announcements \
   -d '{"message":"Hello"}'
 ```
 
-You should receive HTTP `200` and `{"accepted":true}`, which the function returns after the channel
-accepted the event. A subscribed browser receives the `posted` event; to connect one, follow
-[Subscribe to a channel from React](/docs/build/realtime/react).
+`200` and `{"accepted":true}`. A subscribed browser gets `posted`:
+[React](/docs/build/realtime/react).
+
+## Good to know
+
+- Publish and a database write are two steps. Both must happen? Write an outbox row in the same
+  transaction and publish from the outbox.
+- Retry without an `idempotencyKey` can append twice. RelKit never retries a publish itself.
+- `idempotencyKey`: a UUIDv7 made by RelKit. Same key, channel, partition, event and payload within
+  24 hours returns the first confirmation. Same key, other content: fails.
 
 <include>/_snippets/generated/related/docs-build-realtime-channels.mdx</include>

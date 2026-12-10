@@ -7,23 +7,16 @@ prerequisites:
 related:
   - /docs/api/integrations/langchain
 sidebar:
+  label: Checkpoints
   icon: database
 ---
 
-Give a graph or a DeepAgents agent a checkpointer, which keeps a waiting run, and a memory store for
-long-term memory, using native LangGraph drivers.
+Give a graph or a DeepAgents agent a checkpointer for waiting runs and a store for long-term memory.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Finish [agent setup](/docs/build/agents#pre-setup) first. A [graph](/docs/build/agents/graphs) or
-  an agent with `interruptOn` needs a checkpointer; the memory store is optional.
-</Callout>
-
-<Steps>
-<Step icon="database">
+Needs: [agent setup](/docs/build/agents#pre-setup). A [graph](/docs/build/agents/graphs) or an agent
+with `interruptOn` needs a checkpointer. The store is optional.
 
 ## 1. Declare checkpoint and memory resources [#declare-checkpoint-and-memory-resources]
-
-Checkpoint history and long-term memory are separate resources:
 
 <include
   source="examples/commerce/src/services/orders/agents/order-agent-persistence.ts"
@@ -33,70 +26,42 @@ Checkpoint history and long-term memory are separate resources:
   /_snippets/source/examples/commerce/src/services/orders/agents/order-agent-persistence.ts
 </include>
 
-`defineCheckpointerDb` accepts a native `BaseCheckpointSaver`; `defineMemoryDb` accepts a native
-`BaseStore`. The tested drivers are:
-
-| Resource     | Supported native implementations                                                                  |
-| ------------ | ------------------------------------------------------------------------------------------------- |
-| Checkpointer | `MemorySaver`, SQLite, PostgreSQL, MongoDB, Redis and shallow Redis, or a compatible custom saver |
-| Memory store | `InMemoryStore`, PostgreSQL, MongoDB, or a compatible custom store                                |
-
-The tested `RedisStore` does not satisfy the selected LangGraph `BaseStore` declarations: it lacks
-the lifecycle methods and operation-specific batch result typing that `defineMemoryDb` requires.
-Strict Redis memory-store compatibility is therefore not guaranteed with these tested versions. This
-declaration limitation does not establish that Redis memory cannot run through LangGraph's internal
-batching wrapper. The Redis and shallow Redis checkpointer entries stay supported separately.
-
-Driver-specific retention, TTL, serialization, shallow-history and semantic-search capabilities stay
-native. RelKit does not flatten them into options that every driver supposedly supports.
-
-</Step>
-<Step icon="package">
+| Declare                | Takes                          | Tested drivers                                                                                    |
+| ---------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `defineCheckpointerDb` | A native `BaseCheckpointSaver` | `MemorySaver`, SQLite, PostgreSQL, MongoDB, Redis and shallow Redis, or a compatible custom saver |
+| `defineMemoryDb`       | A native `BaseStore`           | `InMemoryStore`, PostgreSQL, MongoDB, or a compatible custom store                                |
 
 ## 2. Install the driver [#install-the-driver]
 
-The in-memory saver and store in the example come from the selected LangGraph SDK. External driver
-packages are application dependencies: install only the driver you choose, in the backend root. These
-pins come from the `@relkit/langchain` integration's tested driver declarations:
+The in-memory pair ships with LangGraph. Install only the driver you pick, in the backend root. Pins
+come from the tested drivers of `@relkit/langchain`:
 
 <include>/_snippets/generated/installations/native-drivers.mdx</include>
 
-An installation or type check does not initialize a database or certify a production driver
-deployment. Keep the Redis memory-store limitation above in mind when you choose a driver.
-
-</Step>
-<Step icon="settings">
-
 ## 3. Initialize and own the resources [#initialize-and-own-resources-explicitly]
 
-RelKit never calls driver `.setup()`, runs migrations, creates tables or indexes, installs
-extensions, or pushes an application schema during compilation, inspection, activation or an ordinary
-request. Run the driver's documented initialization as an explicit application or infrastructure step
-before you start workers.
+RelKit never calls driver `.setup()`, runs migrations, creates tables or indexes, or installs
+extensions. Run the driver's own setup before you start workers.
 
-A supplied instance is borrowed by default and is never closed by RelKit. A factory is owned by
-default; owned resources need a `dispose` callback and are released once. Set `ownership` explicitly
-when the default does not match the real lifecycle.
+| You pass    | Owner                           | Closed by RelKit                      |
+| ----------- | ------------------------------- | ------------------------------------- |
+| An instance | You. It is borrowed by default. | Never.                                |
+| A factory   | RelKit. It is owned by default. | Once, through its `dispose` callback. |
 
-Prefer a dedicated AI database. Sharing a physical database needs a compatible underlying client,
-isolated tables or schemas, a restricted role, and migration filters that keep checkpoint and store
-objects out of the application database service's migrations. A RelKit Redis cache provider is not a
-Redis saver or store.
+Set `ownership` when the default is wrong.
 
-</Step>
-</Steps>
+`bun run check` and `bun run typecheck` pass when the declarations match the driver's types.
 
-## Verify [#verify]
+## Good to know
 
-From the app root, run:
-
-```sh title="Terminal — application root"
-bun run check
-bun run typecheck
-```
-
-Both pass when the declarations match the installed driver's types. To see a checkpoint work, run a
-[graph](/docs/build/agents/graphs#resume-the-same-business-thread) to its interrupt and resume it on
-the same thread.
+- `MemorySaver` and `InMemoryStore` keep everything in process memory: a restart loses waiting runs
+  and memory. Use a database driver in production.
+- Redis memory store: not guaranteed. The tested `RedisStore` lacks the lifecycle methods and batch
+  typing `defineMemoryDb` needs. Redis and shallow Redis checkpointers are supported.
+- Install and type check set up no database and certify no production deployment.
+- Prefer a dedicated AI database. Sharing one needs a compatible client, own tables or schemas, a
+  restricted role, and migration filters that keep these objects out of your app's migrations. A
+  RelKit Redis cache provider is no Redis saver or store.
+- Retention, TTL, serialization, shallow history and semantic search stay native to each driver.
 
 <include>/_snippets/generated/related/docs-build-agents-checkpoints.mdx</include>

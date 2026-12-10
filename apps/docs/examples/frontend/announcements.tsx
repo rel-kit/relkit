@@ -8,6 +8,7 @@ import { useChannel, useRoute } from "@relkit/client/react";
  * @returns The current messages with query failure and channel status feedback. */
 export function Announcements() {
   const messages = useRoute(api.announcements.getAnnouncements, { input: {} });
+  // #region use-channel
   const channel = useChannel("announcements.feed", {
     params: {},
     on: {
@@ -22,6 +23,7 @@ export function Announcements() {
       await messages.refetch();
     },
   });
+  // #endregion use-channel
 
   if (messages.isError) return <p role="alert">{messages.error.message}</p>;
   return (

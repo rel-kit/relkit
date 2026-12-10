@@ -6,28 +6,14 @@ related:
   - /docs/api/realtime
   - /docs/api/client
 sidebar:
+  label: Presence
   icon: users
 ---
 
-Use presence to show who is connected to a channel partition now.
+Show who is connected to one channel partition now.
 
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  You need a channel from [Declare a channel and publish updates](/docs/build/realtime/channels) and
-  the Redis entry from [Realtime setup](/docs/build/realtime#pre-setup). Browser consumers also need
-  [frontend client setup](/docs/build/client).
-</Callout>
-
-Presence answers who is connected to one channel partition now. It is lease-based and temporary; use your database for durable membership, permissions, or activity history.
-
-## Choose count or member presence
-
-| Declaration                       | Browser result                          | Use it for                                              |
-| --------------------------------- | --------------------------------------- | ------------------------------------------------------- |
-| No `presence`                     | No presence API                         | Channels that only deliver events.                      |
-| `presence: "count"`               | Connection count and freshness metadata | Viewer counts without identity.                         |
-| `{ member, resolve, maxMembers }` | Counts plus typed public members        | Collaborative views that need safe display information. |
-
-The protected order channel enables connection counts:
+Needs: a [channel](/docs/build/realtime/channels) and
+[Realtime setup](/docs/build/realtime#pre-setup).
 
 <include
   source="examples/commerce/src/services/orders/channels/order-updates.channel.ts"
@@ -37,49 +23,42 @@ The protected order channel enables connection counts:
   /_snippets/source/examples/commerce/src/services/orders/channels/order-updates.channel.ts
 </include>
 
-Member presence is allowed only on a protected channel. Its `member` schema defines the public information, `resolve(params, context)` derives that information from trusted server context, and `maxMembers` limits the returned list. It does not limit how many connections may join; provider connection limits are separate.
+| `presence`                        | Browser gets              | For                        |
+| --------------------------------- | ------------------------- | -------------------------- |
+| Omitted                           | No presence API           | Event-only channels        |
+| `"count"`                         | Connection count          | Viewer counts, no identity |
+| `{ member, resolve, maxMembers }` | Counts plus typed members | Showing who is here        |
 
-Return only data another authorized member may see. RelKit adds an opaque, stable, scope-bound member ID and never exposes the raw ID from your authentication provider.
+Member presence: protected channels only. `member` is the public schema. `resolve(params, context)`
+builds it from trusted server context. `maxMembers` caps the list returned, not who may join.
 
-## Read presence in React
+## Read presence in React [#read-presence-in-react]
 
-Count presence exposes:
+| Field                                        | Meaning                                                    |
+| -------------------------------------------- | ---------------------------------------------------------- |
+| `connections`                                | Active connections. `undefined` before the first snapshot. |
+| `status`                                     | `loading`, `fresh`, `stale` or `error`.                    |
+| `revision`                                   | Provider revision, when known.                             |
+| `scope`                                      | One process or a shared provider.                          |
+| `memberCount`, `members`, `membersTruncated` | Member presence only. Each member: `{ id, info }`.         |
 
-| Field         | Meaning                                                            |
-| ------------- | ------------------------------------------------------------------ |
-| `connections` | Active connection count, or `undefined` before the first snapshot. |
-| `status`      | `loading`, `fresh`, `stale`, or `error`.                           |
-| `revision`    | Provider revision for the snapshot, when available.                |
-| `scope`       | Whether the count covers one process or a shared provider.         |
+Two tabs open: the count shows two. Same signed-in member in both: one member.
 
-Member presence adds `memberCount`, `members`, and `membersTruncated`. Each member has `{ id, info }`, where `info` matches the declared member schema.
+## Read presence on the backend [#inspect-presence-from-backend-code]
 
-Several tabs from the same signed-in member count as several connections but one member. When the transport disconnects, the last values remain available with `status: "stale"`; do not present them as a current census.
+List the channel in `dependencies.channels`, then call
+`context.channels.orderUpdates.getPresence(params)`. Outside a handler:
+`getRelkit().channels["orders.updates"].getPresence(params)`. No join, no lease, no count change.
+Same guard and member cap as the browser.
 
-## Inspect presence from backend code
+## Good to know
 
-For a channel that declares presence, declare it under the function's `dependencies.channels`, then call
-`context.channels.orderUpdates.getPresence(params)`. Outside a function handler, use
-`getRelkit().channels["orders.updates"].getPresence(params)` from `relkit`, keyed by the channel ID. The return type matches the declaration: count-only channels cannot access member fields, and channels without presence do not have this method.
-
-The read is side-effect free. It does not subscribe, acquire or renew a lease, emit join or leave activity, or change connection and member counts. It uses the same partition authorization and member-list limit as browser observation.
-
-## Understand leases
-
-The client renews its presence lease while the connection remains healthy. A normal unsubscribe releases it; a crashed tab disappears when the lease expires. When the guard denies an open subscription, its lease is released as the subscription ends, at the latest 15 seconds later, so presence does not outlive permission to observe the channel.
-
-Presence reloads from a fresh snapshot after reconnect or refresh. A previously cached count is never treated as proof of current occupancy.
-
-## Verify [#verify]
-
-From your app's root, run:
-
-```sh title="Terminal"
-bun run check
-```
-
-The check passes when the channel's `presence` declaration is valid. Open the page in two browser
-tabs: the connection count shows two. With member presence, the same signed-in member in both tabs
-counts as one member.
+- Every authorized member sees what `resolve` returns. Return only safe display data. RelKit adds a
+  stable, scoped member ID and never shows the raw auth ID.
+- Leases are temporary. Durable membership, permissions or history go in your database.
+- Disconnected: the last values stay, with `status: "stale"`. Do not show them as a current count.
+- A crashed tab leaves when its lease expires. Guard denies: the lease is freed when the
+  subscription ends, within 15 seconds.
+- After reconnect or refresh, presence reloads from a fresh snapshot.
 
 <include>/_snippets/generated/related/docs-build-realtime-presence.mdx</include>

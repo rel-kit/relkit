@@ -7,50 +7,22 @@ prerequisites:
 related:
   - /docs/api/tools
 sidebar:
+  label: Approvals
   icon: shield-check
 ---
 
-Require approval before a tool performs an action that needs the user's decision, such as cancelling an order. The model may propose the action; it must not approve itself.
+Ask a person before a tool does a sensitive thing, such as cancelling an order. The model may
+propose it. It must never approve itself.
 
-Native LangChain middleware and tools may interrupt execution, but they do not replace RelKit's tool
-policy. Use the policies and trusted invocation decisions below for function-backed tools.
-
-<Callout type="note" title="Before you begin" icon="clipboard-check">
-  Start with an existing [function-backed tool](/docs/build/agents/tools). These approval policies
-  do not require a model SDK; native agent execution and its [test
-  helpers](/guides/ai/build-an-offline-agent#test-without-a-model-key) require the explicit
-  `@relkit/langchain` installation.
-</Callout>
-
-## Choose a policy
+Needs: a [function-backed tool](/docs/build/agents/tools). No model SDK.
 
 `defineTool.approval` and `.asTool({ approval })` accept exactly three policy strings:
-
-The examples below are alternatives: choose the policy that fits each tool.
 
 | `approval` | Behavior                                                                       |
 | ---------- | ------------------------------------------------------------------------------ |
 | `never`    | No separate approval decision is required.                                     |
 | `on-write` | Require approval for `write` and `external` actions, but not `none` or `read`. |
 | `always`   | Require approval for every call, including reads.                              |
-
-Declare `sideEffect` accurately. A write incorrectly marked as a read can skip an intended `on-write` approval.
-
-### No approval for a read
-
-Use `never` when the operation may run without a separate confirmation:
-
-<include
-  source="templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts"
-  lang="ts"
-  meta='title="src/services/hello/tools/lookup.tool.ts"'
->
-  /_snippets/source/templates/default/v1/agent/src/services/hello/tools/lookup.tool.ts
-</include>
-
-### Approval for writes
-
-This `defineTool` example requires confirmation because its side effect is `write`:
 
 <include
   source="examples/commerce/tests/fixtures/cancel-order-with-approval.ts#approval-tool"
@@ -60,31 +32,10 @@ This `defineTool` example requires confirmation because its side effect is `writ
   /_snippets/source/examples/commerce/tests/fixtures/cancel-order-with-approval--approval-tool.ts
 </include>
 
-It uses the existing order-deletion function. `mcp: false` keeps this approval-required tool out of MCP.
+## Use an approval callback [#use-an-approval-callback]
 
-### Approval on every call
-
-This order-cancellation tool requires approval on every call:
-
-<include
-  source="examples/commerce/src/services/orders/tools/cancel-order.tool.ts"
-  lang="ts"
-  meta='title="src/services/orders/tools/cancel-order.tool.ts"'
->
-  /_snippets/source/examples/commerce/src/services/orders/tools/cancel-order.tool.ts
-</include>
-
-The function must still check whether the caller may cancel that order. Approval does not replace authorization.
-
-## Use an approval callback
-
-The tool's `approval` policy is not a function. The callback goes in the second argument of **`tool.invoke()`**, where your application supplies the decision for that call.
-
-The callback may return `true` or `"approved"` to allow execution, and `false` or `"denied"` to stop it. It may also return a Promise of any of those values. It receives `{ toolId, sideEffect, policy }`; capture the specific action's arguments from your calling code.
-
-### Wait for a trusted confirmation
-
-For the `on-write` tool above, call your own confirmation flow before cancelling:
+The tool's `approval` policy is not a function. Your app passes the decision in the second argument
+of `tool.invoke()`:
 
 <include
   source="examples/commerce/tests/fixtures/cancel-order-with-approval.ts#approval-callback"
@@ -94,11 +45,19 @@ For the `on-write` tool above, call your own confirmation flow before cancelling
   /_snippets/source/examples/commerce/tests/fixtures/cancel-order-with-approval--approval-callback.ts
 </include>
 
-Your app supplies `confirm` from a trusted UI or approval service. Bind the decision to the authenticated user and this specific order; do not take approval from model-generated arguments or an unchecked request field. Setting the tool policy alone does not create a confirmation screen.
+The callback gets `{ toolId, sideEffect, policy }`. Take the action's arguments from your own code.
 
-### Test synchronous decisions
+| Callback returns                          | Result                                                                      |
+| ----------------------------------------- | --------------------------------------------------------------------------- |
+| `true`, `"approved"`, or a Promise of one | The function runs once.                                                     |
+| `false`, `"denied"`, or a Promise of one  | Fails with [`RELKIT_APPROVAL_DENIED`](/docs/errors/relkit-approval-denied). |
+| Throws                                    | Stops.                                                                      |
 
-These unit-test examples show every supported decision value. The unconditional callbacks are test stubs, not a production approval flow:
+A missing callback on an approval-required call fails with
+[`RELKIT_APPROVAL_REQUIRED`](/docs/errors/relkit-approval-required). No approval needed: the
+callback is not called.
+
+Every decision value, as test stubs:
 
 <include
   source="examples/commerce/tests/tool-approvals.test.ts#sync-approvals"
@@ -108,28 +67,18 @@ These unit-test examples show every supported decision value. The unconditional 
   /_snippets/source/examples/commerce/tests/tool-approvals.test--sync-approvals.ts
 </include>
 
-A missing callback on an approval-required call fails with `RELKIT_APPROVAL_REQUIRED`; a denied decision fails with `RELKIT_APPROVAL_DENIED`. A callback that throws also stops execution. A callback is not called when the policy does not require approval.
+## Good to know
 
-## Agent and MCP behavior
-
-A client-exposed agent that declares the `approve` control publishes approval waiting state through its
-durable thread. The typed hook exposes `approve(approvalId, { threadId })` and
-`deny(approvalId, { threadId })`; the caller must use the same authorized business thread. The
-[agent test helper](/docs/api/testing) can supply scripted approvals for deterministic tests.
-
-Over [MCP](/docs/build/agents/mcp#protect-access), approval-required calls are currently rejected; there is no MCP approval-and-resume flow. Keep these tools out of MCP with `mcp: false` if clients cannot use them.
-
-## Verify [#verify]
-
-Run the app's tests, and call the tool without a callback:
-
-```sh title="Terminal"
-bun run test
-```
-
-A call to an approval-required tool without a decision fails with
-[`RELKIT_APPROVAL_REQUIRED`](/docs/errors/relkit-approval-required), and a denied decision fails with
-[`RELKIT_APPROVAL_DENIED`](/docs/errors/relkit-approval-denied). A call with an approving decision
-runs the function once.
+- `confirm` must come from a trusted UI or approval service, bound to the signed-in user and this
+  order. Never take approval from model arguments or an unchecked request field. The policy alone
+  draws no confirm screen.
+- Approval does not replace authorization. The function still checks the caller may cancel that
+  order.
+- Mark `sideEffect` honestly. A write marked `read` skips `on-write` approval.
+- [MCP](/docs/build/agents/mcp#protect-access) rejects approval-required calls. No approve-and-resume
+  there yet. Keep such tools off MCP with `mcp: false`.
+- Agents: declare the `approve` control. `useAgent` gives `approve(approvalId, { threadId })` and
+  `deny(approvalId, { threadId })` on the same authorized thread. LangChain middleware interrupts do
+  not replace this policy. Scripted approvals: [agent test helper](/docs/api/testing).
 
 <include>/_snippets/generated/related/docs-build-agents-approvals.mdx</include>
